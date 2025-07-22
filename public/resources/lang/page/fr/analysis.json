@@ -1,0 +1,23 @@
+{
+  "analytics": "Analyse",
+  "avg": "Moyenne",
+  "avg_cart": "Panier moyen",
+  "avg_peak": "Pic moyen",
+  "avg_unique_products_per_ticket": "Produits moy./panier",
+  "clients_count": "Nombre de clients",
+  "effectiveness": "Efficacité",
+  "employee": "Employé",
+  "end_date": "Date de fin",
+  "income": "Revenu",
+  "invalid_date_range": "Plage de dates invalide",
+  "loading": "Chargement...",
+  "material_cost": "Coût des matières",
+  "net_income": "Revenu net",
+  "no_data_found": "Aucune donnée trouvée",
+  "peak": "Pic",
+  "period": "Période",
+  "select_date_range": "Sélectionner la plage de dates",
+  "shop_cost": "Coût du magasin",
+  "show": "Afficher",
+  "start_date": "Date de début"
+}

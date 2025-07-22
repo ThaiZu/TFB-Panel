@@ -1,0 +1,22 @@
+{
+  "close": "Zamknij",
+  "date": "Data",
+  "difference": "Różnica",
+  "employee": "Pracownik",
+  "employees": "Pracownicy",
+  "expected_amount": "Oczekiwana kwota",
+  "franchise": "Franczyzobiorca",
+  "funds_for_next_day": "Środki na następny dzień",
+  "initial_cash": "Środki początkowe",
+  "no_data_found": "Nie znaleziono danych",
+  "number_of_hours": "Liczba godzin",
+  "overview": "Przegląd",
+  "previous_day_cash": "Pozostawione środki z dnia poprzedniego",
+  "production_area": "Obszar produkcyjny",
+  "real_amount": "Rzeczywista kwota",
+  "receivable": "Należność",
+  "schedule": "Grafik",
+  "shift": "Otwarcie/zamkniecie dnia",
+  "total_income": "Przychód",
+  "total_withdrawals": "Pobrania środków"
+}

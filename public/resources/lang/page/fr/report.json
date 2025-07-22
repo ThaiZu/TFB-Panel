@@ -1,0 +1,13 @@
+{
+  "daily_sale": "Ventes quotidiennes",
+  "date": "Date",
+  "date_from": "Data du",
+  "date_from_must_be_less_than_date_to": "La date de début doit être inférieure à la date de fin",
+  "date_to": "Data au",
+  "generate": "Générer",
+  "margin_in_selected_data_range": "Marge dans la plage de données sélectionnée",
+  "month": "Mois",
+  "monthly_sale": "Ventes mensuelles",
+  "reports": "Rapports",
+  "select_date": "Sélectionner une date"
+}

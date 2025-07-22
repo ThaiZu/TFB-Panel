@@ -1,0 +1,37 @@
+<?php
+namespace App\User\Repositories;
+
+use App\User\Models\EmployeeModel;
+use App\User\Core\ApiClient;
+use App\User\Models\EmployeeProductionAreaModel;
+use App\User\Models\EmployeeWorkstationModel;
+
+class ReportRepository {
+    private $apiClient;
+
+    public function __construct(ApiClient $apiClient) {
+        $this->apiClient = $apiClient;
+    }
+
+    public function insert($data){
+        $response = $this->apiClient->post("/employees", $data);
+
+        return $response;
+    }
+
+    public function getSalesDailyReportPDF($date, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily?date=$date", false);
+    }
+
+    public function getSalesMargeReportPDF($dateFrom, $dateTo, $idShop)
+    {
+        return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge?date_from=$dateFrom&date_to=$dateTo", false);
+    }
+
+    public function getSalesMonthYearReportPDF($year, $month, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly?month_year={$year}-{$month}", false);
+    }
+
+}

@@ -1,0 +1,22 @@
+{
+  "close": "Fermer",
+  "date": "Date",
+  "difference": "Différence",
+  "employee": "Employé",
+  "employees": "Employés",
+  "expected_amount": "Montant attendu",
+  "franchise": "Franchisé",
+  "funds_for_next_day": "Fonds pour le jour suivant",
+  "initial_cash": "Fonds initiaux",
+  "no_data_found": "Aucune donnée trouvée",
+  "number_of_hours": "Nombre d'heures",
+  "overview": "Aperçu",
+  "previous_day_cash": "Fonds laissés du jour précédent",
+  "production_area": "Zone",
+  "real_amount": "Montant réel",
+  "receivable": "Créance",
+  "schedule": "Horaires",
+  "shift": "Ouverture/fermeture du jour",
+  "total_income": "Revenu total",
+  "total_withdrawals": "Retraits totaux"
+}

@@ -1,0 +1,22 @@
+{
+  "close": "Close",
+  "date": "Date",
+  "difference": "Difference",
+  "employee": "Employee",
+  "employees": "Employees",
+  "expected_amount": "Expected amount",
+  "franchise": "Franchisee",
+  "funds_for_next_day": "Funds for the next day",
+  "initial_cash": "Initial cash",
+  "no_data_found": "No data found",
+  "number_of_hours": "Number of hours",
+  "overview": "Overview",
+  "previous_day_cash": "Cash left from previous day",
+  "production_area": "Production area",
+  "real_amount": "Actual amount",
+  "receivable": "Receivable",
+  "schedule": "Schedule",
+  "shift": "Day open/close",
+  "total_income": "Total income",
+  "total_withdrawals": "Cash withdrawals"
+}

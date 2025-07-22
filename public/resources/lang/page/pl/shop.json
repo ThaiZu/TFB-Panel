@@ -1,0 +1,21 @@
+{
+  "add": "Dodaj",
+  "amount": "Kwota",
+  "close": "Zamknij",
+  "cost": "Koszt",
+  "cost_added": "Koszt dodany",
+  "cost_deleted": "Koszt usunięty",
+  "cost_updated": "Koszt zaktualizowany",
+  "date": "Data",
+  "delete_cost_confirm": "Czy jesteś pewien?",
+  "description": "Opis",
+  "fill_required_fields": "Wypełnij wymagane pola",
+  "loading": "Ładowanie",
+  "maintenance": "Utrzymanie",
+  "name": "Nazwa",
+  "period": "Okres",
+  "save": "Zapisz",
+  "select_cost": "Wybierz rodzaj kosztu",
+  "shop": "Sklep",
+  "total": "Razem"
+}

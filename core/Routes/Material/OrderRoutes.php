@@ -1,0 +1,69 @@
+<?php
+use FastRoute\RouteCollector;
+
+return function(RouteCollector $r) {
+
+    $r->addRoute('GET', '/material-suppliers/{idSupplier:\d+}/orders', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'order'
+    ]);
+
+
+    $r->addRoute('GET', '/ajax/material-suppliers/{idSupplier:\d+}/orderable-items', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getMaterialListToOrder'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-suppliers/{idSupplier:\d+}/orders', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'insertOrder'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/document', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getOrderDocument'
+    ]);
+
+    $r->addRoute('GET', '/material-orders/pending', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'pending'
+    ]);
+
+
+    $r->addRoute('GET', '/material-orders/new', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'newOrder'
+    ]);
+
+    $r->addRoute('GET', '/material-orders/realised', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'realised'
+    ]);
+
+    $r->addRoute('GET', '/material-orders/{idOrder:\d+}/delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'delivery'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/{idOrder:\d+}/delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'saveDelivery'
+    ]);
+
+    $r->addRoute('PATCH', '/ajax/material-orders/{idOrder:\d+}', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'update'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/{idOrder:\d+}/email', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'sendEmail'
+    ]);
+
+
+//    $r->addRoute('GET', '/material-orders/{idOrder:\d+}', [
+//        'controller' => \App\User\Controllers\Material\OrderController::class,
+//        'method'     => 'getMaterialListToOrder'
+//    ]);
+
+};

@@ -1,0 +1,14 @@
+{
+  "current_quantity": "Obecny stan",
+  "current_stock_levels": "Obecne stany magazynowe",
+  "days": "dni",
+  "erase_stock": "Usuń stan magazynowy",
+  "erase_stock_confirm": "Potwierdź usunięcie stanu magazynowego",
+  "error_occurred": "Wystąpił błąd",
+  "inventory": "Magazyn",
+  "minimum_quantity": "Minimum magazynowe",
+  "minimum_quantity_day": "Minimum magazynowe [1 dzień]",
+  "product": "Produkt",
+  "save": "Zapisz",
+  "stock_erased": "Stan magazynowy usunięty"
+}

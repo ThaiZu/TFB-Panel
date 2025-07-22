@@ -1,0 +1,23 @@
+{
+  "analytics": "Analytics",
+  "avg": "Avg",
+  "avg_cart": "Avg cart",
+  "avg_peak": "Avg peak",
+  "avg_unique_products_per_ticket": "Avg uniq. prods/ticket",
+  "clients_count": "Number of clients",
+  "effectiveness": "Effectiveness",
+  "employee": "Employee",
+  "end_date": "End date",
+  "income": "Income",
+  "invalid_date_range": "Invalid data range",
+  "loading": "Loading",
+  "material_cost": "Material cost",
+  "net_income": "Net income",
+  "no_data_found": "Data not found",
+  "peak": "Peak",
+  "period": "Period",
+  "select_date_range": "Select date range",
+  "shop_cost": "Shop cost",
+  "show": "Show",
+  "start_date": "Start date"
+}

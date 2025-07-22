@@ -1,0 +1,73 @@
+<?php
+namespace App\User\Services;
+
+use App\User\Repositories\ReportRepository;
+use App\User\Repositories\ScheduleRepository;
+
+
+class ReportService {
+    private $reportRepository;
+
+
+    public function __construct(ReportRepository $reportRepository) {
+        $this->reportRepository = $reportRepository;
+    }
+
+
+
+    public function displaySalesDailyReport($date)
+    {
+        $response = $this->reportRepository->getSalesDailyReportPDF($date, \GlobalRegistry::get('user')->getIdShop());
+
+        if(!$response['success']) {
+            return $response;
+        }
+
+        $this->handleReportPDF($response);
+        return true;
+    }
+
+    public function getSalesDailyReportDocument($date)
+    {
+        return $this->reportRepository->getSalesDailyReportPDF($date, \GlobalRegistry::get('user')->getIdShop());
+    }
+
+    public function getSaleMonthlyReportDocument($yearMonth)
+    {
+        $yearMonth = explode("-", $yearMonth);
+        return $this->reportRepository->getSalesMonthYearReportPDF($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
+    }
+
+    public function displaySalesMargeReport($dateFrom, $dateTo)
+    {
+        $response = $this->reportRepository->getSalesMargeReportPDF($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());
+
+        if(!$response['success']) {
+            return $response;
+        }
+
+        $this->handleReportPDF($response);
+        return true;
+    }
+
+    public function displaySalesMonthYearReport($yearMonth)
+    {
+        $yearMonth = explode("-", $yearMonth);
+
+        $response = $this->reportRepository->getSalesMonthYearReportPDF($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
+
+        $this->handleReportPDF($response);
+    }
+
+    public function handleReportPDF($response)
+    {
+        $filename = htmlspecialchars($response['filename']);
+
+        header('Cache-Control: public');
+        header('Content-type: application/pdf');
+        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header('Content-Length: '.strlen($response['data']));
+
+        echo $response['data'];
+    }
+}

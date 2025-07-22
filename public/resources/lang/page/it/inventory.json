@@ -1,0 +1,14 @@
+{
+  "current_quantity": "Quantità attuale",
+  "current_stock_levels": "Livelli di stock attuali",
+  "days": "giorni",
+  "erase_stock": "Cancella stock",
+  "erase_stock_confirm": "Conferma la cancellazione dello stock",
+  "error_occurred": "Si è verificato un errore",
+  "inventory": "Inventario",
+  "minimum_quantity": "Quantità minima",
+  "minimum_quantity_day": "Quantità minima [1 giorno]",
+  "product": "Prodotto",
+  "save": "Salva",
+  "stock_erased": "Stock cancellato"
+}

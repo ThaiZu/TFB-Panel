@@ -1,0 +1,21 @@
+{
+  "add": "Ajouter",
+  "amount": "Montant",
+  "close": "Fermer",
+  "cost": "Coût",
+  "cost_added": "Coût ajouté",
+  "cost_deleted": "Coût supprimé",
+  "cost_updated": "Coût mis à jour",
+  "date": "Date",
+  "delete_cost_confirm": "Êtes-vous sûr ?",
+  "description": "Description",
+  "fill_required_fields": "Veuillez remplir les champs obligatoires",
+  "loading": "Chargement",
+  "maintenance": "Entretien",
+  "name": "Nom",
+  "period": "Période",
+  "save": "Enregistrer",
+  "select_cost": "Sélectionner le type de coût",
+  "shop": "Magasin",
+  "total": "Total"
+}

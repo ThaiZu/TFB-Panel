@@ -1,0 +1,23 @@
+{
+  "analytics": "Analiza",
+  "avg": "Średnia",
+  "avg_cart": "Średni koszyk",
+  "avg_peak": "Średni peak",
+  "avg_unique_products_per_ticket": "Śr. prod./koszyk",
+  "clients_count": "Ilość klientów",
+  "effectiveness": "Efektywność",
+  "employee": "Pracownik",
+  "end_date": "Data końcowa",
+  "income": "Przychód",
+  "invalid_date_range": "Niewłaściwy zakres dat",
+  "loading": "Ładowanie...",
+  "material_cost": "Koszt surowców",
+  "net_income": "Zysk netto",
+  "no_data_found": "Nie znaleziono danych",
+  "peak": "Peak",
+  "period": "Okres",
+  "select_date_range": "Wybierz zakres dat",
+  "shop_cost": "Koszt sklepu",
+  "show": "Pokaż",
+  "start_date": "Data początkowa"
+}

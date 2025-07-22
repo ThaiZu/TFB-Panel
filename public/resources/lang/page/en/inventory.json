@@ -1,0 +1,14 @@
+{
+  "current_quantity": "Current quantity",
+  "current_stock_levels": "Current stock levels",
+  "days": "days",
+  "erase_stock": "Erase stock",
+  "erase_stock_confirm": "Confirm stock removal",
+  "error_occurred": "An error occurred",
+  "inventory": "Inventory",
+  "minimum_quantity": "Minimum stock",
+  "minimum_quantity_day": "Minimum stock [1 day]",
+  "product": "Product",
+  "save": "Save",
+  "stock_erased": "Stock removed"
+}

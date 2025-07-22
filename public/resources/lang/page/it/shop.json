@@ -1,0 +1,21 @@
+{
+  "add": "Aggiungi",
+  "amount": "Importo",
+  "close": "Chiudi",
+  "cost": "Costo",
+  "cost_added": "Costo aggiunto",
+  "cost_deleted": "Costo eliminato",
+  "cost_updated": "Costo aggiornato",
+  "date": "Data",
+  "delete_cost_confirm": "Sei sicuro?",
+  "description": "Descrizione",
+  "fill_required_fields": "Compila i campi obbligatori",
+  "loading": "Caricamento",
+  "maintenance": "Manutenzione",
+  "name": "Nome",
+  "period": "Periodo",
+  "save": "Salva",
+  "select_cost": "Seleziona tipo di costo",
+  "shop": "Negozio",
+  "total": "Totale"
+}

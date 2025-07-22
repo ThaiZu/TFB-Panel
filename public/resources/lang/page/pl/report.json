@@ -1,0 +1,13 @@
+{
+  "daily_sale": "Sprzedaż dzienna",
+  "date": "Data",
+  "date_from": "Data od",
+  "date_from_must_be_less_than_date_to": "Data początkowa musi być wcześniejsza niż data końcowa",
+  "date_to": "Data do",
+  "generate": "Generuj",
+  "margin_in_selected_data_range": "Marża w wybranym zakresie dat",
+  "month": "Miesiąc",
+  "monthly_sale": "Sprzedaż miesięczna",
+  "reports": "Raporty",
+  "select_date": "Wybierz datę"
+}

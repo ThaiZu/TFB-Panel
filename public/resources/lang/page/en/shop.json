@@ -1,0 +1,21 @@
+{
+  "add": "Add",
+  "amount": "Amount",
+  "close": "Close",
+  "cost": "Cost",
+  "cost_added": "Cost added",
+  "cost_deleted": "Cost deleted",
+  "cost_updated": "Cost updated",
+  "date": "Date",
+  "delete_cost_confirm": "Are you sure?",
+  "description": "Description",
+  "fill_required_fields": "Fill in the required fields",
+  "loading": "Loading",
+  "maintenance": "Maintenance",
+  "name": "Name",
+  "period": "Period",
+  "save": "Save",
+  "select_cost": "Select cost type",
+  "shop": "Shop",
+  "total": "Total"
+}

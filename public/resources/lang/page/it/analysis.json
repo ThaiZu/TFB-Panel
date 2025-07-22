@@ -1,0 +1,23 @@
+{
+  "analytics": "Analisi",
+  "avg": "Media",
+  "avg_cart": "Carrello medio",
+  "avg_peak": "Picco medio",
+  "avg_unique_products_per_ticket": "Prod. unici/carrello",
+  "clients_count": "Numero di clienti",
+  "effectiveness": "Efficacia",
+  "employee": "Dipendente",
+  "end_date": "Data di fine",
+  "income": "Entrate",
+  "invalid_date_range": "Intervallo di date non valido",
+  "loading": "Caricamento...",
+  "material_cost": "Costo delle materie prime",
+  "net_income": "Utile netto",
+  "no_data_found": "Nessun dato trovato",
+  "peak": "Picco",
+  "period": "Periodo",
+  "select_date_range": "Seleziona l'intervallo di date",
+  "shop_cost": "Costo del negozio",
+  "show": "Mostra",
+  "start_date": "Data di inizio"
+}

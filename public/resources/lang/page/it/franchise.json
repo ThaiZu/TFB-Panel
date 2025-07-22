@@ -1,0 +1,22 @@
+{
+  "close": "Chiudi",
+  "date": "Data",
+  "difference": "Differenza",
+  "employee": "Dipendente",
+  "employees": "Dipendenti",
+  "expected_amount": "Importo previsto",
+  "franchise": "Franchisee",
+  "funds_for_next_day": "Fondi per il giorno successivo",
+  "initial_cash": "Fondi iniziali",
+  "no_data_found": "Nessun dato trovato",
+  "number_of_hours": "Numero di ore",
+  "overview": "Panoramica",
+  "previous_day_cash": "Fondi lasciati dal giorno precedente",
+  "production_area": "Area di produzione",
+  "real_amount": "Importo reale",
+  "receivable": "Importo dovuto",
+  "schedule": "Orario",
+  "shift": "Apertura/chiusura del giorno",
+  "total_income": "Entrate totali",
+  "total_withdrawals": "Prelievi totali"
+}

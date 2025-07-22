@@ -1,0 +1,26 @@
+<?php
+
+use FastRoute\RouteCollector;
+
+return function (RouteCollector $r) {
+
+    $r->addRoute('GET', '/ajax/invoices/{idInvoice:\d+}', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'getInvoiceDocument'
+    ]);
+
+    $r->addRoute('POST', '/ajax/invoices/deferrals', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'generateInvoiceFromDeferral'
+    ]);
+
+    $r->addRoute('POST', '/ajax/client/{idClient:\d+}/invoices/reminders/soft', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'sendSoftPaymentReminder'
+    ]);
+
+    $r->addRoute('POST', '/ajax/client/{idClient:\d+}/invoices/reminders/hard', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'sendHardPaymentReminder'
+    ]);
+};

@@ -1,0 +1,290 @@
+<?php $this->view("page_components/header", ['pageTitle' => $translations['pending_orders']]); ?>
+
+
+    <div class="page-heading">
+        <h3><?= $translations['order'] ?></h3>
+    </div>
+    <div class="page-content">
+        <div class="section">
+
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
+                </div>
+                <div class="card-content">
+                    <div class="card-body px-3 py-4-5">
+                        <?php if (!empty($warnings)): ?>
+                            <div class="row">
+                                <div class="col-4"></div>
+                                <div class="col-4">
+                                    <div class="alert alert-warning text-center"
+                                         role="alert"><?= implode("<br>", $warnings) ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <?php if (!empty($errors)): ?>
+                            <div class="row">
+                                <div class="col-4"></div>
+                                <div class="col-4">
+                                    <div class="alert alert-danger text-center"
+                                         role="alert"><?= implode("<br>", $errors) ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (!empty($messages)): ?>
+                            <div class="row">
+                                <div class="col-4"></div>
+                                <div class="col-4">
+                                    <div class="alert alert-success text-center"
+                                         role="alert"><?= implode("<br>", $messages) ?></div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <table class="table table-hover">
+                                    <thead>
+                                    <th></th>
+                                    <th><?= $translations['supplier_name'] ?></th>
+                                    <th><?= $translations['order_date'] ?></th>
+                                    <th><?= $translations['expected_delivery_date'] ?></th>
+                                    <th><?= $translations['approximate_value'] ?></th>
+                                    <th></th>
+                                    <th></th>
+                                    <th></th>
+                                    </thead>
+                                    <tbody>
+                                    <?php if (!empty($orders)): ?>
+                                        <?php foreach ($orders as $order): ?>
+                                            <?php
+                                            $rowStyleColor = '';
+                                            $icon = '';
+
+                                            if (is_null($order->getSendingEmailDate())): ?>
+                                                <?php
+                                                $tooltipText = htmlspecialchars($translations['email_with_order_not_sent'] ?? 'email_with_order_not_sent', ENT_QUOTES);
+                                                $icon = '<i class="icon dripicons-warning"
+                                                     data-bs-toggle="tooltip"
+                                                     data-bs-placement="top"
+                                                     data-bs-original-title="' . $tooltipText . '"
+                                                  ></i>';
+
+                                                $rowStyleColor = 'bg-light-warning';
+                                                ?>
+                                            <?php endif; ?>
+
+                                            <tr class="<?= $rowStyleColor ?? '' ?>">
+                                                <td>
+                                                    <?= $icon ?? '' ?>
+                                                </td>
+                                                <td><?= $order->getSupplierName() ?></td>
+                                                <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
+                                                <td><?= $order->getExpectedDate() ?></td>
+                                                <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
+                                                <td>
+                                                    <button class="btn btn-dark" type="button"
+                                                            data-id-order="<?= $order->getId() ?>"
+                                                            data-supplier-name="<?= $order->getSupplierName() ?>"
+                                                            onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
+                                                        <?= $translations['email'] ?? "email" ?>
+                                                    </button>
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-outline-info" type="button"
+                                                            onclick="getPDF(<?= $order->getId() ?>)">
+                                                        <?= $translations['pdf'] ?? "pdf" ?>
+                                                    </button>
+                                                </td>
+                                                <td>
+                                                    <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
+                                                       class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="modal fade" id="contactModal" tabindex="-1" aria-labelledby="contactModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="contactModalLabel"><?= $translations['select_contact_to_email'] ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="contactForm">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-12 mt-4 text-center">
+                                <h4 id="modal_supplier_name"></h4>
+                            </div>
+                            <div class="col-12 mt-4">
+                                <table class="table" id="modal_contact_table">
+                                    <thead>
+                                    <tr>
+                                        <th><?= $translations['name'] ?></th>
+                                        <th><?= $translations['phone'] ?></th>
+                                        <th><?= $translations['email'] ?></th>
+                                        <th></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+
+                                    </tbody>
+                                </table>
+                            </div>
+                            <input type="hidden" name="modal_id_supplier" value="">
+                            <input type="hidden" name="modal_id_order" value="">
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal"><?= $translations['close'] ?></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
+
+    <script type="text/javascript">
+
+        window.translations = <?= json_encode([
+            'email_sent' => $translations['email_sent'] ?? 'email_sent',
+            'send_email' => $translations['send_email'] ?? 'send_email'
+        ]) ?>;
+
+        async function runContactModal(idSupplier, btn) {
+            const modal = new bootstrap.Modal(document.getElementById('contactModal'));
+            const contactForm = document.getElementById('contactForm');
+            contactForm.reset();
+            contactForm.querySelector('input[name="modal_id_supplier"]').value = idSupplier;
+            contactForm.querySelector('input[name="modal_id_order"]').value = btn.getAttribute('data-id-order');
+            document.getElementById('modal_supplier_name').innerText = btn.getAttribute('data-supplier-name');
+
+            let contacts = await getContacts(idSupplier);
+
+            if (!contacts || contacts.length === 0) {
+                showSnack(false, '<?= $translations['no_contacts_found'] ?? "no_contacts_found" ?>');
+                return;
+            }
+
+            populateContactsTable(contacts);
+            modal.show();
+        }
+
+        function getContacts(idSupplier) {
+            return api(`/ajax/material-suppliers/${idSupplier}/contacts`, {
+                method: 'GET'
+            })
+                .then(result => {
+                    if (!result.ok) {
+                        showSnack(false, result.description);
+                        return [];
+                    }
+                    return result.data;
+                })
+                .catch(err => {
+                    console.error(err);
+                    showSnack(false);
+                    return [];
+                })
+        }
+
+        function populateContactsTable(contacts) {
+            const tableBody = document.querySelector('#modal_contact_table tbody');
+            tableBody.innerHTML = ''; // Clear existing rows
+
+            contacts.forEach(contact => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${contact.name}</td>
+                    <td>${contact.phone}</td>
+                    <td>${contact.email}</td>
+                    <td>
+                        <button
+                            class="btn btn-primary float-end"
+                            data-id-contact="${contact.id}"
+                            type="button"
+                            onclick="sendEmail(this)">
+                            ${translations['send_email'] ?? 'send_email'}
+                        </button>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        function sendEmail(btn){
+            const contactForm = document.getElementById('contactForm');
+            const idOrder = contactForm.querySelector('input[name="modal_id_order"]').value;
+
+            const data = {
+                id_order: idOrder,
+                id_contact: btn.getAttribute('data-id-contact')
+            }
+
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> <?= $translations['sending'] ?? 'sending' ?>';
+            btn.disabled = true;
+
+            api(`/ajax/material-orders/${idOrder}/email`, {
+                method: 'POST',
+                data
+            })
+                .then(result => {
+
+                    if (!result.ok) {
+                        showSnack(false, result.description);
+                        btn.innerHTML = translations['send_email'] ?? 'send_email';
+                        btn.disabled = false;
+                    } else{
+                        showSnack(true);
+                        btn.innerHTML = translations['email_sent'] ?? 'email_sent';
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-success');
+                    }
+
+                })
+                .catch(err => {
+                    console.error(err);
+                    showSnack(false);
+                    btn.innerHTML = translations['send_email'] ?? 'send_email';
+                    btn.disabled = false;
+                })
+        }
+
+        document.getElementById('contactModal').addEventListener('hidden.bs.modal', function () {
+            location.reload();
+        });
+
+        async function getPDF(idOrder) {
+            try {
+                await downloadPdf(
+                    `/panel/ajax/material-orders/${idOrder}/document`,
+                    {},
+                    `order_${idOrder}.pdf`
+                );
+
+            } catch (err) {
+                console.error(err);
+                showSnack(false, err.message || '<?=$translations['something_went_wrong'] ?? "something_went_wrong" ?>');
+            }
+        }
+
+    </script>
+
+<?php $this->view("page_components/footer"); ?>
