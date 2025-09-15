@@ -135,3 +135,26 @@ function getMessageDirectTranslation($moduleName, $key, $defaultLang = 'en') {
     // Brak tłumaczenia → zwróć pusty string lub komunikat o błędzie
     return $key;
 }
+
+function getDirectTranslation($type, $moduleName, $key, $defaultLang = 'en') {
+    $langCode = \GlobalRegistry::get('lang_code');
+
+    // Pobierz tłumaczenia w wybranym języku
+    $translations = loadTranslations($type, $langCode, $moduleName);
+
+    // Jeśli klucz istnieje, zwróć wartość
+    if (isset($translations[$key])) {
+        return $translations[$key];
+    }
+
+    // Spróbuj pobrać tłumaczenie z domyślnego języka
+    if ($langCode !== $defaultLang) {
+        $fallbackTranslations = loadTranslations('error', $defaultLang, $moduleName);
+        if (isset($fallbackTranslations[$key])) {
+            return $fallbackTranslations[$key];
+        }
+    }
+
+    // Brak tłumaczenia → zwróć pusty string lub komunikat o błędzie
+    return $key;
+}

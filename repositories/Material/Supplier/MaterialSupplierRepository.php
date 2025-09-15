@@ -90,4 +90,6 @@ class MaterialSupplierRepository {
     public function assignPack($idSupplier, $idMaterial, $data){
         return $this->apiClient->patch("/shops//$id", $data);
     }
+
+
 }

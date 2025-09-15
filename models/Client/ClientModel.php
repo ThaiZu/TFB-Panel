@@ -24,6 +24,7 @@ class ClientModel implements \JsonSerializable{
     private $personal_discount_percent;
     private $create_timestamp;
     private $already_added;
+    private $absolute_name;
 
     /**
      * Konstruktor klasy ClientModel
@@ -50,6 +51,7 @@ class ClientModel implements \JsonSerializable{
         $this->personal_discount_percent = $data['personal_discount_percent'] ?? null;
         $this->create_timestamp = $data['create_timestamp'] ?? null;
         $this->already_added = $data['already_added'] ?? null;
+        $this->absolute_name = is_null($this->company_name) ? $this->name . " " . $this->surname : $this->company_name;
     }
 
     public function jsonSerialize(): array {
@@ -72,7 +74,8 @@ class ClientModel implements \JsonSerializable{
             'payment_terms' => $this->payment_terms,
             'personal_discount_percent' => $this->personal_discount_percent,
             'create_timestamp' => $this->create_timestamp,
-            'already_added' => $this->already_added
+            'already_added' => $this->already_added,
+            'absolute_name' => $this->absolute_name
         ];
     }
 
@@ -104,15 +107,6 @@ class ClientModel implements \JsonSerializable{
     }
 
     public function getCompanyName() {
-        return $this->company_name;
-    }
-
-    public function getAbsoluteName()
-    {
-        if(is_null($this->company_name)){
-            return $this->getFullname();
-        }
-
         return $this->company_name;
     }
     
@@ -166,5 +160,9 @@ class ClientModel implements \JsonSerializable{
 
     public function getAlreadyAdded() {
         return $this->already_added;
+    }
+
+    public function getAbsoluteName() {
+        return $this->absolute_name;
     }
 }

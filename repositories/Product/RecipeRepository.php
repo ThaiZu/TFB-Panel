@@ -1,12 +1,8 @@
 <?php
 namespace App\User\Repositories;
 
-use App\User\Models\OrderableItemModel;
-use App\User\Models\PriceListItemModel;
 use App\User\Core\ApiClient;
-use App\User\Models\EmployeeProductionAreaModel;
-use App\User\Models\EmployeeWorkstationModel;
-use App\User\Models\MaterialModel;
+use App\User\Models\Recipe\RecipeCalculationModel;
 use App\User\Models\RecipeModel;
 
 class RecipeRepository {
@@ -48,6 +44,17 @@ class RecipeRepository {
         }
 
         return $objects;
+    }
+
+    public function getById($id){
+        $response = $this->apiClient->get("/recipes/$id");
+        return $response['data'] ? new RecipeModel($response['data']) : null;
+    }
+
+    public function getCalculationByRecipe($idShop, $idRecipe){
+        $response = $this->apiClient->get("/shops/$idShop/recipes/$idRecipe/cost");
+
+        return $response['data'] ? new RecipeCalculationModel($response['data']) : null;
     }
 
 }

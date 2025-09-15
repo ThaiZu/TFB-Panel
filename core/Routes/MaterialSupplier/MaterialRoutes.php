@@ -8,4 +8,9 @@ return function(RouteCollector $r) {
         'method'     => 'assignPack'
     ]);
 
+    $r->addRoute('PATCH', '/ajax/material-suppliers/${idSupplier}/connection-token', [
+        'controller' => \App\User\Controllers\Material\SupplierController::class,
+        'method'     => 'reloadConnectionToken'
+    ]);
+
 };

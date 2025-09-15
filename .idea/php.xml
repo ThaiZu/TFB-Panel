@@ -29,6 +29,10 @@
       <path value="$PROJECT_DIR$/public/vendor/symfony/http-foundation" />
       <path value="$PROJECT_DIR$/public/vendor/symfony/deprecation-contracts" />
       <path value="$PROJECT_DIR$/public/vendor/symfony/polyfill-php83" />
+      <path value="$PROJECT_DIR$/public/vendor/twig/twig" />
+      <path value="$PROJECT_DIR$/public/vendor/php-amqplib/php-amqplib" />
+      <path value="$PROJECT_DIR$/public/vendor/monolog/monolog" />
+      <path value="$PROJECT_DIR$/public/vendor/psr/log" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.1">
@@ -41,6 +45,11 @@
   </component>
   <component name="PhpStanOptionsConfiguration">
     <option name="transferred" value="true" />
+  </component>
+  <component name="PhpUnit">
+    <phpunit_settings>
+      <PhpUnitSettings custom_loader_path="$PROJECT_DIR$/public/vendor/autoload.php" />
+    </phpunit_settings>
   </component>
   <component name="Psalm">
     <Psalm_settings>

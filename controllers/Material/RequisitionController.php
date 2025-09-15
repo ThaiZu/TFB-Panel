@@ -64,7 +64,8 @@ class RequisitionController extends Controller
 
     public function convertBySupplier($idRequisition, $idSupplier)
     {
-        $requisition = $this->safeFetch([$this->materialRequisitionService, 'getById'], $this->errors, $idRequisition);
+//        $requisition = $this->safeFetch([$this->materialRequisitionService, 'getById'], $this->errors, $idRequisition);
+        $requisition = $this->safeFetch([$this->materialRequisitionService, 'getRequisitionByIdWithItemsBySupplier'], $this->errors, [$idRequisition, $idSupplier]);
         $data['requisition_grouped_data'] = $this->materialRequisitionService->getItemsBySupplier($requisition->getMaterials(), $idSupplier);
 
         $data['supplier'] = $this->supplierService->getById($idSupplier, true);
@@ -148,7 +149,7 @@ class RequisitionController extends Controller
             200,
             [
                 'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => "attachment; filename={$filename}.pdf",
+                'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
             ]
         );

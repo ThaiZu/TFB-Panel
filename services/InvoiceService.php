@@ -132,9 +132,9 @@ class InvoiceService
         return $this->invoiceRepository->getDeferralsByB2BClient(\GlobalRegistry::get('user')->getIdShop(), $id_client);
     }
 
-    public function patch($data)
+    public function patch($id, $data)
     {
-        return $this->invoiceRepository->patch($data);
+        return $this->invoiceRepository->patch($id, $data);
     }
 
     public function getClientInvoices($id_client)
@@ -249,7 +249,7 @@ class InvoiceService
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];
@@ -263,7 +263,7 @@ class InvoiceService
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];
@@ -295,7 +295,7 @@ class InvoiceService
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];

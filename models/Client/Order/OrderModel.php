@@ -1,13 +1,15 @@
 <?php
-namespace App\User\Models;
 
-/**
- * Model dla zamówień klientów
- */
-class ClientOrderModel implements \JsonSerializable {
+namespace App\User\Models\Client;
+
+use App\User\Models\ClientModel;
+use App\User\Models\ClientOrderProductModel;
+
+class OrderModel implements \JsonSerializable
+{
+
     private $id;
     private $id_shop;
-    private $id_client;
     private $id_transaction;
     private $comment;
     private $pick_up_datetime;
@@ -24,20 +26,14 @@ class ClientOrderModel implements \JsonSerializable {
     private $total_order_value;
     private $accepting_employee_display_name;
     private $issuing_employee_display_name;
-    private $client_name;
-    private $products = [];
 
-    /**
-     * Konstruktor klasy ClientOrderModel
-     *
-     * @param array $data Tablica danych zamówienia klienta
-     */
-    public function __construct(array $data) {
+    private ?ClientModel $client;
+    private array $products = [];
 
+    public function __construct(array $data)
+    {
         $this->id = $data['id'] ?? null;
         $this->id_shop = $data['id_shop'] ?? null;
-        $this->id_client = $data['id_client'] ?? null;
-        $this->client_name = $data['client_name'] ?? null;
         $this->id_transaction = $data['id_transaction'] ?? null;
         $this->comment = $data['comment'] ?? null;
         $this->pick_up_datetime = $data['pick_up_datetime'] ?? null;
@@ -54,22 +50,45 @@ class ClientOrderModel implements \JsonSerializable {
         $this->accepting_employee_display_name = $data['accepting_employee_display_name'] ?? null;
         $this->issuing_employee_display_name = $data['issuing_employee_display_name'] ?? null;
 
-        if(isset($data['products']) && !empty($data['products'])){
+        $this->client = $data['client'] ?? null;
+
+        if (isset($data['products']) && is_array($data['products'])) {
             foreach ($data['products'] as $productData) {
-                $product = new ClientOrderProductModel($productData);
+                if (!$productData instanceof ClientOrderProductModel) {
+                    $product = new ClientOrderProductModel($productData);
+                } else {
+                    $product = $productData;
+                }
                 $this->products[] = $product;
                 $this->total_order_value += $product->getTotalGrossValueAfterDiscount();
             }
         }
-
     }
 
-    public function jsonSerialize(): array {
+    public static function fromArray(array $data): self
+    {
+        $client = isset($data['client']) ? new ClientModel($data['client']) : null;
+        $data['client'] = $client;
+
+
+        if (isset($data['products']) && is_array($data['products'])) {
+            foreach ($data['products'] as $key => $productData) {
+                $data['products'][$key] = new ClientOrderProductModel($productData);
+            }
+        } else {
+            $data['products'] = [];
+        }
+
+
+        return new self($data);
+    }
+
+    public function jsonSerialize(): array
+    {
         return [
             'id' => $this->id,
             'id_shop' => $this->id_shop,
-            'id_client' => $this->id_client,
-            'client_name' => $this->client_name,
+            'client' => $this->client,
             'id_transaction' => $this->id_transaction,
             'comment' => $this->comment,
             'pick_up_datetime' => $this->pick_up_datetime,
@@ -90,93 +109,110 @@ class ClientOrderModel implements \JsonSerializable {
         ];
     }
 
-    // Gettery
+    // Gettery (bez id_client i client_name)
 
-    public function getId() {
+    public function getId()
+    {
         return $this->id;
     }
 
-    public function isPaid() {
-        return is_null($this->id_transaction);
-    }
-
-    public function getIdShop() {
+    public function getIdShop()
+    {
         return $this->id_shop;
     }
 
-    public function getIdClient() {
-        return $this->id_client;
+    public function getClient(): ClientModel
+    {
+        return $this->client;
     }
 
-    public function getClientName() {
-        return $this->client_name;
-    }
-
-    public function getIdTransaction() {
+    public function getIdTransaction()
+    {
         return $this->id_transaction;
     }
 
-    public function getComment() {
+    public function getComment()
+    {
         return $this->comment;
     }
 
-    public function getPickUpDatetime() {
+    public function getPickUpDatetime()
+    {
         return $this->pick_up_datetime;
     }
 
-    public function getIdOrderStatus() {
+    public function getIdOrderStatus()
+    {
         return $this->id_order_status;
     }
 
-    public function getIdAcceptingEmployee() {
+    public function getIdAcceptingEmployee()
+    {
         return $this->id_accepting_employee;
     }
 
-    public function getIdIssuingEmployee() {
+    public function getIdIssuingEmployee()
+    {
         return $this->id_issuing_employee;
     }
 
-    public function getAcceptingTimestamp() {
+    public function getAcceptingTimestamp()
+    {
         return $this->accepting_timestamp;
     }
 
-    public function getCompletionTimestamp() {
+    public function getCompletionTimestamp()
+    {
         return $this->completion_timestamp;
     }
 
-    public function getIssuingTimestamp() {
+    public function getIssuingTimestamp()
+    {
         return $this->issuing_timestamp;
     }
 
-    public function getProducts() {
+    public function getProducts()
+    {
         return $this->products;
     }
 
-    public function getNonCollectionIdReason() {
+    public function getNonCollectionIdReason()
+    {
         return $this->non_collection_id_reason;
     }
 
-    public function getNonCollectionComment() {
+    public function getNonCollectionComment()
+    {
         return $this->non_collection_comment;
     }
 
-    public function getTransacitonTicketKey() {
+    public function getTransacitonTicketKey()
+    {
         return $this->transaciton_ticket_key;
     }
 
-    public function getIdPaymentType() {
+    public function getIdPaymentType()
+    {
         return $this->id_payment_type;
     }
 
-    public function getTotalOrderValue() {
+    public function getTotalOrderValue()
+    {
         return $this->total_order_value;
     }
 
-    public function getAcceptingEmployeeDisplayName() {
+    public function getCurrency()
+    {
+        return CURRENCY_SYMBOL;
+    }
+
+    public function getAcceptingEmployeeDisplayName()
+    {
         return $this->accepting_employee_display_name;
     }
 
-    public function getIssuingEmployeeDisplayName() {
+    public function getIssuingEmployeeDisplayName()
+    {
         return $this->issuing_employee_display_name;
     }
 }

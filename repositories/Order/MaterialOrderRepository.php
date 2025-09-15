@@ -64,4 +64,13 @@ class MaterialOrderRepository {
         return $response['data'] ? new OrderModel($response['data']) : null;
     }
 
+    public function sendToProduction($idOrder, $data)
+    {
+        return $this->apiClient->post("/material-orders/{$idOrder}/send-to-production", $data);
+    }
+
+    public function getOrderProformaPresignedURL($idOrder)
+    {
+        return $this->apiClient->get("/material-orders/{$idOrder}/proforma/presigned-url");
+    }
 }

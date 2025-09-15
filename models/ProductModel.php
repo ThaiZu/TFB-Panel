@@ -1,6 +1,9 @@
 <?php
 namespace App\User\Models;
 
+use App\User\Models\Product\AvailabilityPeriodModel;
+use App\User\Models\Product\Competence\CompetenceModel;
+
 /**
  * Model dla produktów
  */
@@ -17,6 +20,7 @@ class ProductModel implements \JsonSerializable{
     private $id_recipe;
     private $id_positioning;
     private $id_storage;
+    private $id_package;
     private $is_prepared_before_sales;
     private $nutriscore;
     private $allergene;
@@ -30,7 +34,13 @@ class ProductModel implements \JsonSerializable{
     private $portion_price;
     private $max_portion_price;
     private $in_stock;
+    private $recipe_cost_gross;
+    private $recipe_cost_net;
+    private $sale_price;
 
+    private $shelf_life_minutes;
+    private $required_competences = [];
+    private $availability_periods = [];
     /**
      * Konstruktor klasy ProductModel
      *
@@ -62,6 +72,25 @@ class ProductModel implements \JsonSerializable{
         $this->portion_price = $data['portion_price'] ?? null;
         $this->max_portion_price = $data['max_portion_price'] ?? null;
         $this->in_stock = $data['in_stock'] ?? null;
+        $this->recipe_cost_gross = $data['recipe_cost_gross'] ?? null;
+        $this->recipe_cost_net = $data['recipe_cost_net'] ?? null;
+        $this->id_package = $data['id_package'] ?? null;
+        $this->shelf_life_minutes = $data['shelf_life_minutes'] ?? null;
+
+
+        if(isset($data['required_competences']) && !empty($data['required_competences'])){
+            foreach ($data['required_competences'] as $item) {
+                $object = new CompetenceModel($item);
+                $this->required_competences[] = $object;
+            }
+        }
+
+        if(isset($data['availability_periods']) && !empty($data['availability_periods'])){
+            foreach ($data['availability_periods'] as $item) {
+                $object = new AvailabilityPeriodModel($item);
+                $this->availability_periods[] = $object;
+            }
+        }
     }
 
     public function jsonSerialize(): array
@@ -91,7 +120,12 @@ class ProductModel implements \JsonSerializable{
             'storage_description' => $this->storage_description,
             'portion_price' => $this->portion_price,
             'max_portion_price' => $this->max_portion_price,
-            'in_stock' => $this->in_stock
+            'recipe_cost_gross' => $this->recipe_cost_gross,
+            'recipe_cost_net' => $this->recipe_cost_net,
+            'in_stock' => $this->in_stock,
+            'id_package' => $this->id_package,
+            'shelf_life_minutes' => $this->shelf_life_minutes,
+            'availability_periods' => $this->availability_periods,
         ];
     }
 
@@ -206,5 +240,61 @@ class ProductModel implements \JsonSerializable{
         return $this->in_stock;
     }
 
+    public function getRecipeCostGross()
+    {
+        return $this->recipe_cost_gross;
+    }
 
+    public function getRecipeCostNet()
+    {
+        return $this->recipe_cost_net;
+    }
+
+    public function calcMarge()
+    {
+        if ($this->recipe_cost_gross === null || $this->portion_price === null || $this->portion_price == 0) {
+            return 0;
+        }
+        return round((($this->portion_price - $this->recipe_cost_gross) / $this->portion_price) * 100, 0);
+    }
+
+    public function getIdPackage()
+    {
+        return $this->id_package;
+    }
+
+    public function getShelfLifeMinutes()
+    {
+        return $this->shelf_life_minutes;
+    }
+
+    public function getShelfLifeHours()
+    {
+        return round($this->shelf_life_minutes/60, 1);
+    }
+
+    public function getOnlyIdAvailabilityPeriods()
+    {
+        $res = [];
+        if(!empty($this->availability_periods)){
+            foreach ($this->availability_periods as $availability_period){
+                $res[] = $availability_period->getId();
+            }
+        }
+        return $res;
+    }
+
+    public function isCompetenceAssigned($id_competence)
+    {
+        foreach ($this->required_competences as $competence){
+            if($competence->getId() == $id_competence) return true;
+        }
+
+        return false;
+    }
+
+    public function getRequiredCompetences()
+    {
+        return $this->required_competences;
+    }
 }

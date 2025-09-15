@@ -7,104 +7,248 @@
     <div class="page-content">
         <div class="section">
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
-                </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-                        <?php if (!empty($warnings)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-warning text-center"
-                                         role="alert"><?= implode("<br>", $warnings) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-body px-3 py-4-5">
+                                <?php if (!empty($warnings)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-warning text-center"
+                                                 role="alert"><?= implode("<br>", $warnings) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
 
-                        <?php if (!empty($errors)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-danger text-center"
-                                         role="alert"><?= implode("<br>", $errors) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (!empty($messages)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-success text-center"
-                                         role="alert"><?= implode("<br>", $messages) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
+                                <?php if (!empty($errors)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-danger text-center"
+                                                 role="alert"><?= implode("<br>", $errors) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($messages)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-success text-center"
+                                                 role="alert"><?= implode("<br>", $messages) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
 
-                        <div class="row mt-4">
-                            <div class="col-12">
-                                <table class="table table-hover">
-                                    <thead>
-                                    <th></th>
-                                    <th><?= $translations['supplier_name'] ?></th>
-                                    <th><?= $translations['order_date'] ?></th>
-                                    <th><?= $translations['expected_delivery_date'] ?></th>
-                                    <th><?= $translations['approximate_value'] ?></th>
-                                    <th></th>
-                                    <th></th>
-                                    <th></th>
-                                    </thead>
-                                    <tbody>
-                                    <?php if (!empty($orders)): ?>
-                                        <?php foreach ($orders as $order): ?>
-                                            <?php
-                                            $rowStyleColor = '';
-                                            $icon = '';
+                                <div class="row mt-4">
+                                    <div class="col-12">
+                                        <h3 class="text-center"><?=$translations['integrated_suppliers']?></h3>
+                                    </div>
+                                    <div class="col-12 mt-3">
+                                        <table class="table table-hover">
+                                            <thead>
+                                            <th></th>
+                                            <th><?= $translations['supplier_name'] ?></th>
+                                            <th><?= $translations['order_date'] ?></th>
+                                            <th><?= $translations['expected_delivery_date'] ?></th>
+                                            <th><?= $translations['approximate_value'] ?></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            </thead>
+                                            <tbody>
+                                            <?php if (!empty($ordersFromIntegrated)): ?>
+                                                <?php foreach ($ordersFromIntegrated as $order): ?>
+                                                    <?php
+                                                    $rowStyleColor = '';
+                                                    $icon = '';
 
-                                            if (is_null($order->getSendingEmailDate())): ?>
-                                                <?php
-                                                $tooltipText = htmlspecialchars($translations['email_with_order_not_sent'] ?? 'email_with_order_not_sent', ENT_QUOTES);
-                                                $icon = '<i class="icon dripicons-warning"
+                                                    if ($order->getRabbitmqSendAttempts() == 0): ?>
+                                                        <?php
+                                                        $tooltipText = htmlspecialchars($translations['supplier_has_not_been_notified'] ?? 'supplier_has_not_been_notified', ENT_QUOTES);
+                                                        $icon = '<i class="icon dripicons-warning"
                                                      data-bs-toggle="tooltip"
                                                      data-bs-placement="top"
                                                      data-bs-original-title="' . $tooltipText . '"
                                                   ></i>';
 
-                                                $rowStyleColor = 'bg-light-warning';
-                                                ?>
-                                            <?php endif; ?>
+                                                        $rowStyleColor = 'bg-light-warning';
+                                                        ?>
+                                                    <?php endif; ?>
 
-                                            <tr class="<?= $rowStyleColor ?? '' ?>">
-                                                <td>
-                                                    <?= $icon ?? '' ?>
-                                                </td>
-                                                <td><?= $order->getSupplierName() ?></td>
-                                                <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
-                                                <td><?= $order->getExpectedDate() ?></td>
-                                                <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
-                                                <td>
-                                                    <button class="btn btn-dark" type="button"
-                                                            data-id-order="<?= $order->getId() ?>"
-                                                            data-supplier-name="<?= $order->getSupplierName() ?>"
-                                                            onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
-                                                        <?= $translations['email'] ?? "email" ?>
-                                                    </button>
-                                                </td>
-                                                <td>
-                                                    <button class="btn btn-outline-info" type="button"
-                                                            onclick="getPDF(<?= $order->getId() ?>)">
-                                                        <?= $translations['pdf'] ?? "pdf" ?>
-                                                    </button>
-                                                </td>
-                                                <td>
-                                                    <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
-                                                       class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    <?php endif; ?>
-                                    </tbody>
-                                </table>
+                                                    <tr class="<?= $rowStyleColor ?? '' ?>">
+                                                        <td>
+                                                            <?= $icon ?? '' ?>
+                                                        </td>
+                                                        <td><?= $order->getSupplierName() ?></td>
+                                                        <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
+                                                        <td><?= $order->getExpectedDate() ?></td>
+                                                        <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
+                                                        <td>
+                                                            <?php if($order->integratedSupplier() && !is_null($order->getProformaReceivedAt())): ?>
+                                                                <button class="btn btn-info"  type="button"
+                                                                        onclick="getProforma(<?= $order->getId() ?>, this)">
+                                                                    <span style="font-size: 0.7rem"><?= $translations['get_proforma'] ?? "get_proforma" ?></span>
+                                                                </button>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td>
+                                                            <?php if($order->integratedSupplier()): ?>
+                                                                <button class="btn btn-success"  type="button"
+                                                                        onclick="sendToIntegratedSupplier(<?= $order->getId() ?>, this)">
+                                                                    <span style="font-size: 0.7rem"><?= $translations['send_to_production'] ?? "send_to_production" ?></span>
+                                                                </button>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-dark" type="button"
+                                                                    data-id-order="<?= $order->getId() ?>"
+                                                                    data-supplier-name="<?= $order->getSupplierName() ?>"
+                                                                    onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
+                                                                <?= $translations['email'] ?? "email" ?>
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-outline-info" type="button"
+                                                                    onclick="getPDF(<?= $order->getId() ?>)">
+                                                                <?= $translations['pdf'] ?? "pdf" ?>
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
+                                                               class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-body px-3 py-4-5">
+                                <?php if (!empty($warnings)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-warning text-center"
+                                                 role="alert"><?= implode("<br>", $warnings) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+
+                                <?php if (!empty($errors)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-danger text-center"
+                                                 role="alert"><?= implode("<br>", $errors) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if (!empty($messages)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-success text-center"
+                                                 role="alert"><?= implode("<br>", $messages) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+
+                                <div class="row mt-4">
+                                    <div class="col-12">
+                                        <h3 class="text-center"><?=$translations['other_suppliers']?></h3>
+                                    </div>
+                                    <div class="col-12 mt-3">
+                                        <table class="table table-hover">
+                                            <thead>
+                                            <th></th>
+                                            <th><?= $translations['supplier_name'] ?></th>
+                                            <th><?= $translations['order_date'] ?></th>
+                                            <th><?= $translations['expected_delivery_date'] ?></th>
+                                            <th><?= $translations['approximate_value'] ?></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            <th></th>
+                                            </thead>
+                                            <tbody>
+                                            <?php if (!empty($ordersFromStandard)): ?>
+                                                <?php foreach ($ordersFromStandard as $order): ?>
+                                                    <?php
+                                                    $rowStyleColor = '';
+                                                    $icon = '';
+
+                                                    if (is_null($order->getSendingEmailDate())): ?>
+                                                        <?php
+                                                        $tooltipText = htmlspecialchars($translations['supplier_has_not_been_notified'] ?? 'supplier_has_not_been_notified', ENT_QUOTES);
+                                                        $icon = '<i class="icon dripicons-warning"
+                                                     data-bs-toggle="tooltip"
+                                                     data-bs-placement="top"
+                                                     data-bs-original-title="' . $tooltipText . '"
+                                                  ></i>';
+
+                                                        $rowStyleColor = 'bg-light-warning';
+                                                        ?>
+                                                    <?php endif; ?>
+
+                                                    <tr class="<?= $rowStyleColor ?? '' ?>">
+                                                        <td>
+                                                            <?= $icon ?? '' ?>
+                                                        </td>
+                                                        <td><?= $order->getSupplierName() ?></td>
+                                                        <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
+                                                        <td><?= $order->getExpectedDate() ?></td>
+                                                        <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
+                                                        <td>
+                                                            <?php if($order->integratedSupplier()): ?>
+                                                                <button class="btn btn-success"  type="button"
+                                                                        onclick="sendToIntegratedSupplier(<?= $order->getId() ?>, this)">
+                                                                    <span style="font-size: 0.7rem"><?= $translations['send_to_production'] ?? "send_to_production" ?></span>
+                                                                </button>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-dark" type="button"
+                                                                    data-id-order="<?= $order->getId() ?>"
+                                                                    data-supplier-name="<?= $order->getSupplierName() ?>"
+                                                                    onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
+                                                                <?= $translations['email'] ?? "email" ?>
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-outline-info" type="button"
+                                                                    onclick="getPDF(<?= $order->getId() ?>)">
+                                                                <?= $translations['pdf'] ?? "pdf" ?>
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
+                                                               class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
+                                                    </tr>
+                                                <?php endforeach; ?>
+                                            <?php endif; ?>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -205,6 +349,73 @@
                 })
         }
 
+        function getProforma(idOrder, btn)
+        {
+            btn.disabled = true;
+            btn.innerHTML = `
+                    <div class="spinner-border" style="width: 1rem; height: 1rem;" role="status">
+                                                    <span class="visually-hidden"><?=$translations['loading']?></span>
+                                                </div>`;
+            
+            
+            return api(`/ajax/material-orders/${idOrder}/proforma/presigned-url`, {
+                method: 'GET'
+            })
+                .then(result => {
+                    if (result.ok && result.data?.url) {
+                        // Utwórz tymczasowy link
+                        const link = document.createElement('a');
+                        link.href = result.data.url;
+                        link.setAttribute('download', ''); // Możesz podać nazwę pliku np. 'proforma.pdf'
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+
+                        showSnack(true, result.description);
+                    } else {
+                        showSnack(false, result.description || 'Błąd pobierania pliku');
+                    }
+
+                    btn.disabled = false;
+                    btn.innerHTML = `<?=$translations['get_proforma'] ?? 'get_proforma'?>`;
+
+                })
+                .catch(err => {
+                    console.error(err);
+                    showSnack(false);
+                    return [];
+                })
+        }
+
+        function sendToIntegratedSupplier(idOrder, btn){
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> <?= $translations['sending'] ?? 'sending' ?>';
+            btn.disabled = true;
+
+            api(`/ajax/material-orders/${idOrder}/send-to-production`, {
+                method: 'POST',
+                data : {
+                    id_order: idOrder,
+                }
+            })
+                .then(result => {
+
+                    if (!result.ok) {
+                        showSnack(false, result.description);
+                        btn.innerHTML = translations['send_to_production'] ?? 'send_to_production';
+                        btn.disabled = false;
+                    } else{
+                        showSnack(true);
+                        btn.innerHTML = translations['sent'] ?? 'sent';
+                        btn.classList.remove('btn-primary');
+                        btn.classList.add('btn-success');
+                    }
+
+                })
+                .catch(err => {
+                    showSnack(false);
+                })
+        }
+
         function populateContactsTable(contacts) {
             const tableBody = document.querySelector('#modal_contact_table tbody');
             tableBody.innerHTML = ''; // Clear existing rows
@@ -274,7 +485,7 @@
         async function getPDF(idOrder) {
             try {
                 await downloadPdf(
-                    `/panel/ajax/material-orders/${idOrder}/document`,
+                    `/ajax/material-orders/${idOrder}/document`,
                     {},
                     `order_${idOrder}.pdf`
                 );

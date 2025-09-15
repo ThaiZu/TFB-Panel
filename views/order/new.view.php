@@ -136,7 +136,7 @@
                                             <i class="bx bx-x d-block d-sm-none"></i>
                                             <span class="d-none d-sm-block"><?= $translations['close'] ?></span>
                                         </button>
-                                        <button type="button" class="btn btn-primary ml-1" onclick="acceptOrder()" id="accept_btn">
+                                        <button type="button" class="btn btn-primary ml-1" onclick="acceptOrder(this)" id="accept_btn">
                                             <i class="bx bx-check d-block d-sm-none"></i>
                                             <span class="d-none d-sm-block"><?= $translations['confirm'] ?></span>
                                         </button>
@@ -472,8 +472,9 @@
         }
 
         // 8. Przykład wysyłki zamówienia
-        async function acceptOrder() {
+        async function acceptOrder(btn) {
             try{
+                btn.disabled = true;
                 document.getElementById('summary_btn').disabled = true;
                 document.getElementById('accept_btn').disabled = true;
 
@@ -497,40 +498,9 @@
 
                 const id_order = result.inserted_id;
 
+                await downloadPdf(`/ajax/material-orders/${id_order}/document`, {}, `order_${id_order}.pdf`);
 
-                // 2) Pobieramy PDF natywnym fetch (zwraca prawdziwy Response)
-                const pdfResponse = await fetch(
-                    `/panel/ajax/material-orders/${id_order}/document`,  // <-- pamiętaj o prefiksie "/panel"
-                    {
-                        method: 'GET',
-                        headers: { 'Accept': 'application/pdf' },
-                        credentials: 'same-origin'           // jeśli potrzebujesz ciasteczek/autoryzacji
-                    }
-                );
-                if (!pdfResponse.ok) {
-                    throw new Error('Błąd pobierania dokumentu');
-                }
-
-
-                // 3) Konwersja na Blob i wyciągnięcie nazwy pliku z nagłówka
-                const blob = await pdfResponse.blob();
-                const disposition = pdfResponse.headers.get('Content-Disposition') || '';
-                const match = /filename="?(.+)"?/.exec(disposition);
-                const filename = match ? match[1] : `order_${id_order}.pdf`;
-
-                // 4) Wymuszenie pobrania w przeglądarce
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = filename;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-
-                // 5) Zamknij modal i ew. odśwież stronę
                 orderSummaryModal.hide();
-                // 6) Odśwież stronę po krótkim opóźnieniu, żeby download się odpalił
                 setTimeout(() => {
                     window.location.reload();
                 }, 500);

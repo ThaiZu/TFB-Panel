@@ -94,7 +94,7 @@
                                                         <select class="form-select mt-2 pack-select text-sm"
                                                                 onchange="updateCosts(this)">
                                                             <option disabled
-                                                                    selected><?= $translations['select_pack'] ?? 'Select pack' ?></option>
+                                                                    selected><?= $translations['select_pack'] ?? 'select_pack' ?></option>
                                                             <?php foreach ($material->getPacks() as $pack): ?>
                                                                 <option
                                                                         value="<?= $pack->getId() ?>"
@@ -165,7 +165,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"
-                    id="orderSummaryModalLabel"><?= $translations['order_summary'] ?? 'Order Summary' ?></h5>
+                    id="orderSummaryModalLabel"><?= $translations['summary']  ?? 'summary' ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -173,9 +173,9 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary"
-                        data-bs-dismiss="modal"><?= $translations['close'] ?? 'Close' ?></button>
+                        data-bs-dismiss="modal"><?= $translations['close' ?? 'Close'] ?></button>
                 <button type="button" class="btn btn-primary"
-                        onclick="submitOrder()"><?= $translations['submit_order'] ?? 'submit_order' ?></button>
+                        onclick="submitOrder(this)"><?= $translations['submit_order'] ?? 'submit_order' ?></button>
             </div>
         </div>
     </div>
@@ -460,13 +460,21 @@
             const packPriceNet = parseFloat(ds.pack_price_net);
             const vatRate      = parseFloat(ds.vat_rate);
 
+
             const row          = select.closest('tr');
             let   packQuantity = parseInt(row.dataset.packCount, 10);
+
+            // Najpierw sprawdź czy packQuantity jest równe 0 - jeśli tak, pomiń
+            if (packQuantity === 0) return;
+
             if (isNaN(packQuantity) || packQuantity < 1) {
                 // pierwszy raz – minimalna liczba paczek
                 const qtyRequired = parseFloat(row.querySelector('.qty-cell').dataset.qty);
                 packQuantity = Math.ceil(qtyRequired / packSize);
             }
+
+            // Pomiń elementy z packQuantity = 0
+            if (packQuantity <= 0) return;
 
             const packPriceGross = packPriceNet * (1 + vatRate / 100);
             const totalCost      = +(packQuantity * packPriceGross).toFixed(2);
@@ -528,7 +536,7 @@
         </div>
 
         <div class="col-3 mb-3">
-            <?= $translations['estimated_value'] ?? 'estimated_value' ?>:
+            <?= $translations['estimated_value' ?? 'estimated_value'] ?>:
               <span class="font-bold">${approxPrice} <?= CURRENCY_SYMBOL ?></span>
           </div>
 
@@ -537,7 +545,7 @@
             type="text"
             class="form-control flatpickr-input"
             name="delivery_date[${summary.id_supplier}]"
-            placeholder="<?= $translations['select_delivery_date'] ?? 'select_delivery_date' ?>"
+            placeholder="<?= $translations['select_delivery_date' ?? 'select_delivery_date'] ?>"
             data-delivery-days='${JSON.stringify(meta.days)}'
             data-lead-time-hours='${meta.leadTime}'
             readonly
@@ -560,11 +568,6 @@
       <table class="table table-bordered table-hover text-sm mb-4">
         <thead>
           <tr>
-            <th><?= $translations['material_name'] ?? 'material_name' ?></th>
-            <th><?= $translations['pack'] ?? 'pack' ?></th>
-            <th><?= $translations['quantity'] ?? 'quantity' ?></th>
-            <th><?= $translations['unit_price'] ?? 'unit_price' ?></th>
-            <th><?= $translations['total_cost'] ?? 'total_cost' ?></th>
           </tr>
         </thead>
         <tbody>
@@ -595,11 +598,25 @@
     }
 
 
-    function submitOrder() {
+    function submitOrder(btn) {
+
+        //spinner in btn
+        btn.disabled = true;
+        const spinner = document.createElement('span');
+        spinner.classList.add('spinner-border', 'spinner-border-sm', 'me-2');
+        btn.prepend(spinner);
+        btn.textContent = "<?= $translations['submitting'] ?? 'submitting' ?>";
+        //end spinner in btn
+
+
         const summary = getOrderSummary();
         const id_requisition = <?= $requisition->getId() ?>;
         if (summary.length === 0) {
             alert("<?= $translations['no_items_to_order'] ?? 'no_items_to_order' ?>");
+
+            btn.disabled = false;
+            btn.removeChild(spinner);
+            btn.textContent = "<?= $translations['submit_order'] ?? 'submit_order' ?>";
             return;
         }
 
@@ -612,12 +629,20 @@
             if (!dateValue) {
                 alert("<?= $translations['select_delivery_date'] ?? 'select_delivery_date' ?> " + summary.supplier_name);
                 hasErrors = true;
+
+                btn.disabled = false;
+                btn.removeChild(spinner);
+                btn.textContent = "<?= $translations['submit_order'] ?? 'submit_order' ?>";
                 return;
             }
             summary.expected_date = dateValue;
         } else {
             alert("<?= $translations['missing_delivery_date'] ?? 'missing_delivery_date' ?> " + summary.supplier_name);
             hasErrors = true;
+
+            btn.disabled = false;
+            btn.removeChild(spinner);
+            btn.textContent = "<?= $translations['submit_order'] ?? 'submit_order' ?>";
             return;
         }
 
@@ -628,12 +653,15 @@
             data: summary
         })
             .then(data => {
-
                 if (data.ok) {
                     alert("<?= $translations['order_submitted'] ?? 'order_submitted' ?>");
                     window.location.href = "<?= ROOT ?>/material-orders/pending";
                 } else {
                     alert("<?= $translations['order_submission_failed'] ?? 'order_submission_failed' ?>: " + data.error);
+
+                    btn.disabled = false;
+                    btn.removeChild(spinner);
+                    btn.textContent = "<?= $translations['submit_order'] ?? 'submit_order' ?>";
                 }
             })
     }

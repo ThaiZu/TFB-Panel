@@ -258,6 +258,11 @@ class MaterialRequisitionService
         return array_values($suppliers);
     }
 
+    public function getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier)
+    {
+        return $this->materialRequisitonRepository->getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier);
+    }
+
     public function getItemsBySupplier(array $requisitionItems, int $supplierId): array
     {
         $group           = null;  // jedyna grupa dla wybranego dostawcy
@@ -269,21 +274,19 @@ class MaterialRequisitionService
 
         foreach ($requisitionItems as $material) {
 
-
-
-
-            /* ─────────────────────────────────────────────────────────────
-             * 0. Sprawdź, czy potrzeba już pokryta
+            /* ──────────────────────────────────────────────────��──────────
+             * 0. Sprawdź, czy potrzeba już pokryta - TYLKO jeśli coś jest planowane do zamówienia
              * ───────────────────────────────────────────────────────────── */
             $toOrder   = (float) $material->getQtyToOrder();   // planowana ilość
             $ordered   = (float) $material->getOrderedQty();   // już zamówiona
 
-            if ($ordered >= $toOrder) {
+            // Pomiń tylko jeśli jest coś do zamówienia I jest już w pełni zamówione
+            if ($toOrder > 0 && $ordered >= $toOrder) {
                 continue;                                     // wszystko już zamówione
             }
 
             /* pozostała do zamówienia ilość */
-            $remaining = $toOrder - $ordered;
+            $remaining = max(0, $toOrder - $ordered);
             $material->setQtyToOrder($remaining);             // <- aktualizujemy obiekt
 
             /* ─────────────────────────────────────────────────────────────

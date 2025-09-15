@@ -528,7 +528,7 @@
                     }
                     try {
                         downloadPdf(
-                            `/panel/ajax/materials/stocktaking/${result.inserted_id}/document`,
+                            `/ajax/materials/stocktaking/${result.inserted_id}/document`,
                             {  },
                             `stocktaking.pdf`
                         );

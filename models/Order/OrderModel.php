@@ -14,7 +14,18 @@ class OrderModel implements \JsonSerializable
     private $status;
     private $sending_email_date;
     private $supplier_name;
+    private $integrated_supplier;
     private $approximate_value_net;
+    private $rabbitmq_send_attempts;
+    private $rabbitmq_last_send_at;
+    private $rabbitmq_send_status;
+    private $rabbitmq_acknowledged_at;
+
+    private $order_key;
+    private $proforma_status;
+    private $proforma_uuid;
+    private $proforma_received_at;
+
     private $products = [];
 
     public function __construct(array $data)
@@ -28,7 +39,16 @@ class OrderModel implements \JsonSerializable
         $this->status = $data['status'] ?? null;
         $this->sending_email_date = $data['sending_email_date'] ?? null;
         $this->supplier_name = $data['supplier_name'] ?? null;
+        $this->integrated_supplier = $data['integrated_supplier'] ?? null;
         $this->approximate_value_net = $data['approximate_value_net'] ?? null;
+        $this->rabbitmq_send_attempts = $data['rabbitmq_send_attempts'] ?? null;
+        $this->rabbitmq_last_send_at = $data['rabbitmq_last_send_at'] ?? null;
+        $this->rabbitmq_send_status = $data['rabbitmq_send_status'] ?? null;
+        $this->rabbitmq_acknowledged_at = $data['rabbitmq_acknowledged_at'] ?? null;
+        $this->order_key = $data['order_key'] ?? null;
+        $this->proforma_status = $data['proforma_status'] ?? null;
+        $this->proforma_uuid = $data['proforma_uuid'] ?? null;
+        $this->proforma_received_at = $data['proforma_received_at'] ?? null;
 
         if (isset($data['products']) && !empty($data['products'])) {
             foreach ($data['products'] as $product) {
@@ -49,7 +69,16 @@ class OrderModel implements \JsonSerializable
             'status' => $this->status,
             'sending_email_date' => $this->sending_email_date,
             'supplier_name' => $this->supplier_name,
-            'approximate_value_net' => $this->approximate_value_net
+            'integrated_supplier' => $this->integrated_supplier,
+            'approximate_value_net' => $this->approximate_value_net,
+            'rabbitmq_send_attempts' => $this->rabbitmq_send_attempts,
+            'rabbitmq_last_send_at' => $this->rabbitmq_last_send_at,
+            'rabbitmq_send_status' => $this->rabbitmq_send_status,
+            'rabbitmq_acknowledged_at' => $this->rabbitmq_acknowledged_at,
+            'order_key' => $this->order_key,
+            'proforma_status' => $this->proforma_status,
+            'proforma_uuid' => $this->proforma_uuid,
+            'proforma_received_at' => $this->proforma_received_at
         ];
     }
 
@@ -98,9 +127,54 @@ class OrderModel implements \JsonSerializable
         return $this->supplier_name;
     }
 
+    public function integratedSupplier()
+    {
+        return $this->integrated_supplier;
+    }
+
     public function getApproximateValueNet()
     {
         return $this->approximate_value_net;
+    }
+
+    public function getRabbitmqSendAttempts()
+    {
+        return $this->rabbitmq_send_attempts;
+    }
+
+    public function getRabbitmqLastSendAt()
+    {
+        return $this->rabbitmq_last_send_at;
+    }
+
+    public function getRabbitmqSendStatus()
+    {
+        return $this->rabbitmq_send_status;
+    }
+
+    public function getRabbitmqAcknowledgedAt()
+    {
+        return $this->rabbitmq_acknowledged_at;
+    }
+
+    public function getProformaStatus()
+    {
+        return $this->proforma_status;
+    }
+
+    public function getOrderKey()
+    {
+        return $this->order_key;
+    }
+
+    public function getProformaUuid()
+    {
+        return $this->proforma_uuid;
+    }
+
+    public function getProformaReceivedAt()
+    {
+        return $this->proforma_received_at;
     }
 
     public function getProducts()

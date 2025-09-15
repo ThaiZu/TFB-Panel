@@ -32,42 +32,137 @@ export async function api(endpoint, { method = 'GET', data = null, headers = {} 
     };
 }
 
-export async function downloadPdf(endpoint, queryParams, defaultFilename, options = {}) {
-    // Build query string
-    const params = new URLSearchParams(queryParams).toString();
-    const url = `${endpoint}?${params}`;
 
-    // Prepare fetch options
-    const fetchOptions = {
-        method: 'GET',
-        headers: { 'Accept': 'application/pdf', ...(options.headers || {}) },
-        credentials: options.credentials || 'same-origin',
-        ...options
-    };
+export async function downloadPdf(endpoint, payload = {}, defaultFilename = "plik.pdf", method = "GET") {
+    try {
 
-    // Perform fetch
-    const response = await fetch(url, fetchOptions);
-    if (!response.ok) {
-        throw new Error(`Error fetching PDF: ${response.status} ${response.statusText}`);
+        let fetchOptions = {
+            method: method.toUpperCase(),
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/pdf"
+            },
+            credentials: "same-origin"
+        };
+
+        let url = `/panel${endpoint}`;
+
+        if (fetchOptions.method === "GET") {
+            const query = new URLSearchParams(payload).toString();
+            url += "?" + query;
+        } else {
+            fetchOptions.body = JSON.stringify(payload);
+        }
+
+        const response = await fetch(url, fetchOptions);
+
+        if (!response.ok) {
+            let errorMessage = "";
+
+            switch (response.status) {
+                case 404:
+                    errorMessage = "ENDPOINT_NOT_FOUND " + endpoint;
+                    break;
+                case 403:
+                    errorMessage = "FORBIDDEN";
+                    break;
+                case 500:
+                    errorMessage = "INTERNAL_SERVER_ERROR";
+                    break;
+                default:
+                    errorMessage = `ERROR: ${response.status} ${response.statusText}`;
+                    break;
+            }
+
+            const contentType = response.headers.get("Content-Type") || "";
+            if (contentType.includes("application/json")) {
+                const errorData = await response.json();
+                if (errorData.message) {
+                    // Jeśli `message` to tablica, to złącz
+                    errorMessage = Array.isArray(errorData.message)
+                        ? errorData.message.join(", ")
+                        : errorData.message;
+                }
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        const blob = await response.blob();
+
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const match = /filename="?(.+?)"?(;|$)/.exec(disposition);
+        const filename = match ? match[1] : defaultFilename;
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(downloadUrl);
+
+    } catch (err) {
+        Swal.fire({
+            icon: "error",
+            title: "Błąd",
+            text: err.message || "PDF_DOWNLOAD_ERROR"
+        });
     }
-
-    // Read binary data
-    const blob = await response.blob();
-
-    // Determine filename from header or fallback
-    const disposition = response.headers.get('Content-Disposition') || '';
-    const match = /filename="?(.+?)"?(;|$)/.exec(disposition);
-    const filename = match ? match[1] : defaultFilename;
-
-    // Create temporary anchor to trigger download
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-
-    // Clean up
-    URL.revokeObjectURL(objectUrl);
 }
+
+// export async function downloadPdf(endpoint, queryParams, defaultFilename, options = {}, method = "GET") {
+//     // Build query string for GET requests
+//     const params = new URLSearchParams(queryParams).toString();
+//     let url = `/panel${endpoint}`;
+//
+//     // For GET requests, append query parameters to URL
+//     if (method.toUpperCase() === 'GET' && params) {
+//         url += `?${params}`;
+//     }
+//
+//     console.log(options)
+//     // Prepare fetch options
+//     const fetchOptions = {
+//         method: method.toUpperCase(),
+//         headers: { 'Accept': 'application/pdf', ...(options.headers || {}) },
+//         credentials: options.credentials || 'same-origin'
+//     };
+//
+//     // For POST/PUT/PATCH requests, add body from options
+//     if (method.toUpperCase() !== 'GET' && options.body) {
+//         if (typeof options.body === 'object' && !options.headers['Content-Type']) {
+//             fetchOptions.headers['Content-Type'] = 'application/json';
+//             fetchOptions.body = JSON.stringify(options.body);
+//         } else if (typeof options.body === 'string') {
+//             fetchOptions.body = options.body;
+//         }
+//     }
+//
+//     // Perform fetch
+//     const response = await fetch(url, fetchOptions);
+//     if (!response.ok) {
+//         throw new Error(`Error fetching PDF: ${response.status} ${response.statusText}`);
+//     }
+// return
+//     // Read binary data
+//     const blob = await response.blob();
+//
+//     // Determine filename from header or fallback
+//     const disposition = response.headers.get('Content-Disposition') || '';
+//     const match = /filename="?(.+?)"?(;|$)/.exec(disposition);
+//     const filename = match ? match[1] : defaultFilename;
+//
+//     // Create temporary anchor to trigger download
+//     const objectUrl = URL.createObjectURL(blob);
+//     const a = document.createElement('a');
+//     a.href = objectUrl;
+//     a.download = filename;
+//     document.body.appendChild(a);
+//     a.click();
+//     document.body.removeChild(a);
+//
+//     // Clean up
+//     URL.revokeObjectURL(objectUrl);
+// }

@@ -34,7 +34,7 @@ class InvoiceController extends Controller
             200,
             [
                 'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => "attachment; filename={$filename}.pdf",
+                'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
             ]
         );
@@ -76,6 +76,19 @@ class InvoiceController extends Controller
         }
 
         $resp = $this->emailService->sendHardReminder($idClient, $data);
+        return $this->json($resp, $resp['code']);
+    }
+
+    public function ajaxUpdateInvoice($id)
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if(empty($data)){
+            return $this->json([], 404);
+        }
+
+        $resp = $this->invoiceService->patch($id, $data);
         return $this->json($resp, $resp['code']);
     }
 }

@@ -84,4 +84,10 @@ class MaterialRequisitionRepository {
         $response = $this->apiClient->get("/material-requisitions/$id?include=materials,packs");
         return MaterialRequisitionModel::fromArray($response['data'] ?? []);
     }
+
+    public function getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier)
+    {
+        $response = $this->apiClient->get("/material-requisitions/$idRequisition/suppliers/$idSupplier?include=materials,packs");
+        return MaterialRequisitionModel::fromArray($response['data'] ?? []);
+    }
 }

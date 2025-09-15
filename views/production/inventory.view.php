@@ -71,19 +71,20 @@
                 control.value = quantity;
             }
 
-
             const data = {
-                id_product : id_product
+                id_product: id_product,
+                in_stock: control.value
             };
-            data[control.name] = control.value;
 
-            getJSON('Inventory', 'updateProductQuantity', data , 'PATCH', {
-                'Content-Type': 'application/json'
+            api(`/ajax/products/${idProduct}/inventory`, {
+                method: 'PATCH',
+                data
             })
-                .then(function(res){
+                .then(function (res) {
                     showSnack(res.success);
                 })
-                .catch();
+                .catch(function () {
+                });
         }
     </script>
 

@@ -41,14 +41,12 @@ class ApiClient
     public function get($endpoint, $decode_json = true) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
-
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
 
         $result = curl_exec($ch);
-
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
@@ -108,7 +106,6 @@ class ApiClient
         $response['success'] = false;
         $response['error'] = [];
         $response['filename'] = '';
-
         if($response_code == 200 || $response_code == 201 || $response_code == 204)
         {
             $response['data'] = $body;

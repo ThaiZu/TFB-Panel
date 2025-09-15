@@ -26,6 +26,15 @@ class MaterialStocktakingService
         return $this->materialStocktakingRepository->acceptStocktaking(\GlobalRegistry::get("user")->getIdShop(), $data);
     }
 
+    public function editStocktaking($idStocktaking, $data, $type)
+    {
+        $data['elements'] = $data['items'];
+        $data['id_employee'] = \GlobalRegistry::get("user")->getId();
+        $data['type'] = $type;
+
+        return $this->materialStocktakingRepository->editStocktaking($idStocktaking, $data);
+    }
+
     public function getPDFData($id)
     {
         return $this->materialStocktakingRepository->getPDFData($id);
@@ -34,5 +43,15 @@ class MaterialStocktakingService
     public function getAll()
     {
         return $this->materialStocktakingRepository->getAll(\GlobalRegistry::get("user")->getIdShop());
+    }
+
+    public function revertLastStocktaking()
+    {
+        return $this->materialStocktakingRepository->revertLastStocktaking(\GlobalRegistry::get("user")->getIdShop());
+    }
+
+    public function getById($id)
+    {
+        return $this->materialStocktakingRepository->getById($id);
     }
 }

@@ -2,6 +2,7 @@
 
 namespace App\User\Services;
 
+use App\User\Exceptions\DataNotFoundException;
 use App\User\Repositories\ClientOrderRepository;
 
 class ClientOrderService
@@ -22,6 +23,12 @@ class ClientOrderService
         return $this->clientOrderRepository->patch($id_order, $data);
     }
 
+    public function insert($data) {
+        $data['id_shop'] = \GlobalRegistry::get('user')->getIdShop();
+        $data['id_accepting_employee'] = \GlobalRegistry::get('user')->getId();
+        return $this->clientOrderRepository->insert($data);
+    }
+
     public function delete($id_order) {
         return $this->clientOrderRepository->delete($id_order);
     }
@@ -30,8 +37,37 @@ class ClientOrderService
         return $this->clientOrderRepository->getById($id_order);
     }
 
-    public function getByPickUpDate($pick_up_date) {
-        return $this->clientOrderRepository->getByPickUpDate(\GlobalRegistry::get('user')->getIdShop(), $pick_up_date);
+    public function getForShop($optionalParams = [], $includeProducts = false) {
+
+        $elems = $this->clientOrderRepository->getByShop(\GlobalRegistry::get('user')->getIdShop(), $includeProducts, $optionalParams);
+        if(empty($elems) || !$elems) {
+            throw new DataNotFoundException(getMessageDirectTranslation("client_order", "no_orders_for_pickup_date"));
+        }
+        return $elems;
+    }
+
+    public function groupByStatus($orders)
+    {
+        $ordersGroupedByStatus = [];
+
+        foreach ($orders as $order) {
+            $status = $order->getIdOrderStatus();
+            $ordersGroupedByStatus[$status][] = $order;
+        }
+        ksort($ordersGroupedByStatus);
+
+        return $ordersGroupedByStatus;
+    }
+
+    public function getOrderStatuses()
+    {
+        return [
+            1 => getDirectTranslation('page', "client", "new_order"),
+            2 => getDirectTranslation('page', "client", "completed_order"),
+            3 => getDirectTranslation('page', "client", "picked_up_order"),
+            4 => getDirectTranslation('page', "client", "unpicked_order"),
+            5 => getDirectTranslation('page', "client", "in_production_order"),
+        ];
     }
 
     public function getUnpickedOrders()

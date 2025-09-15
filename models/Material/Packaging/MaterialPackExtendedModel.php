@@ -24,6 +24,8 @@ class MaterialPackExtendedModel implements \JsonSerializable
     private $editable_price_by_franchisee;
     private $lead_time_hours;
     private $is_default_pack;
+    private $base_unit_price_net;
+    private $base_unit_price_gross;
 
     private ?MaterialSupplierModel $supplier = null;
 
@@ -50,6 +52,8 @@ class MaterialPackExtendedModel implements \JsonSerializable
         $this->editable_price_by_franchisee = $data['editable_price_by_franchisee'] ?? null;
         $this->lead_time_hours = $data['lead_time_hours'] ?? null;
         $this->is_default_pack = $data['is_default_pack'] ?? null;
+        $this->base_unit_price_net = $data['base_unit_price_net'] ?? null;
+        $this->base_unit_price_gross = $data['base_unit_price_gross'] ?? null;
         $this->supplier = $data['supplier'] ?? null;
     }
 
@@ -77,6 +81,8 @@ class MaterialPackExtendedModel implements \JsonSerializable
             'editable_price_by_franchisee' => $this->editable_price_by_franchisee,
             'lead_time_hours' => $this->lead_time_hours,
             'is_default_pack' => $this->is_default_pack,
+            'base_unit_price_net' => $this->base_unit_price_net,
+            'base_unit_price_gross' => $this->base_unit_price_gross,
             'supplier' => $this->supplier
         ];
     }
@@ -188,6 +194,14 @@ class MaterialPackExtendedModel implements \JsonSerializable
     {
         return $this->supplier;
     }
+    public function getBaseUnitPriceNet()
+    {
+        return $this->base_unit_price_net;
+    }
+    public function getBaseUnitPriceGross()
+    {
+        return $this->base_unit_price_gross;
+    }
 
     public function getDisplayLabel(): string
     {
@@ -223,6 +237,8 @@ class MaterialPackExtendedModel implements \JsonSerializable
             'editable_price_by_franchisee' => $data['editable_price_by_franchisee'] ?? false,
             'lead_time_hours' => $data['lead_time_hours'] ?? 0,
             'is_default_pack' => $data['is_default_pack'] ?? false,
+            'base_unit_price_net' => $data['base_unit_price_net'] ?? 0,
+            'base_unit_price_gross' => $data['base_unit_price_gross'] ?? 0,
             'supplier' => $supplier
         ]);
     }

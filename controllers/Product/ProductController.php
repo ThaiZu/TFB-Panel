@@ -4,15 +4,22 @@ namespace App\User\Controllers\Product;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Services\Product\ProductPackageService;
+use App\User\Services\ProductService;
+use App\User\Services\RecipeService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class ProductController extends Controller
 {
-    private $productService;
+    private ProductService $productService;
+    private RecipeService $recipeService;
+    private ProductPackageService $productPackageService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->productService = $serviceFactory->createProductService();
+        $this->recipeService = $serviceFactory->createRecipeService();
+        $this->productPackageService = $serviceFactory->createProductPackageService();
     }
 
     public function index()
@@ -22,13 +29,32 @@ class ProductController extends Controller
 
     public function manage()
     {
-        $data['products'] = $this->productService->getAvailableToSale();
+        $data['products'] = $this->productService->getSortedByNameAvailableToSale();
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
         $this->view("product/manage", $data);
+    }
+
+    public function details($id)
+    {
+        $data['product_data'] = $this->safeFetch([$this->productService, 'getById'], $this->errors, $id);
+
+        $data['recipe_calculation'] = null;
+        $data['recipe_data'] = null;
+
+        if ($data['product_data'] && !is_null($data['product_data']->getIdRecipe())) {
+            $data['recipe_calculation'] = $this->recipeService->getCalculationByRecipe($data['product_data']->getIdRecipe());
+            $data['recipe_data'] = $this->safeFetch([$this->recipeService, 'getById'], $this->errors, $data['product_data']->getIdRecipe());
+        }
+
+        if($data['product_data'] && !is_null($data['product_data']->getIdPackage())){
+            $data['pack_calculation'] = $this->productPackageService->getCalculationByPackage($data['product_data']->getIdPackage());
+            $data['pack_data'] = $this->safeFetch([$this->productPackageService, 'getById'], $this->errors, $data['product_data']->getIdPackage());
+        }
+        $this->view("product/details", $data);
     }
 
     public function getAllergensDocument()
@@ -47,9 +73,33 @@ class ProductController extends Controller
             200,
             [
                 'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => "attachment; filename={$filename}.pdf",
+                'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
             ]
         );
     }
+
+    public function ajaxGetProductCardDocument($id)
+    {
+        $resp = $this->productService->getProductCardDocument($id);
+        if (!$resp['success']) {
+            // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            return $this->json($resp, $resp['code']);
+        }
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+
 }

@@ -26,12 +26,12 @@ class ProductService {
         return $products;
     }
 
-    public function updateSalePrice($id_product, $data) {
-        return $this->productRepository->patchProductAvailableToSale(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
+    public function updateSalesPrice($id_product, $data) {
+        return $this->productRepository->updateSalesPrice(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
     }
 
     public function updateQuantity($id_product, $data) {
-        return $this->productRepository->patchProductAvailableToSale(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
+        return $this->productRepository->updateInventory(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
     }
 
     public function getAllergenSummaryDocument()
@@ -39,4 +39,33 @@ class ProductService {
         return $this->productRepository->getAllergenSummaryDocument();
     }
 
+    public function getProductCardDocument($id)
+    {
+        return $this->productRepository->getProductCardDocument($id);
+    }
+
+    public function getUniqueCategories($products)
+    {
+        $categories = [];
+        foreach ($products as $product) {
+            $categoryId = $product->getIdCategory();
+            if (!isset($categories[$categoryId])) {
+                $categories[$categoryId] = [
+                    'id' => $categoryId,
+                    'name' => $product->getCategoryName()
+                ];
+            }
+        }
+        return array_values($categories);
+    }
+
+    public function getPriceList($data)
+    {
+        return $this->productRepository->getPriceList(\GlobalRegistry::get('user')->getIdShop(), $data);
+    }
+
+    public function getById($id)
+    {
+        return $this->productRepository->getById(\GlobalRegistry::get('user')->getIdShop() ,$id);
+    }
 }

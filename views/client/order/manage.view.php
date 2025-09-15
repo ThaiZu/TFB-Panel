@@ -7,6 +7,9 @@
 <div class="page-content">
     <div class="section">
 
+
+
+
         <div class="card">
             <div class="card-header">
                 <h4 class="card-title"><?= $translations['pending_orders'] ?? "pending_orders" ?></h4>
@@ -42,71 +45,6 @@
                         </div>
                     <?php endif; ?>
 
-                    <div class="row mt-4">
-                        <div class="col-12">
-                            <table class="table table-hover">
-                                <thead>
-                                <th></th>
-                                <th><?= $translations['supplier_name'] ?></th>
-                                <th><?= $translations['order_date'] ?></th>
-                                <th><?= $translations['expected_delivery_date'] ?></th>
-                                <th><?= $translations['approximate_value'] ?></th>
-                                <th></th>
-                                <th></th>
-                                <th></th>
-                                </thead>
-                                <tbody>
-                                <?php if (!empty($orders)): ?>
-                                    <?php foreach ($orders as $order): ?>
-                                        <?php
-                                        $rowStyleColor = '';
-                                        $icon = '';
-
-                                        if (is_null($order->getSendingEmailDate())): ?>
-                                            <?php
-                                            $tooltipText = htmlspecialchars($translations['email_with_order_not_sent'] ?? 'email_with_order_not_sent', ENT_QUOTES);
-                                            $icon = '<i class="icon dripicons-warning"
-                                                     data-bs-toggle="tooltip"
-                                                     data-bs-placement="top"
-                                                     data-bs-original-title="' . $tooltipText . '"
-                                                  ></i>';
-
-                                            $rowStyleColor = 'bg-light-warning';
-                                            ?>
-                                        <?php endif; ?>
-
-                                        <tr class="<?= $rowStyleColor ?? '' ?>">
-                                            <td>
-                                                <?= $icon ?? '' ?>
-                                            </td>
-                                            <td><?= $order->getSupplierName() ?></td>
-                                            <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
-                                            <td><?= $order->getExpectedDate() ?></td>
-                                            <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
-                                            <td>
-                                                <button class="btn btn-dark" type="button"
-                                                        data-id-order="<?= $order->getId() ?>"
-                                                        data-supplier-name="<?= $order->getSupplierName() ?>"
-                                                        onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
-                                                    <?= $translations['email'] ?? "email" ?>
-                                                </button>
-                                            </td>
-                                            <td>
-                                                <button class="btn btn-outline-info" type="button"
-                                                        onclick="getPDF(<?= $order->getId() ?>)">
-                                                    <?= $translations['pdf'] ?? "pdf" ?>
-                                                </button>
-                                            </td>
-                                            <td>
-                                                <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
-                                                   class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                <?php endif; ?>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

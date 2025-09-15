@@ -8,5 +8,16 @@ return function(RouteCollector $r) {
         'method'     => 'getOfferDocument'
     ]);
 
+    $r->addRoute('GET', '/client-offers/new', [
+        'controller' => \App\User\Controllers\Client\OfferController::class,
+        'method'     => 'newOffer'
+    ]);
+
+
+    $r->addRoute('POST', '/ajax/client-offers/new', [
+        'controller' => \App\User\Controllers\Client\OfferController::class,
+        'method'     => 'insertOffer'
+    ]);
+
 
 };

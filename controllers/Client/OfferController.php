@@ -10,9 +10,13 @@ use Symfony\Component\HttpFoundation\Response;
 class OfferController extends Controller
 {
     private $clientOfferService;
+    private $productService;
+    private $clientService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->clientOfferService = $serviceFactory->createClientOfferService();
+        $this->productService = $serviceFactory->createProductService();
+        $this->clientService = $serviceFactory->createClientService();
     }
 
     public function index()
@@ -20,7 +24,13 @@ class OfferController extends Controller
         $this->view("dashboard/dashboard");
     }
 
+    public function newOffer()
+    {
+        $data['products'] = $this->productService->getAvailableToSale();
+        $data['clients'] = $this->clientService->getB2BClients();
 
+        $this->view("client/offer/new", $data);
+    }
 
 
     public function getOfferDocument($idOffer)
@@ -39,9 +49,22 @@ class OfferController extends Controller
             200,
             [
                 'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => "attachment; filename={$filename}.pdf",
+                'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
             ]
         );
+    }
+
+    public function insertOffer()
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if(empty($data)){
+            return $this->json([], 404);
+        }
+
+        $resp = $this->clientOfferService->insert($data);
+        return $this->json($resp, $resp['code']);
     }
 }

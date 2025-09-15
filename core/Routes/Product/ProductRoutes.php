@@ -20,6 +20,14 @@ return function (RouteCollector $r) {
         'method' => 'recalculateRecipes'
     ]);
 
+    $r->addRoute('GET', '/products/{id:\d+}', [
+        'controller' => \App\User\Controllers\Product\ProductController::class,
+        'method' => 'details'
+    ]);
 
+    $r->addRoute('GET', '/ajax/products/{id:\d+}/document', [
+        'controller' => \App\User\Controllers\Product\ProductController::class,
+        'method' => 'ajaxGetProductCardDocument'
+    ]);
 
 };

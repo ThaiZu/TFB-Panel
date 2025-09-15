@@ -60,6 +60,16 @@ return function(RouteCollector $r) {
         'method' => 'sendEmail'
     ]);
 
+    $r->addRoute('POST', '/ajax/material-orders/{idOrder:\d+}/send-to-production', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'sendToProduction'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/proforma/presigned-url', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'getOrderProformaPresignedURL'
+    ]);
+
 
 //    $r->addRoute('GET', '/material-orders/{idOrder:\d+}', [
 //        'controller' => \App\User\Controllers\Material\OrderController::class,

@@ -27,5 +27,18 @@ class RecipeService {
         return $this->recipeRepository->recalculateAll(\GlobalRegistry::get('user')->getIdShop());
     }
 
+        public function getCalculationByRecipe($idRecipe) {
+        return $this->recipeRepository->getCalculationByRecipe(\GlobalRegistry::get('user')->getIdShop(), $idRecipe);
+    }
+
+    public function getById($id) {
+        $recipe = $this->recipeRepository->getById($id);
+        if (empty($recipe)) {
+            throw new DataNotFoundException(getMessageDirectTranslation("recipe", "no_element_with_specified_id"));
+        }
+        return $recipe;
+    }
+
+
 
 }

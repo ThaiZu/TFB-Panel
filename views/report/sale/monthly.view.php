@@ -77,7 +77,7 @@
 
                 try {
                     await downloadPdf(
-                        '/panel/ajax/reports/sales/monthly',
+                        '/ajax/reports/sales/monthly',
                         { month_year },
                         `monthly_report_${month_year}.pdf`
                     );

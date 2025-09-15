@@ -3,17 +3,17 @@ use FastRoute\RouteCollector;
 
 return function(RouteCollector $r) {
 
-    $r->addRoute('GET', '/stockatings/manual', [
+    $r->addRoute('GET', '/stocktakings/manual', [
         'controller' => \App\User\Controllers\Material\StocktakingController::class,
         'method'     => 'manual'
     ]);
 
-    $r->addRoute('GET', '/stockatings/scanner', [
+    $r->addRoute('GET', '/stocktakings/scanner', [
         'controller' => \App\User\Controllers\Material\StocktakingController::class,
         'method'     => 'scanner'
     ]);
 
-    $r->addRoute('GET', '/stockatings/history', [
+    $r->addRoute('GET', '/stocktakings/history', [
         'controller' => \App\User\Controllers\Material\StocktakingController::class,
         'method'     => 'history'
     ]);
@@ -37,6 +37,23 @@ return function(RouteCollector $r) {
         'controller' => \App\User\Controllers\Material\StocktakingController::class,
         'method'     => 'getStocktakingDocument'
     ]);
+
+
+    $r->addRoute('POST', '/ajax/stocktakings/revert-last', [
+        'controller' => \App\User\Controllers\Material\StocktakingController::class,
+        'method'     => 'ajaxRevertLastStocktaking'
+    ]);
+
+    $r->addRoute('GET', '/stocktakings/{idStocktaking:\d+}/edit/scanner', [
+        'controller' => \App\User\Controllers\Material\StocktakingController::class,
+        'method'     => 'editStocktakingByScanner'
+    ]);
+
+    $r->addRoute('PATCH', '/ajax/stocktakings/{idStocktaking:\d+}/scanner', [
+        'controller' => \App\User\Controllers\Material\StocktakingController::class,
+        'method'     => 'ajaxEditStocktakingByScanner'
+    ]);
+
 
 
 };

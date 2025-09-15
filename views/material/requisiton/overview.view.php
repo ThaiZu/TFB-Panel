@@ -138,7 +138,7 @@
         function getDocument(idRequisition) {
             try {
                 downloadPdf(
-                    `/panel/ajax/materials/requisitions/${idRequisition}/document`,
+                    `/ajax/materials/requisitions/${idRequisition}/document`,
                     {},
                     `requisition.pdf`
                 );

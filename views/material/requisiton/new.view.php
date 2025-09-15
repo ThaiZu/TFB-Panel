@@ -131,17 +131,22 @@
                                         <table class="table" style="font-size: 0.8rem" id="requisition_table">
                                             <thead>
                                             <tr>
-                                                <th><?= $translations['product'] ?></th>
-                                                <th><?= $translations['in_stock'] ?></th>
-                                                <th><?= $translations['in_order'] ?></th>
-                                                <th><?= $translations['stock_minimum'] ?></th>
-                                                <th><?= $translations['used'] ?></th>
-                                                <th><?= $translations['client_order'] ?></th>
-                                                <th><?= $translations['plus_forecast'] ?></th>
-                                                <th><?= $translations['to_order'] ?></th>
-                                                <th><?= $translations['unit_price'] ?></th>
-                                                <th><?= $translations['total_price'] ?></th>
-                                                <th></th>
+                                                <th style="width: 20%"><?= $translations['product'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['stock_minimum'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['used'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['plus_forecast'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['client_order'] ?></th>
+                                                <th style="width: 8%" class="text-center">
+                                                    <?= $translations['in_stock'] ?>
+                                                    <i class="bi bi-info-circle" data-bs-toggle="tooltip" data-bs-placement="top"
+                                                       title="<?= $translations['values_in_stock_and_in_order'] ?? 'values_in_stock_and_in_order' ?>"></i>
+                                                </th>
+
+                                                <th style="width: 8%" class="text-center"><?= $translations['to_order'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['avg_unit_price'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['avg_total_price_net'] ?></th>
+                                                <th style="width: 8%" class="text-center"><?= $translations['avg_total_price_gross'] ?></th>
+                                                <th style="width: 8%" class="text-center"></th>
                                             </tr>
                                             </thead>
                                             <tbody></tbody>
@@ -217,7 +222,7 @@
             const tbody = document.querySelector("#requisition_table tbody");
             tbody.innerHTML = ""; // Clear existing rows
 
-            data.sort((a, b) => a.category_name.localeCompare(b.category_name));
+            data.sort((a, b) => (a?.category_name ?? '').localeCompare(b?.category_name ?? ''));
 
             let totalItems = 0;
             let estimatedValue = 0;
@@ -240,17 +245,20 @@
                         prodRow.classList.add("hideRow");
                         prodRow.classList.add("product-row");
                         prodRow.insertCell(0).innerHTML = `${prod.material_name} <input type="hidden" value="${prod.id_material}">`;
-                        prodRow.insertCell(1).innerText = prod.in_stock_quantity;
-                        prodRow.insertCell(2).innerText = prod.in_order;
-                        prodRow.insertCell(3).innerHTML = `${prod.minimum_quantity} <input type="hidden" value="${prod.id_unit}">`;
-                        prodRow.insertCell(4).innerText = prod.usage_period;
-                        prodRow.insertCell(5).innerText = prod.order_by_client;
-                        prodRow.insertCell(6).innerText = prod.markup_qty;
-                        prodRow.insertCell(7).innerText = prod.qty_to_order + prod.unit_name;
-                        prodRow.insertCell(8).innerText = Number(prod.base_unit_price_gross).toFixed(5);
+                        prodRow.insertCell(1).innerHTML = `${prod.minimum_quantity} <input type="hidden" value="${prod.id_unit}">`;
+                        prodRow.insertCell(2).innerText = prod.usage_period;
+                        prodRow.insertCell(3).innerText = prod.markup_qty;
+                        prodRow.insertCell(4).innerText = prod.order_by_client;
+                        prodRow.insertCell(5).innerText = `${prod.in_stock_quantity} (+${prod.in_order})`;
+                        prodRow.insertCell(6).innerText = prod.qty_to_order + prod.unit_name;
+                        prodRow.insertCell(7).innerHTML = `${(prod.base_unit_price_gross).toFixed(5)} (${prod.base_unit_price_net.toFixed(5)}) <input type="hidden" value="${prod.vat_rate}">`;
+                        prodRow.insertCell(8).innerText = Number(prod.total_price_net).toFixed(2);
                         prodRow.insertCell(9).innerText = Number(prod.total_price_gross).toFixed(2);
-
                         prodRow.insertCell(10).innerHTML = `<button class="btn btn-outline-warning" onclick="changeQuantity(this)">+/-</button>`;
+
+                        for (let k = 1; k <= 9; k++) {
+                            prodRow.cells[k].classList.add("text-center");
+                        }
                     }
                 }
             }
@@ -280,10 +288,17 @@
 
             //zaktualizuj cenę całkowitą
             const priceCell = row.cells[7];
-            const basePrice = parseFloat(priceCell.innerText);
-            const totalPrice = (basePrice * newQty).toFixed(2);
-            row.cells[8].innerText = totalPrice;
-
+            // Wyciągnij cenę brutto i netto z tekstu, np. "12.34 (10.00)"
+            const priceMatch = priceCell.innerText.match(/([\d\.,]+)\s*\(([\d\.,]+)\)/);
+            let basePriceGross = 0, basePriceNet = 0;
+            if (priceMatch) {
+                basePriceGross = parseFloat(priceMatch[1].replace(',', '.'));
+                basePriceNet = parseFloat(priceMatch[2].replace(',', '.'));
+            }
+            const totalPriceNet = (basePriceNet * newQty).toFixed(2);
+            const totalPriceGross = (basePriceGross * newQty).toFixed(2);
+            row.cells[8].innerText = totalPriceNet;
+            row.cells[9].innerText = totalPriceGross;
             calculateTotalPriceAndItems();
         }
 
@@ -314,19 +329,23 @@
         function calculateTotalPriceAndItems() {
             const tbody = document.querySelector("#requisition_table tbody");
             let totalItems = 0;
-            let estimatedValue = 0;
+            let netEstimatedValue = 0;
+            let grossEstimatedValue = 0;
 
             for (let i = 0; i < tbody.rows.length; i++) {
                 const row = tbody.rows[i];
                 // Sprawdzamy, czy to wiersz produktu (ma klasę bg-light-secondary)
                 if (row.classList.contains("product-row")) {
                     const qtyCell = row.cells[7];
-                    const priceCell = row.cells[9];
-                    if (qtyCell && priceCell) {
+                    const netPriceCell = row.cells[8];
+                    const grossPriceCell = row.cells[9];
+                    if (qtyCell && netPriceCell && grossPriceCell) {
                         // Wyciągamy ilość (może być z jednostką, np. "5kg")
                         const qty = parseFloat(qtyCell.innerText) || 0;
-                        const price = parseFloat(priceCell.innerText) || 0;
-                        estimatedValue += price;
+                        const netPrice = parseFloat(netPriceCell.innerText) || 0;
+                        const grossPrice = parseFloat(grossPriceCell.innerText) || 0;
+                        netEstimatedValue += netPrice;
+                        grossEstimatedValue += grossPrice;
 
                         if(qty > 0){
                             totalItems += 1;
@@ -338,7 +357,7 @@
             }
 
             document.getElementById("total_items").innerText = totalItems;
-            document.getElementById("estimated_value").innerText = estimatedValue.toFixed(2);
+            document.getElementById("estimated_value").innerText = `${grossEstimatedValue.toFixed(2)} (${netEstimatedValue.toFixed(2)})`;
         }
 
 
@@ -351,8 +370,8 @@
                 const catId = item.id_category;
                 if (!categoriesMap[catId]) {
                     categoriesMap[catId] = {
-                        id_category: catId,
-                        category_name: item.category_name,
+                        id_category: catId ?? '-1',
+                        category_name: item.category_name ?? '-',
                         products: []
                     };
                 }
@@ -371,6 +390,7 @@
                     base_unit_price_net: item.base_unit_price_net,
                     vat_rate: item.vat_rate,
                     base_unit_price_gross: item.base_unit_price_gross,
+                    total_price_net: (item.base_unit_price_net * item.qty_to_order).toFixed(2),
                     total_price_gross: (item.base_unit_price_net * item.qty_to_order * (1 + item.vat_rate / 100)).toFixed(2),
                     in_order: item.in_order,
                     order_by_client: item.order_by_client
@@ -404,16 +424,18 @@
                 if (row.classList.contains("product-row")) {
                     const item = {
                         id_material: row.cells[0].querySelector('input[type="hidden"]').value,
-                        in_stock_quantity: parseFloat(row.cells[1].innerText),
-                        in_order: parseFloat(row.cells[2].innerText),
-                        minimum_quantity: parseFloat(row.cells[3].innerText),
-                        usage_period: parseFloat(row.cells[4].innerText),
-                        order_by_client: parseFloat(row.cells[5].innerText),
-                        markup_qty: parseFloat(row.cells[6].innerText),
-                        qty_to_order: parseFloat(row.cells[7].innerText),
-                        base_unit_price_gross: parseFloat(row.cells[8].innerText),
+                        minimum_quantity: parseFloat(row.cells[1].innerText),
+                        usage_period: parseFloat(row.cells[2].innerText),
+                        markup_qty: parseFloat(row.cells[3].innerText),
+                        order_by_client: parseFloat(row.cells[4].innerText),
+                        in_stock_quantity: parseFloat(row.cells[5].innerText),
+                        qty_to_order: parseFloat(row.cells[6].innerText),
+                        // Wartość brutto i netto z tekstu, np. "12.34 (10.00)"
+                        base_unit_price_gross: parseFloat((row.cells[7].innerText.match(/([\d\.,]+)/) || [])[1]?.replace(',', '.')) || 0,
+                        base_unit_price_net: parseFloat((row.cells[7].innerText.match(/\(([\d\.,]+)\)/) || [])[1]?.replace(',', '.')) || 0,
+                        vat_rate: parseFloat(row.cells[7].querySelector('input[type="hidden"]').value),
                         total_value_gross: parseFloat(row.cells[9].innerText),
-                        id_unit: row.cells[3].querySelector('input[type="hidden"]').value,
+                        id_unit: row.cells[1].querySelector('input[type="hidden"]').value,
                     };
                     requisitionItems.push(item);
                 }
@@ -439,7 +461,7 @@
 
                     try {
                         downloadPdf(
-                            `/panel/ajax/materials/requisitions/${result.inserted_id}/document`,
+                            `/ajax/materials/requisitions/${result.inserted_id}/document`,
                             {  },
                             `requisition.pdf`
                         );

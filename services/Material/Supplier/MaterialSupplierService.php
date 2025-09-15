@@ -92,4 +92,5 @@ class MaterialSupplierService {
         return $this->materialSupplierRepository->assignPack($idSupplier, $idMaterial, $data);
     }
 
+
 }

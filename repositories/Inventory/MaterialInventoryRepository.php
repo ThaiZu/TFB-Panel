@@ -14,7 +14,7 @@ class MaterialInventoryRepository {
         $this->apiClient = $apiClient;
     }
 
-    public function getAll($idShop){
+    public function getStockLevels($idShop){
         $response = $this->apiClient->get("/shops/$idShop/material-inventory");
         $objects = [];
 

@@ -242,6 +242,7 @@
 
                 function loadKeyticketsB2B(client_id) {
                     const tbody = document.getElementById('not_generated_ticket_invoice_b2b');
+                    const inputDate = document.getElementById('established_date_b2b');
 
                     let url = "getNonGeneratedInvoiceTicketByClient/" + client_id;
 
@@ -249,6 +250,7 @@
                         .then(function (res) {
 
                             tbody.innerHTML = "";
+                            let maxDate = null;
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
@@ -257,14 +259,26 @@
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
 
+                                const currentDate = new Date(res[i].insert_timestamp);
+                                if (!maxDate || currentDate > maxDate) {
+                                    maxDate = currentDate;
+                                }
                             }
 
+                            if (maxDate) {
+                                // Format to yyyy-mm-dd
+                                const formattedDate = maxDate.toISOString().split('T')[0];
+                                inputDate.value = formattedDate;
+                            } else {
+                                inputDate.value = "";
+                            }
                         })
                         .catch();
                 }
 
                 function loadKeyticketsB2C(client_id) {
                     const tbody = document.getElementById('not_generated_ticket_invoice_b2c');
+                    const inputDate = document.getElementById('established_date_b2c');
 
                     let url = "getNonGeneratedInvoiceTicketByClient/" + client_id;
 
@@ -272,6 +286,7 @@
                         .then(function (res) {
 
                             tbody.innerHTML = "";
+                            let maxDate = null;
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
@@ -280,8 +295,19 @@
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
 
+                                const currentDate = new Date(res[i].insert_timestamp);
+                                if (!maxDate || currentDate > maxDate) {
+                                    maxDate = currentDate;
+                                }
                             }
 
+                            if (maxDate) {
+                                // Format to yyyy-mm-dd
+                                const formattedDate = maxDate.toISOString().split('T')[0];
+                                inputDate.value = formattedDate;
+                            } else {
+                                inputDate.value = "";
+                            }
                         })
                         .catch();
                 }
@@ -654,6 +680,7 @@
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
+                                                                <th style="width: 5%"></th>
                                                             </colgroup>
                                                             <thead>
                                                             <tr>
@@ -891,6 +918,7 @@
                                                     <span class="visually-hidden"><?=$translations['loading']?></span>
                                                 </div>
                                             </div>`;
+                    btn.disabled = true;
 
                     getPDF('Document', "getGroupedInvoices", ids, 'POST', {
                         'Content-Type': 'application/json'
@@ -905,10 +933,13 @@
                             link.parentNode.removeChild(link);
 
                             btn.innerHTML = "<?=$translations['get_grouped_invoices']?>";
+                            btn.disabled = false;
+
                         })
                         .catch(error => {
                             console.error('Błąd podczas pobierania pliku PDF:', error)
                             btn.innerHTML = "<?=$translations['get_grouped_invoices']?>";
+                            btn.disabled = false;
 
                         });
 
@@ -1114,24 +1145,69 @@
                     }
 
 
+                    const id_invoice = id_invoice_input.value;
                     const data = {
-                        id: id_invoice_input.value,
+                        id: id_invoice,
                         date_of_payment: payment_date_input.value
                     }
 
-                    getJSON('Document', 'paidDeferral', data, 'PATCH', {
-                        'Content-Type': 'application/json'
+                    api(`/ajax/invoices/${id_invoice}`, {
+                        method: "PATCH",
+                        data
                     })
                         .then(function (res) {
-                            showSnack(true);
+                            showSnack(res.ok);
                             payment_modal.hide();
 
-                            if (res) {
-                                const row = document.getElementById('invoice_' + id_invoice_input.value);
-                                row.classList.remove("bg-light-danger");
-                                row.cells[2].innerHTML = `<i class="icon dripicons-checkmark text-success"></i>`;
-                                row.cells[4].innerHTML = `<?=$translations['paid']?>`;
+                            if (res.ok) {
+                                // Próbuj znaleźć wiersz w różnych tabelach/sekcjach
+                                let row = null;
 
+                                // Sprawdź sekcję "unpaid" (tradycyjne wiersze DOM)
+                                row = document.getElementById('invoice_' + id_invoice);
+
+                                // Jeśli nie znaleziono, sprawdź sekcję "all" (tradycyjne wiersze DOM)
+                                if (!row) {
+                                    row = document.getElementById('all_invoices_' + id_invoice);
+                                }
+
+                                // Jeśli nadal nie znaleziono, sprawdź po klasie (sekcja "generated")
+                                if (!row) {
+                                    row = document.getElementsByClassName('invoice_' + id_invoice)[0];
+                                }
+
+                                // Jeśli nadal nie znaleziono, sprawdź w DataTable po checkboxie
+                                if (!row) {
+                                    // Sprawdź wszystkie checkboxy w tabelach
+                                    const checkboxes = document.querySelectorAll('input[type="checkbox"][value="' + id_invoice + '"]');
+                                    for (let checkbox of checkboxes) {
+                                        const parentRow = checkbox.closest('tr');
+                                        if (parentRow) {
+                                            row = parentRow;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (row) {
+                                    row.classList.remove("bg-light-danger");
+
+                                    // Znajdź odpowiednią kolumnę dla statusu płatności
+                                    // W sekcji "all" (DataTable) kolumna płatności to indeks 9
+                                    // W innych sekcjach może być 4
+                                    let paymentCellIndex = -1;
+                                    for (let i = 0; i < row.cells.length; i++) {
+                                        const cellContent = row.cells[i].innerHTML;
+                                        if (cellContent.includes('RunPaidDeferralModal') || cellContent.includes('<?=$translations['paid']?>')) {
+                                            paymentCellIndex = i;
+                                            break;
+                                        }
+                                    }
+
+                                    if (paymentCellIndex !== -1) {
+                                        row.cells[paymentCellIndex].innerHTML = `<?=$translations['paid']?>`;
+                                    }
+                                }
                             }
                         })
                         .catch();
@@ -1220,37 +1296,37 @@
                                                         </div>
                                                     </div>
                                                 </div>
-                                                <div class="row mt-5">
-                                                    <div class="col-12">
-                                                        <table class="table table-hover">
-                                                            <thead>
-                                                            <th style="width: 5%"><input type="checkbox"
-                                                                                         class="form-check"
-                                                                                         id="selectAll"
-                                                                                         onclick="toggleSelectAll(this, 'b2b_invoices')">
-                                                            </th>
-                                                            <th style="width: 5%"></th>
-                                                            <th style="width: 20%"><?= $translations['number'] ?></th>
-                                                            <th style="width: 20%"><?= $translations['established_date'] ?></th>
-                                                            <th style="width: 10%"><?= $translations['payment_date'] ?></th>
-                                                            <th style="width: 10%"><?= $translations['amount'] ?></th>
-                                                            <th style="width: 10%"></th>
-                                                            </thead>
-                                                            <tbody id="b2b_invoices">
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                                <div class="row mt-3">
-                                                    <div class="col-3">
-                                                        <button class="btn btn-outline-success"
-                                                                onclick="SendSoftReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_soft_reminder'] ?></button>
-                                                    </div>
-                                                    <div class="col-3">
-                                                        <button class="btn btn-outline-danger"
-                                                                onclick="SendHardReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_hard_reminder'] ?></button>
-                                                    </div>
-                                                </div>
+            <div class="row mt-5">
+                <div class="col-12">
+                    <table class="table table-hover">
+                        <thead>
+                        <th style="width: 5%"><input type="checkbox"
+                                                     class="form-check"
+                                                     id="selectAll"
+                                                     onclick="toggleSelectAll(this, 'b2b_invoices')">
+                        </th>
+                        <th style="width: 5%"></th>
+                        <th style="width: 20%"><?= $translations['number'] ?></th>
+                        <th style="width: 20%"><?= $translations['established_date'] ?></th>
+                        <th style="width: 10%"><?= $translations['payment_date'] ?></th>
+                        <th style="width: 10%"><?= $translations['amount'] ?></th>
+                        <th style="width: 10%"></th>
+                        </thead>
+                        <tbody id="b2b_invoices">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="row mt-3">
+                <div class="col-3">
+                    <button class="btn btn-outline-success"
+                            onclick="SendSoftReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_soft_reminder'] ?></button>
+                </div>
+                <div class="col-3">
+                    <button class="btn btn-outline-danger"
+                            onclick="SendHardReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_hard_reminder'] ?></button>
+                </div>
+            </div>
 
                                             </div>
 
@@ -1623,24 +1699,69 @@
                     }
 
 
+                    const id_invoice = id_invoice_input.value;
                     const data = {
-                        id: id_invoice_input.value,
+                        id: id_invoice,
                         date_of_payment: payment_date_input.value
                     }
 
-                    getJSON('Document', 'paidDeferral', data, 'PATCH', {
-                        'Content-Type': 'application/json'
+                    api(`/ajax/invoices/${id_invoice}`, {
+                        method: "PATCH",
+                        data
                     })
                         .then(function (res) {
-                            showSnack(true);
+                            showSnack(res.ok);
                             payment_modal.hide();
 
-                            if (res) {
-                                const row = document.getElementById('invoice_' + id_invoice_input.value);
-                                row.classList.remove("bg-light-danger");
-                                row.cells[2].innerHTML = `<i class="icon dripicons-checkmark text-success"></i>`;
-                                row.cells[4].innerHTML = `<?=$translations['paid']?>`;
+                            if (res.ok) {
+                                // Próbuj znaleźć wiersz w różnych tabelach/sekcjach
+                                let row = null;
 
+                                // Sprawdź sekcję "unpaid" (tradycyjne wiersze DOM)
+                                row = document.getElementById('invoice_' + id_invoice);
+
+                                // Jeśli nie znaleziono, sprawdź sekcję "all" (tradycyjne wiersze DOM)
+                                if (!row) {
+                                    row = document.getElementById('all_invoices_' + id_invoice);
+                                }
+
+                                // Jeśli nadal nie znaleziono, sprawdź po klasie (sekcja "generated")
+                                if (!row) {
+                                    row = document.getElementsByClassName('invoice_' + id_invoice)[0];
+                                }
+
+                                // Jeśli nadal nie znaleziono, sprawdź w DataTable po checkboxie
+                                if (!row) {
+                                    // Sprawdź wszystkie checkboxy w tabelach
+                                    const checkboxes = document.querySelectorAll('input[type="checkbox"][value="' + id_invoice + '"]');
+                                    for (let checkbox of checkboxes) {
+                                        const parentRow = checkbox.closest('tr');
+                                        if (parentRow) {
+                                            row = parentRow;
+                                            break;
+                                        }
+                                    }
+                                }
+
+                                if (row) {
+                                    row.classList.remove("bg-light-danger");
+
+                                    // Znajdź odpowiednią kolumnę dla statusu płatności
+                                    // W sekcji "all" (DataTable) kolumna płatności to indeks 9
+                                    // W innych sekcjach może być 4
+                                    let paymentCellIndex = -1;
+                                    for (let i = 0; i < row.cells.length; i++) {
+                                        const cellContent = row.cells[i].innerHTML;
+                                        if (cellContent.includes('RunPaidDeferralModal') || cellContent.includes('<?=$translations['paid']?>')) {
+                                            paymentCellIndex = i;
+                                            break;
+                                        }
+                                    }
+
+                                    if (paymentCellIndex !== -1) {
+                                        row.cells[paymentCellIndex].innerHTML = `<?=$translations['paid']?>`;
+                                    }
+                                }
                             }
                         })
                         .catch();

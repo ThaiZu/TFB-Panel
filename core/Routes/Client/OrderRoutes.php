@@ -8,5 +8,27 @@ return function(RouteCollector $r) {
         'method'     => 'manage'
     ]);
 
+    $r->addRoute('GET', '/client-orders/new', [
+        'controller' => \App\User\Controllers\Client\OrderController::class,
+        'method'     => 'newOrder'
+    ]);
+
+    $r->addRoute('PATCH', '/ajax/client-orders/{idOrder:\d+}', [
+        'controller' => \App\User\Controllers\Client\OrderController::class,
+        'method'     => 'update'
+    ]);
+
+
+    $r->addRoute('DELETE', '/ajax/client-orders/{idOrder:\d+}', [
+        'controller' => \App\User\Controllers\Client\OrderController::class,
+        'method'     => 'delete'
+    ]);
+
+
+    $r->addRoute('POST', '/ajax/client-orders', [
+        'controller' => \App\User\Controllers\Client\OrderController::class,
+        'method'     => 'insertOrder'
+    ]);
+
 
 };

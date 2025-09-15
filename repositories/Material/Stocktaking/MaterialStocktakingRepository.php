@@ -21,9 +21,19 @@ class MaterialStocktakingRepository {
         return $this->apiClient->post("/shops/$idShop/materials/stocktakings", $data);
     }
 
+    public function editStocktaking($idStocktaking, $data)
+    {
+        return $this->apiClient->patch("/stocktakings/$idStocktaking", $data);
+    }
+
     public function getPDFData($id)
     {
         return $this->apiClient->get("/materials/stocktakings/$id/document", false);
+    }
+
+    public function revertLastStocktaking($idShop)
+    {
+        return $this->apiClient->post("/shops/$idShop/materials/stocktakings/revert-last", []);
     }
 
     public function getAll($idShop)
@@ -34,11 +44,18 @@ class MaterialStocktakingRepository {
 
         if(isset($response['data'])){
             foreach ($response['data'] as $object){
-                $objects[] = new StocktakingModel($object);
+                $objects[] = StocktakingModel::fromArray($object);
             }
         }
 
         return $objects;
+    }
+
+
+    public function getById($idShop)
+    {
+        $response = $this->apiClient->get("/stocktakings/{$idShop}?include=items,summary");
+        return StocktakingModel::fromArray($response['data']);
     }
 
 }

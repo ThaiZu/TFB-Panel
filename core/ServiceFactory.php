@@ -8,6 +8,8 @@ use App\User\Repositories\MaterialPriceRepository;
 use App\User\Repositories\MaterialRequisitionRepository;
 use App\User\Repositories\MaterialStocktakingRepository;
 use App\User\Repositories\MaterialSupplierContactRepository;
+use App\User\Repositories\Product\AvailabilityPeriodRepository;
+use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
 use App\User\Services\MaterialPriceService;
 use App\User\Services\MaterialRequisitionService;
@@ -45,6 +47,7 @@ use App\User\Repositories\UserRepository;
 use App\User\Repositories\WeekDayRepository;
 use App\User\Repositories\WithdrawingMoneyRepository;
 use App\User\Repositories\ZDocRepository;
+use App\User\Repositories\Marketing\MarketingMaterialRepository;
 use App\User\Services;
 use App\User\Services\AuthService;
 use App\User\Services\ClientOrderService;
@@ -59,7 +62,9 @@ use App\User\Services\InvoiceService;
 use App\User\Services\MaterialOrderService;
 use App\User\Services\MaterialService;
 use App\User\Services\OfferService;
+use App\User\Services\Product\ProductPackageService;
 use App\User\Services\ProductService;
+use App\User\Services\RabbitMQProducerService;
 use App\User\Services\RecipeService;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
@@ -73,6 +78,7 @@ use App\User\Services\UserService;
 use App\User\Services\WeekDayService;
 use App\User\Services\WithdrawingMoneyService;
 use App\User\Services\ZDocService;
+use App\User\Services\Marketing\MarketingMaterialService;
 use DailyShiftService;
 
 class ServiceFactory {
@@ -269,4 +275,24 @@ class ServiceFactory {
         $emailTemplateRepository = new EmailTemplateRepository($this->apiClient);
         return new EmailTemplateService($emailTemplateRepository);
     }
+
+    public function createAvailabilityPeriodService()
+    {
+        $availabilityPeriodRepository = new AvailabilityPeriodRepository($this->apiClient);
+        return new Services\AvailabilityPeriodService($availabilityPeriodRepository);
+    }
+
+    public function createProductPackageService()
+    {
+        $productPackageRepository = new ProductPackageRepository($this->apiClient);
+        return new ProductPackageService($productPackageRepository);
+    }
+
+    public function createMarketingMaterialService()
+    {
+        $marketingMaterialRepository = new MarketingMaterialRepository($this->apiClient);
+
+        return new MarketingMaterialService($marketingMaterialRepository);
+    }
+
 }

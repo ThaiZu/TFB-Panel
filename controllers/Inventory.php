@@ -46,7 +46,7 @@ class Inventory extends Controller
 
         } else {
 
-            $data['rows'] = $this->materialInventoryService->getSplittedByCategory();
+            $data['rows'] = $this->materialInventoryService->getStockLevelsSplittedByCategory();
             $data['units'] = $this->unitService->getAll();
 
         }
@@ -77,23 +77,4 @@ class Inventory extends Controller
         return $this->json($response, $response['code']);
     }
 
-    public function updateProductQuantity()
-    {
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-
-        if (stripos($contentType, 'application/json') !== false) {
-            $json = file_get_contents('php://input');
-            $data = json_decode($json, true);
-        }
-
-        $checked_data = [];
-        $checked_data['id_product'] = $data['id_product'] ?? null;
-        $checked_data['in_stock'] = $data['in_stock'] ?? 0;
-
-
-        $response = $this->productService->updateQuantity($checked_data['id_product'], $checked_data);
-
-        header('Content-Type: application/json');
-        echo json_encode($response);
-    }
 }

@@ -9,14 +9,17 @@ use App\User\Repositories\MaterialRepository;
 class MaterialOrderService {
     private $materialOrderRepository;
 
-
-    public function __construct(MaterialOrderRepository $materialOrderRepository) {
+    public function __construct(
+        MaterialOrderRepository $materialOrderRepository
+    ) {
         $this->materialOrderRepository = $materialOrderRepository;
     }
 
-    public function insert($idSupplier, $data){
+    public function insert($idSupplier, $data, $sendToProduction = false){
         $data['id_employee'] = \GlobalRegistry::get('user')->getId();
-        return $this->materialOrderRepository->insert(\GlobalRegistry::get('user')->getIdShop(), $idSupplier, $data);
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+
+        return $this->materialOrderRepository->insert($idShop, $idSupplier, $data);
     }
 
     public function saveDelivery($idOrder, $data){
@@ -56,6 +59,11 @@ class MaterialOrderService {
         return $orders;
     }
 
+    public function sendToProduction($idOrder, $data)
+    {
+        return $this->materialOrderRepository->sendToProduction($idOrder, $data);
+    }
+
     public function sortProductsByName($products)
     {
         usort($products, function ($a, $b) {
@@ -70,9 +78,34 @@ class MaterialOrderService {
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($response['data']));
 
         echo $response['data'];
+    }
+
+    public function splitBySupplierType($orders)
+    {
+        $data = [
+            'integrated' => [],
+            'standard' => []
+        ];
+
+        if(count($orders) > 0){
+            foreach ($orders as $order) {
+                if($order->integratedSupplier()) {
+                    $data['integrated'][] = $order;
+                } else {
+                    $data['standard'][] = $order;
+                }
+            }
+        }
+
+        return $data;
+    }
+
+    public function getOrderProformaPresignedURL($idOrder)
+    {
+        return $this->materialOrderRepository->getOrderProformaPresignedURL($idOrder);
     }
 }

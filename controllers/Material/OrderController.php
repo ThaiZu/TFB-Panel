@@ -33,7 +33,11 @@ class OrderController extends Controller
 
     public function pending()
     {
-        $data['orders'] = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->warnings, 'NEW');
+        $orders = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->warnings, 'NEW');
+
+        $splittedOrders = $this->materialOrderService->splitBySupplierType($orders);
+        $data['ordersFromIntegrated'] = $splittedOrders['integrated'];
+        $data['ordersFromStandard'] = $splittedOrders['standard'];
 
         $this->view("order/pending", $data);
     }
@@ -129,6 +133,19 @@ class OrderController extends Controller
         return $this->json($resp, $resp['code']);
     }
 
+    public function sendToProduction($idOrder)
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if(empty($data)){
+            return $this->json([], 404);
+        }
+
+        $resp = $this->materialOrderService->sendToProduction($idOrder, $data);
+        return $this->json($resp, $resp['code']);
+    }
+
     public function update($idOrder)
     {
         $request = Request::createFromGlobals();
@@ -139,6 +156,12 @@ class OrderController extends Controller
         }
 
         $resp = $this->materialOrderService->patch($idOrder, $data);
+        return $this->json($resp, $resp['code']);
+    }
+
+    public function getOrderProformaPresignedURL($idOrder)
+    {
+        $resp = $this->materialOrderService->getOrderProformaPresignedURL($idOrder);
         return $this->json($resp, $resp['code']);
     }
 
@@ -158,7 +181,7 @@ class OrderController extends Controller
             200,
             [
                 'Content-Type'        => 'application/pdf',
-                'Content-Disposition' => "attachment; filename={$filename}.pdf",
+                'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
             ]
         );

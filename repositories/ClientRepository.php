@@ -63,7 +63,7 @@ class ClientRepository
     }
 
     public function getClientByVatId($tax_number) {
-        $response = $this->apiClient->get("/clients?vat_id={$tax_number}");
+        $response = $this->apiClient->get("/clients?vat_id={$tax_number}&vies_check=true");
 
         return $response['data'] ? new ClientModel($response['data'][0]) : null;
     }

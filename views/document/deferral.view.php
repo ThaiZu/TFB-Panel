@@ -34,19 +34,20 @@
                         <?php endif; ?>
 
                         <div class="row">
-                            <div class="col-2"></div>
-                            <div class="col-8">
+                            <div class="col-1"></div>
+                            <div class="col-10">
                                 <div class="row mt-5">
                                     <div class="col-12">
                                         <label class="form-label" for="b2b_client">
                                             <?= $translations['b2b_client'] ?>
                                         </label>
                                         <select class="form-select" id="b2b_client"
-                                                onchange="loadKeytickets(this.value)">
+                                                onchange="onClientChange(this)">
                                             <option value="-1"><?= $translations['select'] ?></option>
                                             <?php if (!empty($clients)): ?>
                                                 <?php foreach ($clients as $client): ?>
-                                                    <option value="<?= $client->getId() ?>"><?= $client->getAbsoluteName() ?></option>
+                                                    <option value="<?= $client->getId() ?>"
+                                                            data-personal-discount="<?= $client->getPersonalDiscountPercent() ?>"><?= $client->getAbsoluteName() ?></option>
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
                                         </select>
@@ -63,6 +64,7 @@
                                             <th><?= $translations['ticket_key'] ?></th>
                                             <th><?= $translations['total_amount_without_discount'] ?></th>
                                             <th><?= $translations['transaction_date'] ?></th>
+                                            <th></th>
                                             <th></th>
                                             <th></th>
                                             </thead>
@@ -90,20 +92,33 @@
                                     </div>
                                     <div class="col-6"></div>
                                 </div>
-
-                                <div class="row mt-5">
+                                <div class="row mt-4">
+                                    <div class="col-8">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <div class="form-check">
+                                                <input type="checkbox" class="form-check-input me-1 type-chck"
+                                                       name="include_personal_discount" id="include_personal_discount"
+                                                       checked
+                                                       value="1">
+                                                <label for="include_personal_discount"><?= $translations['include_personal_discount_ask'] ?></label>
+                                            </div>
+                                            <input type="text" class="form-control" id="personal_discount_display"
+                                                   readonly style="max-width: 80px" value="0%">
+                                            <i class="icon dripicons-information"
+                                               data-bs-toggle="tooltip"
+                                               data-bs-placement="top"
+                                               title="<?= $translations['personal_discount_information'] ?>"></i>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="row mt-4">
                                     <div class="col-6">
                                         <label class="form-label" for="term_payment">
                                             <?= $translations['payment_term'] ?>
                                         </label>
                                         <input type="text" class="form-control" id="term_payment" value="14">
                                     </div>
-                                    <div class="col-6">
-                                        <label><input type="checkbox" class="form-check-input me-1 type-chck"
-                                                      name="include_personal_discount" id="include_personal_discount"
-                                                      value="1"><?= $translations['include_personal_discount_ask'] ?>
-                                        </label>
-                                    </div>
+
                                     <div class="col-12 mt-4">
                                         <button class="btn btn-success" type="button"
                                                 onclick="genInvoice(this)"><?= $translations['generate'] ?></button>
@@ -140,7 +155,8 @@
                                         <td style="width: 15%"><?= $translations['single_price'] ?></td>
                                         <td style="width: 15%"><?= $translations['quantity'] ?></td>
                                         <td style="width: 15%"><?= $translations['total'] ?></td>
-                                        <td style="width: 10%"><?= $translations['discount'] ?></td>
+                                        <td style="width: 10%"><?= $translations['personal_discount'] ?></td>
+                                        <td style="width: 10%"><?= $translations['personalized_discount'] ?></td>
                                         <td style="width: 15%"><?= $translations['after_discount'] ?></td>
                                         <td style="width: 15%"></td>
                                         </thead>
@@ -197,6 +213,7 @@
             <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
 
             <script type="text/javascript">
+
                 const transaction_remark_modal = new bootstrap.Modal(document.getElementById("transaction_remark_modal"), {});
 
                 const grant_discount_modal = new bootstrap.Modal(document.getElementById("grant_discount_modal"), {});
@@ -212,9 +229,20 @@
                     }
                 }
 
+                function onClientChange(select) {
+                    const clientId = select.value;
+                    const selectedOption = select.options[select.selectedIndex];
+                    const discount = selectedOption.getAttribute('data-personal-discount') || 0;
+
+                    document.getElementById('personal_discount_display').value = discount + "%";
+
+                    // Załaduj bilety dla wybranego klienta
+                    loadKeytickets(clientId);
+                }
+
                 async function showRemarkDialog(id_transaction) {
 
-                    const res = await api(`/ajax/transactions/${id_transaction}`, { method: 'GET' })
+                    const res = await api(`/ajax/transactions/${id_transaction}`, {method: 'GET'})
 
                     if (res != null) {
 
@@ -232,7 +260,7 @@
                         remark: transaction_remark
                     }
 
-                    const result = await api(`/ajax/transactions/${id_transaction}`, { method: 'PATCH', data: data });
+                    const result = await api(`/ajax/transactions/${id_transaction}`, {method: 'PATCH', data: data});
 
                     if (!result.ok) {
                         showSnack(false, result.description);
@@ -306,36 +334,7 @@
 
                         const id_invoice = result.inserted_id;
 
-
-                        // 2) Pobieramy PDF natywnym fetch (zwraca prawdziwy Response)
-                        const pdfResponse = await fetch(
-                            `/panel/ajax/invoices/${id_invoice}`,  // <-- pamiętaj o prefiksie "/panel"
-                            {
-                                method: 'GET',
-                                headers: {'Accept': 'application/pdf'},
-                                credentials: 'same-origin'           // jeśli potrzebujesz ciasteczek/autoryzacji
-                            }
-                        );
-                        if (!pdfResponse.ok) {
-                            throw new Error('Błąd pobierania dokumentu');
-                        }
-
-
-                        // 3) Konwersja na Blob i wyciągnięcie nazwy pliku z nagłówka
-                        const blob = await pdfResponse.blob();
-                        const disposition = pdfResponse.headers.get('Content-Disposition') || '';
-                        const match = /filename="?(.+)"?/.exec(disposition);
-                        const filename = match ? match[1] : `invoice_${id_invoice}.pdf`;
-
-                        // 4) Wymuszenie pobrania w przeglądarce
-                        const url = URL.createObjectURL(blob);
-                        const a = document.createElement('a');
-                        a.href = url;
-                        a.download = filename;
-                        document.body.appendChild(a);
-                        a.click();
-                        document.body.removeChild(a);
-                        URL.revokeObjectURL(url);
+                        await downloadPdf(`/ajax/invoices/${id_invoice}`, {}, `invoice_${id_invoice}`)
 
                         // 5) Odśwież stronę po krótkim opóźnieniu, żeby download się odpalił
                         setTimeout(() => {
@@ -377,31 +376,68 @@
                     const tbody = document.getElementById('ticket_product_tbody');
                     tbody.innerHTML = "";
 
+                    const includePersonalDiscount = document.getElementById('include_personal_discount').checked;
+
                     for (let i = 0; i < products.length; i++) {
                         const row = tbody.insertRow(tbody.rows.length);
-                        const total_before_discount = Number(products[i].total_gross_value_after_discount) + Number(products[i].item_discount_value);
+
+                        const unitPrice = Number(products[i].unit_gross_price);
+                        const quantity = Number(products[i].quantity);
+                        const itemDiscount = Number(products[i].item_discount_value);
+                        const personalDiscount = Number(products[i].personal_discount_value);
+
+                        const total_before_discount = unitPrice * quantity;
+
+                        const afterDiscount = includePersonalDiscount && personalDiscount > itemDiscount
+                            ? total_before_discount - personalDiscount
+                            : total_before_discount - itemDiscount;
 
                         row.insertCell(0).innerText = products[i].product_name;
-                        row.insertCell(1).innerText = products[i].unit_gross_price + "€";
-                        row.insertCell(2).innerText = products[i].quantity;
+                        row.insertCell(1).innerText = unitPrice.toFixed(2) + "€";
+                        row.insertCell(2).innerText = quantity;
                         row.insertCell(3).innerText = total_before_discount.toFixed(2) + "€";
-                        row.insertCell(4).innerHTML = `<input type="number" class="form-control" value="${products[i].item_discount_value}" onkeyup="compareDiscountWithTotal(this)">`;
-                        row.insertCell(5).innerText = products[i].total_gross_value_after_discount + "€";
-                        row.insertCell(6).innerHTML = `<button class="btn btn-success" onclick="updateDiscount(${id_transaciton}, ${products[i].id_product}, this)"><?=$translations['save']?></button>`
+                        row.insertCell(4).innerText = personalDiscount.toFixed(2) + "€";
+                        row.insertCell(5).innerHTML = `
+                                                        <input type="number"
+                                                               class="form-control"
+                                                               value="${itemDiscount.toFixed(2)}"
+                                                               data-personal-discount="${personalDiscount}"
+                                                               data-total="${total_before_discount}"
+                                                               onkeyup="compareDiscountWithTotal(this)">
+                                                    `;
+                        row.insertCell(6).innerText = afterDiscount.toFixed(2) + "€";
+                        row.insertCell(7).innerHTML = `<button class="btn btn-success" onclick="updateDiscount(${id_transaciton}, ${products[i].id_product}, this)"><?=$translations['save']?></button>`;
                     }
+
                     grant_discount_modal.show();
                 }
 
                 function compareDiscountWithTotal(input) {
-                    const total_value = input.parentNode.parentNode.children[3].innerText.split("€")[0];
-                    if (Number(input.value) > Number(total_value)) input.value = total_value
+                    const itemDiscount = Number(input.value);
+                    const personalDiscount = Number(input.dataset.personalDiscount);
+                    const total = Number(input.dataset.total);
+                    const includePersonalDiscount = document.getElementById('include_personal_discount').checked;
 
-                    input.parentNode.parentNode.children[5].innerText = (Number(total_value) - Number(input.value)).toFixed(2) + "€";
+                    let appliedDiscount = itemDiscount;
+                    if (includePersonalDiscount && personalDiscount > itemDiscount) {
+                        appliedDiscount = personalDiscount;
+                    }
 
-                    const td = input.parentNode.parentNode.children[6]
+                    // Ograniczenie zniżki do wartości całkowitej
+                    if (appliedDiscount > total) {
+                        appliedDiscount = total;
+                        input.value = itemDiscount.toFixed(2); // nie nadpisuj inputa personalnym
+                    }
+
+                    const afterDiscount = total - appliedDiscount;
+
+                    const row = input.closest("tr");
+                    row.children[6].innerText = afterDiscount.toFixed(2) + "€";
+
+                    const td = row.children[7];
                     const nonButtonElements = td.querySelectorAll(':not(button)');
                     nonButtonElements.forEach(element => element.remove());
-                    td.querySelector('button').style.display = "block"
+                    td.querySelector('button').style.display = "block";
                 }
 
                 function loadKeytickets(client_id) {
@@ -416,10 +452,22 @@
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
+
+                                const products = res[i].products || [];
+                                const hasDiscount = products.some(p => Number(p.item_discount_value) > 0);
+
                                 row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check rowCheckbox" value="${res[i].id}"  onclick="uncheckSelectAll(this, 'selectAll')">`;
                                 row.insertCell(1).innerText = res[i].ticket_key;
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount + "€";
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
+
+                                const discountCell = row.insertCell(4);
+                                if (hasDiscount) {
+                                    const discount_trans = `<?=$translations['personalized_discount']?>`;
+                                    discountCell.innerHTML = `<i class="icon dripicons-tag text-success" data-bs-toggle="tooltip" title="${discount_trans}"></i>`;
+                                } else {
+                                    discountCell.innerHTML = ""; // lub np. `&nbsp;`
+                                }
 
                                 productDetails[res[i].ticket_key] = res[i].products;
                                 const button = document.createElement('button');
@@ -430,8 +478,7 @@
                                     const products = productDetails[res[i].ticket_key];
                                     showDiscountModal(res[i].id, products);
                                 };
-
-                                row.insertCell(4).appendChild(button);
+                                row.insertCell(5).appendChild(button);
 
                                 const button_remark = document.createElement('button');
                                 button_remark.className = 'btn btn-outline-secondary';
@@ -440,11 +487,13 @@
                                 button_remark.onclick = function () {
                                     showRemarkDialog(res[i].id);
                                 };
-                                row.insertCell(5).appendChild(button_remark);
+                                row.insertCell(6).appendChild(button_remark);
 
                             }
                             document.getElementById('loading_spinner').style.visibility = 'hidden';
 
+                            const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+                            tooltips.forEach(t => new bootstrap.Tooltip(t));
                         })
                         .catch();
                 }

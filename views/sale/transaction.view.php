@@ -566,36 +566,7 @@
 
             async function getInvoice(idInvoice){
                 try {
-                    const pdfResponse = await fetch(
-                        `/panel/ajax/invoices/${idInvoice}`,  // <-- pamiętaj o prefiksie "/panel"
-                        {
-                            method: 'GET',
-                            headers: {'Accept': 'application/pdf'},
-                            credentials: 'same-origin'           // jeśli potrzebujesz ciasteczek/autoryzacji
-                        }
-                    );
-                    if (!pdfResponse.ok) {
-                        throw new Error('Błąd pobierania dokumentu');
-                    }
-
-
-                    // 3) Konwersja na Blob i wyciągnięcie nazwy pliku z nagłówka
-                    const blob = await pdfResponse.blob();
-                    const disposition = pdfResponse.headers.get('Content-Disposition') || '';
-                    const match = /filename="?(.+)"?/.exec(disposition);
-                    const filename = match ? match[1] : `invoice_${id_invoice}.pdf`;
-
-                    // 4) Wymuszenie pobrania w przeglądarce
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = filename;
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-                    URL.revokeObjectURL(url);
-
-
+                    await downloadPdf(`/ajax/invoices/${idInvoice}`, {}, `invoice_${idInvoice}.pdf`);
                 } catch (err) {
                     console.error(err);
                     showSnack(false, err.message || 'Coś poszło nie tak');

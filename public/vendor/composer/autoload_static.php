@@ -13,9 +13,17 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'a4a119a56e50fbb293281d9a48007e0e' => __DIR__ . '/..' . '/symfony/polyfill-php80/bootstrap.php',
         '662a729f963d39afe703c9d9b7ab4a8c' => __DIR__ . '/..' . '/symfony/polyfill-php83/bootstrap.php',
         '253c157292f75eb38082b5acb06f3f01' => __DIR__ . '/..' . '/nikic/fast-route/src/functions.php',
+        '89efb1254ef2d1c5d80096acd12c4098' => __DIR__ . '/..' . '/twig/twig/src/Resources/core.php',
+        'ffecb95d45175fd40f75be8a23b34f90' => __DIR__ . '/..' . '/twig/twig/src/Resources/debug.php',
+        'c7baa00073ee9c61edf148c51917cfb4' => __DIR__ . '/..' . '/twig/twig/src/Resources/escaper.php',
+        'f844ccf1d25df8663951193c3fc307c8' => __DIR__ . '/..' . '/twig/twig/src/Resources/string_loader.php',
     );
 
     public static $prefixLengthsPsr4 = array (
+        'T' => 
+        array (
+            'Twig\\' => 5,
+        ),
         'S' => 
         array (
             'Symfony\\Polyfill\\Php83\\' => 23,
@@ -26,7 +34,13 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         ),
         'P' => 
         array (
+            'Psr\\Log\\' => 8,
             'PhpOption\\' => 10,
+            'PhpAmqpLib\\' => 11,
+        ),
+        'M' => 
+        array (
+            'Monolog\\' => 8,
         ),
         'G' => 
         array (
@@ -44,6 +58,10 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
     );
 
     public static $prefixDirsPsr4 = array (
+        'Twig\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/twig/twig/src',
+        ),
         'Symfony\\Polyfill\\Php83\\' => 
         array (
             0 => __DIR__ . '/..' . '/symfony/polyfill-php83',
@@ -64,9 +82,21 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         array (
             0 => __DIR__ . '/..' . '/symfony/http-foundation',
         ),
+        'Psr\\Log\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/psr/log/src',
+        ),
         'PhpOption\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpoption/phpoption/src/PhpOption',
+        ),
+        'PhpAmqpLib\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/php-amqplib/php-amqplib/PhpAmqpLib',
+        ),
+        'Monolog\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/monolog/monolog/src/Monolog',
         ),
         'GrahamCampbell\\ResultType\\' => 
         array (
@@ -109,6 +139,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Controllers\\Employee' => __DIR__ . '/../..' . '/../controllers/Employee.php',
         'App\\User\\Controllers\\Franchise' => __DIR__ . '/../..' . '/../controllers/Franchise.php',
         'App\\User\\Controllers\\Inventory' => __DIR__ . '/../..' . '/../controllers/Inventory.php',
+        'App\\User\\Controllers\\Marketing\\MarketingMaterialController' => __DIR__ . '/../..' . '/../controllers/Marketing/MarketingMaterialController.php',
         'App\\User\\Controllers\\Material' => __DIR__ . '/../..' . '/../controllers/Material.php',
         'App\\User\\Controllers\\Material\\MaterialController' => __DIR__ . '/../..' . '/../controllers/Material/MaterialController.php',
         'App\\User\\Controllers\\Material\\OrderController' => __DIR__ . '/../..' . '/../controllers/Material/OrderController.php',
@@ -121,6 +152,9 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Controllers\\Offer' => __DIR__ . '/../..' . '/../controllers/Offer.php',
         'App\\User\\Controllers\\Product' => __DIR__ . '/../..' . '/../controllers/Product.php',
         'App\\User\\Controllers\\Product\\AllergenController' => __DIR__ . '/../..' . '/../controllers/Product/AllergenController.php',
+        'App\\User\\Controllers\\Product\\AvailabilityPeriodController' => __DIR__ . '/../..' . '/../controllers/Product/AvailabilityPeriodController.php',
+        'App\\User\\Controllers\\Product\\InventoryController' => __DIR__ . '/../..' . '/../controllers/Product/InventoryController.php',
+        'App\\User\\Controllers\\Product\\PriceController' => __DIR__ . '/../..' . '/../controllers/Product/PriceController.php',
         'App\\User\\Controllers\\Product\\ProductController' => __DIR__ . '/../..' . '/../controllers/Product/ProductController.php',
         'App\\User\\Controllers\\Product\\RecipeController' => __DIR__ . '/../..' . '/../controllers/Product/RecipeController.php',
         'App\\User\\Controllers\\Report' => __DIR__ . '/../..' . '/../controllers/Report.php',
@@ -135,9 +169,11 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Controllers\\_500' => __DIR__ . '/../..' . '/../controllers/_500.php',
         'App\\User\\Core\\ApiClient' => __DIR__ . '/../..' . '/../core/ApiClient.php',
         'App\\User\\Core\\App' => __DIR__ . '/../..' . '/../core/App.php',
+        'App\\User\\Core\\AppExtension' => __DIR__ . '/../..' . '/../core/Twig/AppExtension.php',
         'App\\User\\Core\\CookieManager' => __DIR__ . '/../..' . '/../core/CookieManager.php',
         'App\\User\\Core\\JWTModel' => __DIR__ . '/../..' . '/../core/JWTModel.php',
         'App\\User\\Core\\JwtService' => __DIR__ . '/../..' . '/../core/JwtService.php',
+        'App\\User\\Core\\LoggerFactory' => __DIR__ . '/../..' . '/../core/LoggerFactory.php',
         'App\\User\\Core\\MaterialPackService' => __DIR__ . '/../..' . '/../services/Material/Packaging/MaterialPackService.php',
         'App\\User\\Core\\MaterialStocktakingService' => __DIR__ . '/../..' . '/../services/Material/Stocktaking/MaterialStocktakingService.php',
         'App\\User\\Core\\Models\\Email\\EmailTemplateModel' => __DIR__ . '/../..' . '/../models/Email/EmailTemplateModel.php',
@@ -147,12 +183,13 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Core\\UserHeaderProvider' => __DIR__ . '/../..' . '/../core/UserHeaderProvider.php',
         'App\\User\\Exceptions\\DataNotFoundException' => __DIR__ . '/../..' . '/../exceptions/DataNotFoundException.php',
         'App\\User\\Exceptions\\ProtectedResourceException' => __DIR__ . '/../..' . '/../exceptions/ProtectedResourceException.php',
+        'App\\User\\Interfaces\\Product\\IRecipeElement' => __DIR__ . '/../..' . '/../Interfaces/Product/IRecipeElement.php',
         'App\\User\\Middleware\\AuthMiddleware' => __DIR__ . '/../..' . '/../core/middleware/AuthMiddleware.php',
         'App\\User\\Models\\AllergenModel' => __DIR__ . '/../..' . '/../models/Material/AllergenModel.php',
-        'App\\User\\Models\\ClientModel' => __DIR__ . '/../..' . '/../models/ClientModel.php',
-        'App\\User\\Models\\ClientOrderModel' => __DIR__ . '/../..' . '/../models/ClientOrderModel.php',
+        'App\\User\\Models\\ClientModel' => __DIR__ . '/../..' . '/../models/Client/ClientModel.php',
         'App\\User\\Models\\ClientOrderProductModel' => __DIR__ . '/../..' . '/../models/ClientOrderProductModel.php',
         'App\\User\\Models\\ClientOrderRejectionReasonModel' => __DIR__ . '/../..' . '/../models/ClientOrderRejectionReasonModel.php',
+        'App\\User\\Models\\Client\\OrderModel' => __DIR__ . '/../..' . '/../models/Client/Order/OrderModel.php',
         'App\\User\\Models\\CostModel' => __DIR__ . '/../..' . '/../models/CostModel.php',
         'App\\User\\Models\\DailyMoneyMovementByDeviceModel' => __DIR__ . '/../..' . '/../models/DailyMoneyMovementByDeviceModel.php',
         'App\\User\\Models\\DailyShiftModel' => __DIR__ . '/../..' . '/../models/DailyShiftModel.php',
@@ -163,6 +200,8 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\EmployeeRoleModel' => __DIR__ . '/../..' . '/../models/EmployeeRoleModel.php',
         'App\\User\\Models\\EmployeeWorkstationModel' => __DIR__ . '/../..' . '/../models/EmployeeWorkstationModel.php',
         'App\\User\\Models\\InvoiceModel' => __DIR__ . '/../..' . '/../models/InvoiceModel.php',
+        'App\\User\\Models\\Marketing\\MarketingMaterialModel' => __DIR__ . '/../..' . '/../models/Marketing/MarketingMaterialModel.php',
+        'App\\User\\Models\\Marketing\\MarketingMaterialTypeModel' => __DIR__ . '/../..' . '/../models/Marketing/MarketingMaterialTypeModel.php',
         'App\\User\\Models\\MaterialInventoryModel' => __DIR__ . '/../..' . '/../models/Inventory/MaterialInventoryModel.php',
         'App\\User\\Models\\MaterialModel' => __DIR__ . '/../..' . '/../models/Material/MaterialModel.php',
         'App\\User\\Models\\MaterialPackExtendedModel' => __DIR__ . '/../..' . '/../models/Material/Packaging/MaterialPackExtendedModel.php',
@@ -176,9 +215,22 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\OfferModel' => __DIR__ . '/../..' . '/../models/Client/OfferModel.php',
         'App\\User\\Models\\OfferProductModel' => __DIR__ . '/../..' . '/../models/Client/OfferProductModel.php',
         'App\\User\\Models\\OrderableItemModel' => __DIR__ . '/../..' . '/../models/Order/OrderableItemModel.php',
+        'App\\User\\Models\\PackageMaterialModel' => __DIR__ . '/../..' . '/../models/Material/PackageMaterialModel.php',
         'App\\User\\Models\\PriceListItemModel' => __DIR__ . '/../..' . '/../models/Order/PriceListItemModel.php',
         'App\\User\\Models\\ProductModel' => __DIR__ . '/../..' . '/../models/ProductModel.php',
-        'App\\User\\Models\\RecipeModel' => __DIR__ . '/../..' . '/../models/Product/RecipeModel.php',
+        'App\\User\\Models\\ProductPackageCalculationModel' => __DIR__ . '/../..' . '/../models/Product/ProductPackageCalculationModel.php',
+        'App\\User\\Models\\Product\\AvailabilityPeriodModel' => __DIR__ . '/../..' . '/../models/Product/AvailabilityPeriodModel.php',
+        'App\\User\\Models\\Product\\AvailableProductModel' => __DIR__ . '/../..' . '/../models/Product/AvailableProductModel.php',
+        'App\\User\\Models\\Product\\Competence\\CompetenceModel' => __DIR__ . '/../..' . '/../models/Product/Competence/CompetenceModel.php',
+        'App\\User\\Models\\Product\\ProductPackageModel' => __DIR__ . '/../..' . '/../models/Product/ProductPackageModel.php',
+        'App\\User\\Models\\RecipeModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipeModel.php',
+        'App\\User\\Models\\Recipe\\Calculation\\RecipeCalculationIngredientModel' => __DIR__ . '/../..' . '/../models/Recipe/Calculation/RecipeCalculationIngredientModel.php',
+        'App\\User\\Models\\Recipe\\Calculation\\RecipeCalculationSubrecipeModel' => __DIR__ . '/../..' . '/../models/Recipe/Calculation/RecipeCalculationSubrecipeModel.php',
+        'App\\User\\Models\\Recipe\\RecipeCalculationModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipeCalculationModel.php',
+        'App\\User\\Models\\Recipe\\RecipeMaterialIngredientModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipeMaterialIngredientModel.php',
+        'App\\User\\Models\\Recipe\\RecipePreparationStepModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipePreparationStepModel.php',
+        'App\\User\\Models\\Recipe\\RecipePreparationTypeModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipePreparationTypeModel.php',
+        'App\\User\\Models\\Recipe\\RecipeSubrecipeIngredientModel' => __DIR__ . '/../..' . '/../models/Recipe/RecipeSubrecipeIngredientModel.php',
         'App\\User\\Models\\RequisitionItemModel' => __DIR__ . '/../..' . '/../models/Material/Requisition/RequisitionItemModel.php',
         'App\\User\\Models\\SalesStatisticsByProductGroupModel' => __DIR__ . '/../..' . '/../models/SalesStatisticsByProductGroupModel.php',
         'App\\User\\Models\\SalesStatisticsDailyComparationModel' => __DIR__ . '/../..' . '/../models/SalesStatisticsDailyComparationModel.php',
@@ -189,7 +241,9 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\ScheduleModel' => __DIR__ . '/../..' . '/../models/ScheduleModel.php',
         'App\\User\\Models\\ShopMaterialPackModel' => __DIR__ . '/../..' . '/../models/Material/Packaging/ShopMaterialPackModel.php',
         'App\\User\\Models\\ShopMaterialSupplierDeliveryTermsModel' => __DIR__ . '/../..' . '/../models/Supplier/ShopMaterialSupplierDeliveryTermsModel.php',
+        'App\\User\\Models\\StocktakingItemModel' => __DIR__ . '/../..' . '/../models/Material/Stocktaking/StocktakingItemModel.php',
         'App\\User\\Models\\StocktakingModel' => __DIR__ . '/../..' . '/../models/Material/StocktakingModel.php',
+        'App\\User\\Models\\StocktakingSummaryItemModel' => __DIR__ . '/../..' . '/../models/Material/Stocktaking/StocktakingSummaryItemModel.php',
         'App\\User\\Models\\TransactionModel' => __DIR__ . '/../..' . '/../models/TransactionModel.php',
         'App\\User\\Models\\TransactionProductModel' => __DIR__ . '/../..' . '/../models/TransactionProductModel.php',
         'App\\User\\Models\\UnitModel' => __DIR__ . '/../..' . '/../models/Utils/UnitModel.php',
@@ -197,7 +251,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\ViesApiClientModel' => __DIR__ . '/../..' . '/../models/ViesApiClientModel.php',
         'App\\User\\Models\\WeekDayModel' => __DIR__ . '/../..' . '/../models/Utils/WeekDayModel.php',
         'App\\User\\Models\\WithdrawingMoneyModel' => __DIR__ . '/../..' . '/../models/WithdrawingMoneyModel.php',
-        'App\\User\\Repositories\\ClientOrderRepository' => __DIR__ . '/../..' . '/../repositories/ClientOrderRepository.php',
+        'App\\User\\Repositories\\ClientOrderRepository' => __DIR__ . '/../..' . '/../repositories/Client/Order/ClientOrderRepository.php',
         'App\\User\\Repositories\\ClientRepository' => __DIR__ . '/../..' . '/../repositories/ClientRepository.php',
         'App\\User\\Repositories\\CostRepository' => __DIR__ . '/../..' . '/../repositories/CostRepository.php',
         'App\\User\\Repositories\\DailyShiftRepository' => __DIR__ . '/../..' . '/../repositories/DailyShiftRepository.php',
@@ -208,6 +262,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\EmployeeRoleRepository' => __DIR__ . '/../..' . '/../repositories/EmployeeRoleRepository.php',
         'App\\User\\Repositories\\InvoiceRepository' => __DIR__ . '/../..' . '/../repositories/InvoiceRepository.php',
         'App\\User\\Repositories\\LoginRepository' => __DIR__ . '/../..' . '/../repositories/LoginRepository.php',
+        'App\\User\\Repositories\\Marketing\\MarketingMaterialRepository' => __DIR__ . '/../..' . '/../repositories/Marketing/MarketingMaterialRepository.php',
         'App\\User\\Repositories\\MaterialInventoryRepository' => __DIR__ . '/../..' . '/../repositories/Inventory/MaterialInventoryRepository.php',
         'App\\User\\Repositories\\MaterialOrderRepository' => __DIR__ . '/../..' . '/../repositories/Order/MaterialOrderRepository.php',
         'App\\User\\Repositories\\MaterialPackRepository' => __DIR__ . '/../..' . '/../repositories/Material/Packagings/MaterialPackRepository.php',
@@ -220,6 +275,8 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\MaterialSupplierRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierRepository.php',
         'App\\User\\Repositories\\OfferRepository' => __DIR__ . '/../..' . '/../repositories/Client/OfferRepository.php',
         'App\\User\\Repositories\\ProductRepository' => __DIR__ . '/../..' . '/../repositories/ProductRepository.php',
+        'App\\User\\Repositories\\Product\\AvailabilityPeriodRepository' => __DIR__ . '/../..' . '/../repositories/Product/AvailabilityPeriodRepository.php',
+        'App\\User\\Repositories\\Product\\Package\\ProductPackageRepository' => __DIR__ . '/../..' . '/../repositories/Product/Package/ProductPackageRepository.php',
         'App\\User\\Repositories\\RecipeRepository' => __DIR__ . '/../..' . '/../repositories/Product/RecipeRepository.php',
         'App\\User\\Repositories\\ReportRepository' => __DIR__ . '/../..' . '/../repositories/ReportRepository.php',
         'App\\User\\Repositories\\SalesStatisticsRepository' => __DIR__ . '/../..' . '/../repositories/SalesStatisticsRepository.php',
@@ -234,6 +291,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\WithdrawingMoneyRepository' => __DIR__ . '/../..' . '/../repositories/WithdrawingMoneyRepository.php',
         'App\\User\\Repositories\\ZDocRepository' => __DIR__ . '/../..' . '/../repositories/ZDocRepository.php',
         'App\\User\\Services\\AuthService' => __DIR__ . '/../..' . '/../services/AuthService.php',
+        'App\\User\\Services\\AvailabilityPeriodService' => __DIR__ . '/../..' . '/../services/Product/AvailabilityPeriodService.php',
         'App\\User\\Services\\ClientOrderService' => __DIR__ . '/../..' . '/../services/ClientOrderService.php',
         'App\\User\\Services\\ClientService' => __DIR__ . '/../..' . '/../services/ClientService.php',
         'App\\User\\Services\\CostService' => __DIR__ . '/../..' . '/../services/CostService.php',
@@ -243,6 +301,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Services\\EmployeeRoleService' => __DIR__ . '/../..' . '/../services/EmployeeRoleService.php',
         'App\\User\\Services\\EmployeeService' => __DIR__ . '/../..' . '/../services/EmployeeService.php',
         'App\\User\\Services\\InvoiceService' => __DIR__ . '/../..' . '/../services/InvoiceService.php',
+        'App\\User\\Services\\Marketing\\MarketingMaterialService' => __DIR__ . '/../..' . '/../services/Marketing/MarketingMaterialService.php',
         'App\\User\\Services\\MaterialInventoryService' => __DIR__ . '/../..' . '/../services/Inventory/MaterialInventoryService.php',
         'App\\User\\Services\\MaterialOrderService' => __DIR__ . '/../..' . '/../services/Order/MaterialOrderService.php',
         'App\\User\\Services\\MaterialPriceService' => __DIR__ . '/../..' . '/../services/Material/MaterialPriceService.php',
@@ -252,6 +311,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Services\\MaterialSupplierService' => __DIR__ . '/../..' . '/../services/Material/Supplier/MaterialSupplierService.php',
         'App\\User\\Services\\OfferService' => __DIR__ . '/../..' . '/../services/Client/OfferService.php',
         'App\\User\\Services\\ProductService' => __DIR__ . '/../..' . '/../services/ProductService.php',
+        'App\\User\\Services\\Product\\ProductPackageService' => __DIR__ . '/../..' . '/../services/Product/Package/ProductPackageService.php',
         'App\\User\\Services\\RecipeService' => __DIR__ . '/../..' . '/../services/Product/RecipeService.php',
         'App\\User\\Services\\ReportService' => __DIR__ . '/../..' . '/../services/ReportService.php',
         'App\\User\\Services\\SalesStatisticsService' => __DIR__ . '/../..' . '/../services/SalesStatisticsService.php',

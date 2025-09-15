@@ -277,13 +277,13 @@
                             </a>
                             <ul class="submenu second-submenu">
                                 <li class="submenu-item  disabled-sidebar-item">
-                                    <a href="<?=ROOT?>/stockatings/manual"><?=$translations['manual_stocktaking']?></a>
+                                    <a href="<?=ROOT?>/stocktakings/manual"><?=$translations['manual_stocktaking']?></a>
                                 </li>
                                 <li class="submenu-item ">
-                                    <a href="<?=ROOT?>/stockatings/scanner"><?=$translations['scanner_stocktaking']?></a>
+                                    <a href="<?=ROOT?>/stocktakings/scanner"><?=$translations['scanner_stocktaking']?></a>
                                 </li>
                                 <li class="submenu-item">
-                                    <a href="<?=ROOT?>/stockatings/history"><?=$translations['stocktaking_history']?></a>
+                                    <a href="<?=ROOT?>/stocktakings/history"><?=$translations['stocktaking_history']?></a>
                                 </li>
                             </ul>
                         </li>

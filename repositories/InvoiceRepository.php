@@ -121,9 +121,9 @@ class InvoiceRepository
         return $this->apiClient->patch("/deferral/{$data['id']}/paid", $data);
     }
 
-    public function patch($data)
+    public function patch($id, $data)
     {
-        return $this->apiClient->patch("/invoices/{$data['id']}", $data);
+        return $this->apiClient->patch("/invoices/$id", $data);
     }
 
     public function getDeferralsByB2BClient($id_shop, $id_client)

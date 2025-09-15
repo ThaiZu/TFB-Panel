@@ -15,6 +15,7 @@ class TransactionProductModel implements \JsonSerializable {
     private $item_discount_value;
     private $total_gross_value_after_discount;
     private $total_tax_value_after_discount;
+    private $personal_discount_value;
 
     public function __construct($data) {
         $this->id = $data['id'] ?? null;
@@ -27,6 +28,7 @@ class TransactionProductModel implements \JsonSerializable {
         $this->item_discount_value = $data['item_discount_value'] ?? null;
         $this->total_gross_value_after_discount = $data['total_gross_value_after_discount'] ?? null;
         $this->total_tax_value_after_discount = $data['total_tax_value_after_discount'] ?? null;
+        $this->personal_discount_value = $data['personal_discount_value'] ?? null;
     }
 
     public function jsonSerialize(): array {
@@ -40,7 +42,8 @@ class TransactionProductModel implements \JsonSerializable {
             'item_tax_perc' => $this->item_tax_perc,
             'item_discount_value' => $this->item_discount_value,
             'total_gross_value_after_discount' => $this->total_gross_value_after_discount,
-            'total_tax_value_after_discount' => $this->total_tax_value_after_discount
+            'total_tax_value_after_discount' => $this->total_tax_value_after_discount,
+            'personal_discount_value' => $this->personal_discount_value
         ];
     }
 
@@ -82,5 +85,9 @@ class TransactionProductModel implements \JsonSerializable {
 
     public function getTotalTaxValueAfterDiscount() {
         return $this->total_tax_value_after_discount;
+    }
+
+    public function getPersonalDiscountValue() {
+        return $this->personal_discount_value;
     }
 }

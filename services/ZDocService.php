@@ -26,7 +26,7 @@ class ZDocService
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];
@@ -42,7 +42,7 @@ class ZDocService
 
         header('Cache-Control: public');
         header('Content-type: application/pdf');
-        header("Content-Disposition: attachment; filename={$filename}.pdf");
+        header("Content-Disposition: attachment; filename={$filename}");
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];

@@ -1005,9 +1005,9 @@
                 async function getOfferPDF(idOffer){
                     try {
                         await downloadPdf(
-                            `/panel/ajax/offers/${idOffer}/document`,
+                            `/ajax/offers/${idOffer}/document`,
                             {},
-                            `offer_${idOffer}.pdf`
+                            `offer_${idOffer}`
                         );
 
                     } catch (err) {

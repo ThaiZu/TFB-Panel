@@ -8,6 +8,8 @@ use Exception;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Twig\Environment;
+use Twig\Loader\FilesystemLoader;
 
 class Controller
 {
@@ -19,11 +21,6 @@ class Controller
 
     public function view($name, $data = [])
     {
-
-
-        //        $translation = new Translation();
-        //        $lang = $translation->translation_assoc;
-
         $reflector = new \ReflectionClass($this);
         $namespace = $reflector->getNamespaceName();
 
@@ -41,13 +38,59 @@ class Controller
             $moduleName = $splittedPathElems[0];
         }
 
-        $data['translations'] = loadTranslations('page', GlobalRegistry::get('lang_code'), $moduleName);
+        $langCode = GlobalRegistry::get('lang_code');
+
+        $globalTranslations = loadTranslations('page', $langCode, 'page_components');
+        $moduleTranslations = loadTranslations('page', $langCode, $moduleName);
+
+        $data['translations'] = array_merge($globalTranslations, $moduleTranslations);
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
 
+        $data['root'] = ROOT;
+        $data['shared_files_url'] = SHARED_FILES_URL;
+        $data['currency_symbol'] = CURRENCY_SYMBOL;
+
+
+        $user = GlobalRegistry::get('user');
+
+        $data['user'] = [
+            'displayName' => $user ? $user->getDisplayName() : null,
+            'role' => $user ? $user->getRole() : null,
+        ];
+
+        $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";
+        $themeConfig = [];
+
+        if (file_exists($themeConfigPath)) {
+            $rawConfig = file_get_contents($themeConfigPath);
+            $themeConfig = json_decode($rawConfig, true) ?? [];
+        }
+
+        $data['theme'] = $themeConfig;
+        $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
+
+
+        // Jeśli istnieje plik .twig, renderuj przez Twig
+        $twigTemplate = $name . ".twig";
+        if (file_exists($baseViewPath . $twigTemplate)) {
+            $loader = new FilesystemLoader($baseViewPath);
+            $twig = new Environment($loader, [
+                'cache' => false, // Możesz zmienić na ścieżkę do cache w produkcji
+                'autoescape' => 'html',
+                'debug' => true, // Włącz debugowanie, jeśli potrzebujesz
+            ]);
+            $twig->addExtension(new \Twig\Extension\DebugExtension());
+            $twig->addExtension(new \App\User\Core\AppExtension($_POST));
+
+            echo $twig->render($twigTemplate, $data);
+            return;
+        }
+
+        // Fallback: klasyczny widok .view.php
         if (!empty($data)) {
             extract($data);
         }
@@ -68,7 +111,13 @@ class Controller
      */
     protected function safeFetch(callable $callback, array &$errors, mixed $params = null, $default = []) {
         try {
-            return call_user_func($callback, $params);
+            if ($params === null) {
+                return call_user_func($callback);
+            } elseif (is_array($params)) {
+                return call_user_func_array($callback, $params);
+            } else {
+                return call_user_func($callback, $params);
+            }
         } catch (DataNotFoundException $e) {
             $errors[] = $e->getMessage();
             return $default;

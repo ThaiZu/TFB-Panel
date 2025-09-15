@@ -14,6 +14,11 @@ return function (RouteCollector $r) {
         'method' => 'generateInvoiceFromDeferral'
     ]);
 
+    $r->addRoute('PATCH', '/ajax/invoices/{id:\d+}', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxUpdateInvoice'
+    ]);
+
     $r->addRoute('POST', '/ajax/client/{idClient:\d+}/invoices/reminders/soft', [
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'sendSoftPaymentReminder'

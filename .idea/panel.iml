@@ -16,6 +16,10 @@
       <excludeFolder url="file://$MODULE_DIR$/public/vendor/symfony/http-foundation" />
       <excludeFolder url="file://$MODULE_DIR$/public/vendor/symfony/deprecation-contracts" />
       <excludeFolder url="file://$MODULE_DIR$/public/vendor/symfony/polyfill-php83" />
+      <excludeFolder url="file://$MODULE_DIR$/public/vendor/twig/twig" />
+      <excludeFolder url="file://$MODULE_DIR$/public/vendor/monolog/monolog" />
+      <excludeFolder url="file://$MODULE_DIR$/public/vendor/php-amqplib/php-amqplib" />
+      <excludeFolder url="file://$MODULE_DIR$/public/vendor/psr/log" />
     </content>
     <orderEntry type="inheritedJdk" />
     <orderEntry type="sourceFolder" forTests="false" />

@@ -77,7 +77,7 @@
 
                 try {
                     await downloadPdf(
-                        '/panel/ajax/reports/sales/daily',
+                        '/ajax/reports/sales/daily',
                         { date },
                         `daily_report_${date}.pdf`
                     );

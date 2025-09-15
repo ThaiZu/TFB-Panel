@@ -1,0 +1,120 @@
+{# views/layouts/base.twig #}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{{ pageTitle|default('Default Title') }}{% endblock %}</title>
+    <link rel="icon" href="{{ shared_files_url }}/tfb-images/favicon.ico" sizes="any">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ root }}/assets/css/bootstrap.css">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/perfect-scrollbar/perfect-scrollbar.css">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/app.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/snackbarStyle.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/custom.css">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/dripicons/webfont.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/pages/dripicons.css">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/choices.js/choices.min.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/filepond.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/filepond-plugin-image-preview.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/application-email.css">
+
+    <style>
+        :root {
+            --background-color: {{ theme.background_color|default('#ffffff') }};
+        }
+        body {
+            background-color: var(--background-color) !important;
+        }
+    </style>
+
+    <script>
+        window.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                if (e.target.nodeName === 'INPUT' && e.target.type === 'text') {
+                    e.preventDefault();
+                    return false;
+                }
+            }
+        }, true);
+    </script>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+<div id="app">
+    {% include "page_components/sidebar.twig" %}
+
+    <div id="main" class='layout-navbar'>
+        <header class='mb-3'>
+            {% include "page_components/navbar.twig" %}
+        </header>
+
+        <div id="main-content">
+            {% block page_heading %}{% endblock %}
+
+            <div class="page-content">
+                <div class="section">
+
+                    {% include "page_components/alerts.twig" %}
+
+
+                    {% if gate and errs is not empty %}
+                        {% block error_only %}
+                            <div class="row mt-4">
+                                <div class="col-12 text-center">
+                                    <a href="{{ error_back_url|default(root ~ '/Dashboard') }}" class="btn btn-secondary">
+                                        ← {{ translations.back|default('back') }}
+                                    </a>
+                                </div>
+                            </div>
+                        {% endblock %}
+                    {% else %}
+                        {% block content %}{% endblock %}
+                    {% endif %}
+                </div>
+            </div>
+
+            <div id="snackbar"></div>
+            <footer></footer>
+        </div>
+    </div>
+</div>
+
+<script src="{{ root }}/assets/vendors/perfect-scrollbar/perfect-scrollbar.min.js"></script>
+<script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
+<script src="{{ root }}/assets/js/main.js"></script>
+<script src="{{ root }}/assets/js/functions.js"></script>
+<script src="{{ root }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
+<script src="{{ root }}/assets/vendors/choices.js/choices.min.js"></script>
+<script type="module" src="{{ root }}/assets/js/modules.js"></script>
+
+<script>
+    function showSnack(resp, message = "{{ translations.error|default('Error') }}") {
+        var x = document.getElementById("snackbar");
+        if (resp === true || resp === "true") {
+            x.innerText = message === "{{ translations.error|default('Error') }}" ? "{{ translations.success|default('Success') }}" : message;
+            x.style.backgroundColor = '#4cd038';
+        } else {
+            x.innerText = message;
+            x.style.backgroundColor = '#ff6666';
+        }
+        x.className = "show";
+        setTimeout(function () {
+            x.className = x.className.replace("show", "");
+        }, 3000);
+    }
+    document.addEventListener('DOMContentLoaded', function () {
+        var tooltipList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        tooltipList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+    }, false);
+</script>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

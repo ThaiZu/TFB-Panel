@@ -62,7 +62,7 @@ class Document extends Controller
 
             if($_SERVER['REQUEST_METHOD'] == "POST") {
                 $_POST['id'] = $id;
-                $response = $this->invoiceService->patch($_POST);
+                $response = $this->invoiceService->patch($id, $_POST);
 
                 if($response['success']){
                     redirect('Document/invoice/generated');
@@ -238,7 +238,6 @@ class Document extends Controller
         }
 
         $response = $this->invoiceService->getGroupedInvoicesPDF($data);
-
         if ($response['success']) {
             echo $response['data'];
         } else {
