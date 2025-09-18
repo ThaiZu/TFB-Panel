@@ -81,5 +81,9 @@
   "transaction_date": "Transaction date",
   "transactions": "Transactions",
   "unpaid_invoices": "Unpaid invoices",
-  "value": "Value"
+  "value": "Value",
+  "show_paid": "Show paid",
+  "day": "Day",
+  "year": "Year",
+  "year_month": "Year and month"
 }

@@ -1,242 +1,301 @@
 <?php $this->view("page_components/header"); ?>
 
 <div class="page-heading">
-    <h3><?=$translations['personalized_offer']?></h3>
+    <h3><?= $translations['personalized_offer'] ?></h3>
 </div>
 <div class="page-content">
     <div class="section">
 
-        <?php if($action=="new"):?>
+        <?php if ($action == "new"): ?>
 
             <div class="card">
-                    <div class="card-header">
-                        <h4><?= $translations['new_offer'] ?></h4>
-                    </div>
-                    <div class="card-body">
+                <div class="card-header">
+                    <h4><?= $translations['new_offer'] ?></h4>
+                </div>
+                <div class="card-body">
 
-                        <?php if (!empty($information)): ?>
-                            <?php foreach ($information as $inf): ?>
-                                <div class="row">
-                                    <div class="col-4"></div>
-                                    <div class="col-4">
-                                        <div class="alert alert-info text-center" role="alert"><?= $inf ?></div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                        <?php endif; ?>
-
-                        <?php if (!empty($errors)): ?>
-                            <?php foreach ($errors as $error): ?>
-                                <div class="row">
-                                    <div class="col-4"></div>
-                                    <div class="col-4">
-                                        <div class="alert alert-danger text-center" role="alert"><?= $error ?></div>
-                                    </div>
-                                </div>
-                            <?php endforeach; ?>
-                            <div class="row mt-4">
-                                <div class="col-12 text-center">
-                                    <a href="<?= ROOT ?>/Offer/list" class="btn btn-secondary"><?= $translations['back'] ?></a>
+                    <?php if (!empty($information)): ?>
+                        <?php foreach ($information as $inf): ?>
+                            <div class="row">
+                                <div class="col-4"></div>
+                                <div class="col-4">
+                                    <div class="alert alert-info text-center" role="alert"><?= $inf ?></div>
                                 </div>
                             </div>
-                        <?php else: ?>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
 
-                            <form method="POST" class="row">
-                                <div class="col-md-6">
-                                    <div class="mb-3">
-                                        <label for="name" class="form-label"><?= $translations['offer_name'] ?></label>
-                                        <input type="text" class="form-control" id="name" name="name"
-                                               value="<?= old_value('name') ?>" required>
+                    <?php if (!empty($errors)): ?>
+                        <?php foreach ($errors as $error): ?>
+                            <div class="row">
+                                <div class="col-4"></div>
+                                <div class="col-4">
+                                    <div class="alert alert-danger text-center" role="alert"><?= $error ?></div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                        <div class="row mt-4">
+                            <div class="col-12 text-center">
+                                <a href="<?= ROOT ?>/Offer/list"
+                                   class="btn btn-secondary"><?= $translations['back'] ?></a>
+                            </div>
+                        </div>
+                    <?php else: ?>
+
+                        <form method="POST" class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label for="name" class="form-label"><?= $translations['offer_name'] ?></label>
+                                    <input type="text" class="form-control" id="name" name="name"
+                                           value="<?= old_value('name') ?>" required>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="description"
+                                           class="form-label"><?= $translations['description'] ?></label>
+                                    <textarea class="form-control" id="description" name="description"
+                                              rows="3"><?= old_value('description') ?></textarea>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="id_client" class="form-label"><?= $translations['client'] ?></label>
+                                    <input type="text" class="form-control" value="<?= $client->getAbsoluteName() ?>"
+                                           disabled>
+                                    <input type="hidden" name="id_client" value="<?= $client->getId() ?>">
+                                </div>
+
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="in_store_pickup"
+                                           name="in_store_pickup" value="1"
+                                        <?= old_checkbox('in_store_pickup', 1) ?>>
+                                    <label class="form-check-label"
+                                           for="in_store_pickup"><?= $translations['in_store_pickup'] ?></label>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6 mb-3">
+                                        <label for="delivery_street"
+                                               class="form-label"><?= $translations['delivery_street'] ?></label>
+                                        <input type="text" class="form-control" id="delivery_street"
+                                               name="delivery_street"
+                                               value="<?= old_value('delivery_street') ?>">
                                     </div>
-
-                                    <div class="mb-3">
-                                        <label for="description" class="form-label"><?= $translations['description'] ?></label>
-                                        <textarea class="form-control" id="description" name="description" rows="3"><?= old_value('description') ?></textarea>
+                                    <div class="col-md-3 mb-3">
+                                        <label for="delivery_zip"
+                                               class="form-label"><?= $translations['delivery_zip'] ?></label>
+                                        <input type="text" class="form-control" id="delivery_zip" name="delivery_zip"
+                                               value="<?= old_value('delivery_zip') ?>">
                                     </div>
-
-                                    <div class="mb-3">
-                                        <label for="id_client" class="form-label"><?= $translations['client'] ?></label>
-                                        <input type="text" class="form-control" value="<?=$client->getAbsoluteName()?>" disabled>
-                                        <input type="hidden" name="id_client" value="<?=$client->getId()?>">
-                                    </div>
-
-                                    <div class="form-check form-switch mb-3">
-                                        <input class="form-check-input" type="checkbox" id="in_store_pickup" name="in_store_pickup" value="1"
-                                            <?= old_checkbox('in_store_pickup', 1) ?>>
-                                        <label class="form-check-label" for="in_store_pickup"><?= $translations['in_store_pickup'] ?></label>
-                                    </div>
-
-                                    <div class="row">
-                                        <div class="col-md-6 mb-3">
-                                            <label for="delivery_street" class="form-label"><?= $translations['delivery_street'] ?></label>
-                                            <input type="text" class="form-control" id="delivery_street" name="delivery_street"
-                                                   value="<?= old_value('delivery_street') ?>">
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label for="delivery_zip" class="form-label"><?= $translations['delivery_zip'] ?></label>
-                                            <input type="text" class="form-control" id="delivery_zip" name="delivery_zip"
-                                                   value="<?= old_value('delivery_zip') ?>">
-                                        </div>
-                                        <div class="col-md-3 mb-3">
-                                            <label for="delivery_city" class="form-label"><?= $translations['delivery_city'] ?></label>
-                                            <input type="text" class="form-control" id="delivery_city" name="delivery_city"
-                                                   value="<?= old_value('delivery_city') ?>">
-                                        </div>
-                                    </div>
-
-                                    <div class="mb-3">
-                                        <label for="delivery_cost" class="form-label">
-                                            <?= $translations['delivery_cost'] ?> [<?= CURRENCY_SYMBOL ?>]
-                                        </label>
-                                        <input type="number" class="form-control" id="delivery_cost" name="delivery_cost"
-                                               step="0.01" value="<?= old_value('delivery_cost') ?>">
+                                    <div class="col-md-3 mb-3">
+                                        <label for="delivery_city"
+                                               class="form-label"><?= $translations['delivery_city'] ?></label>
+                                        <input type="text" class="form-control" id="delivery_city" name="delivery_city"
+                                               value="<?= old_value('delivery_city') ?>">
                                     </div>
                                 </div>
 
-                                <div class="col-md-1"></div>
+                                <div class="mb-3">
+                                    <label for="delivery_cost" class="form-label">
+                                        <?= $translations['delivery_cost'] ?> [<?= CURRENCY_SYMBOL ?>]
+                                    </label>
+                                    <input type="number" class="form-control" id="delivery_cost" name="delivery_cost"
+                                           step="0.01" value="<?= old_value('delivery_cost') ?>">
+                                </div>
+                            </div>
 
-                                <div class="col-md-5">
+                            <div class="col-md-1"></div>
 
-                                    <div class="mb-3">
-                                        <label for="conditions" class="form-label"><?= $translations['conditions'] ?></label>
-                                        <textarea class="form-control" id="conditions" name="conditions" rows="3"><?= old_value('conditions') ?></textarea>
-                                    </div>
+                            <div class="col-md-5">
 
-                                    <div class="mb-3">
-                                        <label for="event_day" class="form-label"><?= $translations['event_day'] ?></label>
-                                        <input type="datetime-local" class="form-control" id="event_day" name="event_day"
-                                               value="<?= old_value('event_day') ?>">
-                                    </div>
-
-                                    <div class="form-check form-switch mb-3">
-                                        <input class="form-check-input" type="checkbox" id="active" name="active" value="1"
-                                            <?= old_checkbox('active', 1, true) /* domyślnie zaznaczone */ ?>>
-                                        <label class="form-check-label" for="active"><?= $translations['active'] ?></label>
-                                    </div>
-
+                                <div class="mb-3">
+                                    <label for="conditions"
+                                           class="form-label"><?= $translations['conditions'] ?></label>
+                                    <textarea class="form-control" id="conditions" name="conditions"
+                                              rows="3"><?= old_value('conditions') ?></textarea>
                                 </div>
 
-                                <hr class="my-4 w-100">
+                                <div class="mb-3">
+                                    <label for="event_day" class="form-label"><?= $translations['event_day'] ?></label>
+                                    <input type="datetime-local" class="form-control" id="event_day" name="event_day"
+                                           value="<?= old_value('event_day') ?>">
+                                </div>
 
-                                <div id="productSection" class="col-12 mb-3">
-                                    <h5><?= $translations['offer_products'] ?></h5>
-                                    <table class="table">
-                                        <thead>
-                                        <tr>
-                                            <th style="width:20%"><?= $translations['product'] ?></th>
-                                            <th style="width:10%"><?= $translations['quantity'] ?></th>
-                                            <th style="width:20%"><?= $translations['unit_price'] ?> [<?= CURRENCY_SYMBOL ?>]</th>
-                                            <th style="width:10%"><?= $translations['discount_type'] ?></th>
-                                            <th style="width:10%"><?= $translations['discount_value'] ?></th>
-                                            <th style="width:10%"><?= $translations['calculated_discount'] ?></th>
-                                            <th style="width:10%"><?= $translations['final_price'] ?> [<?= CURRENCY_SYMBOL ?>]</th>
-                                            <th style="width:10%"></th>
-                                        </tr>
-                                        </thead>
-                                        <tbody id="products_table">
-                                            <?php if(!empty($_POST['products'])): ?>
-                                                <?php foreach ($_POST['products'] as $product): ?>
-                                                <tr>
-                                                    <td>
-                                                        <?=$product['product_name']?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][product_name]" value="<?=$product['product_name']?>">
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][id_product]" value="<?=$product['id_product']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['quantity']?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][quantity]" value="<?=$product['quantity']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['unit_price']?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][unit_price]" value="<?=$product['unit_price']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['id_discount_type'] = 1 ? $translations['percentage'] : $translations['fixed_amount'] ?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][id_discount_type]" value="<?=$product['id_discount_type']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['discount_value']?> <?=$product['id_discount_type'] = 1 ? "%" : CURRENCY_SYMBOL?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][discount_value]" value="<?=$product['discount_value']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['discount_amount'] . CURRENCY_SYMBOL?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][discount_amount]" value="<?=$product['discount_amount']?>">
-                                                    </td>
-                                                    <td>
-                                                        <?=$product['final_total_price']?>
-                                                        <input type="hidden" name="products[<?=$product['id_product']?>][final_total_price]" value="<?=$product['final_total_price']?>">
-                                                    </td>
-                                                    <td>
-                                                        <button class="btn btn-danger" type="button" onclick="this.closest('tr').remove()">×</button>
-                                                    </td>
-                                                </tr>
+                                <div class="form-check form-switch mb-3">
+                                    <input class="form-check-input" type="checkbox" id="active" name="active" value="1"
+                                        <?= old_checkbox('active', 1, true) /* domyślnie zaznaczone */ ?>>
+                                    <label class="form-check-label" for="active"><?= $translations['active'] ?></label>
+                                </div>
+                            </div>
+
+                            <hr class="my-4 w-100">
+
+                            <div id="productSection" class="col-12 mb-3">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <h5><?= $translations['offer_products'] ?></h5>
+                                    </div>
+                                    <div class="col-6">
+                                        <div id="offerSummary" class="text-end text-xl">
+                                            <strong><?= $translations['offer_value'] ?>: </strong>
+                                            <span id="totalPriceSummary">0.00 <?= CURRENCY_SYMBOL ?></span><br>
+                                            <span class="text-muted"
+                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= CURRENCY_SYMBOL ?>)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <table class="table text-sm mt-5">
+                                    <thead class="text-sm">
+                                    <tr>
+                                        <th style="width:35%"><?= $translations['product'] ?></th>
+                                        <th style="width:8%"><?= $translations['quantity'] ?></th>
+                                        <th style="width:9%"><?= $translations['unit_price_short'] ?><br><span
+                                                    class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
+                                        </th>
+                                        <th style="width:9%"><?= $translations['discount_type'] ?></th>
+                                        <th style="width:9%"><?= $translations['discount_value'] ?></th>
+                                        <th style="width:10%"><?= $translations['calculated_discount_pieces'] ?></th>
+                                        <th style="width:10%"><?= $translations['calculated_discount_total'] ?></th>
+                                        <th style="width:10%"><?= $translations['total'] ?> [<?= CURRENCY_SYMBOL ?>]<br><span
+                                                    class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
+                                        </th>
+                                        <th style="width:5%"></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="products_table">
+                                    <?php if (!empty($_POST['products'])): ?>
+                                        <?php foreach ($_POST['products'] as $product): ?>
+                                            <tr>
+                                                <td>
+                                                    <?= $product['product_name'] ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][product_name]"
+                                                           value="<?= $product['product_name'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][id_product]"
+                                                           value="<?= $product['id_product'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['quantity'] ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][quantity]"
+                                                           value="<?= $product['quantity'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['unit_price'] ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][unit_price]"
+                                                           value="<?= $product['unit_price'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['id_discount_type'] == 1 ? $translations['percentage'] : CURRENCY_SYMBOL ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][id_discount_type]"
+                                                           value="<?= $product['id_discount_type'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['discount_value'] ?> <?= $product['id_discount_type'] == 1 ? "%" : CURRENCY_SYMBOL ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][discount_value]"
+                                                           value="<?= $product['discount_value'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['discount_amount'] . CURRENCY_SYMBOL ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][discount_amount]"
+                                                           value="<?= $product['discount_amount'] ?>">
+                                                </td>
+                                                <td>
+                                                    <?= $product['final_total_price'] ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $product['id_product'] ?>][final_total_price]"
+                                                           value="<?= $product['final_total_price'] ?>">
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-danger" type="button">×
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    <?php endif; ?>
+                                    </tbody>
+                                    <tbody>
+                                    <tr>
+                                        <td>
+                                            <select id="productSelect" class="form-select choices">
+                                                <option value="" disabled selected hidden>
+                                                    <?= $translations['select_product'] ?>
+                                                </option>
+                                                <?php foreach ($products as $p): ?>
+                                                    <option
+                                                            value="<?= $p->getId() ?>"
+                                                            data-price="<?= number_format($p->getPortionPrice(), 2, '.', '') ?>"
+                                                    ><?= htmlspecialchars($p->getName()) ?></option>
                                                 <?php endforeach; ?>
-                                            <?php endif; ?>
-                                        </tbody>
-                                        <tbody>
-                                        <tr>
-                                            <td>
-                                                <select id="productSelect" class="form-select choices">
-                                                    <option value="" disabled selected hidden>
-                                                        <?= $translations['select_product'] ?>
-                                                    </option>
-                                                    <?php foreach ($products as $p): ?>
-                                                        <option
-                                                                value="<?= $p->getId() ?>"
-                                                                data-price="<?= number_format($p->getPortionPrice(),2,'.','') ?>"
-                                                        ><?= htmlspecialchars($p->getName()) ?></option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </td>
-                                            <td>
-                                                <input id="quantityInput" type="number" class="form-control" min="1" value="1">
-                                            </td>
-                                            <td class="price-cell">—</td>
-                                            <td>
-                                                <select id="discountType" class="form-select">
-                                                    <option value="1" data-sign="%"><?= $translations['percentage'] ?></option>
-                                                    <option value="2" data-sign="<?= CURRENCY_SYMBOL ?>"><?= $translations['fixed_amount'] ?></option>
-                                                </select>
-                                            </td>
-                                            <td>
-                                                <input id="discountInput" type="number" class="form-control" step="0.01" placeholder="0.00">
-                                            </td>
-                                            <td class="calculated-discount-cell">—</td>
-                                            <td class="final-price-cell">—</td>
-                                            <td>
-                                                <button id="addProductBtn" type="button" class="btn btn-success">
-                                                    <?= $translations['add'] ?>
-                                                </button>
-                                            </td>
-                                        </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input id="quantityInput" type="number" class="form-control" min="1"
+                                                   value="1">
+                                        </td>
+                                        <td class="price-cell">—</td>
+                                        <td>
+                                            <select id="discountType" class="form-select">
+                                                <option value="1"
+                                                        data-sign="%"><?= $translations['percentage'] ?></option>
+                                                <option value="2"
+                                                        data-sign="<?= CURRENCY_SYMBOL ?>"><?= CURRENCY_SYMBOL ?></option>
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input id="discountInput" type="number" class="form-control" step="0.01"
+                                                   placeholder="0.00">
+                                        </td>
+                                        <td class="calculated-discount-cell">—</td>
+                                        <td class="calculated-total-discount-cell">—</td>
+                                        <td class="final-price-cell">—</td>
+                                        <td>
+                                            <button id="addProductBtn" type="button"
+                                                    class="btn btn-success btn-sm float-end">
+                                                <i class="icon dripicons-plus"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
+                                    </tbody>
+                                </table>
+                            </div>
 
-                                <div class="col-6">
-                                    <button type="submit" class="btn btn-primary"><?= $translations['create_offer'] ?></button>
-                                </div>
-                                <div class="col-6 text-end">
-                                    <a href="<?= ROOT ?>/Offer/list" class="btn btn-secondary"><?= $translations['back'] ?></a>
-                                </div>
-                            </form>
+                            <div class="col-6">
+                                <button type="submit"
+                                        class="btn btn-primary"><?= $translations['create_offer'] ?></button>
+                            </div>
+                            <div class="col-6 text-end">
+                                <a href="<?= ROOT ?>/Offer/list"
+                                   class="btn btn-secondary"><?= $translations['back'] ?></a>
+                            </div>
+                        </form>
 
-                        <?php endif; ?>
-                    </div>
+                    <?php endif; ?>
                 </div>
+            </div>
 
             <script>
                 // mapa cen z PHP
                 <?php if(!empty($products)): ?>
                 const productPrices = <?= json_encode(array_reduce(
                     $products,
-                    fn($a,$p) => $a + [$p->getId() => number_format($p->getPortionPrice(),2,'.','')],
+                    fn($a, $p) => $a + [$p->getId() => number_format($p->getPortionPrice(), 2, '.', '')],
+                    []
+                )) ?>;
+                const productCosts = <?= json_encode(array_reduce(
+                    $products,
+                    fn($a, $p) => $a + [$p->getId() => number_format($p->getRecipeCostGross(), 2, '.', '')],
                     []
                 )) ?>;
                 <?php endif; ?>
 
                 // Dodajemy stałą z symbolem waluty
                 const currencySymbol = '<?= CURRENCY_SYMBOL ?>';
+
 
                 document.addEventListener('DOMContentLoaded', () => {
 
@@ -257,18 +316,27 @@
                         });
                     }
 
+                    const select = document.getElementById('productSelect');
+                    if (select.choices) {
+                        select.choices.destroy();
+                    }
+                    select.choices = new Choices(select, {
+                        searchResultLimit: 30 // nowy limit
+                    });
+
                     inStorePickupCheckbox.addEventListener('change', toggleDeliveryInputs);
                     toggleDeliveryInputs();
 
-                    const productSelect      = document.getElementById('productSelect');
-                    const quantityInput      = document.getElementById('quantityInput');
-                    const priceCell          = document.querySelector('.price-cell');
-                    const discountType       = document.getElementById('discountType');
-                    const discountInput      = document.getElementById('discountInput');
-                    const calcDiscountCell   = document.querySelector('.calculated-discount-cell');
-                    const finalPriceCell     = document.querySelector('.final-price-cell');
-                    const addBtn             = document.getElementById('addProductBtn');
-                    const tbody              = document.getElementById('products_table');
+                    const productSelect = document.getElementById('productSelect');
+                    const quantityInput = document.getElementById('quantityInput');
+                    const priceCell = document.querySelector('.price-cell');
+                    const discountType = document.getElementById('discountType');
+                    const discountInput = document.getElementById('discountInput');
+                    const calcDiscountCell = document.querySelector('.calculated-discount-cell');
+                    const calcTotalDiscountCell = document.querySelector('.calculated-total-discount-cell');
+                    const finalPriceCell = document.querySelector('.final-price-cell');
+                    const addBtn = document.getElementById('addProductBtn');
+                    const tbody = document.getElementById('products_table');
 
                     // oblicza kwotę zniżki na jednostkę
                     function updateCalculated(unitPrice) {
@@ -279,20 +347,24 @@
                         discountAmt = parseFloat(discountAmt.toFixed(2));
                         // zawsze używamy symbolu waluty, niezależnie od typu zniżki
                         calcDiscountCell.innerText = discountAmt.toFixed(2) + currencySymbol;
+                        calcTotalDiscountCell.innerText = (discountAmt * (parseInt(quantityInput.value, 10) || 0)).toFixed(2) + currencySymbol;
                         return discountAmt;
                     }
 
                     // oblicza i wyświetla cenę finalną za wszystkie sztuki
-                    function updateFinal(unitPrice, discountAmt) {
+                    function updateFinal(unitPrice, discountAmt, unitCost) {
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         let final = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
-                        finalPriceCell.innerText = final.toFixed(2);
+                        let finalMarge = (final - (unitCost * qty));
+                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
                         return final;
                     }
 
                     function refreshAll() {
                         const unitPrice = parseFloat(productPrices[productSelect.value] || 0);
-                        priceCell.innerText = unitPrice.toFixed(2);
+                        const unitCost = parseFloat(productCosts[productSelect.value] || 0);
+                        const marge = unitPrice - unitCost;
+                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
 
                         // najpierw obliczamy zniżkę
                         const discountAmt = updateCalculated(unitPrice);
@@ -301,18 +373,37 @@
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         const potentialFinal = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
 
+                        //dodajemy total marge i total price w totalPriceSummary i totalMargeSummary
+
+                        let totalPrice = 0;
+                        let totalMarge = 0;
+                        tbody.querySelectorAll('tr').forEach(row => {
+                            const finalPriceCell = row.cells[7];
+                            if (finalPriceCell) {
+                                const priceText = finalPriceCell.innerText.split('\n')[0]; // bierzemy tylko cenę, ignorujemy marżę
+                                totalPrice += parseFloat(priceText) || 0;
+
+                                const margeText = finalPriceCell.innerText.split('(')[1]?.replace(')', '') || '0'; // bierzemy marżę z nawiasu
+                                totalMarge += parseFloat(margeText) || 0;
+                            }
+                        });
+
+                        document.getElementById('totalPriceSummary').innerText = totalPrice.toFixed(2) + ' ' + currencySymbol;
+                        document.getElementById('totalMargeSummary').innerText = `(${'<?=$translations['marge']?>'}: ${totalMarge.toFixed(2)} ${currencySymbol})`;
+
+
                         if (potentialFinal < 0) {
                             alert('<?=$translations['discount_cant_be_higher']?>');
                             // zerujemy wartość zniżki
                             discountInput.value = '';
                             // wymuszamy odświeżenie: zniżka = 0
                             const zeroDiscount = updateCalculated(unitPrice);
-                            updateFinal(unitPrice, zeroDiscount);
+                            updateFinal(unitPrice, zeroDiscount, unitCost);
                             return;
                         }
 
                         // w normalnym przypadku po prostu wyświetlamy cenę końcową
-                        updateFinal(unitPrice, discountAmt);
+                        updateFinal(unitPrice, discountAmt, unitCost);
                     }
 
                     productSelect.addEventListener('change', refreshAll);
@@ -322,6 +413,13 @@
 
                     // inicjalne przeliczenie
                     refreshAll();
+
+                    tbody.addEventListener('click', (e) => {
+                        if (e.target.matches('button.btn-danger')) {
+                            e.target.closest('tr').remove();
+                            refreshAll();
+                        }
+                    });
 
                     addBtn.addEventListener('click', () => {
                         // Pobieramy wybrane ID produktu
@@ -341,14 +439,16 @@
                             return;
                         }
 
-                        const prodName   = productSelect.selectedOptions[0].text;
-                        const qty        = parseInt(quantityInput.value, 10) || 0;
-                        const unitPrice  = parseFloat(priceCell.innerText)         || 0;
-                        const discountAmt= updateCalculated(unitPrice);
-                        const finalPrice = updateFinal(unitPrice, discountAmt);
-                        const dtypeText  = discountType.selectedOptions[0].text;
-                        const dtype      = discountType.value;
-                        const dval       = parseFloat(discountInput.value) || 0;
+                        const prodName = productSelect.selectedOptions[0].text;
+                        const qty = parseInt(quantityInput.value, 10) || 0;
+                        const unitPrice = parseFloat(priceCell.innerText) || 0;
+                        const unitCost = parseFloat(productCosts[prodId] || 0);
+                        const discountAmt = updateCalculated(unitPrice);
+                        const discountAmtTotal = parseFloat((discountAmt * qty).toFixed(2));
+                        const finalPrice = updateFinal(unitPrice, discountAmt, unitCost);
+                        const dtypeText = discountType.selectedOptions[0].text;
+                        const dtype = discountType.value;
+                        const dval = parseFloat(discountInput.value) || 0;
 
                         const row = tbody.insertRow();
                         row.insertCell(0).innerHTML = `
@@ -362,7 +462,8 @@
       `;
                         row.insertCell(2).innerHTML = `
         ${unitPrice.toFixed(2)}
-        <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}">
+        <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}"><br>
+        <span class="text-muted text-sm">(${(unitPrice - unitCost).toFixed(2)})</span>
       `;
                         row.insertCell(3).innerHTML = `
         <input type="hidden" name="products[${prodId}][id_discount_type]" value="${dtype}">
@@ -377,24 +478,34 @@
         ${discountAmt.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(6).innerHTML = `
-        <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
-        ${finalPrice.toFixed(2)}
+        ${discountAmtTotal.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(7).innerHTML = `
-        <button class="btn btn-danger" type="button" onclick="this.closest('tr').remove()">×</button>
+        <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
+${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (unitCost * qty)).toFixed(2)})</span>`;
+
+                        row.insertCell(8).innerHTML = `
+        <button class="btn btn-danger btn-sm float-end" type="button">×</button>
       `;
+
+                        tbody.addEventListener('click', (e) => {
+                            if (e.target.matches('button.btn-danger')) {
+                                e.target.closest('tr').remove();
+                                refreshAll();
+                            }
+                        });
 
                         // reset
                         productSelect.selectedIndex = 0;
-                        quantityInput.value         = 1;
-                        discountType.selectedIndex  = 0;
-                        discountInput.value         = '';
+                        quantityInput.value = 1;
+                        discountType.selectedIndex = 0;
+                        discountInput.value = '';
                         refreshAll();
                     });
                 });
             </script>
 
-        <?php elseif($action == "edit"): ?>
+        <?php elseif ($action == "edit"): ?>
 
             <div class="card">
                 <div class="card-header">
@@ -446,39 +557,47 @@
                                 </div>
 
                                 <div class="mb-3">
-                                    <label for="description" class="form-label"><?= $translations['description'] ?></label>
-                                    <textarea class="form-control" id="description" name="description" rows="3"><?= old_value('description', $row->getDescription()) ?></textarea>
+                                    <label for="description"
+                                           class="form-label"><?= $translations['description'] ?></label>
+                                    <textarea class="form-control" id="description" name="description"
+                                              rows="3"><?= old_value('description', $row->getDescription()) ?></textarea>
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="id_client" class="form-label"><?= $translations['client'] ?></label>
                                     <input type="text" class="form-control"
-                                           value="<?= htmlspecialchars($row->getClient()->getAbsoluteName()) ?>" disabled>
+                                           value="<?= htmlspecialchars($row->getClient()->getAbsoluteName()) ?>"
+                                           disabled>
                                     <input type="hidden" name="id_client" value="<?= $row->getClient()->getId() ?>">
                                 </div>
 
                                 <div class="form-check form-switch mb-3">
                                     <input class="form-check-input" type="checkbox"
                                            id="in_store_pickup" name="in_store_pickup" value="1"
-                                        <?= old_checkbox('in_store_pickup','1',$row->getInStorePickup()) ?>>
-                                    <label class="form-check-label" for="in_store_pickup"><?= $translations['in_store_pickup'] ?></label>
+                                        <?= old_checkbox('in_store_pickup', '1', $row->getInStorePickup()) ?>>
+                                    <label class="form-check-label"
+                                           for="in_store_pickup"><?= $translations['in_store_pickup'] ?></label>
                                 </div>
 
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label for="delivery_street" class="form-label"><?= $translations['delivery_street'] ?></label>
-                                        <input type="text" class="form-control" id="delivery_street" name="delivery_street"
-                                               value="<?= old_value('delivery_street',$row->getDeliveryStreet()) ?>">
+                                        <label for="delivery_street"
+                                               class="form-label"><?= $translations['delivery_street'] ?></label>
+                                        <input type="text" class="form-control" id="delivery_street"
+                                               name="delivery_street"
+                                               value="<?= old_value('delivery_street', $row->getDeliveryStreet()) ?>">
                                     </div>
                                     <div class="col-md-3 mb-3">
-                                        <label for="delivery_zip" class="form-label"><?= $translations['delivery_zip'] ?></label>
+                                        <label for="delivery_zip"
+                                               class="form-label"><?= $translations['delivery_zip'] ?></label>
                                         <input type="text" class="form-control" id="delivery_zip" name="delivery_zip"
-                                               value="<?= old_value('delivery_zip',$row->getDeliveryZip()) ?>">
+                                               value="<?= old_value('delivery_zip', $row->getDeliveryZip()) ?>">
                                     </div>
                                     <div class="col-md-3 mb-3">
-                                        <label for="delivery_city" class="form-label"><?= $translations['delivery_city'] ?></label>
+                                        <label for="delivery_city"
+                                               class="form-label"><?= $translations['delivery_city'] ?></label>
                                         <input type="text" class="form-control" id="delivery_city" name="delivery_city"
-                                               value="<?= old_value('delivery_city',$row->getDeliveryCity()) ?>">
+                                               value="<?= old_value('delivery_city', $row->getDeliveryCity()) ?>">
                                     </div>
                                 </div>
 
@@ -487,7 +606,8 @@
                                         <?= $translations['delivery_cost'] ?> [<?= CURRENCY_SYMBOL ?>]
                                     </label>
                                     <input type="number" class="form-control" id="delivery_cost" name="delivery_cost"
-                                           step="0.01" value="<?= old_value('delivery_cost',$row->getDeliveryCost()) ?>">
+                                           step="0.01"
+                                           value="<?= old_value('delivery_cost', $row->getDeliveryCost()) ?>">
                                 </div>
                             </div>
 
@@ -495,20 +615,22 @@
 
                             <div class="col-md-5">
                                 <div class="mb-3">
-                                    <label for="conditions" class="form-label"><?= $translations['conditions'] ?></label>
-                                    <textarea class="form-control" id="conditions" name="conditions" rows="3"><?= old_value('conditions',$row->getConditions()) ?></textarea>
+                                    <label for="conditions"
+                                           class="form-label"><?= $translations['conditions'] ?></label>
+                                    <textarea class="form-control" id="conditions" name="conditions"
+                                              rows="3"><?= old_value('conditions', $row->getConditions()) ?></textarea>
                                 </div>
 
                                 <div class="mb-3">
                                     <label for="event_day" class="form-label"><?= $translations['event_day'] ?></label>
                                     <input type="datetime-local" class="form-control" id="event_day" name="event_day"
-                                           value="<?= old_value('event_day',$row->getEventDay()) ?>">
+                                           value="<?= old_value('event_day', $row->getEventDay()) ?>">
                                 </div>
 
                                 <div class="form-check form-switch mb-3">
                                     <input class="form-check-input" type="checkbox"
                                            id="active" name="active" value="1"
-                                        <?= old_checkbox('active','1',$row->getActive()) ?>>
+                                        <?= old_checkbox('active', '1', $row->getActive()) ?>>
                                     <label class="form-check-label" for="active"><?= $translations['active'] ?></label>
                                 </div>
                             </div>
@@ -516,18 +638,35 @@
                             <hr class="my-4 w-100">
 
                             <div id="productSection" class="col-12 mb-3">
-                                <h5><?= $translations['offer_products'] ?></h5>
-                                <table class="table">
-                                    <thead>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <h5><?= $translations['offer_products'] ?></h5>
+                                    </div>
+                                    <div class="col-6">
+                                        <div id="offerSummary" class="text-end text-xl">
+                                            <strong><?= $translations['offer_value'] ?>: </strong>
+                                            <span id="totalPriceSummary">0.00 <?= CURRENCY_SYMBOL ?></span><br>
+                                            <span class="text-muted"
+                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= CURRENCY_SYMBOL ?>)</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <table class="table text-sm mt-5">
+                                    <thead class="text-sm">
                                     <tr>
-                                        <th style="width:20%"><?= $translations['product'] ?></th>
-                                        <th style="width:10%"><?= $translations['quantity'] ?></th>
-                                        <th style="width:20%"><?= $translations['unit_price'] ?> [<?= CURRENCY_SYMBOL ?>]</th>
-                                        <th style="width:10%"><?= $translations['discount_type'] ?></th>
-                                        <th style="width:10%"><?= $translations['discount_value'] ?></th>
-                                        <th style="width:10%"><?= $translations['calculated_discount'] ?></th>
-                                        <th style="width:10%"><?= $translations['final_price'] ?> [<?= CURRENCY_SYMBOL ?>]</th>
-                                        <th style="width:10%"></th>
+                                        <th style="width:35%"><?= $translations['product'] ?></th>
+                                        <th style="width:8%"><?= $translations['quantity'] ?></th>
+                                        <th style="width:9%"><?= $translations['unit_price_short'] ?><br><span
+                                                    class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
+                                        </th>
+                                        <th style="width:9%"><?= $translations['discount_type'] ?></th>
+                                        <th style="width:9%"><?= $translations['discount_value'] ?></th>
+                                        <th style="width:10%"><?= $translations['calculated_discount_pieces'] ?></th>
+                                        <th style="width:10%"><?= $translations['calculated_discount_total'] ?></th>
+                                        <th style="width:10%"><?= $translations['total'] ?> [<?= CURRENCY_SYMBOL ?>]<br><span
+                                                    class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
+                                        </th>
+                                        <th style="width:5%"></th>
                                     </tr>
                                     </thead>
                                     <tbody id="products_table">
@@ -536,35 +675,52 @@
                                             <tr>
                                                 <td>
                                                     <?= htmlspecialchars($p['product_name']) ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][product_name]" value="<?= htmlspecialchars($p['product_name']) ?>">
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][id_product]" value="<?= $p['id_product'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][product_name]"
+                                                           value="<?= htmlspecialchars($p['product_name']) ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][id_product]"
+                                                           value="<?= $p['id_product'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['quantity'] ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][quantity]" value="<?= $p['quantity'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][quantity]"
+                                                           value="<?= $p['quantity'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['unit_price'] ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][unit_price]" value="<?= $p['unit_price'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][unit_price]"
+                                                           value="<?= $p['unit_price'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['id_discount_type'] == 1 ? $translations['percentage'] : $translations['fixed_amount'] ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][id_discount_type]" value="<?= $p['id_discount_type'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][id_discount_type]"
+                                                           value="<?= $p['id_discount_type'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['discount_value'] ?> <?= $p['id_discount_type'] == 1 ? '%' : CURRENCY_SYMBOL ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][discount_value]" value="<?= $p['discount_value'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][discount_value]"
+                                                           value="<?= $p['discount_value'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['discount_amount'] . CURRENCY_SYMBOL ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][discount_amount]" value="<?= $p['discount_amount'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][discount_amount]"
+                                                           value="<?= $p['discount_amount'] ?>">
                                                 </td>
                                                 <td>
                                                     <?= $p['final_total_price'] ?>
-                                                    <input type="hidden" name="products[<?= $p['id_product'] ?>][final_total_price]" value="<?= $p['final_total_price'] ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $p['id_product'] ?>][final_total_price]"
+                                                           value="<?= $p['final_total_price'] ?>">
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger" type="button" onclick="this.closest('tr').remove()">×</button>
+                                                    <button class="btn btn-danger" type="button">×
+                                                    </button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -573,35 +729,55 @@
                                             <tr>
                                                 <td>
                                                     <?= htmlspecialchars($prod->getProductName()) ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][product_name]" value="<?= htmlspecialchars($prod->getProductName()) ?>">
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][id_product]" value="<?= $prod->getIdProduct() ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][product_name]"
+                                                           value="<?= htmlspecialchars($prod->getProductName()) ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][id_product]"
+                                                           value="<?= $prod->getIdProduct() ?>">
                                                 </td>
                                                 <td>
                                                     <?= $prod->getQuantity() ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][quantity]" value="<?= $prod->getQuantity() ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][quantity]"
+                                                           value="<?= $prod->getQuantity() ?>">
                                                 </td>
                                                 <td>
-                                                    <?= number_format($prod->getUnitPrice(),2,'.','') ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][unit_price]" value="<?= number_format($prod->getUnitPrice(),2,'.','') ?>">
+                                                    <?= number_format($prod->getUnitPrice(), 2, '.', '') ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][unit_price]"
+                                                           value="<?= number_format($prod->getUnitPrice(), 2, '.', '') ?>">
                                                 </td>
                                                 <td>
                                                     <?= $prod->getIdDiscountType() == 1 ? $translations['percentage'] : $translations['fixed_amount'] ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][id_discount_type]" value="<?= $prod->getIdDiscountType() ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][id_discount_type]"
+                                                           value="<?= $prod->getIdDiscountType() ?>">
                                                 </td>
                                                 <td>
                                                     <?= $prod->getDiscountValue() ?> <?= $prod->getIdDiscountType() == 1 ? '%' : CURRENCY_SYMBOL ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][discount_value]" value="<?= $prod->getDiscountValue() ?>">
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][discount_value]"
+                                                           value="<?= $prod->getDiscountValue() ?>">
                                                 </td>
                                                 <td>
-                                                    <?= number_format($prod->getDiscountAmount(),2,'.','') . CURRENCY_SYMBOL ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][discount_amount]" value="<?= number_format($prod->getDiscountAmount(),2,'.','') ?>">
+                                                    <?= number_format($prod->getDiscountAmount(), 2, '.', '') . CURRENCY_SYMBOL ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][discount_amount]"
+                                                           value="<?= number_format($prod->getDiscountAmount(), 2, '.', '') ?>">
                                                 </td>
                                                 <td>
-                                                    <?= number_format($prod->getFinalTotalPrice(),2,'.','') ?>
-                                                    <input type="hidden" name="products[<?= $prod->getIdProduct() ?>][final_total_price]" value="<?= number_format($prod->getFinalTotalPrice(),2,'.','') ?>">
+                                                    <?= number_format($prod->getDiscountAmount() * $prod->getQuantity(), 2, '.', '') . CURRENCY_SYMBOL ?>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger" type="button" onclick="this.closest('tr').remove()">×</button>
+                                                    <?= number_format($prod->getFinalTotalPrice(), 2, '.', '') ?>
+                                                    <input type="hidden"
+                                                           name="products[<?= $prod->getIdProduct() ?>][final_total_price]"
+                                                           value="<?= number_format($prod->getFinalTotalPrice(), 2, '.', '') ?>">
+                                                </td>
+                                                <td>
+                                                    <button class="btn btn-danger" type="button">×
+                                                    </button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
@@ -611,32 +787,40 @@
                                     <tr>
                                         <td>
                                             <select id="productSelect" class="form-select choices">
-                                                <option value="" disabled selected hidden><?= $translations['select_product'] ?></option>
+                                                <option value="" disabled selected
+                                                        hidden><?= $translations['select_product'] ?></option>
                                                 <?php foreach ($products as $p): ?>
-                                                    <option value="<?= $p->getId() ?>" data-price="<?= number_format($p->getPortionPrice(),2,'.','') ?>">
+                                                    <option value="<?= $p->getId() ?>"
+                                                            data-price="<?= number_format($p->getPortionPrice(), 2, '.', '') ?>">
                                                         <?= htmlspecialchars($p->getName()) ?>
                                                     </option>
                                                 <?php endforeach; ?>
                                             </select>
                                         </td>
                                         <td>
-                                            <input id="quantityInput" type="number" class="form-control" min="1" value="1">
+                                            <input id="quantityInput" type="number" class="form-control" min="1"
+                                                   value="1">
                                         </td>
                                         <td class="price-cell">—</td>
                                         <td>
                                             <select id="discountType" class="form-select">
-                                                <option value="1" data-sign="%"><?= $translations['percentage'] ?></option>
-                                                <option value="2" data-sign="<?= CURRENCY_SYMBOL ?>"><?= $translations['fixed_amount'] ?></option>
+                                                <option value="1"
+                                                        data-sign="%"><?= $translations['percentage'] ?></option>
+                                                <option value="2"
+                                                        data-sign="<?= CURRENCY_SYMBOL ?>"><?= $translations['fixed_amount'] ?></option>
                                             </select>
                                         </td>
                                         <td>
-                                            <input id="discountInput" type="number" class="form-control" step="0.01" placeholder="0.00">
+                                            <input id="discountInput" type="number" class="form-control" step="0.01"
+                                                   placeholder="0.00">
                                         </td>
                                         <td class="calculated-discount-cell">—</td>
+                                        <td class="calculated-total-discount-cell">—</td>
                                         <td class="final-price-cell">—</td>
                                         <td>
-                                            <button id="addProductBtn" type="button" class="btn btn-success">
-                                                <?= $translations['add'] ?>
+                                            <button id="addProductBtn" type="button"
+                                                    class="btn btn-success btn-sm float-end">
+                                                <i class="icon dripicons-plus"></i>
                                             </button>
                                         </td>
                                     </tr>
@@ -646,10 +830,12 @@
 
                             <div class="row mt-4">
                                 <div class="col-6">
-                                    <button type="submit" class="btn btn-success"><?= $translations['save_changes'] ?></button>
+                                    <button type="submit"
+                                            class="btn btn-success"><?= $translations['save_changes'] ?></button>
                                 </div>
                                 <div class="col-6 text-end">
-                                    <a href="<?= ROOT ?>/Offer/list" class="btn btn-secondary"><?= $translations['back'] ?></a>
+                                    <a href="<?= ROOT ?>/Offer/list"
+                                       class="btn btn-secondary"><?= $translations['back'] ?></a>
                                 </div>
                             </div>
                         </form>
@@ -663,7 +849,12 @@
                 <?php if(!empty($products)): ?>
                 const productPrices = <?= json_encode(array_reduce(
                     $products,
-                    fn($a,$p) => $a + [$p->getId() => number_format($p->getPortionPrice(),2,'.','')],
+                    fn($a, $p) => $a + [$p->getId() => number_format($p->getPortionPrice(), 2, '.', '')],
+                    []
+                )) ?>;
+                const productCosts = <?= json_encode(array_reduce(
+                    $products,
+                    fn($a, $p) => $a + [$p->getId() => number_format($p->getRecipeCostGross(), 2, '.', '')],
                     []
                 )) ?>;
                 <?php endif; ?>
@@ -690,18 +881,27 @@
                         });
                     }
 
+                    const select = document.getElementById('productSelect');
+                    if (select.choices) {
+                        select.choices.destroy();
+                    }
+                    select.choices = new Choices(select, {
+                        searchResultLimit: 30 // nowy limit
+                    });
+
                     inStorePickupCheckbox.addEventListener('change', toggleDeliveryInputs);
                     toggleDeliveryInputs();
 
-                    const productSelect      = document.getElementById('productSelect');
-                    const quantityInput      = document.getElementById('quantityInput');
-                    const priceCell          = document.querySelector('.price-cell');
-                    const discountType       = document.getElementById('discountType');
-                    const discountInput      = document.getElementById('discountInput');
-                    const calcDiscountCell   = document.querySelector('.calculated-discount-cell');
-                    const finalPriceCell     = document.querySelector('.final-price-cell');
-                    const addBtn             = document.getElementById('addProductBtn');
-                    const tbody              = document.getElementById('products_table');
+                    const productSelect = document.getElementById('productSelect');
+                    const quantityInput = document.getElementById('quantityInput');
+                    const priceCell = document.querySelector('.price-cell');
+                    const discountType = document.getElementById('discountType');
+                    const discountInput = document.getElementById('discountInput');
+                    const calcDiscountCell = document.querySelector('.calculated-discount-cell');
+                    const calcTotalDiscountCell = document.querySelector('.calculated-total-discount-cell');
+                    const finalPriceCell = document.querySelector('.final-price-cell');
+                    const addBtn = document.getElementById('addProductBtn');
+                    const tbody = document.getElementById('products_table');
 
                     // oblicza kwotę zniżki na jednostkę
                     function updateCalculated(unitPrice) {
@@ -712,20 +912,49 @@
                         discountAmt = parseFloat(discountAmt.toFixed(2));
                         // zawsze używamy symbolu waluty, niezależnie od typu zniżki
                         calcDiscountCell.innerText = discountAmt.toFixed(2) + currencySymbol;
+                        calcTotalDiscountCell.innerText = (discountAmt * (parseInt(quantityInput.value, 10) || 0)).toFixed(2) + currencySymbol;
                         return discountAmt;
                     }
 
                     // oblicza i wyświetla cenę finalną za wszystkie sztuki
-                    function updateFinal(unitPrice, discountAmt) {
+                    function updateFinal(unitPrice, discountAmt, unitCost) {
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         let final = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
-                        finalPriceCell.innerText = final.toFixed(2);
+                        let finalMarge = (final - (unitCost * qty));
+                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
                         return final;
                     }
 
+
+                    //dodaj marżę do każdego produktu już istniejącego w tabeli który został dodany na etapie inicjalizacji strony
+                    tbody.querySelectorAll('tr').forEach(row => {
+                        const unitPrice = parseFloat(row.cells[2].innerText) || 0;
+                        const prodId = row.querySelector('input[name^="products"]').name.match(/products\[(\d+)\]/)[1];
+                        const unitCost = parseFloat(productCosts[prodId] || 0);
+                        const qty = parseInt(row.cells[1].innerText, 10) || 0;
+                        const finalPriceCell = row.cells[7];
+                        if (finalPriceCell) {
+                            const finalPrice = parseFloat(finalPriceCell.innerText.split('\n')[0]) || 0;
+                            const finalMarge = finalPrice - (unitCost * qty);
+                            // aktualizujemy komórkę z ceną końcową, dodając marżę
+                            const finalPriceCellContent = finalPriceCell.innerHTML;
+                            finalPriceCell.innerHTML = `${finalPriceCellContent}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
+                        }
+
+                        // aktualizujemy również komórkę z ceną jednostkową, dodając marżę
+                        const priceCell = row.cells[2];
+                        if (priceCell) {
+                            const marge = unitPrice - unitCost;
+                            const priceCellContent = priceCell.innerHTML;
+                            priceCell.innerHTML = `${priceCellContent}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
+                        }
+                    });
+
                     function refreshAll() {
                         const unitPrice = parseFloat(productPrices[productSelect.value] || 0);
-                        priceCell.innerText = unitPrice.toFixed(2);
+                        const unitCost = parseFloat(productCosts[productSelect.value] || 0);
+                        const marge = unitPrice - unitCost;
+                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
 
                         // najpierw obliczamy zniżkę
                         const discountAmt = updateCalculated(unitPrice);
@@ -734,18 +963,35 @@
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         const potentialFinal = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
 
+                        let totalPrice = 0;
+                        let totalMarge = 0;
+                        tbody.querySelectorAll('tr').forEach(row => {
+                            const finalPriceCell = row.cells[7];
+                            if (finalPriceCell) {
+                                const priceText = finalPriceCell.innerText.split('\n')[0]; // bierzemy tylko cenę, ignorujemy marżę
+                                totalPrice += parseFloat(priceText) || 0;
+
+                                const margeText = finalPriceCell.innerText.split('(')[1]?.replace(')', '') || '0'; // bierzemy marżę z nawiasu
+                                totalMarge += parseFloat(margeText) || 0;
+                            }
+                        });
+
+                        document.getElementById('totalPriceSummary').innerText = totalPrice.toFixed(2) + ' ' + currencySymbol;
+                        document.getElementById('totalMargeSummary').innerText = `(${'<?=$translations['marge']?>'}: ${totalMarge.toFixed(2)} ${currencySymbol})`;
+
+
                         if (potentialFinal < 0) {
                             alert('<?=$translations['discount_cant_be_higher']?>');
                             // zerujemy wartość zniżki
                             discountInput.value = '';
                             // wymuszamy odświeżenie: zniżka = 0
                             const zeroDiscount = updateCalculated(unitPrice);
-                            updateFinal(unitPrice, zeroDiscount);
+                            updateFinal(unitPrice, zeroDiscount, unitCost);
                             return;
                         }
 
                         // w normalnym przypadku po prostu wyświetlamy cenę końcową
-                        updateFinal(unitPrice, discountAmt);
+                        updateFinal(unitPrice, discountAmt, unitCost);
                     }
 
                     productSelect.addEventListener('change', refreshAll);
@@ -755,6 +1001,13 @@
 
                     // inicjalne przeliczenie
                     refreshAll();
+
+                    tbody.addEventListener('click', (e) => {
+                        if (e.target.matches('button.btn-danger')) {
+                            e.target.closest('tr').remove();
+                            refreshAll();
+                        }
+                    });
 
                     addBtn.addEventListener('click', () => {
                         // Pobieramy wybrane ID produktu
@@ -774,14 +1027,16 @@
                             return;
                         }
 
-                        const prodName   = productSelect.selectedOptions[0].text;
-                        const qty        = parseInt(quantityInput.value, 10) || 0;
-                        const unitPrice  = parseFloat(priceCell.innerText)         || 0;
-                        const discountAmt= updateCalculated(unitPrice);
-                        const finalPrice = updateFinal(unitPrice, discountAmt);
-                        const dtypeText  = discountType.selectedOptions[0].text;
-                        const dtype      = discountType.value;
-                        const dval       = parseFloat(discountInput.value) || 0;
+                        const prodName = productSelect.selectedOptions[0].text;
+                        const qty = parseInt(quantityInput.value, 10) || 0;
+                        const unitPrice = parseFloat(priceCell.innerText) || 0;
+                        const unitCost = parseFloat(productCosts[prodId] || 0);
+                        const discountAmt = updateCalculated(unitPrice);
+                        const discountAmtTotal = parseFloat((discountAmt * qty).toFixed(2));
+                        const finalPrice = updateFinal(unitPrice, discountAmt, unitCost);
+                        const dtypeText = discountType.selectedOptions[0].text;
+                        const dtype = discountType.value;
+                        const dval = parseFloat(discountInput.value) || 0;
 
                         const row = tbody.insertRow();
                         row.insertCell(0).innerHTML = `
@@ -795,7 +1050,8 @@
       `;
                         row.insertCell(2).innerHTML = `
         ${unitPrice.toFixed(2)}
-        <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}">
+        <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}"><br>
+        <span class="text-muted text-sm">(${(unitPrice - unitCost).toFixed(2)})</span>
       `;
                         row.insertCell(3).innerHTML = `
         <input type="hidden" name="products[${prodId}][id_discount_type]" value="${dtype}">
@@ -810,45 +1066,54 @@
         ${discountAmt.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(6).innerHTML = `
-        <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
-        ${finalPrice.toFixed(2)}
+        ${discountAmtTotal.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(7).innerHTML = `
-        <button class="btn btn-danger" type="button" onclick="this.closest('tr').remove()">×</button>
+        <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
+${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (unitCost * qty)).toFixed(2)})</span>`;
+
+                        row.insertCell(8).innerHTML = `
+        <button class="btn btn-danger btn-sm float-end" type="button">×</button>
       `;
+
+
 
                         // reset
                         productSelect.selectedIndex = 0;
-                        quantityInput.value         = 1;
-                        discountType.selectedIndex  = 0;
-                        discountInput.value         = '';
+                        quantityInput.value = 1;
+                        discountType.selectedIndex = 0;
+                        discountInput.value = '';
                         refreshAll();
                     });
                 });
+
+
             </script>
 
 
-        <?php elseif($action == "delete"): ?>
+        <?php elseif ($action == "delete"): ?>
 
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title"><?=$translations['delete_offer']?></h4>
+                    <h4 class="card-title"><?= $translations['delete_offer'] ?></h4>
                 </div>
                 <div class="card-content">
                     <div class="card-body px-3 py-4-5">
-                        <?php if(!empty($errors)): ?>
+                        <?php if (!empty($errors)): ?>
                             <div class="row">
                                 <div class="col-4"></div>
                                 <div class="col-4">
-                                    <div class="alert alert-danger text-center" role="alert"><?=implode("<br>", $errors)?></div>
+                                    <div class="alert alert-danger text-center"
+                                         role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
-                        <?php if(!empty($messages)): ?>
+                        <?php if (!empty($messages)): ?>
                             <div class="row">
                                 <div class="col-4"></div>
                                 <div class="col-4">
-                                    <div class="alert alert-success text-center" role="alert"><?=implode("<br>", $messages)?></div>
+                                    <div class="alert alert-success text-center"
+                                         role="alert"><?= implode("<br>", $messages) ?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
@@ -859,17 +1124,19 @@
                                     <div class="row">
                                         <div class="col-12">
                                             <label class="form-label" for="name">
-                                                <?=$translations['offer_name']?>
+                                                <?= $translations['offer_name'] ?>
                                             </label>
-                                            <input class="form-control" name="name" id="name" value="<?=$row->getName();?>">
+                                            <input class="form-control" name="name" id="name"
+                                                   value="<?= $row->getName(); ?>">
                                         </div>
                                     </div>
                                     <div class="row mt-4">
                                         <div class="col-6">
-                                            <button class="btn btn-danger"><?=$translations['confirm']?></button>
+                                            <button class="btn btn-danger"><?= $translations['confirm'] ?></button>
                                         </div>
                                         <div class="col-6">
-                                            <a href="<?=ROOT?>/Offer/manage/delete/<?=$row->getId()?>" role="button" class="btn btn-secondary float-end"><?=$translations['back']?></a>
+                                            <a href="<?= ROOT ?>/Offer/manage/delete/<?= $row->getId() ?>" role="button"
+                                               class="btn btn-secondary float-end"><?= $translations['back'] ?></a>
                                         </div>
                                     </div>
                                 </div>
@@ -938,10 +1205,12 @@
                                                     <td><?= date('Y-m-d', strtotime($row->getCreateTimestamp())) ?></td>
                                                     <td><?= $row->getOfferValue() . CURRENCY_SYMBOL ?></td>
                                                     <td>
-                                                        <button class="btn btn-primary" role="button" onclick="sendEmail(<?=$row->getId()?>, this)"><?=$translations['email']?></button>
+                                                        <button class="btn btn-primary" role="button"
+                                                                onclick="sendEmail(<?= $row->getId() ?>, this)"><?= $translations['email'] ?></button>
                                                     </td>
                                                     <td>
-                                                        <button class="btn btn-info" role="button" onclick="getOfferPDF(<?=$row->getId()?>)"><?=$translations['pdf']?></button>
+                                                        <button class="btn btn-info" role="button"
+                                                                onclick="getOfferPDF(<?= $row->getId() ?>)"><?= $translations['pdf'] ?></button>
                                                     </td>
                                                     <td>
                                                         <a href="<?= ROOT ?>/Offer/manage/edit/<?= $row->getId() ?>"
@@ -959,7 +1228,8 @@
                                             <?php endforeach; ?>
                                         <?php else: ?>
                                             <tr>
-                                                <td colspan="9" class="text-center"><?= $translations['no_records'] ?></td>
+                                                <td colspan="9"
+                                                    class="text-center"><?= $translations['no_records'] ?></td>
                                             </tr>
                                         <?php endif; ?>
                                         </tbody>
@@ -976,9 +1246,9 @@
             <script type="text/javascript">
 
 
-                function sendEmail(id_offer, btn){
+                function sendEmail(id_offer, btn) {
                     const data = {
-                        id : id_offer
+                        id: id_offer
                     };
 
                     btn.disabled = true;
@@ -990,19 +1260,19 @@
                     getJSON('Offer', 'sendOfferByEmail', data, 'POST', {
                         'Content-Type': 'application/json'
                     })
-                        .then(function(res){
+                        .then(function (res) {
                             showSnack(res);
                             btn.disabled = false;
                             btn.innerHTML = `<?=$translations['email']?>`;
 
-                            if(res){
+                            if (res) {
                                 btn.parentNode.innerText = "<?=$translations['sent']?>";
                             }
                         })
                         .catch();
                 }
 
-                async function getOfferPDF(idOffer){
+                async function getOfferPDF(idOffer) {
                     try {
                         await downloadPdf(
                             `/ajax/offers/${idOffer}/document`,
@@ -1023,7 +1293,6 @@
 
     </div>
 </div>
-
 
 
 <?php $this->view("page_components/footer"); ?>

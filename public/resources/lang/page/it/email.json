@@ -35,5 +35,13 @@
   "soft_reminder_template": "Promemoria delicato per pagamenti in sospeso",
   "subject": "Oggetto",
   "templates": "Modelli",
-  "use_shortcout_to_paste": "Usa la scorciatoia Ctrl+V (Cmd+V su Mac) per incollare."
+  "use_shortcout_to_paste": "Usa la scorciatoia Ctrl+V (Cmd+V su Mac) per incollare.",
+  "field": "Campo",
+  "contains_unknown_variable": "contiene una variabile sconosciuta",
+  "total_ttc_hint": "Costo totale (IVA inclusa)",
+  "due_date_hint": "Data di scadenza",
+  "iban_hint": "Numero IBAN",
+  "bic_swift_hint": "Codice BIC/SWIFT",
+  "franchise_email_hint": "Email del franchising",
+  "franchise_phone_hint": "Telefono del franchising"
 }

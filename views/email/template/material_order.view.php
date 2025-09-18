@@ -79,7 +79,7 @@
                             <div class="col-12">
                                 <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#emailPreviewModal" onclick="prepareEmailPreview()"><?=$translations['show_preview']?></button>
 
-                                <button class="btn btn-success float-end" onclick="saveTemplate()"><?=$translations['save']?></button>
+                                <button class="btn btn-success float-end" onclick="if(validateTemplateVariables()) saveTemplate()"><?=$translations['save']?></button>
                             </div>
                         </div>
                     </div>
@@ -122,7 +122,13 @@
         'click_to_copy' => $translations['click_to_copy'] ?? 'click_to_copy',
         'copied_to_clipboard' => $translations['copied_to_clipboard'] ?? 'copied_to_clipboard',
         'use_shortcout_to_paste' => $translations['use_shortcout_to_paste'] ?? 'use_shortcout_to_paste',
-        'copy_failure' => $translations['copy_failure'] ?? 'copy_failure'
+        'copy_failure' => $translations['copy_failure'] ?? 'copy_failure',
+        'subject' => $translations['subject'] ?? 'subject',
+        'body' => $translations['body'] ?? 'body',
+        'additional_franchisee_body' => $translations['additional_franchisee_body'] ?? 'additional_franchisee_body',
+        'additional_franchisor_body' => $translations['additional_franchisor_body'] ?? 'additional_franchisor_body',
+        'field' => $translations['field'] ?? 'field',
+        'contains_unknown_variable' => $translations['contains_unknown_variable'] ?? 'contains_unknown_variable'
     ]) ?>;
 </script>
 
@@ -135,16 +141,16 @@
 
 
     const currentWords = [
-        '{{ franchise_name }}',
-        '{{ delivery_date }}'
+        '[[ franchise_name ]]',
+        '[[ delivery_date ]]'
     ];
     const hintDescriptions = {
-        '{{ franchise_name }}': `<?=$translations['franchise_name_hint']?>`,
-        '{{ delivery_date }}': `<?=$translations['delivery_date_hint']?>`
+        '[[ franchise_name ]]': `<?=$translations['franchise_name_hint']?>`,
+        '[[ delivery_date ]]': `<?=$translations['delivery_date_hint']?>`
     };
     const sampleData = {
-        '{{ franchise_name }}': 'XYZ',
-        '{{ delivery_date }}': '08.07.2025'
+        '[[ franchise_name ]]': 'XYZ',
+        '[[ delivery_date ]]': '08.07.2025'
     };
 
     initSummernote('#email_body', currentWords);
@@ -154,8 +160,9 @@
         toolbar: false
     });
     initSummernote('#email_franchisor_additional_body', currentWords);
+    disableSummernote('#email_body');
+    disableSummernote('#email_subject');
     disableSummernote('#email_franchisor_additional_body');
-
     renderTemplateHints(currentWords);
 
 </script>

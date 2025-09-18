@@ -79,7 +79,7 @@
                             <div class="col-12">
                                 <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#emailPreviewModal" onclick="prepareEmailPreview()"><?=$translations['show_preview']?></button>
 
-                                <button class="btn btn-success float-end" onclick="saveTemplate()"><?=$translations['save']?></button>
+                                <button class="btn btn-success float-end" onclick="if(validateTemplateVariables()) saveTemplate()"><?=$translations['save']?></button>
                             </div>
                         </div>
                     </div>
@@ -122,7 +122,13 @@
         'click_to_copy' => $translations['click_to_copy'] ?? 'click_to_copy',
         'copied_to_clipboard' => $translations['copied_to_clipboard'] ?? 'copied_to_clipboard',
         'use_shortcout_to_paste' => $translations['use_shortcout_to_paste'] ?? 'use_shortcout_to_paste',
-        'copy_failure' => $translations['copy_failure'] ?? 'copy_failure'
+        'copy_failure' => $translations['copy_failure'] ?? 'copy_failure',
+        'subject' => $translations['subject'] ?? 'subject',
+        'body' => $translations['body'] ?? 'body',
+        'additional_franchisee_body' => $translations['additional_franchisee_body'] ?? 'additional_franchisee_body',
+        'additional_franchisor_body' => $translations['additional_franchisor_body'] ?? 'additional_franchisor_body',
+        'field' => $translations['field'] ?? 'field',
+        'contains_unknown_variable' => $translations['contains_unknown_variable'] ?? 'contains_unknown_variable'
     ]) ?>;
 </script>
 
@@ -135,22 +141,45 @@
 
 
     const currentWords = [
-        '{{ client_name }}',
-        '{{ franchise_name }}',
-        '{{ invoice_number }}',
-        '{{ invoice_date }}'
+        '[[ client_contact_name ]]',
+        '[[ total_ttc ]]',
+        '[[ due_date ]]',
+        '[[ invoiced_date ]]',
+        '[[ iban ]]',
+        '[[ bic ]]',
+        '[[ swift ]]',
+        '[[ franchise_email ]]',
+        '[[ franchise_phone ]]',
+        '[[ franchise_name ]]',
+        '[[ invoice_number ]]'
     ];
+
     const hintDescriptions = {
-        '{{ client_name }}': `<?=$translations['client_name_hint']?>`,
-        '{{ franchise_name }}': `<?=$translations['franchise_name_hint']?>`,
-        '{{ invoice_number }}': `<?=$translations['invoice_number_hint']?>`,
-        '{{ invoice_date }}': `<?=$translations['invoice_date_hint']?>`
+        '[[ client_contact_name ]]': `<?=$translations['client_name_hint']?>`,
+        '[[ total_ttc ]]': `<?=$translations['total_ttc_hint']?>`,
+        '[[ due_date ]]': `<?=$translations['due_date_hint']?>`,
+        '[[ invoiced_date ]]': `<?=$translations['invoice_date_hint']?>`,
+        '[[ iban ]]': `<?=$translations['iban_hint']?>`,
+        '[[ bic ]]': `<?=$translations['bic_swift_hint']?>`,
+        '[[ swift ]]': `<?=$translations['bic_swift_hint']?>`,
+        '[[ franchise_email ]]': `<?=$translations['franchise_email_hint']?>`,
+        '[[ franchise_phone ]]': `<?=$translations['franchise_phone_hint']?>`,
+        '[[ franchise_name ]]': `<?=$translations['franchise_name_hint']?>`,
+        '[[ invoice_number ]]': `<?=$translations['invoice_number_hint']?>`
     };
+
     const sampleData = {
-        '{{ client_name }}': 'John Doe',
-        '{{ franchise_name }}': 'XYZ',
-        '{{ invoice_number }}': 'FV/07/2025/123',
-        '{{ invoice_date }}': '08.07.2025'
+        '[[ client_contact_name ]]': 'John Doe',
+        '[[ total_ttc ]]': '1234.00',
+        '[[ due_date ]]': '14.07.2025',
+        '[[ invoiced_date ]]': '08.07.2025',
+        '[[ iban ]]': 'XX76 1234 5678 9012 3456 7890 123',
+        '[[ bic ]]': 'ABCDEFGH',
+        '[[ swift ]]': 'ABCDEFGH',
+        '[[ franchise_email ]]': 'franchise@test.xx',
+        '[[ franchise_phone ]]': '+256 1 23 45 67 89',
+        '[[ franchise_name ]]': 'XYZ',
+        '[[ invoice_number ]]': 'FV/07/2025/123',
     };
 
     initSummernote('#email_body', currentWords);
@@ -160,8 +189,9 @@
         toolbar: false
     });
     initSummernote('#email_franchisor_additional_body', currentWords);
+    disableSummernote('#email_body');
+    disableSummernote('#email_subject');
     disableSummernote('#email_franchisor_additional_body');
-
     renderTemplateHints(currentWords);
 
 </script>

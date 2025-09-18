@@ -35,5 +35,13 @@
   "soft_reminder_template": "Informacja o zaległych płatnościach",
   "subject": "Temat",
   "templates": "Szablony",
-  "use_shortcout_to_paste": "Użyj skrótu Ctrl+V (Cmd+V na Mac) aby wkleić."
+  "use_shortcout_to_paste": "Użyj skrótu Ctrl+V (Cmd+V na Mac) aby wkleić.",
+  "field" : "Pole",
+  "contains_unknown_variable" : "zawiera nieznaną zmienną",
+  "total_ttc_hint": "Całkowity koszt (z VAT)",
+  "due_date_hint": "Termin płatności",
+  "iban_hint": "Numer IBAN",
+  "bic_swift_hint": "Kod BIC/SWIFT",
+  "franchise_email_hint": "Email franczyzy",
+  "franchise_phone_hint": "Telefon franczyzy"
 }

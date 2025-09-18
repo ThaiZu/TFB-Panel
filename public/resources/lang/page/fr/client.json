@@ -134,5 +134,11 @@
   "unpicked_order": "Commande non retirée",
   "unpicked_orders": "Non retirées",
   "yes": "Oui",
-  "zip": "Code postal"
+  "zip": "Code postal",
+  "total": "Total",
+  "production_cost_short": "Coût de prod.",
+  "marge": "Marge",
+  "calculated_discount_pieces": "Remise [pcs.]",
+  "calculated_discount_total": "Remise [total]",
+  "offer_value": "Valeur de l'offre"
 }

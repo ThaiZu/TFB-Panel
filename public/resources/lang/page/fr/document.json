@@ -81,5 +81,9 @@
   "transaction_date": "Date de transaction",
   "transactions": "Transactions",
   "unpaid_invoices": "Factures non payées",
-  "value": "Valeur"
+  "value": "Valeur",
+  "show_paid": "Afficher les payés",
+  "day": "Jour",
+  "year_month": "Année et mois",
+  "year": "Année"
 }

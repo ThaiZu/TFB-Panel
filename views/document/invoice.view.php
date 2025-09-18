@@ -509,6 +509,12 @@
 
         <?php elseif ($action == "generated"): ?>
 
+            <style>
+                td.dataTables-empty {
+                    text-align: center;
+                }
+            </style>
+
             <div class="card">
                 <div class="card-header">
                     <h4 class="card-title"><?= $translations['invoices'] ?></h4>
@@ -556,7 +562,7 @@
                                                 <a class="nav-link" id="profile-tab" data-bs-toggle="tab" href="#all"
                                                    role="tab" aria-controls="profile" aria-selected="false"><i
                                                             class="icon dripicons-user-group mx-3"></i><?= $translations['all'] ?>
-                                                    y</a>
+                                                </a>
                                             </li>
                                         </ul>
 
@@ -586,7 +592,7 @@
                                                                 <label class="form-label" for="b2b_invoice_dates">
                                                                     <?= $translations['date'] ?>
                                                                 </label>
-                                                                <select class="form-select choices"
+                                                                <select class="form-select"
                                                                         id="b2b_invoice_dates"
                                                                         onchange="filterTable(this, 'b2b_invoices', 3, true)">
                                                                     <option value="-1"><?= $translations['select'] ?></option>
@@ -596,6 +602,15 @@
                                                     </div>
                                                 </div>
                                                 <div class="row mt-5">
+                                                    <div class="col-11">
+                                                        <span class="float-end">
+                                                             <input type="checkbox" class="form-check-input"
+                                                                    id="showPaid_b2b"
+                                                                    onchange="loadInvoices(document.getElementById('b2b_client').value,'b2b_invoices','b2b_invoice_dates')">
+                                                            <label class="form-check-label"
+                                                                   for="showPaid_b2b"><?= $translations['show_paid'] ?></label>
+                                                        </span>
+                                                    </div>
                                                     <div class="col-12">
                                                         <table class="table table-hover" id="b2b_invoices_table">
                                                             <thead>
@@ -620,6 +635,7 @@
                                                         </table>
                                                     </div>
                                                 </div>
+
                                                 <div class="row mt-3">
                                                     <div class="col-12">
                                                         <button class="btn btn-outline-dark"
@@ -640,7 +656,7 @@
                                                                 <label class="form-label" for="b2c_client">
                                                                     <?= $translations['client'] ?>
                                                                 </label>
-                                                                <select class="form-select choices" id="b2b_client"
+                                                                <select class="form-select choices" id="b2c_client"
                                                                         onchange="loadInvoices(this.value, 'b2c_invoices', 'b2c_invoice_dates')">
                                                                     <option value="-1"><?= $translations['select'] ?></option>
                                                                     <?php if (!empty($unique_b2c_clients)): ?>
@@ -654,7 +670,7 @@
                                                                 <label class="form-label" for="b2c_invoice_dates">
                                                                     <?= $translations['date'] ?>
                                                                 </label>
-                                                                <select class="form-select choices"
+                                                                <select class="form-select"
                                                                         id="b2c_invoice_dates"
                                                                         onchange="filterTable(this, 'b2c_invoices', 3, true)">
                                                                     <option value="-1"><?= $translations['select'] ?></option>
@@ -664,8 +680,16 @@
                                                     </div>
                                                 </div>
 
-
                                                 <div class="row mt-5">
+                                                    <div class="col-11">
+                                                        <span class="float-end">
+                                                            <input type="checkbox" class="form-check-input"
+                                                                   id="showPaid_b2c"
+                                                                   onchange="loadInvoices(document.getElementById('b2c_client').value,'b2c_invoices','b2c_invoice_dates')">
+                                                        <label class="form-check-label"
+                                                               for="showPaid_b2c"><?= $translations['show_paid'] ?></label>
+                                                        </span>
+                                                    </div>
                                                     <div class="col-12">
                                                         <table class="table table-hover" id="b2c_invoices_table">
                                                             <colgroup>
@@ -680,7 +704,6 @@
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
-                                                                <th style="width: 5%"></th>
                                                             </colgroup>
                                                             <thead>
                                                             <tr>
@@ -720,7 +743,7 @@
                                                 <div class="row mt-5">
                                                     <div class="col-3">
                                                         <label class="form-label" for="invoice_datepicker">
-                                                            <?= $translations['date'] ?>
+                                                            <?= $translations['day'] ?>
                                                         </label>
                                                         <select class="form-select choices" id="invoice_date"
                                                                 onchange="loadInvoicesByDate(this)">
@@ -734,7 +757,7 @@
                                                     </div>
                                                     <div class="col-3">
                                                         <label class="form-label" for="invoice_month">
-                                                            <?= $translations['date'] ?>
+                                                            <?= $translations['year_month'] ?>
                                                         </label>
                                                         <select class="form-select choices" id="invoice_month"
                                                                 onchange="loadInvoicesByDate(this)">
@@ -748,7 +771,7 @@
                                                     </div>
                                                     <div class="col-3">
                                                         <label class="form-label" for="invoice_year">
-                                                            <?= $translations['date'] ?>
+                                                            <?= $translations['year'] ?>
                                                         </label>
                                                         <select class="form-select choices" id="invoice_year"
                                                                 onchange="loadInvoicesByDate(this)">
@@ -764,11 +787,23 @@
 
                                                 <div class="row mt-5">
                                                     <div class="col-12">
-                                                        <table class="table table-hover" id="invoices_table">
+                                                        <span class="float-end">
+                                                            <input type="checkbox" class="form-check-input"
+                                                                   id="showPaid_all"
+                                                                   onchange="loadInvoicesByDateAndPaidStatus()">
+                                                            <label class="form-check-label"
+                                                                   for="showPaid_all"><?= $translations['show_paid'] ?></label>
+                                                        </span>
+                                                    </div>
+                                                </div>
+
+                                                <div class="row mt-5">
+                                                    <div class="col-12">
+                                                        <table class="table table-hover text-sm" id="invoices_table">
                                                             <colgroup>
-                                                                <col style="width: 5%">
-                                                                <col style="width: 5%">
-                                                                <col style="width: 15%">
+                                                                <col style="width: 3%">
+                                                                <col style="width: 3%">
+                                                                <col style="width: 19%">
                                                                 <col style="width: 15%">
                                                                 <col style="width: 10%">
                                                                 <col style="width: 10%">
@@ -964,6 +999,12 @@
                 }
 
                 function loadInvoices(client_id, tbody_id, date_select_id) {
+                    if (client_id === "-1") {
+                        return;
+                    }
+
+                    const showPaidEl = document.getElementById('showPaid_' + tbody_id.split('_')[0]);
+                    const showPaid = showPaidEl ? showPaidEl.checked : false;
                     const tbody = document.getElementById(tbody_id);
                     tbody.innerHTML = '';
                     const dateSelect = document.getElementById(date_select_id);
@@ -972,12 +1013,15 @@
 
                     getJSON('Document', "getClientInvoices/" + client_id, {}, 'GET', {})
                         .then(function (res) {
+                            // filter unpaid invoices unless showPaid is true
+                            const list = res.filter(inv => showPaid || inv.was_paid === 0);
                             // Wyczyść daty
                             for (var i = dateSelect.options.length - 1; i > 0; i--) {
                                 dateSelect.remove(i);
                             }
 
-                            const data = res.map(inv => {
+
+                            const data = list.map(inv => {
                                 const dateWithoutTime = inv.invoiced_date.split(' ')[0];
                                 uniqueDates.add(dateWithoutTime);
 
@@ -987,7 +1031,7 @@
                                 }
 
                                 return [
-                                    `<input type="checkbox" class="form-check rowCheckbox" value="${inv.id}" onclick="uncheckSelectAll(this, 'selectAll_${tbody_id}')">`,
+                                    `<input type="checkbox" class="form-check rowCheckbox" value="${inv.id}" onclick="uncheckSelectAll(this, 'selectAll')">`,
                                     invoice_type_icon,
                                     inv.invoice_number,
                                     dateWithoutTime,
@@ -1005,13 +1049,24 @@
 
                             // Teraz załaduj dane do DataTable
                             if (tbody_id === 'b2b_invoices') {
-                                clearDataTable(dataTableB2B, 'b2b_invoices');
+                                clearDataTable(dataTableB2B);
 
-                                dataTableB2B.rows().add(data);
+                                if (data.length === 0 || list.length === 0) {
+                                    clearDataTable(dataTableB2B);
+                                } else {
+                                    dataTableB2B.rows().add(data);
+                                }
+
                             } else if (tbody_id === 'b2c_invoices') {
-                                clearDataTable(dataTableB2C, 'b2c_invoices');
+                                clearDataTable(dataTableB2C);
 
-                                dataTableB2C.rows().add(data);
+                                if (data.length === 0 || list.length === 0) {
+                                    clearDataTable(dataTableB2C);
+                                } else {
+                                    dataTableB2C.rows().add(data);
+                                }
+
+
                             }
 
                             // Dodaj daty do selecta
@@ -1063,24 +1118,50 @@
                     }
                 }
 
-                function clearDataTable(dataTable, tableId) {
-                    const tbody = document.querySelector(`#${tableId} tbody`);
-                    if (tbody) {
-                        tbody.innerHTML = '';  // szybkie wyczyszczenie DOM
+                function clearDataTable(dt) {
+                    // Ile wierszy trzyma instancja:
+                    const rowCount = dt.data.length;
+                    if (rowCount === 0) return;
+
+                    // Usuń wszystkie wiersze przez przekazanie listy indeksów
+                    const allIdx = Array.from({ length: rowCount }, (_, i) => i);
+                    dt.rows().remove(allIdx);
+                    dt.refresh(); // odśwież render
+                }
+
+                function loadInvoicesByDateAndPaidStatus() {
+                    if (document.getElementById('invoice_date').value !== "-1") {
+                        loadInvoicesByDate(document.getElementById('invoice_date'));
+                    } else if (document.getElementById('invoice_month').value !== "-1") {
+                        loadInvoicesByDate(document.getElementById('invoice_month'));
+                    } else if (document.getElementById('invoice_year').value !== "-1") {
+                        loadInvoicesByDate(document.getElementById('invoice_year'));
                     }
-                    dataTable.data = [];       // wyczyść dane w Simple-DataTables
-                    dataTable.refresh();       // odśwież widok
                 }
 
                 function loadInvoicesByDate(select) {
+                    if (select.id == "invoice_date") {
+                        document.getElementById('invoice_month').choices.setChoiceByValue("-1");
+                        document.getElementById('invoice_year').choices.setChoiceByValue("-1");
+                    } else if (select.id == "invoice_month") {
+                        document.getElementById('invoice_date').choices.setChoiceByValue("-1");
+                        document.getElementById('invoice_year').choices.setChoiceByValue("-1");
+                    } else if (select.id == "invoice_year") {
+                        document.getElementById('invoice_date').choices.setChoiceByValue("-1");
+                        document.getElementById('invoice_month').choices.setChoiceByValue("-1");
+                    }
+
+                    clearDataTable(dataTableInv);
+
+                    const showPaid = document.getElementById('showPaid_all').checked;
+
                     resetDatesSelects(select.id);
-
-                    clearDataTable(dataTableInv, 'invoices_table');
-
 
                     getJSON('Document', "getInvoicesByDate/" + select.value, {}, 'GET', {})
                         .then(function (res) {
-                            const data = res.map(inv => {
+                            const filteredRes = res.filter(inv => showPaid || inv.was_paid === 0);
+
+                            const data = filteredRes.map(inv => {
                                 let invoice_type_icon = `<i class="icon dripicons-wallet"></i>`;
                                 if (inv.deferral_invoice === 1) {
                                     invoice_type_icon = `<i class="icon dripicons-time-reverse"></i>`;
@@ -1094,19 +1175,24 @@
                                     inv.invoiced_date.split(' ')[0],
                                     inv.due_date == null ? "-" : inv.due_date,
                                     inv.invoice_value + " €",
-                                    `<a href="<?=ROOT?>/Document/invoice/pdf/${inv.id}" class="btn btn-info"><?=$translations['pdf']?></a>`,
-                                    `<a href="<?=ROOT?>/Document/invoice/edit/${inv.id}" class="btn btn-secondary"><?=$translations['edit']?></a>`,
+                                    `<a href=\"<?=ROOT?>/Document/invoice/pdf/${inv.id}\" class=\"btn btn-info btn-sm\"><?= $translations['pdf'] ?></a>`,
+                                    `<a href=\"<?=ROOT?>/Document/invoice/edit/${inv.id}\" class=\"btn btn-secondary btn-sm\"><?= $translations['edit'] ?></a>`,
                                     inv.was_paid === 1
-                                        ? "<?=$translations['paid']?>"
-                                        : `<button class="btn btn-outline-success" onclick="RunPaidDeferralModal(${inv.id})"><?=$translations['payment']?></button>`,
-                                    `<button class="btn btn-outline-warning" onclick="sendInvoiceByEmail(${inv.id}, this)"><?=$translations['email']?></button>`,
+                                        ? "<?= $translations['paid'] ?>"
+                                        : `<button class=\"btn btn-outline-success btn-sm\" onclick=\"RunPaidDeferralModal(${inv.id})\"><?= $translations['payment'] ?></button>`,
+                                    `<button class=\"btn btn-outline-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\"><?= $translations['email'] ?></button>`,
                                     inv.date_last_emailed == null ? "" : inv.date_last_emailed
                                 ];
                             });
 
-                            // Usuń stare dane i dodaj nowe do DataTable
-                            dataTableInv.rows().remove();
-                            dataTableInv.rows().add(data);
+                            clearDataTable(dataTableInv);
+
+                            if (data.length === 0 || filteredRes.length === 0) {
+                                clearDataTable(dataTableInv);
+                            } else {
+                                dataTableInv.rows().add(data);
+                            }
+
                         })
                         .catch();
                 }
@@ -1296,37 +1382,37 @@
                                                         </div>
                                                     </div>
                                                 </div>
-            <div class="row mt-5">
-                <div class="col-12">
-                    <table class="table table-hover">
-                        <thead>
-                        <th style="width: 5%"><input type="checkbox"
-                                                     class="form-check"
-                                                     id="selectAll"
-                                                     onclick="toggleSelectAll(this, 'b2b_invoices')">
-                        </th>
-                        <th style="width: 5%"></th>
-                        <th style="width: 20%"><?= $translations['number'] ?></th>
-                        <th style="width: 20%"><?= $translations['established_date'] ?></th>
-                        <th style="width: 10%"><?= $translations['payment_date'] ?></th>
-                        <th style="width: 10%"><?= $translations['amount'] ?></th>
-                        <th style="width: 10%"></th>
-                        </thead>
-                        <tbody id="b2b_invoices">
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-            <div class="row mt-3">
-                <div class="col-3">
-                    <button class="btn btn-outline-success"
-                            onclick="SendSoftReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_soft_reminder'] ?></button>
-                </div>
-                <div class="col-3">
-                    <button class="btn btn-outline-danger"
-                            onclick="SendHardReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_hard_reminder'] ?></button>
-                </div>
-            </div>
+                                                <div class="row mt-5">
+                                                    <div class="col-12">
+                                                        <table class="table table-hover">
+                                                            <thead>
+                                                            <th style="width: 5%"><input type="checkbox"
+                                                                                         class="form-check"
+                                                                                         id="selectAll"
+                                                                                         onclick="toggleSelectAll(this, 'b2b_invoices')">
+                                                            </th>
+                                                            <th style="width: 5%"></th>
+                                                            <th style="width: 20%"><?= $translations['number'] ?></th>
+                                                            <th style="width: 20%"><?= $translations['established_date'] ?></th>
+                                                            <th style="width: 10%"><?= $translations['payment_date'] ?></th>
+                                                            <th style="width: 10%"><?= $translations['amount'] ?></th>
+                                                            <th style="width: 10%"></th>
+                                                            </thead>
+                                                            <tbody id="b2b_invoices">
+                                                            </tbody>
+                                                        </table>
+                                                    </div>
+                                                </div>
+                                                <div class="row mt-3">
+                                                    <div class="col-3">
+                                                        <button class="btn btn-outline-success"
+                                                                onclick="SendSoftReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_soft_reminder'] ?></button>
+                                                    </div>
+                                                    <div class="col-3">
+                                                        <button class="btn btn-outline-danger"
+                                                                onclick="SendHardReminder('b2b_invoices', 'b2b_client', this)"><?= $translations['send_hard_reminder'] ?></button>
+                                                    </div>
+                                                </div>
 
                                             </div>
 
@@ -1341,7 +1427,7 @@
                                                                 <label class="form-label" for="b2c_client">
                                                                     <?= $translations['client'] ?>
                                                                 </label>
-                                                                <select class="form-select" id="b2b_client"
+                                                                <select class="form-select" id="b2c_client"
                                                                         onchange="loadInvoices(this.value, 'b2c_invoices', 'b2c_invoice_dates')">
                                                                     <option value="-1"><?= $translations['select'] ?></option>
                                                                     <?php if (!empty($unique_b2c_clients)): ?>
@@ -1355,7 +1441,8 @@
                                                                 <label class="form-label" for="b2c_invoice_dates">
                                                                     <?= $translations['date'] ?>
                                                                 </label>
-                                                                <select class="form-select" id="b2c_invoice_dates"
+                                                                <select class="form-select"
+                                                                        id="b2c_invoice_dates"
                                                                         onchange="filterTable(this, 'b2c_invoices', 3, true)">
                                                                     <option value="-1"><?= $translations['select'] ?></option>
                                                                 </select>
@@ -1363,7 +1450,6 @@
                                                         </div>
                                                     </div>
                                                 </div>
-
 
                                                 <div class="row mt-5">
                                                     <div class="col-12">
@@ -1615,53 +1701,39 @@
 
                 function loadInvoicesByDate(select) {
                     const tbody = document.getElementById('invoices');
+                    const showPaid = document.getElementById('showPaid_all').checked;
 
                     resetDatesSelects(select.id);
+                    clearDataTable(dataTableInv);
 
                     getJSON('Document', "getInvoicesByDate/" + select.value, {}, 'GET', {})
                         .then(function (res) {
+                            const filteredRes = res.filter(inv => showPaid || inv.was_paid === 0);
 
-                            tbody.innerHTML = "";
-
-                            for (let i = 0; i < res.length; i++) {
-
-                                const row = tbody.insertRow(tbody.rows.length);
-                                row.id = `all_invoices_${res[i].id}`;
-
-                                if (res[i].was_paid === 0) {
-                                    row.classList.add('bg-light-danger');
-                                }
-
+                            const data = filteredRes.map(inv => {
                                 let invoice_type_icon = `<i class="icon dripicons-wallet"></i>`;
-                                if (res[i].deferral_invoice === 1) {
+                                if (inv.deferral_invoice === 1) {
                                     invoice_type_icon = `<i class="icon dripicons-time-reverse"></i>`;
                                 }
 
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check rowCheckbox" value="${res[i].id}"  onclick="uncheckSelectAll(this, 'selectAll')">`;
-                                row.insertCell(1).innerHTML = invoice_type_icon;
-                                row.insertCell(2).innerHTML = res[i].consignee_name;
-                                row.insertCell(3).innerText = res[i].document_number;
-                                row.insertCell(4).innerText = res[i].invoiced_date.split(' ')[0];
-                                row.insertCell(5).innerText = (res[i].due_date == null) ? "-" : res[i].due_date;
-                                row.insertCell(6).innerText = res[i].invoice_value + " €";
+                                return [
+                                    `<input type="checkbox" class="form-check rowCheckbox" value="${inv.id}" onclick="uncheckSelectAll(this, 'selectAll_invoices')">`,
+                                    invoice_type_icon,
+                                    inv.consignee_name,
+                                    inv.invoice_number,
+                                    inv.invoiced_date.split(' ')[0],
+                                    inv.due_date == null ? "-" : inv.due_date,
+                                    inv.invoice_value + " €",
+                                    `<a href=\"<?=ROOT?>/Document/invoice/pdf/${inv.id}\" class=\"btn btn-info\"><?= $translations['pdf'] ?></a>`,
+                                    `<a href=\"<?=ROOT?>/Document/invoice/edit/${inv.id}\" class=\"btn btn-secondary\"><?= $translations['edit'] ?></a>`,
+                                    inv.was_paid === 1
+                                        ? "<?= $translations['paid'] ?>"
+                                        : `<button class=\"btn btn-outline-success\" onclick=\"RunPaidDeferralModal(${inv.id})\"><?= $translations['payment'] ?></button>`,
+                                    `<button class=\"btn btn-outline-warning\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\"><?= $translations['email'] ?></button>`,
+                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed
+                                ];
+                            });
 
-                                let paid_icon = `<i class="icon dripicons-checkmark text-success"></i>`;
-                                if (res[i].was_paid === 0) {
-                                    paid_icon = `<i class="icon dripicons-minus text-danger"></i>`;
-                                }
-
-                                row.insertCell(7).innerHTML = `<a href="<?=ROOT?>/Document/invoice/pdf/${res[i].id}" class="btn btn-info" role="button"><?=$translations['pdf']?></a>`;
-                                row.insertCell(8).innerHTML = `<a href="<?=ROOT?>/Document/invoice/edit/${res[i].id}" role="button" class="btn btn-secondary"><?=$translations['edit']?></button>`;
-
-                                if (res[i].was_paid === 1) {
-                                    row.insertCell(9).innerText = "<?=$translations['paid']?>";
-                                } else {
-                                    row.insertCell(9).innerHTML = `<button class="btn btn-outline-success" onclick="RunPaidDeferralModal(${res[i].id})"><?=$translations['payment']?></button>`;
-                                }
-                                row.insertCell(10).innerHTML = `<button class="btn btn-outline-warning" onclick="sendInvoiceByEmail(${res[i].id}, this)"><?=$translations['email']?></button>`;
-                                row.insertCell(11).innerText = res[i].date_last_emailed == null ? "" : res[i].date_last_emailed
-
-                            }
                         })
                         .catch();
                 }

@@ -1,0 +1,22 @@
+{
+  "close": "Sluiten",
+  "date": "Datum",
+  "difference": "Verschil",
+  "employee": "Medewerker",
+  "employees": "Medewerkers",
+  "expected_amount": "Verwacht bedrag",
+  "franchise": "Franchisenemer",
+  "funds_for_next_day": "Fondsen voor de volgende dag",
+  "initial_cash": "Startkapitaal",
+  "no_data_found": "Geen gegevens gevonden",
+  "number_of_hours": "Aantal uren",
+  "overview": "Overzicht",
+  "previous_day_cash": "Geld over van vorige dag",
+  "production_area": "Productiegebied",
+  "real_amount": "Werkelijk bedrag",
+  "receivable": "Te ontvangen",
+  "schedule": "Schema",
+  "shift": "Dag openen/sluiten",
+  "total_income": "Totale inkomsten",
+  "total_withdrawals": "Geldopnames"
+}

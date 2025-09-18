@@ -1,0 +1,229 @@
+{% extends "layouts/base.twig" %}
+
+{% block title %}{{ translations.materials }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.stocktaking }}</h3>
+        <p class="text-subtitle text-muted">{{ translations.stocktaking_subtitle }}</p>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">{{ translations.manual_stocktaking }}</h4>
+                    <p class="text-subtitle text-muted">{{ translations.manual_stocktaking_subtitle }}</p>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-8">
+                            <label class="form-label" for="id_select_category">
+                                {{ translations.category }}
+                            </label>
+                            <select class="form-select choices" id="id_select_category"
+                                    onchange="loadProducts(this.value)">
+                                <option selected="selected"
+                                        value="-1">{{ translations.choose_category }}</option>
+                                {% for category in categories %}
+                                    <option value="{{ category.id }}">
+                                        {{ category.name }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-12 mt-3">
+                            <table class="table table-hover" id="id_product_from_stock_table">
+                                <thead>
+                                <th style="width: 60%">{{ translations.name }}</th>
+                                <th style="width: 20%" class="text-center">{{ translations.closed_packs }}</th>
+                                <th style="width: 20%" class="text-center">{{ translations.remaining_qty }} <br> (ml / g / pcs)
+                                </th>
+                                </thead>
+                                <tbody id="id_table_products_body" class="text-sm">
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <button class="btn btn-success" id="id_saveAndGenPDF"
+                                    onclick="saveAndGenPDF()">{{ translations.accept_stocktaking }}</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* Dostosowanie wyglądu kontrolek ilości */
+.input-group.qty-group { max-width: 200px; }
+.input-group.qty-group .form-control { max-width: 70px; padding: .25rem .4rem; font-size: .8rem; }
+.input-group.qty-group .btn { padding: .45rem .7rem; font-size: .85rem; line-height: 1; }
+.input-group.qty-group .input-group-text { padding: .25rem .5rem; font-size: .7rem; }
+</style>
+<script>
+// --- Dane wejściowe z backendu (zrenderowane raz) ---
+const materialsInInventory = [
+{% for category in materials_in_inventory %}
+  {
+    id_category: {{ category.id_category }},
+    category_name: {{ category.category_name|json_encode|raw }},
+    materials: [
+      {% for m in category.materials %}
+      {
+        id_material: {{ m.getIdMaterial() }},
+        name: {{ m.getMaterialName()|json_encode|raw }},
+        id_category: {{ m.getIdCategory() }},
+        category_name: {{ m.getCategoryName()|json_encode|raw }},
+        closed_packs: {{ m.getClosedPacks() is defined and m.getClosedPacks() is not null ? m.getClosedPacks() : 0 }},
+        remaining_qty: {{ m.getRemainingQty() is defined and m.getRemainingQty() is not null ? m.getRemainingQty() : 0 }},
+        unit: {{ m.getUnitName() is defined ? m.getUnitName()|json_encode|raw : '""' }}
+      }{% if not loop.last %},{% endif %}
+      {% endfor %}
+    ]
+  }{% if not loop.last %},{% endif %}
+{% endfor %}
+];
+
+// Wszystkie materiały
+const materials = [
+{% for m in materials %}
+  {
+    id_material: {{ m.getId() }},
+    name: {{ (m.getName() is defined and m.getName()) ? m.getName()|json_encode|raw : m.getMaterialName()|json_encode|raw }},
+    id_category: {{ m.getIdCategory() }},
+    category_name: {{ m.getCategoryName()|json_encode|raw }},
+    unit: {{ m.getUnit() is defined ? m.getUnit()|json_encode|raw : '""' }}
+  }{% if not loop.last %},{% endif %}
+{% endfor %}
+];
+
+// Szybki indeks kategorii -> materiały w magazynie
+const invIndex = new Map();
+materialsInInventory.forEach(c => invIndex.set(c.id_category, c));
+
+function loadProducts(categoryId){
+    categoryId = parseInt(categoryId);
+    const tbody = document.getElementById('id_table_products_body');
+    tbody.innerHTML = '';
+
+
+
+    const catData = invIndex.get(categoryId);
+    let rows = [];
+    if(catData){
+        rows = catData.materials.map(m => createInventoryRowHTML(m));
+    }
+    tbody.innerHTML = rows.join('');
+}
+
+function createInventoryRowHTML(m){
+    return `<tr data-id="${m.id_material}" data-category="${m.id_category}">
+        <td>${escapeHtml(m.name)}</td>
+        <td class="text-center" style="width:150px;">
+            <div class="input-group qty-group">
+                <button type="button" class="btn btn-outline-secondary" onclick="inc(${m.id_material}, 'closed_packs', -1)">-</button>
+                <input type="number" min="0" class="form-control text-center" data-field="closed_packs" value="${m.closed_packs ?? 0}" onchange="syncModel(${m.id_material}, 'closed_packs', this.value)" />
+                <button type="button" class="btn btn-outline-secondary" onclick="inc(${m.id_material}, 'closed_packs', 1)">+</button>
+            </div>
+        </td>
+        <td class="text-center" style="width:190px;">
+            <div class="input-group qty-group">
+                <button type="button" class="btn btn-outline-secondary" onclick="inc(${m.id_material}, 'remaining_qty', -1)">-</button>
+                <input type="number" min="0" class="form-control text-center" data-field="remaining_qty" value="${m.remaining_qty ?? 0}" onchange="syncModel(${m.id_material}, 'remaining_qty', this.value)" />
+                <span class="input-group-text">${m.unit || ''}</span>
+                <button type="button" class="btn btn-outline-secondary" onclick="inc(${m.id_material}, 'remaining_qty', 1)">+</button>
+            </div>
+        </td>
+    </tr>`;
+}
+
+function syncModel(idMaterial, field, value){
+    value = value === '' ? 0 : (field === 'closed_packs' ? parseInt(value) : parseFloat(value));
+    for(const cat of materialsInInventory){
+        const item = cat.materials.find(m => m.id_material === idMaterial);
+        if(item){
+            item[field] = isNaN(value) ? 0 : value;
+            break;
+        }
+    }
+    const selectedCat = parseInt(document.getElementById('id_select_category').value);
+}
+
+// Prawa tabela pokazuje tylko materiały aktualnie wybranej kategorii
+
+
+function addMaterialFromSelect(){
+    const categoryId = parseInt(document.getElementById('id_select_category').value);
+    if(isNaN(categoryId) || categoryId < 0) return;
+    const select = document.getElementById('id_add_material_select');
+    const idMaterial = parseInt(select.value);
+    if(!idMaterial) return;
+
+    const baseMat = materials.find(m => m.id_material === idMaterial);
+    if(!baseMat) return;
+
+    let catData = invIndex.get(categoryId);
+    if(!catData){
+        catData = { id_category: categoryId, category_name: baseMat.category_name, materials: [] };
+        materialsInInventory.push(catData);
+        invIndex.set(categoryId, catData);
+    }
+
+    catData.materials.push({
+        id_material: baseMat.id_material,
+        name: baseMat.name,
+        id_category: baseMat.id_category,
+        category_name: baseMat.category_name,
+        closed_packs: 0,
+        remaining_qty: 0,
+        unit: baseMat.unit || ''
+    });
+
+    loadProducts(categoryId); // odświeżenie obu tabel i selecta
+}
+
+function saveAndGenPDF(){
+
+
+    console.log('Dane do wysłania', materialsInInventory); // tu AJAX
+    alert('Symulacja zapisu - implementacja AJAX po stronie backendu.');
+}
+
+function escapeHtml(str){
+    return String(str).replace(/[&<>"]+/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[s]));
+}
+
+function inc(idMaterial, field, delta){
+    const isRemaining = field === 'remaining_qty';
+    const step = 1;
+    for(const cat of materialsInInventory){
+        const item = cat.materials.find(m => m.id_material === idMaterial);
+        if(item){
+            let current = item[field] ?? 0;
+            current = parseFloat(current);
+            if(isNaN(current)) current = 0;
+            current += delta * step;
+            if(current < 0) current = 0;
+
+            item[field] = Math.round(current);
+            // Aktualizacja inputu jeśli jest w DOM
+            const selector = `tr[data-id='${idMaterial}'] input[data-field='${field}']`;
+            const inp = document.querySelector(selector);
+            if(inp){
+                inp.value = item[field];
+            }
+            break;
+        }
+    }
+    const selectedCat = parseInt(document.getElementById('id_select_category').value);
+}
+</script>
+{% endblock %}

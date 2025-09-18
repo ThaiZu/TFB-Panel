@@ -31,6 +31,7 @@ class Offer extends Controller
 
         if($action == "new"){
             $data['products'] = $this->productService->getAvailableToSale();
+
             $data['client'] = $this->clientService->getById($id);
 
             if($_SERVER['REQUEST_METHOD'] == "POST") {

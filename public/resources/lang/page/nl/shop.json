@@ -1,0 +1,21 @@
+{
+  "add": "Toevoegen",
+  "amount": "Bedrag",
+  "close": "Sluiten",
+  "cost": "Kosten",
+  "cost_added": "Kosten toegevoegd",
+  "cost_deleted": "Kosten verwijderd",
+  "cost_updated": "Kosten bijgewerkt",
+  "date": "Datum",
+  "delete_cost_confirm": "Weet je het zeker?",
+  "description": "Beschrijving",
+  "fill_required_fields": "Vul de verplichte velden in",
+  "loading": "Laden",
+  "maintenance": "Onderhoud",
+  "name": "Naam",
+  "period": "Periode",
+  "save": "Opslaan",
+  "select_cost": "Kostentype selecteren",
+  "shop": "Winkel",
+  "total": "Totaal"
+}

@@ -35,5 +35,13 @@
   "soft_reminder_template": "Gentle payment reminder",
   "subject": "Subject",
   "templates": "Templates",
-  "use_shortcout_to_paste": "Use Ctrl+V (Cmd+V on Mac) to paste."
+  "use_shortcout_to_paste": "Use Ctrl+V (Cmd+V on Mac) to paste.",
+  "field": "Field",
+  "contains_unknown_variable": "contains an unknown variable",
+  "total_ttc_hint": "Total cost (incl. VAT)",
+  "due_date_hint": "Payment due date",
+  "iban_hint": "IBAN number",
+  "bic_swift_hint": "BIC/SWIFT code",
+  "franchise_email_hint": "Franchise email",
+  "franchise_phone_hint": "Franchise phone"
 }

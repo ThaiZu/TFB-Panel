@@ -1,0 +1,23 @@
+{
+  "analytics": "Analytics",
+  "avg": "Gem.",
+  "avg_cart": "Gem. winkelwagen",
+  "avg_peak": "Gem. piek",
+  "avg_unique_products_per_ticket": "Gem. unieke prod./bon",
+  "clients_count": "Aantal klanten",
+  "effectiveness": "Effectiviteit",
+  "employee": "Medewerker",
+  "end_date": "Einddatum",
+  "income": "Inkomsten",
+  "invalid_date_range": "Ongeldig datumbereik",
+  "loading": "Laden",
+  "material_cost": "Materiaalkosten",
+  "net_income": "Netto inkomsten",
+  "no_data_found": "Gegevens niet gevonden",
+  "peak": "Piek",
+  "period": "Periode",
+  "select_date_range": "Datumbereik selecteren",
+  "shop_cost": "Winkelkosten",
+  "show": "Tonen",
+  "start_date": "Startdatum"
+}

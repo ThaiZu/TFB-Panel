@@ -1,0 +1,14 @@
+{
+  "current_quantity": "Huidige hoeveelheid",
+  "current_stock_levels": "Huidige voorraadniveaus",
+  "days": "dagen",
+  "erase_stock": "Voorraad wissen",
+  "erase_stock_confirm": "Voorraadverwijdering bevestigen",
+  "error_occurred": "Er is een fout opgetreden",
+  "inventory": "Inventaris",
+  "minimum_quantity": "Minimumvoorraad",
+  "minimum_quantity_day": "Minimumvoorraad [1 dag]",
+  "product": "Product",
+  "save": "Opslaan",
+  "stock_erased": "Voorraad verwijderd"
+}

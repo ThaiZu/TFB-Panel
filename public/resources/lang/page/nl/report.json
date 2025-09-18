@@ -1,0 +1,13 @@
+{
+  "daily_sale": "Dagelijkse verkoop",
+  "date": "Datum",
+  "date_from": "Datum van",
+  "date_from_must_be_less_than_date_to": "Startdatum moet eerder zijn dan einddatum",
+  "date_to": "Datum tot",
+  "generate": "Genereren",
+  "margin_in_selected_data_range": "Marge in geselecteerd datumbereik",
+  "month": "Maand",
+  "monthly_sale": "Maandelijkse verkoop",
+  "reports": "Rapporten",
+  "select_date": "Datum selecteren"
+}

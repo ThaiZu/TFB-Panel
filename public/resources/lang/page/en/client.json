@@ -134,5 +134,11 @@
   "unpicked_order": "Unpicked order",
   "unpicked_orders": "Unpicked",
   "yes": "Yes",
-  "zip": "ZIP code"
+  "zip": "ZIP code",
+  "total": "Total",
+  "production_cost_short": "Prod. cost",
+  "marge": "Marge",
+  "calculated_discount_pieces": "Discount [pcs.]",
+  "calculated_discount_total": "Discount [total]",
+  "offer_value": "Offer value"
 }

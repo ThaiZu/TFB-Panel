@@ -134,5 +134,11 @@
   "unpicked_order": "Zamówienie nieodebrane",
   "unpicked_orders": "Nieodebrane",
   "yes": "Tak",
-  "zip": "Kod pocztowy"
+  "zip": "Kod pocztowy",
+  "total": "Łącznie",
+  "production_cost_short": "Koszt prod.",
+  "marge" : "Marża",
+  "calculated_discount_pieces": "Rabat [szt.]",
+  "calculated_discount_total" : "Rabat [razem]",
+  "offer_value" : "Wartość oferty"
 }

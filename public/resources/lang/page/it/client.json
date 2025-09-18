@@ -134,5 +134,11 @@
   "unpicked_order": "Ordine non ritirato",
   "unpicked_orders": "Non ritirati",
   "yes": "Sì",
-  "zip": "CAP"
+  "zip": "CAP",
+  "total": "Totale",
+  "production_cost_short": "Cost. prod.",
+  "marge": "Margine",
+  "calculated_discount_pieces": "Sconto [pz.]",
+  "calculated_discount_total": "Sconto [tot.]",
+  "offer_value": "Valore dell'offerta"
 }

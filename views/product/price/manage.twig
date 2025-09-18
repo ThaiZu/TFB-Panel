@@ -1,0 +1,331 @@
+{# views/product/price/manage.twig #}
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.pricing }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.product }}</h3>
+    </div>
+
+    {% if errors is not empty %}
+        <div class="row">
+            <div class="col-12 col-md-4 offset-md-4">
+                <div class="alert alert-danger text-center" role="alert">{{ errors|join('<br>')|raw }}</div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title">{{ translations.pricing }}</h4>
+        </div>
+        <div class="card-content">
+            <div class="card-body px-3 py-4-5">
+                <div class="row">
+                    <div class="col-12">
+                        <button class="btn btn-primary float-end" type="button" onclick="runPriceListCategorySelectorModal()">
+                            {{ translations.generate_price_list_document }}
+                        </button>
+                    </div>
+                    <div class="col-12 mt-5">
+                        <table class="table table-hover table-sticky text-sm">
+                            <thead class="stickyHeader">
+                            <tr>
+                                <th style="width: 20%">{{ translations.product }}</th>
+                                <th class="text-center" style="width: 10%">{{ translations.gross_cost }}</th>
+                                <th class="text-center" style="width: 10%">{{ translations.tax_value_perc_short }}</th>
+                                <th class="text-center" style="width: 15%">{{ translations.current_sale_price_gross }}</th>
+                                <th class="text-center" style="width: 20%">{{ translations.max_sale_price_gross }}</th>
+                                <th class="text-center" style="width: 10%">{{ translations.marge_gross }}</th>
+                                <th style="width: 15%">{{ translations.in_stock }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% if products is not empty %}
+                                {% set last_id_category = null %}
+                                {% for product in products %}
+                                    {% if last_id_category != product.idCategory %}
+                                        <tr class="border-bottom border-dark bg-light-info category_row_header_{{ product.idCategory }}"
+                                            onclick="showHideRow('cat{{ product.idCategory }}')">
+                                            <td>{{ product.categoryName }}</td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td></td>
+                                            <td>
+                                                <button class="btn float-end">+</button>
+                                            </td>
+                                        </tr>
+                                    {% endif %}
+
+                                    <tr class="cat{{ product.idCategory }} hideRow">
+                                        <td>{{ product.name }}</td>
+
+                                        <td class="text-center{% if product.recipeCostGross > product.maxPortionPrice %} text-danger{% endif %}">{{ product.recipeCostGross }}</td>
+
+
+                                        <td class="text-center">{{ product.taxValPerc }}</td>
+                                        <td>
+                                            <div class="input-group input-group-sm" data-product-id="{{ product.id }}" style="max-width: 300px">
+                                                <input type="number" class="form-control" name="portion_price" style="max-width: 150px" value="{{ product.portionPrice }}" disabled aria-label="{{ translations.current_sale_price }}">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)">{{ translations.edit|default('Edytuj') }}</button>
+                                                <button type="button" class="btn btn-primary btn-sm d-none" onclick="saveEdit(this)">{{ translations.save|default('Zapisz') }}</button>
+                                            </div>
+                                        </td>
+                                        <td class="text-center">
+                                            {{ product.maxPortionPrice }}
+                                        </td>
+                                        <td class="text-center{% if product.calcMarge <= 0 %} text-danger{% endif %}"><b>{{ product.calcMarge }}%</b></td>
+                                        <td>
+                                            <div class="input-group input-group-sm" data-product-id="{{ product.id }}" style="max-width: 300px">
+                                                <input type="number" class="form-control" name="in_stock" style="max-width: 150px" value="{{ product.inStock }}" min="0" step="1" disabled aria-label="{{ translations.in_stock }}">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)">{{ translations.edit|default('Edytuj') }}</button>
+                                                <button type="button" class="btn btn-primary btn-sm d-none" onclick="saveEdit(this)">{{ translations.save|default('Zapisz') }}</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+
+                                    {% set last_id_category = product.idCategory %}
+                                {% endfor %}
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="priceListCategorySelectorModal" tabindex="-1" aria-labelledby="priceListCategorySelectorModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="priceListCategorySelectorModalLabel">{{ translations.select_category }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="priceListCategoryForm">
+                        <div class="mb-3">
+                            <label class="form-label d-block">{{ translations.category }}</label>
+                            <hr>
+                            {% if categories is not empty %}
+                                <div class="category-checkbox-list">
+                                    {% for category in categories %}
+                                        <div class="form-check">
+                                            <input class="form-check-input" type="checkbox" name="category_ids[]" id="category_{{ category.id }}" value="{{ category.id }}" checked>
+                                            <label class="form-check-label" for="category_{{ category.id }}">{{ category.name }}</label>
+                                        </div>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <div class="text-muted">{{ translations.no_data|default('no_data') }}</div>
+                            {% endif %}
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+                    <button type="button" class="btn btn-primary" id="generatePriceListBtn">{{ translations.generate }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block scripts %}
+    <script type="text/javascript">
+
+        function runPriceListCategorySelectorModal()
+        {
+            const modal = new bootstrap.Modal(document.getElementById('priceListCategorySelectorModal'));
+            modal.show();
+
+            document.getElementById('generatePriceListBtn').onclick = function() {
+
+                const form = document.getElementById('priceListCategoryForm');
+                const selected = Array.from(form.querySelectorAll('input[name="category_ids[]"]:checked')).map(el => el.value);
+
+                if (selected.length > 0) {
+
+                    try {
+                        downloadPdf(`/ajax/products/price-list/document`, { "category_ids" : selected }, `price_list.pdf`, "POST");
+
+                        modal.hide();
+                    } catch (error) {
+                        console.error('Error calling downloadPdf:', error);
+                        alert('Error: ' + error.message);
+                    }
+                } else {
+                    alert('{{ translations.please_select_category|default("please_select_category") }}');
+                }
+            };
+        }
+
+
+
+        function canUpdatePrice(max_price, new_price) {
+            return Number(max_price) > Number(new_price);
+        }
+
+        function updatePrice(idProduct, control) {
+            const max_price = control.parentNode.parentNode.parentNode.cells[4].innerText;
+
+            if (!canUpdatePrice(max_price, control.value)) {
+                control.value = max_price;
+            }
+
+            const data = {
+                id_product: idProduct,
+                portion_price: control.value
+            };
+
+            return api(`/ajax/products/${idProduct}/price`, {
+                method: 'PATCH',
+                data
+            })
+                .then(function (res) {
+                    if (res.ok) {
+                        showSnack(res.ok);
+                    } else {
+                        showSnack(res.ok, res.description)
+                    }
+                    return res;
+                })
+                .catch(function (err) {
+                    return err;
+                });
+        }
+
+        function updateInventory(idProduct, control) {
+
+            const data = {
+                in_stock: control.value
+            };
+
+            return api(`/ajax/products/${idProduct}/inventory`, {
+                method: 'PATCH',
+                data
+            })
+                .then(function (res) {
+                    if (res.ok) {
+                        showSnack(res.ok);
+                    } else {
+                        showSnack(res.ok, res.description)
+                    }
+                    return res;
+                })
+                .catch(function (err) {
+                    return err;
+                });
+        }
+
+        function enableEdit(btn) {
+            const group = btn.closest('.input-group');
+            const input = group.querySelector('input');
+            const saveBtn = group.querySelector('.btn-primary');
+
+            input.disabled = false;
+            input.focus();
+            if (input.select) input.select();
+
+            btn.classList.add('d-none');
+            if (saveBtn) saveBtn.classList.remove('d-none');
+        }
+
+        function disableEdit(btn) {
+            const group = btn.closest('.input-group');
+            const input = group.querySelector('input');
+            const editBtn = group.querySelector('.btn-outline-secondary');
+            const saveBtn = group.querySelector('.btn-primary');
+
+            // Usuń focus i zaznaczenie z pola
+            input.blur();
+            try { if (typeof input.setSelectionRange === 'function') input.setSelectionRange(0, 0); } catch (e) {}
+            input.disabled = true;
+            if (editBtn) editBtn.classList.remove('d-none');
+            if (saveBtn) saveBtn.classList.add('d-none');
+        }
+
+        function saveEdit(btn) {
+            const group = btn.closest('.input-group');
+            const input = group.querySelector('input');
+            const idProduct = group.dataset.productId;
+
+            let p;
+            if (input.name === 'portion_price') {
+                p = updatePrice(idProduct, input);
+            } else if (input.name === 'in_stock') {
+                p = updateInventory(idProduct, input);
+            }
+
+            Promise.resolve(p).finally(function(){
+                disableEdit(btn);
+                calcMarge(btn.closest('tr'));
+            });
+        }
+
+        function calcMarge(row) {
+            const cells = row.cells;
+            const portion_price_val = Number(cells[3].getElementsByTagName('input')[0].value) || 0;
+            const production_price_val = Number(cells[1].innerText) || 0;
+
+            if (portion_price_val === 0) {
+                cells[5].innerText = `0%`;
+            } else {
+                const marge = ((portion_price_val - production_price_val) / portion_price_val * 100).toFixed(0);
+                cells[5].innerText = `${marge}%`;
+            }
+        }
+
+        function calcCategoryAverages() {
+            const headerRows = Array.from(document.querySelectorAll('tr')).filter(tr => {
+                return Array.from(tr.classList).some(cls => cls.startsWith('category_row_header_'));
+            });
+
+            headerRows.forEach(headerRow => {
+                const match = Array.from(headerRow.classList).find(cls => cls.startsWith('category_row_header_'));
+                if (!match) return;
+                const categoryId = match.replace('category_row_header_', '');
+                const productRows = Array.from(document.querySelectorAll('tr')).filter(tr => tr.classList.contains(`cat${categoryId}`));
+                let totalMarge = 0;
+                let totalCost = 0;
+                let totalPrice = 0;
+                let count = 0;
+                productRows.forEach(productRow => {
+                    const cells = productRow.cells;
+                    const portionPriceInput = cells[3].querySelector('input');
+                    const portion_price_val = Number(portionPriceInput ? portionPriceInput.value : 0) || 0;
+                    const production_price_val = Number(cells[1].innerText) || 0;
+                    if (portion_price_val > 0) {
+                        const marge = ((portion_price_val - production_price_val) / portion_price_val * 100);
+                        totalMarge += marge;
+                        totalCost += production_price_val;
+                        totalPrice += portion_price_val;
+                        count++;
+                    }
+                });
+                if (count > 0) {
+                    const avgMarge = (totalMarge / count).toFixed(0);
+
+                    headerRow.cells[5].innerText = `${avgMarge}%`;
+                    headerRow.cells[5].classList.add("text-center");
+                    headerRow.cells[5].classList.add("font-bold");
+                    if(avgMarge < 0) {
+                        headerRow.cells[5].classList.add("text-danger");
+                    } else {
+                        headerRow.cells[5].classList.remove("text-danger");
+                    }
+                }
+            });
+        }
+        document.addEventListener('DOMContentLoaded', function() {
+            calcCategoryAverages();
+        });
+    </script>
+{% endblock %}

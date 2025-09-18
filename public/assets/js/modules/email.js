@@ -52,6 +52,35 @@ async function saveTemplate() {
 //     ]
 // };
 
+function validateTemplateVariables() {
+    // wszystkie edytory, które sprawdzamy
+    const editors = [
+        {id: '#email_subject', label: window.translations.subject},
+        {id: '#email_body', label: window.translations.body},
+        {id: '#email_franchisee_additional_body', label: window.translations.additional_franchisee_body},
+        {id: '#email_franchisor_additional_body', label: window.translations.additional_franchisor_body}
+    ];
+
+    let errors = [];
+
+    editors.forEach(editor => {
+        let content = $(editor.id).summernote('code'); // pobiera treść HTML z edytora
+        let matches = content.match(/\[\[\s*[\w_]+\s*\]\]/g) || [];
+
+        matches.forEach(match => {
+            if (!currentWords.includes(match)) {
+                errors.push(`${window.translations.field} "${editor.label}" ${window.translations.contains_unknown_variable}: ${match}`);
+            }
+        });
+    });
+
+    if (errors.length > 0) {
+        alert(errors.join("\n"));
+        return false;
+    }
+
+    return true;
+}
 
 function initSummernote(selector, words = [], customOptions = {}) {
     const baseConfig = {
@@ -67,7 +96,7 @@ function initSummernote(selector, words = [], customOptions = {}) {
         ],
         hint: {
             words: words,
-            match: /(\{\{\s*\w*)$/,
+            match: /(\[\[\s*\w*)$/,
             search: function (keyword, callback) {
                 callback($.grep(this.words, function (item) {
                     return item.indexOf(keyword) === 0;

@@ -3,11 +3,12 @@
 namespace App\User\Controllers;
 
 use App\User\Core\ServiceFactory;
+use App\User\Services\InvoiceService;
 use Symfony\Component\HttpFoundation\Request;
 
 class Document extends Controller
 {
-    private $invoiceService;
+    private InvoiceService $invoiceService;
     private $transactionService;
     private $zDocService;
     private $emailService;

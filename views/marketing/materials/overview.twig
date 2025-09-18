@@ -1,0 +1,179 @@
+{% extends "layouts/base.twig" %}
+
+{% block title %}{{ translations.marketing_materials }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.marketing_materials }}</h3>
+        <p class="text-subtitle text-muted">{{ translations.marketing_materials_subtitle }}</p>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <!-- Filtry i wyszukiwarka -->
+        <div class="col-12 mb-4">
+            <div class="card">
+                <div class="card-body">
+                    <div class="row align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label">{{ translations.search }}</label>
+                            <input type="text" class="form-control" id="searchInput"
+                                   placeholder="{{ translations.search_materials }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">{{ translations.type }}</label>
+                            <select class="form-select" id="typeFilter">
+                                <option value="">{{ translations.all_types }}</option>
+                                {% for type in types %}
+                                    <option value="{{ type.code }}">{{ type.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-primary" id="filterBtn">
+                                <i class="bi bi-funnel"></i> {{ translations.filter }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Siatka materiałów -->
+        <div class="col-12">
+            <div class="row" id="materialsGrid">
+                {% for material in materials %}
+                    <div class="col-lg-4 col-md-6 mb-4 material-card"
+                         data-status="{{ material.getStatus() }}"
+                         data-type="{{ material.getPrimaryType() }}">
+                        <div class="card h-100 shadow-sm">
+                            <!-- Miniatura -->
+                            <div class="card-img-top position-relative" style="height: 200px; overflow: hidden;">
+                                <div class="bg-light d-flex align-items-center justify-content-center h-100">
+                                    <i class="bi bi-file-earmark text-muted" style="font-size: 3rem;"></i>
+                                </div>
+
+                                <!-- Status badge -->
+                                <span class="position-absolute top-0 start-0 m-2">
+                                    {% if material.getStatus() == 'active' %}
+                                        <span class="badge bg-success">{{ translations.active }}</span>
+                                    {% elseif material.getStatus() == 'draft' %}
+                                        <span class="badge bg-warning">{{ translations.draft }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ translations.expired }}</span>
+                                    {% endif %}
+                                </span>
+
+                                <!-- Typ materiału -->
+                                <span class="position-absolute top-0 end-0 m-2">
+                                    <span class="badge bg-primary">{{ material.getPrimaryType() }}</span>
+                                </span>
+                            </div>
+
+                            <div class="card-body d-flex flex-column">
+                                <!-- Tytuł i język -->
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <h5 class="card-title mb-0 flex-grow-1">{{ material.getTitle() }}</h5>
+                                    <small class="text-muted ms-2">
+                                        <i class="bi bi-globe"></i> {{ material.getLanguage()|upper }}
+                                    </small>
+                                </div>
+
+                                <!-- Opis -->
+                                <p class="card-text text-muted small mb-3">
+                                    {{ material.getSummary()|length > 100 ? material.getSummary()|slice(0, 100) ~ '...' : material.getSummary() }}
+                                </p>
+
+                                <!-- Daty -->
+                                <div class="row text-muted small mb-3">
+                                    {% if material.getPublishAt() %}
+                                        <div class="col-6">
+                                            <i class="bi bi-calendar-check"></i>
+                                            <small>{{ material.getPublishAt()|date('d.m.Y') }}</small>
+                                        </div>
+                                    {% endif %}
+                                    {% if material.getExpiresAt() %}
+                                        <div class="col-6">
+                                            <i class="bi bi-calendar-x"></i>
+                                            <small>{{ material.getExpiresAt()|date('d.m.Y') }}</small>
+                                        </div>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Przyciski akcji -->
+                                <div class="mt-auto">
+                                    <div class="btn-group w-100" role="group">
+                                        {% if material.getUrl() %}
+                                            <a href="{{ material.getUrl() }}"
+                                               target="_blank"
+                                               class="btn btn-outline-primary btn-sm">
+                                                <i class="bi bi-eye"></i> {{ translations.view }}
+                                            </a>
+                                        {% endif %}
+
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Stopka z dodatkowymi informacjami -->
+                            <div class="card-footer bg-transparent border-top-0">
+                                <small class="text-muted">
+                                    <i class="bi bi-clock"></i> {{ material.getCreatedAt()|date('d.m.Y H:i') }}
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body text-center py-5">
+                                <i class="bi bi-folder text-muted" style="font-size: 4rem;"></i>
+                                <h4 class="text-muted mt-3">{{ translations.no_materials }}</h4>
+                                <p class="text-muted">{{ translations.no_materials_description }}</p>
+                                <a href="{{ root }}/marketing-materials/new" class="btn btn-success" role="button">
+                                    <i class="bi bi-plus"></i> {{ translations.add_content }}
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Funkcja filtrowania
+            function filterMaterials() {
+                const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+                const typeFilter = document.getElementById('typeFilter').value;
+
+                const materialCards = document.querySelectorAll('.material-card');
+
+                materialCards.forEach(card => {
+                    const title = card.querySelector('.card-title').textContent.toLowerCase();
+                    const type = card.dataset.type;
+
+                    const matchesSearch = title.includes(searchTerm);
+                    const matchesType = !typeFilter || type === typeFilter;
+
+                    if (matchesSearch && matchesType) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                });
+            }
+
+            // Event listenery
+            document.getElementById('filterBtn').addEventListener('click', filterMaterials);
+            document.getElementById('searchInput').addEventListener('input', filterMaterials);
+            document.getElementById('typeFilter').addEventListener('change', filterMaterials);
+
+
+        });
+    </script>
+{% endblock %}
