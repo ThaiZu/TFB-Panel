@@ -79,8 +79,8 @@
                                     </div>
 
                                     <div class="col-12">
-                                        <button class="btn btn-primary float-end" style="height: 4rem" id="generate_requisition"
-                                                onclick="getRequisitionData()"><?= $translations['generate_requisition_list'] ?></button>
+                                        <button class="btn btn-primary float-end" style="height: 4rem; width: 20rem" id="generate_requisition"
+                                                onclick="getRequisitionData(this)"><?= $translations['generate_requisition_list'] ?></button>
                                     </div>
                                 </div>
                             </div>
@@ -122,7 +122,7 @@
                                                 <h4 class="card-title"><?= $translations['estimated_value'] ?></h4>
                                             </div>
                                             <div class="card-body">
-                                                <h3><span id="estimated_value">-</span> <?= CURRENCY_SYMBOL ?></h3>
+                                                <h3><span id="estimated_value">-</span> <?= APP_CURRENCY_SYMBOL ?></h3>
                                             </div>
                                         </div>
                                     </div>
@@ -193,7 +193,11 @@
             document.getElementById("salesValue").innerText = value + "%";
         }
 
-        function getRequisitionData() {
+        function getRequisitionData(btn) {
+            //add spinner
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>`;
+
             const requisitionPeriod = document.getElementById("requisition_period_days").value;
             const beginningOfPeriod = document.getElementById("beginning_of_period").value;
             const salesForecast = document.getElementById("sales_forecast").value;
@@ -214,6 +218,8 @@
                     } else {
                         alert(data.message);
                     }
+                    btn.disabled = false;
+                    btn.innerText = "<?=$translations['generate_requisition_list']?>";
                 })
                 .catch(error => console.error('Error:', error));
         }

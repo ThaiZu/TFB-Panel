@@ -43,7 +43,7 @@
                                         <?php foreach ($recipes as $recipe): ?>
                                             <tr>
                                                 <td><?=$recipe->getName()?></td>
-                                                <td><?=$recipe->getCostNet() . CURRENCY_SYMBOL?> / <?=$recipe->getCostGross() . CURRENCY_SYMBOL?></td>
+                                                <td><?=$recipe->getCostNet() . APP_CURRENCY_SYMBOL?> / <?=$recipe->getCostGross() . APP_CURRENCY_SYMBOL?></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>

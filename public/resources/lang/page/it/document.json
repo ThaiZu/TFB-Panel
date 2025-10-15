@@ -13,6 +13,7 @@
   "consignor_name": "Nome del mittente",
   "daily_doc_x": "Documento X giornaliero",
   "date": "Data",
+  "day": "Giorno",
   "days_left": "Giorni rimanenti",
   "deferral_payments": "Pagamenti differiti",
   "deferrals": "Differimenti",
@@ -72,6 +73,7 @@
   "send_hard_reminder": "Invia sollecito severo",
   "send_soft_reminder": "Invia promemoria gentile",
   "sent": "Inviato",
+  "show_paid": "Mostra pagato",
   "showing": "Visualizzazione",
   "single_price": "Prezzo unitario",
   "tax_number": "Partita IVA",
@@ -82,8 +84,6 @@
   "transactions": "Transazioni",
   "unpaid_invoices": "Fatture non pagate",
   "value": "Valore",
-  "show_paid": "Mostra pagato",
-  "day": "Giorno",
-  "year_month": "Anno e mese",
-  "year": "Anno"
+  "year": "Anno",
+  "year_month": "Anno e mese"
 }

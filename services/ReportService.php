@@ -37,6 +37,11 @@ class ReportService {
         $yearMonth = explode("-", $yearMonth);
         return $this->reportRepository->getSalesMonthYearReportPDF($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
     }
+    public function getSaleMonthlyReportDocumentCSV($yearMonth)
+    {
+        $yearMonth = explode("-", $yearMonth);
+        return $this->reportRepository->getSalesMonthYearReportCSV($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
+    }
 
     public function displaySalesMargeReport($dateFrom, $dateTo)
     {

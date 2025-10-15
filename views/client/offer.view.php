@@ -96,7 +96,7 @@
 
                                 <div class="mb-3">
                                     <label for="delivery_cost" class="form-label">
-                                        <?= $translations['delivery_cost'] ?> [<?= CURRENCY_SYMBOL ?>]
+                                        <?= $translations['delivery_cost'] ?> [<?= APP_CURRENCY_SYMBOL ?>]
                                     </label>
                                     <input type="number" class="form-control" id="delivery_cost" name="delivery_cost"
                                            step="0.01" value="<?= old_value('delivery_cost') ?>">
@@ -137,9 +137,9 @@
                                     <div class="col-6">
                                         <div id="offerSummary" class="text-end text-xl">
                                             <strong><?= $translations['offer_value'] ?>: </strong>
-                                            <span id="totalPriceSummary">0.00 <?= CURRENCY_SYMBOL ?></span><br>
+                                            <span id="totalPriceSummary">0.00 <?= APP_CURRENCY_SYMBOL ?></span><br>
                                             <span class="text-muted"
-                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= CURRENCY_SYMBOL ?>)</span>
+                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= APP_CURRENCY_SYMBOL ?>)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -155,7 +155,7 @@
                                         <th style="width:9%"><?= $translations['discount_value'] ?></th>
                                         <th style="width:10%"><?= $translations['calculated_discount_pieces'] ?></th>
                                         <th style="width:10%"><?= $translations['calculated_discount_total'] ?></th>
-                                        <th style="width:10%"><?= $translations['total'] ?> [<?= CURRENCY_SYMBOL ?>]<br><span
+                                        <th style="width:10%"><?= $translations['total'] ?> [<?= APP_CURRENCY_SYMBOL ?>]<br><span
                                                     class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
                                         </th>
                                         <th style="width:5%"></th>
@@ -187,19 +187,26 @@
                                                            value="<?= $product['unit_price'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $product['id_discount_type'] == 1 ? $translations['percentage'] : CURRENCY_SYMBOL ?>
+                                                    <?= $product['id_discount_type'] == 1 ? $translations['percentage'] : APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $product['id_product'] ?>][id_discount_type]"
                                                            value="<?= $product['id_discount_type'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $product['discount_value'] ?> <?= $product['id_discount_type'] == 1 ? "%" : CURRENCY_SYMBOL ?>
+                                                    <?= $product['discount_value'] ?> <?= $product['id_discount_type'] == 1 ? "%" : APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $product['id_product'] ?>][discount_value]"
                                                            value="<?= $product['discount_value'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $product['discount_amount'] . CURRENCY_SYMBOL ?>
+                                                    <?php if($product['id_discount_type'] == 1): ?>
+                                                        <?= number_format(($product['unit_price']*$product['discount_value'])/100, 2, '.') ?>
+                                                    <?php else: ?>
+                                                        <?= $product['discount_amount'] . APP_CURRENCY_SYMBOL ?>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <?= $product['discount_amount'] . APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $product['id_product'] ?>][discount_amount]"
                                                            value="<?= $product['discount_amount'] ?>">
@@ -243,7 +250,7 @@
                                                 <option value="1"
                                                         data-sign="%"><?= $translations['percentage'] ?></option>
                                                 <option value="2"
-                                                        data-sign="<?= CURRENCY_SYMBOL ?>"><?= CURRENCY_SYMBOL ?></option>
+                                                        data-sign="<?= APP_CURRENCY_SYMBOL ?>"><?= APP_CURRENCY_SYMBOL ?></option>
                                             </select>
                                         </td>
                                         <td>
@@ -294,7 +301,7 @@
                 <?php endif; ?>
 
                 // Dodajemy stałą z symbolem waluty
-                const currencySymbol = '<?= CURRENCY_SYMBOL ?>';
+                const currencySymbol = '<?= APP_CURRENCY_SYMBOL ?>';
 
 
                 document.addEventListener('DOMContentLoaded', () => {
@@ -474,10 +481,10 @@
         ${dval.toFixed(2)}${discountType.selectedOptions[0].dataset.sign}
       `;
                         row.insertCell(5).innerHTML = `
-        <input type="hidden" name="products[${prodId}][discount_amount]" value="${discountAmt.toFixed(2)}">
         ${discountAmt.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(6).innerHTML = `
+        <input type="hidden" name="products[${prodId}][discount_amount]" value="${discountAmtTotal.toFixed(2)}">
         ${discountAmtTotal.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(7).innerHTML = `
@@ -603,7 +610,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
                                 <div class="mb-3">
                                     <label for="delivery_cost" class="form-label">
-                                        <?= $translations['delivery_cost'] ?> [<?= CURRENCY_SYMBOL ?>]
+                                        <?= $translations['delivery_cost'] ?> [<?= APP_CURRENCY_SYMBOL ?>]
                                     </label>
                                     <input type="number" class="form-control" id="delivery_cost" name="delivery_cost"
                                            step="0.01"
@@ -645,9 +652,9 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                     <div class="col-6">
                                         <div id="offerSummary" class="text-end text-xl">
                                             <strong><?= $translations['offer_value'] ?>: </strong>
-                                            <span id="totalPriceSummary">0.00 <?= CURRENCY_SYMBOL ?></span><br>
+                                            <span id="totalPriceSummary">0.00 <?= APP_CURRENCY_SYMBOL ?></span><br>
                                             <span class="text-muted"
-                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= CURRENCY_SYMBOL ?>)</span>
+                                                  id="totalMargeSummary">(<?= $translations['marge'] ?>: 0.00 <?= APP_CURRENCY_SYMBOL ?>)</span>
                                         </div>
                                     </div>
                                 </div>
@@ -663,7 +670,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                         <th style="width:9%"><?= $translations['discount_value'] ?></th>
                                         <th style="width:10%"><?= $translations['calculated_discount_pieces'] ?></th>
                                         <th style="width:10%"><?= $translations['calculated_discount_total'] ?></th>
-                                        <th style="width:10%"><?= $translations['total'] ?> [<?= CURRENCY_SYMBOL ?>]<br><span
+                                        <th style="width:10%"><?= $translations['total'] ?> [<?= APP_CURRENCY_SYMBOL ?>]<br><span
                                                     class="text-muted text-sm">(<?= $translations['marge'] ?>)</span>
                                         </th>
                                         <th style="width:5%"></th>
@@ -683,7 +690,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                                            value="<?= $p['id_product'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $p['quantity'] ?>
+                                                    <?= number_format($p['quantity'], 0, '.', '') ?>
                                                     <input type="hidden"
                                                            name="products[<?= $p['id_product'] ?>][quantity]"
                                                            value="<?= $p['quantity'] ?>">
@@ -701,13 +708,20 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                                            value="<?= $p['id_discount_type'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $p['discount_value'] ?> <?= $p['id_discount_type'] == 1 ? '%' : CURRENCY_SYMBOL ?>
+                                                    <?= $p['discount_value'] ?> <?= $p['id_discount_type'] == 1 ? '%' : APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $p['id_product'] ?>][discount_value]"
                                                            value="<?= $p['discount_value'] ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $p['discount_amount'] . CURRENCY_SYMBOL ?>
+                                                    <?php if($p['id_discount_type'] == 1): ?>
+                                                        <?= number_format(($p['unit_price']*$p['discount_value'])/100, 2, '.') ?>
+                                                    <?php else: ?>
+                                                        <?= $p['discount_amount'] . APP_CURRENCY_SYMBOL ?>
+                                                    <?php endif; ?>
+                                                </td>
+                                                <td>
+                                                    <?= $p['discount_amount'] . APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $p['id_product'] ?>][discount_amount]"
                                                            value="<?= $p['discount_amount'] ?>">
@@ -737,7 +751,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                                            value="<?= $prod->getIdProduct() ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $prod->getQuantity() ?>
+                                                    <?= number_format($prod->getQuantity(), 0, '.', '') ?>
                                                     <input type="hidden"
                                                            name="products[<?= $prod->getIdProduct() ?>][quantity]"
                                                            value="<?= $prod->getQuantity() ?>">
@@ -755,19 +769,19 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                                            value="<?= $prod->getIdDiscountType() ?>">
                                                 </td>
                                                 <td>
-                                                    <?= $prod->getDiscountValue() ?> <?= $prod->getIdDiscountType() == 1 ? '%' : CURRENCY_SYMBOL ?>
+                                                    <?= $prod->getDiscountValue() ?> <?= $prod->getIdDiscountType() == 1 ? '%' : APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $prod->getIdProduct() ?>][discount_value]"
                                                            value="<?= $prod->getDiscountValue() ?>">
                                                 </td>
                                                 <td>
-                                                    <?= number_format($prod->getDiscountAmount(), 2, '.', '') . CURRENCY_SYMBOL ?>
+                                                    <?= number_format($prod->getDiscountAmount()/$prod->getQuantity(), 2, '.', '') . APP_CURRENCY_SYMBOL ?>
+                                                </td>
+                                                <td>
+                                                    <?= number_format($prod->getDiscountAmount(), 2, '.', '') . APP_CURRENCY_SYMBOL ?>
                                                     <input type="hidden"
                                                            name="products[<?= $prod->getIdProduct() ?>][discount_amount]"
                                                            value="<?= number_format($prod->getDiscountAmount(), 2, '.', '') ?>">
-                                                </td>
-                                                <td>
-                                                    <?= number_format($prod->getDiscountAmount() * $prod->getQuantity(), 2, '.', '') . CURRENCY_SYMBOL ?>
                                                 </td>
                                                 <td>
                                                     <?= number_format($prod->getFinalTotalPrice(), 2, '.', '') ?>
@@ -807,7 +821,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                                 <option value="1"
                                                         data-sign="%"><?= $translations['percentage'] ?></option>
                                                 <option value="2"
-                                                        data-sign="<?= CURRENCY_SYMBOL ?>"><?= $translations['fixed_amount'] ?></option>
+                                                        data-sign="<?= APP_CURRENCY_SYMBOL ?>"><?= $translations['fixed_amount'] ?></option>
                                             </select>
                                         </td>
                                         <td>
@@ -860,7 +874,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                 <?php endif; ?>
 
                 // Dodajemy stałą z symbolem waluty
-                const currencySymbol = '<?= CURRENCY_SYMBOL ?>';
+                const currencySymbol = '<?= APP_CURRENCY_SYMBOL ?>';
 
                 document.addEventListener('DOMContentLoaded', () => {
 
@@ -1062,10 +1076,10 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
         ${dval.toFixed(2)}${discountType.selectedOptions[0].dataset.sign}
       `;
                         row.insertCell(5).innerHTML = `
-        <input type="hidden" name="products[${prodId}][discount_amount]" value="${discountAmt.toFixed(2)}">
         ${discountAmt.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(6).innerHTML = `
+        <input type="hidden" name="products[${prodId}][discount_amount]" value="${discountAmtTotal.toFixed(2)}">
         ${discountAmtTotal.toFixed(2)}${currencySymbol}
       `;
                         row.insertCell(7).innerHTML = `
@@ -1075,7 +1089,6 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         row.insertCell(8).innerHTML = `
         <button class="btn btn-danger btn-sm float-end" type="button">×</button>
       `;
-
 
 
                         // reset
@@ -1181,46 +1194,60 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
                             <div class="row">
                                 <div class="col-12">
+                                    <div class="form-check float-end">
+                                        <div class="checkbox">
+                                            <input type="checkbox" class="form-check-input" id="showRealised">
+                                            <label class="form-check-label" for="showRealised"><?= $translations['show_realised'] ?></label>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-12">
                                     <table class="table table-hover text-sm">
                                         <thead>
                                         <tr>
                                             <th style="width:17%"><?= $translations['name'] ?></th>
                                             <th style="width:17%"><?= $translations['client'] ?></th>
                                             <th style="width:15%"><?= $translations['event_day'] ?></th>
-                                            <th style="width:15%"><?= $translations['created'] ?></th>
-                                            <th style="width:6%"></th>
+                                            <th style="width:10%"><?= $translations['created'] ?></th>
+                                            <th style="width:7%"></th>
                                             <th style="width:10%"></th>
-                                            <th style="width:6%"></th>
-                                            <th style="width:6%"></th>
-                                            <th style="width:6%"></th>
+                                            <th style="width:10%"></th>
+                                            <th style="width:4%"></th>
+                                            <th style="width:4%"></th>
+                                            <th style="width:4%"></th>
                                         </tr>
                                         </thead>
                                         <tbody>
                                         <?php if (!empty($rows)): ?>
                                             <?php foreach ($rows as $row): ?>
-                                                <tr>
+                                            <?php $class = $row->getStatus() == 0 ? "" : "hideRow realised-offer bg-light-success" ?>
+                                                <tr class="<?=$class?>">
                                                     <td><?= htmlspecialchars($row->getName()) ?></td>
                                                     <td><?= htmlspecialchars($row->getClient()->getAbsoluteName()) ?></td>
                                                     <td><?= $row->getEventDay() ?? '-' ?></td>
                                                     <td><?= date('Y-m-d', strtotime($row->getCreateTimestamp())) ?></td>
-                                                    <td><?= $row->getOfferValue() . CURRENCY_SYMBOL ?></td>
+                                                    <td><?= $row->getOfferValue() . APP_CURRENCY_SYMBOL ?></td>
                                                     <td>
-                                                        <button class="btn btn-primary" role="button"
+                                                        <button class="btn btn-outline-primary btn-sm" role="button"
+                                                                onclick="convertToOrder(<?= $row->getId() ?>, this)"><?= $translations['convert_to_order'] ?></button>
+                                                    </td>
+                                                    <td>
+                                                        <button class="btn btn-primary btn-sm" role="button"
                                                                 onclick="sendEmail(<?= $row->getId() ?>, this)"><?= $translations['email'] ?></button>
                                                     </td>
                                                     <td>
-                                                        <button class="btn btn-info" role="button"
+                                                        <button class="btn btn-info btn-sm" role="button"
                                                                 onclick="getOfferPDF(<?= $row->getId() ?>)"><?= $translations['pdf'] ?></button>
                                                     </td>
                                                     <td>
                                                         <a href="<?= ROOT ?>/Offer/manage/edit/<?= $row->getId() ?>"
-                                                           class="btn btn-warning">
+                                                           class="btn btn-warning btn-sm">
                                                             <i class="icon dripicons-document-edit"></i>
                                                         </a>
                                                     </td>
                                                     <td>
                                                         <a href="<?= ROOT ?>/Offer/manage/delete/<?= $row->getId() ?>"
-                                                           class="btn btn-danger">
+                                                           class="btn btn-danger btn-sm">
                                                             <i class="icon dripicons-trash"></i>
                                                         </a>
                                                     </td>
@@ -1243,8 +1270,51 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                 </div>
             </div>
 
+
+            <!-- Modal: Wybierz datę i godzinę odbioru -->
+            <div class="modal fade" id="pickupDatetimeModal" tabindex="-1" aria-labelledby="pickupDatetimeModalLabel"
+                 aria-hidden="true">
+                <div class="modal-dialog">
+                    <form id="pickupDatetimeForm">
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h5 class="modal-title"
+                                    id="pickupDatetimeModalLabel"><?= $translations['select_pickup_datetime'] ?? 'select_pickup_datetime' ?></h5>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                                        aria-label="<?= $translations['close'] ?? 'Zamknij' ?>"></button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="mb-3">
+                                    <label for="pickupDatetime"
+                                           class="form-label"><?= $translations['pickup_datetime'] ?? 'pickup_datetime' ?></label>
+                                    <input type="datetime-local" class="form-control" id="pickupDatetime"
+                                           name="pickup_datetime" required>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button type="button" class="btn btn-secondary"
+                                        data-bs-dismiss="modal"><?= $translations['cancel'] ?? 'Anuluj' ?></button>
+                                <button type="submit"
+                                        class="btn btn-primary"><?= $translations['confirm'] ?? 'Potwierdź' ?></button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
             <script type="text/javascript">
 
+                document.getElementById('showRealised').addEventListener('change', function() {
+                    const rows = document.querySelectorAll('table tbody tr');
+                    rows.forEach(row => {
+                        if (this.checked) {
+                            row.classList.remove('hideRow');
+                        } else {
+                            if (row.classList.contains('realised-offer')) {
+                                row.classList.add('hideRow');
+                            }
+                        }
+                    });
+                });
 
                 function sendEmail(id_offer, btn) {
                     const data = {
@@ -1282,8 +1352,52 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
                     } catch (err) {
                         console.error(err);
-                        showSnack(false, err.message || 'Something went wrong.');
+                        showSnack(false, err.message || `Something went wrong.`);
                     }
+                }
+
+                function showPickupDatetimeModal(callback) {
+                    const modal = new bootstrap.Modal(document.getElementById('pickupDatetimeModal'));
+                    const form = document.getElementById('pickupDatetimeForm');
+                    form.reset();
+                    form.onsubmit = function (e) {
+                        e.preventDefault();
+                        const dt = document.getElementById('pickupDatetime').value;
+                        if (dt) {
+                            modal.hide();
+                            if (typeof callback === 'function') callback(dt);
+                        }
+                    };
+                    modal.show();
+                }
+
+                function convertToOrder(idOffer, btn) {
+
+                    showPickupDatetimeModal(function (pickupDatetime) {
+
+                        const formattedDatetime = pickupDatetime.replace('T', ' ');
+                        const data = {
+                            "pick_up_datetime": formattedDatetime,
+                            "id_offer" : idOffer
+                        }
+
+                        api(`/ajax/client-offers/${idOffer}/convert-to-order`, {
+                            method: "POST",
+                            data
+                        })
+                            .then(res => {
+                                if(res.ok){
+                                    showSnack(true, `<?=$translations['offer_converted_to_order']?>`);
+                                    btn.parentNode.parentNode.classList.add('hideRow');
+                                } else {
+                                    showSnack(false, res.message || `<?=$translations['something_went_wrong']?>`);
+                                }
+                            })
+                            .catch(err => {
+                                console.error(err);
+                                showSnack(false, err.message || `<?=$translations['something_went_wrong']?>`);
+                            });
+                    });
                 }
 
             </script>

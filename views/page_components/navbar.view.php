@@ -26,17 +26,17 @@
                 <!--                </li>-->
 
                 <li class="nav-item dropdown me-3">
-                    <a class="nav-link active dropdown-toggle" href="#" data-bs-toggle="dropdown"
-                       aria-expanded="false">
+                    <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                         <i class='bi bi-bell bi-sub fs-4 text-gray-600'></i>
+                        <span class="badge badge-notification bg-danger" style="display:none;"></span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="dropdownMenuButton">
                         <li>
                             <h6 class="dropdown-header"><?=$translations['notifications']?></h6>
                         </li>
-<!--                        <li><a class="dropdown-item">asd</a></li>-->
                     </ul>
                 </li>
+
             </ul>
             <div class="dropdown">
                 <a href="#" data-bs-toggle="dropdown" aria-expanded="false">

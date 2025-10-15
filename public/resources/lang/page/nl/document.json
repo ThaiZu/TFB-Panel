@@ -13,6 +13,7 @@
   "consignor_name": "Uitgever naam",
   "daily_doc_x": "Dagelijks doc X",
   "date": "Datum",
+  "day": "Dag",
   "days_left": "Dagen over",
   "deferral_payments": "Uitgestelde betalingen",
   "deferrals": "Uitstellingen",
@@ -72,6 +73,7 @@
   "send_hard_reminder": "Stevige herinnering versturen",
   "send_soft_reminder": "Herinnering versturen",
   "sent": "Verzonden",
+  "show_paid": "Toon betaalde",
   "showing": "Toont",
   "single_price": "Eenheidsprijs",
   "tax_number": "BTW-nummer",
@@ -82,8 +84,6 @@
   "transactions": "Transacties",
   "unpaid_invoices": "Onbetaalde facturen",
   "value": "Waarde",
-  "show_paid": "Toon betaalde",
-  "day": "Dag",
   "year": "Jaar",
   "year_month": "Jaar en maand"
 }

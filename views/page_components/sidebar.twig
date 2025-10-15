@@ -266,8 +266,8 @@
                                 <li class="submenu-item">
                                     <a href="{{ root }}/material-orders/pending">{{ translations.pending_orders }}</a>
                                 </li>
-                                <li class="submenu-item  disabled-sidebar-item">
-                                    <a href="{{ root }}/material-orders/completed">{{ translations.realised_orders }}</a>
+                                <li class="submenu-item">
+                                    <a href="{{ root }}/material-orders/realised">{{ translations.realised_orders }}</a>
                                 </li>
                             </ul>
                         </li>
@@ -304,6 +304,16 @@
                             <ul class="submenu second-submenu">
                                 <li class="submenu-item ">
                                     <a href="{{ root }}/Inventory/material">{{ translations.overview }}</a>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="sidebar-item  has-sub">
+                            <a href="#" class='sidebar-link'>
+                                <span>{{ translations.complaints }}</span>
+                            </a>
+                            <ul class="submenu second-submenu">
+                                <li class="submenu-item">
+                                    <a href="{{ root }}/material-complaints">{{ translations.overview }}</a>
                                 </li>
                             </ul>
                         </li>
@@ -401,6 +411,18 @@
                     </ul>
                 </li>
 
+
+                <li class="sidebar-item has-sub">
+                    <a href="#" class='sidebar-link border-bottom border-end border-primary'>
+                        <i class="icon dripicons-to-do"></i>
+                        <span class="head-section-title-span">{{ translations.knowledge_base }}</span>
+                    </a>
+                    <ul class="submenu first-submenu">
+                        <a href="{{ root }}/knowledge-base/resources" class='sidebar-link'>
+                            <span>{{ translations.overview }}</span>
+                        </a>
+                    </ul>
+                </li>
 
                 <li class="sidebar-item has-sub disabled-sidebar-item">
                     <a href="#" class='sidebar-link border-bottom border-end border-primary'>

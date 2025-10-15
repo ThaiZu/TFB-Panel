@@ -366,7 +366,7 @@
 
         document.addEventListener('DOMContentLoaded', async () => {
             await loadInternalData();
-            loadStatistics(); // odpala aplikację z dostępem do internal_data
+            setTimeout(loadStatistics, 50); // odpala aplikację z dostępem do internal_data
         });
 
         function showStats() {
@@ -391,21 +391,11 @@
                     today.getDate().toString().padStart(2, '0');
             }
 
-
-            // formattedDate = "2024-11-8";
-            Promise.all([
-                loadProductGroupSalesStats(formattedDate),
-                loadGeneralSalesStats(formattedDate),
-                loadEmployeeSalesStats(formattedDate),
-                loadHourlyDistribution(formattedDate),
-                loadDailySummary(formattedDate)
-            ])
-                .then(() => {
-                    // console.log("Wszystkie statystyki zostały załadowane");
-                })
-                .catch(error => {
-                    console.error("Błąd podczas ładowania statystyk:", error);
-                });
+            loadProductGroupSalesStats(formattedDate);
+            loadGeneralSalesStats(formattedDate);
+            loadEmployeeSalesStats(formattedDate);
+            loadHourlyDistribution(formattedDate);
+            loadDailySummary(formattedDate);
         }
 
         function checkNull(value) {

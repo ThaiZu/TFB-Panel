@@ -52,6 +52,11 @@
             return new bootstrap.Tooltip(tooltipTriggerEl)
         })
     }, false);
+
+
+
+
+
 </script>
 </body>
 

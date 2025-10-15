@@ -2,6 +2,8 @@
 namespace App\User\Core;
 
 
+use CURLFile;
+
 class ApiClient
 {
     private $baseUrl;
@@ -47,8 +49,8 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
 
         $result = curl_exec($ch);
-        $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
+        $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $header = substr($result, 0, $header_size);
         $body = substr($result, $header_size);
@@ -85,7 +87,6 @@ class ApiClient
     public function postToGetMultiplePDF($endpoint, $data) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
-
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
@@ -133,6 +134,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
         $response = curl_exec($ch);
+
         curl_close($ch);
 
         return json_decode($response, true);
@@ -149,7 +151,6 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
         $result = curl_exec($ch);
-
         curl_close($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];
@@ -158,7 +159,6 @@ class ApiClient
         $response['success'] = false;
         $response['error'] = [];
         $response['code'] = $response_code;
-
 
         if($response_code == 200 || $response_code == 201 || $response_code == 204)
         {
@@ -239,7 +239,68 @@ class ApiClient
         return $response;
     }
 
+    public function postMultipart(string $endpoint, array $data)
+    {
+        $url = $this->baseUrl . $endpoint;
+        $headers = $this->getHeaders();
 
+        $multipartData = [];
+
+        foreach ($data as $key => $value) {
+            // 1️⃣ Jeśli to tablica plików (np. z $_FILES)
+            if (is_array($value) && isset($value['tmp_name'])) {
+                // Obsługa pojedynczego pliku
+                if (!is_array($value['tmp_name'])) {
+                    if ($value['error'] === UPLOAD_ERR_OK) {
+                        $multipartData[$key] = new CURLFile(
+                            $value['tmp_name'],
+                            $value['type'] ?? 'application/octet-stream',
+                            $value['name'] ?? 'file'
+                        );
+                    }
+                }
+                // Obsługa wielu plików (attachments[name][])
+                else {
+                    foreach ($value['tmp_name'] as $i => $tmp) {
+                        if ($value['error'][$i] === UPLOAD_ERR_OK) {
+                            $multipartData["{$key}[]"] = new CURLFile(
+                                $tmp,
+                                $value['type'][$i] ?? 'application/octet-stream',
+                                $value['name'][$i] ?? "file_$i"
+                            );
+                        }
+                    }
+                }
+            }
+            // 2️⃣ Jeśli to nie plik, po prostu dodajemy wartość
+            else {
+                $multipartData[$key] = $value;
+            }
+        }
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $multipartData);
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+
+        $result = curl_exec($ch);
+
+
+        $responseCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+        $decoded_data = json_decode($result, true);
+
+        return [
+            'message' => '',
+            'inserted_id' => -1,
+            'success' => in_array($responseCode, [200, 201]),
+            'error' => [],
+            'code' => $responseCode,
+            'description' => $decoded_data['description'] ?? null,
+            'status' => $responseCode
+        ];
+    }
 }
 
 

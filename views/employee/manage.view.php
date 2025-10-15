@@ -80,7 +80,7 @@
                                                         </div>
                                                         <div class="col-8 form-group">
                                                             <select class="form-select" name="id_role" id="id_role">
-                                                                <option value="1" <?= old_select('role', '1') ?>>user</option>
+                                                                <option value="1" <?= old_select('role', '1') ?>><?= $translations['standard_account'] ?></option>
                                                             </select>
                                                         </div>
 
@@ -106,6 +106,7 @@
                                                             <select class="form-select" name="lang_code" id="lang_code">
                                                                 <option value="fr" <?=old_select('lang_code', 'fr')?>>FR</option>
                                                                 <option value="en" <?=old_select('lang_code', 'en')?>>ENG</option>
+                                                                <option value="nl" <?=old_select('lang_code', 'nl')?>>NL</option>
                                                                 <option value="pl" <?=old_select('lang_code', 'pl')?>>PL</option>
                                                             </select>
                                                         </div>
@@ -283,7 +284,7 @@
                                                         </div>
                                                         <div class="col-8 form-group">
                                                             <select class="form-select" name="id_role" id="id_role">
-                                                                <option value="1" <?= old_select('role', '1') ?>>user</option>
+                                                                <option value="1" <?= old_select('role', '1') ?>><?= $translations['standard_account'] ?></option>
                                                             </select>
                                                         </div>
 
@@ -309,6 +310,7 @@
                                                             <select class="form-select" name="lang_code" id="lang_code">
                                                                 <option value="fr" <?=old_select('lang_code', 'fr', $row->getLangCode())?>>FR</option>
                                                                 <option value="en" <?=old_select('lang_code', 'en', $row->getLangCode())?>>ENG</option>
+                                                                <option value="nl" <?=old_select('lang_code', 'nl', $row->getLangCode())?>>NL</option>
                                                                 <option value="pl" <?=old_select('lang_code', 'pl', $row->getLangCode())?>>PL</option>
                                                             </select>
                                                         </div>

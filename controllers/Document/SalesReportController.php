@@ -88,5 +88,29 @@ class SalesReportController extends Controller
         );
     }
 
+    public function getMonthlyReportCSV()
+    {
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year');
+
+        if(is_null($monthYear)){
+            return $this->json([], 404);
+        }
+        $resp = $this->reportService->getSaleMonthlyReportDocumentCSV($monthYear);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
 
 }

@@ -19,6 +19,10 @@ class OfferRepository {
         return $response;
     }
 
+    public function convertToOrder($id, $data){
+        return $this->apiClient->post("/offers/$id/convert-to-order", $data);
+    }
+
     public function delete($id){
         $response = $this->apiClient->delete("/offers/{$id}");
 

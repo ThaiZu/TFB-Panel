@@ -381,7 +381,11 @@
                                                     <strong>{{ translations.to_be_paid }}:</strong>
                                                     <strong>
                                                         {% if order.idTransaction is not null %}
-                                                            <span class="text-success font-bold">{{ translations.already_paid }}</span>
+                                                            {% if order.getIdPaymentType == 0 %}
+                                                                <span class="text-secondary font-bold">{{ translations.deferral }}</span>
+                                                            {% else %}
+                                                                <span class="text-success font-bold">{{ translations.already_paid }}</span>
+                                                            {% endif %}
                                                         {% else %}
                                                             {{ order.TotalOrderValue|number_format(2, ',', ' ') }} {{ order.currency }}
                                                         {% endif %}
@@ -1224,7 +1228,6 @@
                 modal.show();
             });
         });
-
 
 
     </script>

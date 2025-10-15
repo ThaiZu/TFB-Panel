@@ -54,7 +54,7 @@
                                         <span
                                                 class="supplier-estimated-value font-bold"
                                                 data-supplier-id="<?= $central['id_supplier'] /* albo $open['id_supplier'] */ ?>"
-                                        >0,00 <?= CURRENCY_SYMBOL ?></span>
+                                        >0,00 <?= APP_CURRENCY_SYMBOL ?></span>
                                     </p>
                                 </div>
                             </div>
@@ -123,7 +123,7 @@
                                                     <td class="qty-cell"
                                                         data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
                                                     <td class="supplied-cell"></td>
-                                                    <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= CURRENCY_SYMBOL ?></td>
+                                                    <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= APP_CURRENCY_SYMBOL ?></td>
                                                     <td>
                                                         <button class="btn btn-success" type="button"
                                                                 onclick="addPack(this)">+
@@ -166,7 +166,7 @@
                                         <span
                                                 class="supplier-estimated-value font-bold"
                                                 data-supplier-id="<?= $open['id_supplier'] /* albo $open['id_supplier'] */ ?>"
-                                        >0,00 <?= CURRENCY_SYMBOL ?></span>
+                                        >0,00 <?= APP_CURRENCY_SYMBOL ?></span>
                                     </p>
                                 </div>
                             </div>
@@ -235,7 +235,7 @@
                                                     <td class="qty-cell"
                                                         data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
                                                     <td class="supplied-cell"></td>
-                                                    <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= CURRENCY_SYMBOL ?></td>
+                                                    <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= APP_CURRENCY_SYMBOL ?></td>
                                                     <td>
                                                         <button class="btn btn-success" type="button"
                                                                 onclick="addPack(this)">+
@@ -467,10 +467,10 @@
         suppliedCell.textContent = `${suppliedQty}${unitName}`;
         const unitCost = packPriceNet / packSize;
         totalCell.innerHTML = `
-              ${totalCost.toFixed(2).replace('.', ',')} <?= CURRENCY_SYMBOL ?>
+              ${totalCost.toFixed(2).replace('.', ',')} <?= APP_CURRENCY_SYMBOL ?>
               (${packCount} <?=$translations['pack_short']?>)
               <br><small class="text-muted">
-                ${unitCost.toFixed(2).replace('.', ',')} <?= CURRENCY_SYMBOL ?> / ${unitName}
+                ${unitCost.toFixed(2).replace('.', ',')} <?= APP_CURRENCY_SYMBOL ?> / ${unitName}
               </small>`;
 
         /* ------------------------------------------------------------------ *
@@ -515,10 +515,10 @@
         suppliedCell.textContent = `${suppliedQty}${unitName}`;
         const unitCost = packPriceNet / packSize;
         totalCell.innerHTML = `
-              ${totalCost.toFixed(2).replace('.', ',')} <?= CURRENCY_SYMBOL ?>
+              ${totalCost.toFixed(2).replace('.', ',')} <?= APP_CURRENCY_SYMBOL ?>
               (${packCount} <?=$translations['pack_short']?>)
               <br><small class="text-muted">
-                ${unitCost.toFixed(2).replace('.', ',')} <?= CURRENCY_SYMBOL ?> / ${unitName}
+                ${unitCost.toFixed(2).replace('.', ',')} <?= APP_CURRENCY_SYMBOL ?> / ${unitName}
               </small>`;
 
         // zapisz nową liczbę opakowań jako data-atrybut
@@ -547,7 +547,7 @@
             out.textContent = total
                     .toFixed(2)                 // 1234.50
                     .replace('.', ',') +         // 1234,50
-                ` <?= CURRENCY_SYMBOL ?>`;   // spacja NBSP + waluta
+                ` <?= APP_CURRENCY_SYMBOL ?>`;   // spacja NBSP + waluta
         }
     }
 
@@ -668,7 +668,7 @@
 
         <div class="col-3 mb-3">
             <?= $translations['estimated_value'] ?? 'estimated_value' ?>:
-              <span class="font-bold">${approxPrice} <?= CURRENCY_SYMBOL ?></span>
+              <span class="font-bold">${approxPrice} <?= APP_CURRENCY_SYMBOL ?></span>
           </div>
 
         <div class="col-5 mb-3">
@@ -717,8 +717,8 @@
             <td>${item.material_name}</td>
             <td>${item.pack_size_in_base_unit} ${item.unit_name} (${item.supplier_sku})</td>
             <td>${item.pack_quantity}x</td>
-            <td>${item.pack_price_net.toFixed(2).replace('.', ',')} <?=CURRENCY_SYMBOL?></td>
-            <td>${item.total_cost.toFixed(2).replace('.', ',')} <?=CURRENCY_SYMBOL?></td>
+            <td>${item.pack_price_net.toFixed(2).replace('.', ',')} <?=APP_CURRENCY_SYMBOL?></td>
+            <td>${item.total_cost.toFixed(2).replace('.', ',')} <?=APP_CURRENCY_SYMBOL?></td>
           </tr>`;
             });
 

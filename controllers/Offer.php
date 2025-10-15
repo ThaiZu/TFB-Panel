@@ -4,10 +4,11 @@ namespace App\User\Controllers;
 
 require_once 'vendor/autoload.php';  // Ścieżka do autoloadera Composera
 use App\User\Core\ServiceFactory;
+use App\User\Services\OfferService;
 
 class Offer extends Controller
 {
-    private $clientOfferService;
+    private OfferService $clientOfferService;
     private $productService;
     private $clientService;
     private $emailService;

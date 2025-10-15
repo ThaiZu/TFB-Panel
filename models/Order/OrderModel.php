@@ -26,9 +26,14 @@ class OrderModel implements \JsonSerializable
     private $proforma_uuid;
     private $proforma_received_at;
 
-    private $products = [];
+    protected $products = [];
 
     public function __construct(array $data)
+    {
+        $this->hydrate($data);
+    }
+
+    protected function hydrate(array $data): void
     {
         $this->id = $data['id'] ?? null;
         $this->id_shop = $data['id_shop'] ?? null;
@@ -50,11 +55,17 @@ class OrderModel implements \JsonSerializable
         $this->proforma_uuid = $data['proforma_uuid'] ?? null;
         $this->proforma_received_at = $data['proforma_received_at'] ?? null;
 
+
         if (isset($data['products']) && !empty($data['products'])) {
             foreach ($data['products'] as $product) {
-                $this->products[] = new OrderItemModel($product);
+                $this->products[] = $this->createProductModel($product);
             }
         }
+    }
+
+    protected function createProductModel(array $product): mixed
+    {
+        return new OrderItemModel($product);
     }
 
     public function jsonSerialize(): mixed
@@ -78,7 +89,8 @@ class OrderModel implements \JsonSerializable
             'order_key' => $this->order_key,
             'proforma_status' => $this->proforma_status,
             'proforma_uuid' => $this->proforma_uuid,
-            'proforma_received_at' => $this->proforma_received_at
+            'proforma_received_at' => $this->proforma_received_at,
+            'products' => $this->products
         ];
     }
 

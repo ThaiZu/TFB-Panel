@@ -112,6 +112,84 @@ export async function downloadPdf(endpoint, payload = {}, defaultFilename = "pli
     }
 }
 
+export async function downloadCsv(endpoint, payload = {}, defaultFilename = "plik.csv", method = "GET") {
+    try {
+        let fetchOptions = {
+            method: method.toUpperCase(),
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "text/csv"
+            },
+            credentials: "same-origin"
+        };
+
+        let url = `/panel${endpoint}`;
+
+        if (fetchOptions.method === "GET") {
+            const query = new URLSearchParams(payload).toString();
+            url += "?" + query;
+        } else {
+            fetchOptions.body = JSON.stringify(payload);
+        }
+
+        const response = await fetch(url, fetchOptions);
+
+        if (!response.ok) {
+            let errorMessage = "";
+
+            switch (response.status) {
+                case 404:
+                    errorMessage = "ENDPOINT_NOT_FOUND " + endpoint;
+                    break;
+                case 403:
+                    errorMessage = "FORBIDDEN";
+                    break;
+                case 500:
+                    errorMessage = "INTERNAL_SERVER_ERROR";
+                    break;
+                default:
+                    errorMessage = `ERROR: ${response.status} ${response.statusText}`;
+                    break;
+            }
+
+            const contentType = response.headers.get("Content-Type") || "";
+            if (contentType.includes("application/json")) {
+                const errorData = await response.json();
+                if (errorData.message) {
+                    errorMessage = Array.isArray(errorData.message)
+                        ? errorData.message.join(", ")
+                        : errorData.message;
+                }
+            }
+
+            throw new Error(errorMessage);
+        }
+
+        const blob = await response.blob();
+
+        const disposition = response.headers.get("Content-Disposition") || "";
+        const match = /filename="?(.+?)"?(;|$)/.exec(disposition);
+        const filename = match ? match[1] : defaultFilename;
+
+        const downloadUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = downloadUrl;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(downloadUrl);
+
+    } catch (err) {
+        Swal.fire({
+            icon: "error",
+            title: "Błąd",
+            text: err.message || "CSV_DOWNLOAD_ERROR"
+        });
+    }
+}
+
+
 // export async function downloadPdf(endpoint, queryParams, defaultFilename, options = {}, method = "GET") {
 //     // Build query string for GET requests
 //     const params = new URLSearchParams(queryParams).toString();

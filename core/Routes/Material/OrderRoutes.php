@@ -60,10 +60,10 @@ return function(RouteCollector $r) {
         'method' => 'sendEmail'
     ]);
 
-    $r->addRoute('POST', '/ajax/material-orders/{idOrder:\d+}/send-to-production', [
-        'controller' => \App\User\Controllers\Material\OrderController::class,
-        'method' => 'sendToProduction'
-    ]);
+//    $r->addRoute('POST', '/ajax/material-orders/{idOrder:\d+}/send-to-production', [
+//        'controller' => \App\User\Controllers\Material\OrderController::class,
+//        'method' => 'sendToProduction'
+//    ]);
 
     $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/proforma/presigned-url', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
@@ -76,4 +76,10 @@ return function(RouteCollector $r) {
 //        'method'     => 'getMaterialListToOrder'
 //    ]);
 
+
+
+    $r->addRoute('GET', '/ajax/material-deliveries/{idOrder:\d+}', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'ajaxGetDeliveredOrderSummary'
+    ]);
 };

@@ -26,6 +26,7 @@ class OrderModel implements \JsonSerializable
     private $total_order_value;
     private $accepting_employee_display_name;
     private $issuing_employee_display_name;
+    private $deferral_payment;
 
     private ?ClientModel $client;
     private array $products = [];
@@ -49,6 +50,7 @@ class OrderModel implements \JsonSerializable
         $this->id_payment_type = $data['id_payment_type'] ?? null;
         $this->accepting_employee_display_name = $data['accepting_employee_display_name'] ?? null;
         $this->issuing_employee_display_name = $data['issuing_employee_display_name'] ?? null;
+        $this->deferral_payment = $data['deferral_payment'] ?? null;
 
         $this->client = $data['client'] ?? null;
 
@@ -105,7 +107,8 @@ class OrderModel implements \JsonSerializable
             'id_payment_type' => $this->id_payment_type,
             'total_order_value' => $this->total_order_value,
             'accepting_employee_display_name' => $this->accepting_employee_display_name,
-            'issuing_employee_display_name' => $this->issuing_employee_display_name
+            'issuing_employee_display_name' => $this->issuing_employee_display_name,
+            'deferral_payment' => $this->deferral_payment
         ];
     }
 
@@ -171,6 +174,12 @@ class OrderModel implements \JsonSerializable
         return $this->issuing_timestamp;
     }
 
+
+    public function isDeferralPayment()
+    {
+        return $this->deferral_payment;
+    }
+
     public function getProducts()
     {
         return $this->products;
@@ -203,7 +212,7 @@ class OrderModel implements \JsonSerializable
 
     public function getCurrency()
     {
-        return CURRENCY_SYMBOL;
+        return APP_CURRENCY_SYMBOL;
     }
 
     public function getAcceptingEmployeeDisplayName()

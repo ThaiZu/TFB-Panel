@@ -34,6 +34,11 @@
                                         </div>
                                     </div>
                                 </div>
+                                <div class="row">
+                                    <div class="col-2 d-flex">
+<!--                                        <input type="file" id="codes-file" accept=".txt" class="form-control" />-->
+                                    </div>
+                                </div>
                                 <div class="row mb-4">
                                     <div class="col-4"></div>
                                     <div class="col-4 mt-4">
@@ -236,6 +241,61 @@
         //     tableBody.appendChild(tr);
         // });
 
+        // document.getElementById('codes-file').addEventListener('change', function (e) {
+        //     const file = e.target.files[0];
+        //     if (!file) return;
+        //
+        //     const reader = new FileReader();
+        //
+        //     reader.onload = function (event) {
+        //         const content = event.target.result;
+        //         const codes = content.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '');
+        //
+        //         console.log("Załadowano kody:", codes);
+        //
+        //         codes.forEach(code => {
+        //             addCodeToTable(code);
+        //         });
+        //
+        //         showSnack(true, `Załadowano ${codes.length} kodów z pliku`);
+        //     };
+        //
+        //     reader.readAsText(file);
+        // });
+
+        // function addCodeToTable(code) {
+        //     if (!code) return;
+        //
+        //     const tr = document.createElement('tr');
+        //     const tdCode = document.createElement('td');
+        //     tdCode.textContent = code;
+        //
+        //     const tdName = document.createElement('td');
+        //     tdName.textContent = '-';
+        //     const tdPackSize = document.createElement('td');
+        //     tdPackSize.textContent = '-';
+        //     const tdPackQuantity = document.createElement('td');
+        //     tdPackQuantity.textContent = '1';
+        //     const tdTotalQuantity = document.createElement('td');
+        //     tdTotalQuantity.textContent = '-';
+        //     const tdRemove = document.createElement('td');
+        //     const removeBtn = document.createElement('button');
+        //     removeBtn.textContent = 'X';
+        //     removeBtn.className = 'btn btn-danger btn-sm';
+        //     removeBtn.onclick = function() {
+        //         tableBody.removeChild(tr);
+        //     };
+        //     tdRemove.appendChild(removeBtn);
+        //
+        //     tr.appendChild(tdCode);
+        //     tr.appendChild(tdName);
+        //     tr.appendChild(tdPackSize);
+        //     tr.appendChild(tdPackQuantity);
+        //     tr.appendChild(tdTotalQuantity);
+        //     tr.appendChild(tdRemove);
+        //
+        //     tableBody.appendChild(tr);
+        // }
 
         // pobieramy elementy
         const startBtn = document.getElementById('start-insert-id');

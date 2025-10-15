@@ -9,6 +9,7 @@ use Symfony\Component\HttpFoundation\Request;
 class SupplierController extends Controller
 {
     private $supplierService;
+    private $materialService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->materialService = $serviceFactory->createMaterialService();

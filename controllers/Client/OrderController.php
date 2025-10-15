@@ -9,15 +9,15 @@ use Symfony\Component\HttpFoundation\Request;
 
 class OrderController extends Controller
 {
-    private ClientOrderService $clientOrderService;
-    private ProductService $productService;
-    private ClientService $clientService;
 
-    public function __construct($serviceFactory)
+
+    public function __construct(
+        private ClientOrderService $clientOrderService,
+        private ProductService $productService,
+        private ClientService $clientService
+        )
     {
-        $this->clientOrderService = $serviceFactory->createClientOrderService();
-        $this->productService = $serviceFactory->createProductService();
-        $this->clientService = $serviceFactory->createClientService();
+
     }
 
     public function manage()

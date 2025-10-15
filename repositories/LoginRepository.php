@@ -14,7 +14,6 @@ class LoginRepository{
     public function login($data)
     {
         $response = $this->apiClient->login("/employee/authenticate", $data);
-
         if (isset($response['token']) && isset($response['refresh_token'])) {
             return new JWTModel($response);
         }

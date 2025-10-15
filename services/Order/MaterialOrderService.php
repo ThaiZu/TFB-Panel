@@ -22,6 +22,11 @@ class MaterialOrderService {
         return $this->materialOrderRepository->insert($idShop, $idSupplier, $data);
     }
 
+    public function getDeliveredOrderSummary($idOrder)
+    {
+        return $this->materialOrderRepository->getDeliveredOrderSummary($idOrder);
+    }
+
     public function saveDelivery($idOrder, $data){
         $data['id_shop'] = \GlobalRegistry::get('user')->getIdShop();
         $data['id_employee'] = \GlobalRegistry::get('user')->getId();
@@ -41,9 +46,10 @@ class MaterialOrderService {
         return $this->materialOrderRepository->getPDFData($idOrder);
     }
 
-    public function getByStatus($status)
+    public function getByStatus(array $status)
     {
         $orders = $this->materialOrderRepository->getByStatus(\GlobalRegistry::get('user')->getIdShop() ,$status);
+
         if (empty($orders)) {
             throw new DataNotFoundException(getMessageDirectTranslation("order", "no_pending_orders"));
         }
@@ -58,11 +64,19 @@ class MaterialOrderService {
         }
         return $orders;
     }
-
-    public function sendToProduction($idOrder, $data)
+    public function getWithProductsAndInTransit($idOrder)
     {
-        return $this->materialOrderRepository->sendToProduction($idOrder, $data);
+        $orders = $this->materialOrderRepository->getById($idOrder, true, true);
+        if (empty($orders)) {
+            throw new DataNotFoundException(getMessageDirectTranslation("order", "no_elements"));
+        }
+        return $orders;
     }
+
+//    public function sendToProduction($idOrder, $data)
+//    {
+//        return $this->materialOrderRepository->sendToProduction($idOrder, $data);
+//    }
 
     public function sortProductsByName($products)
     {

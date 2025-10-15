@@ -67,4 +67,17 @@ class OfferController extends Controller
         $resp = $this->clientOfferService->insert($data);
         return $this->json($resp, $resp['code']);
     }
+
+    public function convertToOrder($idOffer)
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if(empty($data)){
+            return $this->json([], 404);
+        }
+
+        $resp = $this->clientOfferService->convertToOrder($idOffer, $data);
+        return $this->json($resp, $resp['code']);
+    }
 }

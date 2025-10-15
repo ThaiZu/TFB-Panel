@@ -3,6 +3,7 @@ namespace App\User\Core;
 
 use App\User\Core\Services\Email\EmailTemplateRepository;
 use App\User\Core\Services\Email\EmailTemplateService;
+use App\User\Repositories\Material\Complaint\MaterialComplaintRepository;
 use App\User\Repositories\MaterialPackRepository;
 use App\User\Repositories\MaterialPriceRepository;
 use App\User\Repositories\MaterialRequisitionRepository;
@@ -11,6 +12,7 @@ use App\User\Repositories\MaterialSupplierContactRepository;
 use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
+use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialPriceService;
 use App\User\Services\MaterialRequisitionService;
 use App\User\Services\MaterialSupplierContactService;
@@ -293,6 +295,12 @@ class ServiceFactory {
         $marketingMaterialRepository = new MarketingMaterialRepository($this->apiClient);
 
         return new MarketingMaterialService($marketingMaterialRepository);
+    }
+
+    public function createMaterialComplaintService()
+    {
+        $s = new MaterialComplaintRepository($this->apiClient);
+        return new MaterialComplaintService($s);
     }
 
 }

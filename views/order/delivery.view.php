@@ -51,7 +51,7 @@
 
                                     <div class="col-6 mt-4"><?= $translations['approximate_value'] ?>:</div>
                                     <div class="col-6 mt-4 font-bold">
-                                        <h5><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></h5></div>
+                                        <h5><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></h5></div>
 
                                     <div class="col-6 mt-4"><?= $translations['delivery_date'] ?>:</div>
                                     <div class="col-6 mt-4 font-bold"><input type="datetime-local" class="form-control"
@@ -77,17 +77,19 @@
                                     <tbody>
                                     <?php if (!empty($order->getProducts())): ?>
                                         <?php foreach ($order->getProducts() as $product): ?>
-                                            <tr>
+
+                                        <?php $rowColor = ($product->getOrderedQty() == 0) ? "bg-light-info" : ""; ?>
+                                            <tr class="<?=$rowColor?>">
                                                 <td><?= $product->getSupplierSku() ?></td>
                                                 <td><?= $product->getMaterialName() ?><input type="hidden"
                                                                                              value="<?= $product->getIdMaterial() ?>">
                                                 </td>
-                                                <td class="text-center"><?= $product->getPackQuantity() ?></td>
+                                                <td class="text-center"><?= $product->getOrderedQty() ?></td>
                                                 <td>
                                                     <button class="btn btn-danger float-end" onclick="subQty(this)">-
                                                     </button>
                                                 </td>
-                                                <td class="text-center delivered_qty"><?= $product->getPackQuantity() ?></td>
+                                                <td class="text-center delivered_qty"><?= $product->getInTransitQty() ?></td>
                                                 <td>
                                                     <button class="btn btn-success float-start" onclick="addQty(this)">
                                                         +
@@ -102,12 +104,12 @@
                                                            value="<?= $product->getIdUnit() ?>">
                                                 </td>
                                                 <td>
-                                                    <span class="total_price"><?= $product->getTotalOrderedPriceNet() ?></span><?= CURRENCY_SYMBOL ?>
+                                                    <span class="total_price"><?= $product->getTotalOrderedPriceNet() ?></span><?= APP_CURRENCY_SYMBOL ?>
                                                     <p class='text-sm mt-2'>1 <?= $translations['pack_short'] ?> = <span
-                                                                class="unit_price"><?= $product->getPackPriceNet() ?></span><?= CURRENCY_SYMBOL ?>
+                                                                class="unit_price"><?= $product->getPackPriceNet() ?></span><?= APP_CURRENCY_SYMBOL ?>
                                                     </p>
                                                     <p class='text-sm'>1 <?= $product->getUnitName() ?> = <span
-                                                                class="unit_price"><?= $product->getBaseUnitPriceNet() ?></span><?= CURRENCY_SYMBOL ?>
+                                                                class="unit_price"><?= $product->getBaseUnitPriceNet() ?></span><?= APP_CURRENCY_SYMBOL ?>
                                                     </p>
                                                 </td>
                                             </tr>
@@ -192,6 +194,8 @@
                 rows.forEach(row => {
                     // SKU
                     const sku = row.querySelector("td:nth-child(1)").innerText.trim();
+                    if (!sku) return;
+
                     // nazwa materiału
                     const materialName = row.querySelector("td:nth-child(2)").innerText.trim();
                     // id_material (ukryte pole wewnątrz <td> z nazwą)

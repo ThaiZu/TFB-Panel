@@ -894,55 +894,124 @@
             <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
             <script src="<?= ROOT ?>/assets/vendors/simple-datatables/simple-datatables.js"></script>
 
+            <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+            <link href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" rel="stylesheet" />
+            <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+
             <script type="text/javascript">
                 const payment_modal = new bootstrap.Modal(document.getElementById("payment_modal"), {});
 
-                let b2b_invoices = document.querySelector('#b2b_invoices_table');
-                let dataTableB2B = new simpleDatatables.DataTable(b2b_invoices, {
-                    perPage: 25,
-                    perPageSelect: false,
-                    searchable: true,
-                    sortable: true,
-                    labels: {
-                        placeholder: "<?=$translations['search_for_name']?>",
-                        noRows: "<?=$translations['no_data_found']?>",
-                        info: "<?=$translations['showing']?> {start} - {end} <?=$translations['of']?> {rows} <?=$translations['entries']?>",
-                    },
+                //let b2b_invoices = document.querySelector('#b2b_invoices_table');
+                //let dataTableB2B = new simpleDatatables.DataTable(b2b_invoices, {
+                //    perPage: 25,
+                //    perPageSelect: false,
+                //    searchable: true,
+                //    sortable: true,
+                //    labels: {
+                //        placeholder: "<?php //=$translations['search_for_name']?>//",
+                //        noRows: "<?php //=$translations['no_data_found']?>//",
+                //        info: "<?php //=$translations['showing']?>// {start} - {end} <?php //=$translations['of']?>// {rows} <?php //=$translations['entries']?>//",
+                //    },
+                //});
+
+                $(document).ready(function () {
+                    const dtOptions = {
+                        paging: true,
+                        pageLength: 25,
+                        searching: true,
+                        info: true,
+                        ordering: true,
+                        language: {
+                            search: "<?= $translations['search_for_name'] ?>:",
+                            lengthMenu: "<?= $translations['showing'] ?> _MENU_",
+                            info: "<?= $translations['showing'] ?> _START_–_END_ <?= $translations['of'] ?> _TOTAL_ <?= $translations['entries'] ?>",
+                            infoEmpty: "<?= $translations['no_data_found'] ?>",
+                            zeroRecords: "<?= $translations['no_data_found'] ?>"
+                        }
+                    };
+
+                    window.dataTableB2B = $('#b2b_invoices_table').DataTable(dtOptions);
+                    window.dataTableB2C = $('#b2c_invoices_table').DataTable(dtOptions);
+                    window.dataTableInv = $('#invoices_table').DataTable(dtOptions);
                 });
 
-                let b2c_invoices = document.querySelector('#b2c_invoices_table');
-                let dataTableB2C = new simpleDatatables.DataTable(b2c_invoices, {
-                    perPage: 25,
-                    perPageSelect: false,
-                    searchable: true,
-                    sortable: true,
-                    labels: {
-                        placeholder: "<?=$translations['search_for_name']?>",
-                        noRows: "<?=$translations['no_data_found']?>",
-                        info: "<?=$translations['showing']?> {start} - {end} <?=$translations['of']?> {rows} <?=$translations['entries']?>",
-                    },
+
+
+                //let b2c_invoices = document.querySelector('#b2c_invoices_table');
+                //let dataTableB2C = new simpleDatatables.DataTable(b2c_invoices, {
+                //    perPage: 25,
+                //    perPageSelect: false,
+                //    searchable: true,
+                //    sortable: true,
+                //    labels: {
+                //        placeholder: "<?php //=$translations['search_for_name']?>//",
+                //        noRows: "<?php //=$translations['no_data_found']?>//",
+                //        info: "<?php //=$translations['showing']?>// {start} - {end} <?php //=$translations['of']?>// {rows} <?php //=$translations['entries']?>//",
+                //    },
+                //});
+                //
+                //let invoices = document.querySelector('#invoices_table');
+                //let dataTableInv = new simpleDatatables.DataTable(invoices, {
+                //    perPage: 25,
+                //    perPageSelect: false,
+                //    searchable: true,
+                //    sortable: true,
+                //    labels: {
+                //        placeholder: "<?php //=$translations['search_for_name']?>//",
+                //        noRows: "<?php //=$translations['no_data_found']?>//",
+                //        info: "<?php //=$translations['showing']?>// {start} - {end} <?php //=$translations['of']?>// {rows} <?php //=$translations['entries']?>//",
+                //    },
+                //});
+
+
+                $('#selectAll').on('change', function () {
+                    var checked = $(this).prop('checked');
+                    window.dataTableB2B.cells(null, 0).every(function () {
+                        var cell = this.node();
+                        $(cell).find('input[type="checkbox"]').prop('checked', checked);
+                    });
                 });
 
-                let invoices = document.querySelector('#invoices_table');
-                let dataTableInv = new simpleDatatables.DataTable(invoices, {
-                    perPage: 25,
-                    perPageSelect: false,
-                    searchable: true,
-                    sortable: true,
-                    labels: {
-                        placeholder: "<?=$translations['search_for_name']?>",
-                        noRows: "<?=$translations['no_data_found']?>",
-                        info: "<?=$translations['showing']?> {start} - {end} <?=$translations['of']?> {rows} <?=$translations['entries']?>",
-                    },
-                });
+                // function getCheckedIdInvoices(tbody_id) {
+                //     const tbodyElement = document.getElementById(tbody_id);
+                //     if (!tbodyElement) {
+                //         return [];
+                //     }
+                //     const checkedCheckboxes = tbodyElement.querySelectorAll('input[type="checkbox"]:checked');
+                //     return Array.from(checkedCheckboxes).map(checkbox => checkbox.value);
+                // }
+
+                // function getCheckedIdInvoices() {
+                //     var data = window.dataTableB2B
+                //         .rows(function (idx, data, node) {
+                //             return $(node).find('input[type="checkbox"]').prop('checked');
+                //         })
+                //         .data()
+                //         .toArray();
+                //
+                //     // jeśli checkbox ma `value="${inv.id}"`, można wyciągnąć:
+                //     return data.map(row => $(row[0]).val());
+                // }
 
                 function getCheckedIdInvoices(tbody_id) {
-                    const tbodyElement = document.getElementById(tbody_id);
-                    if (!tbodyElement) {
-                        return [];
-                    }
-                    const checkedCheckboxes = tbodyElement.querySelectorAll('input[type="checkbox"]:checked');
-                    return Array.from(checkedCheckboxes).map(checkbox => checkbox.value);
+                    const tableMap = {
+                        'b2b_invoices': dataTableB2B,
+                        'b2c_invoices': dataTableB2C,
+                        'invoices': dataTableInv
+                    };
+                    const dt = tableMap[tbody_id];
+                    if (!dt) return [];
+
+                    const data = dt
+                        .rows((idx, data, node) => $(node).find('input[type="checkbox"]').prop('checked'))
+                        .data()
+                        .toArray();
+
+                    return data.map(row => {
+                        const el = document.createElement('div');
+                        el.innerHTML = row[0];
+                        return el.querySelector('input')?.value ?? null;
+                    }).filter(Boolean);
                 }
 
                 function GetGroupedInvoices(tbody_id, btn) {
@@ -980,21 +1049,45 @@
 
                 }
 
-                function toggleSelectAll(chck, tbody_id) {
-                    const rows = document.getElementById(tbody_id).rows;
+                // function toggleSelectAll(chck, tbody_id) {
+                //     const rows = document.getElementById(tbody_id).rows;
+                //
+                //     for (let i = 0; i < rows.length; i++) {
+                //         let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
+                //         input_checkbox.checked = chck.checked;
+                //     }
+                // }
 
-                    for (let i = 0; i < rows.length; i++) {
-                        let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
-                        input_checkbox.checked = chck.checked;
-                    }
+                function toggleSelectAll(chck, tbody_id) {
+                    const tableMap = {
+                        'b2b_invoices': dataTableB2B,
+                        'b2c_invoices': dataTableB2C,
+                        'invoices': dataTableInv
+                    };
+
+                    const dt = tableMap[tbody_id];
+                    if (!dt) return;
+
+                    const checked = chck.checked;
+                    dt.cells(null, 0).every(function () {
+                        const cell = this.node();
+                        $(cell).find('input[type="checkbox"]').prop('checked', checked);
+                    });
                 }
 
-                function uncheckSelectAll(chck, main_chck_id) {
-                    document.getElementById('selectAll').checked = false;
+                // function uncheckSelectAll(chck, main_chck_id) {
+                //     document.getElementById('selectAll').checked = false;
+                //
+                //     const selectAllChck = document.getElementById(main_chck_id);
+                //     if (!chck.checked) {
+                //         selectAllChck.checked = false;
+                //     }
+                // }
 
-                    const selectAllChck = document.getElementById(main_chck_id);
+                function uncheckSelectAll(chck, main_chck_id) {
                     if (!chck.checked) {
-                        selectAllChck.checked = false;
+                        const selectAll = document.getElementById(main_chck_id);
+                        if (selectAll) selectAll.checked = false;
                     }
                 }
 
@@ -1046,28 +1139,54 @@
                                     inv.date_last_emailed == null ? "" : inv.date_last_emailed
                                 ];
                             });
+                            //
+                            // // Teraz załaduj dane do DataTable
+                            // if (tbody_id === 'b2b_invoices') {
+                            //     clearDataTable(dataTableB2B);
+                            //
+                            //     if (data.length === 0 || list.length === 0) {
+                            //         clearDataTable(dataTableB2B);
+                            //     } else {
+                            //         dataTableB2B.rows().add(data);
+                            //     }
+                            //
+                            // } else if (tbody_id === 'b2c_invoices') {
+                            //     clearDataTable(dataTableB2C);
+                            //
+                            //     if (data.length === 0 || list.length === 0) {
+                            //         clearDataTable(dataTableB2C);
+                            //     } else {
+                            //         dataTableB2C.rows().add(data);
+                            //     }
+                            //
+                            //
+                            // }
 
-                            // Teraz załaduj dane do DataTable
-                            if (tbody_id === 'b2b_invoices') {
-                                clearDataTable(dataTableB2B);
+                            // if (tbody_id === 'b2b_invoices') {
+                            //
+                            //     dataTableB2B.clear(); // usuń stare dane
+                            //
+                            //     if (data.length > 0 && list.length > 0) {
+                            //         dataTableB2B.rows.add(data); // dodaj nowe dane
+                            //     }
+                            //
+                            //     dataTableB2B.draw(); // odśwież widok
+                            //
+                            // } else if (tbody_id === 'b2c_invoices') {
+                            //
+                            //     dataTableB2C.clear();
+                            //
+                            //     if (data.length > 0 && list.length > 0) {
+                            //         dataTableB2C.rows.add(data);
+                            //     }
+                            //
+                            //     dataTableB2C.draw();
+                            // }
 
-                                if (data.length === 0 || list.length === 0) {
-                                    clearDataTable(dataTableB2B);
-                                } else {
-                                    dataTableB2B.rows().add(data);
-                                }
-
-                            } else if (tbody_id === 'b2c_invoices') {
-                                clearDataTable(dataTableB2C);
-
-                                if (data.length === 0 || list.length === 0) {
-                                    clearDataTable(dataTableB2C);
-                                } else {
-                                    dataTableB2C.rows().add(data);
-                                }
-
-
-                            }
+                            const dt = tbody_id === 'b2b_invoices' ? dataTableB2B : dataTableB2C;
+                            dt.clear();
+                            if (data.length) dt.rows.add(data);
+                            dt.draw();
 
                             // Dodaj daty do selecta
                             const sortedDates = Array.from(uniqueDates).sort((a, b) => new Date(b) - new Date(a));
@@ -1154,7 +1273,8 @@
                     clearDataTable(dataTableInv);
 
                     const showPaid = document.getElementById('showPaid_all').checked;
-
+                    const dt = dataTableInv;
+                    dt.clear().draw();
                     resetDatesSelects(select.id);
 
                     getJSON('Document', "getInvoicesByDate/" + select.value, {}, 'GET', {})
@@ -1185,14 +1305,8 @@
                                 ];
                             });
 
-                            clearDataTable(dataTableInv);
-
-                            if (data.length === 0 || filteredRes.length === 0) {
-                                clearDataTable(dataTableInv);
-                            } else {
-                                dataTableInv.rows().add(data);
-                            }
-
+                            if (data.length) dt.rows.add(data);
+                            dt.draw();
                         })
                         .catch();
                 }

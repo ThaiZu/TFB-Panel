@@ -33,8 +33,7 @@ class OrderController extends Controller
 
     public function pending()
     {
-        $orders = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->warnings, 'NEW');
-
+        $orders = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->warnings, [['NEW', 'IN_TRANSIT']]);
         $splittedOrders = $this->materialOrderService->splitBySupplierType($orders);
         $data['ordersFromIntegrated'] = $splittedOrders['integrated'];
         $data['ordersFromStandard'] = $splittedOrders['standard'];
@@ -43,21 +42,21 @@ class OrderController extends Controller
     }
 
 
-    public function completed()
+    public function realised()
     {
-        $data['realised_orders'] = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->errors, 'COMPLETED');
+        $data['realised_orders'] = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->errors, [['DELIVERED']]);
 
-        $data['errors'] = $this->errors;
-        $data['information'] = $this->information;
-        $data['warnings'] = $this->warnings;
-        $data['successes'] = $this->successes;
+        //sort by delivered_on
+        usort($data['realised_orders'], function ($a, $b) {
+            return strtotime($b->getDeliveredOnDate()) - strtotime($a->getDeliveredOnDate());
+        });
 
-        $this->view("order/completed", $data);
+        $this->view("order/realised", $data);
     }
 
     public function delivery($idOrder)
     {
-        $data['order'] = $this->safeFetch([$this->materialOrderService, 'getWithProducts'], $this->errors, $idOrder);
+        $data['order'] = $this->safeFetch([$this->materialOrderService, 'getWithProductsAndInTransit'], $this->errors, $idOrder);
         $data['order']->sortProducts('material_name');
 
         $this->view("order/delivery", $data);
@@ -91,6 +90,12 @@ class OrderController extends Controller
         if(!empty($resp)){
             $resp = $this->materialService->groupMaterialsByCategory($resp);
         }
+        return $this->json($resp);
+    }
+
+    public function ajaxGetDeliveredOrderSummary($idOrder)
+    {
+        $resp = $this->materialOrderService->getDeliveredOrderSummary($idOrder);
         return $this->json($resp);
     }
 
@@ -133,18 +138,18 @@ class OrderController extends Controller
         return $this->json($resp, $resp['code']);
     }
 
-    public function sendToProduction($idOrder)
-    {
-        $request = Request::createFromGlobals();
-        $data    = $this->getJson($request);
-
-        if(empty($data)){
-            return $this->json([], 404);
-        }
-
-        $resp = $this->materialOrderService->sendToProduction($idOrder, $data);
-        return $this->json($resp, $resp['code']);
-    }
+//    public function sendToProduction($idOrder)
+//    {
+//        $request = Request::createFromGlobals();
+//        $data    = $this->getJson($request);
+//
+//        if(empty($data)){
+//            return $this->json([], 404);
+//        }
+//
+//        $resp = $this->materialOrderService->sendToProduction($idOrder, $data);
+//        return $this->json($resp, $resp['code']);
+//    }
 
     public function update($idOrder)
     {

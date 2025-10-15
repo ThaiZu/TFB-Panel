@@ -438,7 +438,7 @@
                             cell1.classList.add('text-center');
 
                             row.insertCell(2).innerText = transactions[i].ticket_key;
-                            row.insertCell(3).innerText = transactions[i].total_gross_amount_after_discount + '<?=CURRENCY_SYMBOL?>';
+                            row.insertCell(3).innerText = transactions[i].total_gross_amount_after_discount + '<?=APP_CURRENCY_SYMBOL?>';
                             row.insertCell(4).innerText = transactions[i].insert_time;
 
 
@@ -549,10 +549,10 @@
                 for (let i = 0; i < products.length; i++) {
                     const row = tbody.insertRow(tbody.rows.length);
                     row.insertCell(0).innerText = products[i].product_name;
-                    row.insertCell(1).innerText = products[i].unit_gross_price + '<?=CURRENCY_SYMBOL?>';
+                    row.insertCell(1).innerText = products[i].unit_gross_price + '<?=APP_CURRENCY_SYMBOL?>';
                     row.insertCell(2).innerText = products[i].quantity;
-                    row.insertCell(3).innerText = products[i].item_discount_value + '<?=CURRENCY_SYMBOL?>';
-                    row.insertCell(4).innerText = products[i].total_gross_value_after_discount + '<?=CURRENCY_SYMBOL?>';
+                    row.insertCell(3).innerText = products[i].item_discount_value + '<?=APP_CURRENCY_SYMBOL?>';
+                    row.insertCell(4).innerText = products[i].total_gross_value_after_discount + '<?=APP_CURRENCY_SYMBOL?>';
 
                 }
                 transaction_product_modal.show();

@@ -59,5 +59,11 @@ class OfferService
         return $this->offerRepository->getPDFData($id);
     }
 
+    public function convertToOrder($id, $data)
+    {
+        $data['id_employee'] = \GlobalRegistry::get('user')->getId();
+        return $this->offerRepository->convertToOrder($id, $data);
+    }
+
 
 }

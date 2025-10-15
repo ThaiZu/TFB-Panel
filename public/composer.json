@@ -22,6 +22,7 @@
     "symfony/http-foundation": "^6.3",
     "twig/twig": "^3.21",
     "php-amqplib/php-amqplib": "^2.8",
-    "monolog/monolog": "^3.9"
+    "monolog/monolog": "^3.9",
+    "php-di/php-di": "^7.1"
   }
 }

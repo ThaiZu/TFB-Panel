@@ -33,6 +33,10 @@
       <path value="$PROJECT_DIR$/public/vendor/php-amqplib/php-amqplib" />
       <path value="$PROJECT_DIR$/public/vendor/monolog/monolog" />
       <path value="$PROJECT_DIR$/public/vendor/psr/log" />
+      <path value="$PROJECT_DIR$/public/vendor/php-di/php-di" />
+      <path value="$PROJECT_DIR$/public/vendor/php-di/invoker" />
+      <path value="$PROJECT_DIR$/public/vendor/laravel/serializable-closure" />
+      <path value="$PROJECT_DIR$/public/vendor/psr/container" />
     </include_path>
   </component>
   <component name="PhpProjectSharedConfiguration" php_language_level="8.1">

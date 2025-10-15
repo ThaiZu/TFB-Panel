@@ -37,6 +37,7 @@
   "created_at": "Utworzono",
   "custom_code": "Kod własny",
   "date": "Data",
+  "date_of_report": "Data zgłoszenia",
   "delete": "Usuń",
   "delivery_date": "Data dostawy",
   "description": "Opis",

@@ -49,14 +49,13 @@
                                         <h3 class="text-center"><?=$translations['integrated_suppliers']?></h3>
                                     </div>
                                     <div class="col-12 mt-3">
-                                        <table class="table table-hover">
+                                        <table class="table table-hover text-sm">
                                             <thead>
                                             <th></th>
                                             <th><?= $translations['supplier_name'] ?></th>
                                             <th><?= $translations['order_date'] ?></th>
                                             <th><?= $translations['expected_delivery_date'] ?></th>
                                             <th><?= $translations['approximate_value'] ?></th>
-                                            <th></th>
                                             <th></th>
                                             <th></th>
                                             <th></th>
@@ -68,7 +67,7 @@
                                                     $rowStyleColor = '';
                                                     $icon = '';
 
-                                                    if ($order->getRabbitmqSendAttempts() == 0): ?>
+                                                    if ($order->getProformaStatus() == 0): ?>
                                                         <?php
                                                         $tooltipText = htmlspecialchars($translations['supplier_has_not_been_notified'] ?? 'supplier_has_not_been_notified', ENT_QUOTES);
                                                         $icon = '<i class="icon dripicons-warning"
@@ -79,6 +78,17 @@
 
                                                         $rowStyleColor = 'bg-light-warning';
                                                         ?>
+                                                    <?php else: ?>
+
+                                                    <?php if($order->getStatus() == "IN_TRANSIT"){
+                                                            $tooltipText = htmlspecialchars($translations['in_transit'] ?? 'in_transit', ENT_QUOTES);
+                                                            $icon = '<i class="bi bi-truck"
+                                                     data-bs-toggle="tooltip"
+                                                     data-bs-placement="top"
+                                                     data-bs-original-title="' . $tooltipText . '"
+                                                  ></i>';
+                                                        }?>
+
                                                     <?php endif; ?>
 
                                                     <tr class="<?= $rowStyleColor ?? '' ?>">
@@ -88,40 +98,24 @@
                                                         <td><?= $order->getSupplierName() ?></td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
-                                                        <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
+                                                        <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
                                                         <td>
                                                             <?php if($order->integratedSupplier() && !is_null($order->getProformaReceivedAt())): ?>
-                                                                <button class="btn btn-info"  type="button"
+                                                                <button class="btn btn-info btn-sm"  type="button"
                                                                         onclick="getProforma(<?= $order->getId() ?>, this)">
-                                                                    <span style="font-size: 0.7rem"><?= $translations['get_proforma'] ?? "get_proforma" ?></span>
+                                                                    <span style="font-size: 0.7rem"><?= $translations['proforma'] ?? "proforma" ?></span>
                                                                 </button>
                                                             <?php endif; ?>
                                                         </td>
                                                         <td>
-                                                            <?php if($order->integratedSupplier()): ?>
-                                                                <button class="btn btn-success"  type="button"
-                                                                        onclick="sendToIntegratedSupplier(<?= $order->getId() ?>, this)">
-                                                                    <span style="font-size: 0.7rem"><?= $translations['send_to_production'] ?? "send_to_production" ?></span>
-                                                                </button>
-                                                            <?php endif; ?>
-                                                        </td>
-                                                        <td>
-                                                            <button class="btn btn-dark" type="button"
-                                                                    data-id-order="<?= $order->getId() ?>"
-                                                                    data-supplier-name="<?= $order->getSupplierName() ?>"
-                                                                    onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
-                                                                <?= $translations['email'] ?? "email" ?>
-                                                            </button>
-                                                        </td>
-                                                        <td>
-                                                            <button class="btn btn-outline-info" type="button"
+                                                            <button class="btn btn-outline-info btn-sm" type="button"
                                                                     onclick="getPDF(<?= $order->getId() ?>)">
-                                                                <?= $translations['pdf'] ?? "pdf" ?>
+                                                                <?= $translations['pdf'] ?? "order_summary_pdf" ?>
                                                             </button>
                                                         </td>
                                                         <td>
                                                             <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
-                                                               class="btn btn-primary"><?= $translations['delivery'] ?></a></td>
+                                                               class="btn btn-primary btn-sm"><?= $translations['delivery'] ?></a></td>
                                                     </tr>
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
@@ -216,15 +210,15 @@
                                                         <td><?= $order->getSupplierName() ?></td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
-                                                        <td><?= $order->getApproximateValueNet() . CURRENCY_SYMBOL ?></td>
-                                                        <td>
-                                                            <?php if($order->integratedSupplier()): ?>
-                                                                <button class="btn btn-success"  type="button"
-                                                                        onclick="sendToIntegratedSupplier(<?= $order->getId() ?>, this)">
-                                                                    <span style="font-size: 0.7rem"><?= $translations['send_to_production'] ?? "send_to_production" ?></span>
-                                                                </button>
-                                                            <?php endif; ?>
-                                                        </td>
+                                                        <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
+<!--                                                        <td>-->
+<!--                                                            --><?php //if($order->integratedSupplier()): ?>
+<!--                                                                <button class="btn btn-success"  type="button"-->
+<!--                                                                        onclick="sendToIntegratedSupplier(--><?php //= $order->getId() ?>//, this)">
+//                                                                    <span style="font-size: 0.7rem"><?php //= $translations['send_to_production'] ?? "send_to_production" ?><!--</span>-->
+<!--                                                                </button>-->
+<!--                                                            --><?php //endif; ?>
+<!--                                                        </td>-->
                                                         <td>
                                                             <button class="btn btn-dark" type="button"
                                                                     data-id-order="<?= $order->getId() ?>"
@@ -387,34 +381,34 @@
                 })
         }
 
-        function sendToIntegratedSupplier(idOrder, btn){
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> <?= $translations['sending'] ?? 'sending' ?>';
-            btn.disabled = true;
-
-            api(`/ajax/material-orders/${idOrder}/send-to-production`, {
-                method: 'POST',
-                data : {
-                    id_order: idOrder,
-                }
-            })
-                .then(result => {
-
-                    if (!result.ok) {
-                        showSnack(false, result.description);
-                        btn.innerHTML = translations['send_to_production'] ?? 'send_to_production';
-                        btn.disabled = false;
-                    } else{
-                        showSnack(true);
-                        btn.innerHTML = translations['sent'] ?? 'sent';
-                        btn.classList.remove('btn-primary');
-                        btn.classList.add('btn-success');
-                    }
-
-                })
-                .catch(err => {
-                    showSnack(false);
-                })
-        }
+        //function sendToIntegratedSupplier(idOrder, btn){
+        //    btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> <?php //= $translations['sending'] ?? 'sending' ?>//';
+        //    btn.disabled = true;
+        //
+        //    api(`/ajax/material-orders/${idOrder}/send-to-production`, {
+        //        method: 'POST',
+        //        data : {
+        //            id_order: idOrder,
+        //        }
+        //    })
+        //        .then(result => {
+        //
+        //            if (!result.ok) {
+        //                showSnack(false, result.description);
+        //                btn.innerHTML = translations['send_to_production'] ?? 'send_to_production';
+        //                btn.disabled = false;
+        //            } else{
+        //                showSnack(true);
+        //                btn.innerHTML = translations['sent'] ?? 'sent';
+        //                btn.classList.remove('btn-primary');
+        //                btn.classList.add('btn-success');
+        //            }
+        //
+        //        })
+        //        .catch(err => {
+        //            showSnack(false);
+        //        })
+        //}
 
         function populateContactsTable(contacts) {
             const tableBody = document.querySelector('#modal_contact_table tbody');

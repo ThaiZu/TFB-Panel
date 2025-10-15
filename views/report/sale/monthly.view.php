@@ -53,9 +53,16 @@
                             <div class="row mt-4 text-center">
                                 <div class="col-4"></div>
                                 <div class="col-4">
-                                    <button class="btn btn-success" onclick="getReport(this)"><span id="btn_string_content"><?=$translations['generate']?></span>
+                                    <button class="btn btn-success float-start" onclick="getReportPDF(this)"><span id="btn_string_content_pdf"><?=$translations['generate']?> [PDF]</span>
                                         <div class="spinner-border" style="display: none"
-                                             role="status" id="loading_spinner">
+                                             role="status" id="loading_spinner_pdf">
+                                            <span class="visually-hidden"><?= $translations['loading'] ?></span>
+                                        </div>
+                                    </button>
+
+                                    <button class="btn btn-primary float-end" onclick="getReportCSV(this)"><span id="btn_string_content_csv"><?=$translations['generate']?> [CSV]</span>
+                                        <div class="spinner-border" style="display: none"
+                                             role="status" id="loading_spinner_csv">
                                             <span class="visually-hidden"><?= $translations['loading'] ?></span>
                                         </div>
                                     </button>
@@ -69,10 +76,10 @@
 
         <script type="text/javascript">
 
-            async function getReport(btn){
+            async function getReportPDF(btn){
                 const month_year = document.getElementById('report_month_year').value;
-                document.getElementById('btn_string_content').style.display = "none";
-                document.getElementById('loading_spinner').style.display = "block";
+                document.getElementById('btn_string_content_pdf').style.display = "none";
+                document.getElementById('loading_spinner_pdf').style.display = "block";
                 btn.disabled = true;
 
                 try {
@@ -86,8 +93,31 @@
                     console.error(err);
                     showSnack(false, err.message || 'Something went wrong.');
                 } finally {
-                    document.getElementById('btn_string_content').style.display = "block";
-                    document.getElementById('loading_spinner').style.display = "none";
+                    document.getElementById('btn_string_content_pdf').style.display = "block";
+                    document.getElementById('loading_spinner_pdf').style.display = "none";
+                    btn.disabled = false;
+                }
+            }
+
+            async function getReportCSV(btn){
+                const month_year = document.getElementById('report_month_year').value;
+                document.getElementById('btn_string_content_csv').style.display = "none";
+                document.getElementById('loading_spinner_csv').style.display = "block";
+                btn.disabled = true;
+
+                try {
+                    await downloadCsv(
+                        '/ajax/reports/sales/monthly/csv',
+                        { month_year },
+                        `monthly_report_${month_year}.csv`
+                    );
+
+                } catch (err) {
+                    console.error(err);
+                    showSnack(false, err.message || 'Something went wrong.');
+                } finally {
+                    document.getElementById('btn_string_content_csv').style.display = "block";
+                    document.getElementById('loading_spinner_csv').style.display = "none";
                     btn.disabled = false;
                 }
             }

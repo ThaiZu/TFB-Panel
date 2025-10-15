@@ -13,6 +13,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'a4a119a56e50fbb293281d9a48007e0e' => __DIR__ . '/..' . '/symfony/polyfill-php80/bootstrap.php',
         '662a729f963d39afe703c9d9b7ab4a8c' => __DIR__ . '/..' . '/symfony/polyfill-php83/bootstrap.php',
         '253c157292f75eb38082b5acb06f3f01' => __DIR__ . '/..' . '/nikic/fast-route/src/functions.php',
+        'b33e3d135e5d9e47d845c576147bda89' => __DIR__ . '/..' . '/php-di/php-di/src/functions.php',
         '89efb1254ef2d1c5d80096acd12c4098' => __DIR__ . '/..' . '/twig/twig/src/Resources/core.php',
         'ffecb95d45175fd40f75be8a23b34f90' => __DIR__ . '/..' . '/twig/twig/src/Resources/debug.php',
         'c7baa00073ee9c61edf148c51917cfb4' => __DIR__ . '/..' . '/twig/twig/src/Resources/escaper.php',
@@ -35,12 +36,21 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'P' => 
         array (
             'Psr\\Log\\' => 8,
+            'Psr\\Container\\' => 14,
             'PhpOption\\' => 10,
             'PhpAmqpLib\\' => 11,
         ),
         'M' => 
         array (
             'Monolog\\' => 8,
+        ),
+        'L' => 
+        array (
+            'Laravel\\SerializableClosure\\' => 28,
+        ),
+        'I' => 
+        array (
+            'Invoker\\' => 8,
         ),
         'G' => 
         array (
@@ -54,6 +64,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'D' => 
         array (
             'Dotenv\\' => 7,
+            'DI\\' => 3,
         ),
     );
 
@@ -86,6 +97,10 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         array (
             0 => __DIR__ . '/..' . '/psr/log/src',
         ),
+        'Psr\\Container\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/psr/container/src',
+        ),
         'PhpOption\\' => 
         array (
             0 => __DIR__ . '/..' . '/phpoption/phpoption/src/PhpOption',
@@ -97,6 +112,14 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'Monolog\\' => 
         array (
             0 => __DIR__ . '/..' . '/monolog/monolog/src/Monolog',
+        ),
+        'Laravel\\SerializableClosure\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/laravel/serializable-closure/src',
+        ),
+        'Invoker\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/php-di/invoker/src',
         ),
         'GrahamCampbell\\ResultType\\' => 
         array (
@@ -114,6 +137,10 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         array (
             0 => __DIR__ . '/..' . '/vlucas/phpdotenv/src',
         ),
+        'DI\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/php-di/php-di/src',
+        ),
     );
 
     public static $classMap = array (
@@ -128,6 +155,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Controllers\\ClientOrder' => __DIR__ . '/../..' . '/../controllers/ClientOrder.php',
         'App\\User\\Controllers\\Client\\OfferController' => __DIR__ . '/../..' . '/../controllers/Client/OfferController.php',
         'App\\User\\Controllers\\Client\\OrderController' => __DIR__ . '/../..' . '/../controllers/Client/OrderController.php',
+        'App\\User\\Controllers\\Communication\\NotificationController' => __DIR__ . '/../..' . '/../controllers/Communication/NotificationController.php',
         'App\\User\\Controllers\\Controller' => __DIR__ . '/../..' . '/../core/Controller.php',
         'App\\User\\Controllers\\Dashboard' => __DIR__ . '/../..' . '/../controllers/Dashboard.php',
         'App\\User\\Controllers\\Document' => __DIR__ . '/../..' . '/../controllers/Document.php',
@@ -139,8 +167,10 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Controllers\\Employee' => __DIR__ . '/../..' . '/../controllers/Employee.php',
         'App\\User\\Controllers\\Franchise' => __DIR__ . '/../..' . '/../controllers/Franchise.php',
         'App\\User\\Controllers\\Inventory' => __DIR__ . '/../..' . '/../controllers/Inventory.php',
+        'App\\User\\Controllers\\KnowledgeBase\\KnowledgeBaseResourceController' => __DIR__ . '/../..' . '/../controllers/KnowledgeBase/KnowledgeBaseResourceController.php',
         'App\\User\\Controllers\\Marketing\\MarketingMaterialController' => __DIR__ . '/../..' . '/../controllers/Marketing/MarketingMaterialController.php',
         'App\\User\\Controllers\\Material' => __DIR__ . '/../..' . '/../controllers/Material.php',
+        'App\\User\\Controllers\\Material\\Complaint\\ComplaintController' => __DIR__ . '/../..' . '/../controllers/Material/Complaint/ComplaintController.php',
         'App\\User\\Controllers\\Material\\MaterialController' => __DIR__ . '/../..' . '/../controllers/Material/MaterialController.php',
         'App\\User\\Controllers\\Material\\OrderController' => __DIR__ . '/../..' . '/../controllers/Material/OrderController.php',
         'App\\User\\Controllers\\Material\\PackController' => __DIR__ . '/../..' . '/../controllers/Material/Packaging/PackController.php',
@@ -170,12 +200,14 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Core\\ApiClient' => __DIR__ . '/../..' . '/../core/ApiClient.php',
         'App\\User\\Core\\App' => __DIR__ . '/../..' . '/../core/App.php',
         'App\\User\\Core\\AppExtension' => __DIR__ . '/../..' . '/../core/Twig/AppExtension.php',
+        'App\\User\\Core\\ControllerFactory' => __DIR__ . '/../..' . '/../core/ControllerFactory.php',
         'App\\User\\Core\\CookieManager' => __DIR__ . '/../..' . '/../core/CookieManager.php',
         'App\\User\\Core\\JWTModel' => __DIR__ . '/../..' . '/../core/JWTModel.php',
         'App\\User\\Core\\JwtService' => __DIR__ . '/../..' . '/../core/JwtService.php',
         'App\\User\\Core\\LoggerFactory' => __DIR__ . '/../..' . '/../core/LoggerFactory.php',
         'App\\User\\Core\\MaterialPackService' => __DIR__ . '/../..' . '/../services/Material/Packaging/MaterialPackService.php',
         'App\\User\\Core\\MaterialStocktakingService' => __DIR__ . '/../..' . '/../services/Material/Stocktaking/MaterialStocktakingService.php',
+        'App\\User\\Core\\Models\\Communication\\NotificationModel' => __DIR__ . '/../..' . '/../models/Communication/NotificationModel.php',
         'App\\User\\Core\\Models\\Email\\EmailTemplateModel' => __DIR__ . '/../..' . '/../models/Email/EmailTemplateModel.php',
         'App\\User\\Core\\ServiceFactory' => __DIR__ . '/../..' . '/../core/ServiceFactory.php',
         'App\\User\\Core\\Services\\Email\\EmailTemplateRepository' => __DIR__ . '/../..' . '/../core/Services/Email/EmailTemplateRepository.php',
@@ -200,6 +232,8 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\EmployeeRoleModel' => __DIR__ . '/../..' . '/../models/EmployeeRoleModel.php',
         'App\\User\\Models\\EmployeeWorkstationModel' => __DIR__ . '/../..' . '/../models/EmployeeWorkstationModel.php',
         'App\\User\\Models\\InvoiceModel' => __DIR__ . '/../..' . '/../models/InvoiceModel.php',
+        'App\\User\\Models\\KnowledgeBase\\KnowledgeBaseCategoryModel' => __DIR__ . '/../..' . '/../models/KnowledgeBase/KnowledgeBaseCategoryModel.php',
+        'App\\User\\Models\\KnowledgeBase\\KnowledgeBaseResourceModel' => __DIR__ . '/../..' . '/../models/KnowledgeBase/KnowledgeBaseResourceModel.php',
         'App\\User\\Models\\Marketing\\MarketingMaterialModel' => __DIR__ . '/../..' . '/../models/Marketing/MarketingMaterialModel.php',
         'App\\User\\Models\\Marketing\\MarketingMaterialTypeModel' => __DIR__ . '/../..' . '/../models/Marketing/MarketingMaterialTypeModel.php',
         'App\\User\\Models\\MaterialInventoryModel' => __DIR__ . '/../..' . '/../models/Inventory/MaterialInventoryModel.php',
@@ -210,8 +244,15 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\MaterialRequisitionModel' => __DIR__ . '/../..' . '/../models/Material/Requisition/MaterialRequisitionModel.php',
         'App\\User\\Models\\MaterialSupplierContactModel' => __DIR__ . '/../..' . '/../models/Material/Supplier/MaterialSupplierContactModel.php',
         'App\\User\\Models\\MaterialSupplierModel' => __DIR__ . '/../..' . '/../models/Material/Supplier/MaterialSupplierModel.php',
+        'App\\User\\Models\\Material\\DeliveredOrderItemModel' => __DIR__ . '/../..' . '/../models/Order/DeliveredOrderItemModel.php',
+        'App\\User\\Models\\Material\\DeliveredOrderModel' => __DIR__ . '/../..' . '/../models/Order/DeliveredOrderModel.php',
+        'App\\User\\Models\\Material\\InTransitOrderItemModel' => __DIR__ . '/../..' . '/../models/Order/InTransitOrderItemModel.php',
+        'App\\User\\Models\\Material\\InTransitOrderModel' => __DIR__ . '/../..' . '/../models/Order/InTransitOrderModel.php',
         'App\\User\\Models\\Material\\OrderItemModel' => __DIR__ . '/../..' . '/../models/Order/OrderItemModel.php',
         'App\\User\\Models\\Material\\OrderModel' => __DIR__ . '/../..' . '/../models/Order/OrderModel.php',
+        'App\\User\\Models\\Materials\\Complaint\\ComplaintFileModel' => __DIR__ . '/../..' . '/../models/Material/Complaint/ComplaintFileModel.php',
+        'App\\User\\Models\\Materials\\Complaint\\ComplaintModel' => __DIR__ . '/../..' . '/../models/Material/Complaint/ComplaintModel.php',
+        'App\\User\\Models\\Materials\\Complaint\\ComplaintReasonModel' => __DIR__ . '/../..' . '/../models/Material/Complaint/ComplaintReasonModel.php',
         'App\\User\\Models\\OfferModel' => __DIR__ . '/../..' . '/../models/Client/OfferModel.php',
         'App\\User\\Models\\OfferProductModel' => __DIR__ . '/../..' . '/../models/Client/OfferProductModel.php',
         'App\\User\\Models\\OrderableItemModel' => __DIR__ . '/../..' . '/../models/Order/OrderableItemModel.php',
@@ -253,6 +294,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Models\\WithdrawingMoneyModel' => __DIR__ . '/../..' . '/../models/WithdrawingMoneyModel.php',
         'App\\User\\Repositories\\ClientOrderRepository' => __DIR__ . '/../..' . '/../repositories/Client/Order/ClientOrderRepository.php',
         'App\\User\\Repositories\\ClientRepository' => __DIR__ . '/../..' . '/../repositories/ClientRepository.php',
+        'App\\User\\Repositories\\Communication\\NotificationRepository' => __DIR__ . '/../..' . '/../repositories/Communication/NotificationRepository.php',
         'App\\User\\Repositories\\CostRepository' => __DIR__ . '/../..' . '/../repositories/CostRepository.php',
         'App\\User\\Repositories\\DailyShiftRepository' => __DIR__ . '/../..' . '/../repositories/DailyShiftRepository.php',
         'App\\User\\Repositories\\DashboardRepository' => __DIR__ . '/../..' . '/../repositories/DashboardRepository.php',
@@ -261,6 +303,8 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\EmployeeRepository' => __DIR__ . '/../..' . '/../repositories/EmployeeRepository.php',
         'App\\User\\Repositories\\EmployeeRoleRepository' => __DIR__ . '/../..' . '/../repositories/EmployeeRoleRepository.php',
         'App\\User\\Repositories\\InvoiceRepository' => __DIR__ . '/../..' . '/../repositories/InvoiceRepository.php',
+        'App\\User\\Repositories\\KnowledgeBase\\KnowledgeBaseResourceCategoryRepository' => __DIR__ . '/../..' . '/../repositories/KnowledgeBase/KnowledgeBaseResourceCategoryRepository.php',
+        'App\\User\\Repositories\\KnowledgeBase\\KnowledgeBaseResourceRepository' => __DIR__ . '/../..' . '/../repositories/KnowledgeBase/KnowledgeBaseResourceRepository.php',
         'App\\User\\Repositories\\LoginRepository' => __DIR__ . '/../..' . '/../repositories/LoginRepository.php',
         'App\\User\\Repositories\\Marketing\\MarketingMaterialRepository' => __DIR__ . '/../..' . '/../repositories/Marketing/MarketingMaterialRepository.php',
         'App\\User\\Repositories\\MaterialInventoryRepository' => __DIR__ . '/../..' . '/../repositories/Inventory/MaterialInventoryRepository.php',
@@ -273,6 +317,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\MaterialStocktakingRepository' => __DIR__ . '/../..' . '/../repositories/Material/Stocktaking/MaterialStocktakingRepository.php',
         'App\\User\\Repositories\\MaterialSupplierContactRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierContactRepository.php',
         'App\\User\\Repositories\\MaterialSupplierRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierRepository.php',
+        'App\\User\\Repositories\\Material\\Complaint\\MaterialComplaintRepository' => __DIR__ . '/../..' . '/../repositories/Material/Complaint/MaterialComplaintRepository.php',
         'App\\User\\Repositories\\OfferRepository' => __DIR__ . '/../..' . '/../repositories/Client/OfferRepository.php',
         'App\\User\\Repositories\\ProductRepository' => __DIR__ . '/../..' . '/../repositories/ProductRepository.php',
         'App\\User\\Repositories\\Product\\AvailabilityPeriodRepository' => __DIR__ . '/../..' . '/../repositories/Product/AvailabilityPeriodRepository.php',
@@ -294,6 +339,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Services\\AvailabilityPeriodService' => __DIR__ . '/../..' . '/../services/Product/AvailabilityPeriodService.php',
         'App\\User\\Services\\ClientOrderService' => __DIR__ . '/../..' . '/../services/ClientOrderService.php',
         'App\\User\\Services\\ClientService' => __DIR__ . '/../..' . '/../services/ClientService.php',
+        'App\\User\\Services\\Communication\\NotificationService' => __DIR__ . '/../..' . '/../services/Communication/NotificationService.php',
         'App\\User\\Services\\CostService' => __DIR__ . '/../..' . '/../services/CostService.php',
         'App\\User\\Services\\DashboardService' => __DIR__ . '/../..' . '/../services/DashboardService.php',
         'App\\User\\Services\\DeviceService' => __DIR__ . '/../..' . '/../services/DeviceService.php',
@@ -301,6 +347,8 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Services\\EmployeeRoleService' => __DIR__ . '/../..' . '/../services/EmployeeRoleService.php',
         'App\\User\\Services\\EmployeeService' => __DIR__ . '/../..' . '/../services/EmployeeService.php',
         'App\\User\\Services\\InvoiceService' => __DIR__ . '/../..' . '/../services/InvoiceService.php',
+        'App\\User\\Services\\KnowledgeBase\\KnowledgeBaseResourceCategoryService' => __DIR__ . '/../..' . '/../services/KnowledgeBase/KnowledgeBaseResourceCategoryService.php',
+        'App\\User\\Services\\KnowledgeBase\\KnowledgeBaseResourceService' => __DIR__ . '/../..' . '/../services/KnowledgeBase/KnowledgeBaseResourceService.php',
         'App\\User\\Services\\Marketing\\MarketingMaterialService' => __DIR__ . '/../..' . '/../services/Marketing/MarketingMaterialService.php',
         'App\\User\\Services\\MaterialInventoryService' => __DIR__ . '/../..' . '/../services/Inventory/MaterialInventoryService.php',
         'App\\User\\Services\\MaterialOrderService' => __DIR__ . '/../..' . '/../services/Order/MaterialOrderService.php',
@@ -309,6 +357,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Services\\MaterialService' => __DIR__ . '/../..' . '/../services/Material/MaterialService.php',
         'App\\User\\Services\\MaterialSupplierContactService' => __DIR__ . '/../..' . '/../services/Material/Supplier/MaterialSupplierContactService.php',
         'App\\User\\Services\\MaterialSupplierService' => __DIR__ . '/../..' . '/../services/Material/Supplier/MaterialSupplierService.php',
+        'App\\User\\Services\\Material\\Complaint\\MaterialComplaintService' => __DIR__ . '/../..' . '/../services/Material/Complaint/MaterialComplaintService.php',
         'App\\User\\Services\\OfferService' => __DIR__ . '/../..' . '/../services/Client/OfferService.php',
         'App\\User\\Services\\ProductService' => __DIR__ . '/../..' . '/../services/ProductService.php',
         'App\\User\\Services\\Product\\ProductPackageService' => __DIR__ . '/../..' . '/../services/Product/Package/ProductPackageService.php',

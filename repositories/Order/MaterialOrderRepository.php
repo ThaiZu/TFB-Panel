@@ -4,6 +4,8 @@ namespace App\User\Repositories;
 use App\User\Core\ApiClient;
 use App\User\Models\EmployeeProductionAreaModel;
 use App\User\Models\EmployeeWorkstationModel;
+use App\User\Models\Material\DeliveredOrderModel;
+use App\User\Models\Material\InTransitOrderModel;
 use App\User\Models\Material\OrderModel;
 use App\User\Models\MaterialModel;
 
@@ -24,6 +26,8 @@ class MaterialOrderRepository {
         return $this->apiClient->post("/orders/{$idOrder}/delivery", $data);
     }
 
+
+
     public function patch($idOrder, $data)
     {
         return $this->apiClient->patch("/orders/{$idOrder}", $data);
@@ -39,8 +43,9 @@ class MaterialOrderRepository {
         return $this->apiClient->get("/orders/{$idOrder}/document", false);
     }
 
-    public function getByStatus($idShop, $status)
+    public function getByStatus($idShop, array $status)
     {
+        $status = implode(",", $status);
         $response = $this->apiClient->get("/shops/{$idShop}/orders?status={$status}");
         $objects = [];
 
@@ -53,21 +58,36 @@ class MaterialOrderRepository {
 
     }
 
-    public function getById($idOrder, $includeProducts = false)
+    public function getById($idOrder, $includeProducts = false, $includeInTransit = false)
     {
         $include = "";
 
         if($includeProducts)
             $include = "?include=products";
 
+        if($includeInTransit)
+            $include .= $include ? ",in_transit" : "?include=in_transit";
+
         $response = $this->apiClient->get("/orders/{$idOrder}$include");
-        return $response['data'] ? new OrderModel($response['data']) : null;
+        if($includeInTransit){
+            return $response['data'] ? new InTransitOrderModel($response['data']) : null;
+        } else {
+            return $response['data'] ? new OrderModel($response['data']) : null;
+        }
     }
 
-    public function sendToProduction($idOrder, $data)
+    public function getDeliveredOrderSummary($idOrder)
     {
-        return $this->apiClient->post("/material-orders/{$idOrder}/send-to-production", $data);
+        $response = $this->apiClient->get("/deliveries/{$idOrder}?include=products");
+        return $response['data'] ? new DeliveredOrderModel($response['data']) : null;
     }
+
+
+
+//    public function sendToProduction($idOrder, $data)
+//    {
+//        return $this->apiClient->post("/material-orders/{$idOrder}/send-to-production", $data);
+//    }
 
     public function getOrderProformaPresignedURL($idOrder)
     {

@@ -3,6 +3,19 @@
 
 {% block title %}{{ translations.pricing }}{% endblock %}
 
+{% block head %}
+    <style>
+        .highlight-zero {
+            background-color: #fde2e2 !important; /* jasnoczerwone tło */
+        }
+        .category-warning {
+            color: #eab308; /* żółty */
+            font-weight: bold;
+            margin-right: 8px;
+        }
+    </style>
+{% endblock %}
+
 {% block page_heading %}
     <div class="page-heading">
         <h3>{{ translations.product }}</h3>
@@ -140,6 +153,70 @@
 
 {% block scripts %}
     <script type="text/javascript">
+
+        document.addEventListener("DOMContentLoaded", function () {
+            highlightZeroMaxPrices();
+        });
+
+        function highlightZeroMaxPrices() {
+            const rows = document.querySelectorAll('tr[class^="cat"]');
+            let count = 0;
+            const categoriesWithZero = new Set();
+
+            //  Podświetl produkty z zerową ceną i zbierz ID kategorii
+            rows.forEach(row => {
+                const input = row.querySelector('input[name="portion_price"]');
+                const match = row.className.match(/cat(\d+)/);
+                const categoryId = match ? match[1] : null;
+
+                if (input && parseFloat(input.value) === 0) {
+                    row.classList.add('highlight-zero');
+                    if (categoryId) categoriesWithZero.add(categoryId);
+                    count++;
+                } else {
+                    row.classList.remove('highlight-zero');
+                }
+            });
+
+            //  Usuń stare ostrzeżenia (ikony)
+            document.querySelectorAll('.category-warning').forEach(el => el.remove());
+
+            // Dodaj ostrzeżenie ⚠️ do nagłówków kategorii
+            categoriesWithZero.forEach(id => {
+                // znajdź tr z onclick zawierającym 'cat{id}' — niezależnie od cudzysłowów/backticków
+                const headerRow = Array.from(document.querySelectorAll('tr.border-bottom')).find(tr =>
+                    tr.getAttribute('onclick')?.includes(`cat${id}`)
+                );
+
+                if (headerRow) {
+                    const firstCell = headerRow.querySelector('td');
+                    if (firstCell) {
+                        const icon = document.createElement('span');
+                        icon.className = 'category-warning';
+                        icon.innerHTML = '<i class="icon dripicons-warning"></i>'; // lub '⚠️'
+                        firstCell.prepend(icon);
+                    }
+                }
+            });
+
+            //  Komunikat zbiorczy
+            const existingAlert = document.querySelector('.alert-warning');
+            if (count > 0) {
+                if (!existingAlert) showZeroPriceWarning(count);
+                else existingAlert.innerHTML = `<i class="icon dripicons-warning"></i> {{ translations.number_of_products_without_fixed_maximum_price }}: ${count}`;
+            } else if (existingAlert) {
+                existingAlert.remove();
+            }
+        }
+
+        function showZeroPriceWarning(count) {
+            const container = document.querySelector('.card-body');
+            const alert = document.createElement('div');
+            alert.className = 'alert alert-warning text-center text-dark';
+            alert.innerHTML = `<i class="icon dripicons-warning"></i> {{ translations.number_of_products_without_fixed_price }}: ${count}`;
+            container.insertBefore(alert, container.firstChild);
+        }
+
 
         function runPriceListCategorySelectorModal()
         {

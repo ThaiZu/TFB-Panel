@@ -13,6 +13,7 @@
   "consignor_name": "Nom de l'émetteur",
   "daily_doc_x": "Document quotidien X",
   "date": "Date",
+  "day": "Jour",
   "days_left": "Jours restants",
   "deferral_payments": "Paiements différés",
   "deferrals": "Reports",
@@ -72,6 +73,7 @@
   "send_hard_reminder": "Envoyer un rappel ferme",
   "send_soft_reminder": "Envoyer un rappel",
   "sent": "Envoyé",
+  "show_paid": "Afficher les payés",
   "showing": "Affichage",
   "single_price": "Prix unitaire",
   "tax_number": "TVA",
@@ -82,8 +84,6 @@
   "transactions": "Transactions",
   "unpaid_invoices": "Factures non payées",
   "value": "Valeur",
-  "show_paid": "Afficher les payés",
-  "day": "Jour",
-  "year_month": "Année et mois",
-  "year": "Année"
+  "year": "Année",
+  "year_month": "Année et mois"
 }

@@ -78,7 +78,7 @@
                         <div class="row border-top border-dark" id="sticky">
                             <div class="col-3">
                                 <div class="row mt-4">
-                                    <h6><?= $translations['total'] ?>: <span id="id_total_summary">0</span><span><?=CURRENCY_SYMBOL?></span></h6>
+                                    <h6><?= $translations['total'] ?>: <span id="id_total_summary">0</span><span><?=APP_CURRENCY_SYMBOL?></span></h6>
                                 </div>
                                 <div class="row mt-4">
                                     <button class="btn btn-success"
@@ -127,7 +127,7 @@
                                             <div class="col-4"></div>
                                             <div class="col-4">
                                                 <h6><?= $translations['total'] ?><br></h6>
-                                                <h3><span id="totalPrice">0</span><span><?= CURRENCY_SYMBOL ?></span></h3>
+                                                <h3><span id="totalPrice">0</span><span><?= APP_CURRENCY_SYMBOL ?></span></h3>
                                             </div>
                                         </div>
                                     </div>
@@ -220,7 +220,7 @@
             });
         });
 
-        const currencySymbol = "<?=CURRENCY_SYMBOL?>";
+        const currencySymbol = "<?=APP_CURRENCY_SYMBOL?>";
         const packTranslation = "<?=$translations['pack_short']?>";
 
         // 1. Definicja jednostek i ich faktorów bazowych

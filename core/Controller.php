@@ -2,8 +2,12 @@
 
 namespace App\User\Controllers;
 
+use App\User\Core\ApiClient;
 use App\User\Exceptions\DataNotFoundException;
 use App\User\Exceptions\ProtectedResourceException;
+use App\User\Repositories\Communication\NotificationRepository;
+use App\User\Services\Communication\NotificationService;
+use DI\Attribute\Inject;
 use Exception;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -13,6 +17,8 @@ use Twig\Loader\FilesystemLoader;
 
 class Controller
 {
+
+
     public $errors = []; // krytyczne błędy, blokują działanie
     public $information = []; // informacje niezwiązane bezpośrednio z akcją
     public $warnings = []; // błędy operacji, nie blokują GUI
@@ -52,7 +58,7 @@ class Controller
 
         $data['root'] = ROOT;
         $data['shared_files_url'] = SHARED_FILES_URL;
-        $data['currency_symbol'] = CURRENCY_SYMBOL;
+        $data['currency_symbol'] = APP_CURRENCY_SYMBOL;
 
 
         $user = GlobalRegistry::get('user');
@@ -72,7 +78,6 @@ class Controller
 
         $data['theme'] = $themeConfig;
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
-
 
         // Jeśli istnieje plik .twig, renderuj przez Twig
         $twigTemplate = $name . ".twig";

@@ -13,10 +13,14 @@ return function(RouteCollector $r) {
         'method'     => 'newOffer'
     ]);
 
-
     $r->addRoute('POST', '/ajax/client-offers/new', [
         'controller' => \App\User\Controllers\Client\OfferController::class,
         'method'     => 'insertOffer'
+    ]);
+
+    $r->addRoute('POST', '/ajax/client-offers/{idOffer:\d+}/convert-to-order', [
+        'controller' => \App\User\Controllers\Client\OfferController::class,
+        'method'     => 'convertToOrder'
     ]);
 
 

@@ -13,6 +13,7 @@
   "consignor_name": "Issuer name",
   "daily_doc_x": "Daily doc X",
   "date": "Date",
+  "day": "Day",
   "days_left": "Days left",
   "deferral_payments": "Deferred payments",
   "deferrals": "Deferrals",
@@ -72,6 +73,7 @@
   "send_hard_reminder": "Send firm reminder",
   "send_soft_reminder": "Send reminder",
   "sent": "Sent",
+  "show_paid": "Show paid",
   "showing": "Showing",
   "single_price": "Unit price",
   "tax_number": "VAT number",
@@ -82,8 +84,6 @@
   "transactions": "Transactions",
   "unpaid_invoices": "Unpaid invoices",
   "value": "Value",
-  "show_paid": "Show paid",
-  "day": "Day",
   "year": "Year",
   "year_month": "Year and month"
 }

@@ -26,6 +26,8 @@ class App {
 
     public function loadController() {
 
+        $container = require __DIR__ . '/bootstrap.php';
+
         $uri    = '/' . trim($_GET['url'] ?? 'auth', '/');
         $method = $_SERVER['REQUEST_METHOD'];
 
@@ -49,15 +51,24 @@ class App {
                 $controllerFQCN = $handler['controller'];
                 $action         = $handler['method'];
                 // Wciąż możesz wstrzyknąć ServiceFactory
-                $serviceFactory = new \App\User\Core\ServiceFactory();
-                $controller     = new $controllerFQCN($serviceFactory);
+                $serviceFactory = new ServiceFactory();
+
+                try {
+                    // $container zawiera zarówno ServiceFactory jak i wszystkie nowe serwisy
+                    $controller = $container->get($controllerFQCN);
+                } catch (Exception $e) {
+                    http_response_code(500);
+                    echo "Błąd DI: " . $e->getMessage();
+                    exit;
+                }
+
+//                $controller     = new $controllerFQCN($serviceFactory);
                 // jeżeli potrzebujesz middleware:
                 if ($controllerFQCN !== Auth::class) {
                     $this->middleware->handle();
                 }
                 // wywołaj z parametrami z {shopId}, {supplierId}
                 $result = call_user_func_array([$controller, $action], $vars);
-
                 if ($result instanceof Response) {
                     $result->send();
                     exit;

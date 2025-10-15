@@ -13,6 +13,7 @@
   "consignor_name": "Nazwa wystawiającego",
   "daily_doc_x": "Dzienny dokument X",
   "date": "Data",
+  "day": "Dzień",
   "days_left": "Pozostało dni",
   "deferral_payments": "Płatności odroczone",
   "deferrals": "Odroczenia",
@@ -72,6 +73,7 @@
   "send_hard_reminder": "Wyślij stanowcze przypomnienie",
   "send_soft_reminder": "Wyślij przypomnienie",
   "sent": "Wysłane",
+  "show_paid": "Pokaż opłacone",
   "showing": "Pokazano",
   "single_price": "Cena jednostkowa",
   "tax_number": "VAT",
@@ -82,8 +84,6 @@
   "transactions": "Transakcje",
   "unpaid_invoices": "Nieopłacone faktury",
   "value": "Wartość",
-  "show_paid": "Pokaż opłacone",
-  "day": "Dzień",
-  "year_month": "Rok i miesiąc",
-  "year": "Rok"
+  "year": "Rok",
+  "year_month": "Rok i miesiąc"
 }
