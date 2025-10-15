@@ -1,0 +1,128 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.material_complaint }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.material_complaint }}</h3>
+    </div>
+
+    {% if errors is not empty %}
+        <div class="row">
+            <div class="col-12 col-md-4 offset-md-4">
+                <div class="alert alert-danger text-center" role="alert">{{ errors|join('<br>')|raw }}</div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="card-title">{{ translations.overview }}</h4>
+                </div>
+                <div class="card-content">
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-3">
+                                <label class="form-label" for="sortBy">{{ translations.sort_by }}</label>
+                                <select class="form-select"  id="sortBy" onchange="sortByStatus(this.value)">
+                                    <option value="all" {% if filterStatus == 'all' %}selected{% endif %}>{{ translations.all }}</option>
+                                    <option value="NEW" {% if filterStatus == 'status_new' %}selected{% endif %}>{{ translations.status_new }}</option>
+                                    <option value="READY" {% if filterStatus == 'status_ready' %}selected{% endif %}>{{ translations.status_ready }}</option>
+                                    <option value="IN_REVIEW" {% if filterStatus == 'status_in_review' %}selected{% endif %}>{{ translations.status_in_review }}</option>
+                                    <option value="RESOLVED" {% if filterStatus == 'status_resolved' %}selected{% endif %}>{{ translations.status_resolved }}</option>
+                                    <option value="REJECTED" {% if filterStatus == 'status_rejected' %}selected{% endif %}>{{ translations.status_rejected }}</option>
+
+                                </select>
+                            </div>
+                            <div class="col-12 mt-4">
+                                <table class="table table-hover text-sm">
+                                    <thead>
+                                    <tr>
+                                        <th>{{ translations.supplier }}</th>
+                                        <th>{{ translations.order_key }}</th>
+                                        <th>{{ translations.product_name }}</th>
+                                        <th>{{ translations.complaint_reason }}</th>
+                                        <th>{{ translations.date_of_report }}</th>
+                                        <th>{{ translations.status }}</th>
+                                        <th>{{ translations.actions }}</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for complaint in complaints %}
+                                        <tr data-status="{{ complaint.getStatus() }}">
+                                            <td>{{ complaint.getSupplierName() }}</td>
+                                            <td>{{ complaint.getOrderKey() }}</td>
+                                            <td>{{ complaint.getMaterialName() }}</td>
+                                            <td>{{ complaint.getReasonName() }}</td>
+                                            <td>{{ complaint.getCreatedAt() }}</td>
+                                            <td>{{ attribute(translations, 'status_' ~ (complaint.getStatus()|lower)) ?? complaint.getStatus() }}</td>
+                                            <td>
+                                                {% for file in complaint.getFiles() %}
+                                                    <button class="btn btn-outline-primary btn-sm" onclick="showAttachment('{{ file.getUuid() }}')">{{ translations.attachment }}</button>
+                                                {% endfor %}
+                                            </td>
+                                        </tr>
+                                    {% else %}
+                                        <tr>
+                                            <td colspan="7" class="text-center">{{ translations.no_complaints_found }}</td>
+                                        </tr>
+                                    {% endfor %}
+
+                                </table>
+                            </div>
+                            <div class="col-12">
+                                <a href="{{ root }}/material-orders/realised" class="btn btn-secondary">{{ translations.back }}</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        function showAttachment(uuid) {
+            api(`/ajax/material-complaints/attachment/${uuid}/presigned-url`, {
+                method: 'GET'
+            })
+                .then(result => {
+                if (result.ok && result.data?.url) {
+                    // Utwórz tymczasowy link
+                    const link = document.createElement('a');
+                    link.href = result.data.url;
+                    link.setAttribute('download', ''); // Możesz podać nazwę pliku np. 'proforma.pdf'
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    showSnack(true, result.description);
+                } else {
+                    showSnack(false, result.description || 'Błąd pobierania pliku');
+                }
+            })
+                .catch(err => {
+                    console.error(err);
+                    showSnack(false);
+                    return [];
+                })
+        }
+
+        function sortByStatus(status) {
+            const rows = document.querySelectorAll('table tbody tr');
+            rows.forEach(row => {
+                const rowStatus = row.dataset.status;
+                if (status === 'all' || rowStatus === status) {
+                    row.style.display = '';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+    </script>
+{% endblock %}
