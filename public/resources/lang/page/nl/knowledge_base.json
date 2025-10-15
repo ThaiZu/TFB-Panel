@@ -58,5 +58,14 @@
   "update": "Bijwerken",
   "url_info": "Volledig URL-adres van de externe bron.",
   "view": "Bekijken",
-  "yes_delete_it": "Ja, verwijder het"
+  "yes_delete_it": "Ja, verwijder het",
+  "resource_details": "Details van de bron",
+  "close": "Sluiten",
+  "status": "Status",
+  "visible_from": "Zichtbaar vanaf",
+  "visible_to": "Zichtbaar tot",
+  "created_at": "Aangemaakt op",
+  "description": "Beschrijving",
+  "url": "URL",
+  "no_link_available": "Geen link beschikbaar"
 }

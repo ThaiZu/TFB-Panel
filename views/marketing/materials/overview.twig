@@ -46,38 +46,22 @@
                 {% for material in materials %}
                     <div class="col-lg-4 col-md-6 mb-4 material-card"
                          data-status="{{ material.getStatus() }}"
-                         data-type="{{ material.getPrimaryType() }}">
+                         data-type="{{ material.getPrimaryType() }}"
+                         data-type-name="
+                            {% for type in types %}
+                                {% if type.code == material.getPrimaryType() %}
+                                    {{ type.name }}
+                                {% endif %}
+                            {% endfor %}
+                         ">
                         <div class="card h-100 shadow-sm">
-                            <!-- Miniatura -->
-                            <div class="card-img-top position-relative" style="height: 200px; overflow: hidden;">
-                                <div class="bg-light d-flex align-items-center justify-content-center h-100">
-                                    <i class="bi bi-file-earmark text-muted" style="font-size: 3rem;"></i>
-                                </div>
-
-                                <!-- Status badge -->
-                                <span class="position-absolute top-0 start-0 m-2">
-                                    {% if material.getStatus() == 'active' %}
-                                        <span class="badge bg-success">{{ translations.active }}</span>
-                                    {% elseif material.getStatus() == 'draft' %}
-                                        <span class="badge bg-warning">{{ translations.draft }}</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">{{ translations.expired }}</span>
-                                    {% endif %}
-                                </span>
-
-                                <!-- Typ materiału -->
-                                <span class="position-absolute top-0 end-0 m-2">
-                                    <span class="badge bg-primary">{{ material.getPrimaryType() }}</span>
-                                </span>
-                            </div>
-
                             <div class="card-body d-flex flex-column">
                                 <!-- Tytuł i język -->
                                 <div class="d-flex justify-content-between align-items-start mb-2">
                                     <h5 class="card-title mb-0 flex-grow-1">{{ material.getTitle() }}</h5>
-                                    <small class="text-muted ms-2">
-                                        <i class="bi bi-globe"></i> {{ material.getLanguage()|upper }}
-                                    </small>
+                                    {#                                    <small class="text-muted ms-2"> #}
+                                    {#                                        <i class="bi bi-globe"></i> {{ material.getLanguage()|upper }} #}
+                                    {#                                    </small> #}
                                 </div>
 
                                 <!-- Opis -->
@@ -104,14 +88,27 @@
                                 <!-- Przyciski akcji -->
                                 <div class="mt-auto">
                                     <div class="btn-group w-100" role="group">
-                                        {% if material.getUrl() %}
-                                            <a href="{{ material.getUrl() }}"
-                                               target="_blank"
-                                               class="btn btn-outline-primary btn-sm">
-                                                <i class="bi bi-eye"></i> {{ translations.view }}
-                                            </a>
-                                        {% endif %}
-
+                                        <button
+                                                class="btn btn-outline-primary btn-sm btn-view-material"
+                                                data-id="{{ material.getId() }}"
+                                                data-title="{{ material.getTitle() }}"
+                                                data-summary="{{ material.getSummary() }}"
+                                                data-type="{{ material.getPrimaryType() }}"
+                                                data-type-name="
+                                                    {% for type in types %}
+                                                        {% if type.code == material.getPrimaryType() %}
+                                                            {{ type.name }}
+                                                        {% endif %}
+                                                    {% endfor %}
+                                                "
+                                                data-publish="{{ material.getPublishAt() ? material.getPublishAt()|date('d.m.Y') : '-' }}"
+                                                data-expire="{{ material.getExpiresAt() ? material.getExpiresAt()|date('d.m.Y') : '-' }}"
+                                                data-created="{{ material.getCreatedAt()|date('d.m.Y H:i') }}"
+                                                data-status="{{ material.getStatus() }}"
+                                                data-url="{{ material.getUrl() }}"
+                                        >
+                                            <i class="bi bi-eye"></i> {{ translations.view }}
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -121,6 +118,9 @@
                                 <small class="text-muted">
                                     <i class="bi bi-clock"></i> {{ material.getCreatedAt()|date('d.m.Y H:i') }}
                                 </small>
+                                <span class="float-end">
+                                    <span class="badge bg-primary">{{ material.getPrimaryType() }}</span>
+                                </span>
                             </div>
                         </div>
                     </div>
@@ -138,6 +138,68 @@
                         </div>
                     </div>
                 {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal podglądu materiału marketingowego -->
+    <div class="modal fade" id="materialDetailsModal" tabindex="-1" aria-labelledby="materialDetailsLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="materialDetailsLabel">{{ translations.material_details }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="col-12">
+                        <table class="table table-striped">
+                            <thead>
+                            <th style="width: 33%"></th>
+                            <th style="width: 66%"></th>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td>{{ translations.title }}</td>
+                                <td id="matTitle"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.type }}</td>
+                                <td id="matType"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.status }}</td>
+                                <td id="matStatus"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.visible_from }}</td>
+                                <td id="matPublish"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.visible_to }}</td>
+                                <td id="matExpire"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.created_at }}</td>
+                                <td id="matCreated"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.description }}</td>
+                                <td id="matSummary"></td>
+                            </tr>
+                            <tr>
+                                <td>{{ translations.url }}</td>
+                                <td>
+                                    <a href="#" id="matUrl" target="_blank" class="text-primary text-decoration-underline"></a>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -174,6 +236,47 @@
             document.getElementById('typeFilter').addEventListener('change', filterMaterials);
 
 
+        });
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = new bootstrap.Modal(document.getElementById('materialDetailsModal'));
+            const modalEl = document.getElementById('materialDetailsModal');
+
+            document.querySelectorAll('.btn-view-material').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const title = this.dataset.title;
+                    const summary = this.dataset.summary;
+                    const type = this.dataset.type;
+                    const publish = this.dataset.publish;
+                    const expire = this.dataset.expire;
+                    const created = this.dataset.created;
+                    const status = this.dataset.status;
+                    const url = this.dataset.url;
+
+                    modalEl.querySelector('#matTitle').textContent = title;
+                    modalEl.querySelector('#matSummary').textContent = summary;
+                    const typeName = this.dataset.typeName || this.dataset.type;
+                    modalEl.querySelector('#matType').textContent = typeName;
+                    modalEl.querySelector('#matPublish').textContent = publish;
+                    modalEl.querySelector('#matExpire').textContent = expire;
+                    modalEl.querySelector('#matCreated').textContent = created;
+                    modalEl.querySelector('#matStatus').textContent =
+                        status === 'published' ? '{{ translations.active }}'
+                            : status === 'draft' ? '{{ translations.draft }}'
+                                : '{{ translations.expired }}';
+
+                    const urlEl = modalEl.querySelector('#matUrl');
+                    if (url) {
+                        urlEl.textContent = url;
+                        urlEl.href = url;
+                    } else {
+                        urlEl.textContent = '{{ translations.no_link_available }}';
+                        urlEl.removeAttribute('href');
+                    }
+
+                    modal.show();
+                });
+            });
         });
     </script>
 {% endblock %}

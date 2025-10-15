@@ -13,5 +13,15 @@
   "search": "Zoeken",
   "search_materials": "Materialen zoeken",
   "type": "Type",
-  "view": "Bekijken"
+  "view": "Bekijken",
+  "material_details": "Materiaalgegevens",
+  "close": "Sluiten",
+  "title": "Titel",
+  "status": "Status",
+  "visible_from": "Zichtbaar vanaf",
+  "visible_to": "Zichtbaar tot",
+  "created_at": "Aangemaakt op",
+  "description": "Beschrijving",
+  "url": "URL",
+  "no_link_available": "Geen link beschikbaar"
 }

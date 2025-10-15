@@ -58,5 +58,14 @@
   "update": "Aggiorna",
   "url_info": "URL completo della risorsa esterna.",
   "view": "Visualizza",
-  "yes_delete_it": "Sì, elimina"
+  "yes_delete_it": "Sì, elimina",
+  "resource_details": "Dettagli della risorsa",
+  "close": "Chiudi",
+  "status": "Stato",
+  "visible_from": "Visibile da",
+  "visible_to": "Visibile fino a",
+  "created_at": "Creato il",
+  "description": "Descrizione",
+  "url": "URL",
+  "no_link_available": "Nessun link disponibile"
 }

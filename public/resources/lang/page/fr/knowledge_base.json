@@ -58,5 +58,14 @@
   "update": "Mettre à jour",
   "url_info": "Adresse complète de la ressource externe.",
   "view": "Voir",
-  "yes_delete_it": "Oui, supprimez-le"
+  "yes_delete_it": "Oui, supprimez-le",
+  "resource_details": "Détails de la ressource",
+  "close": "Fermer",
+  "status": "Statut",
+  "visible_from": "Visible à partir de",
+  "visible_to": "Visible jusqu’à",
+  "created_at": "Créé le",
+  "description": "Description",
+  "url": "URL",
+  "no_link_available": "Aucun lien disponible"
 }

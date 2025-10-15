@@ -58,5 +58,14 @@
   "update": "Aktualizuj",
   "url_info": "Pełny adres URL zasobu zewnętrznego.",
   "view": "Zobacz",
-  "yes_delete_it": "Tak, usuń to"
+  "yes_delete_it": "Tak, usuń to",
+  "resource_details": "Szczegóły zasobu",
+  "close": "Zamknij",
+  "status": "Status",
+  "visible_from": "Widoczne od",
+  "visible_to": "Widoczne do",
+  "created_at": "Utworzono",
+  "description": "Opis",
+  "url": "URL",
+  "no_link_available": "Brak dostępnego linku"
 }

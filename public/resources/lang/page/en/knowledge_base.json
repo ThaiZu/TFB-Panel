@@ -58,5 +58,14 @@
   "update": "Update",
   "url_info": "Full URL of the external resource.",
   "view": "View",
-  "yes_delete_it": "Yes, delete it"
+  "yes_delete_it": "Yes, delete it",
+  "resource_details": "Resource details",
+  "close": "Close",
+  "status": "Status",
+  "visible_from": "Visible from",
+  "visible_to": "Visible to",
+  "created_at": "Created at",
+  "description": "Description",
+  "url": "URL",
+  "no_link_available": "No link available"
 }

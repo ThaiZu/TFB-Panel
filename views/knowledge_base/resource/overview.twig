@@ -83,13 +83,20 @@
                                 <!-- Przyciski akcji -->
                                 <div class="mt-auto">
                                     <div class="btn-group w-100" role="group">
-                                        {% if resource.getUrl() %}
-                                            <a href="{{ resource.getUrl() }}"
-                                               target="_blank"
-                                               class="btn btn-outline-primary btn-sm">
-                                                <i class="bi bi-eye"></i> {{ translations.view }}
-                                            </a>
-                                        {% endif %}
+                                        <button
+                                                class="btn btn-outline-primary btn-sm btn-view-resource"
+                                                data-id="{{ resource.getId() }}"
+                                                data-title="{{ resource.getTitle() }}"
+                                                data-summary="{{ resource.getSummary() }}"
+                                                data-category="{{ resource.getCategoryName() }}"
+                                                data-publish="{{ resource.getPublishAt() ? resource.getPublishAt()|date('d.m.Y') : '-' }}"
+                                                data-expire="{{ resource.getExpiresAt() ? resource.getExpiresAt()|date('d.m.Y') : '-' }}"
+                                                data-created="{{ resource.getCreatedAt()|date('d.m.Y H:i') }}"
+                                                data-status="{{ resource.getStatus() }}"
+                                                data-url="{{ resource.getUrl() }}"
+                                        >
+                                            <i class="bi bi-eye"></i> {{ translations.view }}
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -127,6 +134,69 @@
                         </div>
                     </div>
                 {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal podglądu zasobu -->
+    <div class="modal fade" id="resourceDetailsModal" tabindex="-1" aria-labelledby="resourceDetailsLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="resourceDetailsLabel">{{ translations.resource_details }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row mb-0">
+                        <div class="col-12">
+                            <table class="table table-striped">
+                                <thead>
+                                <th style="width: 33%"></th>
+                                <th style="width: 66%"></th>
+                                </thead>
+                                <tbody>
+                                <tr>
+                                    <td>{{ translations.title }}</td>
+                                    <td id="resTitle"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.category }}</td>
+                                    <td id="resCategory"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.status }}</td>
+                                    <td id="resStatus"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.visible_from }}</td>
+                                    <td id="resPublish"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.visible_to }}</td>
+                                    <td id="resExpire"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.created_at }}</td>
+                                    <td id="resCreated"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.description }}</td>
+                                    <td id="resSummary"></td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.url }}</td>
+                                    <td>
+                                        <a href="#" id="resUrl" target="_blank" class="text-primary text-decoration-underline"></a>
+                                    </td>
+                                </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -192,5 +262,49 @@
                 }
             });
         }
+
+
+        document.addEventListener('DOMContentLoaded', function () {
+            const modal = new bootstrap.Modal(document.getElementById('resourceDetailsModal'));
+            const modalEl = document.getElementById('resourceDetailsModal');
+
+            // Kliknięcie w "Zobacz"
+            document.querySelectorAll('.btn-view-resource').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    // Pobierz dane z atrybutów
+                    const title = this.dataset.title;
+                    const summary = this.dataset.summary;
+                    const category = this.dataset.category;
+                    const publish = this.dataset.publish;
+                    const expire = this.dataset.expire;
+                    const created = this.dataset.created;
+                    const status = this.dataset.status;
+                    const url = this.dataset.url;
+
+                    // Wypełnij pola modala
+                    modalEl.querySelector('#resTitle').textContent = title;
+                    modalEl.querySelector('#resSummary').textContent = summary;
+                    modalEl.querySelector('#resCategory').textContent = category;
+                    modalEl.querySelector('#resPublish').textContent = publish;
+                    modalEl.querySelector('#resExpire').textContent = expire;
+                    modalEl.querySelector('#resCreated').textContent = created;
+                    modalEl.querySelector('#resStatus').textContent =
+                        status === 'published' ? '{{ translations.active }}'
+                            : status === 'draft' ? '{{ translations.draft }}'
+                                : '{{ translations.expired }}';
+
+                    const urlEl = modalEl.querySelector('#resUrl');
+                    if (url) {
+                        urlEl.textContent = url;
+                        urlEl.href = url;
+                    } else {
+                        urlEl.textContent = '{{ translations.no_link_available }}';
+                        urlEl.removeAttribute('href');
+                    }
+
+                    modal.show();
+                });
+            });
+        });
     </script>
 {% endblock %}

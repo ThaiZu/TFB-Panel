@@ -13,5 +13,15 @@
   "search": "Rechercher",
   "search_materials": "Rechercher du matériel",
   "type": "Type",
-  "view": "Voir"
+  "view": "Voir",
+  "material_details": "Détails du matériau",
+  "close": "Fermer",
+  "title": "Titre",
+  "status": "Statut",
+  "visible_from": "Visible à partir de",
+  "visible_to": "Visible jusqu’à",
+  "created_at": "Créé le",
+  "description": "Description",
+  "url": "URL",
+  "no_link_available": "Aucun lien disponible"
 }
