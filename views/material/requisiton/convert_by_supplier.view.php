@@ -57,11 +57,12 @@
                                 <table class="table table-bordered table-hover text-sm" data-source="central">
                                     <thead>
                                     <tr>
-                                        <th style="width: 30%"><?= $translations['material_name'] ?? 'material_name' ?></th>
+                                        <th style="width: 25%"><?= $translations['material_name'] ?? 'material_name' ?></th>
                                         <th style="width: 20%"><?= $translations['pack'] ?? 'pack' ?></th>
+                                        <th style="width: 10%"><?= $translations['in_stock'] ?? 'in_stock' ?></th>
                                         <th style="width: 10%"><?= $translations['qty_to_order'] ?? 'qty_to_order' ?></th>
                                         <th style="width: 10%"><?= $translations['total_supplied'] ?? 'total_supplied' ?></th>
-                                        <th style="width: 20%"><?= $translations['total_net_value'] ?? 'total_net_value' ?></th>
+                                        <th style="width: 15%"><?= $translations['total_net_value'] ?? 'total_net_value' ?></th>
                                         <th style="width: 5%"></th>
                                         <th style="width: 5%">
                                             <button class="btn btn-outline-success btn-sm" id="expand-central-button"
@@ -73,7 +74,7 @@
                                     <?php foreach ($requisition_grouped_data['categories'] as $category): ?>
                                         <tr class="bg-light-secondary"
                                             onclick="showHideRow('cat_central_<?= $category['id_category'] ?>_supp_<?= $requisition_grouped_data['id_supplier'] ?>')">
-                                            <td colspan="6"><?= $category['category_name'] ?></td>
+                                            <td colspan="7"><?= $category['category_name'] ?></td>
                                             <td>
                                                 <button class="btn btn-outline-success float-end" type="button"
                                                 >+
@@ -117,6 +118,7 @@
                                                         </select>
                                                     <?php endif; ?>
                                                 </td>
+                                                <td><?= $material->getInStock() ?></td>
                                                 <td class="qty-cell"
                                                     data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
                                                 <td class="supplied-cell"></td>

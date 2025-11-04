@@ -70,6 +70,7 @@ class RequisitionController extends Controller
 
         $data['supplier'] = $this->supplierService->getById($idSupplier, true);
         $data['requisition'] = $requisition;
+        show($data); exit();
 
         $this->view("material/requisiton/convert_by_supplier", $data);
     }
