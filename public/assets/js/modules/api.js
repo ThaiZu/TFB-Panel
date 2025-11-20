@@ -53,7 +53,6 @@ export async function downloadPdf(endpoint, payload = {}, defaultFilename = "pli
         } else {
             fetchOptions.body = JSON.stringify(payload);
         }
-
         const response = await fetch(url, fetchOptions);
 
         if (!response.ok) {

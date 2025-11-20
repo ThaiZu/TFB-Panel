@@ -110,6 +110,26 @@ class InvoiceRepository
         return $this->apiClient->get("/invoices/{$id_invoice}");
     }
 
+    public function getById($id, $include = [], $withCorrections = false)
+    {
+        $query = "";
+
+        if(!empty($include)){
+            $includeStr = implode(',', $include);
+            $query .= "?include={$includeStr}&with_corrections=" . ($withCorrections ? '1' : '0');
+        }else {
+            if($withCorrections)
+                $query .= "?with_corrections=" . ($withCorrections ? '1' : '0');
+        }
+
+        $resp = $this->apiClient->get("/invoices/{$id}{$query}");
+
+        if(!isset($resp['data']))
+            return null;
+
+        return InvoiceModel::fromArray($resp['data']['invoice'], $resp['data']['after_corrections'] , $resp['data']['corrections'] ?? []);
+    }
+
     public function getDeferralPDF($id_invoice)
     {
         return $this->apiClient->get("/invoices/{$id_invoice}/document", false);
@@ -124,6 +144,11 @@ class InvoiceRepository
     public function patch($id, $data)
     {
         return $this->apiClient->patch("/invoices/$id", $data);
+    }
+
+    public function saveInvoiceCorrection($id, $data)
+    {
+        return $this->apiClient->post("/invoices/$id/corrections", $data);
     }
 
     public function getDeferralsByB2BClient($id_shop, $id_client)

@@ -28,6 +28,7 @@
   "email_templates": "E-mail sjablonen",
   "employee": "Medewerker",
   "error": "Er is een fout opgetreden",
+  "evidence": "Registratie",
   "finances": "Financiën",
   "generate": "Genereren",
   "generate_report": "Inventarisatie",
@@ -123,5 +124,6 @@
   "trends": "Trends",
   "unpaid": "Onbetaald",
   "unpicked": "Niet opgehaald",
+  "waste": "Verliezen/afval",
   "work_organization": "Werkorganisatie"
 }

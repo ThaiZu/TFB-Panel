@@ -28,6 +28,7 @@
   "email_templates": "Modelli email",
   "employee": "Dipendente",
   "error": "Si è verificato un errore",
+  "evidence": "Registrazione",
   "finances": "Finanze",
   "generate": "genera",
   "generate_report": "Inventario",
@@ -123,5 +124,6 @@
   "trends": "Tendenze",
   "unpaid": "Non pagato",
   "unpicked": "Non ritirati",
+  "waste": "Perdite/scarti",
   "work_organization": "Organizzazione del lavoro"
 }

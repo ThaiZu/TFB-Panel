@@ -28,4 +28,19 @@ return function (RouteCollector $r) {
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'sendHardPaymentReminder'
     ]);
+
+    $r->addRoute('GET', '/invoices/{idInvoice:\d+}/credit-note', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'creditNoteCreator'
+    ]);
+
+    $r->addRoute('GET', '/ajax/invoices/{idInvoice:\d+}/pdf', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGenerateInvoice'
+    ]);
+
+    $r->addRoute('POST', '/ajax/invoices/{idInvoice:\d+}/corrections', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxSaveInvoiceCorrection'
+    ]);
 };

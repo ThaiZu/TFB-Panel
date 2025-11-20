@@ -28,6 +28,7 @@
   "email_templates": "Email templates",
   "employee": "Employee",
   "error": "An error occurred",
+  "evidence": "Record",
   "finances": "Finances",
   "generate": "Generate",
   "generate_report": "Stocktaking",
@@ -123,5 +124,6 @@
   "trends": "Trends",
   "unpaid": "Unpaid",
   "unpicked": "Unpicked",
+  "waste": "Waste/losses",
   "work_organization": "Work organization"
 }

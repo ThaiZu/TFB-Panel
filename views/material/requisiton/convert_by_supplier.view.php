@@ -118,7 +118,7 @@
                                                         </select>
                                                     <?php endif; ?>
                                                 </td>
-                                                <td><?= $material->getInStock() ?></td>
+                                                <td><?= $material->getInStockQuantity() ?></td>
                                                 <td class="qty-cell"
                                                     data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
                                                 <td class="supplied-cell"></td>

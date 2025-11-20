@@ -45,6 +45,7 @@ class Document extends Controller
             $data['invoice_year_months'] = $invoice_dates['year_months'];
             $data['invoice_years'] = $invoice_dates['years'];
 
+
         }
         else if($action == "download"){
             $data['id_invoice'] = $id;

@@ -42,6 +42,7 @@ class ApiClient
 
     public function get($endpoint, $decode_json = true) {
         $url = $this->baseUrl . $endpoint;
+
         $headers = $this->getHeaders();
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -143,7 +144,6 @@ class ApiClient
     public function post($endpoint, $data) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
-
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
@@ -151,6 +151,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
         $result = curl_exec($ch);
+
         curl_close($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];

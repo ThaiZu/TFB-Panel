@@ -28,6 +28,7 @@
   "email_templates": "Szablony Email",
   "employee": "Pracownik",
   "error": "Wystąpił błąd",
+  "evidence": "Ewidencja",
   "finances": "Finanse",
   "generate": "generuj",
   "generate_report": "Inwentaryzacja",
@@ -123,5 +124,6 @@
   "trends": "Trendy",
   "unpaid": "Nieopłacone",
   "unpicked": "Nieodebrane",
+  "waste": "Straty/odpady",
   "work_organization": "Organizacja pracy"
 }

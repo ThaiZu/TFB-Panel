@@ -1,6 +1,9 @@
 <?php
 namespace App\User\Models;
 
+use App\User\Models\Invoice\InvoiceGroupedProductModel;
+use App\User\Models\Invoice\InvoiceProductModel;
+
 /**
  * Model dla faktur klientów
  */
@@ -28,6 +31,15 @@ class InvoiceModel implements \JsonSerializable {
     private $days_left_to_pay;
     private $invoice_value;
     private $date_last_emailed;
+    private $reference_comment;
+    private $invoice_type;
+    private $correction_number;
+    private $id_original_invoice;
+
+    private array $products = [];
+    private array $grouped_products = [];
+    private array $after_corrections_products = [];
+    private array $corrections = [];
 
     public function __construct($data) {
         $this->id = $data['id'] ?? null;
@@ -53,6 +65,14 @@ class InvoiceModel implements \JsonSerializable {
         $this->days_left_to_pay = $data['days_left_to_pay'] ?? null;
         $this->invoice_value = $data['invoice_value'] ?? null;
         $this->date_last_emailed = $data['date_last_emailed'] ?? null;
+        $this->reference_comment = $data['reference_comment'] ?? null;
+        $this->invoice_type = $data['invoice_type'] ?? null;
+        $this->correction_number = $data['correction_number'] ?? null;
+        $this->id_original_invoice = $data['id_original_invoice'] ?? null;
+
+        $this->products = $data['products'] ?? [];
+        $this->grouped_products = $data['grouped_products'] ?? [];
+        $this->after_corrections_products = $data['after_corrections_products'] ?? [];
     }
 
     public function jsonSerialize(): array {
@@ -79,7 +99,11 @@ class InvoiceModel implements \JsonSerializable {
             'was_paid' => $this->was_paid,
             'days_left_to_pay' => $this->days_left_to_pay,
             'invoice_value' => $this->invoice_value,
-            'date_last_emailed' => $this->date_last_emailed
+            'date_last_emailed' => $this->date_last_emailed,
+            'reference_comment' => $this->reference_comment,
+            'invoice_type' => $this->invoice_type,
+            'correction_number' => $this->correction_number,
+            'id_original_invoice' => $this->id_original_invoice,
         ];
     }
 
@@ -174,4 +198,79 @@ class InvoiceModel implements \JsonSerializable {
     public function getDateLastEmailed() {
         return $this->date_last_emailed;
     }
+
+    public function getReferenceComment()
+    {
+        return $this->reference_comment;
+    }
+
+    public function getInvoiceType()
+    {
+        return $this->invoice_type;
+    }
+
+    public function getCorrectionNumber()
+    {
+        return $this->correction_number;
+    }
+
+    public function getIdOriginalInvoice()
+    {
+        return $this->id_original_invoice;
+    }
+
+    public function getProducts()
+    {
+        return $this->products;
+    }
+
+    public function getGroupedProducts()
+    {
+        return $this->grouped_products;
+    }
+
+    public function getAfterCorrectionsProducts()
+    {
+        return $this->after_corrections_products;
+    }
+
+    public function getTotalGrossBeforeCorrections()
+    {
+        $total = 0;
+        foreach ($this->products as $product) {
+            $total += $product->getTotalGrossValueAfterDiscount();
+        }
+        return number_format($total, 2, '.', '');
+    }
+
+    public function getCurrentTotalGross()
+    {
+        $total = 0;
+        foreach ($this->after_corrections_products as $product) {
+            $total += $product->getTotalGrossValueAfterDiscount();
+        }
+        return number_format($total, 2, '.', '');
+    }
+
+    public static function fromArray(array $invoice, array $afterCorrectionsProducts = [], array $corrections = []): InvoiceModel
+    {
+        if(!empty($invoice['products'])){
+            $invoice['products'] = array_map(fn($p) => new InvoiceProductModel($p), $invoice['products']);
+        }
+
+        if(!empty($invoice['grouped_products'])){
+            foreach ($invoice['grouped_products'] as $groupedProductData) {
+                $invoice['grouped_products'][] = new InvoiceGroupedProductModel($groupedProductData);
+            }
+        }
+
+        if(!empty($afterCorrectionsProducts['grouped_products'])) {
+            foreach ($afterCorrectionsProducts['grouped_products'] as $productData) {
+                $invoice['after_corrections_products'][] = new InvoiceGroupedProductModel($productData);
+            }
+        }
+        return new InvoiceModel($invoice);
+    }
+
+
 }

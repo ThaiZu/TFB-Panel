@@ -17,7 +17,17 @@ class InvoiceService
 
     public function generateFromTicket($data) {
         $data['id_shop'] = \GlobalRegistry::get('user')->getIdShop();
+
         return $this->invoiceRepository->generateFromTicket($data);
+    }
+
+    public function getForCorrection($id)
+    {
+        return $this->invoiceRepository->getById($id, ['products'], true);
+    }
+    public function getById($id)
+    {
+        return $this->invoiceRepository->getById($id);
     }
 
     public function generateFromDeferral($data) {
@@ -137,6 +147,11 @@ class InvoiceService
         return $this->invoiceRepository->patch($id, $data);
     }
 
+    public function saveInvoiceCorrection($id, $data)
+    {
+        return $this->invoiceRepository->saveInvoiceCorrection($id, $data);
+    }
+
     public function getClientInvoices($id_client)
     {
         $invoices = $this->invoiceRepository->getClientInvoices(\GlobalRegistry::get('user')->getIdShop(), $id_client);
@@ -253,6 +268,11 @@ class InvoiceService
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];
+    }
+
+    public function generateInvoicePDF($id)
+    {
+        return $this->invoiceRepository->getInvoicePDF($id);
     }
 
     public function displayDeferral($id_invoice)

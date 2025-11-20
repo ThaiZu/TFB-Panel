@@ -612,7 +612,7 @@
                                                         </span>
                                                     </div>
                                                     <div class="col-12">
-                                                        <table class="table table-hover" id="b2b_invoices_table">
+                                                        <table class="table table-hover text-sm" id="b2b_invoices_table">
                                                             <thead>
                                                             <th style="width: 5%"><input type="checkbox"
                                                                                          class="form-check"
@@ -625,6 +625,7 @@
                                                             <th style="width: 10%"><?= $translations['payment_date'] ?></th>
                                                             <th style="width: 10%"><?= $translations['amount'] ?></th>
                                                             <th style="width: 10%"></th>
+                                                            <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
@@ -691,7 +692,7 @@
                                                         </span>
                                                     </div>
                                                     <div class="col-12">
-                                                        <table class="table table-hover" id="b2c_invoices_table">
+                                                        <table class="table table-hover text-sm" id="b2c_invoices_table">
                                                             <colgroup>
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
@@ -700,6 +701,7 @@
                                                                 <col style="width:10%">
                                                                 <col style="width:10%">
                                                                 <col style="width:10%">
+                                                                <col style="width:5%">
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
                                                                 <col style="width:5%">
@@ -716,6 +718,7 @@
                                                                 <th><?= $translations['established_date'] ?></th>
                                                                 <th><?= $translations['payment_date'] ?></th>
                                                                 <th><?= $translations['amount'] ?></th>
+                                                                <th></th>
                                                                 <th></th>
                                                                 <th></th>
                                                                 <th></th>
@@ -813,6 +816,7 @@
                                                                 <col style="width: 5%">
                                                                 <col style="width: 5%">
                                                                 <col style="width: 10%">
+                                                                <col style="width: 10%">
                                                             </colgroup>
                                                             <thead>
                                                             <tr>
@@ -826,6 +830,7 @@
                                                                 <th><?= $translations['established_date'] ?></th>
                                                                 <th><?= $translations['payment_date'] ?></th>
                                                                 <th><?= $translations['amount'] ?></th>
+                                                                <th></th>
                                                                 <th></th>
                                                                 <th></th>
                                                                 <th></th>
@@ -892,11 +897,10 @@
             </div>
 
             <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
-            <script src="<?= ROOT ?>/assets/vendors/simple-datatables/simple-datatables.js"></script>
 
             <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-            <link href="https://cdn.datatables.net/1.13.8/css/jquery.dataTables.min.css" rel="stylesheet" />
-            <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+        <link href="<?= ROOT ?>/assets/css/datatables/jquery.dataTables.min.css" rel="stylesheet" />
+            <script src="<?= ROOT ?>/assets/js/datatables/jquery.dataTables.min.js"></script>
 
             <script type="text/javascript">
                 const payment_modal = new bootstrap.Modal(document.getElementById("payment_modal"), {});
@@ -1130,58 +1134,16 @@
                                     dateWithoutTime,
                                     inv.due_date == null ? "-" : inv.due_date,
                                     inv.invoice_value + " €",
-                                    `<a href="<?=ROOT?>/Document/invoice/pdf/${inv.id}" class="btn btn-info"><?=$translations['pdf']?></a>`,
-                                    `<a href="<?=ROOT?>/Document/invoice/edit/${inv.id}" class="btn btn-secondary"><?=$translations['edit']?></a>`,
+                                    `<a href="<?=ROOT?>/Document/invoice/pdf/${inv.id}" class="btn btn-info btn-sm"><?=$translations['pdf']?></a>`,
+                                    `<a href="<?=ROOT?>/Document/invoice/edit/${inv.id}" class="btn btn-secondary btn-sm"><?=$translations['edit']?></a>`,
                                     inv.was_paid === 1
                                         ? "<?=$translations['paid']?>"
-                                        : `<button class="btn btn-outline-success" onclick="RunPaidDeferralModal(${inv.id})"><?=$translations['payment']?></button>`,
-                                    `<button class="btn btn-outline-warning" onclick="sendInvoiceByEmail(${inv.id}, this)"><?=$translations['email']?></button>`,
-                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed
+                                        : `<button class="btn btn-outline-success btn-sm" onclick="RunPaidDeferralModal(${inv.id})"><?=$translations['payment']?></button>`,
+                                    `<button class="btn btn-outline-warning btn-sm" onclick="sendInvoiceByEmail(${inv.id}, this)"><?=$translations['email']?></button>`,
+                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed,
+                                    `<a href="<?=ROOT?>/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><?=$translations['credit_note']?></a>`
                                 ];
                             });
-                            //
-                            // // Teraz załaduj dane do DataTable
-                            // if (tbody_id === 'b2b_invoices') {
-                            //     clearDataTable(dataTableB2B);
-                            //
-                            //     if (data.length === 0 || list.length === 0) {
-                            //         clearDataTable(dataTableB2B);
-                            //     } else {
-                            //         dataTableB2B.rows().add(data);
-                            //     }
-                            //
-                            // } else if (tbody_id === 'b2c_invoices') {
-                            //     clearDataTable(dataTableB2C);
-                            //
-                            //     if (data.length === 0 || list.length === 0) {
-                            //         clearDataTable(dataTableB2C);
-                            //     } else {
-                            //         dataTableB2C.rows().add(data);
-                            //     }
-                            //
-                            //
-                            // }
-
-                            // if (tbody_id === 'b2b_invoices') {
-                            //
-                            //     dataTableB2B.clear(); // usuń stare dane
-                            //
-                            //     if (data.length > 0 && list.length > 0) {
-                            //         dataTableB2B.rows.add(data); // dodaj nowe dane
-                            //     }
-                            //
-                            //     dataTableB2B.draw(); // odśwież widok
-                            //
-                            // } else if (tbody_id === 'b2c_invoices') {
-                            //
-                            //     dataTableB2C.clear();
-                            //
-                            //     if (data.length > 0 && list.length > 0) {
-                            //         dataTableB2C.rows.add(data);
-                            //     }
-                            //
-                            //     dataTableB2C.draw();
-                            // }
 
                             const dt = tbody_id === 'b2b_invoices' ? dataTableB2B : dataTableB2C;
                             dt.clear();
@@ -1301,7 +1263,8 @@
                                         ? "<?= $translations['paid'] ?>"
                                         : `<button class=\"btn btn-outline-success btn-sm\" onclick=\"RunPaidDeferralModal(${inv.id})\"><?= $translations['payment'] ?></button>`,
                                     `<button class=\"btn btn-outline-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\"><?= $translations['email'] ?></button>`,
-                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed
+                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed,
+                                    `<a href=\"<?=ROOT?>/invoices/${inv.id}/credit-note\" class=\"btn btn-info btn-sm\"><?= $translations['credit_note'] ?></a>`
                                 ];
                             });
 

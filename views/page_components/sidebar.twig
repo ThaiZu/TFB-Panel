@@ -49,7 +49,7 @@
                             </a>
                             <ul class="submenu second-submenu">
                                 <li class="submenu-item ">
-                                    <a href="{{ root }}/Statistic/sales">{{ translations.today }}</a>
+                                    <a href="{{ root }}/Statistic/sales" >{{ translations.today }}</a>
                                 </li>
                                 <li class="submenu-item  disabled-sidebar-item">
                                     <a href="{{ root }}/Statistic/sales">{{ translations.current_month }}</a>
@@ -207,19 +207,6 @@
                                 </li>
                             </ul>
                         </li>
-                        <li class="sidebar-item has-sub disabled-sidebar-item">
-                            <a href="#" class='sidebar-link'>
-                                <span>{{ translations.stocktaking }}</span>
-                            </a>
-                            <ul class="submenu second-submenu">
-                                <li class="submenu-item ">
-                                    <a href="{{ root }}/Product/pricing">{{ translations.manage }}</a>
-                                </li>
-                                <li class="submenu-item ">
-                                    <a href="{{ root }}/ClientOrder/orders/unpicked">{{ translations.generate_report }}</a>
-                                </li>
-                            </ul>
-                        </li>
                         <li class="sidebar-item  has-sub disabled-sidebar-item">
                             <a href="#" class='sidebar-link'>
                                 <span>{{ translations.production }}</span>
@@ -230,6 +217,19 @@
                                 </li>
                                 <li class="submenu-item ">
                                     <a href="{{ root }}/ClientOrder/orders/unpicked">{{ translations.raw_material_consumption }}</a>
+                                </li>
+                            </ul>
+                        </li>
+                        <li class="sidebar-item has-sub">
+                            <a href="#" class='sidebar-link'>
+                                <span>{{ translations.evidence }}</span>
+                            </a>
+                            <ul class="submenu second-submenu">
+                                <li class="submenu-item ">
+                                    <a href="{{ root }}/products/waste">{{ translations.waste }}</a>
+                                </li>
+                                <li class="submenu-item disabled-sidebar-item">
+                                    <a href="{{ root }}/product-evidence/waste">{{ translations.stocktaking }}</a>
                                 </li>
                             </ul>
                         </li>
