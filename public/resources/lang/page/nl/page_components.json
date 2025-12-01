@@ -125,5 +125,7 @@
   "unpaid": "Onbetaald",
   "unpicked": "Niet opgehaald",
   "waste": "Verliezen/afval",
-  "work_organization": "Werkorganisatie"
+  "work_organization": "Werkorganisatie",
+  "client_invoices": "Klantfacturen",
+  "b2b_clients": "B2B-klanten"
 }

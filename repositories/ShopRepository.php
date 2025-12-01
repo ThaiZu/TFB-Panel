@@ -4,6 +4,7 @@ namespace App\User\Repositories;
 use App\User\Core\ApiClient;
 use App\User\Models\EmployeeWorkstationModel;
 use App\User\Models\ScheduleModel;
+use App\User\Models\Shop\ShopModel;
 
 class ShopRepository {
     private $apiClient;
@@ -23,5 +24,13 @@ class ShopRepository {
         }
 
         return $objects;
+    }
+
+    public function getById($id, $include = [])
+    {
+        $queryStr = $include ? "?include=" . implode(",", $include) : "";
+        $response = $this->apiClient->get("/shops/{$id}{$queryStr}");
+
+        return $response['data'] ? ShopModel::fromArray($response['data']) : null;
     }
 }

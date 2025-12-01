@@ -25,9 +25,10 @@ class InvoiceService
     {
         return $this->invoiceRepository->getById($id, ['products'], true);
     }
-    public function getById($id)
+
+    public function getById($id, $include = [], $withCorrections = false)
     {
-        return $this->invoiceRepository->getById($id);
+        return $this->invoiceRepository->getById($id, $include, $withCorrections);
     }
 
     public function generateFromDeferral($data) {
@@ -275,6 +276,11 @@ class InvoiceService
         return $this->invoiceRepository->getInvoicePDF($id);
     }
 
+    public function generateCorrectionPDF($id)
+    {
+        return $this->invoiceRepository->getCorrectionPDF($id);
+    }
+
     public function displayDeferral($id_invoice)
     {
         $resp = $this->invoiceRepository->getDeferralPDF($id_invoice);
@@ -319,5 +325,15 @@ class InvoiceService
         header('Content-Length: '.strlen($resp['data']));
 
         echo $resp['data'];
+    }
+
+    public function sendInvoiceByPeppol($id)
+    {
+        return $this->invoiceRepository->sendInvoiceByPeppol($id);
+    }
+
+    public function sendCorrectionByPeppol($id)
+    {
+        return $this->invoiceRepository->sendCorrectionByPeppol($id);
     }
 }

@@ -25,6 +25,8 @@ class ClientModel implements \JsonSerializable{
     private $create_timestamp;
     private $already_added;
     private $absolute_name;
+    private $peppol_identifier;
+    private $peppol_verified;
 
     /**
      * Konstruktor klasy ClientModel
@@ -51,6 +53,8 @@ class ClientModel implements \JsonSerializable{
         $this->personal_discount_percent = $data['personal_discount_percent'] ?? null;
         $this->create_timestamp = $data['create_timestamp'] ?? null;
         $this->already_added = $data['already_added'] ?? null;
+        $this->peppol_identifier = $data['peppol_identifier'] ?? null;
+        $this->peppol_verified = $data['peppol_verified'] ?? null;
         $this->absolute_name = is_null($this->company_name) ? $this->name . " " . $this->surname : $this->company_name;
     }
 
@@ -75,7 +79,9 @@ class ClientModel implements \JsonSerializable{
             'personal_discount_percent' => $this->personal_discount_percent,
             'create_timestamp' => $this->create_timestamp,
             'already_added' => $this->already_added,
-            'absolute_name' => $this->absolute_name
+            'absolute_name' => $this->absolute_name,
+            'peppol_identifier' => $this->peppol_identifier,
+            'peppol_verified' => $this->peppol_verified
         ];
     }
 
@@ -164,5 +170,13 @@ class ClientModel implements \JsonSerializable{
 
     public function getAbsoluteName() {
         return $this->absolute_name;
+    }
+
+    public function getPeppolIdentifier() {
+        return $this->peppol_identifier;
+    }
+
+    public function IsPeppolVerified() {
+        return $this->peppol_verified;
     }
 }

@@ -148,5 +148,10 @@
   "unpicked_order": "Zamówienie nieodebrane",
   "unpicked_orders": "Nieodebrane",
   "yes": "Tak",
-  "zip": "Kod pocztowy"
+  "zip": "Kod pocztowy",
+  "select": "Wybierz",
+  "b2b_client": "Klient B2B",
+  "select_b2b_client": "Wybierz klienta B2B",
+  "select_b2c_client": "Wybierz klienta B2C",
+  "peppol_identifier" : "Identyfikator PEPPOL"
 }

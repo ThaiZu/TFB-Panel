@@ -31,9 +31,17 @@ class Offer extends Controller
         $data['action'] = $action;
 
         if($action == "new"){
+
+
+
             $data['products'] = $this->productService->getAvailableToSale();
 
-            $data['client'] = $this->clientService->getById($id);
+            if($id == null){
+                $data['b2b_clients'] = $this->clientService->getB2BClients();
+                $data['b2c_clients'] = $this->clientService->getB2CClients();
+            } else {
+                $data['client'] = $this->clientService->getById($id);
+            }
 
             if($_SERVER['REQUEST_METHOD'] == "POST") {
                 $response = $this->clientOfferService->insert($_POST);

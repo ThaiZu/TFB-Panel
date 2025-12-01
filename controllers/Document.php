@@ -35,15 +35,15 @@ class Document extends Controller
             $data['b2c_clients'] = $clients['b2c'];
         }
         else if($action == "generated"){
-            $clients = $this->invoiceService->getSplittedClientsWithInvoice();
-
-            $data['unique_b2b_clients'] = $clients['b2b_client'];
-            $data['unique_b2c_clients'] = $clients['b2c_client'];
-
-            $invoice_dates = $this->invoiceService->getInvoiceDates();
-            $data['invoice_dates'] = $invoice_dates['dates'];
-            $data['invoice_year_months'] = $invoice_dates['year_months'];
-            $data['invoice_years'] = $invoice_dates['years'];
+//            $clients = $this->invoiceService->getSplittedClientsWithInvoice();
+//
+//            $data['unique_b2b_clients'] = $clients['b2b_client'];
+//            $data['unique_b2c_clients'] = $clients['b2c_client'];
+//
+//            $invoice_dates = $this->invoiceService->getInvoiceDates();
+//            $data['invoice_dates'] = $invoice_dates['dates'];
+//            $data['invoice_year_months'] = $invoice_dates['year_months'];
+//            $data['invoice_years'] = $invoice_dates['years'];
 
 
         }
@@ -67,7 +67,7 @@ class Document extends Controller
                 $response = $this->invoiceService->patch($id, $_POST);
 
                 if($response['success']){
-                    redirect('Document/invoice/generated');
+                    redirect('invoices/generated');
                 } else {
                     $data['errors'] = ['error' => "TRANS:Error"];
                 }

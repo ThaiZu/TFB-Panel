@@ -30,11 +30,18 @@ class InvoiceModel implements \JsonSerializable {
     private $was_paid;
     private $days_left_to_pay;
     private $invoice_value;
+    private $invoice_value_after_corrections;
     private $date_last_emailed;
     private $reference_comment;
     private $invoice_type;
     private $correction_number;
     private $id_original_invoice;
+    private $was_sent_peppol;
+    private $peppol_status;
+    private $peppol_error;
+    private $total_gross;
+    private $total_tax;
+    private $total_net;
 
     private array $products = [];
     private array $grouped_products = [];
@@ -64,15 +71,23 @@ class InvoiceModel implements \JsonSerializable {
         $this->was_paid = $data['was_paid'] ?? 1;
         $this->days_left_to_pay = $data['days_left_to_pay'] ?? null;
         $this->invoice_value = $data['invoice_value'] ?? null;
+        $this->invoice_value_after_corrections = $data['invoice_value_after_corrections'] ?? null;
         $this->date_last_emailed = $data['date_last_emailed'] ?? null;
         $this->reference_comment = $data['reference_comment'] ?? null;
         $this->invoice_type = $data['invoice_type'] ?? null;
         $this->correction_number = $data['correction_number'] ?? null;
         $this->id_original_invoice = $data['id_original_invoice'] ?? null;
+        $this->was_sent_peppol = $data['was_sent_peppol'] ?? null;
+        $this->peppol_status = $data['peppol_status'] ?? null;
+        $this->peppol_error = $data['peppol_error'] ?? null;
+        $this->total_gross = $data['total_gross'] ?? null;
+        $this->total_tax = $data['total_tax'] ?? null;
+        $this->total_net = $data['total_net'] ?? null;
 
         $this->products = $data['products'] ?? [];
         $this->grouped_products = $data['grouped_products'] ?? [];
         $this->after_corrections_products = $data['after_corrections_products'] ?? [];
+        $this->corrections = $data['corrections'] ?? [];
     }
 
     public function jsonSerialize(): array {
@@ -99,11 +114,19 @@ class InvoiceModel implements \JsonSerializable {
             'was_paid' => $this->was_paid,
             'days_left_to_pay' => $this->days_left_to_pay,
             'invoice_value' => $this->invoice_value,
+            'invoice_value_after_corrections' => $this->invoice_value_after_corrections,
             'date_last_emailed' => $this->date_last_emailed,
             'reference_comment' => $this->reference_comment,
             'invoice_type' => $this->invoice_type,
             'correction_number' => $this->correction_number,
             'id_original_invoice' => $this->id_original_invoice,
+            'was_sent_peppol' => $this->was_sent_peppol,
+            'peppol_status' => $this->peppol_status,
+            'peppol_error' => $this->peppol_error,
+            'corrections' => $this->corrections,
+            'total_gross' => $this->total_gross,
+            'total_tax' => $this->total_tax,
+            'total_net' => $this->total_net,
         ];
     }
 
@@ -195,6 +218,10 @@ class InvoiceModel implements \JsonSerializable {
         return $this->invoice_value;
     }
 
+    public function getInvoiceValueAfterCorrections() {
+        return $this->invoice_value_after_corrections;
+    }
+
     public function getDateLastEmailed() {
         return $this->date_last_emailed;
     }
@@ -234,13 +261,46 @@ class InvoiceModel implements \JsonSerializable {
         return $this->after_corrections_products;
     }
 
+    public function wasSentPeppol()
+    {
+        return $this->was_sent_peppol;
+    }
+
+    public function getPeppolStatus()
+    {
+        return $this->peppol_status;
+    }
+
+    public function getPeppolError()
+    {
+        return $this->peppol_error;
+    }
+
+    public function getCorrections()
+    {
+        return $this->corrections;
+    }
+
+    public function getTotalTaxBeforeCorrections()
+    {
+        return $this->total_tax;
+    }
+
+    public function getTotalNetBeforeCorrections()
+    {
+        return $this->total_net;
+    }
+
+
     public function getTotalGrossBeforeCorrections()
     {
-        $total = 0;
-        foreach ($this->products as $product) {
-            $total += $product->getTotalGrossValueAfterDiscount();
-        }
-        return number_format($total, 2, '.', '');
+        return $this->total_gross;
+
+//        $total = 0;
+//        foreach ($this->products as $product) {
+//            $total += $product->getTotalGrossValueAfterDiscount();
+//        }
+//        return number_format($total, 2, '.', '');
     }
 
     public function getCurrentTotalGross()
@@ -269,6 +329,11 @@ class InvoiceModel implements \JsonSerializable {
                 $invoice['after_corrections_products'][] = new InvoiceGroupedProductModel($productData);
             }
         }
+
+        if(!empty($corrections)){
+            $invoice['corrections'] = array_map(fn($c) => InvoiceModel::fromArray($c), $corrections);
+        }
+
         return new InvoiceModel($invoice);
     }
 

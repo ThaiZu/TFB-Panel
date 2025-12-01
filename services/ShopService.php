@@ -6,16 +6,22 @@ namespace App\User\Services;
 use App\User\Repositories\ShopRepository;
 
 class ShopService {
-    private $shopRepository;
 
-
-    public function __construct(ShopRepository $shopRepository) {
-        $this->shopRepository = $shopRepository;
-    }
+    public function __construct(
+        private ShopRepository $shopRepository
+    ) {}
 
     public function getWorkstations()
     {
         return $this->shopRepository->getWorkstations();
+    }
+
+    public function getCurrent()
+    {
+        return $this->shopRepository->getById(
+            \GlobalRegistry::get('user')->getIdShop(),
+            ['peppol_identifiers', 'employees']
+        );
     }
 
 }

@@ -148,5 +148,10 @@
   "unpicked_order": "Commande non retirée",
   "unpicked_orders": "Non retirées",
   "yes": "Oui",
-  "zip": "Code postal"
+  "zip": "Code postal",
+  "select": "Sélectionner",
+  "b2b_client": "Client B2B",
+  "select_b2b_client": "Sélectionnez un client B2B",
+  "select_b2c_client": "Sélectionnez un client B2C",
+  "peppol_identifier": "Identifiant PEPPOL"
 }

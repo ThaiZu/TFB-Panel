@@ -148,5 +148,10 @@
   "unpicked_order": "Niet opgehaalde bestelling",
   "unpicked_orders": "Niet opgehaald",
   "yes": "Ja",
-  "zip": "Postcode"
+  "zip": "Postcode",
+  "select": "Selecteer",
+  "b2b_client": "B2B-klant",
+  "select_b2b_client": "Selecteer een B2B-klant",
+  "select_b2c_client": "Selecteer een B2C-klant",
+  "peppol_identifier": "PEPPOL-identificator"
 }

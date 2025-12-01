@@ -57,12 +57,64 @@
                                               rows="3"><?= old_value('description') ?></textarea>
                                 </div>
 
-                                <div class="mb-3">
-                                    <label for="id_client" class="form-label"><?= $translations['client'] ?></label>
-                                    <input type="text" class="form-control" value="<?= $client->getAbsoluteName() ?>"
-                                           disabled>
-                                    <input type="hidden" name="id_client" value="<?= $client->getId() ?>">
-                                </div>
+                                <?php if(isset($client)): ?>
+                                    <div class="mb-3">
+                                        <label for="id_client" class="form-label"><?= $translations['client'] ?></label>
+                                        <input type="text" class="form-control" value="<?= $client->getAbsoluteName() ?>"
+                                               disabled>
+                                        <input type="hidden" name="id_client" value="<?= $client->getId() ?>">
+                                    </div>
+                                <?php else: ?>
+
+                                    <div class="mb-3">
+
+                                        <label class="form-label d-block"><?= $translations['client'] ?? "client" ?></label>
+
+                                        <!-- Switch B2B / B2C -->
+                                        <div class="form-check form-switch mb-3">
+                                            <input class="form-check-input" type="checkbox" id="clientTypeSwitch">
+                                            <label class="form-check-label" for="clientTypeSwitch">
+                                                <?= $translations['b2b_client'] ?? 'b2b_client' ?>
+                                            </label>
+                                        </div>
+
+                                        <!-- Select B2B -->
+                                        <div id="b2bSelectWrapper" class="mb-2" style="display:none;">
+                                            <label for="client_b2b" class="form-label"><?= $translations['select_b2b_client'] ?? 'select_b2b_client' ?></label>
+                                            <select id="client_b2b" class="form-select choices">
+                                                <option value="" disabled selected hidden><?= $translations['select'] ?></option>
+                                                <?php foreach ($b2b_clients as $c): ?>
+                                                    <option value="<?= $c->getId() ?>"
+                                                        <?= old_value('id_client') == $c->getId() ? 'selected' : '' ?>>
+                                                        <?= htmlspecialchars($c->getAbsoluteName()) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+
+                                        <!-- Select B2C -->
+                                        <div id="b2cSelectWrapper" class="mb-2">
+                                            <label for="client_b2c" class="form-label"><?= $translations['select_b2c_client'] ?? 'select_b2c_client' ?></label>
+                                            <select id="client_b2c" class="form-select choices">
+                                                <option value="" disabled selected hidden><?= $translations['select'] ?></option>
+                                                <?php foreach ($b2c_clients as $c): ?>
+                                                    <option value="<?= $c->getId() ?>"
+                                                        <?= old_value('id_client') == $c->getId() ? 'selected' : '' ?>>
+                                                        <?= htmlspecialchars($c->getAbsoluteName()) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
+                                        </div>
+
+                                        <!-- Wspólne pole przesyłane w formularzu -->
+                                        <input type="hidden" name="id_client" id="id_client_hidden"
+                                               value="<?= old_value('id_client') ?>">
+
+                                    </div>
+
+                                <?php endif; ?>
+
+
 
                                 <div class="form-check form-switch mb-3">
                                     <input class="form-check-input" type="checkbox" id="in_store_pickup"
@@ -509,6 +561,44 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         discountInput.value = '';
                         refreshAll();
                     });
+                });
+
+                document.addEventListener('DOMContentLoaded', () => {
+
+                    const switchEl   = document.getElementById('clientTypeSwitch');
+                    const b2bWrap    = document.getElementById('b2bSelectWrapper');
+                    const b2cWrap    = document.getElementById('b2cSelectWrapper');
+                    const selectB2B  = document.getElementById('client_b2b');
+                    const selectB2C  = document.getElementById('client_b2c');
+                    const hiddenId   = document.getElementById('id_client_hidden');
+
+                    function updateHidden() {
+                        if (switchEl.checked) {
+                            hiddenId.value = selectB2B.value || '';
+                        } else {
+                            hiddenId.value = selectB2C.value || '';
+                        }
+                    }
+
+                    // przełączanie widoczności selectów
+                    switchEl.addEventListener('change', () => {
+                        if (switchEl.checked) {
+                            b2bWrap.style.display = 'block';
+                            b2cWrap.style.display = 'none';
+                            updateHidden();
+                        } else {
+                            b2bWrap.style.display = 'none';
+                            b2cWrap.style.display = 'block';
+                            updateHidden();
+                        }
+                    });
+
+                    // zmiana wartości w selectach ustawia hidden
+                    selectB2B.addEventListener('change', updateHidden);
+                    selectB2C.addEventListener('change', updateHidden);
+
+                    // inicjalizacja widoku + hidden
+                    switchEl.dispatchEvent(new Event('change'));
                 });
             </script>
 
@@ -1165,6 +1255,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                 <div class="card-header">
                     <h4 class="card-title">
                         <?= $translations['offers'] ?>
+                        <a href="<?=ROOT?>/Offer/manage/new" class="btn btn-primary" role="button"><?=$translations['add']?></a>
                     </h4>
                 </div>
                 <div class="card-content">

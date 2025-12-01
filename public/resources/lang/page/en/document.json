@@ -111,5 +111,17 @@
   "correction_saved_successfully": "The correction was saved successfully",
   "ok": "OK",
   "correction_save_error": "An error occurred while saving the correction. Please try again.",
-  "error": "Error"
+  "error": "Error",
+  "send_by_peppol": "Send via Peppol",
+  "peppol_status": "Peppol Status",
+  "client_invoice": "Client Invoice",
+  "client_invoice_subtitle": "Client invoice details and related transactions and receipts.",
+  "generated_invoices_subtitle": "List of generated invoices for the selected B2B client.",
+  "issued_documents": "Issued Documents",
+  "documents": "Documents",
+  "status": "Status",
+  "more": "More",
+  "document_type": "Document Type",
+  "correction": "Correction",
+  "sending": "Sending"
 }

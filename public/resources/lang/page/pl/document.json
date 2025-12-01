@@ -111,5 +111,17 @@
   "correction_saved_successfully": "Korekta została pomyślnie zapisana",
   "ok" : "OK",
   "correction_save_error": "Wystąpił błąd podczas zapisywania korekty. Spróbuj ponownie.",
-  "error": "Błąd"
+  "error": "Błąd",
+  "send_by_peppol" : "Wyślij przez Peppol",
+  "peppol_status": "Status Peppol",
+  "client_invoice" : "Faktura klienta",
+  "client_invoice_subtitle" : "Szczegóły faktury klienta oraz powiązane transakcje i paragony.",
+  "generated_invoices_subtitle": "Lista wygenerowanych faktur dla wybranego klienta B2B.",
+  "issued_documents": "Wystawione dokumenty",
+  "documents": "Dokumenty",
+  "status": "Status",
+  "more" : "Więcej",
+  "document_type": "Typ dokumentu",
+  "correction" : "Korekta",
+  "sending" : "Wysyłanie"
 }

@@ -1,6 +1,8 @@
 <?php
 namespace App\User\Models\Shop;
 
+use App\User\Models\EmployeeModel;
+
 class ShopModel implements \JsonSerializable
 {
     private $id;
@@ -24,6 +26,7 @@ class ShopModel implements \JsonSerializable
     private $bank_iban;
     private $country_code;
     private $employees = [];
+    private $peppol_identifiers = [];
 
     public function __construct($data) {
         $this->id = $data['id'] ?? null;
@@ -46,6 +49,9 @@ class ShopModel implements \JsonSerializable
         $this->bank_swift = $data['bank_swift'] ?? null;
         $this->bank_iban = $data['bank_iban'] ?? null;
         $this->country_code = $data['country_code'] ?? null;
+
+        $this->peppol_identifiers = $data['peppol_identifiers'] ?? [];
+        $this->employees = $data['employees'] ?? [];
     }
 
     public function jsonSerialize(): mixed {
@@ -69,7 +75,9 @@ class ShopModel implements \JsonSerializable
             'bank_name' => $this->bank_name,
             'bank_swift' => $this->bank_swift,
             'bank_iban' => $this->bank_iban,
-            'country_code' => $this->country_code
+            'country_code' => $this->country_code,
+            'peppol_identifiers' => $this->peppol_identifiers,
+            'employees' => $this->employees
         ];
     }
 
@@ -150,6 +158,10 @@ class ShopModel implements \JsonSerializable
         return $this->bank_iban;
     }
 
+    public function getPeppolIdentifiers() {
+        return $this->peppol_identifiers;
+    }
+
     public function getOpeningHours() {
         $hour = intval($this->getOpeningHour());
         $minute = intval($this->getOpeningMinute());
@@ -169,8 +181,34 @@ class ShopModel implements \JsonSerializable
         return $this->country_code;
     }
 
+    public function getEmployees()
+    {
+        return $this->employees;
+    }
+
+
     public static function fromArray(array $data): self
     {
+
+
+        if(isset($data['peppol_identifiers']))
+        {
+            $peppolIdentifiers = [];
+            foreach ($data['peppol_identifiers'] as $item) {
+                $peppolIdentifiers[] = PeppolParticipantModel::fromArray($item);
+            }
+            $data['peppol_identifiers'] = $peppolIdentifiers;
+        }
+
+        if(isset($data['employees']))
+        {
+            $employees = [];
+            foreach ($data['employees'] as $item) {
+                $employees[] = EmployeeModel::fromArray($item);
+            }
+            $data['employees'] = $employees;
+        }
+
         return new self($data);
     }
 }

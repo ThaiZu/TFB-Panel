@@ -148,5 +148,11 @@
   "unpicked_order": "Ordine non ritirato",
   "unpicked_orders": "Non ritirati",
   "yes": "Sì",
-  "zip": "CAP"
+  "zip": "CAP",
+  "select": "Seleziona",
+  "b2b_client": "Cliente B2B",
+  "select_b2b_client": "Seleziona un cliente B2B",
+  "select_b2c_client": "Seleziona un cliente B2C",
+  "peppol_identifier": "Identificatore PEPPOL"
+
 }

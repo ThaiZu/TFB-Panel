@@ -125,5 +125,7 @@
   "unpaid": "Impayé",
   "unpicked": "Non récupéré",
   "waste": "Pertes/déchets",
-  "work_organization": "Organisation du travail"
+  "work_organization": "Organisation du travail",
+  "client_invoices": "Factures clients",
+  "b2b_clients": "Clients B2B"
 }

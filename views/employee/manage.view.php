@@ -481,7 +481,7 @@
 
             <div class="card">
                 <div class="card-header">
-                    <h4 class="card-title"><?=$translations['employee']?>s <a href="<?=ROOT?>/Employee/manage/new" role="button" class="btn btn-primary"><?=$translations['add']?></a></h4>
+                    <h4 class="card-title"><?=$translations['employee']?> <a href="<?=ROOT?>/Employee/manage/new" role="button" class="btn btn-primary"><?=$translations['add']?></a></h4>
                 </div>
                 <div class="card-content">
                     <div class="card-body px-3 py-4-5">

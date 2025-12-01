@@ -43,4 +43,25 @@ return function (RouteCollector $r) {
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'ajaxSaveInvoiceCorrection'
     ]);
+
+
+
+    $r->addRoute('GET', '/invoices/generated', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'generated'
+    ]);
+    $r->addRoute('GET', '/ajax/invoices/{idInvoice:\d+}/issued-documents', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetIssuedDocuments'
+    ]);
+
+    $r->addRoute('GET', '/ajax/clients/{idClient:\d+}/invoices', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetClientInvoices'
+    ]);
+
+    $r->addRoute('GET', '/ajax/corrections/{id:\d+}/pdf', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGenerateCorrection'
+    ]);
 };

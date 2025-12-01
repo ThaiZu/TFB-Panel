@@ -125,5 +125,7 @@
   "unpaid": "Unpaid",
   "unpicked": "Unpicked",
   "waste": "Waste/losses",
-  "work_organization": "Work organization"
+  "work_organization": "Work organization",
+  "client_invoices": "Client Invoices",
+  "b2b_clients": "B2B Clients"
 }

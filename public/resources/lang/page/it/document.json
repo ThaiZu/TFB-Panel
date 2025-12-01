@@ -111,5 +111,17 @@
   "correction_saved_successfully": "La correzione è stata salvata con successo",
   "ok": "OK",
   "correction_save_error": "Si è verificato un errore durante il salvataggio della correzione. Riprova.",
-  "error": "Errore"
+  "error": "Errore",
+  "send_by_peppol": "Invia tramite Peppol",
+  "peppol_status": "Stato Peppol",
+  "client_invoice": "Fattura cliente",
+  "client_invoice_subtitle": "Dettagli della fattura del cliente e relative transazioni e ricevute.",
+  "generated_invoices_subtitle": "Elenco delle fatture generate per il cliente B2B selezionato.",
+  "issued_documents": "Documenti emessi",
+  "documents": "Documenti",
+  "status": "Stato",
+  "more": "Altro",
+  "document_type": "Tipo di documento",
+  "correction": "Nota di credito / Correzione",
+  "sending": "Invio in corso"
 }

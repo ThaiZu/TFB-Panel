@@ -51,6 +51,7 @@ class ApiClient
 
         $result = curl_exec($ch);
 
+
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $header = substr($result, 0, $header_size);
@@ -72,7 +73,7 @@ class ApiClient
             }
             $response['success'] = true;
 
-            if (preg_match('/Content-Disposition:.*filename="([^"]+)"/', $header, $matches)) {
+            if (preg_match('/content-disposition\s*:\s*attachment;\s*filename="?([^"]+)"?/i', $header, $matches)) {
                 $response['filename'] = $matches[1];
             }
 

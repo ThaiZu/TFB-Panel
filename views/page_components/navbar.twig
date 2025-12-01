@@ -11,6 +11,24 @@
         </button>
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
+            <div class="navbar-center flex-grow-1 d-flex justify-content-center">
+
+                <div class="quick-tags d-flex align-items-center">
+                    <a href="{{ root }}/shops/me" class="badge bg-primary me-2 py-2 px-3">
+                        <i class="icon dripicons-home"></i> {{ translations.shop }}
+                    </a>
+                    <a href="{{ root }}/invoices/generated" class="badge bg-secondary me-2 py-2 px-3">
+                        <i class="icon dripicons-document"></i> {{ translations.client_invoices }}
+                    </a>
+                    <a href="{{ root }}/Client/b2b" class="badge bg-info me-2 py-2 px-3">
+                        <i class="icon dripicons-user-group"></i> {{ translations.b2b_clients }}
+                    </a>
+                    <a href="{{ root }}/Offer/manage/new" class="badge bg-warning me-2 py-2 px-3">
+                        <i class="icon dripicons-user-group"></i> {{ translations.offer }}
+                    </a>
+                </div>
+            </div>
+
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
                 <li class="nav-item dropdown me-3">
                     <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">

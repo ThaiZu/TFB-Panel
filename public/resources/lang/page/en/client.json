@@ -148,5 +148,10 @@
   "unpicked_order": "Unpicked order",
   "unpicked_orders": "Unpicked",
   "yes": "Yes",
-  "zip": "ZIP code"
+  "zip": "ZIP code",
+  "select": "Select",
+  "b2b_client": "B2B Client",
+  "select_b2b_client": "Select a B2B client",
+  "select_b2c_client": "Select a B2C client",
+  "peppol_identifier": "PEPPOL Identifier"
 }

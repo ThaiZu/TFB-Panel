@@ -344,6 +344,10 @@
                                             <td><?=$translations['personal_discount_perc']?></td>
                                             <td><input type="number" class="form-control" id="personal_discount_percent" name="personal_discount_percent"></td>
                                         </tr>
+                                        <tr>
+                                            <td><?=$translations['peppol_identifier']?></td>
+                                            <td><input type="text" class="form-control" id="peppol_identifier" name="peppol_identifier"></td>
+                                        </tr>
                                         </tbody>
                                     </table>
                                 </div>
@@ -498,6 +502,7 @@
                                 document.getElementById('email').value = res.email;
                                 document.getElementById('payment_terms').value = res.payment_terms;
                                 document.getElementById('personal_discount_percent').value = res.personal_discount_percent;
+                                document.getElementById('peppol_identifier').value = res.peppol_identifier;
 
                                 edit_b2b_modal.show();
                             }

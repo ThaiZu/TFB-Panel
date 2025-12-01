@@ -583,7 +583,7 @@
 
 
             //add spinner to button
-            btn.disabled = true;
+            // btn.disabled = true;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + btn.innerText;
 
 
@@ -595,6 +595,7 @@
             })
                 .then(function (res) {
                     if (res.ok) {
+
                         Swal.fire({
                             icon: 'success',
                             title: '{{ translations.correction_saved }}',
@@ -607,7 +608,7 @@
                                 {  },
                                 `invoice.pdf`);
 
-                            location.href = `/panel/Document/invoice/generated`;
+                            location.href = `/panel/invoices/generated`;
                         });
                     } else {
                         btn.disabled = false;

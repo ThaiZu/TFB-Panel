@@ -105,6 +105,11 @@ class InvoiceRepository
         return $this->apiClient->get("/invoices/{$id_invoice}/document", false);
     }
 
+    public function getCorrectionPDF($id)
+    {
+        return $this->apiClient->get("/corrections/{$id}/document", false);
+    }
+
     public function getInvoiceData($id_invoice)
     {
         return $this->apiClient->get("/invoices/{$id_invoice}");
@@ -217,4 +222,13 @@ class InvoiceRepository
         return $this->apiClient->get("/shops/$idShop/invoices/summary?period=$year-$month", false);
     }
 
+    public function sendInvoiceByPeppol($id)
+    {
+        return $this->apiClient->post("/invoices/$id/send/peppol", []);
+    }
+
+    public function sendCorrectionByPeppol($id)
+    {
+        return $this->apiClient->post("/corrections/$id/send/peppol", []);
+    }
 }

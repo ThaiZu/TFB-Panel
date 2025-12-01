@@ -90,6 +90,7 @@ export async function downloadPdf(endpoint, payload = {}, defaultFilename = "pli
         const blob = await response.blob();
 
         const disposition = response.headers.get("Content-Disposition") || "";
+
         const match = /filename="?(.+?)"?(;|$)/.exec(disposition);
         const filename = match ? match[1] : defaultFilename;
 

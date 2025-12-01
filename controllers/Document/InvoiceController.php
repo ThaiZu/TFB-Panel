@@ -4,19 +4,34 @@ namespace App\User\Controllers\Document;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Services\EmailService;
+use App\User\Services\InvoiceService;
 use App\User\Services\ProductService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class InvoiceController extends Controller
 {
-    private $invoiceService;
-    private $emailService;
 
-    public function __construct(ServiceFactory $serviceFactory,
-    private ProductService $productService) {
-        $this->invoiceService = $serviceFactory->createInvoiceService();
-        $this->emailService = $serviceFactory->createEmailService();
+    public function __construct(
+    private ProductService $productService,
+    private InvoiceService $invoiceService,
+    private EmailService $emailService,
+    ) {}
+
+    public function generated()
+    {
+        $clients = $this->invoiceService->getSplittedClientsWithInvoice();
+
+        $data['unique_b2b_clients'] = $clients['b2b_client'];
+        $data['unique_b2c_clients'] = $clients['b2c_client'];
+
+        $invoice_dates = $this->invoiceService->getInvoiceDates();
+        $data['invoice_dates'] = $invoice_dates['dates'];
+        $data['invoice_year_months'] = $invoice_dates['year_months'];
+        $data['invoice_years'] = $invoice_dates['years'];
+
+        $this->view("document/invoice/generated", $data);
     }
 
     public function getInvoiceDocument($idInvoice)
@@ -136,5 +151,55 @@ class InvoiceController extends Controller
                 'Content-Length'      => strlen($pdfData),
             ]
         );
+    }
+
+    public function ajaxGenerateCorrection($id)
+    {
+        $resp = $this->invoiceService->generateCorrectionPDF($id);
+
+        if (!$resp['success']) {
+            // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            return $this->json($resp, $resp['code']);
+        }
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function ajaxGetClientInvoices($idClient)
+    {
+        $resp = $this->invoiceService->getClientInvoices($idClient);
+        return $this->json($resp);
+    }
+
+    public function ajaxGetIssuedDocuments($idInvoice)
+    {
+        $resp = $this->invoiceService->getById($idInvoice, [], true);
+
+        return $this->json($resp);
+    }
+
+    public function ajaxSendInvoiceByPeppol($id)
+    {
+        $resp = $this->invoiceService->sendInvoiceByPeppol($id);
+
+        return $this->json($resp);
+    }
+
+    public function ajaxSendCorrectionByPeppol($id)
+    {
+        $resp = $this->invoiceService->sendCorrectionByPeppol($id);
+
+        return $this->json($resp);
     }
 }

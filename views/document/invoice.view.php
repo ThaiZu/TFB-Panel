@@ -614,22 +614,21 @@
                                                     <div class="col-12">
                                                         <table class="table table-hover text-sm" id="b2b_invoices_table">
                                                             <thead>
-                                                            <th style="width: 5%"><input type="checkbox"
+                                                            <th style="width: 3%"><input type="checkbox"
                                                                                          class="form-check"
                                                                                          id="selectAll"
                                                                                          onclick="toggleSelectAll(this, 'b2b_invoices')">
                                                             </th>
-                                                            <th style="width: 5%"></th>
-                                                            <th style="width: 20%"><?= $translations['number'] ?></th>
+                                                            <th style="width: 3%"></th>
+                                                            <th style="width: 15%"><?= $translations['number'] ?></th>
                                                             <th style="width: 20%"><?= $translations['established_date'] ?></th>
                                                             <th style="width: 10%"><?= $translations['payment_date'] ?></th>
                                                             <th style="width: 10%"><?= $translations['amount'] ?></th>
-                                                            <th style="width: 10%"></th>
                                                             <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
                                                             <th style="width: 5%"></th>
-                                                            <th style="width: 5%"></th>
+                                                            <th style="width: 5%"><?=$translations['peppol_status']?></th>
                                                             </thead>
                                                             <tbody id="b2b_invoices">
                                                             </tbody>
@@ -722,8 +721,7 @@
                                                                 <th></th>
                                                                 <th></th>
                                                                 <th></th>
-                                                                <th></th>
-                                                                <th></th>
+                                                                <th><?=$translations['peppol_status']?></th>
                                                             </tr>
                                                             </thead>
                                                             <tbody id="b2c_invoices">
@@ -835,7 +833,7 @@
                                                                 <th></th>
                                                                 <th></th>
                                                                 <th></th>
-                                                                <th></th>
+                                                                <th><?=$translations['peppol_status']?></th>
                                                             </tr>
                                                             </thead>
                                                             <tbody id="invoices">
@@ -1127,21 +1125,23 @@
                                     invoice_type_icon = `<i class="icon dripicons-time-reverse"></i>`;
                                 }
 
+
                                 return [
                                     `<input type="checkbox" class="form-check rowCheckbox" value="${inv.id}" onclick="uncheckSelectAll(this, 'selectAll')">`,
                                     invoice_type_icon,
                                     inv.invoice_number,
                                     dateWithoutTime,
                                     inv.due_date == null ? "-" : inv.due_date,
-                                    inv.invoice_value + " €",
+                                    inv.invoice_value_after_corrections + " €",
                                     `<a href="<?=ROOT?>/Document/invoice/pdf/${inv.id}" class="btn btn-info btn-sm"><?=$translations['pdf']?></a>`,
                                     `<a href="<?=ROOT?>/Document/invoice/edit/${inv.id}" class="btn btn-secondary btn-sm"><?=$translations['edit']?></a>`,
                                     inv.was_paid === 1
                                         ? "<?=$translations['paid']?>"
                                         : `<button class="btn btn-outline-success btn-sm" onclick="RunPaidDeferralModal(${inv.id})"><?=$translations['payment']?></button>`,
-                                    `<button class="btn btn-outline-warning btn-sm" onclick="sendInvoiceByEmail(${inv.id}, this)"><?=$translations['email']?></button>`,
-                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed,
-                                    `<a href="<?=ROOT?>/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><?=$translations['credit_note']?></a>`
+                                    `<a href="<?=ROOT?>/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><?=$translations['credit_note']?></a>`,
+                                    inv.was_sent_peppol === 1
+                                        ? "<?=$translations['sent']?>"
+                                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})"><?=$translations['send_by_peppol']?></button>`
                                 ];
                             });
 
@@ -1256,15 +1256,17 @@
                                     inv.invoice_number,
                                     inv.invoiced_date.split(' ')[0],
                                     inv.due_date == null ? "-" : inv.due_date,
-                                    inv.invoice_value + " €",
+                                    inv.invoice_value_after_corrections + " €",
                                     `<a href=\"<?=ROOT?>/Document/invoice/pdf/${inv.id}\" class=\"btn btn-info btn-sm\"><?= $translations['pdf'] ?></a>`,
                                     `<a href=\"<?=ROOT?>/Document/invoice/edit/${inv.id}\" class=\"btn btn-secondary btn-sm\"><?= $translations['edit'] ?></a>`,
                                     inv.was_paid === 1
                                         ? "<?= $translations['paid'] ?>"
                                         : `<button class=\"btn btn-outline-success btn-sm\" onclick=\"RunPaidDeferralModal(${inv.id})\"><?= $translations['payment'] ?></button>`,
                                     `<button class=\"btn btn-outline-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\"><?= $translations['email'] ?></button>`,
-                                    inv.date_last_emailed == null ? "" : inv.date_last_emailed,
-                                    `<a href=\"<?=ROOT?>/invoices/${inv.id}/credit-note\" class=\"btn btn-info btn-sm\"><?= $translations['credit_note'] ?></a>`
+                                    `<a href=\"<?=ROOT?>/invoices/${inv.id}/credit-note\" class=\"btn btn-info btn-sm\"><?= $translations['credit_note'] ?></a>`,
+                                    inv.was_sent_peppol === 1
+                                        ? "<?=$translations['sent']?>"
+                                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})"><?=$translations['send_by_peppol']?></button>`
                                 ];
                             });
 

@@ -111,5 +111,17 @@
   "correction_saved_successfully": "De correctie is succesvol opgeslagen",
   "ok": "OK",
   "correction_save_error": "Er is een fout opgetreden bij het opslaan van de correctie. Probeer het opnieuw.",
-  "error": "Fout"
+  "error": "Fout",
+  "send_by_peppol": "Verstuur via Peppol",
+  "peppol_status": "Peppol-status",
+  "client_invoice": "Klantfactuur",
+  "client_invoice_subtitle": "Details van de klantfactuur en gerelateerde transacties en bonnetjes.",
+  "generated_invoices_subtitle": "Lijst van gegenereerde facturen voor de geselecteerde B2B-klant.",
+  "issued_documents": "Uitgegeven documenten",
+  "documents": "Documenten",
+  "status": "Status",
+  "more": "Meer",
+  "document_type": "Documenttype",
+  "correction": "Correctie / Creditnota",
+  "sending": "Bezig met verzenden"
 }

@@ -332,7 +332,7 @@
                                     <a href="<?=ROOT?>/Document/invoice/pending"><?=$translations['pending']?></a>
                                 </li>
                                 <li class="submenu-item ">
-                                    <a href="<?=ROOT?>/Document/invoice/generated"><?=$translations['generated']?></a>
+                                    <a href="<?=ROOT?>/invoices/generated"><?=$translations['generated']?></a>
                                 </li>
                                 <li class="submenu-item ">
                                     <a href="<?=ROOT?>/Document/invoice/unpaid"><?=$translations['unpaid']?></a>
