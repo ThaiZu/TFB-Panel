@@ -7,6 +7,7 @@ class InvoiceProductModel implements JsonSerializable {
 
     private $id;
     private $id_invoice;
+    private $group_key;
     private $id_transaction;
     private $ticket_key;
     private $id_product;
@@ -35,6 +36,7 @@ class InvoiceProductModel implements JsonSerializable {
     // GETTERS
 
     public function getId() { return $this->id; }
+    public function getGroupKey() { return $this->group_key; }
 
     public function getIdInvoice() { return $this->id_invoice; }
 

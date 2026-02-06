@@ -852,5 +852,4 @@
 </div>
 </div>
 
-
 <?php $this->view("page_components/footer"); ?>

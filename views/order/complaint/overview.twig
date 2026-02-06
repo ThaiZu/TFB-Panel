@@ -61,8 +61,8 @@
                                             <td>{{ complaint.getCreatedAt() }}</td>
                                             <td>{{ attribute(translations, 'status_' ~ (complaint.getStatus()|lower)) ?? complaint.getStatus() }}</td>
                                             <td>
-                                                {% for file in complaint.getFiles() %}
-                                                    <button class="btn btn-outline-primary btn-sm" onclick="showAttachment('{{ file.getUuid() }}')">{{ translations.attachment }}</button>
+                                                {% for file in complaint.getAttachments() %}
+                                                    <button class="btn btn-outline-primary btn-sm" onclick="showAttachment('{{ file.getId() }}')">{{ translations.attachment }}</button>
                                                 {% endfor %}
                                             </td>
                                         </tr>
@@ -87,8 +87,8 @@
 
 {% block scripts %}
     <script>
-        function showAttachment(uuid) {
-            api(`/ajax/material-complaints/attachment/${uuid}/presigned-url`, {
+        function showAttachment(id) {
+            api(`/ajax/material-complaints/attachment/${id}/presigned-url`, {
                 method: 'GET'
             })
                 .then(result => {
@@ -96,6 +96,7 @@
                     // Utwórz tymczasowy link
                     const link = document.createElement('a');
                     link.href = result.data.url;
+                    link.setAttribute('target', '_blank');
                     link.setAttribute('download', ''); // Możesz podać nazwę pliku np. 'proforma.pdf'
                     document.body.appendChild(link);
                     link.click();

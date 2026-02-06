@@ -21,3 +21,20 @@
     height: 70px;
     z-index: 1000;
 }
+
+
+body[data-app-mode="pwa"] .sidebar {
+    display: none !important;
+}
+
+body[data-app-mode="pwa"] .navbar {
+    box-shadow: none;
+}
+
+body[data-app-mode="pwa"] .navbar-nav {
+    margin-left: auto;
+}
+
+body[data-app-mode="pwa"] .layout-navbar {
+    margin-left: 0 !important;
+}

@@ -16,12 +16,9 @@ class ShopService {
         return $this->shopRepository->getWorkstations();
     }
 
-    public function getCurrent()
+    public function getCurrent($include = [])
     {
-        return $this->shopRepository->getById(
-            \GlobalRegistry::get('user')->getIdShop(),
-            ['peppol_identifiers', 'employees']
-        );
+        return $this->shopRepository->getById(\GlobalRegistry::get('user')->getIdShop(), $include);
     }
 
 }

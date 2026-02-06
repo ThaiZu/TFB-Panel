@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Core;
 
+use GlobalRegistry;
 use Twig\TwigFunction;
 use Twig\TwigFilter;
 
@@ -16,7 +17,10 @@ class AppExtension extends \Twig\Extension\AbstractExtension
 
     public function getFunctions(): array
     {
-        return [ new TwigFunction('old', [ $this, 'getOld' ]) ];
+        return [
+            new TwigFunction('old', [$this, 'getOld']),
+            new TwigFunction('is_pwa', [$this, 'isPwaMode']),
+        ];
     }
     public function getFilters(): array
     {
@@ -40,5 +44,9 @@ class AppExtension extends \Twig\Extension\AbstractExtension
     public function getGlobals(): array
     {
         return ['old' => $this->old];
+    }
+
+    function isPwaMode(): bool {
+        return GlobalRegistry::get('appMode') === 'pwa';
     }
 }

@@ -10,16 +10,12 @@ use App\User\Services\MaterialSupplierService;
 
 class ComplaintController extends Controller
 {
+    public function __construct(
+        private MaterialComplaintService $complaintService,
+        private MaterialOrderService $materialOrderService,
+        private MaterialSupplierService $materialSupplierService,
 
-    private MaterialComplaintService $complaintService;
-    private MaterialOrderService $materialOrderService;
-    private MaterialSupplierService $materialSupplierService;
-
-
-    public function __construct(ServiceFactory $serviceFactory) {
-        $this->materialOrderService = $serviceFactory->createMaterialOrderService();
-        $this->complaintService = $serviceFactory->createMaterialComplaintService();
-        $this->materialSupplierService = $serviceFactory->createMaterialSupplierService();
+    ) {
     }
 
     public function byOrderAndMaterial($idOrder, $idMaterial)
@@ -80,10 +76,10 @@ class ComplaintController extends Controller
         $this->view("order/complaint/overview", $data);
     }
 
-    public function ajaxGetPresignedUrl($uuid)
+    public function ajaxGetPresignedUrl($id)
     {
-        $resp = $this->complaintService->getPresignedURL($uuid);
-        return $this->json($resp, $resp['code']);
+        $resp = $this->complaintService->getPresignedURL($id);
+        return $this->json($resp);
     }
 
 }

@@ -4,6 +4,7 @@ namespace App\User\Controllers\Material;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Services\Material\Price\PriceListService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -15,7 +16,8 @@ class PriceListController extends Controller
     private $materialPriceService;
 
 
-    public function __construct(ServiceFactory $serviceFactory) {
+    public function __construct(ServiceFactory $serviceFactory,
+    private PriceListService $priceListService) {
         $this->materialService = $serviceFactory->createMaterialService();
         $this->materialSupplierService = $serviceFactory->createMaterialSupplierService();
         $this->materialOrderService = $serviceFactory->createMaterialOrderService();
@@ -39,5 +41,26 @@ class PriceListController extends Controller
     }
 
 
+    public function ajaxGetPriceListBySupplier($idSupplier)
+    {
+        $resp = $this->priceListService->getPriceListPDF($idSupplier);
 
+        if (!$resp['success']) {
+            // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            return $this->json($resp, $resp['code']);
+        }
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
 }

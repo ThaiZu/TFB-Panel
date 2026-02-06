@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Services\Material\Complaint;
 
+use App\User\Repositories\Attachment\AttachmentRepository;
 use App\User\Repositories\Material\Complaint\MaterialComplaintRepository;
 
 class MaterialComplaintService
@@ -9,7 +10,8 @@ class MaterialComplaintService
     private MaterialComplaintRepository $materialComplaintRepository;
 
     public function __construct(
-        MaterialComplaintRepository $materialComplaintRepository
+        MaterialComplaintRepository $materialComplaintRepository,
+        private AttachmentRepository $attachmentRepository,
     )
     {
         $this->materialComplaintRepository = $materialComplaintRepository;
@@ -30,8 +32,8 @@ class MaterialComplaintService
         return $this->materialComplaintRepository->getAll(\GlobalRegistry::get('user')->getIdShop());
     }
 
-    function getPresignedURL($uuid)
+    function getPresignedURL($id)
     {
-        return $this->materialComplaintRepository->getPresignedURL($uuid);
+        return $this->attachmentRepository->getPresignedURL($id);
     }
 }

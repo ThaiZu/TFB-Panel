@@ -33,6 +33,8 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
     <link rel="stylesheet" href="<?=ROOT?>/assets/css/filepond-plugin-image-preview.css">
     <link rel="stylesheet" href="<?=ROOT?>/assets/css/application-email.css">
 
+    <?php require __DIR__ . '/pwa_head_meta.php'; ?>
+
     <style>
         :root {
             --background-color: <?= $backgroundColor ?>;
@@ -245,10 +247,12 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             const notifications = await fetchNotifications();
             renderNotifications(notifications);
         }, 60000); // co 60 sekund
+
+
     </script>
 </head>
 
-<body>
+<body data-app-mode="<?= $appMode ?>">
 <div id="app">
     <?php $this->view("page_components/sidebar"); ?>
 

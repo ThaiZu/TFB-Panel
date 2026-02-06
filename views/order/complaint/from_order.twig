@@ -122,10 +122,16 @@
 {% endblock %}
 {% block scripts %}
 
-    //valid qty when submit_complaint button is clicked
+    // valid qty and disable button + spinner on submit
     <script>
-        document.getElementById('submit_complaint').addEventListener('click', function (event) {
-            var qtyInput = document.getElementById('qty');
+        (function () {
+            var form = document.querySelector('form[method="POST"]');
+            var submitBtn = document.getElementById('submit_complaint');
+            var qtyInput = document.getElementById('product_quantity');
+
+            if (!form || !submitBtn || !qtyInput) return;
+
+            form.addEventListener('submit', function (event) {
             var maxQty = parseFloat(qtyInput.max);
             var enteredQty = parseFloat(qtyInput.value);
 
@@ -133,8 +139,21 @@
                 event.preventDefault();
                 alert('{{ translations.invalid_quantity_message|e('js') }}');
                 qtyInput.focus();
+                    return;
             }
-        });
 
-
+                // disable button and add spinner
+                submitBtn.disabled = true;
+                // prevent adding multiple spinners
+                if (!document.getElementById('submit-spinner')) {
+                    var spinner = document.createElement('span');
+                    spinner.className = 'spinner-border spinner-border-sm ms-2';
+                    spinner.setAttribute('role', 'status');
+                    spinner.setAttribute('aria-hidden', 'true');
+                    spinner.id = 'submit-spinner';
+                    submitBtn.appendChild(spinner);
+                }
+            });
+        })();
+    </script>
 {% endblock %}

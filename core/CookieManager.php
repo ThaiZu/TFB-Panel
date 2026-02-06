@@ -110,5 +110,15 @@ class CookieManager {
         return $_COOKIE['user_refresh_token_expiry'] ?? null;
     }
 
+    public function setAppModeCookie($appMode)
+    {
+        setcookie('app_mode', $appMode, [
+            'expires' => time() + (30 * 24 * 60 * 60), // 30 dni
+            'path' => '/',
+            'secure' => true,
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
+    }
 
 }

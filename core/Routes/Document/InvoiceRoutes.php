@@ -64,4 +64,9 @@ return function (RouteCollector $r) {
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'ajaxGenerateCorrection'
     ]);
+
+    $r->addRoute('GET', '/invoices/peppol-status', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'peppolStatusOverview'
+    ]);
 };

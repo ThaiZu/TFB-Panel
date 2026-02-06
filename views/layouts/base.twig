@@ -91,9 +91,11 @@
         }, true);
     </script>
 
+    {% include 'layouts/pwa/pwa_head_meta.twig' %}
+
     {% block head %}{% endblock %}
 </head>
-<body>
+<body data-app-mode="{{ appMode }}">
 <div id="app">
     {% include "page_components/sidebar.twig" %}
 
@@ -326,9 +328,33 @@
         const notifications = await fetchNotifications();
         renderNotifications(notifications);
     }, 60000); // co 60 sekund
+
+    (async function () {
+        const isPwa =
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+
+        const desiredMode = isPwa ? 'pwa' : 'panel';
+
+        const currentMode = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('app_mode='))
+            ?.split('=')[1];
+
+        if (currentMode !== desiredMode) {
+            await api(`/app-context/mode`, {
+                method: 'POST',
+                body: JSON.stringify({ appMode: desiredMode })
+            }).then(() => {
+                location.reload(); // KLUCZOWE
+            });
+        }
+    })();
 </script>
 
 
 {% block scripts %}{% endblock %}
+{% include 'layouts/pwa/pwa_sw.twig' %}
+
 </body>
 </html>

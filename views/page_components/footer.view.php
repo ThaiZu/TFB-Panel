@@ -13,6 +13,7 @@
 </div>
 </div>
 </div>
+<?php require __DIR__ . '/pwa_sw.php'; ?>
 
 <script src="<?=ROOT?>/assets/vendors/perfect-scrollbar/perfect-scrollbar.min.js"></script>
 <script src="<?=ROOT?>/assets/js/bootstrap.bundle.min.js"></script>
@@ -48,14 +49,35 @@
         setTimeout(function(){ x.className = x.className.replace("show", ""); }, 3000);
     }
 
+    (function () {        console.log("XD")
+
+        const isPwa =
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.navigator.standalone === true;
+
+        const desiredMode = isPwa ? 'pwa' : 'panel';
+
+        const currentMode = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('app_mode='))
+            ?.split('=')[1];
+
+        if (currentMode !== desiredMode) {
+            api(`/app-context/mode`, {
+                method: 'POST',
+                body: JSON.stringify({ appMode: desiredMode })
+            }).then(() => {
+                location.reload(); // KLUCZOWE
+            });
+        }
+    })();
+
     document.addEventListener('DOMContentLoaded', function () {
         var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
         var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
             return new bootstrap.Tooltip(tooltipTriggerEl)
         })
     }, false);
-
-
 
 
 

@@ -13,7 +13,8 @@ class LoginRepository{
 
     public function login($data)
     {
-        $response = $this->apiClient->login("/employee/authenticate", $data);
+        $response = $this->apiClient->login("/panel/authenticate", $data);
+
         if (isset($response['token']) && isset($response['refresh_token'])) {
             return new JWTModel($response);
         }
@@ -21,7 +22,7 @@ class LoginRepository{
     }
 
     public function refresh($refreshToken) {
-        $response = $this->apiClient->login('/employee/refresh', ['refresh_token' => $refreshToken]);
+        $response = $this->apiClient->login('/panel/refresh', ['refresh_token' => $refreshToken]);
 
         if (isset($response['token']) && isset($response['refresh_token'])) {
             return new JWTModel($response);

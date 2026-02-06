@@ -14,7 +14,7 @@ return function (RouteCollector $r) {
         'method' => 'overview'
     ]);
 
-    $r->addRoute('GET', '/ajax/material-complaints/attachment/{uuid}/presigned-url', [
+    $r->addRoute('GET', '/ajax/material-complaints/attachment/{id}/presigned-url', [
         'controller' => \App\User\Controllers\Material\Complaint\ComplaintController::class,
         'method' => 'ajaxGetPresignedUrl'
     ]);

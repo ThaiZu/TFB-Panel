@@ -6,6 +6,7 @@ use JsonSerializable;
 class InvoiceGroupedProductModel implements JsonSerializable {
 
     private $id_product;
+    private $group_key;
     private $product_name;
     private $unit_gross_price;
     private $quantity;
@@ -30,6 +31,11 @@ class InvoiceGroupedProductModel implements JsonSerializable {
     }
 
     // GETTERS
+
+    public function getGroupKey()
+    {
+        return $this->group_key;
+    }
 
     public function getIdProduct() { return $this->id_product; }
 

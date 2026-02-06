@@ -27,8 +27,9 @@
                             <table class="table table-hover">
                                 <thead>
                                 <th style="width: 5%"></th>
-                                <th style="width: 75%"><?= $translations['name_of_supplier'] ?></th>
-                                <th style="width: 20%"></th>
+                                <th style="width: 65%"><?= $translations['name_of_supplier'] ?></th>
+                                <th style="width: 30%"></th>
+                                <th style="width: 10%"></th>
                                 </thead>
                                 <tbody>
 
@@ -44,6 +45,11 @@
 
                                             </td>
                                             <td><?= $supplier->getName() ?></td>
+                                            <td>
+                                                <button class="btn btn-outline-primary btn-sm" onclick="downloadPdf(`/ajax/material-suppliers/<?= $supplier->getId() ?>/price-lists/pdf`, '<?= $supplier->getName() ?>-<?= date("Y-m-d") ?>-<?= $translations['price_list'] ?>.pdf')">
+                                                    <?= $translations['current_price_list_pdf'] ?>
+                                                </button>
+                                            </td>
                                             <td>
                                                 <a href="<?= ROOT ?>/material-suppliers/<?= $supplier->getId() ?>/contacts"
                                                    class="btn btn-info"><?= $translations['contact'] ?></a>

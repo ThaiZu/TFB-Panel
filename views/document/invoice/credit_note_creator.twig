@@ -18,22 +18,19 @@
         </div>
         <div class="card-body">
             <div class="row">
-                <form method="POST">
+                <form method="POST" onsubmit="return false;">
 
                     <style>
-                        /* Minimalne przerwy między wierszami */
                         .invoice-table td {
                             padding: 2px 4px !important;
                             vertical-align: top;
                             font-size: 0.85rem;
                         }
-
                         .invoice-section-title {
                             font-size: 0.9rem;
                             margin-bottom: 4px;
                             font-weight: 600;
                         }
-
                         .value-box {
                             background: #f8f9fa;
                             border: 1px solid #dcdcdc;
@@ -42,7 +39,6 @@
                             font-size: 0.85rem;
                             min-height: 26px;
                         }
-
                         .compact-card {
                             padding: 6px !important;
                         }
@@ -59,27 +55,27 @@
                                 <table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignor_name }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorName() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorName() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.tax_number }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorTaxNumber() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorTaxNumber() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.address_1 }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorAddress1() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorAddress1() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.address_2 }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorAddress2() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorAddress2() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.phone }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorPhone() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorPhone() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.bank_number }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsignorBank() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorBank() }}</div></td>
                                     </tr>
                                 </table>
                             </div>
@@ -91,15 +87,15 @@
                                 <table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.document_number }}:</td>
-                                        <td><div class="value-box">{{ invoice.getDocumentNumber() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getDocumentNumber() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.invoice_number }}:</td>
-                                        <td><div class="value-box">{{ invoice.getInvoiceNumber() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getInvoiceNumber() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.reference }}:</td>
-                                        <td><div class="value-box">{{ invoice.getReferenceComment() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getReferenceComment() }}</div></td>
                                     </tr>
                                 </table>
                             </div>
@@ -114,136 +110,165 @@
                                 <table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignee_name }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsigneeName() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeName() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.tax_number }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsigneeTaxNumber() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeTaxNumber() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.address_1 }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsigneeAddress1() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeAddress1() }}</div></td>
                                     </tr>
                                     <tr>
                                         <td class="fw-bold">{{ translations.address_2 }}:</td>
-                                        <td><div class="value-box">{{ invoice.getConsigneeAddress2() }}</div></td>
+                                        <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeAddress2() }}</div></td>
                                     </tr>
                                 </table>
                             </div>
                         </div>
                     </div>
 
+                    {# ====== TABELA: CURRENT VALUES (z MODELU) ====== #}
                     <div class="row mt-4">
                         <hr>
                         <h4 class="text-center mb-3">
                             {{ translations.current_values }}
                         </h4>
+
                         <table class="table table-hover text-sm">
                             <thead>
-                                <th style="width: 40%">{{ translations.product }}</th>
-                                <th style="width: 12%">{{ translations.unit_gross_price }}</th>
-                                <th style="width: 12%">{{ translations.quantity }}</th>
-                                <th style="width: 12%">{{ translations.item_tax_perc }}</th>
-                                <th style="width: 12%">{{ translations.item_discount_value }}</th>
-                                <th style="width: 12%">{{ translations.total_gross_value_after_discount }}</th>
+                            <th style="width: 40%">{{ translations.product }}</th>
+                            <th style="width: 12%">{{ translations.unit_gross_price }}</th>
+                            <th style="width: 12%">{{ translations.quantity }}</th>
+                            <th style="width: 12%">{{ translations.item_tax_perc }}</th>
+                            <th style="width: 12%">{{ translations.item_discount_value }}</th>
+                            <th style="width: 12%">{{ translations.total_gross_value_after_discount }}</th>
                             </thead>
                             <tbody>
-                            {% for product in invoice.getAfterCorrectionsProducts() %}
+                            {% for line in invoiceData.getLines() %}
+                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity()) - line.getGross() %}
                                 <tr>
-                                    <td>{{ product.getProductName() }}</td>
-                                    <td><input type="text" class="form-control" disabled value="{{ product.getUnitGrossPrice() }}" > </td>
-                                    <td><input type="text" class="form-control" disabled value="{{ product.getQuantityAfterCorrections()|number_format(0) }}" > </td>
-                                    <td><input type="text" class="form-control" disabled value="{{ product.getItemTaxPerc() }}" > </td>
-                                    <td><input type="text" class="form-control" disabled value="{{ product.getItemDiscountValue() }}" > </td>
-                                    <td><input type="text" class="form-control" disabled value="{{ product.getTotalGrossValueAfterDiscount() }}" > </td>
+                                    <td>{{ line.getProductName() }}</td>
+                                    <td>
+                                        <input type="text" class="form-control" disabled
+                                               value="{{ line.getUnitGrossPrice()|number_format(2, '.', '') }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control" disabled
+                                               value="{{ line.getQuantity()|number_format(3, '.', '') }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control" disabled
+                                               value="{{ line.getVatRate()|number_format(0) }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control" disabled
+                                               value="{{ discount|number_format(2, '.', '') }}">
+                                    </td>
+                                    <td>
+                                        <input type="text" class="form-control" disabled
+                                               value="{{ line.getGross()|number_format(2, '.', '') }}">
+                                    </td>
                                 </tr>
                             {% endfor %}
                             </tbody>
                         </table>
                     </div>
 
+                    {# ====== TABELA: VALUES AFTER CREDIT NOTE (edytowalna) ====== #}
                     <div class="row mt-4">
                         <hr>
                         <h4 class="text-center mb-3">
                             {{ translations.values_after_credit_note }}
                         </h4>
+
                         <table class="table table-hover text-sm">
                             <thead>
-                                <th style="width: 5%"></th>
-                                <th style="width: 35%">{{ translations.product }}</th>
-                                <th style="width: 12%">{{ translations.unit_gross_price }}</th>
-                                <th style="width: 12%">{{ translations.quantity }}</th>
-                                <th style="width: 12%">{{ translations.item_tax_perc }}</th>
-                                <th style="width: 12%">{{ translations.item_discount_value }}</th>
-                                <th style="width: 12%">{{ translations.total_gross_value_after_discount }}</th>
+                            <th style="width: 5%"></th>
+                            <th style="width: 35%">{{ translations.product }}</th>
+                            <th style="width: 12%">{{ translations.unit_gross_price }}</th>
+                            <th style="width: 12%">{{ translations.quantity }}</th>
+                            <th style="width: 12%">{{ translations.item_tax_perc }}</th>
+                            <th style="width: 12%">{{ translations.item_discount_value }}</th>
+                            <th style="width: 12%">{{ translations.total_gross_value_after_discount }}</th>
                             </thead>
+
                             <tbody id="after-corrections-body">
-                            {% for product in invoice.getAfterCorrectionsProducts() %}
-                                <tr id="product-row-{{ product.getIdProduct() }}">
+                            {% for line in invoiceData.getLines() %}
+                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity()) - line.getGross() %}
+                                <tr id="product-row-{{ line.getGroupKey()|e('html_attr') }}"
+                                    data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
+                                    data-product-id="{{ line.getIdProduct() }}"
+                                    data-tax="{{ line.getVatRate() }}">
+
                                     <td>
-                                        <button class="btn btn-danger btn-sm" type="button"
-                                                onclick="removeProductFromInvoice({{ product.getIdProduct() }})">
-                                            <i class="icon bi bi-trash"></i>
+                                        <button class="btn btn-danger btn-sm remove-row-btn" type="button"
+                                                data-remove-group="{{ line.getGroupKey()|e('html_attr') }}">
+                                            <i class="bi bi-trash"></i>
                                         </button>
                                     </td>
 
-                                    <td>{{ product.getProductName() }}</td>
+                                    <td>{{ line.getProductName() }}</td>
 
                                     <td>
-                                        <input type="text" class="form-control invoice-input"
-                                               data-product-id="{{ product.getIdProduct() }}"
+                                        <input class="form-control invoice-input"
+                                               data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
                                                data-field="unit_price"
-                                               value="{{ product.getUnitGrossPrice() }}">
+                                               value="{{ line.getUnitGrossPrice()|number_format(2, '.', '') }}">
                                     </td>
 
                                     <td>
-                                        <input type="text" class="form-control invoice-input"
-                                               data-product-id="{{ product.getIdProduct() }}"
+                                        <input class="form-control invoice-input"
+                                               data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
                                                data-field="quantity"
-                                               value="{{ product.getQuantityAfterCorrections()|number_format(0) }}">
+                                               value="{{ line.getQuantity()|number_format(3, '.', '') }}">
                                     </td>
 
                                     <td>
-                                        <input type="text" class="form-control invoice-input"
-                                               data-product-id="{{ product.getIdProduct() }}"
-                                               data-field="tax"
-                                               value="{{ product.getItemTaxPerc() }}">
+                                        <input class="form-control invoice-input"
+                                               data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
+                                               data-field="tax" disabled
+                                               value="{{ line.getVatRate()|number_format(0) }}">
                                     </td>
 
                                     <td>
-                                        <input type="text" class="form-control invoice-input"
-                                               data-product-id="{{ product.getIdProduct() }}"
+                                        <input class="form-control invoice-input"
+                                               data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
                                                data-field="discount"
-                                               value="{{ product.getItemDiscountValue() }}">
+                                               value="{{ discount|number_format(2, '.', '') }}">
                                     </td>
 
                                     <td>
-                                        <input type="text" class="form-control"
-                                               id="total-{{ product.getIdProduct() }}" disabled
-                                               value="{{ product.getTotalGrossValueAfterDiscount() }}">
+                                        <input class="form-control"
+                                               id="total-{{ line.getGroupKey()|e('html_attr') }}"
+                                               disabled
+                                               value="{{ line.getGross()|number_format(2, '.', '') }}">
                                     </td>
                                 </tr>
                             {% endfor %}
                             </tbody>
+
                             <tbody>
-                                <tr>
-                                    <td colspan="2">
-                                        <select class="form-select choices" id="productToAddToInvoice">
-                                            {% for product in products %}
-                                                <option value="{{ product.getId() }}">{{ product.getName() }}</option>
-                                            {% endfor %}
-                                        </select>
-                                    </td>
-                                    <td colspan="5">
-                                        <button class="btn btn-success btn-sm" type="button" onclick="addProductToInvoice()">
-                                            {{ translations.add_product_to_invoice }}
-                                        </button>
-                                    </td>
-                                </tr>
+                            <tr>
+                                <td colspan="2">
+                                    <select class="form-select choices" id="productToAddToInvoice">
+                                        {% for product in products %}
+                                            <option value="{{ product.getId() }}">{{ product.getName() }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </td>
+                                <td colspan="5">
+                                    <button class="btn btn-success btn-sm" type="button" onclick="addProductToInvoice()">
+                                        {{ translations.add_product_to_invoice }}
+                                    </button>
+                                </td>
+                            </tr>
                             </tbody>
                         </table>
                     </div>
 
+                    {# ====== REASON + SUMMARY ====== #}
                     <div class="row mt-3">
                         <div class="col-6">
                             <h5>{{ translations.correction_reason }}</h5>
@@ -256,7 +281,7 @@
                             <table class="table">
                                 <tr>
                                     <td>{{ translations.total_before_corrections }}</td>
-                                    <td><strong id="total-before">{{ invoice.getCurrentTotalGross() }}</strong></td>
+                                    <td><strong id="total-before">0.00</strong></td>
                                 </tr>
 
                                 <tr>
@@ -266,9 +291,7 @@
 
                                 <tr>
                                     <td>{{ translations.difference }}</td>
-                                    <td>
-                                        <strong id="difference" class="text-primary"></strong>
-                                    </td>
+                                    <td><strong id="difference" class="text-primary">0.00</strong></td>
                                 </tr>
                             </table>
                         </div>
@@ -291,337 +314,420 @@
 
 {% block scripts %}
     <script>
-
+        // ========== DATA ==========
+        // invoiceData jest modelem -> json_encode da strukturę jak z API (invoice/lines/vat_summary)
+        const invoiceData = {{ invoiceData|json_encode|raw }};
         const products = {{ products|json_encode|raw }};
+
         const tableBody = document.querySelector('#after-corrections-body');
-        const originalProducts = {{ invoice.getAfterCorrectionsProducts()|json_encode|raw }};
 
-        // Pobranie wartości brutto przed korektami (z backendu)
-        const totalBefore = parseFloat(
-            document.getElementById('total-before').innerText.replace(',', '.')
-        );
+        // Original lines map by group_key (snapshot from API)
+        const originalLines = invoiceData.lines || [];
+        const originalMap = {};
+        originalLines.forEach(l => {
+            originalMap[l.group_key] = normalizeLineFromApi(l);
+        });
 
-        // ===============================
-        //  Recalculation logic
-        // ===============================
+        // Total before = sum gross from API lines
+        const totalBefore = sumOriginalGross();
+        document.getElementById('total-before').innerText = money(totalBefore);
 
-        function recalcRow(productId) {
-            const inputs = document.querySelectorAll(`[data-product-id="${productId}"]`);
+        // ========== HELPERS ==========
+        function num(v, decimals = null) {
+            if (v === null || v === undefined) return 0;
+            const s = String(v).replace(',', '.').trim();
+            const n = parseFloat(s);
+            if (isNaN(n)) return 0;
+            if (decimals === null) return n;
+            return parseFloat(n.toFixed(decimals));
+        }
 
-            let unit = 0, qty = 0, discount = 0;
+        function money(v) { return num(v, 2).toFixed(2); }
+        function qty3(v) { return num(v, 3).toFixed(3); }
 
-            inputs.forEach(i => {
-                const field = i.dataset.field;
-                const val = parseFloat(i.value.replace(',', '.')) || 0;
+        function clamp(v, min, max) {
+            return Math.min(Math.max(v, min), max);
+        }
 
-                if (field === 'unit_price') unit = val;
-                if (field === 'quantity') qty = val;
-                if (field === 'discount') discount = val;
-            });
+        // group_key format: "id_product|12.90|6"
+        function buildGroupKey(idProduct, unitGross, taxPerc) {
+            const u = num(unitGross, 2).toFixed(2);
+            const t = parseInt(taxPerc, 10);
+            return `${idProduct}|${u}|${t}`;
+        }
 
-            let total = (unit * qty) - discount;
-            if (total < 0) total = 0;
+        function parseGroupKey(groupKey) {
+            const parts = String(groupKey).split('|');
+            return {
+                id_product: parseInt(parts[0], 10) || 0,
+                unit_gross_price: num(parts[1], 2),
+                item_tax_perc: parseInt(parts[2], 10) || 0,
+            };
+        }
 
-            document.getElementById(`total-${productId}`).value = total.toFixed(2);
+        // discount = unit*qty - gross
+        function normalizeLineFromApi(l) {
+            const unit = num(l.unit_gross_price, 2);
+            const qty = num(l.quantity, 3);
+            const gross = num(l.gross, 2);
+            const discount = clamp(num(unit * qty - gross, 2), 0, unit * qty);
+
+            return {
+                group_key: l.group_key,
+                id_product: parseInt(l.id_product, 10),
+                product_name: l.product_name,
+                unit_gross_price: unit,
+                quantity: qty,
+                item_tax_perc: parseInt(l.vat_rate, 10),
+                item_discount_value: discount,
+                total_gross_value_after_discount: gross,
+            };
+        }
+
+        function sumOriginalGross() {
+            let sum = 0;
+            originalLines.forEach(l => sum += num(l.gross, 2));
+            return num(sum, 2);
+        }
+
+        function computeGross(unit, qty, discount) {
+            const grossBefore = num(unit, 2) * num(qty, 3);
+            const disc = clamp(num(discount, 2), 0, grossBefore);
+            return clamp(num(grossBefore - disc, 2), 0, grossBefore);
+        }
+
+        // ========== RECALC ==========
+        function recalcRow(groupKey) {
+            const row = document.querySelector(`#after-corrections-body tr[data-group-key="${cssEscape(groupKey)}"]`);
+            if (!row) return;
+
+            const unit = num(row.querySelector('[data-field="unit_price"]').value, 2);
+            const qty = clamp(num(row.querySelector('[data-field="quantity"]').value, 3), 0, 999999);
+            const discount = clamp(num(row.querySelector('[data-field="discount"]').value, 2), 0, unit * qty);
+
+            row.querySelector('[data-field="unit_price"]').value = money(unit);
+            row.querySelector('[data-field="quantity"]').value = qty3(qty);
+            row.querySelector('[data-field="discount"]').value = money(discount);
+
+            const total = computeGross(unit, qty, discount);
+
+            const totalInput = document.getElementById(`total-${groupKey}`);
+            if (totalInput) totalInput.value = money(total);
 
             recalcInvoiceTotals();
         }
 
         function recalcInvoiceTotals() {
-            let sum = 0;
+            let newSum = 0;
 
             document.querySelectorAll('#after-corrections-body tr').forEach(row => {
-                const productId = row.id.replace('product-row-', '');
-                const totalField = document.getElementById(`total-${productId}`);
-                if (totalField) sum += parseFloat(totalField.value);
+                const groupKey = row.dataset.groupKey;
+                const totalField = document.getElementById(`total-${groupKey}`);
+                const newTotal = totalField ? num(totalField.value, 2) : 0;
+                newSum += newTotal;
             });
 
-            document.getElementById('total-after').innerText = sum.toFixed(2);
+            newSum = num(newSum, 2);
 
-            const diff = sum - totalBefore;
+            document.getElementById('total-after').innerText = money(newSum);
 
+            const diff = num(newSum - totalBefore, 2);
             const diffElem = document.getElementById('difference');
-            diffElem.innerText = diff.toFixed(2);
 
+            diffElem.innerText = money(diff);
             diffElem.classList.remove('text-success', 'text-danger', 'text-primary');
 
-            if (diff > 0) diffElem.classList.add('text-success');      // trzeba dopłacić
-            else if (diff < 0) diffElem.classList.add('text-danger');  // zwrot
+            if (diff > 0) diffElem.classList.add('text-success');
+            else if (diff < 0) diffElem.classList.add('text-danger');
             else diffElem.classList.add('text-primary');
         }
 
+        // ========== GROUP KEY CHANGE ==========
+        function updateRowGroupKey(row, newGroupKey) {
+            const oldGroupKey = row.dataset.groupKey;
+            if (oldGroupKey === newGroupKey) return true;
 
-        // Listenery dla inputów
+            if (document.getElementById(`product-row-${newGroupKey}`)) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Duplikat pozycji',
+                    text: 'Pozycja z takim produktem, ceną i VAT już istnieje. Zmień wartości albo usuń duplikat.',
+                    confirmButtonText: 'OK'
+                });
+                const parsed = parseGroupKey(oldGroupKey);
+                row.querySelector('[data-field="unit_price"]').value = money(parsed.unit_gross_price);
+                return false;
+            }
+
+            row.id = `product-row-${newGroupKey}`;
+            row.dataset.groupKey = newGroupKey;
+
+            const btn = row.querySelector('.remove-row-btn');
+            if (btn) btn.dataset.removeGroup = newGroupKey;
+
+            row.querySelectorAll('input[data-group-key]').forEach(inp => {
+                inp.dataset.groupKey = newGroupKey;
+            });
+
+            const totalInput = row.querySelector('input[id^="total-"]');
+            if (totalInput) totalInput.id = `total-${newGroupKey}`;
+
+            return true;
+        }
+
+        function cssEscape(s) {
+            return String(s).replace(/(["\\])/g, '\\$1');
+        }
+
+        // ========== LISTENERS ==========
         document.addEventListener('input', function (e) {
-            if (e.target.classList.contains('invoice-input')) {
-                const productId = e.target.dataset.productId;
-                recalcRow(productId);
+            if (!e.target.classList.contains('invoice-input')) return;
+
+            const field = e.target.dataset.field;
+            const groupKey = e.target.dataset.groupKey;
+
+            if (field === 'quantity' || field === 'discount') {
+                recalcRow(groupKey);
+                return;
+            }
+
+            if (field === 'unit_price') {
+                const row = e.target.closest('tr');
+                if (!row) return;
+
+                const idProduct = parseInt(row.dataset.productId, 10) || parseGroupKey(groupKey).id_product;
+                const tax = parseInt(row.dataset.tax, 10) || parseGroupKey(groupKey).item_tax_perc;
+                const newUnit = num(e.target.value, 2);
+
+                const newKey = buildGroupKey(idProduct, newUnit, tax);
+                const ok = updateRowGroupKey(row, newKey);
+                if (ok) recalcRow(newKey);
             }
         });
 
+        tableBody.addEventListener('click', function(e) {
+            const btn = e.target.closest('.remove-row-btn');
+            if (!btn) return;
+            removeProductFromInvoice(btn.dataset.removeGroup);
+        });
 
-        // ===============================
-        //  Delete row
-        // ===============================
-        function removeProductFromInvoice(productId) {
-            const row = document.getElementById(`product-row-${productId}`);
+        // ========== DELETE / ADD ==========
+        function removeProductFromInvoice(groupKey) {
+            const row = document.getElementById(`product-row-${groupKey}`);
             if (row) {
                 row.remove();
                 recalcInvoiceTotals();
             }
         }
 
-        // ===============================
-        // Add row (twój wcześniejszy kod)
-        // I NA KOŃCU: dołącz listener i przeliczenie
-        // ===============================
         function addProductToInvoice() {
             const select = document.getElementById('productToAddToInvoice');
-            const productId = select.value;
+            const productId = parseInt(select.value, 10);
 
-            if (document.getElementById(`product-row-${productId}`)) {
-                alert("Ten produkt jest już na fakturze.");
-                return;
-            }
-
-            const product = products.find(p => p.id == productId);
+            const product = products.find(p => parseInt(p.id, 10) === productId);
             if (!product) {
                 alert("Nie znaleziono produktu.");
                 return;
             }
 
-            const name = product.name;
-            const unitPrice = parseFloat(product.suggested_sale_price).toFixed(2);
+            const unitPrice = num(product.suggested_sale_price ?? 0, 2);
+            const tax = parseInt(product.tax_val_perc ?? 6, 10);
+
+            const groupKey = buildGroupKey(productId, unitPrice, tax);
+
+            if (document.getElementById(`product-row-${groupKey}`)) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Duplikat',
+                    text: 'Ten produkt (w tej cenie i VAT) już istnieje.',
+                    confirmButtonText: 'OK'
+                });
+                return;
+            }
+
             const quantity = 1;
-            const tax = product.tax_val_perc ?? 6;
             const discount = 0;
-            const total = (unitPrice * quantity).toFixed(2);
+            const total = computeGross(unitPrice, quantity, discount);
 
             const newRow = document.createElement('tr');
-            newRow.id = `product-row-${productId}`;
+            newRow.id = `product-row-${groupKey}`;
+            newRow.dataset.groupKey = groupKey;
+            newRow.dataset.productId = String(productId);
+            newRow.dataset.tax = String(tax);
+
             newRow.innerHTML = `
             <td>
-                <button class="btn btn-danger btn-sm" type="button"
-                    onclick="removeProductFromInvoice(${productId})">
+                <button class="btn btn-danger btn-sm remove-row-btn" type="button" data-remove-group="${groupKey}">
                     <i class="bi bi-trash"></i>
                 </button>
             </td>
 
-            <td>${name}</td>
+            <td>${product.name}</td>
 
-            <td><input class="form-control invoice-input" data-product-id="${productId}" data-field="unit_price" value="${unitPrice}"></td>
+            <td>
+                <input class="form-control invoice-input"
+                       data-group-key="${groupKey}"
+                       data-field="unit_price"
+                       value="${money(unitPrice)}">
+            </td>
 
-            <td><input class="form-control invoice-input" data-product-id="${productId}" data-field="quantity" value="${quantity}"></td>
+            <td>
+                <input class="form-control invoice-input"
+                       data-group-key="${groupKey}"
+                       data-field="quantity"
+                       value="${qty3(quantity)}">
+            </td>
 
-            <td><input class="form-control invoice-input" data-product-id="${productId}" data-field="tax" value="${tax}"></td>
+            <td>
+                <input class="form-control invoice-input"
+                       data-group-key="${groupKey}"
+                       data-field="tax"
+                       value="${tax}" disabled>
+            </td>
 
-            <td><input class="form-control invoice-input" data-product-id="${productId}" data-field="discount" value="${discount}"></td>
+            <td>
+                <input class="form-control invoice-input"
+                       data-group-key="${groupKey}"
+                       data-field="discount"
+                       value="${money(discount)}">
+            </td>
 
-            <td><input class="form-control" disabled id="total-${productId}" value="${total}"></td>
+            <td>
+                <input class="form-control"
+                       id="total-${groupKey}"
+                       disabled
+                       value="${money(total)}">
+            </td>
         `;
 
             tableBody.appendChild(newRow);
-
-            recalcRow(productId);
+            recalcRow(groupKey);
         }
 
-        // Initial sum on page load
-        recalcInvoiceTotals();
-
+        // ========== COLLECT DATA ==========
         function collectCorrectionData() {
-
-            const invoiceId = {{ invoice.getId() }};
+            const invoiceId = parseInt(invoiceData.invoice.id, 10);
             const reason = document.querySelector('textarea[name="correction_reason"]').value.trim();
 
-            let productList = [];
+            const desiredLines = [];
 
             document.querySelectorAll('#after-corrections-body tr').forEach(row => {
+                const groupKey = row.dataset.groupKey;
 
-                const productId = row.id.replace('product-row-', '');
-                let original = originalProducts.find(p => p.id_product == productId);
+                const idProduct = parseInt(row.dataset.productId, 10) || parseGroupKey(groupKey).id_product;
+                const tax = parseInt(row.dataset.tax, 10) || parseGroupKey(groupKey).item_tax_perc;
 
-                if (!original) {
-                    // Produkt dodany NOWO – generujemy zestaw wymaganych danych
-                    original = {
-                        id_product: productId,
-                        product_name: row.children[1].innerText,
-                        id_transaction: null,
-                        ticket_key: null,
-                        sell_date: null,
+                const unit = num(row.querySelector('[data-field="unit_price"]').value, 2);
+                const qty = clamp(num(row.querySelector('[data-field="quantity"]').value, 3), 0, 999999);
+                const discount = clamp(num(row.querySelector('[data-field="discount"]').value, 2), 0, unit * qty);
 
-                        quantity_original: 0,
-                        total_gross_value_after_discount: 0,
-                        item_discount_value: 0,
-                        quantity_after_corrections: 0,
+                const gross = computeGross(unit, qty, discount);
 
-                        unit_gross_price: 0,
-                        item_tax_perc: 6 // domyślna stawka
-                    };
-                }
-
-                const unit = parseFloat(row.querySelector('[data-field="unit_price"]').value) || 0;
-                const qty = parseFloat(row.querySelector('[data-field="quantity"]').value) || 0;
-                const tax = parseFloat(row.querySelector('[data-field="tax"]').value) || 0;
-                const discount = parseFloat(row.querySelector('[data-field="discount"]').value) || 0;
-                const total = parseFloat(document.getElementById(`total-${productId}`).value) || 0;
-
-                productList.push({
-
-                    // wymagane dane oryginalne
-                    id_product: productId,
-                    product_name: original.product_name,
-                    id_transaction: original.id_transaction,
-                    ticket_key: original.ticket_key,
-                    sell_date: original.sell_date,
-
-                    // wartości stare
-                    old_quantity: original.quantity_after_corrections,
-                    old_total: original.total_gross_value_after_discount,
-                    old_discount: original.item_discount_value,
-                    old_unit_price: original.unit_gross_price,
-
-                    // wartości nowe (po edycji)
-                    new_quantity: qty,
-                    new_total: total,
-                    new_discount: discount,
-
-                    // dodatkowe dane wymagane przez backend
-                    unit_price: unit,
-                    item_tax_perc: tax
+                desiredLines.push({
+                    group_key: groupKey,
+                    id_product: idProduct,
+                    product_name: row.children[1].innerText,
+                    unit_gross_price: num(unit, 2),
+                    quantity: num(qty, 3),
+                    item_tax_perc: tax,
+                    item_discount_value: num(discount, 2),
+                    total_gross_value_after_discount: num(gross, 2),
                 });
-            });
-
-            // Obsługa produktów usuniętych – automatyczne wyzerowanie
-            originalProducts.forEach(op => {
-                if (!productList.find(p => p.id_product == op.id_product)) {
-                    productList.push({
-                        id_product: op.id_product,
-                        product_name: op.product_name,
-                        id_transaction: op.id_transaction,
-                        ticket_key: op.ticket_key,
-                        sell_date: op.sell_date,
-
-                        old_quantity: op.quantity_after_corrections,
-                        old_total: op.total_gross_value_after_discount,
-                        old_discount: op.item_discount_value,
-
-                        new_quantity: 0,
-                        new_total: 0,
-                        new_discount: 0,
-
-                        unit_price: op.unit_gross_price,
-                        item_tax_perc: op.item_tax_perc
-                    });
-                }
             });
 
             return {
                 id_invoice: invoiceId,
                 correction_reason: reason,
-                products: productList
+                desired_lines: desiredLines
             };
         }
 
+        function hasAnyChanges(payload) {
+            const desired = payload.desired_lines || [];
+            const desiredMap = {};
+            desired.forEach(l => desiredMap[l.group_key] = l);
+
+            for (const gk in originalMap) {
+                if (!desiredMap[gk]) return true;
+            }
+            for (const gk in desiredMap) {
+                if (!originalMap[gk]) return true;
+            }
+
+            for (const gk in desiredMap) {
+                if (!originalMap[gk]) continue;
+
+                const o = originalMap[gk];
+                const n = desiredMap[gk];
+
+                if (Math.abs(num(o.quantity, 3) - num(n.quantity, 3)) > 0.0005) return true;
+                if (Math.abs(num(o.unit_gross_price, 2) - num(n.unit_gross_price, 2)) > 0.005) return true;
+                if (Math.abs(num(o.item_discount_value, 2) - num(n.item_discount_value, 2)) > 0.005) return true;
+                if (parseInt(o.item_tax_perc, 10) !== parseInt(n.item_tax_perc, 10)) return true;
+                if (Math.abs(num(o.total_gross_value_after_discount, 2) - num(n.total_gross_value_after_discount, 2)) > 0.005) return true;
+            }
+
+            return false;
+        }
+
         async function saveCorrection(btn) {
+            const payload = collectCorrectionData();
 
-            // =========================
-// SPRAWDZENIE, CZY SĄ ZMIANY
-// =========================
-            const dataCheck = collectCorrectionData();
-            let anyChanges = false;
-
-            dataCheck.products.forEach(p => {
-
-                // Nowe wartości
-                const newQty = parseFloat(p.new_quantity);
-                const newTotal = parseFloat(p.new_total);
-                const newDisc = parseFloat(p.new_discount);
-                const newUnit = parseFloat(p.unit_price);
-                const newTax = parseFloat(p.item_tax_perc);
-
-                // Stare wartości
-                const oldQty = parseFloat(p.old_quantity);
-                const oldTotal = parseFloat(p.old_total);
-                const oldDisc = parseFloat(p.old_discount);
-                const oldUnit = parseFloat(p.old_unit_price);    // jednostkowa zawsze zwracana taka sama z backendu
-                const oldTax = parseFloat(p.item_tax_perc);
-
-                // Produkt został dodany
-                if (oldQty === 0 && newQty > 0) anyChanges = true;
-
-                // Produkt został usunięty
-                if (oldQty > 0 && newQty === 0) anyChanges = true;
-
-                // Zmiana ilości
-                if (oldQty !== newQty) anyChanges = true;
-
-                // Zmiana dyskonta
-                if (oldDisc !== newDisc) anyChanges = true;
-
-                // Zmiana VAT
-                if (oldTax !== newTax) anyChanges = true;
-
-                // Zmiana ceny jednostkowej
-                if (oldUnit !== newUnit) anyChanges = true;
-
-                // Zmiana kwoty całkowitej
-                if (oldTotal !== newTotal) anyChanges = true;
-            });
-
-// Jeżeli brak zmian — STOP
-            if (!anyChanges) {
+            if (!hasAnyChanges(payload)) {
                 Swal.fire({
                     icon: 'info',
                     title: 'Brak zmian',
-                    text: 'Nie wprowadzono żadnych różnic względem pierwotnej faktury. Nie można utworzyć pustej korekty.',
+                    text: 'Nie wprowadzono żadnych różnic względem aktualnego stanu faktury. Nie można utworzyć pustej korekty.',
                     confirmButtonText: 'OK'
                 });
-                btn.disabled = false;
-                btn.innerHTML = '{{ translations.save_correction }}';
                 return;
             }
 
-
-            //add spinner to button
             // btn.disabled = true;
+            const prevHtml = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + btn.innerText;
 
-
-            const data = collectCorrectionData();
-
-            api(`/ajax/invoices/${data.id_invoice}/corrections`, {
+            api(`/ajax/invoices/${payload.id_invoice}/corrections`, {
                 method: 'POST',
-                data
+                data: payload
             })
-                .then(function (res) {
+                .then(async function (res) {
                     if (res.ok) {
-
-                        Swal.fire({
+                        await Swal.fire({
                             icon: 'success',
                             title: '{{ translations.correction_saved }}',
                             text: '{{ translations.correction_saved_successfully }}',
                             confirmButtonText: '{{ translations.ok }}'
-                        })
-                        .then(async () => {
-                            await downloadPdf(
-                                `/ajax/invoices/${data.id_invoice}/pdf`,
-                                {  },
-                                `invoice.pdf`);
+                        });
 
-                            location.href = `/panel/invoices/generated`;
-                        });
-                    } else {
-                        btn.disabled = false;
-                        btn.innerText = '{{ translations.save_correction }}';
-                        Swal.fire({
-                            icon: 'error',
-                            title: '{{ translations.error }}',
-                            text: res.message || '{{ translations.correction_save_error }}',
-                            confirmButtonText: '{{ translations.ok }}'
-                        });
+                        await downloadPdf(
+                            `/ajax/invoices/${payload.id_invoice}/pdf`,
+                            {},
+                            `invoice.pdf`
+                        );
+
+                        location.href = `/panel/invoices/generated`;
+                        return;
                     }
+
+                    btn.disabled = false;
+                    btn.innerHTML = prevHtml;
+
+                    Swal.fire({
+                        icon: 'error',
+                        title: '{{ translations.error }}',
+                        text: res.message || '{{ translations.correction_save_error }}',
+                        confirmButtonText: '{{ translations.ok }}'
+                    });
                 })
-                .catch(err => alert("Błąd połączenia: " + err));
+                .catch(err => {
+                    btn.disabled = false;
+                    btn.innerHTML = prevHtml;
+                    alert("Błąd połączenia: " + err);
+                });
         }
+
+        // INIT
+        recalcInvoiceTotals();
     </script>
 {% endblock %}

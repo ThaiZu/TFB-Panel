@@ -1,0 +1,32 @@
+<div class="modal fade text-left w-100" id="payment_modal" tabindex="-1" role="dialog"
+     aria-labelledby="myModalLabel1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-sm" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
+                        aria-label="Close">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-12">
+                        <input type="hidden" id="id_invoice">
+                        <label class="form-label" for="payment_date">
+                            {{ translations.payment_date }}
+                        </label>
+                        <input type="date" class="form-control" id="payment_date">
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-success"
+                        onclick="ChangeInvoiceStatus()">{{ translations.save }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bx bx-x d-block d-sm-none"></i>
+                    <span class="d-none d-sm-block">{{ translations.close }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

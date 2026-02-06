@@ -29,8 +29,15 @@ class EmployeeRepository {
         return $this->apiClient->patch("/employees/$id_employee", $data);
     }
 
-    public function getById($id){
-        $response = $this->apiClient->get("/employees/{$id}");
+    public function getById($id, array $include = []){
+        $queryStr = "";
+        if(!empty($include)) {
+            $includeStr = implode(',', $include);
+            $queryStr .= ($queryStr === "" ? "?" : "&") . "include=" . urlencode($includeStr);
+        }
+
+
+        $response = $this->apiClient->get("/employees/{$id}$queryStr");
 
         return $response['data'] ? new EmployeeModel($response['data']) : null;
     }

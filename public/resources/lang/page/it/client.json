@@ -9,6 +9,7 @@
   "already_paid": "Pagato",
   "are_you_sure": "Sei sicuro?",
   "b2b": "B2B",
+  "b2b_client": "Cliente B2B",
   "b2b_clients": "Clienti B2B",
   "b2c": "B2C",
   "b2c_clients": "Clienti B2C",
@@ -99,6 +100,7 @@
   "payment_terms": "Termini di pagamento",
   "pdf": "PDF",
   "pending_orders": "Ordini in attesa",
+  "peppol_identifier": "Identificatore PEPPOL",
   "percentage": "%",
   "personal_discount_perc": "Sconto personale [%]",
   "personalized_offer": "Offerta personalizzata",
@@ -123,6 +125,9 @@
   "search": "Cerca",
   "search_for_name": "Cerca per nome",
   "search_for_order": "Cerca ordine",
+  "select": "Seleziona",
+  "select_b2b_client": "Seleziona un cliente B2B",
+  "select_b2c_client": "Seleziona un cliente B2C",
   "select_client": "Seleziona cliente",
   "select_pickup_datetime": "Seleziona data e ora del ritiro",
   "select_product": "Seleziona prodotto",
@@ -148,11 +153,5 @@
   "unpicked_order": "Ordine non ritirato",
   "unpicked_orders": "Non ritirati",
   "yes": "Sì",
-  "zip": "CAP",
-  "select": "Seleziona",
-  "b2b_client": "Cliente B2B",
-  "select_b2b_client": "Seleziona un cliente B2B",
-  "select_b2c_client": "Seleziona un cliente B2C",
-  "peppol_identifier": "Identificatore PEPPOL"
-
+  "zip": "CAP"
 }

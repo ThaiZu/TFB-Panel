@@ -1,6 +1,9 @@
 <?php
 namespace App\User\Models\Materials\Complaint;
 
+use App\Employee\app\Models\Attachment\AttachmentMetaModel;
+use App\User\Models\Attachment\AttachmentPresignedUrlModel;
+
 class ComplaintModel
 {
     private $id;
@@ -16,6 +19,7 @@ class ComplaintModel
     private $updated_at;
     private $reason_name;
     private $files = [];
+    private $attachments = [];
 
     public function __construct(array $data)
     {
@@ -32,9 +36,9 @@ class ComplaintModel
         $this->order_key = $data['order_key'] ?? null;
         $this->reason_name = $data['reason_name'] ?? null;
 
-        if (isset($data['files']) && !empty($data['files'])) {
-            foreach ($data['files'] as $file) {
-                $this->files[] = new ComplaintFileModel($file);
+        if (isset($data['attachments']) && !empty($data['attachments'])) {
+            foreach ($data['attachments'] as $file) {
+                $this->attachments[] = new AttachmentMetaModel($file);
             }
         }
     }
@@ -54,7 +58,8 @@ class ComplaintModel
             'updated_at' => $this->updated_at,
             'reason_name' => $this->reason_name,
             'order_key' => $this->order_key,
-            'files' => $this->files
+            'files' => $this->files,
+            'attachments' => $this->attachments,
         ];
     }
 
@@ -123,5 +128,10 @@ class ComplaintModel
     public function getFiles()
     {
         return $this->files;
+    }
+
+    public function getAttachments()
+    {
+        return $this->attachments;
     }
 }

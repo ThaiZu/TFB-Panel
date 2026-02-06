@@ -29,8 +29,8 @@ class EmployeeService {
         return $this->employeeRepository->patch($id_employee, $data);
     }
 
-    public function getById($id){
-        return $this->employeeRepository->getById($id);
+    public function getById($id, $include = []){
+        return $this->employeeRepository->getById($id, $include);
     }
 
     public function getWorkstations(){

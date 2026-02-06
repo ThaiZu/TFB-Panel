@@ -58,255 +58,13 @@
                                 <div class="tab-content" id="myTabContent">
 
                                     <!-- B2B -->
-                                    <div class="tab-pane fade show active" id="b2b" role="tabpanel"
-                                         aria-labelledby="b2b-tab">
-
-                                        <div class="row">
-                                            <div class="col-6">
-                                                <div class="row mt-5">
-                                                    <div class="col-7">
-                                                        <label class="form-label" for="b2b_client">
-                                                            {{ translations.client }}
-                                                        </label>
-                                                        <select class="form-select choices" id="b2b_client"
-                                                                onchange="loadInvoicesByClient(this.value, 'b2b_invoices', 'b2b_invoice_dates')">
-                                                            <option value="-1">{{ translations.select }}</option>
-
-                                                            {% for client in unique_b2b_clients %}
-                                                                <option value="{{ client.getId() }}">{{ client.getCompanyName() }}</option>
-                                                            {% endfor %}
-
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-5">
-                                                        <label class="form-label" for="b2b_invoice_dates">
-                                                            {{ translations.date }}
-                                                        </label>
-                                                        <select class="form-select"
-                                                                id="b2b_invoice_dates"
-                                                                onchange="filterTable(this, 'b2b_invoices', 3, true)">
-                                                            <option value="-1">{{ translations.select }}</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-5">
-                                            <div class="col-11">
-                                            <span class="float-end">
-                                                 <input type="checkbox" class="form-check-input"
-                                                        id="showPaid_b2b"
-                                                        onchange="loadInvoicesByClient(document.getElementById('b2b_client').value,'b2b_invoices','b2b_invoice_dates')">
-                                                <label class="form-check-label"
-                                                       for="showPaid_b2b">{{ translations.show_paid }}</label>
-                                            </span>
-                                            </div>
-                                            <div class="col-12">
-                                                <table class="table table-hover" id="b2b_invoices_table">
-                                                    <thead>
-                                                    <th style="width: 2%"><input type="checkbox"
-                                                                                 class="form-check"
-                                                                                 id="selectAll_b2b"
-                                                                                 onclick="toggleSelectAll(this, 'b2b_invoices')">
-                                                    </th>
-                                                    <th style="width: 3%"></th>
-                                                    <th style="width: 20%">{{ translations.number }}</th>
-                                                    <th style="width: 20%">{{ translations.established_date }}</th>
-                                                    <th style="width: 10%">{{ translations.payment_date }}</th>
-                                                    <th style="width: 15%">{{ translations.amount }}</th>
-                                                    <th style="width: 15%">{{ translations.status }}</th>
-                                                    <th style="width: 15%"></th>
-                                                    </thead>
-                                                    <tbody id="b2b_invoices">
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-3">
-                                            <div class="col-12">
-                                                <button class="btn btn-outline-dark"
-                                                        onclick="GetGroupedInvoices('b2b_invoices', this)">
-                                                    {{ translations.get_grouped_invoices }}
-                                                </button>
-                                            </div>
-                                        </div>
-
-                                    </div>
+                                    {% include "document/invoice/generated_sections/b2b.twig" %}
 
                                     <!-- B2C -->
-                                    <div class="tab-pane fade" id="b2c" role="tabpanel"
-                                         aria-labelledby="b2c-tab">
-
-                                        <div class="row">
-                                            <div class="col-6">
-                                                <div class="row mt-5">
-                                                    <div class="col-7">
-                                                        <label class="form-label" for="b2c_client">
-                                                            {{ translations.client }}
-                                                        </label>
-                                                        <select class="form-select choices" id="b2c_client"
-                                                                onchange="loadInvoicesByClient(this.value, 'b2c_invoices', 'b2c_invoice_dates')">
-                                                            <option value="-1">{{ translations.select }}</option>
-
-                                                            {% for client in unique_b2c_clients %}
-                                                                <option value="{{ client.getId() }}">{{ client.getName() }} {{ client.getSurname() }}</option>
-                                                            {% endfor %}
-
-                                                        </select>
-                                                    </div>
-                                                    <div class="col-5">
-                                                        <label class="form-label" for="b2c_invoice_dates">
-                                                            {{ translations.date }}
-                                                        </label>
-                                                        <select class="form-select"
-                                                                id="b2c_invoice_dates"
-                                                                onchange="filterTable(this, 'b2c_invoices', 3, true)">
-                                                            <option value="-1">{{ translations.select }}</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-5">
-                                            <div class="col-11">
-                                            <span class="float-end">
-                                                <input type="checkbox" class="form-check-input"
-                                                       id="showPaid_b2c"
-                                                       onchange="loadInvoicesByClient(document.getElementById('b2c_client').value,'b2c_invoices','b2c_invoice_dates')">
-                                                <label class="form-check-label"
-                                                       for="showPaid_b2c">{{ translations.show_paid }}</label>
-                                            </span>
-                                            </div>
-                                            <div class="col-12">
-                                                <table class="table table-hover text-sm" id="b2c_invoices_table">
-                                                    <thead>
-                                                    <tr>
-                                                        <th style="width: 2%"><input type="checkbox" class="form-check"
-                                                                   id="selectAll_b2c"
-                                                                   onclick="toggleSelectAll(this, 'b2c_invoices')">
-                                                        </th>
-                                                        <th style="width: 3%"></th>
-                                                        <th style="width: 20%">{{ translations.number }}</th>
-                                                        <th style="width: 20%">{{ translations.established_date }}</th>
-                                                        <th style="width: 10%">{{ translations.payment_date }}</th>
-                                                        <th style="width: 10%">{{ translations.amount }}</th>
-                                                        <th style="width: 10%">{{ translations.status }}</th>
-                                                        <th style="width: 15%"></th>
-                                                    </tr>
-                                                    </thead>
-                                                    <tbody id="b2c_invoices">
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                        <div class="row mt-3">
-                                            <div class="col-12">
-                                                <button class="btn btn-outline-dark"
-                                                        onclick="GetGroupedInvoices('b2c_invoices', this)">
-                                                    {{ translations.get_grouped_invoices }}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    {% include "document/invoice/generated_sections/b2c.twig" %}
 
                                     <!-- ALL -->
-                                    <div class="tab-pane fade" id="all" role="tabpanel"
-                                         aria-labelledby="all-tab">
-
-                                        <div class="row mt-5">
-                                            <div class="col-3">
-                                                <label class="form-label" for="invoice_date">
-                                                    {{ translations.day }}
-                                                </label>
-                                                <select class="form-select choices" id="invoice_date"
-                                                        onchange="loadInvoicesByDate(this)">
-                                                    <option value="-1">{{ translations.select }}</option>
-
-                                                    {% for invoice_date in invoice_dates %}
-                                                        <option value="{{ invoice_date }}">{{ invoice_date }}</option>
-                                                    {% endfor %}
-
-                                                </select>
-                                            </div>
-                                            <div class="col-3">
-                                                <label class="form-label" for="invoice_month">
-                                                    {{ translations.year_month }}
-                                                </label>
-                                                <select class="form-select choices" id="invoice_month"
-                                                        onchange="loadInvoicesByDate(this)">
-                                                    <option value="-1">{{ translations.select }}</option>
-
-                                                    {% for invoice_year_month in invoice_year_months %}
-                                                        <option value="{{ invoice_year_month }}">{{ invoice_year_month }}</option>
-                                                    {% endfor %}
-
-                                                </select>
-                                            </div>
-                                            <div class="col-3">
-                                                <label class="form-label" for="invoice_year">
-                                                    {{ translations.year }}
-                                                </label>
-                                                <select class="form-select choices" id="invoice_year"
-                                                        onchange="loadInvoicesByDate(this)">
-                                                    <option value="-1">{{ translations.select }}</option>
-
-                                                    {% for invoice_year in invoice_years %}
-                                                        <option value="{{ invoice_year }}">{{ invoice_year }}</option>
-                                                    {% endfor %}
-
-                                                </select>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-5">
-                                            <div class="col-12">
-                                            <span class="float-end">
-                                                <input type="checkbox" class="form-check-input"
-                                                       id="showPaid_all"
-                                                       onchange="loadInvoicesByDateAndPaidStatus()">
-                                                <label class="form-check-label"
-                                                       for="showPaid_all">{{ translations.show_paid }}</label>
-                                            </span>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-5">
-                                            <div class="col-12">
-                                                <table class="table table-hover text-sm" id="all_invoices_table">
-                                                    <thead>
-                                                    <tr>
-                                                        <th style="width: 2%"><input type="checkbox" class="form-check"
-                                                                   id="selectAll"
-                                                                   onclick="toggleSelectAll(this, 'invoices')">
-                                                        </th>
-                                                        <th style="width: 3%"></th>
-                                                        <th style="width: 20%">{{ translations.client }}</th>
-                                                        <th style="width: 20%">{{ translations.number }}</th>
-                                                        <th style="width: 10%">{{ translations.established_date }}</th>
-                                                        <th style="width: 10%">{{ translations.payment_date }}</th>
-                                                        <th style="width: 10%">{{ translations.amount }}</th>
-                                                        <th style="width: 15%">{{ translations.status }}</th>
-                                                        <th style="width: 10%"></th>
-                                                    </tr>
-                                                    </thead>
-                                                    <tbody id="all_invoices">
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-
-                                        <div class="row mt-3">
-                                            <div class="col-12">
-                                                <button class="btn btn-outline-dark"
-                                                        onclick="GetGroupedInvoices('all_invoices', this)">
-                                                    {{ translations.get_grouped_invoices }}
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    {% include "document/invoice/generated_sections/all.twig" %}
 
                                 </div>
                             </div>
@@ -319,75 +77,9 @@
         </div>
     </div>
 
-    <div class="modal fade text-left w-100" id="payment_modal" tabindex="-1" role="dialog"
-         aria-labelledby="myModalLabel1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-sm" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
-                            aria-label="Close">
-                        <i data-feather="x"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-12">
-                            <input type="hidden" id="id_invoice">
-                            <label class="form-label" for="payment_date">
-                                {{ translations.payment_date }}
-                            </label>
-                            <input type="date" class="form-control" id="payment_date">
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button class="btn btn-success"
-                            onclick="ChangeInvoiceStatus()">{{ translations.save }}</button>
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i class="bx bx-x d-block d-sm-none"></i>
-                        <span class="d-none d-sm-block">{{ translations.close }}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-    <div class="modal fade text-left w-100" id="issued_documents_modal" tabindex="-1" role="dialog"
-         aria-labelledby="myModalLabel1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
-                            aria-label="Close">
-                        <i data-feather="x"></i>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="row">
-                        <div class="col-12">
-                            <table class="table table-hover">
-                                <thead>
-                                    <th style="width: 20%">{{ translations.document_type }}</th>
-                                    <th style="width: 20%">{{ translations.number }}</th>
-                                    <th style="width: 15%">{{ translations.established_date }}</th>
-                                    <th style="width: 15%">{{ translations.amount }}</th>
-                                    <th style="width: 15%"></th>
-                                    <th style="width: 15%">{{ translations.peppol_status }}</th>
-                                </thead>
-                                <tbody id="id_issued_documents_tbody">
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                        <i class="bx bx-x d-block d-sm-none"></i>
-                        <span class="d-none d-sm-block">{{ translations.close }}</span>
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+    {% include "document/invoice/modals/payment_modal.twig" %}
+
+    {% include "document/invoice/modals/issued_documents_modal.twig" %}
 
 
 {% endblock %}
@@ -458,18 +150,20 @@
                             inv.was_paid === 1
                                 ? `{{ translations.paid }}`
                                 : `<button class="btn btn-outline-success btn-sm payment-button" data-id_invoice="${inv.id}">{{ translations.payment }}</button>`,
-                            `<button class="btn btn-primary issued-documents-button" data-id_invoice="${inv.id}">{{ translations.documents }}</button>`
+                            `<button class=\"btn btn-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\">{{ translations.email }}</button>`,
+                            inv.date_last_emailed,
+                            inv.is_b2b_client ?
+                                inv.was_sent_peppol === 1
+                                    ? `<i class="icon dripicons-checkmark text-success"></i>`
+                                    : `<i class="icon dripicons-minus text-danger"></i>`
+                                :
+                                ``,
+                            `<div class="btn-group w-100" role="group">
+                                <button class="btn btn-primary issued-documents-button btn-sm" data-id_invoice="${inv.id}"><i class="icon dripicons-document"></i></button>
+                                <a href="{{ root }}/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><i class="icon dripicons-document-edit"></i></a>
+                                </div>`,
                         ];
                     });
-
-                    {#`<a href="{{ root }}/Document/invoice/edit/${inv.id}" class="btn btn-secondary btn-sm">{{ translations.edit }}</a>`,#}
-                    {#`<a href="{{ root }}/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm">{{ translations.credit_note }}</a>`#}
-
-                    {#`<a href="{{ root }}/Document/invoice/pdf/${inv.id}" class="btn btn-info btn-sm">{{ translations.pdf }}</a>`,#}
-
-                    {#    inv.was_sent_peppol === 1#}
-                    {#? "{{ translations.sent }}"#}
-                    {#: `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})">{{ translations.send_by_peppol }}</button>`#}
 
 
             const dt = tbody_id === 'b2b_invoices' ? dataTableB2B : dataTableB2C;
@@ -625,29 +319,29 @@
         }
 
 
-        {#function sendInvoiceByEmail(id_invoice, btn) {#}
-        {#    const data = { id_invoice };#}
+        function sendInvoiceByEmail(id_invoice, btn) {
+            const data = { id_invoice };
 
-        {#    btn.disabled = true;#}
-        {#    btn.innerHTML = `#}
-        {#    <div class="spinner-border" style="width: 1rem; height: 1rem;" role="status">#}
-        {#        <span class="visually-hidden">{{ translations.loading }}</span>#}
-        {#    </div>`;#}
+            btn.disabled = true;
+            btn.innerHTML = `
+            <div class="spinner-border" style="width: 1rem; height: 1rem;" role="status">
+                <span class="visually-hidden">{{ translations.loading }}</span>
+            </div>`;
 
-        {#    getJSON('Document', 'sendInvoiceByEmail', data, 'POST', {#}
-        {#        'Content-Type': 'application/json'#}
-        {#    })#}
-        {#        .then(function (res) {#}
-        {#            showSnack(res);#}
-        {#            btn.disabled = false;#}
-        {#            btn.innerHTML = `{{ translations.email }}`;#}
+            getJSON('Document', 'sendInvoiceByEmail', data, 'POST', {
+                'Content-Type': 'application/json'
+            })
+                .then(function (res) {
+                    showSnack(res);
+                    btn.disabled = false;
+                    btn.innerHTML = `{{ translations.email }}`;
 
-        {#            if (res) {#}
-        {#                btn.parentNode.nextSibling.nextSibling.innerText = "{{ translations.sent }}";#}
-        {#            }#}
-        {#        })#}
-        {#        .catch();#}
-        {#}#}
+                    if (res) {
+                        btn.parentNode.nextSibling.nextSibling.innerText = "{{ translations.sent }}";
+                    }
+                })
+                .catch();
+        }
 
         function loadInvoicesByDateAndPaidStatus() {
             if (document.getElementById('invoice_date').value !== "-1") {
@@ -701,14 +395,20 @@
                             inv.was_paid === 1
                                 ? "{{ translations.paid }}"
                                 : `<button class="btn btn-outline-success btn-sm payment-button" data-id_invoice="${inv.id}">{{ translations.payment }}</button>`,
-                            `<button class="btn btn-primary issued-documents-button" data-id_invoice="${inv.id}">{{ translations.documents }}</button>`
-
+                            `<button class=\"btn btn-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\">{{ translations.email }}</button>`,
+                            inv.date_last_emailed,
+                            inv.was_sent_peppol === 1
+                                ? `<i class="icon dripicons-checkmark text-success"></i>`
+                                : `<i class="icon dripicons-minus text-danger"></i>`,
+                            `<div class="btn-group w-100" role="group">
+                                <button class="btn btn-primary btn-sm issued-documents-button" data-id_invoice="${inv.id}"><i class="icon dripicons-document"></i></button>
+                                <a href="{{ root }}/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><i class="icon dripicons-document-edit"></i></a>
+                            </div>`
                         ];
                     });
 
                     {#`<a href="{{ root }}/Document/invoice/pdf/${inv.id}" class="btn btn-info btn-sm">{{ translations.pdf }}</a>`,#}
                     {#`<a href="{{ root }}/Document/invoice/edit/${inv.id}" class="btn btn-secondary btn-sm">{{ translations.edit }}</a>`,#}
-                    {#`<a href="{{ root }}/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm">{{ translations.credit_note }}</a>`,#}
                     {#inv.was_sent_peppol === 1#}
                     {#    ? "{{ translations.sent }}"#}
                     {#    : `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})">{{ translations.send_by_peppol }}</button>`#}
@@ -832,9 +532,7 @@
             document.activeElement.blur();
         });
 
-
         function SendInvoiceByPeppol(id, btn){
-
 
             btn.innerHTML = `<div class="col-12">
                 <div class="spinner-border" role="status">

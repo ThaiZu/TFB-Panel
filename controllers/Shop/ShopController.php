@@ -16,7 +16,7 @@ class ShopController extends Controller
 
     public function currentInformation()
     {
-        $data['shop'] = $this->shopService->getCurrent();
+        $data['shop'] = $this->shopService->getCurrent(['peppol_identifiers', 'employees']);
 
         $this->view("shop/current_information", $data);
     }

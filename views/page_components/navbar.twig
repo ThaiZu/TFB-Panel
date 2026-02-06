@@ -1,8 +1,11 @@
 <nav class="navbar navbar-expand navbar-light">
     <div class="container-fluid">
+
+        {% if not is_pwa() %}
         <a href="#" class="burger-btn d-block">
             <i class="bi bi-justify fs-3"></i>
         </a>
+        {% endif %}
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
@@ -12,6 +15,7 @@
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <div class="navbar-center flex-grow-1 d-flex justify-content-center">
+                {% if not is_pwa() %}
 
                 <div class="quick-tags d-flex align-items-center">
                     <a href="{{ root }}/shops/me" class="badge bg-primary me-2 py-2 px-3">
@@ -28,8 +32,10 @@
                     </a>
                 </div>
             </div>
+            {% endif %}
 
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
+            {% if not is_pwa() %}
                 <li class="nav-item dropdown me-3">
                     <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                     <i class='bi bi-bell bi-sub fs-4 text-gray-600'></i>
@@ -41,8 +47,10 @@
                         </li>
                     </ul>
                 </li>
+            {% endif %}
             </ul>
 
+        {% if not is_pwa() %}
             <div class="dropdown">
                 <a href="#" data-bs-toggle="dropdown" aria-expanded="false">
                     <div class="user-menu d-flex">
@@ -61,20 +69,32 @@
                     <li>
                         <h6 class="dropdown-header">{{ translations.hello }}</h6>
                     </li>
-                    {# <li><a class="dropdown-item" href="#"><i class="icon-mid bi bi-person me-2"></i> My Profile</a></li> #}
-                    <li>
-                        <a class="dropdown-item" href="#">
-                            <i class="icon-mid bi bi-gear me-2"></i> {{ translations.settings }}
-                        </a>
-                    </li>
+                     <li>
+                         <a class="dropdown-item" href="{{ root }}/me"><i class="icon-mid bi bi-person me-2"></i>{{ translations.my_profile }}</a>
+                     </li>
+{#                    <li>#}
+{#                        <a class="dropdown-item" href="#">#}
+{#                            <i class="icon-mid bi bi-gear me-2"></i> {{ translations.settings }}#}
+{#                        </a>#}
+{#                    </li>#}
                     <hr class="dropdown-divider">
                     <li>
-                        <a class="dropdown-item" href="{{ root }}/Auth/logout">
+                        <a class="dropdown-item" href="{{ root }}/Auth/logout" onclick="clearUserStorage()">
                             <i class="icon-mid bi bi-box-arrow-left me-2"></i> {{ translations.logout }}
                         </a>
                     </li>
                 </ul>
             </div>
+        {% endif %}
+
+            {% if is_pwa() %}
+                <a href="{{ root }}/Auth/logout"
+                   onclick="clearUserStorage()"
+                   class="btn btn-outline-danger btn-sm">
+                    <i class="bi bi-box-arrow-left"></i>
+                </a>
+            {% endif %}
+
         </div>
     </div>
 </nav>

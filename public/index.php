@@ -18,8 +18,7 @@ DEBUG ? ini_set('display_errors', 1) : ini_set('display_errors', 0);
 $serviceFactory = new ServiceFactory();
 
 $authMiddleware = new AuthMiddleware(
-    $serviceFactory->createAuthService(),
-    $serviceFactory->getCookieManager()
+    $serviceFactory->createAuthService()
 );
 
 // Załaduj .env
@@ -30,6 +29,15 @@ GlobalRegistry::set('lang_code', getUserLanguage());
 GlobalRegistry::set('tax_rates', explode(',', $_ENV['TAX_RATES']));
 GlobalRegistry::set('currency', $_ENV['CURRENCY']);
 GlobalRegistry::set('currency_symbol', $_ENV['CURRENCY_SYMBOL']);
+
+$appMode = $_COOKIE['app_mode'] ?? 'panel';
+
+// sanity check
+if (!in_array($appMode, ['panel', 'pwa'])) {
+    $appMode = 'panel';
+}
+
+GlobalRegistry::set('appMode', $appMode);
 
 // Przechowywanie danych użytkownika w GlobalRegistry
 if (isset($_COOKIE['user_access_token'])) {

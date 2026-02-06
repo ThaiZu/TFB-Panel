@@ -51,7 +51,6 @@ class ApiClient
 
         $result = curl_exec($ch);
 
-
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $header = substr($result, 0, $header_size);
@@ -192,6 +191,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "DELETE");
 
         $response = curl_exec($ch);
+
         curl_close($ch);
         $response_code = curl_getinfo($ch)['http_code'];
 
@@ -241,67 +241,97 @@ class ApiClient
         return $response;
     }
 
-    public function postMultipart(string $endpoint, array $data)
+    public function postMultipart(string $endpoint, array $fields, array $files = [])
     {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
 
-        $multipartData = [];
+        // WAŻNE: nie ustawiaj Content-Type ręcznie na multipart.
+        // cURL sam doda boundary.
+        $headers = array_filter($headers, fn($h) => stripos($h, 'Content-Type:') !== 0);
 
-        foreach ($data as $key => $value) {
-            // 1️⃣ Jeśli to tablica plików (np. z $_FILES)
-            if (is_array($value) && isset($value['tmp_name'])) {
-                // Obsługa pojedynczego pliku
-                if (!is_array($value['tmp_name'])) {
-                    if ($value['error'] === UPLOAD_ERR_OK) {
-                        $multipartData[$key] = new CURLFile(
-                            $value['tmp_name'],
-                            $value['type'] ?? 'application/octet-stream',
-                            $value['name'] ?? 'file'
-                        );
-                    }
-                }
-                // Obsługa wielu plików (attachments[name][])
-                else {
-                    foreach ($value['tmp_name'] as $i => $tmp) {
-                        if ($value['error'][$i] === UPLOAD_ERR_OK) {
-                            $multipartData["{$key}[]"] = new CURLFile(
-                                $tmp,
-                                $value['type'][$i] ?? 'application/octet-stream',
-                                $value['name'][$i] ?? "file_$i"
-                            );
-                        }
-                    }
-                }
+        $payload = $fields;
+
+        // Jeśli ktoś podał "goły" $_FILES['attachments'] zamiast ['attachments' => ...], to opakuj
+        if (isset($files['name'], $files['tmp_name']) && !isset($files['attachments'])) {
+            $files = ['attachments' => $files];
+        }
+
+        // pliki: może być single albo multi
+        foreach ($files as $fieldName => $fileArr) {
+            if (!$fileArr) continue;
+
+            $isMulti = is_array($fileArr['name'] ?? null);
+
+            if (!$isMulti) {
+                // SINGLE
+                $err = $fileArr['error'] ?? UPLOAD_ERR_NO_FILE;
+                if ($err !== UPLOAD_ERR_OK) continue;
+
+                $tmp = $fileArr['tmp_name'] ?? '';
+                if (!$tmp || !is_file($tmp)) continue;
+
+                $mime = $fileArr['type'] ?? 'application/octet-stream';
+                $name = $fileArr['name'] ?? ('upload_' . time());
+
+                $payload[$fieldName] = new \CURLFile($tmp, $mime, $name);
+                continue;
             }
-            // 2️⃣ Jeśli to nie plik, po prostu dodajemy wartość
-            else {
-                $multipartData[$key] = $value;
+
+            // MULTI
+            $count = count($fileArr['name']);
+            for ($i = 0; $i < $count; $i++) {
+                $err = $fileArr['error'][$i] ?? UPLOAD_ERR_NO_FILE;
+                if ($err !== UPLOAD_ERR_OK) continue;
+
+                $tmp = $fileArr['tmp_name'][$i] ?? '';
+                if (!$tmp || !is_file($tmp)) continue;
+
+                $mime = $fileArr['type'][$i] ?? 'application/octet-stream';
+                $name = $fileArr['name'][$i] ?? ('upload_' . time() . '_' . $i);
+
+                // ważne: nazwa pola jako tablica: attachments[0], attachments[1]...
+                $payload["{$fieldName}[{$i}]"] = new \CURLFile($tmp, $mime, $name);
             }
         }
 
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $multipartData);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
         $result = curl_exec($ch);
 
+        $response_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
-        $responseCode = curl_getinfo($ch, CURLINFO_HTTP_CODE);
-        curl_close($ch);
-        $decoded_data = json_decode($result, true);
-
-        return [
-            'message' => '',
-            'inserted_id' => -1,
-            'success' => in_array($responseCode, [200, 201]),
+        $response = [
+            'message' => null,
+            'inserted_id' => null,
+            'success' => false,
             'error' => [],
-            'code' => $responseCode,
-            'description' => $decoded_data['description'] ?? null,
-            'status' => $responseCode
+            'code' => $response_code,
+            'description' => null,
         ];
+
+        if ($result === false) {
+            $response['description'] = 'cURL error: ' . curl_error($ch);
+            curl_close($ch);
+            return $response;
+        }
+
+        if ($response_code === 200 || $response_code === 201 || $response_code === 204) {
+            $decoded_data = json_decode($result, true);
+            $response['message'] = $decoded_data['message'] ?? null;
+            $response['inserted_id'] = $decoded_data['inserted_id'] ?? null;
+            $response['success'] = true;
+        } else {
+            $decoded_data = json_decode($result, true);
+            $response['description'] = $decoded_data['description'] ?? $result;
+        }
+
+        curl_close($ch);
+        return $response;
     }
 }
 

@@ -23,7 +23,7 @@ class InvoiceService
 
     public function getForCorrection($id)
     {
-        return $this->invoiceRepository->getById($id, ['products'], true);
+        return $this->invoiceRepository->getLatestCorrection($id);
     }
 
     public function getById($id, $include = [], $withCorrections = false)

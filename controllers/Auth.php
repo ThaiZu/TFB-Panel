@@ -3,6 +3,7 @@
 namespace App\User\Controllers;
 use App\User\Core\ServiceFactory;
 use App\Validators\LoginValidator;
+use GlobalRegistry;
 
 require_once 'vendor/autoload.php';  // Ścieżka do autoloadera Composera
 
@@ -27,7 +28,11 @@ class Auth extends Controller
 
             //TODO:  redirect na dashboard, wyświetlić dane sesyjne w navbarze
             if ($user) {
-                redirect("Statistic/sales");
+                if(GlobalRegistry::get("appMode") == "pwa") {
+                    redirect("Pwa/Dashboard");
+                } else {
+                    redirect("Statistic/sales");
+                }
             }
         }
 

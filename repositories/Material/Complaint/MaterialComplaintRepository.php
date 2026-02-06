@@ -44,6 +44,7 @@ class MaterialComplaintRepository
 
     public function insert($data, $files)
     {
+
         if (!empty($files) && isset($files['attachments']) && !empty($files['attachments']['name'][0])) {
             $data['contains_attachments'] = 1;
         } else {
@@ -58,7 +59,7 @@ class MaterialComplaintRepository
         if (!empty($files) && isset($files['attachments']) && !empty($files['attachments']['name'][0])) {
 
             // Odfiltruj błędne pliki zanim wyślesz
-            $cleanFiles = $_FILES['attachments'];
+            $cleanFiles = $files['attachments'];
 
             $validIndices = array_keys(array_filter($cleanFiles['error'], fn($err) => $err === UPLOAD_ERR_OK));
 
@@ -66,17 +67,15 @@ class MaterialComplaintRepository
                 return ['complaint' => $resInsertComplaint, 'attachments' => ['success' => false, 'message' => 'No valid files to upload']];
             }
 
-            // przebuduj $_FILES dla tylko poprawnych plików
+            // przebuduj $files dla tylko poprawnych plików
             foreach ($cleanFiles as $key => $values) {
                 $cleanFiles[$key] = array_values(array_intersect_key($values, array_flip($validIndices)));
             }
 
             $response = $this->apiClient->postMultipart(
                 "/material-complaints/{$resInsertComplaint['inserted_id']}/attachments",
-                [
-                    'id_complaint' => $resInsertComplaint['inserted_id'],
-                    'attachments' => $cleanFiles
-                ]
+                [],
+                ['attachments' => $cleanFiles]
             );
 
             return ['complaint' => $resInsertComplaint, 'attachments' => $response];

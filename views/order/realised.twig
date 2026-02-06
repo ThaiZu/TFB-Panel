@@ -53,12 +53,6 @@
                                             <td>{{ order.getApproximateValueNet() ~ constant('APP_CURRENCY_SYMBOL') }}</td>
                                             <td>
                                                 <div class="btn-group" role="group" aria-label="Actions">
-                                                    {% if order.integratedSupplier() and order.getProformaReceivedAt() is not null %}
-                                                        <button class="btn btn-info btn-sm" type="button"
-                                                                onclick="getProforma({{ order.getId() }}, this)">
-                                                            <span style="font-size: 0.7rem">{{ translations.proforma|default('proforma') }}</span>
-                                                        </button>
-                                                    {% endif %}
                                                     <button class="btn btn-outline-info btn-sm" type="button"
                                                             onclick="getOrderSummary({{ order.getId() }})">
                                                         {{ translations.pdf|default('order_summary_pdf') }}

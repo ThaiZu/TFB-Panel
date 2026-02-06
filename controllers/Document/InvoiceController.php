@@ -34,6 +34,13 @@ class InvoiceController extends Controller
         $this->view("document/invoice/generated", $data);
     }
 
+    public function peppolStatusOverview()
+    {
+        $invoice_dates = $this->invoiceService->getInvoiceDates();
+        $data['invoice_years'] = $invoice_dates['years'];
+
+        $this->view("document/invoice/peppol_status", $data);
+    }
     public function getInvoiceDocument($idInvoice)
     {
         $resp = $this->invoiceService->getDeferralDocument($idInvoice);
@@ -59,7 +66,7 @@ class InvoiceController extends Controller
 
     public function creditNoteCreator($idInvoice)
     {
-        $data['invoice'] = $this->invoiceService->getForCorrection($idInvoice);
+        $data['invoiceData'] = $this->invoiceService->getForCorrection($idInvoice);
         $data['products'] = $this->productService->getSortedByNameAvailableToSale();
 
         $this->view("document/invoice/credit_note_creator", $data);

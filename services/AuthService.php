@@ -5,6 +5,7 @@ use App\User\Core\CookieManager;
 use App\User\Core\JWTModel;
 use App\User\Repositories\LoginRepository;
 use App\User\Core\JWTService;
+use DateTime;
 
 class AuthService {
     private $loginRepository;
@@ -54,6 +55,55 @@ class AuthService {
         if(!$jwtObj) return false;
 
         return $this->setCookiesProcedure($jwtObj);
+    }
+
+    public function isAuthenticated(): bool
+    {
+        $accessExpiry = $this->cookieManager->getAccessTokenExpiryTime();
+        $refreshExpiry = $this->cookieManager->getRefreshTokenExpiryTime();
+
+        if (!$accessExpiry || !$refreshExpiry) {
+            return false;
+        }
+
+        $now = new DateTime();
+
+        // access token nadal ważny
+        if (new DateTime($accessExpiry) > $now) {
+            return true;
+        }
+
+        // access wygasł, ale refresh nadal ważny
+        if (new DateTime($refreshExpiry) > $now) {
+            return true;
+        }
+
+        return false;
+    }
+
+    private function hasValidAccessToken(): bool
+    {
+        $expiry = $this->cookieManager->getAccessTokenExpiryTime();
+        return $expiry && new DateTime($expiry) > new DateTime();
+    }
+
+    private function canRefreshToken(): bool
+    {
+        $expiry = $this->cookieManager->getRefreshTokenExpiryTime();
+        return $expiry && new DateTime($expiry) > new DateTime();
+    }
+
+    public function ensureValidSession(): bool
+    {
+        if ($this->hasValidAccessToken()) {
+            return true;
+        }
+
+        if ($this->canRefreshToken()) {
+            return $this->refreshTokens($this->cookieManager->getRefreshToken());
+        }
+
+        return false;
     }
 
 //    public function doToken($jwtObj){

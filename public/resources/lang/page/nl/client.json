@@ -9,6 +9,7 @@
   "already_paid": "Betaald",
   "are_you_sure": "Weet je het zeker?",
   "b2b": "B2B",
+  "b2b_client": "B2B-klant",
   "b2b_clients": "B2B Klanten",
   "b2c": "B2C",
   "b2c_clients": "B2C Klanten",
@@ -99,6 +100,7 @@
   "payment_terms": "Betalingsvoorwaarden",
   "pdf": "PDF",
   "pending_orders": "Openstaande bestellingen",
+  "peppol_identifier": "PEPPOL-identificator",
   "percentage": "%",
   "personal_discount_perc": "Korting [%]",
   "personalized_offer": "Gepersonaliseerde offerte",
@@ -123,6 +125,9 @@
   "search": "Zoeken",
   "search_for_name": "Zoeken op naam",
   "search_for_order": "Zoeken naar bestelling",
+  "select": "Selecteer",
+  "select_b2b_client": "Selecteer een B2B-klant",
+  "select_b2c_client": "Selecteer een B2C-klant",
   "select_client": "Klant selecteren",
   "select_pickup_datetime": "Selecteer ophaaldatum en -tijd",
   "select_product": "Product selecteren",
@@ -148,10 +153,5 @@
   "unpicked_order": "Niet opgehaalde bestelling",
   "unpicked_orders": "Niet opgehaald",
   "yes": "Ja",
-  "zip": "Postcode",
-  "select": "Selecteer",
-  "b2b_client": "B2B-klant",
-  "select_b2b_client": "Selecteer een B2B-klant",
-  "select_b2c_client": "Selecteer een B2C-klant",
-  "peppol_identifier": "PEPPOL-identificator"
+  "zip": "Postcode"
 }

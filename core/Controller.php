@@ -78,6 +78,7 @@ class Controller
 
         $data['theme'] = $themeConfig;
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
+        $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
 
         // Jeśli istnieje plik .twig, renderuj przez Twig
         $twigTemplate = $name . ".twig";
@@ -90,6 +91,7 @@ class Controller
             ]);
             $twig->addExtension(new \Twig\Extension\DebugExtension());
             $twig->addExtension(new \App\User\Core\AppExtension($_POST));
+            $twig->addGlobal('appMode', GlobalRegistry::get("appMode") ?? 'panel');
 
             echo $twig->render($twigTemplate, $data);
             return;

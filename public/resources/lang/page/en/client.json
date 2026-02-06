@@ -9,6 +9,7 @@
   "already_paid": "Paid",
   "are_you_sure": "Are you sure?",
   "b2b": "B2B",
+  "b2b_client": "B2B Client",
   "b2b_clients": "B2B Clients",
   "b2c": "B2C",
   "b2c_clients": "B2C Clients",
@@ -99,6 +100,7 @@
   "payment_terms": "Payment terms",
   "pdf": "PDF",
   "pending_orders": "Pending orders",
+  "peppol_identifier": "PEPPOL Identifier",
   "percentage": "%",
   "personal_discount_perc": "Discount [%]",
   "personalized_offer": "Personalized offer",
@@ -123,6 +125,9 @@
   "search": "Search",
   "search_for_name": "Search by name",
   "search_for_order": "Search for order",
+  "select": "Select",
+  "select_b2b_client": "Select a B2B client",
+  "select_b2c_client": "Select a B2C client",
   "select_client": "Select client",
   "select_pickup_datetime": "Select pick-up date and time",
   "select_product": "Select product",
@@ -148,10 +153,5 @@
   "unpicked_order": "Unpicked order",
   "unpicked_orders": "Unpicked",
   "yes": "Yes",
-  "zip": "ZIP code",
-  "select": "Select",
-  "b2b_client": "B2B Client",
-  "select_b2b_client": "Select a B2B client",
-  "select_b2c_client": "Select a B2C client",
-  "peppol_identifier": "PEPPOL Identifier"
+  "zip": "ZIP code"
 }

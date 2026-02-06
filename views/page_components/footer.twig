@@ -60,4 +60,12 @@
             return new bootstrap.Tooltip(tooltipTriggerEl);
         });
     }, false);
+
+    function clearUserStorage() {
+        Object.keys(localStorage)
+            .filter(k => k.startsWith('user.'))
+            .forEach(k => localStorage.removeItem(k));
+        sessionStorage.removeItem('app_mode_synced');
+    }
+
 </script>

@@ -1,6 +1,9 @@
 <?php
 namespace App\User\Models;
 
+use App\User\Models\OperationalFramework\Knowledge\CompetencyModel;
+use App\User\Models\OperationalFramework\OrganisationalStructure\AssignedPositionModel;
+
 /**
  * Model dla użytkowników systemu franczyzowego
  */
@@ -24,6 +27,8 @@ class EmployeeModel implements \JsonSerializable{
     private $id_production_area;
     private $production_area_name;
     private $workstations = [];
+    private $competencies = [];
+    private $positions = [];
 
     public function __construct($data) {
         $this->id = $data['id'] ?? null;
@@ -49,6 +54,20 @@ class EmployeeModel implements \JsonSerializable{
             foreach ($data['workstations'] as $item) {
                 $object = new EmployeeWorkstationModel($item);
                 $this->workstations[] = $object;
+            }
+        }
+
+        if(isset($data['competencies']) && !empty($data['competencies'])){
+            foreach ($data['competencies'] as $item) {
+                $object = new CompetencyModel($item);
+                $this->competencies[] = $object;
+            }
+        }
+
+        if(isset($data['positions']) && !empty($data['positions'])){
+            foreach ($data['positions'] as $item) {
+                $object = new AssignedPositionModel($item);
+                $this->positions[] = $object;
             }
         }
     }
@@ -171,6 +190,50 @@ class EmployeeModel implements \JsonSerializable{
         }
 
         return $workstation_string;
+    }
+
+    public function getWorkstationIds()
+    {
+        $workstation_ids = [];
+        if(!empty($this->workstations)){
+            foreach ($this->workstations as $workstation){
+                $workstation_ids[] = $workstation->getId();
+            }
+        }
+
+        return $workstation_ids;
+    }
+
+    public function getCompetencies() {
+        return $this->competencies;
+    }
+
+    public function getCompetencyIds()
+    {
+        $competencyIds = [];
+        if(!empty($this->competencies)){
+            foreach ($this->competencies as $competency){
+                $competencyIds[] = $competency->getId();
+            }
+        }
+
+        return $competencyIds;
+    }
+
+    public function getPositions() {
+        return $this->positions;
+    }
+
+    public function getPositionIds()
+    {
+        $positionIds = [];
+        if(!empty($this->positions)){
+            foreach ($this->positions as $position){
+                $positionIds[] = $position->getId();
+            }
+        }
+
+        return $positionIds;
     }
 
     public static function fromArray(array $data) : self

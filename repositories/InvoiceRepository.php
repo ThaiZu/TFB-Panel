@@ -3,6 +3,7 @@
 namespace App\User\Repositories;
 
 use App\User\Models\ClientModel;
+use App\User\Models\Invoice\CreditNote\CreditNoteCreatorModel;
 use App\User\Models\InvoiceModel;
 use App\User\Models\TransactionModel;
 
@@ -133,6 +134,13 @@ class InvoiceRepository
             return null;
 
         return InvoiceModel::fromArray($resp['data']['invoice'], $resp['data']['after_corrections'] , $resp['data']['corrections'] ?? []);
+    }
+
+    public function getLatestCorrection($invoiceId)
+    {
+        $resp = $this->apiClient->get("/invoices/{$invoiceId}?target=credit_note");
+
+        return $resp['data'] ? new CreditNoteCreatorModel($resp['data']) : null;
     }
 
     public function getDeferralPDF($id_invoice)

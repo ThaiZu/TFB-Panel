@@ -1,0 +1,79 @@
+<div class="tab-pane fade show active" id="b2b" role="tabpanel"
+     aria-labelledby="b2b-tab">
+
+    <div class="row">
+        <div class="col-6">
+            <div class="row mt-5">
+                <div class="col-7">
+                    <label class="form-label" for="b2b_client">
+                        {{ translations.client }}
+                    </label>
+                    <select class="form-select choices" id="b2b_client"
+                            onchange="loadInvoicesByClient(this.value, 'b2b_invoices', 'b2b_invoice_dates')">
+                        <option value="-1">{{ translations.select }}</option>
+
+                        {% for client in unique_b2b_clients %}
+                            <option value="{{ client.getId() }}">{{ client.getCompanyName() }}</option>
+                        {% endfor %}
+
+                    </select>
+                </div>
+                <div class="col-5">
+                    <label class="form-label" for="b2b_invoice_dates">
+                        {{ translations.date }}
+                    </label>
+                    <select class="form-select"
+                            id="b2b_invoice_dates"
+                            onchange="filterTable(this, 'b2b_invoices', 3, true)">
+                        <option value="-1">{{ translations.select }}</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-11">
+                                            <span class="float-end">
+                                                 <input type="checkbox" class="form-check-input"
+                                                        id="showPaid_b2b"
+                                                        onchange="loadInvoicesByClient(document.getElementById('b2b_client').value,'b2b_invoices','b2b_invoice_dates')">
+                                                <label class="form-check-label"
+                                                       for="showPaid_b2b">{{ translations.show_paid }}</label>
+                                            </span>
+        </div>
+        <div class="col-12">
+            <table class="table table-hover text-sm" id="b2b_invoices_table">
+                <thead>
+                <th style="width: 2%"><input type="checkbox"
+                                             class="form-check"
+                                             id="selectAll_b2b"
+                                             onclick="toggleSelectAll(this, 'b2b_invoices')">
+                </th>
+                <th style="width: 3%"></th>
+                <th style="width: 10%">{{ translations.number }}</th>
+                <th style="width: 15%">{{ translations.established_date }}</th>
+                <th style="width: 10%">{{ translations.payment_date }}</th>
+                <th style="width: 15%">{{ translations.amount }}</th>
+                <th style="width: 10%">{{ translations.status }}</th>
+                <th style="width: 10%"></th>
+                <th style="width: 15%">{{ translations.date_of_email_sending_short }}</th>
+                <th style="width: 10%">{{ translations.peppol_status }}</th>
+                <th style="width: 10%"></th>
+                </thead>
+                <tbody id="b2b_invoices">
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="row mt-3">
+        <div class="col-12">
+            <button class="btn btn-outline-dark"
+                    onclick="GetGroupedInvoices('b2b_invoices', this)">
+                {{ translations.get_grouped_invoices }}
+            </button>
+        </div>
+    </div>
+
+</div>
