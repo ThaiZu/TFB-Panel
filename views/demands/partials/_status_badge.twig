@@ -1,0 +1,19 @@
+{% set statusClass = {
+    'NOUVELLE':  'badge-nouvelle',
+    'EN_COURS':  'badge-en_cours',
+    'EN_REVIEW': 'badge-en_review',
+    'APPROUVEE': 'badge-approuvee',
+    'PUBLIEE':   'badge-publiee',
+    'REFUSEE':   'badge-refusee',
+} %}
+{% set statusLabel = {
+    'NOUVELLE':  translations.status_nouvelle  | default('Nouvelle'),
+    'EN_COURS':  translations.status_en_cours  | default('En cours'),
+    'EN_REVIEW': translations.status_en_review | default('En review'),
+    'APPROUVEE': translations.status_approuvee | default('Approuvée'),
+    'PUBLIEE':   translations.status_publiee   | default('Publiée'),
+    'REFUSEE':   translations.status_refusee   | default('Refusée'),
+} %}
+<span class="badge rounded-pill px-2 {{ statusClass[status] | default('bg-secondary') }}">
+    {{ statusLabel[status] | default(status) }}
+</span>
