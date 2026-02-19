@@ -133,7 +133,11 @@ class InvoiceRepository
         if(!isset($resp['data']))
             return null;
 
-        return InvoiceModel::fromArray($resp['data']['invoice'], $resp['data']['after_corrections'] , $resp['data']['corrections'] ?? []);
+        if(!isset($resp['data']['invoice']))
+            return InvoiceModel::fromArray($resp['data'], $resp['data']['after_corrections'] ?? [] , $resp['data']['corrections'] ?? []);
+
+
+        return InvoiceModel::fromArray($resp['data']['invoice'], $resp['data']['after_corrections'] ?? [] , $resp['data']['corrections'] ?? []);
     }
 
     public function getLatestCorrection($invoiceId)

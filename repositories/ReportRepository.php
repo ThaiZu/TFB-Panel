@@ -24,6 +24,16 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily?date=$date", false);
     }
 
+    public function getSalesDailyReportDocumentCSV($date, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily/csv?date=$date", false);
+    }
+
+    public function getDailyCashFlowCSV($date, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily/cash-flow/csv?date=$date", false);
+    }
+
     public function getSalesMargeReportPDF($dateFrom, $dateTo, $idShop)
     {
         return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge?date_from=$dateFrom&date_to=$dateTo", false);

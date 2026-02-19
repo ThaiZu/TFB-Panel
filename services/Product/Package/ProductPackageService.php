@@ -14,26 +14,26 @@ class ProductPackageService {
 
     public function getById($id){
         $package = $this->productPackageRepository->getById($id);
-        if (empty($package)) {
-            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_element_with_specified_id"));
-        }
+//        if (empty($package)) {
+//            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_element_with_specified_id"));
+//        }
         return $package;
     }
 
     public function getAll(){
         $packages = $this->productPackageRepository->getAll();
-        if (empty($packages)) {
-            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_available_product_package"));
-        }
+//        if (empty($packages)) {
+//            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_available_product_package"));
+//        }
         return $packages;
     }
 
     public function getCalculationByPackage($id)
     {
         $package = $this->productPackageRepository->getCalculation(\GlobalRegistry::get('user')->getIdShop(), $id);
-        if (empty($package)) {
-            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_element_with_specified_id"));
-        }
+//        if (empty($package)) {
+//            throw new DataNotFoundException(getMessageDirectTranslation("product_package", "no_element_with_specified_id"));
+//        }
         return $package;
     }
 

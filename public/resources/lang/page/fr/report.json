@@ -9,5 +9,6 @@
   "month": "Mois",
   "monthly_sale": "Ventes mensuelles",
   "reports": "Rapports",
-  "select_date": "Sélectionner une date"
+  "select_date": "Sélectionner une date",
+  "generate_cash_flow": "Générer le flux de trésorerie"
 }

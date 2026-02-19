@@ -59,6 +59,7 @@ class Client extends Controller
         }
         else {
             $data['clients'] = $this->clientService->getB2CClients();
+
         }
 
         $this->view("client/b2c", $data);

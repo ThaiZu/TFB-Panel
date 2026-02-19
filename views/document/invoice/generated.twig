@@ -81,6 +81,8 @@
 
     {% include "document/invoice/modals/issued_documents_modal.twig" %}
 
+    {% include "document/invoice/modals/edit_invoice_client_data_modal.twig" %}
+
 
 {% endblock %}
 
@@ -92,6 +94,7 @@
     <script type="text/javascript">
         const payment_modal = new bootstrap.Modal(document.getElementById("payment_modal"), {});
         const issued_documents_modal = new bootstrap.Modal(document.getElementById("issued_documents_modal"), {});
+        const edit_invoice_client_data_modal = new bootstrap.Modal(document.getElementById("edit_invoice_client_data_modal"), {});
 
         $(document).ready(function () {
             const dtOptions = {
@@ -229,7 +232,8 @@
                     row.insertCell(4).innerHTML = `<button class="btn btn-info" onclick="downloadPdf('/ajax/invoices/${invoice.id}/pdf', {}, 'correction_${invoice.invoice_number}')">{{ translations.pdf }}</pdf>`;
                     row.insertCell(5).innerHTML = invoice.was_sent_peppol === 1
                         ? "{{ translations.sent }}"
-                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendInvoiceByPeppol(${invoice.id}, this)">{{ translations.send_by_peppol }}</button>`
+                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendInvoiceByPeppol(${invoice.id}, this)">{{ translations.send_by_peppol }}</button>`;
+                    row.insertCell(6).innerHTML = `<button class="btn btn-warning btn-sm float-end" onclick="openEditInvoiceClientDataModal(${invoice.id}, 'invoice')">{{ translations.edit_client_data }}</button>`;
 
 
                     for(let i=0; i<invoice.corrections.length; i++){
@@ -244,7 +248,8 @@
                         row.insertCell(4).innerHTML = `<button class="btn btn-info" onclick="downloadPdf('/ajax/corrections/${correction.id}/pdf', {}, 'correction_${correction.correction_number}')">{{ translations.pdf }}</pdf>`;
                         row.insertCell(5).innerHTML = correction.was_sent_peppol === 1
                         ? "{{ translations.sent }}"
-                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendCorrectionByPeppol(${correction.id}, this)">{{ translations.send_by_peppol }}</button>`
+                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendCorrectionByPeppol(${correction.id}, this)">{{ translations.send_by_peppol }}</button>`;
+                        row.insertCell(6).innerHTML = `<button class="btn btn-warning btn-sm" onclick="openEditInvoiceClientDataModal(${correction.id}, 'correction')">{{ translations.edit_client_data }}</button>`;
 
                     }
 
@@ -589,6 +594,82 @@
                     }
                 })
                 .catch();
+        }
+
+        function openEditInvoiceClientDataModal(documentId, documentType) {
+            // Zapisz ID i typ dokumentu
+            document.getElementById('edit_invoice_id').value = documentId;
+            document.getElementById('edit_document_type').value = documentType;
+
+            // Określ endpoint w zależności od typu dokumentu
+            const endpoint = documentType === 'invoice'
+                ? `/ajax/invoices/${documentId}`
+                : `/ajax/corrections/${documentId}`;
+
+            // Pobierz dane dokumentu
+            api(endpoint)
+                .then(function (res) {
+                    if (res && res.data) {
+                        const data = res.data;
+
+                        // Wyświetl numer faktury/korekty w nagłówku modala
+                        const invoiceNumberDisplay = document.getElementById('edit_invoice_number_display');
+                        const documentNumber = documentType === 'invoice'
+                            ? (data.invoice_number || '')
+                            : (data.correction_number || '');
+                        invoiceNumberDisplay.textContent = documentNumber;
+
+                        // Wypełnij formularz danymi
+                        document.getElementById('edit_consignee_name').value = data.consignee_name || '';
+                        document.getElementById('edit_consignee_address_1').value = data.consignee_address_1 || '';
+                        document.getElementById('edit_consignee_address_2').value = data.consignee_address_2 || '';
+                        document.getElementById('edit_consignee_tax_number').value = data.consignee_tax_number || '';
+
+                        // Otwórz modal
+                        edit_invoice_client_data_modal.show();
+                    } else {
+                        showSnack(false, "{{ translations.not_found }}");
+                    }
+                })
+                .catch(error => {
+                    console.error('Error loading document data:', error);
+                    showSnack(false, "{{ translations.error_loading_data }}");
+                });
+        }
+
+        function saveInvoiceClientData() {
+            const documentId = document.getElementById('edit_invoice_id').value;
+            const documentType = document.getElementById('edit_document_type').value;
+
+            // Zbierz dane z formularza
+            const data = {
+                consignee_name: document.getElementById('edit_consignee_name').value,
+                consignee_address_1: document.getElementById('edit_consignee_address_1').value,
+                consignee_address_2: document.getElementById('edit_consignee_address_2').value,
+                consignee_tax_number: document.getElementById('edit_consignee_tax_number').value
+            };
+
+            // Określ endpoint w zależności od typu dokumentu
+            const endpoint = documentType === 'invoice'
+                ? `/ajax/invoices/${documentId}`
+                : `/ajax/corrections/${documentId}`;
+
+            // Wyślij dane
+            api(endpoint, {
+                method: "PATCH",
+                data
+            })
+                .then(function (res) {
+                    showSnack(res.ok || res.success);
+
+                    if (res.ok || res.success) {
+                        edit_invoice_client_data_modal.hide();
+                    }
+                })
+                .catch(error => {
+                    console.error('Error saving document data:', error);
+                    showSnack(false, "{{ translations.error_saving_data }}");
+                });
         }
 
     </script>

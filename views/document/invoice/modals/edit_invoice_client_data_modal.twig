@@ -1,0 +1,59 @@
+<div class="modal fade text-left w-100" id="edit_invoice_client_data_modal" tabindex="-1" role="dialog"
+     aria-labelledby="editInvoiceClientDataLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editInvoiceClientDataLabel">{{ translations.edit_client_data_on_invoice }} - <span id="edit_invoice_number_display"></span></h5>
+                <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
+                        aria-label="Close">
+                    <i data-feather="x"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="edit_invoice_id" name="invoice_id">
+                <input type="hidden" id="edit_document_type" name="document_type">
+
+                <div class="row">
+                    <div class="col-12">
+                        <table class="table text-sm">
+                            <tbody>
+                                <tr>
+                                    <td style="width: 40%">{{ translations.company_name }}</td>
+                                    <td style="width: 60%">
+                                        <input type="text" class="form-control" id="edit_consignee_name" name="consignee_name">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.address_line_1 }}</td>
+                                    <td>
+                                        <input type="text" class="form-control" id="edit_consignee_address_1" name="consignee_address_1">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.address_line_2 }}</td>
+                                    <td>
+                                        <input type="text" class="form-control" id="edit_consignee_address_2" name="consignee_address_2">
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td>{{ translations.tax_number }}</td>
+                                    <td>
+                                        <input type="text" class="form-control" id="edit_consignee_tax_number" name="consignee_tax_number">
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-success" onclick="saveInvoiceClientData()">{{ translations.save }}</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="bx bx-x d-block d-sm-none"></i>
+                    <span class="d-none d-sm-block">{{ translations.close }}</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+

@@ -32,6 +32,16 @@ class ReportService {
         return $this->reportRepository->getSalesDailyReportPDF($date, \GlobalRegistry::get('user')->getIdShop());
     }
 
+    public function getSalesDailyReportDocumentCSV($date)
+    {
+        return $this->reportRepository->getSalesDailyReportDocumentCSV($date, \GlobalRegistry::get('user')->getIdShop());
+    }
+
+    public function getDailyCashFlowCSV($date)
+    {
+        return $this->reportRepository->getDailyCashFlowCSV($date, \GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function getSaleMonthlyReportDocument($yearMonth)
     {
         $yearMonth = explode("-", $yearMonth);

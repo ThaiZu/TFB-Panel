@@ -85,6 +85,12 @@ class InvoiceController extends Controller
         return $this->json($resp, $resp['code']);
     }
 
+    public function ajaxGetInvoiceData($idInvoice)
+    {
+        $resp = $this->invoiceService->getById($idInvoice, [], false);
+        return $this->json($resp);
+    }
+
     public function sendSoftPaymentReminder($idClient)
     {
         $request = Request::createFromGlobals();

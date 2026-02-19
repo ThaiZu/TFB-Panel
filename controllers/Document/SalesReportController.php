@@ -63,6 +63,27 @@ class SalesReportController extends Controller
         );
     }
 
+    public function getDailyReportCSV()
+    {
+        $request = Request::createFromGlobals();
+        $date = $request->query->get('date');
+
+        $resp = $this->reportService->getSalesDailyReportDocumentCSV($date);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
 
     public function getMonthlyReport()
     {
@@ -97,6 +118,27 @@ class SalesReportController extends Controller
             return $this->json([], 404);
         }
         $resp = $this->reportService->getSaleMonthlyReportDocumentCSV($monthYear);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getDailyCashFlowCSV()
+    {
+        $request = Request::createFromGlobals();
+        $date = $request->query->get('date');
+
+        $resp = $this->reportService->getDailyCashFlowCSV($date);
 
         $pdfData  = $resp['data'];
         $filename = htmlspecialchars($resp['filename']);

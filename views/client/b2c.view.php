@@ -184,11 +184,12 @@
                 </div>
             </div>
 
-            <div class="modal fade text-left w-100" id="transfer_b2b" tabindex="-1" role="dialog"
+            <div class="modal fade text-left w-100" id="transfer_to_b2b_modal" tabindex="-1" role="dialog"
                  aria-labelledby="myModalLabel1" aria-hidden="true">
-                <div class="modal-dialog modal modal-dialog-centered modal-dialog-scrollable modal-lg" role="document">
+                <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable modal-lg" role="document">
                     <div class="modal-content">
                         <div class="modal-header">
+                            <h5 class="modal-title" id="transfer_modal_title"><?=$translations['transfer']?> - <span id="client_name_display"></span></h5>
                             <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
                                     aria-label="Close">
                                 <i data-feather="x"></i>
@@ -197,20 +198,82 @@
                         <div class="modal-body">
                             <div class="row">
                                 <div class="col-12">
-                                    <input type="hidden" id="id_transferred_client">
-                                    <table class="table">
+                                    <table class="table text-sm">
                                         <thead>
-                                            <th style="width: 33%"></th>
-                                            <th style="width: 66%"></th>
+                                        <td style="width: 40%"></td>
+                                        <td style="width: 60%"></td>
                                         </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td><?=$translations['company_name']?></td>
-                                                <td><input type="text" class="form-control" id="company_name"></td>
-                                            </tr>
+                                        <tbody id="client_tbody">
+                                        <input type="hidden" name="id" id="id">
                                         <tr>
                                             <td><?=$translations['tax_number']?></td>
-                                            <td><input type="text" class="form-control" id="tax_number"></td>
+                                            <td>
+                                                <div class="d-flex">
+                                                    <input type="text" class="form-control" id="tax_number" name="tax_number">
+                                                    <button class="btn btn-outline-info ms-3" onclick="searchCustomerByTaxNumber(this)" type="button">
+                                                        <i class="icon dripicons-search" id="search_icon"></i>
+                                                        <div class="spinner-border" style="display: none"
+                                                             role="status" id="loading_spinner">
+                                                            <span class="visually-hidden"><?= $translations['loading'] ?></span>
+                                                        </div>
+                                                    </button>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['company_name']?></td>
+                                            <td><input type="text" class="form-control" id="company_name" name="company_name"></td>
+                                        </tr>
+
+                                        <tr>
+                                            <td><?=$translations['deferral']?></td>
+                                            <td>
+                                                <div class="form-check form-switch">
+                                                    <input class="form-check-input" type="checkbox" role="switch" id="can_deferral" name="can_deferral" value="1">
+                                                </div>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['street']?></td>
+                                            <td><input type="text" class="form-control" id="street" name="street"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['street_number']?></td>
+                                            <td><input type="text" class="form-control" id="street_number" name="street_number"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['city']?></td>
+                                            <td><input type="text" class="form-control" id="city" name="city"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['zip']?></td>
+                                            <td><input type="text" class="form-control" id="zip" name="zip"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['comment']?></td>
+                                            <td>
+                                                <textarea class="form-control" id="comment" name="comment"></textarea>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['phone']?></td>
+                                            <td><input type="text" class="form-control" id="phone" name="phone"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['email']?></td>
+                                            <td><input type="text" class="form-control" id="email" name="email"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['payment_terms']?></td>
+                                            <td><input type="text" class="form-control" id="payment_terms" name="payment_terms"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['personal_discount_perc']?></td>
+                                            <td><input type="number" class="form-control" id="personal_discount_percent" name="personal_discount_percent"></td>
+                                        </tr>
+                                        <tr>
+                                            <td><?=$translations['peppol_identifier']?></td>
+                                            <td><input type="text" class="form-control" id="peppol_identifier" name="peppol_identifier"></td>
                                         </tr>
                                         </tbody>
                                     </table>
@@ -218,7 +281,7 @@
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button class="btn btn-success" onclick="saveTransferToB2B()"><?=$translations['save']?></button>
+                            <button class="btn btn-success" onclick="saveB2B()"><?=$translations['save']?></button>
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                 <i class="bx bx-x d-block d-sm-none"></i>
                                 <span class="d-none d-sm-block"><?=$translations['close']?></span>
@@ -326,37 +389,78 @@
                 });
 
                 const edit_b2c_modal = new bootstrap.Modal(document.getElementById("edit_b2c_modal"), {});
-                const transfer_b2b_modal = new bootstrap.Modal(document.getElementById("transfer_b2b"), {});
+                const transfer_b2b_modal = new bootstrap.Modal(document.getElementById("transfer_to_b2b_modal"), {});
 
                 function transferToB2B(id, name, surname){
-                    const fullName = name ? `${name} ${surname}` : surname;
+                    getJSON('Client', 'getClientById/' + id, {}, 'GET', {
+                        'Content-Type': 'application/json'
+                    })
+                        .then(function(res){
+                            if(res === null){
+                                showSnack(false, "<?=$translations['not_found']?>");
+                            } else {
+                                // Zapisz ID klienta
+                                document.getElementById('id').value = res.id;
 
-                    document.getElementById('company_name').value = fullName
-                    document.getElementById('id_transferred_client').value = id;
+                                // Wyświetl nazwę klienta w nagłówku modala
+                                const clientNameDisplay = document.getElementById('client_name_display');
+                                const fullName = (res.name || '') + ' ' + (res.surname || '');
+                                clientNameDisplay.textContent = fullName.trim();
 
-                    transfer_b2b_modal.show();
+                                // Wypełnij formularz danymi klienta
+                                document.getElementById('tax_number').value = res.tax_number || '';
+                                document.getElementById('company_name').value = res.company_name || '';
+                                document.getElementById('street').value = res.street || '';
+                                document.getElementById('street_number').value = res.street_number || '';
+                                document.getElementById('city').value = res.city || '';
+                                document.getElementById('zip').value = res.zip || '';
+                                document.getElementById('comment').value = res.comment || '';
+                                document.getElementById('phone').value = res.phone || '';
+                                document.getElementById('email').value = res.email || '';
+                                document.getElementById('payment_terms').value = res.payment_terms || '';
+                                document.getElementById('personal_discount_percent').value = res.personal_discount_percent || '';
+                                document.getElementById('peppol_identifier').value = res.peppol_identifier || '';
+
+                                // Ustaw checkbox dla can_deferral
+                                document.getElementById('can_deferral').checked = res.can_deferral === 1;
+
+                                transfer_b2b_modal.show();
+                            }
+                        })
+                        .catch();
                 }
 
-                function saveTransferToB2B(){
-                    const data = {
-                        id : document.getElementById('id_transferred_client').value,
-                        company_name : document.getElementById('company_name').value,
-                        tax_number : document.getElementById('tax_number').value,
-                        name : null,
-                        surname : null,
-                        is_b2b : 1
-                    }
+                function normalizeTaxNumber(taxNumber){
+                    return taxNumber.replace(/[^A-Za-z0-9]/g, '');
+                }
 
-                    getJSON('Client', 'updateClient/' + data.id, data, 'PATCH', {
+                function searchCustomerByTaxNumber(btn){
+                    const taxNumberInput = document.getElementById('tax_number');
+                    btn.disabled = true;
+
+                    document.getElementById('search_icon').style.display = "none"
+                    document.getElementById('loading_spinner').style.display = "block"
+
+                    const taxNumber = taxNumberInput.value;
+                    taxNumberInput.value = normalizeTaxNumber(taxNumber);
+
+                    getJSON('Client', 'getClientByVatId/' + taxNumberInput.value, {}, 'GET', {
                         'Content-Type': 'application/json'
                     })
                         .then(function(res){
                             if(res){
-                                const client_row = document.getElementById("client_"+data.id)
-                                client_row.remove();
+                                document.getElementById('company_name').value = res.company_name
+                                document.getElementById('street').value = res.street
+                                document.getElementById('street_number').value = res.street_number
+                                document.getElementById('city').value = res.city
+                                document.getElementById('zip').value = res.zip
+                            } else if(res === null){
+                                alert("<?=$translations['data_not_found']?>")
                             }
-                            transfer_b2b_modal.hide();
-                            showSnack(res);
+                            btn.disabled = false;
+
+                            document.getElementById('search_icon').style.display = "block"
+                            document.getElementById('loading_spinner').style.display = "none"
                         })
                         .catch();
                 }
@@ -364,30 +468,43 @@
                 function saveB2B(){
                     let data = {};
                     let tbody = document.getElementById('client_tbody');
-                    let inputs = tbody.querySelectorAll("input");
+
+                    // Pobierz tylko pola input (odpowiedź na pytanie użytkownika)
+                    let inputs = tbody.querySelectorAll('input[type="text"], input[type="number"], input[type="hidden"]');
 
                     for(let i=0; i<inputs.length; i++){
-                        if(inputs[i].name === "can_deferral") {
-                            if(inputs[i].checked)
-                                data.can_deferral = 1
-                            else
-                                data.can_deferral = 0;
-                        } else {
-                            data[inputs[i].name] = inputs[i].value
-                        }
+                        data[inputs[i].name] = inputs[i].value;
                     }
 
+                    // Obsługa checkboxa
+                    const canDeferralCheckbox = tbody.querySelector('input[name="can_deferral"]');
+                    if(canDeferralCheckbox) {
+                        data.can_deferral = canDeferralCheckbox.checked ? 1 : 0;
+                    }
+
+                    // Obsługa textarea
+                    const commentTextarea = tbody.querySelector('textarea[name="comment"]');
+                    if(commentTextarea) {
+                        data.comment = commentTextarea.value;
+                    }
+
+                    // Ustaw is_b2b na 1 aby przekształcić klienta
+                    data.is_b2b = 1;
+
+                    data.name = null;
+                    data.surname = null;
                     getJSON('Client', 'updateClient/' + data.id, data, 'PATCH', {
                         'Content-Type': 'application/json'
                     })
                         .then(function(res){
                             if(res){
+                                // Usuń klienta z tabeli B2C po przekształceniu do B2B
                                 const client_row = document.getElementById("client_"+data.id)
-                                client_row.cells[1].innerText = data.name;
-                                client_row.cells[2].innerText = data.surname;
-                                client_row.cells[3].innerText = data.phone;
+                                if(client_row) {
+                                    client_row.remove();
+                                }
                             }
-                            edit_b2c_modal.hide();
+                            transfer_b2b_modal.hide();
                             showSnack(res);
                         })
                         .catch();

@@ -401,13 +401,34 @@
             const row = document.querySelector(`#after-corrections-body tr[data-group-key="${cssEscape(groupKey)}"]`);
             if (!row) return;
 
-            const unit = num(row.querySelector('[data-field="unit_price"]').value, 2);
-            const qty = clamp(num(row.querySelector('[data-field="quantity"]').value, 3), 0, 999999);
-            const discount = clamp(num(row.querySelector('[data-field="discount"]').value, 2), 0, unit * qty);
+            const unitInput = row.querySelector('[data-field="unit_price"]');
+            const qtyInput = row.querySelector('[data-field="quantity"]');
+            const discountInput = row.querySelector('[data-field="discount"]');
 
-            row.querySelector('[data-field="unit_price"]').value = money(unit);
-            row.querySelector('[data-field="quantity"]').value = qty3(qty);
-            row.querySelector('[data-field="discount"]').value = money(discount);
+            // Pobierz wartości z zabezpieczeniem przed pustymi polami
+            let unitValue = unitInput.value.trim();
+            let qtyValue = qtyInput.value.trim();
+            let discountValue = discountInput.value.trim();
+
+            // Jeśli pole jest puste, ustaw 0
+            if (unitValue === '' || unitValue === '-' || unitValue === '.') unitValue = '0';
+            if (qtyValue === '' || qtyValue === '-' || qtyValue === '.') qtyValue = '0';
+            if (discountValue === '' || discountValue === '-' || discountValue === '.') discountValue = '0';
+
+            const unit = num(unitValue, 2);
+            const qty = clamp(num(qtyValue, 3), 0, 999999);
+            const maxDiscount = unit * qty;
+            const discount = clamp(num(discountValue, 2), 0, maxDiscount);
+
+            // Formatuj i ustaw wartości
+            unitInput.value = money(unit);
+            qtyInput.value = qty3(qty);
+            discountInput.value = money(discount);
+
+            // Zapisz jako ostatnie poprawne wartości
+            unitInput.dataset.lastValidValue = money(unit);
+            qtyInput.dataset.lastValidValue = qty3(qty);
+            discountInput.dataset.lastValidValue = money(discount);
 
             const total = computeGross(unit, qty, discount);
 
@@ -480,18 +501,98 @@
         }
 
         // ========== LISTENERS ==========
-        document.addEventListener('input', function (e) {
+        // Obsługa focusu - zapamiętaj ostatnią poprawną wartość
+        document.addEventListener('focus', function (e) {
+            if (!e.target.classList.contains('invoice-input')) return;
+            e.target.dataset.lastValidValue = e.target.value;
+        }, true);
+
+        // Obsługa kliknięcia - zaznacz całą zawartość dla łatwej edycji
+        document.addEventListener('click', function (e) {
+            if (!e.target.classList.contains('invoice-input')) return;
+            if (!e.target.disabled) {
+                e.target.select();
+            }
+        });
+
+        // Przeliczaj tylko po zakończeniu edycji (blur) lub zmianie (change)
+        function handleInputChange(e) {
             if (!e.target.classList.contains('invoice-input')) return;
 
             const field = e.target.dataset.field;
             const groupKey = e.target.dataset.groupKey;
+            const inputValue = e.target.value.trim();
 
-            if (field === 'quantity' || field === 'discount') {
+            // Jeśli pole jest puste, przywróć ostatnią poprawną wartość
+            if (inputValue === '' || inputValue === '-' || inputValue === '.') {
+                const lastValid = e.target.dataset.lastValidValue || '0';
+                e.target.value = lastValid;
+                return;
+            }
+
+            // Sprawdź czy wartość jest liczbą
+            const parsedValue = num(inputValue);
+            if (isNaN(parsedValue)) {
+                const lastValid = e.target.dataset.lastValidValue || '0';
+                e.target.value = lastValid;
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nieprawidłowa wartość',
+                    text: 'Wprowadź prawidłową liczbę.',
+                    confirmButtonText: 'OK',
+                    timer: 2000
+                });
+                return;
+            }
+
+            // Walidacja dla ilości (nie może być ujemna)
+            if (field === 'quantity') {
+                if (parsedValue < 0) {
+                    e.target.value = e.target.dataset.lastValidValue || '0.000';
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Nieprawidłowa ilość',
+                        text: 'Ilość nie może być ujemna.',
+                        confirmButtonText: 'OK',
+                        timer: 2000
+                    });
+                    return;
+                }
                 recalcRow(groupKey);
                 return;
             }
 
+            // Walidacja dla rabatu (nie może być ujemny)
+            if (field === 'discount') {
+                if (parsedValue < 0) {
+                    e.target.value = e.target.dataset.lastValidValue || '0.00';
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Nieprawidłowy rabat',
+                        text: 'Rabat nie może być ujemny.',
+                        confirmButtonText: 'OK',
+                        timer: 2000
+                    });
+                    return;
+                }
+                recalcRow(groupKey);
+                return;
+            }
+
+            // Walidacja dla ceny jednostkowej
             if (field === 'unit_price') {
+                if (parsedValue < 0) {
+                    e.target.value = e.target.dataset.lastValidValue || '0.00';
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Nieprawidłowa cena',
+                        text: 'Cena nie może być ujemna.',
+                        confirmButtonText: 'OK',
+                        timer: 2000
+                    });
+                    return;
+                }
+
                 const row = e.target.closest('tr');
                 if (!row) return;
 
@@ -501,9 +602,18 @@
 
                 const newKey = buildGroupKey(idProduct, newUnit, tax);
                 const ok = updateRowGroupKey(row, newKey);
-                if (ok) recalcRow(newKey);
+                if (ok) {
+                    recalcRow(newKey);
+                } else {
+                    // Jeśli nie udało się zmienić klucza (duplikat), przywróć starą wartość
+                    e.target.value = e.target.dataset.lastValidValue || '0.00';
+                }
             }
-        });
+        }
+
+        // Dodaj listenery dla blur i change
+        document.addEventListener('blur', handleInputChange, true);
+        document.addEventListener('change', handleInputChange);
 
         tableBody.addEventListener('click', function(e) {
             const btn = e.target.closest('.remove-row-btn');

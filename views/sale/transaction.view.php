@@ -566,7 +566,7 @@
 
             async function getInvoice(idInvoice){
                 try {
-                    await downloadPdf(`/ajax/invoices/${idInvoice}`, {}, `invoice_${idInvoice}.pdf`);
+                    await downloadPdf(`/ajax/invoices/${idInvoice}/pdf`, {}, `invoice_${idInvoice}.pdf`);
                 } catch (err) {
                     console.error(err);
                     showSnack(false, err.message || 'Coś poszło nie tak');

@@ -6,7 +6,7 @@ return function (RouteCollector $r) {
 
     $r->addRoute('GET', '/ajax/invoices/{idInvoice:\d+}', [
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
-        'method' => 'getInvoiceDocument'
+        'method' => 'ajaxGetInvoiceData'
     ]);
 
     $r->addRoute('POST', '/ajax/invoices/deferrals', [

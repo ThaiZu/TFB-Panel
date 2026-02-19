@@ -60,7 +60,29 @@ class ClientService
     }
 
     public function getClientByVatId($tax_number) {
+        $tax_number = $this->normalizeVatNumber($tax_number);
         return $this->clientRepository->getClientByVatId($tax_number);
+    }
+
+    private function normalizeVatNumber($vat, $cutPrefixe = false, $removeLetters = false){
+
+        // Jeśli chcemy obciąć tylko kod kraju (pierwsze 2 litery)
+        if ($cutPrefixe) {
+            $vat = preg_replace('/^[A-Za-z]{2}/', '', $vat);
+        }
+
+        // Jeśli chcemy obciąć wszystkie litery z początku numeru
+        if ($removeLetters) {
+            $vat = preg_replace('/^[A-Za-z]+/', '', $vat);
+        }
+
+        // Usuń spacje, myślniki i inne niealfanumeryczne znaki
+        $vat = preg_replace('/[^A-Za-z0-9]/', '', $vat);
+
+        // Zamień na wielkie litery
+        $vat = strtoupper($vat);
+
+        return $vat;
     }
 
 

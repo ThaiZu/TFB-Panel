@@ -9,5 +9,6 @@
   "month": "Month",
   "monthly_sale": "Monthly sale",
   "reports": "Reports",
-  "select_date": "Select date"
+  "select_date": "Select date",
+  "generate_cash_flow": "Generate cash flow"
 }

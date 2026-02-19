@@ -334,7 +334,7 @@
 
                         const id_invoice = result.inserted_id;
 
-                        await downloadPdf(`/ajax/invoices/${id_invoice}`, {}, `invoice_${id_invoice}`)
+                        await downloadPdf(`/ajax/invoices/${id_invoice}/pdf`, {}, `invoice_${id_invoice}`)
 
                         // 5) Odśwież stronę po krótkim opóźnieniu, żeby download się odpalił
                         setTimeout(() => {
