@@ -1,0 +1,113 @@
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-code-slash me-2 text-purple"></i>
+                    {{ translations.saas_dev_form_title | default('Demande développement SaaS') }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ root }}/demands/saas-dev" method="POST" enctype="multipart/form-data" id="formSaasDev" novalidate>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="demandeur" class="form-control" required
+                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" required placeholder="prenom.nom@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.pdv | default('Point de vente') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="pdv_name" class="form-control" required
+                                   placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.role | default('Rôle') }}</label>
+                            <select name="role" class="form-select">
+                                <option value="">{{ translations.select | default('Sélectionner') }}</option>
+                                <option value="franchisee">{{ translations.role_franchisee | default('Franchisé') }}</option>
+                                <option value="manager">{{ translations.role_manager | default('Manager') }}</option>
+                                <option value="employee">{{ translations.role_employee | default('Employé') }}</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.request_types | default('Type(s) de demande') }}</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for rt in [
+                                    'new_feature',
+                                    'bug_fix',
+                                    'improvement',
+                                    'integration',
+                                    'report',
+                                    'access_rights',
+                                    'other'
+                                ] %}
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="request_types[]"
+                                               id="rt_{{ loop.index }}" value="{{ rt }}">
+                                        <label class="form-check-label" for="rt_{{ loop.index }}">
+                                            {{ translations['rt_' ~ rt] | default(rt | replace({'_': ' '}) | title) }}
+                                        </label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.title | default('Titre') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="title" class="form-control" required
+                                   placeholder="{{ translations.title_placeholder | default('Titre court et descriptif') }}">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.description | default('Description') }} <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="4" required
+                                      placeholder="{{ translations.description_placeholder | default('Décrivez la fonctionnalité souhaitée…') }}"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.expected_benefit | default('Bénéfice attendu') }}</label>
+                            <textarea name="expected_benefit" class="form-control" rows="2"
+                                      placeholder="{{ translations.expected_benefit_placeholder | default('Quel gain / résultat attendez-vous ?') }}"></textarea>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.priority | default('Priorité') }}</label>
+                            <select name="priority" class="form-select">
+                                <option value="LOW">{{ translations.priority_low | default('Faible') }}</option>
+                                <option value="MEDIUM" selected>{{ translations.priority_medium | default('Normale') }}</option>
+                                <option value="HIGH">{{ translations.priority_high | default('Haute') }}</option>
+                                <option value="CRITICAL">{{ translations.priority_critical | default('Critique') }}</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.notes | default('Notes additionnelles') }}</label>
+                            <textarea name="notes" class="form-control" rows="2"
+                                      placeholder="{{ translations.notes_placeholder | default('Toute information complémentaire…') }}"></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10, images/pdf)</small></label>
+                            <input type="file" name="attachments[]" class="form-control demand-file-input"
+                                   multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" data-max="10">
+                            <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewSaasDev"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <button type="reset" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>{{ translations.reset | default('Réinitialiser') }}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer la demande') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

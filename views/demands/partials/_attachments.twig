@@ -1,0 +1,21 @@
+{% if attachments is not empty %}
+<ul class="list-unstyled mb-0">
+    {% for att in attachments %}
+    <li class="d-flex align-items-center gap-2 py-1 border-bottom">
+        {% if att.getMimeType() starts with 'image/' %}
+            <i class="bi bi-file-image text-primary"></i>
+        {% elseif att.getMimeType() == 'application/pdf' %}
+            <i class="bi bi-file-earmark-pdf text-danger"></i>
+        {% elseif att.getMimeType() starts with 'video/' %}
+            <i class="bi bi-file-play text-warning"></i>
+        {% else %}
+            <i class="bi bi-paperclip text-muted"></i>
+        {% endif %}
+        <span class="small">{{ att.getFilename() }}</span>
+        <span class="text-muted smaller ms-auto">{{ (att.getSizeBytes() / 1024) | round(1) }} KB</span>
+    </li>
+    {% endfor %}
+</ul>
+{% else %}
+<p class="text-muted mb-0 small">{{ translations.no_attachments | default('Aucune pièce jointe.') }}</p>
+{% endif %}

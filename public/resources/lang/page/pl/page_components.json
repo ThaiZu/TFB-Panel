@@ -130,10 +130,11 @@
   "waste": "Straty/odpady",
   "work_organization": "Organizacja pracy",
   "my_profile": "Mój profil",
-  "benchmark" : "Benchmark",
+  "benchmark": "Benchmark",
   "competitors": "Konkurenci",
   "observations": "Obserwacje",
   "my_products": "Moje produkty",
   "categories": "Kategorie",
-  "competitor_comparison": "Porównanie z konkurencją"
+  "competitor_comparison": "Porównanie z konkurencją",
+  "demands": "Espace Demandes"
 }

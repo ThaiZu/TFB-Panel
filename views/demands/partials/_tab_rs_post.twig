@@ -1,0 +1,100 @@
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-megaphone me-2 text-primary"></i>
+                    {{ translations.rs_post_form_title | default('Nouvelle demande de publication RS') }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ root }}/demands/rs-post" method="POST" enctype="multipart/form-data" id="formRsPost" novalidate>
+
+                    <div class="row g-3">
+                        {# Common fields #}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="demandeur" class="form-control" required
+                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}"
+                                   value="{{ app.request.get('demandeur') | default('') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" required
+                                   placeholder="prenom.nom@example.com"
+                                   value="{{ app.request.get('email') | default('') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.pdv | default('Point de vente') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="pdv_name" class="form-control" required
+                                   placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.subject | default('Sujet') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="subject" class="form-control" required
+                                   placeholder="{{ translations.subject_placeholder | default('Objet de la demande') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.type_contenu | default('Type de contenu') }} <span class="text-danger">*</span></label>
+                            <select name="type_contenu" class="form-select" required>
+                                <option value="">{{ translations.select | default('Sélectionner') }}</option>
+                                <option value="photo">{{ translations.contenu_photo | default('Photo') }}</option>
+                                <option value="video">{{ translations.contenu_video | default('Vidéo') }}</option>
+                                <option value="carousel">{{ translations.contenu_carousel | default('Carrousel') }}</option>
+                                <option value="story">{{ translations.contenu_story | default('Story') }}</option>
+                                <option value="reel">{{ translations.contenu_reel | default('Reel') }}</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.deadline | default('Date limite') }}</label>
+                            <input type="date" name="deadline_date" class="form-control">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.platforms | default('Plateformes') }}</label>
+                            <div class="d-flex flex-wrap gap-2">
+                                {% for platform in ['Instagram','Facebook','TikTok','LinkedIn','Twitter/X','YouTube'] %}
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="checkbox" name="platforms[]"
+                                               id="plt_{{ loop.index }}" value="{{ platform }}">
+                                        <label class="form-check-label" for="plt_{{ loop.index }}">{{ platform }}</label>
+                                    </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.description | default('Description / Brief') }} <span class="text-danger">*</span></label>
+                            <textarea name="description" class="form-control" rows="4" required
+                                      placeholder="{{ translations.description_placeholder | default('Décrivez votre demande…') }}"></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.visual_notes | default('Notes visuelles') }}</label>
+                            <textarea name="visual_notes" class="form-control" rows="2"
+                                      placeholder="{{ translations.visual_notes_placeholder | default('Indications visuelles, couleurs, moodboard…') }}"></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10, jpg/png/mp4/pdf)</small></label>
+                            <input type="file" name="attachments[]" class="form-control demand-file-input"
+                                   multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf" data-max="10">
+                            <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewRsPost"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <button type="reset" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>{{ translations.reset | default('Réinitialiser') }}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer la demande') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

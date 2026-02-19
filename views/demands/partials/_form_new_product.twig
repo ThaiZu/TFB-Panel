@@ -1,0 +1,83 @@
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-box me-2 text-success"></i>
+                    {{ translations.new_product_form_title | default('Demande nouveau produit') }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ root }}/demands/new-product" method="POST" enctype="multipart/form-data" id="formNewProduct" novalidate>
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="demandeur" class="form-control" required
+                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" required placeholder="prenom.nom@example.com">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.pdv | default('Point de vente') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="pdv_name" class="form-control" required
+                                   placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.product_name | default('Nom du produit') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="product_name" class="form-control" required
+                                   placeholder="{{ translations.product_name_placeholder | default('Nom commercial du produit') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.category | default('Catégorie') }}</label>
+                            <select name="category" class="form-select">
+                                <option value="">{{ translations.select | default('Sélectionner') }}</option>
+                                <option value="food">{{ translations.cat_food | default('Alimentaire') }}</option>
+                                <option value="beverage">{{ translations.cat_beverage | default('Boisson') }}</option>
+                                <option value="packaging">{{ translations.cat_packaging | default('Emballage') }}</option>
+                                <option value="other">{{ translations.cat_other | default('Autre') }}</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.expected_volume | default('Volume attendu') }}</label>
+                            <input type="text" name="expected_volume" class="form-control"
+                                   placeholder="{{ translations.expected_volume_placeholder | default('ex: 500 unités/mois') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.estimated_price_gross | default('Prix estimé TTC (€)') }}</label>
+                            <input type="number" name="estimated_price_gross" class="form-control" step="0.01" min="0"
+                                   placeholder="0.00">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.product_description | default('Description du produit') }} <span class="text-danger">*</span></label>
+                            <textarea name="product_description" class="form-control" rows="4" required
+                                      placeholder="{{ translations.product_description_placeholder | default('Décrivez le produit (ingrédients, présentation, usage…)') }}"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.context_motivation | default('Contexte / Motivation') }}</label>
+                            <textarea name="context_motivation" class="form-control" rows="3"
+                                      placeholder="{{ translations.context_motivation_placeholder | default('Pourquoi ce produit ? Quel besoin client ?') }}"></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10)</small></label>
+                            <input type="file" name="attachments[]" class="form-control demand-file-input"
+                                   multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf" data-max="10">
+                            <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewNewProduct"></div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 d-flex justify-content-end gap-2">
+                        <button type="reset" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle me-1"></i>{{ translations.reset | default('Réinitialiser') }}
+                        </button>
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer la demande') }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

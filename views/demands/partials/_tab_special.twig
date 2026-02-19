@@ -1,0 +1,23 @@
+<div class="row">
+    <div class="col-12">
+        {# Sub-tab navigation #}
+        <div class="d-flex gap-3 border-bottom mb-4 pb-1">
+            <span class="demand-sub-tab active" data-subtab="new-product">
+                <i class="bi bi-box me-1"></i>{{ translations.subtab_new_product | default('Nouveau produit') }}
+            </span>
+            <span class="demand-sub-tab" data-subtab="saas-dev">
+                <i class="bi bi-code-slash me-1"></i>{{ translations.subtab_saas_dev | default('Développement SaaS') }}
+            </span>
+        </div>
+    </div>
+</div>
+
+{# Sub-tab: New Product #}
+<div id="subtab-new-product" class="demand-subtab-pane">
+    {% include 'demands/partials/_form_new_product.twig' %}
+</div>
+
+{# Sub-tab: SaaS Dev #}
+<div id="subtab-saas-dev" class="demand-subtab-pane d-none">
+    {% include 'demands/partials/_form_saas_dev.twig' %}
+</div>
