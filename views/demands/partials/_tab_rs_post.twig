@@ -1,25 +1,17 @@
 <div class="row justify-content-center">
     <div class="col-12 col-xl-9">
         <div class="card shadow-sm">
-            <div class="card-header bg-white py-3 border-bottom">
-                <div class="d-flex align-items-center gap-3">
-                    <div style="width:40px;height:40px;border-radius:10px;background:#ebf0ff;display:flex;align-items:center;justify-content:center;">
-                        <i class="bi bi-megaphone" style="color:#435ebe;font-size:1.1rem;"></i>
-                    </div>
-                    <div>
-                        <h5 class="mb-0 fw-bold">{{ translations.rs_post_form_title | default('Nouvelle demande de publication RS') }}</h5>
-                        <p class="mb-0 text-muted" style="font-size:.82rem;">{{ translations.rs_post_form_subtitle | default('Remplissez le formulaire pour soumettre votre demande de contenu.') }}</p>
-                    </div>
-                </div>
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-megaphone me-2 text-primary"></i>
+                    {{ translations.rs_post_form_title | default('Nouvelle demande de publication RS') }}
+                </h5>
             </div>
-            <div class="card-body px-4 py-4">
+            <div class="card-body">
                 <form action="{{ root }}/demands/rs-post" method="POST" enctype="multipart/form-data" id="formRsPost" novalidate>
 
-                    {# Section: Identité #}
-                    <p class="form-section-label mb-3">
-                        <i class="bi bi-person me-1"></i>{{ translations.section_identity | default('Informations du demandeur') }}
-                    </p>
-                    <div class="row g-3 mb-4">
+                    <div class="row g-3">
+                        {# Common fields #}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
                             <input type="text" name="demandeur" class="form-control" required
@@ -37,18 +29,12 @@
                             <input type="text" name="pdv_name" class="form-control" required
                                    placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
                         </div>
-                    </div>
-
-                    {# Section: Contenu #}
-                    <p class="form-section-label mb-3">
-                        <i class="bi bi-image me-1"></i>{{ translations.section_content | default('Contenu de la publication') }}
-                    </p>
-                    <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.subject | default('Sujet') }} <span class="text-danger">*</span></label>
                             <input type="text" name="subject" class="form-control" required
                                    placeholder="{{ translations.subject_placeholder | default('Objet de la demande') }}">
                         </div>
+
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.type_contenu | default('Type de contenu') }} <span class="text-danger">*</span></label>
                             <select name="type_contenu" class="form-select" required>
@@ -60,55 +46,50 @@
                                 <option value="reel">{{ translations.contenu_reel | default('Reel') }}</option>
                             </select>
                         </div>
+
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.deadline | default('Date limite') }}</label>
                             <input type="date" name="deadline_date" class="form-control">
                         </div>
+
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.platforms | default('Plateformes') }}</label>
-                            <div class="d-flex flex-wrap gap-3 mt-1">
+                            <div class="d-flex flex-wrap gap-2">
                                 {% for platform in ['Instagram','Facebook','TikTok','LinkedIn','Twitter/X','YouTube'] %}
-                                    <div class="form-check">
+                                    <div class="form-check form-check-inline">
                                         <input class="form-check-input" type="checkbox" name="platforms[]"
                                                id="plt_{{ loop.index }}" value="{{ platform }}">
-                                        <label class="form-check-label fw-semibold" for="plt_{{ loop.index }}" style="font-size:.9rem;">{{ platform }}</label>
+                                        <label class="form-check-label" for="plt_{{ loop.index }}">{{ platform }}</label>
                                     </div>
                                 {% endfor %}
                             </div>
                         </div>
+
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.description | default('Description / Brief') }} <span class="text-danger">*</span></label>
                             <textarea name="description" class="form-control" rows="4" required
                                       placeholder="{{ translations.description_placeholder | default('Décrivez votre demande…') }}"></textarea>
                         </div>
+
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.visual_notes | default('Notes visuelles') }}</label>
                             <textarea name="visual_notes" class="form-control" rows="2"
                                       placeholder="{{ translations.visual_notes_placeholder | default('Indications visuelles, couleurs, moodboard…') }}"></textarea>
                         </div>
-                    </div>
 
-                    {# Section: Pièces jointes #}
-                    <p class="form-section-label mb-3">
-                        <i class="bi bi-paperclip me-1"></i>{{ translations.section_attachments | default('Pièces jointes') }}
-                    </p>
-                    <div class="row g-3 mb-2">
                         <div class="col-12">
-                            <label class="form-label fw-semibold">
-                                {{ translations.attachments | default('Fichiers') }}
-                                <span class="text-muted fw-normal ms-1" style="font-size:.82rem;">(max 10 — jpg, png, mp4, pdf)</span>
-                            </label>
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10, jpg/png/mp4/pdf)</small></label>
                             <input type="file" name="attachments[]" class="form-control demand-file-input"
                                    multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf" data-max="10">
                             <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewRsPost"></div>
                         </div>
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+                    <div class="mt-4 d-flex justify-content-end gap-2">
                         <button type="reset" class="btn btn-outline-secondary">
                             <i class="bi bi-x-circle me-1"></i>{{ translations.reset | default('Réinitialiser') }}
                         </button>
-                        <button type="submit" class="btn btn-primary px-4">
+                        <button type="submit" class="btn btn-primary">
                             <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer la demande') }}
                         </button>
                     </div>

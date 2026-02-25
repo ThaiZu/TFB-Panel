@@ -5,128 +5,76 @@
 {% block head %}
     {{ parent() }}
     <style>
-        /* ── Tab navigation ───────────────────────────── */
-        .demand-nav-wrap {
-            background: #fff;
-            border: 1px solid #e9ecef;
-            border-radius: 10px;
-            padding: .3rem;
-            display: inline-flex;
-            gap: .2rem;
+        .demand-tab-btn{
+            border-radius:999px;
+            padding:.35rem 1.1rem;
+            font-weight:600;
+            font-size:.88rem;
+            border:1px solid rgba(0,0,0,.12);
+            background:#fff;
+            color:#444;
+            transition:all .15s ease;
         }
-        .demand-tab-btn {
-            border-radius: 8px;
-            padding: .45rem 1.3rem;
-            font-weight: 600;
-            font-size: .875rem;
-            border: none;
-            background: transparent;
-            color: #6c757d;
-            transition: all .18s ease;
-            white-space: nowrap;
-            cursor: pointer;
+        .demand-tab-btn.active{
+            background:#0d6efd;
+            color:#fff;
+            border-color:#0d6efd;
         }
-        .demand-tab-btn.active {
-            background: #435ebe;
-            color: #fff;
-            box-shadow: 0 2px 8px rgba(67,94,190,.28);
+        .demand-tab-btn:hover:not(.active){
+            background:#f0f4ff;
         }
-        .demand-tab-btn:hover:not(.active) {
-            background: #ebf0ff;
-            color: #435ebe;
+        .demand-sub-tab{
+            font-size:.85rem;
+            font-weight:600;
+            border-bottom:2px solid transparent;
+            padding:.35rem .75rem;
+            cursor:pointer;
+            color:#6c757d;
+            transition:all .12s;
         }
-        /* ── Sub-tabs ─────────────────────────────────── */
-        .demand-sub-tab {
-            font-size: .875rem;
-            font-weight: 600;
-            border-bottom: 2px solid transparent;
-            padding: .55rem 1rem;
-            cursor: pointer;
-            color: #6c757d;
-            transition: all .15s;
-            white-space: nowrap;
+        .demand-sub-tab.active{
+            color:#0d6efd;
+            border-bottom-color:#0d6efd;
         }
-        .demand-sub-tab.active {
-            color: #435ebe;
-            border-bottom-color: #435ebe;
+        .status-chip{
+            cursor:pointer;
+            border-radius:999px;
+            padding:.22rem .7rem;
+            font-size:.78rem;
+            font-weight:600;
+            border:1px solid rgba(0,0,0,.1);
+            background:#f5f5f5;
+            color:#555;
+            transition:all .12s;
         }
-        .demand-sub-tab:hover:not(.active) { color: #495057; }
-        /* ── Status chips (filter bar) ────────────────── */
-        .status-chip {
-            cursor: pointer;
-            border-radius: 6px;
-            padding: .3rem .75rem;
-            font-size: .8125rem;
-            font-weight: 600;
-            border: 1px solid #e9ecef;
-            background: #fff;
-            color: #6c757d;
-            transition: all .15s;
-        }
-        .status-chip.active  { background: #435ebe; color: #fff; border-color: #435ebe; }
-        .status-chip:hover:not(.active) { background: #ebf0ff; border-color: #c5d3f5; color: #435ebe; }
-        /* ── Status badges ────────────────────────────── */
-        .badge-nouvelle  { background: #dbeafe; color: #1e40af; }
-        .badge-en_cours  { background: #fef3c7; color: #92400e; }
-        .badge-en_review { background: #ede9fe; color: #5b21b6; }
-        .badge-approuvee { background: #d1fae5; color: #065f46; }
-        .badge-publiee   { background: #cffafe; color: #155e75; }
-        .badge-refusee   { background: #fee2e2; color: #991b1b; }
-        /* ── KPI cards ────────────────────────────────── */
-        .kpi-card {
-            border-radius: 12px;
-            background: #fff;
-            border: 1px solid #e9ecef;
-            transition: transform .18s, box-shadow .18s;
-        }
-        .kpi-card:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(0,0,0,.08) !important;
-        }
-        .kpi-icon {
-            width: 44px; height: 44px;
-            border-radius: 10px;
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.25rem;
-            flex-shrink: 0;
-        }
-        /* ── Form section labels ──────────────────────── */
-        .form-section-label {
-            font-size: .72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .07em;
-            color: #6c757d;
-            padding-bottom: .5rem;
-            border-bottom: 1px solid #f0f0f0;
-            margin-bottom: .25rem;
-        }
-        /* ── Upload preview ───────────────────────────── */
-        .upload-preview-item {
-            display: flex; align-items: center; gap: .5rem;
-            font-size: .82rem;
-            border: 1px solid #e0e0e0; border-radius: 8px;
-            padding: .3rem .6rem; background: #fafafa;
+        .status-chip.active{ background:#0d6efd; color:#fff; border-color:#0d6efd; }
+        .badge-nouvelle  { background:#6ea8fe22; color:#0d6efd; }
+        .badge-en_cours  { background:#ffc10722; color:#b07800; }
+        .badge-en_review { background:#6f42c122; color:#6f42c1; }
+        .badge-approuvee { background:#19875422; color:#198754; }
+        .badge-publiee   { background:#0dcaf022; color:#087990; }
+        .badge-refusee   { background:#dc354522; color:#dc3545; }
+        .kpi-card{ border-radius:16px; background:#fff; border:1px solid rgba(0,0,0,.07); }
+        .upload-preview-item{
+            display:flex; align-items:center; gap:.5rem; font-size:.82rem;
+            border:1px solid #e0e0e0; border-radius:8px; padding:.3rem .6rem;
+            background:#fafafa;
         }
     </style>
 {% endblock %}
 
 {% block page_heading %}
     <div class="page-heading">
-        <div class="d-flex align-items-start justify-content-between flex-wrap gap-2">
-            <div>
-                <h3 class="mb-1">{{ translations.demands_title | default('Espace Demandes') }}</h3>
-                <p class="text-muted mb-0" style="font-size:.9rem;">{{ translations.demands_subtitle | default('Gérez vos demandes et suivez leur avancement.') }}</p>
-            </div>
-        </div>
+        <h3>{{ translations.demands_title | default('Espace Demandes') }}</h3>
+        <p class="text-subtitle text-muted">{{ translations.demands_subtitle | default('Gérez vos demandes et suivez leur avancement.') }}</p>
     </div>
 {% endblock %}
 
 {% block content %}
 
-<div class="row mb-4">
+<div class="row mb-3">
     <div class="col-12">
-        <div class="demand-nav-wrap">
+        <div class="d-flex gap-2 flex-wrap">
             <button class="demand-tab-btn active" data-tab="rs-post">
                 <i class="bi bi-megaphone me-1"></i>
                 {{ translations.tab_rs_post | default('Demande post RS') }}
@@ -136,7 +84,7 @@
                 {{ translations.tab_special | default('Demandes spécifiques') }}
             </button>
             <button class="demand-tab-btn" data-tab="crm">
-                <i class="bi bi-bar-chart-line me-1"></i>
+                <i class="bi bi-table me-1"></i>
                 {{ translations.tab_crm | default('Suivi des demandes') }}
             </button>
         </div>
