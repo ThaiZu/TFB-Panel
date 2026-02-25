@@ -1,16 +1,25 @@
 <div class="row justify-content-center">
     <div class="col-12 col-xl-9">
         <div class="card shadow-sm">
-            <div class="card-header bg-white py-3">
-                <h5 class="mb-0">
-                    <i class="bi bi-code-slash me-2 text-purple"></i>
-                    {{ translations.saas_dev_form_title | default('Demande développement SaaS') }}
-                </h5>
+            <div class="card-header bg-white py-3 border-bottom">
+                <div class="d-flex align-items-center gap-3">
+                    <div style="width:40px;height:40px;border-radius:10px;background:#ede9fe;display:flex;align-items:center;justify-content:center;">
+                        <i class="bi bi-code-slash" style="color:#5b21b6;font-size:1.1rem;"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0 fw-bold">{{ translations.saas_dev_form_title | default('Demande développement SaaS') }}</h5>
+                        <p class="mb-0 text-muted" style="font-size:.82rem;">{{ translations.saas_dev_form_subtitle | default('Soumettez une demande de fonctionnalité ou d\'amélioration de l\'outil.') }}</p>
+                    </div>
+                </div>
             </div>
-            <div class="card-body">
+            <div class="card-body px-4 py-4">
                 <form action="{{ root }}/demands/saas-dev" method="POST" enctype="multipart/form-data" id="formSaasDev" novalidate>
 
-                    <div class="row g-3">
+                    {# Section: Demandeur #}
+                    <p class="form-section-label mb-3">
+                        <i class="bi bi-person me-1"></i>{{ translations.section_identity | default('Informations du demandeur') }}
+                    </p>
+                    <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
                             <input type="text" name="demandeur" class="form-control" required
@@ -34,10 +43,16 @@
                                 <option value="employee">{{ translations.role_employee | default('Employé') }}</option>
                             </select>
                         </div>
+                    </div>
 
+                    {# Section: Demande #}
+                    <p class="form-section-label mb-3">
+                        <i class="bi bi-lightning me-1"></i>{{ translations.section_request | default('Description de la demande') }}
+                    </p>
+                    <div class="row g-3 mb-4">
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.request_types | default('Type(s) de demande') }}</label>
-                            <div class="d-flex flex-wrap gap-2">
+                            <div class="d-flex flex-wrap gap-3 mt-1">
                                 {% for rt in [
                                     'new_feature',
                                     'bug_fix',
@@ -47,17 +62,16 @@
                                     'access_rights',
                                     'other'
                                 ] %}
-                                    <div class="form-check form-check-inline">
+                                    <div class="form-check">
                                         <input class="form-check-input" type="checkbox" name="request_types[]"
                                                id="rt_{{ loop.index }}" value="{{ rt }}">
-                                        <label class="form-check-label" for="rt_{{ loop.index }}">
+                                        <label class="form-check-label fw-semibold" for="rt_{{ loop.index }}" style="font-size:.9rem;">
                                             {{ translations['rt_' ~ rt] | default(rt | replace({'_': ' '}) | title) }}
                                         </label>
                                     </div>
                                 {% endfor %}
                             </div>
                         </div>
-
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.title | default('Titre') }} <span class="text-danger">*</span></label>
                             <input type="text" name="title" class="form-control" required
@@ -73,7 +87,13 @@
                             <textarea name="expected_benefit" class="form-control" rows="2"
                                       placeholder="{{ translations.expected_benefit_placeholder | default('Quel gain / résultat attendez-vous ?') }}"></textarea>
                         </div>
+                    </div>
 
+                    {# Section: Priorité & Notes #}
+                    <p class="form-section-label mb-3">
+                        <i class="bi bi-flag me-1"></i>{{ translations.section_priority | default('Priorité & notes') }}
+                    </p>
+                    <div class="row g-3 mb-4">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.priority | default('Priorité') }}</label>
                             <select name="priority" class="form-select">
@@ -83,26 +103,34 @@
                                 <option value="CRITICAL">{{ translations.priority_critical | default('Critique') }}</option>
                             </select>
                         </div>
-
                         <div class="col-12">
                             <label class="form-label fw-semibold">{{ translations.notes | default('Notes additionnelles') }}</label>
                             <textarea name="notes" class="form-control" rows="2"
                                       placeholder="{{ translations.notes_placeholder | default('Toute information complémentaire…') }}"></textarea>
                         </div>
+                    </div>
 
+                    {# Section: Pièces jointes #}
+                    <p class="form-section-label mb-3">
+                        <i class="bi bi-paperclip me-1"></i>{{ translations.section_attachments | default('Pièces jointes') }}
+                    </p>
+                    <div class="row g-3 mb-2">
                         <div class="col-12">
-                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10, images/pdf)</small></label>
+                            <label class="form-label fw-semibold">
+                                {{ translations.attachments | default('Fichiers') }}
+                                <span class="text-muted fw-normal ms-1" style="font-size:.82rem;">(max 10 — images, pdf)</span>
+                            </label>
                             <input type="file" name="attachments[]" class="form-control demand-file-input"
                                    multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf" data-max="10">
                             <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewSaasDev"></div>
                         </div>
                     </div>
 
-                    <div class="mt-4 d-flex justify-content-end gap-2">
+                    <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
                         <button type="reset" class="btn btn-outline-secondary">
                             <i class="bi bi-x-circle me-1"></i>{{ translations.reset | default('Réinitialiser') }}
                         </button>
-                        <button type="submit" class="btn btn-primary">
+                        <button type="submit" class="btn btn-primary px-4">
                             <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer la demande') }}
                         </button>
                     </div>

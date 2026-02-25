@@ -14,6 +14,7 @@
     'PUBLIEE':   translations.status_publiee   | default('Publiée'),
     'REFUSEE':   translations.status_refusee   | default('Refusée'),
 } %}
-<span class="badge rounded-pill px-2 {{ statusClass[status] | default('bg-secondary') }}">
+<span class="badge rounded-pill px-2 py-1 {{ statusClass[status] | default('bg-secondary') }}"
+      style="font-size:.78rem;font-weight:600;">
     {{ statusLabel[status] | default(status) }}
 </span>
