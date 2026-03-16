@@ -59,44 +59,48 @@
                     <dt class="col-sm-4">{{ translations.email | default('Email') }}</dt>
                     <dd class="col-sm-8">{{ demand.getEmail() }}</dd>
 
-                    <dt class="col-sm-4">{{ translations.pdv | default('PDV') }}</dt>
-                    <dd class="col-sm-8">{{ demand.getPdvName() }}</dd>
+                    <dt class="col-sm-4">{{ translations.shop | default('Magasin') }}</dt>
+                    <dd class="col-sm-8">Shop ID: {{ demand.getShopId() }}</dd>
 
                     <dt class="col-sm-4">{{ translations.col_date | default('Date') }}</dt>
                     <dd class="col-sm-8">{{ demand.getCreatedAt() | date('d/m/Y H:i') }}</dd>
 
-                    {% if demand.getType() == 'RS_POST' %}
-                        <dt class="col-sm-4">{{ translations.subject | default('Sujet') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getSubject() }}</dd>
+                    <dt class="col-sm-4">{{ translations.title | default('Titre') }}</dt>
+                    <dd class="col-sm-8">{{ demand.getTitle() }}</dd>
 
-                        <dt class="col-sm-4">{{ translations.type_contenu | default('Type contenu') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getTypeContenu() }}</dd>
+                    {% if demand.getDescription() %}
+                    <dt class="col-sm-4">{{ translations.description | default('Description') }}</dt>
+                    <dd class="col-sm-8">{{ demand.getDescription() | nl2br }}</dd>
+                    {% endif %}
 
+                    {% if demand.getType() == 'SOCIAL_MEDIA' %}
+
+                        {% if demand.getContentType() %}
+                        <dt class="col-sm-4">{{ translations.content_type | default('Type contenu') }}</dt>
+                        <dd class="col-sm-8">{{ demand.getContentType() }}</dd>
+                        {% endif %}
+
+                        {% if demand.getPlatforms() | length > 0 %}
                         <dt class="col-sm-4">{{ translations.platforms | default('Plateformes') }}</dt>
                         <dd class="col-sm-8">{{ demand.getPlatforms() | join(', ') }}</dd>
+                        {% endif %}
 
                         {% if demand.getDeadlineDate() %}
                         <dt class="col-sm-4">{{ translations.deadline | default('Deadline') }}</dt>
                         <dd class="col-sm-8">{{ demand.getDeadlineDate() | date('d/m/Y') }}</dd>
                         {% endif %}
 
-                        <dt class="col-sm-4">{{ translations.description | default('Description') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getDescription() }}</dd>
-
                         {% if demand.getVisualNotes() %}
                         <dt class="col-sm-4">{{ translations.visual_notes | default('Notes visuelles') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getVisualNotes() }}</dd>
+                        <dd class="col-sm-8">{{ demand.getVisualNotes() | nl2br }}</dd>
                         {% endif %}
 
                     {% elseif demand.getType() == 'NEW_PRODUCT' %}
-                        <dt class="col-sm-4">{{ translations.product_name | default('Produit') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getProductName() }}</dd>
 
+                        {% if demand.getCategory() %}
                         <dt class="col-sm-4">{{ translations.category | default('Catégorie') }}</dt>
                         <dd class="col-sm-8">{{ demand.getCategory() }}</dd>
-
-                        <dt class="col-sm-4">{{ translations.product_description | default('Description') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getProductDescription() }}</dd>
+                        {% endif %}
 
                         {% if demand.getExpectedVolume() %}
                         <dt class="col-sm-4">{{ translations.expected_volume | default('Volume attendu') }}</dt>
@@ -110,34 +114,40 @@
 
                         {% if demand.getContextMotivation() %}
                         <dt class="col-sm-4">{{ translations.context_motivation | default('Contexte / Motivation') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getContextMotivation() }}</dd>
+                        <dd class="col-sm-8">{{ demand.getContextMotivation() | nl2br }}</dd>
                         {% endif %}
 
                     {% elseif demand.getType() == 'SAAS_DEV' %}
-                        <dt class="col-sm-4">{{ translations.title | default('Titre') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getTitle() }}</dd>
 
+                        {% if demand.getRole() %}
                         <dt class="col-sm-4">{{ translations.role | default('Rôle') }}</dt>
                         <dd class="col-sm-8">{{ demand.getRole() }}</dd>
+                        {% endif %}
 
+                        {% if demand.getRequestTypes() | length > 0 %}
                         <dt class="col-sm-4">{{ translations.request_types | default('Types') }}</dt>
                         <dd class="col-sm-8">{{ demand.getRequestTypes() | join(', ') }}</dd>
-
-                        <dt class="col-sm-4">{{ translations.description | default('Description') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getDescription() }}</dd>
+                        {% endif %}
 
                         {% if demand.getExpectedBenefit() %}
                         <dt class="col-sm-4">{{ translations.expected_benefit | default('Bénéfice attendu') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getExpectedBenefit() }}</dd>
+                        <dd class="col-sm-8">{{ demand.getExpectedBenefit() | nl2br }}</dd>
                         {% endif %}
 
+                        {% if demand.getPriority() %}
                         <dt class="col-sm-4">{{ translations.priority | default('Priorité') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getPriority() }}</dd>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-{{ demand.getPriority() == 'CRITICAL' ? 'danger' : (demand.getPriority() == 'HIGH' ? 'warning' : 'secondary') }}">
+                                {{ demand.getPriority() }}
+                            </span>
+                        </dd>
+                        {% endif %}
 
                         {% if demand.getNotes() %}
                         <dt class="col-sm-4">{{ translations.notes | default('Notes') }}</dt>
-                        <dd class="col-sm-8">{{ demand.getNotes() }}</dd>
+                        <dd class="col-sm-8">{{ demand.getNotes() | nl2br }}</dd>
                         {% endif %}
+
                     {% endif %}
                 </dl>
             </div>
@@ -257,5 +267,32 @@
             errorComment:      '{{ translations.error_comment | default("Error adding comment.") | e('js') }}',
         },
     };
+
+    function showAttachment(id) {
+        api(`/ajax/material-complaints/attachment/${id}/presigned-url`, {
+            method: 'GET'
+        })
+            .then(result => {
+                if (result.ok && result.data?.url) {
+                    // Utwórz tymczasowy link
+                    const link = document.createElement('a');
+                    link.href = result.data.url;
+                    link.setAttribute('target', '_blank');
+                    link.setAttribute('download', ''); // Możesz podać nazwę pliku np. 'proforma.pdf'
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    showSnack(true, result.description);
+                } else {
+                    showSnack(false, result.description || 'Błąd pobierania pliku');
+                }
+            })
+            .catch(err => {
+                console.error(err);
+                showSnack(false);
+                return [];
+            })
+    }
 </script>
 {% endblock %}

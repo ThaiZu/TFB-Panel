@@ -26,6 +26,15 @@ class SalesReportController extends Controller
         $this->view("report/sale/daily", $data);
     }
 
+    public function range()
+    {
+        $data['errors'] = $this->errors;
+        $data['information'] = $this->information;
+        $data['warnings'] = $this->warnings;
+        $data['successes'] = $this->successes;
+        $this->view("report/sale/range", $data);
+    }
+
     public function monthly()
     {
 
@@ -139,6 +148,28 @@ class SalesReportController extends Controller
         $date = $request->query->get('date');
 
         $resp = $this->reportService->getDailyCashFlowCSV($date);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getCashFlowInDateRangeCSV()
+    {
+        $request = Request::createFromGlobals();
+        $dateFrom = $request->query->get('date_from');
+        $dateTo = $request->query->get('date_to');
+
+        $resp = $this->reportService->getRangeCashFlowCSV($dateFrom, $dateTo);
 
         $pdfData  = $resp['data'];
         $filename = htmlspecialchars($resp['filename']);

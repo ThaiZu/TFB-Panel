@@ -9,6 +9,11 @@ return function (RouteCollector $r) {
         'method' => 'daily'
     ]);
 
+    $r->addRoute('GET', '/reports/sales/range', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'range'
+    ]);
+
     $r->addRoute('GET', '/reports/sales/monthly', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,
         'method' => 'monthly'
@@ -38,6 +43,12 @@ return function (RouteCollector $r) {
     $r->addRoute('GET', '/ajax/reports/sales/daily/cash-flow/csv', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,
         'method' => 'getDailyCashFlowCSV'
+    ]);
+
+
+    $r->addRoute('GET', '/ajax/reports/sales/cash-flow/csv', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getCashFlowInDateRangeCSV'
     ]);
 
 

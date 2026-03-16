@@ -5,10 +5,10 @@
   "date_from_must_be_less_than_date_to": "La data di inizio deve essere precedente alla data di fine",
   "date_to": "Data a",
   "generate": "Genera",
+  "generate_cash_flow": "Genera flusso cassa",
   "margin_in_selected_data_range": "Margine nell'intervallo di date selezionato",
   "month": "Mese",
   "monthly_sale": "Vendite mensili",
   "reports": "Report",
-  "select_date": "Seleziona data",
-  "generate_cash_flow": "Genera flusso cassa"
+  "select_date": "Seleziona data"
 }

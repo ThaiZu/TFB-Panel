@@ -1,6 +1,8 @@
 <?php
 namespace App\User\Models;
 
+use App\User\Models\Material\Supplier\ProductOptionModel;
+
 /**
  * Model dla produktów
  */
@@ -27,6 +29,7 @@ class RequisitionItemModel implements \JsonSerializable
     private $source_type;
     private ?MaterialPackExtendedModel $default_pack = null;
     private $packs = [];
+    private ?ProductOptionModel $product_option = null;
 
     public function __construct(array $data)
     {
@@ -52,6 +55,7 @@ class RequisitionItemModel implements \JsonSerializable
 
         $this->default_pack = $data['default_pack'] ?? null;
         $this->packs = $data['packs'] ?? null;
+        $this->product_option = $data['product_option'] ?? null;
     }
 
     public function jsonSerialize(): mixed
@@ -77,7 +81,8 @@ class RequisitionItemModel implements \JsonSerializable
             'order_by_client' => $this->order_by_client,
             'packs' => $this->packs,
             'default_pack' => $this->default_pack,
-            'source_type' => $this->source_type
+            'source_type' => $this->source_type,
+            'product_option' => $this->product_option,
         ];
     }
 
@@ -196,6 +201,10 @@ class RequisitionItemModel implements \JsonSerializable
     {
         return $this->default_pack;
     }
+    public function getProductOption(): ?ProductOptionModel
+    {
+        return $this->product_option;
+    }
 
     public function setDefaultPack(?MaterialPackExtendedModel $defaultPack): void
     {
@@ -205,7 +214,8 @@ class RequisitionItemModel implements \JsonSerializable
     public static function fromArray(
         array $data,
         array $packs = [],
-        ?MaterialPackExtendedModel $defaultPack = null
+        ?MaterialPackExtendedModel $defaultPack = null,
+        ?ProductOptionModel $productOption = null
     ): self
     {
         return new self([
@@ -229,7 +239,8 @@ class RequisitionItemModel implements \JsonSerializable
             'order_by_client' => $data['order_by_client'] ?? null,
             'source_type' => $data['source_type'] ?? null,
             'default_pack' => $defaultPack,
-            'packs' => $packs
+            'packs' => $packs,
+            'product_option' => $productOption
         ]);
     }
 }

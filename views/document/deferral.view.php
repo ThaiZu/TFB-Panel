@@ -56,6 +56,10 @@
 
                                 <div class="row mt-4">
                                     <div class="col-12">
+                                        <div id="po_hash_info_alert" class="alert alert-info" style="display: none;">
+                                            <i class="icon dripicons-information me-2"></i>
+                                            <span id="po_hash_info_text"></span>
+                                        </div>
                                         <table class="table table-hover">
                                             <thead>
                                             <th><input type="checkbox" class="form-check" id="selectAll"
@@ -64,9 +68,10 @@
                                             <th><?= $translations['ticket_key'] ?></th>
                                             <th><?= $translations['total_amount_without_discount'] ?></th>
                                             <th><?= $translations['transaction_date'] ?></th>
+                                            <th><?= $translations['po_number'] ?></th>
                                             <th></th>
                                             <th></th>
-                                            <th></th>
+                                            <th><?=$translations['remark']?></th>
                                             </thead>
                                             <tbody id="deferral_ticket_invoice_b2b"></tbody>
                                         </table>
@@ -210,6 +215,33 @@
                 </div>
             </div>
 
+            <!-- Modal: edycja PO# -->
+            <div class="modal fade" id="edit_po_hash_modal" tabindex="-1" aria-hidden="true">
+                <div class="modal-dialog modal-sm modal-dialog-centered">
+                    <div class="modal-content">
+                        <div class="modal-header">
+                            <h5 class="modal-title"><i class="icon dripicons-tag me-2"></i><?= $translations['edit_po_number'] ?></h5>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <label class="form-label fw-semibold"><?= $translations['po_number'] ?></label>
+                            <input type="text"
+                                   class="form-control"
+                                   id="deferral_po_hash_input"
+                                   placeholder="<?= $translations['enter_po_number'] ?>"
+                                   maxlength="100">
+                            <small class="text-muted mt-1 d-block"><?= $translations['leave_empty_to_remove_po'] ?></small>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><?= $translations['cancel'] ?></button>
+                            <button type="button" class="btn btn-primary" id="save_po_hash_btn">
+                                <i class="icon dripicons-checkmark"></i> <?= $translations['save'] ?>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
 
             <script type="text/javascript">
@@ -219,13 +251,142 @@
                 const grant_discount_modal = new bootstrap.Modal(document.getElementById("grant_discount_modal"), {});
                 const productDetails = {};
 
+                // Śledzenie wybranego PO# dla walidacji
+                let selectedPoHash = null;
+                let hasNonOrderTransactions = false;
+
                 function toggleSelectAll(chck, tbody_id) {
 
                     const rows = document.getElementById(tbody_id).rows;
 
                     for (let i = 0; i < rows.length; i++) {
                         let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
-                        input_checkbox.checked = chck.checked;
+                        if (!input_checkbox.disabled) {
+                            input_checkbox.checked = chck.checked;
+                            if (chck.checked) {
+                                handleCheckboxChange(input_checkbox);
+                            }
+                        }
+                    }
+
+                    if (!chck.checked) {
+                        resetPoHashSelection();
+                    }
+                }
+
+                function canSelectTransaction(isOrderTransaction, poHash) {
+                    // Jeśli nic jeszcze nie zaznaczono - można zaznaczyć cokolwiek
+                    if (selectedPoHash === null && !hasNonOrderTransactions) {
+                        return true;
+                    }
+
+                    // Jeśli wybrano już transakcje BEZ zamówienia - blokuj wszystkie z zamówieniem
+                    if (hasNonOrderTransactions && isOrderTransaction) {
+                        return false;
+                    }
+
+                    // Jeśli wybrano już PO# - sprawdź zgodność
+                    if (selectedPoHash !== null) {
+                        // Blokuj transakcje bez zamówienia
+                        if (!isOrderTransaction) {
+                            return false;
+                        }
+                        // Blokuj transakcje z innym PO#
+                        if (poHash !== selectedPoHash) {
+                            return false;
+                        }
+                    }
+
+                    return true;
+                }
+
+                function resetPoHashSelection() {
+                    selectedPoHash = null;
+                    hasNonOrderTransactions = false;
+
+                    // Odblokuj wszystkie checkboxy
+                    const tbody = document.getElementById('deferral_ticket_invoice_b2b');
+                    if (!tbody) return;
+
+                    for (let i = 0; i < tbody.rows.length; i++) {
+                        const checkbox = tbody.rows[i].cells[0].querySelector('input[type=checkbox]');
+                        if (checkbox) {
+                            checkbox.disabled = false;
+                            tbody.rows[i].style.opacity = '1';
+                        }
+                    }
+                }
+
+                function updateCheckboxStates() {
+                    const tbody = document.getElementById('deferral_ticket_invoice_b2b');
+                    if (!tbody) return;
+
+                    const alert = document.getElementById('po_hash_info_alert');
+                    const alertText = document.getElementById('po_hash_info_text');
+
+                    for (let i = 0; i < tbody.rows.length; i++) {
+                        const row = tbody.rows[i];
+                        const checkbox = row.cells[0].querySelector('input[type=checkbox]');
+                        if (!checkbox) continue;
+
+                        const isOrderTransaction = checkbox.dataset.isOrder === '1';
+                        const poHash = checkbox.dataset.poHash || '';
+
+                        if (checkbox.checked) continue; // Zaznaczone nie dotykamy
+
+                        const canSelect = canSelectTransaction(isOrderTransaction, poHash);
+                        checkbox.disabled = !canSelect;
+                        row.style.opacity = canSelect ? '1' : '0.5';
+                    }
+
+                    // Pokaż alert informacyjny
+                    if (selectedPoHash !== null) {
+                        alertText.textContent = `<?= $translations['po_hash_selected_info'] ?? 'Wybrano transakcje z PO#' ?>: ${selectedPoHash}. <?= $translations['only_same_po_allowed'] ?? 'Można zaznaczyć tylko transakcje z tym samym numerem PO#' ?>.`;
+                        alert.style.display = 'block';
+                    } else if (hasNonOrderTransactions) {
+                        alertText.textContent = `<?= $translations['non_order_selected_info'] ?? 'Wybrano transakcje bez zamówienia. Nie można dodać transakcji z zamówieniem do tej faktury' ?>.`;
+                        alert.style.display = 'block';
+                    } else {
+                        alert.style.display = 'none';
+                    }
+                }
+
+                function handleCheckboxChange(checkbox) {
+                    const isOrderTransaction = checkbox.dataset.isOrder === '1';
+                    const poHash = checkbox.dataset.poHash || '';
+
+                    if (checkbox.checked) {
+                        // Zaznaczanie
+                        if (selectedPoHash === null && !hasNonOrderTransactions) {
+                            // Pierwsze zaznaczenie
+                            if (isOrderTransaction) {
+                                selectedPoHash = poHash;
+                                console.log('Ustawiono PO#:', selectedPoHash);
+                            } else {
+                                hasNonOrderTransactions = true;
+                                console.log('Zaznaczono transakcję bez zamówienia');
+                            }
+                        }
+                        updateCheckboxStates();
+                    } else {
+                        // Odznaczanie - sprawdź czy to ostatni z danego typu
+                        const tbody = document.getElementById('deferral_ticket_invoice_b2b');
+                        const allChecked = Array.from(tbody.querySelectorAll('input[type=checkbox]:checked'));
+
+                        if (allChecked.length === 0) {
+                            resetPoHashSelection();
+                        } else {
+                            // Sprawdź czy pozostały jakieś transakcje z zamówieniem
+                            const hasOrderTransactions = allChecked.some(cb => cb.dataset.isOrder === '1');
+                            const hasNonOrders = allChecked.some(cb => cb.dataset.isOrder !== '1');
+
+                            if (!hasOrderTransactions) {
+                                selectedPoHash = null;
+                            }
+
+                            hasNonOrderTransactions = hasNonOrders;
+                        }
+                        updateCheckboxStates();
                     }
                 }
 
@@ -267,11 +428,16 @@
                         return;
                     }
 
+                    // Aktualizuj span z treścią uwagi w tabeli (bez przeładowania)
+                    const span = document.querySelector(`.deferral-remark-text[data-transaction-id="${id_transaction}"]`);
+                    if (span) span.textContent = transaction_remark;
+
                     transaction_remark_modal.hide();
                     showSnack(result.ok);
                 }
 
                 function uncheckSelectAll(chck, main_chck_id) {
+                    handleCheckboxChange(chck);
 
                     const selectAllChck = document.getElementById(main_chck_id);
                     if (!chck.checked) {
@@ -299,12 +465,50 @@
                         if (document.getElementById('term_payment').value === "") alert("<?=$translations['insert_term_payment']?>");
                         if (elements.length == 0) alert("<?=$translations['select_ticket_keys']?>");
 
+                        // Dodatkowa walidacja PO# przed wysłaniem
+                        const poHashes = new Set();
+                        let hasOrders = false;
+                        let hasNonOrders = false;
+
+                        for (let i = 0; i < checked.length; i++) {
+                            const isOrder = checked[i].dataset.isOrder === '1';
+                            const poHash = checked[i].dataset.poHash || '';
+
+                            if (isOrder) {
+                                hasOrders = true;
+                                if (poHash) poHashes.add(poHash);
+                            } else {
+                                hasNonOrders = true;
+                            }
+                        }
+
+                        // Walidacja: nie można mieszać zamówień z nie-zamówieniami
+                        if (hasOrders && hasNonOrders) {
+                            alert("<?=$translations['cannot_mix_orders_non_orders'] ?? 'Nie można łączyć transakcji z zamówieniem i bez zamówienia na jednej fakturze' ?>");
+                            return;
+                        }
+
+                        // Walidacja: wszystkie zamówienia muszą mieć ten sam PO#
+                        if (poHashes.size > 1) {
+                            alert("<?=$translations['multiple_po_hash_error'] ?? 'Wszystkie transakcje muszą mieć ten sam numer PO#. Znaleziono' ?>: " + Array.from(poHashes).join(', '));
+                            return;
+                        }
+
+                        // Przygotowanie payload - dodaj po_hash tylko jeśli transakcje dotyczą zamówień
                         const data = {
                             id_client: document.getElementById('b2b_client').value,
                             term_payment: document.getElementById('term_payment').value,
                             transactions: elements,
                             invoiced_date: date_input.value,
                             include_personal_discount: include_personal_discount
+                        };
+
+                        // Dodaj po_hash tylko jeśli transakcje dotyczą zamówień
+                        if (hasOrders && poHashes.size === 1) {
+                            data.po_hash = Array.from(poHashes)[0];
+                            console.log('Dodano po_hash do faktury:', data.po_hash);
+                        } else {
+                            console.log('Faktura bez po_hash (transakcje nie dotyczą zamówień)');
                         }
 
                         btn.disabled = true;
@@ -444,6 +648,10 @@
                     const tbody = document.getElementById("deferral_ticket_invoice_b2b");
                     document.getElementById('loading_spinner').style.visibility = 'visible';
 
+                    // Reset stanu PO# przy ładowaniu nowych danych
+                    resetPoHashSelection();
+                    document.getElementById('selectAll').checked = false;
+
                     let url = "getDeferralForB2BClient/" + client_id;
 
                     getJSON('Document', url, {}, 'GET', {})
@@ -456,17 +664,54 @@
                                 const products = res[i].products || [];
                                 const hasDiscount = products.some(p => Number(p.item_discount_value) > 0);
 
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check rowCheckbox" value="${res[i].id}"  onclick="uncheckSelectAll(this, 'selectAll')">`;
+                                const isOrderTransaction = res[i].order_transaction == 1;
+                                const poHash = res[i].po_hash || '';
+
+                                // Checkbox z data-attributami do walidacji
+                                const checkboxCell = row.insertCell(0);
+                                checkboxCell.innerHTML = `<input type="checkbox"
+                                    class="form-check rowCheckbox"
+                                    value="${res[i].id}"
+                                    data-is-order="${isOrderTransaction ? '1' : '0'}"
+                                    data-po-hash="${escapeHtml(poHash)}"
+                                    onclick="uncheckSelectAll(this, 'selectAll')">`;
+
                                 row.insertCell(1).innerText = res[i].ticket_key;
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount + "€";
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
 
-                                const discountCell = row.insertCell(4);
+                                // --- Komórka PO# ---
+                                const poCell = row.insertCell(4);
+                                if (res[i].order_transaction == 1) {
+                                    const poVal = res[i].po_hash || '';
+                                    const ordId = res[i].id_order;
+                                    if (!ordId) {
+                                        console.warn('Brak id_order dla transakcji', res[i].id, 'mimo order_transaction=1');
+                                        poCell.innerHTML = `<span class="text-muted">—</span>`;
+                                    } else {
+                                        poCell.innerHTML = `
+                                            <span class="deferral-po-value me-1 ${poVal ? '' : 'text-muted fst-italic'}"
+                                                  data-order-id="${ordId}"
+                                                  data-po-hash="${escapeHtml(poVal)}">
+                                                ${poVal ? escapeHtml(poVal) : ''}
+                                            </span>
+                                            <button class="btn btn-link btn-sm p-0 text-secondary edit-po-hash-btn"
+                                                    title="<?= $translations['edit_po_number'] ?>"
+                                                    data-order-id="${ordId}"
+                                                    data-po-hash="${escapeHtml(poVal)}">
+                                                <i class="icon dripicons-document-edit" style="font-size:.85rem"></i>
+                                            </button>`;
+                                    }
+                                } else {
+                                    poCell.innerHTML = `<span class="text-muted">—</span>`;
+                                }
+
+                                const discountCell = row.insertCell(5);
                                 if (hasDiscount) {
                                     const discount_trans = `<?=$translations['personalized_discount']?>`;
                                     discountCell.innerHTML = `<i class="icon dripicons-tag text-success" data-bs-toggle="tooltip" title="${discount_trans}"></i>`;
                                 } else {
-                                    discountCell.innerHTML = ""; // lub np. `&nbsp;`
+                                    discountCell.innerHTML = "";
                                 }
 
                                 productDetails[res[i].ticket_key] = res[i].products;
@@ -478,16 +723,24 @@
                                     const products = productDetails[res[i].ticket_key];
                                     showDiscountModal(res[i].id, products);
                                 };
-                                row.insertCell(5).appendChild(button);
+                                row.insertCell(6).appendChild(button);
 
-                                const button_remark = document.createElement('button');
-                                button_remark.className = 'btn btn-outline-secondary';
-                                button_remark.type = 'button';
-                                button_remark.innerText = '<?=$translations['remark']?>';
-                                button_remark.onclick = function () {
-                                    showRemarkDialog(res[i].id);
-                                };
-                                row.insertCell(6).appendChild(button_remark);
+                                // --- Komórka uwagi: domyślnie wyświetlona treść + subtelny przycisk edycji ---
+                                const remarkCell = row.insertCell(7);
+                                const remarkText = res[i].remark || '';
+                                const remarkSpan = document.createElement('span');
+                                remarkSpan.className = 'deferral-remark-text me-1 text-muted small';
+                                remarkSpan.dataset.transactionId = res[i].id;
+                                remarkSpan.textContent = remarkText;
+
+                                const remarkEditBtn = document.createElement('button');
+                                remarkEditBtn.className = 'btn btn-link btn-sm p-0 text-secondary';
+                                remarkEditBtn.title = '<?=$translations['remark']?>';
+                                remarkEditBtn.innerHTML = `<i class="icon dripicons-document-edit" style="font-size:.85rem"></i>`;
+                                remarkEditBtn.onclick = function () { showRemarkDialog(res[i].id); };
+
+                                remarkCell.appendChild(remarkSpan);
+                                remarkCell.appendChild(remarkEditBtn);
 
                             }
                             document.getElementById('loading_spinner').style.visibility = 'hidden';
@@ -496,6 +749,100 @@
                             tooltips.forEach(t => new bootstrap.Tooltip(t));
                         })
                         .catch();
+                }
+
+                function escapeHtml(str) {
+                    if (!str) return '';
+                    return String(str)
+                        .replace(/&/g, '&amp;')
+                        .replace(/</g, '&lt;')
+                        .replace(/>/g, '&gt;')
+                        .replace(/"/g, '&quot;')
+                        .replace(/'/g, '&#039;');
+                }
+
+                // --- Modal PO# ---
+                let currentPoHashOrderId = null;
+                const editPoHashModal = new bootstrap.Modal(document.getElementById('edit_po_hash_modal'), {});
+
+                document.addEventListener('click', function (e) {
+                    const btn = e.target.closest('.edit-po-hash-btn');
+                    if (!btn) return;
+                    console.log('Kliknięto przycisk edycji PO#', btn.dataset);
+                    currentPoHashOrderId = parseInt(btn.dataset.orderId);
+                    console.log('currentPoHashOrderId ustawione na:', currentPoHashOrderId);
+                    const currentValue = btn.dataset.poHash || '';
+                    document.getElementById('deferral_po_hash_input').value = currentValue;
+                    editPoHashModal.show();
+                });
+
+                document.getElementById('edit_po_hash_modal').addEventListener('hidden.bs.modal', function () {
+                    currentPoHashOrderId = null;
+                    document.getElementById('deferral_po_hash_input').value = '';
+                });
+
+                document.getElementById('save_po_hash_btn').addEventListener('click', savePoHash);
+                document.getElementById('deferral_po_hash_input').addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); savePoHash(); }
+                });
+
+                async function savePoHash() {
+                    console.log('savePoHash wywołane, currentPoHashOrderId:', currentPoHashOrderId);
+                    if (!currentPoHashOrderId) {
+                        console.warn('Brak currentPoHashOrderId - przerwanie');
+                        return;
+                    }
+                    const poHash = document.getElementById('deferral_po_hash_input').value.trim();
+                    console.log('Zapisywanie PO#:', poHash, 'dla zamówienia:', currentPoHashOrderId);
+
+                    const result = await api(`/ajax/client-orders/${currentPoHashOrderId}`, {
+                        method: 'PATCH',
+                        data: { po_hash: poHash }
+                    });
+
+                    console.log('Wynik zapisu PO#:', result);
+
+                    if (result.ok) {
+                        // Zaktualizuj span i data-attribute przycisku w tabeli
+                        const btn = document.querySelector(`.edit-po-hash-btn[data-order-id="${currentPoHashOrderId}"]`);
+                        if (btn) {
+                            btn.dataset.poHash = poHash;
+                            const span = btn.previousElementSibling;
+                            if (span) {
+                                span.textContent = poHash || '—';
+                                span.classList.toggle('text-muted', !poHash);
+                                span.classList.toggle('fst-italic', !poHash);
+                                span.dataset.poHash = poHash;
+                            }
+
+                            // KLUCZOWE: Zaktualizuj data-po-hash na checkboxie w tym samym wierszu
+                            const row = btn.closest('tr');
+                            if (row) {
+                                const checkbox = row.cells[0].querySelector('input[type=checkbox]');
+                                if (checkbox) {
+                                    const oldPoHash = checkbox.dataset.poHash;
+                                    checkbox.dataset.poHash = poHash;
+                                    console.log('Zaktualizowano checkbox data-po-hash z', oldPoHash, 'na', poHash);
+
+                                    // Jeśli ten checkbox jest zaznaczony i selectedPoHash wskazuje na stary PO#,
+                                    // zaktualizuj selectedPoHash na nowy
+                                    if (checkbox.checked && selectedPoHash === oldPoHash) {
+                                        selectedPoHash = poHash;
+                                        console.log('Zaktualizowano selectedPoHash na:', poHash);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Jeśli zmieniono PO#, trzeba zaktualizować stan walidacji
+                        // (jeśli jakieś checkboxy były zaznaczone)
+                        updateCheckboxStates();
+
+                        editPoHashModal.hide();
+                        showSnack(true, '<?= $translations['po_saved_successfully'] ?>');
+                    } else {
+                        showSnack(false, result.message || '<?= $translations['error'] ?>');
+                    }
                 }
 
             </script>

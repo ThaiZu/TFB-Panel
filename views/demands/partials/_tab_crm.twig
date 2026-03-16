@@ -67,7 +67,7 @@
                         <th>{{ translations.col_ref | default('Réf.') }}</th>
                         <th>{{ translations.col_date | default('Date') }}</th>
                         <th>{{ translations.col_demandeur | default('Demandeur') }}</th>
-                        <th>{{ translations.col_pdv | default('PDV') }}</th>
+                        <th>{{ translations.col_shop | default('Shop') }}</th>
                         <th>{{ translations.col_subject | default('Sujet') }}</th>
                         <th>{{ translations.col_type | default('Type') }}</th>
                         <th>{{ translations.col_status | default('Statut') }}</th>
@@ -82,7 +82,7 @@
                             <td class="fw-semibold font-monospace small">{{ d.getRef() }}</td>
                             <td class="text-muted small">{{ d.getCreatedAt() | date('d/m/Y') }}</td>
                             <td>{{ d.getDemandeur() }}</td>
-                            <td class="text-muted small">{{ d.getPdvName() }}</td>
+                            <td class="text-muted small">{{ d.getShopId() }}</td>
                             <td>{{ d.getDisplaySubject() | length > 40 ? d.getDisplaySubject() | slice(0, 40) ~ '…' : d.getDisplaySubject() }}</td>
                             <td><span class="badge bg-light text-dark">{{ d.getTypeLabel() }}</span></td>
                             <td>{% include 'demands/partials/_status_badge.twig' with {status: d.getStatus()} %}</td>

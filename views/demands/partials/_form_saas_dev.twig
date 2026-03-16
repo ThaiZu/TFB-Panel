@@ -20,11 +20,7 @@
                             <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
                             <input type="email" name="email" class="form-control" required placeholder="prenom.nom@example.com">
                         </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.pdv | default('Point de vente') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="pdv_name" class="form-control" required
-                                   placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
-                        </div>
+                        {# shop_id is auto-populated from user session #}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.role | default('Rôle') }}</label>
                             <select name="role" class="form-select">

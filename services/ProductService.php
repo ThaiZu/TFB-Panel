@@ -6,15 +6,15 @@ use App\User\Repositories\ProductRepository;
 
 
 class ProductService {
-    private $productRepository;
 
 
-    public function __construct(ProductRepository $productRepository) {
-        $this->productRepository = $productRepository;
+    public function __construct(
+        private ProductRepository $productRepository
+    ) {
     }
 
-    public function getAvailableToSale() {
-        return $this->productRepository->getAvailableToSale(\GlobalRegistry::get('user')->getIdShop());
+    public function getAvailableToSale($options = []) {
+        return $this->productRepository->getAvailableToSale(\GlobalRegistry::get('user')->getIdShop(), $options);
     }
 
     public function getSortedByNameAvailableToSale(){

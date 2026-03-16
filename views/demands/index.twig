@@ -75,9 +75,9 @@
 <div class="row mb-3">
     <div class="col-12">
         <div class="d-flex gap-2 flex-wrap">
-            <button class="demand-tab-btn active" data-tab="rs-post">
+            <button class="demand-tab-btn active" data-tab="social-media">
                 <i class="bi bi-megaphone me-1"></i>
-                {{ translations.tab_rs_post | default('Demande post RS') }}
+                {{ translations.tab_social_media | default('Social Media') }}
             </button>
             <button class="demand-tab-btn" data-tab="special">
                 <i class="bi bi-lightbulb me-1"></i>
@@ -91,9 +91,9 @@
     </div>
 </div>
 
-{# ─── Tab: RS Post ─────────────────────────────────────────────────── #}
-<div id="tab-rs-post" class="demand-tab-pane">
-    {% include 'demands/partials/_tab_rs_post.twig' %}
+{# ─── Tab: Social Media ─────────────────────────────────────────────── #}
+<div id="tab-social-media" class="demand-tab-pane">
+    {% include 'demands/partials/_tab_social_media.twig' %}
 </div>
 
 {# ─── Tab: Demandes spécifiques ───────────────────────────────────── #}

@@ -24,6 +24,9 @@ class TransactionModel implements \JsonSerializable {
     private $insert_timestamp;
     private $insert_time;
     private $remark;
+    private $po_hash;
+    private $order_transaction;
+    private $id_order;
     private $products = [];
 
     public function __construct($data) {
@@ -46,6 +49,9 @@ class TransactionModel implements \JsonSerializable {
         $this->client_name = $data['client_name'] ?? null;
         $this->insert_time = getSplittedTimestamp($data['insert_timestamp'])['time'];
         $this->remark = $data['remark'] ?? null;
+        $this->order_transaction = $data['order_transaction'] ?? null;
+        $this->po_hash = $data['po_hash'] ?? null;
+        $this->id_order = $data['id_order'] ?? null;
 
         if(isset($data['products']) && !empty($data['products'])){
             foreach ($data['products'] as $productData) {
@@ -77,6 +83,9 @@ class TransactionModel implements \JsonSerializable {
             'client_name' => $this->client_name,
             'remark' => $this->remark,
             'products' => $this->products,
+            'order_transaction' => $this->order_transaction,
+            'po_hash' => $this->po_hash,
+            'id_order' => $this->id_order,
         ];
     }
 
@@ -154,6 +163,20 @@ class TransactionModel implements \JsonSerializable {
 
     public function getProducts() {
         return $this->products;
+    }
+
+    public function getPOHash() {
+        return $this->po_hash;
+    }
+
+    public function isOrderTransaction()
+    {
+        return $this->order_transaction;
+    }
+
+    public function getIdOrder()
+    {
+        return $this->id_order;
     }
 
 }

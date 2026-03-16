@@ -5,10 +5,10 @@
   "date_from_must_be_less_than_date_to": "Start date must be earlier than end date",
   "date_to": "Date to",
   "generate": "Generate",
+  "generate_cash_flow": "Generate cash flow",
   "margin_in_selected_data_range": "Margin in selected date range",
   "month": "Month",
   "monthly_sale": "Monthly sale",
   "reports": "Reports",
-  "select_date": "Select date",
-  "generate_cash_flow": "Generate cash flow"
+  "select_date": "Select date"
 }

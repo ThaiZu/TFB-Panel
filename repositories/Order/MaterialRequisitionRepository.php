@@ -72,7 +72,8 @@ class MaterialRequisitionRepository {
 
     public function getByStatus($idShop, $status)
     {
-        $response = $this->apiClient->get("/shops/$idShop/material-requisitions?status=$status&include=materials,packs");
+        $response = $this->apiClient->get("/shops/$idShop/material-requisitions?status=$status&include=materials");
+
         return array_map(
             fn(array $item) => MaterialRequisitionModel::fromArray($item),
             $response['data'] ?? []
@@ -81,13 +82,13 @@ class MaterialRequisitionRepository {
 
     public function getById($id)
     {
-        $response = $this->apiClient->get("/material-requisitions/$id?include=materials,packs");
+        $response = $this->apiClient->get("/material-requisitions/$id?include=materials");
         return MaterialRequisitionModel::fromArray($response['data'] ?? []);
     }
 
     public function getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier)
     {
-        $response = $this->apiClient->get("/material-requisitions/$idRequisition/suppliers/$idSupplier?include=materials,packs");
+        $response = $this->apiClient->get("/material-requisitions/$idRequisition/suppliers/$idSupplier?include=materials");
         return MaterialRequisitionModel::fromArray($response['data'] ?? []);
     }
 }

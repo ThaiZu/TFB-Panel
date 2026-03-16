@@ -2,121 +2,259 @@
 
 namespace App\User\Models\Demands;
 
+use App\Employee\app\Models\Attachment\AttachmentMetaModel;
+
+/**
+ * DemandModel - Simplified structure matching API
+ *
+ * API structure:
+ * - Common fields: id, ref, type, status, demandeur, email, shop_id
+ * - Main content: title, description
+ * - Type-specific data: meta_json (decoded to meta array)
+ */
 class DemandModel
 {
+    // Common fields
     private ?int    $id;
     private ?string $ref;
-    private ?string $type;
+    private ?string $type;              // SOCIAL_MEDIA | NEW_PRODUCT | SAAS_DEV
     private ?string $status;
     private ?string $demandeur;
     private ?string $email;
-    private ?string $pdvName;
-    private ?string $subject;
-    private ?string $typeContenu;
-    private ?array  $platforms;
-    private ?string $description;
-    private ?string $visualNotes;
-    private ?string $deadlineDate;
-    private ?string $productName;
-    private ?string $category;
-    private ?string $productDescription;
-    private ?string $expectedVolume;
-    private ?float  $estimatedPriceGross;
-    private ?string $contextMotivation;
-    private ?string $role;
-    private ?array  $requestTypes;
-    private ?string $title;
-    private ?string $expectedBenefit;
-    private ?string $priority;
-    private ?string $notes;
+    private ?int    $shopId;
     private ?int    $createdByUserId;
     private ?string $createdAt;
     private ?string $updatedAt;
 
+    // Main content
+    private ?string $title;
+    private ?string $description;
+
+    // Type-specific data (parsed from meta_json)
+    private array $meta = [];
+    private $attachments = [];
+
     public function __construct(array $data)
     {
-        $this->id                  = $data['id']                    ?? null;
-        $this->ref                 = $data['ref']                   ?? null;
-        $this->type                = $data['type']                  ?? null;
-        $this->status              = $data['status']                ?? 'NOUVELLE';
-        $this->demandeur           = $data['demandeur']             ?? null;
-        $this->email               = $data['email']                 ?? null;
-        $this->pdvName             = $data['pdv_name']              ?? null;
-        $this->subject             = $data['subject']               ?? null;
-        $this->typeContenu         = $data['type_contenu']          ?? null;
-        $this->platforms           = is_string($data['platforms'] ?? null)
-                                        ? json_decode($data['platforms'], true)
-                                        : ($data['platforms'] ?? []);
-        $this->description         = $data['description']           ?? null;
-        $this->visualNotes         = $data['visual_notes']          ?? null;
-        $this->deadlineDate        = $data['deadline_date']         ?? null;
-        $this->productName         = $data['product_name']          ?? null;
-        $this->category            = $data['category']              ?? null;
-        $this->productDescription  = $data['product_description']   ?? null;
-        $this->expectedVolume      = $data['expected_volume']       ?? null;
-        $this->estimatedPriceGross = isset($data['estimated_price_gross'])
-                                        ? (float)$data['estimated_price_gross']
-                                        : null;
-        $this->contextMotivation   = $data['context_motivation']    ?? null;
-        $this->role                = $data['role']                  ?? null;
-        $this->requestTypes        = is_string($data['request_types'] ?? null)
-                                        ? json_decode($data['request_types'], true)
-                                        : ($data['request_types'] ?? []);
-        $this->title               = $data['title']                 ?? null;
-        $this->expectedBenefit     = $data['expected_benefit']      ?? null;
-        $this->priority            = $data['priority']              ?? 'MEDIUM';
-        $this->notes               = $data['notes']                 ?? null;
-        $this->createdByUserId     = $data['created_by_user_id']    ?? null;
-        $this->createdAt           = $data['created_at']            ?? null;
-        $this->updatedAt           = $data['updated_at']            ?? null;
+        $this->id              = $data['id']                ?? null;
+        $this->ref             = $data['ref']               ?? null;
+        $this->type            = $data['type']              ?? null;
+        $this->status          = $data['status']            ?? 'NEW';
+        $this->demandeur       = $data['demandeur']         ?? null;
+        $this->email           = $data['email']             ?? null;
+        $this->shopId          = isset($data['shop_id']) ? (int)$data['shop_id'] : null;
+        $this->createdByUserId = isset($data['created_by_user_id']) ? (int)$data['created_by_user_id'] : null;
+        $this->createdAt       = $data['created_at']        ?? null;
+        $this->updatedAt       = $data['updated_at']        ?? null;
+
+        $this->title           = $data['title']             ?? null;
+        $this->description     = $data['description']       ?? null;
+
+        // Parse meta_json if present
+        if (isset($data['meta_json']) && is_string($data['meta_json'])) {
+            $this->meta = json_decode($data['meta_json'], true) ?: [];
+        } elseif (isset($data['meta']) && is_array($data['meta'])) {
+            $this->meta = $data['meta'];
+        }
+
+        if (isset($data['attachments']) && !empty($data['attachments'])) {
+            foreach ($data['attachments'] as $file) {
+                $this->attachments[] = new AttachmentMetaModel($file);
+            }
+        }
     }
 
+    // Common getters
     public function getId(): ?int           { return $this->id; }
     public function getRef(): ?string       { return $this->ref; }
     public function getType(): ?string      { return $this->type; }
     public function getStatus(): ?string    { return $this->status; }
     public function getDemandeur(): ?string { return $this->demandeur; }
     public function getEmail(): ?string     { return $this->email; }
-    public function getPdvName(): ?string   { return $this->pdvName; }
-    public function getSubject(): ?string   { return $this->subject; }
-    public function getTypeContenu(): ?string { return $this->typeContenu; }
-    public function getPlatforms(): array   { return $this->platforms ?? []; }
-    public function getDescription(): ?string { return $this->description; }
-    public function getVisualNotes(): ?string { return $this->visualNotes; }
-    public function getDeadlineDate(): ?string { return $this->deadlineDate; }
-    public function getProductName(): ?string { return $this->productName; }
-    public function getCategory(): ?string  { return $this->category; }
-    public function getProductDescription(): ?string { return $this->productDescription; }
-    public function getExpectedVolume(): ?string { return $this->expectedVolume; }
-    public function getEstimatedPriceGross(): ?float { return $this->estimatedPriceGross; }
-    public function getContextMotivation(): ?string { return $this->contextMotivation; }
-    public function getRole(): ?string      { return $this->role; }
-    public function getRequestTypes(): array { return $this->requestTypes ?? []; }
-    public function getTitle(): ?string     { return $this->title; }
-    public function getExpectedBenefit(): ?string { return $this->expectedBenefit; }
-    public function getPriority(): ?string  { return $this->priority; }
-    public function getNotes(): ?string     { return $this->notes; }
+    public function getShopId(): ?int       { return $this->shopId; }
     public function getCreatedByUserId(): ?int { return $this->createdByUserId; }
     public function getCreatedAt(): ?string { return $this->createdAt; }
     public function getUpdatedAt(): ?string { return $this->updatedAt; }
 
-    /** Helper: display label for the type */
+    // Content getters
+    public function getTitle(): ?string        { return $this->title; }
+    public function getDescription(): ?string  { return $this->description; }
+    public function getMeta(): array           { return $this->meta; }
+    public function getAttachments(): array           { return $this->attachments; }
+
+    /**
+     * Get specific meta field
+     */
+    public function getMetaField(string $key, $default = null)
+    {
+        return $this->meta[$key] ?? $default;
+    }
+
+    // Helper methods
+
+    /**
+     * Display label for the type
+     */
     public function getTypeLabel(): string
     {
         return match ($this->type) {
-            'RS_POST'     => 'Demande RS',
-            'NEW_PRODUCT' => 'Nouveau produit',
-            'SAAS_DEV'    => 'Développement SaaS',
-            default       => $this->type ?? '',
+            'SOCIAL_MEDIA'      => 'Publication RS',
+            'NEW_PRODUCT'  => 'Nouveau produit',
+            'SAAS_DEV'     => 'Développement SaaS',
+            default        => $this->type ?? '',
         };
     }
 
-    /** Helper: primary subject / title for display */
+    /**
+     * Get primary subject/title for display
+     */
     public function getDisplaySubject(): string
     {
-        return $this->subject
-            ?? $this->productName
-            ?? $this->title
-            ?? '—';
+        return $this->title ?? '—';
+    }
+
+    /**
+     * Get deadline (applicable for SOCIAL_MEDIA)
+     */
+    public function getDeadlineDate(): ?string
+    {
+        if ($this->type === 'SOCIAL_MEDIA') {
+            return $this->getMetaField('deadline_date');
+        }
+        return null;
+    }
+
+    /**
+     * Get priority (applicable for SAAS_DEV)
+     */
+    public function getPriority(): ?string
+    {
+        if ($this->type === 'SAAS_DEV') {
+            return $this->getMetaField('priority');
+        }
+        return null;
+    }
+
+    /**
+     * Get platforms (applicable for SOCIAL_MEDIA)
+     */
+    public function getPlatforms(): array
+    {
+        if ($this->type === 'SOCIAL_MEDIA') {
+            $platforms = $this->getMetaField('platforms', []);
+            return is_array($platforms) ? $platforms : [];
+        }
+        return [];
+    }
+
+    /**
+     * Get content type (applicable for SOCIAL_MEDIA)
+     */
+    public function getContentType(): ?string
+    {
+        if ($this->type === 'SOCIAL_MEDIA') {
+            return $this->getMetaField('content_type');
+        }
+        return null;
+    }
+
+    /**
+     * Get visual notes (applicable for SOCIAL_MEDIA)
+     */
+    public function getVisualNotes(): ?string
+    {
+        if ($this->type === 'SOCIAL_MEDIA') {
+            return $this->getMetaField('visual_notes');
+        }
+        return null;
+    }
+
+    /**
+     * Get category (applicable for NEW_PRODUCT)
+     */
+    public function getCategory(): ?string
+    {
+        if ($this->type === 'NEW_PRODUCT') {
+            return $this->getMetaField('category');
+        }
+        return null;
+    }
+
+    /**
+     * Get expected volume (applicable for NEW_PRODUCT)
+     */
+    public function getExpectedVolume(): ?string
+    {
+        if ($this->type === 'NEW_PRODUCT') {
+            return $this->getMetaField('expected_volume');
+        }
+        return null;
+    }
+
+    /**
+     * Get estimated price (applicable for NEW_PRODUCT)
+     */
+    public function getEstimatedPriceGross()
+    {
+        if ($this->type === 'NEW_PRODUCT') {
+            return $this->getMetaField('estimated_price_gross');
+        }
+        return null;
+    }
+
+    /**
+     * Get context/motivation (applicable for NEW_PRODUCT)
+     */
+    public function getContextMotivation(): ?string
+    {
+        if ($this->type === 'NEW_PRODUCT') {
+            return $this->getMetaField('context_motivation');
+        }
+        return null;
+    }
+
+    /**
+     * Get role (applicable for SAAS_DEV)
+     */
+    public function getRole(): ?string
+    {
+        if ($this->type === 'SAAS_DEV') {
+            return $this->getMetaField('role');
+        }
+        return null;
+    }
+
+    /**
+     * Get request types (applicable for SAAS_DEV)
+     */
+    public function getRequestTypes(): array
+    {
+        if ($this->type === 'SAAS_DEV') {
+            $types = $this->getMetaField('request_types', []);
+            return is_array($types) ? $types : [];
+        }
+        return [];
+    }
+
+    /**
+     * Get expected benefit (applicable for SAAS_DEV)
+     */
+    public function getExpectedBenefit(): ?string
+    {
+        if ($this->type === 'SAAS_DEV') {
+            return $this->getMetaField('expected_benefit');
+        }
+        return null;
+    }
+
+    /**
+     * Get notes (applicable for SAAS_DEV)
+     */
+    public function getNotes(): ?string
+    {
+        if ($this->type === 'SAAS_DEV') {
+            return $this->getMetaField('notes');
+        }
+        return null;
     }
 }

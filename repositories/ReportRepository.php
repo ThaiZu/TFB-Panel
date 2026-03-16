@@ -34,6 +34,11 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily/cash-flow/csv?date=$date", false);
     }
 
+    public function getRangeCashFlowCSV($dateFrom, $dateTo, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/cash-flow/csv?date_from=$dateFrom&date_to=$dateTo", false);
+    }
+
     public function getSalesMargeReportPDF($dateFrom, $dateTo, $idShop)
     {
         return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge?date_from=$dateFrom&date_to=$dateTo", false);

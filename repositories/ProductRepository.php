@@ -11,8 +11,23 @@ class ProductRepository {
         $this->apiClient = $apiClient;
     }
 
-    public function getAvailableToSale($id_shop) {
-        $response = $this->apiClient->get("/shops/$id_shop/products/available");
+    public function getAvailableToSale($id_shop, $options) {
+        $params = [];
+
+        if (isset($options['include']) && $options['include']) {
+            $params[] = "include=" . implode(",", $options['include']);
+        }
+
+        if (isset($options['period'])) {
+            $params[] = "period=" . $options['period'];
+        }
+        if (isset($options['date'])) {
+            $params[] = "date=" . $options['date'];
+        }
+
+        $queryStr = $params ? "?" . implode("&", $params) : "";
+
+        $response = $this->apiClient->get("/shops/$id_shop/products/available$queryStr");
         $objects = [];
 
         if(isset($response['data'])){
@@ -44,7 +59,15 @@ class ProductRepository {
 
     public function getPriceList($idShop, $data)
     {
-        return $this->apiClient->get("/shops/{$idShop}/products/price-list/document?category_ids=" . implode(",", $data['category_ids']), false);
+        $lang = $data['lang_code'] ?? 'fr';
+        $type = $data['type'] ?? 'b2b';
+
+        if(isset($data['date']) && $data['date'] != null && $data['date'] != ""){
+            $date = "&date=" . $data['date'];
+        } else {
+            $date = "";
+        }
+        return $this->apiClient->get("/shops/{$idShop}/products/price-list/document?lang_code={$lang}{$date}&type={$type}&category_ids=" . implode(",", $data['category_ids']), false);
     }
 
     public function getById($idShop, $id)

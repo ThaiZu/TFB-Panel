@@ -1,0 +1,113 @@
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-9">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0">
+                    <i class="bi bi-megaphone me-2 text-primary"></i>
+                    {{ translations.social_media_form_title | default('Demande de publication réseaux sociaux') }}
+                </h5>
+            </div>
+            <div class="card-body">
+                <form action="{{ root }}/demands/social-media" method="POST" enctype="multipart/form-data" id="formSocialMedia" novalidate>
+
+                    <div class="row g-3">
+                        {# Common fields #}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="demandeur" class="form-control" required
+                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}"
+                                   value="{{ app.request.get('demandeur') | default('') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
+                            <input type="email" name="email" class="form-control" required
+                                   placeholder="prenom.nom@example.com"
+                                   value="{{ app.request.get('email') | default('') }}">
+                        </div>
+                        {# shop_id is auto-populated from user session #}
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.subject | default('Sujet') }} <span class="text-danger">*</span></label>
+                            <input type="text" name="subject" class="form-control" required
+                                   placeholder="{{ translations.subject_placeholder | default('Objet de la demande') }}">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.content_type | default('Type de contenu') }} <span class="text-danger">*</span></label>
+                            <select name="content_type" class="form-select" required>
+                                <option value="">{{ translations.select | default('Sélectionner') }}</option>
+                                <option value="photo">{{ translations.content_photo | default('Photo') }}</option>
+                                <option value="video">{{ translations.content_video | default('Vidéo') }}</option>
+                                <option value="carousel">{{ translations.content_carousel | default('Carrousel') }}</option>
+                                <option value="story">{{ translations.content_story | default('Story') }}</option>
+                                <option value="reel">{{ translations.content_reel | default('Reel') }}</option>
+                                <option value="event">{{ translations.content_event | default('Événement / Promo') }}</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.platforms | default('Plateformes') }}</label>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="platforms[]" value="Instagram" id="plat_instagram">
+                                    <label class="form-check-label" for="plat_instagram">Instagram</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="platforms[]" value="Facebook" id="plat_facebook">
+                                    <label class="form-check-label" for="plat_facebook">Facebook</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="platforms[]" value="TikTok" id="plat_tiktok">
+                                    <label class="form-check-label" for="plat_tiktok">TikTok</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="platforms[]" value="LinkedIn" id="plat_linkedin">
+                                    <label class="form-check-label" for="plat_linkedin">LinkedIn</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="platforms[]" value="Google My Business" id="plat_google">
+                                    <label class="form-check-label" for="plat_google">Google My Business</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">{{ translations.deadline | default('Date limite') }}</label>
+                            <input type="date" name="deadline_date" class="form-control">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.description | default('Description') }}</label>
+                            <textarea name="description" class="form-control" rows="4"
+                                      placeholder="{{ translations.description_placeholder | default('Décrivez le contenu souhaité...') }}"></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.visual_notes | default('Notes visuelles') }}</label>
+                            <textarea name="visual_notes" class="form-control" rows="3"
+                                      placeholder="{{ translations.visual_notes_placeholder | default('Indications pour le designer...') }}"></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Fichiers joints') }} (max 10)</label>
+                            <input type="file" name="attachments[]" class="form-control demand-file-input"
+                                   multiple accept="image/*,video/mp4,application/pdf" data-max="10">
+                            <div class="form-text">{{ translations.attachments_help | default('JPG, PNG, MP4, PDF — Max 10 fichiers') }}</div>
+                            <div id="uploadPreviewSocialMedia" class="upload-preview mt-2"></div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2 mt-4">
+                        <button type="button" class="btn btn-outline-secondary" onclick="history.back()">
+                            {{ translations.cancel | default('Annuler') }}
+                        </button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-send me-1"></i>{{ translations.submit | default('Envoyer') }}
+                        </button>
+                    </div>
+
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+

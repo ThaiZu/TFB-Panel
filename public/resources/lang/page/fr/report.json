@@ -5,10 +5,10 @@
   "date_from_must_be_less_than_date_to": "La date de début doit être inférieure à la date de fin",
   "date_to": "Data au",
   "generate": "Générer",
+  "generate_cash_flow": "Générer le flux de trésorerie",
   "margin_in_selected_data_range": "Marge dans la plage de données sélectionnée",
   "month": "Mois",
   "monthly_sale": "Ventes mensuelles",
   "reports": "Rapports",
-  "select_date": "Sélectionner une date",
-  "generate_cash_flow": "Générer le flux de trésorerie"
+  "select_date": "Sélectionner une date"
 }

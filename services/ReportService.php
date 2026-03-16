@@ -42,6 +42,17 @@ class ReportService {
         return $this->reportRepository->getDailyCashFlowCSV($date, \GlobalRegistry::get('user')->getIdShop());
     }
 
+    public function getRangeCashFlowCSV($dateFrom, $dateTo)
+    {
+        if($dateFrom > $dateTo){
+            $dateFrom = $dateTo;
+        }
+        if($dateFrom == "") $dateFrom = date('Y-m-d');
+        if($dateTo == "") $dateTo = date('Y-m-d');
+
+        return $this->reportRepository->getRangeCashFlowCSV($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function getSaleMonthlyReportDocument($yearMonth)
     {
         $yearMonth = explode("-", $yearMonth);

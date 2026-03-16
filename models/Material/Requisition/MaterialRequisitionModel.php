@@ -2,6 +2,8 @@
 
 namespace App\User\Models;
 
+use App\User\Models\Material\Supplier\ProductOptionModel;
+
 class MaterialRequisitionModel
 {
 
@@ -161,12 +163,18 @@ class MaterialRequisitionModel
                 $mat['packs'] ?? []
             );
 
-            return RequisitionItemModel::fromArray($mat, $packs, $defaultPack);
+            $option = isset($mat['supplier_product_option']) ? new ProductOptionModel($mat['supplier_product_option']) : null;
+
+
+
+            return RequisitionItemModel::fromArray($mat, $packs, $defaultPack, $option);
         }, $data['materials'] ?? []);
 
         // nadpisujemy w raw array, żeby konstruktor dostał już gotowe modele
         $data['employee']  = $employee;
         $data['materials'] = $materials;
+
+        $data['available_suppliers'] = array_map(fn($s) => MaterialSupplierModel::fromArray($s), $data['available_suppliers'] ?? []);
 
         return new self($data);
     }

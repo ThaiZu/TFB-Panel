@@ -53,7 +53,7 @@ class TransactionController extends Controller
         $includeProducts = false;
 
         $request = Request::createFromGlobals();
-        $include = $request->query->get('include');
+        $include = $request->query->get('include') ?? "";
         $splitted = explode(',', $include);
 
         if(in_array('products', $splitted)){

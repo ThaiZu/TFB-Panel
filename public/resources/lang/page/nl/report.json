@@ -5,10 +5,10 @@
   "date_from_must_be_less_than_date_to": "Startdatum moet eerder zijn dan einddatum",
   "date_to": "Datum tot",
   "generate": "Genereren",
+  "generate_cash_flow": "Genereren van het cashflow",
   "margin_in_selected_data_range": "Marge in geselecteerd datumbereik",
   "month": "Maand",
   "monthly_sale": "Maandelijkse verkoop",
   "reports": "Rapporten",
-  "select_date": "Datum selecteren",
-  "generate_cash_flow": "Genereren van het cashflow"
+  "select_date": "Datum selecteren"
 }

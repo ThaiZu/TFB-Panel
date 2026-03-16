@@ -8,7 +8,9 @@ use Symfony\Component\HttpFoundation\Request;
 
 class DemandController extends Controller
 {
-    public function __construct(private DemandService $demandService) {}
+    public function __construct(
+        private DemandService $demandService
+    ) {}
 
     // ----------------------------------------------------------------
     // WEB pages
@@ -17,8 +19,9 @@ class DemandController extends Controller
     /** GET /demands */
     public function index(): void
     {
-        $data['stats']         = $this->safeFetch([$this->demandService, 'stats'], $this->errors, null, []);
         $data['demands']       = $this->safeFetch([$this->demandService, 'list'],  $this->errors, [[]], []);
+
+        $data['stats']         = $this->safeFetch([$this->demandService, 'stats'], $this->errors, null, []);
         $data['statuses']      = DemandService::ALLOWED_STATUSES;
         $data['allowedTypes']  = DemandService::ALLOWED_TYPES;
         $data['isAdmin']       = $this->isAdmin();
@@ -28,7 +31,7 @@ class DemandController extends Controller
     /** GET /demands/{id} */
     public function show(int $id): void
     {
-        $demand = $this->safeFetch([$this->demandService, 'getById'], $this->errors, $id, null);
+        $demand = $this->demandService->getById($id,['attachments']);
 
         if (!$demand) {
             header('Location: ' . ROOT . '/demands');
@@ -36,7 +39,7 @@ class DemandController extends Controller
         }
 
         $data['demand']     = $demand;
-        $data['attachments']= $this->safeFetch([$this->demandService, 'getAttachments'],  $this->errors, $id, []);
+        $data['attachments']= $demand->getAttachments();
         $data['comments']   = $this->safeFetch([$this->demandService, 'getComments'],     $this->errors, $id, []);
         $data['history']    = $this->safeFetch([$this->demandService, 'getStatusHistory'], $this->errors, $id, []);
         $data['statuses']   = DemandService::ALLOWED_STATUSES;
@@ -48,10 +51,10 @@ class DemandController extends Controller
     // WEB form POST handlers
     // ----------------------------------------------------------------
 
-    /** POST /demands/rs-post */
-    public function createRsPost(): void
+    /** POST /demands/social-media */
+    public function createSocialMedia(): void
     {
-        $this->handleCreate('RS_POST');
+        $this->handleCreate('SOCIAL_MEDIA');
     }
 
     /** POST /demands/new-product */
@@ -84,7 +87,7 @@ class DemandController extends Controller
             'ref'        => $d->getRef(),
             'created_at' => $d->getCreatedAt(),
             'demandeur'  => $d->getDemandeur(),
-            'pdv_name'   => $d->getPdvName(),
+            'shop_id'    => $d->getShopId(),
             'subject'    => $d->getDisplaySubject(),
             'type'       => $d->getType(),
             'type_label' => $d->getTypeLabel(),
@@ -129,6 +132,36 @@ class DemandController extends Controller
         ], $code)->send();
     }
 
+    /** GET /ajax/demands/attachment/{id}/download */
+    public function ajaxDownloadAttachment(int $id): void
+    {
+        // Pobierz plik z API
+        $result = $this->demandService->downloadAttachment($id);
+
+        if (!$result['success']) {
+            http_response_code($result['code'] ?? 404);
+            header('Content-Type: application/json');
+            echo json_encode([
+                'success' => false,
+                'message' => $result['description'] ?? 'File not found'
+            ]);
+            return;
+        }
+
+        // Wyślij plik do przeglądarki z wymuszeniem download
+        $fileData = $result['data'];
+        $filename = $result['filename'] ?? 'download';
+
+        header('Content-Type: application/octet-stream');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Content-Length: ' . strlen($fileData));
+        header('Cache-Control: no-cache, must-revalidate');
+        header('Pragma: no-cache');
+
+        echo $fileData;
+        exit;
+    }
+
     // ----------------------------------------------------------------
     // Private helpers
     // ----------------------------------------------------------------
@@ -137,17 +170,33 @@ class DemandController extends Controller
     {
         $data  = $_POST;
         $files = $_FILES ?? [];
-
         $result = $this->demandService->createDemand($type, $data, $files);
 
         if (!($result['success'] ?? false)) {
-            $this->errors = array_merge($this->errors, $result['errors'] ?? [$result['description'] ?? 'Error saving demand.']);
+            $this->errors = array_merge(
+                $this->errors,
+                $result['errors'] ?? [$result['description'] ?? 'Error saving demand.']
+            );
             $this->index();
             return;
         }
 
         $insertedId = $result['inserted_id'] ?? null;
-        $redirect   = $insertedId ? ROOT . '/demands/' . $insertedId : ROOT . '/demands';
+
+        // Przygotuj komunikaty o załącznikach
+        $attachmentsInfo = $result['attachments'] ?? ['uploaded' => [], 'failed' => []];
+        $uploadedCount = count($attachmentsInfo['uploaded'] ?? []);
+        $failedCount = count($attachmentsInfo['failed'] ?? []);
+
+        // Możesz zapisać komunikaty w sesji do wyświetlenia na następnej stronie
+        if ($uploadedCount > 0) {
+            // TODO: Dodaj flash message: "Demand created. {$uploadedCount} file(s) uploaded successfully."
+        }
+        if ($failedCount > 0) {
+            // TODO: Dodaj flash warning: "{$failedCount} file(s) failed to upload."
+        }
+
+        $redirect = $insertedId ? ROOT . '/demands/' . $insertedId : ROOT . '/demands';
         header('Location: ' . $redirect);
         exit;
     }

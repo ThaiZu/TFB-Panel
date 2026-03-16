@@ -263,10 +263,10 @@ class MaterialRequisitionService
         return $this->materialRequisitonRepository->getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier);
     }
 
-    public function getItemsBySupplier(array $requisitionItems, int $supplierId): array
+    public function getItemsBySupplier(array $requisitionItems, int $supplierId, $supplier = null): array
     {
         $group           = null;  // jedyna grupa dla wybranego dostawcy
-        $withoutSupplier = [];    // materiały zupełnie bez packów
+        $withoutSupplier = [];    // materiały bez product_option
 
         usort($requisitionItems, static fn(RequisitionItemModel $a, RequisitionItemModel $b): int =>
             strcmp($a->getMaterialName(), $b->getMaterialName())
@@ -274,73 +274,47 @@ class MaterialRequisitionService
 
         foreach ($requisitionItems as $material) {
 
-            /* ──────────────────────────────────────────────────��──────────
-             * 0. Sprawdź, czy potrzeba już pokryta - TYLKO jeśli coś jest planowane do zamówienia
+            /* ──────────────────────────────────────────────────────────────
+             * 0. Sprawdź, czy potrzeba już pokryta
              * ───────────────────────────────────────────────────────────── */
-            $toOrder   = (float) $material->getQtyToOrder();   // planowana ilość
-            $ordered   = (float) $material->getOrderedQty();   // już zamówiona
+            $toOrder   = (float) $material->getQtyToOrder();
+            $ordered   = (float) $material->getOrderedQty();
 
-            // Pomiń tylko jeśli jest coś do zamówienia I jest już w pełni zamówione
             if ($toOrder > 0 && $ordered >= $toOrder) {
-                continue;                                     // wszystko już zamówione
+                continue;  // wszystko już zamówione
             }
 
             /* pozostała do zamówienia ilość */
             $remaining = max(0, $toOrder - $ordered);
-            $material->setQtyToOrder($remaining);             // <- aktualizujemy obiekt
+            $material->setQtyToOrder($remaining);
 
             /* ─────────────────────────────────────────────────────────────
-             * 1. Packi danego dostawcy
+             * 1. Sprawdź czy istnieje product_option
              * ───────────────────────────────────────────────────────────── */
-            $packsFromSupplier = array_filter(
-                $material->getPacks() ?? [],
-                static fn(MaterialPackExtendedModel $p): bool =>
-                    (int) $p->getSupplier()->getId() === $supplierId
-            );
+            $productOption = $material->getProductOption();
 
-            /* brak packów w ogóle → "bez dostawcy" */
-            if (!$material->getPacks()) {
+            if (!$productOption) {
                 $withoutSupplier[] = $material;
                 continue;
             }
 
-            /* brak packów tego dostawcy → pomijamy materiał */
-            if (!$packsFromSupplier) {
-                continue;
-            }
-
             /* ─────────────────────────────────────────────────────────────
-             * 2. Zostaw tylko packi dostawcy + popraw defaultPack
-             * ───────────────────────────────────────────────────────────── */
-            $material->setPacks($packsFromSupplier);
-
-            $default = $material->getDefaultPack();
-            if (!$default || (int) $default->getSupplier()->getId() !== $supplierId) {
-                $default = array_reduce(
-                    $packsFromSupplier,
-                    fn(?MaterialPackExtendedModel $min, MaterialPackExtendedModel $p): MaterialPackExtendedModel =>
-                    $min === null || $p->getPackPriceNet() < $min->getPackPriceNet() ? $p : $min
-                );
-                $material->setDefaultPack($default);
-            }
-
-            /* ─────────────────────────────────────────────────────────────
-             * 3. Zainicjuj strukturę grupy (tylko raz)
+             * 2. Zainicjuj strukturę grupy (tylko raz)
              * ───────────────────────────────────────────────────────────── */
             if ($group === null) {
-                $sup = $default->getSupplier();
+                // Inicjalizujemy strukturę z danymi supplier jeśli przekazano
                 $group = [
-                    'id_supplier'          => $sup->getId(),
-                    'supplier_name'        => $sup->getName(),
-                    'type'                 => $sup->getType(),
-                    'delivery_day_numbers' => $sup->getDeliveryDayNumbers(),
-                    'lead_time_hours'      => $sup->getLeadTimeHours(),
+                    'id_supplier'          => $supplierId,
+                    'supplier_name'        => $supplier ? $supplier->getName() : 'Supplier ' . $supplierId,
+                    'type'                 => $supplier ? $supplier->getType() : null,
+                    'delivery_day_numbers' => $supplier ? $supplier->getDeliveryDayNumbers() : [],
+                    'lead_time_hours'      => $supplier ? $supplier->getLeadTimeHours() : 0,
                     'categories'           => [],
                 ];
             }
 
             /* ─────────────────────────────────────────────────────────────
-             * 4. Dodaj materiał do odpowiedniej kategorii
+             * 3. Dodaj materiał do odpowiedniej kategorii
              * ───────────────────────────────────────────────────────────── */
             $cid = $material->getIdCategory();
 
@@ -355,7 +329,7 @@ class MaterialRequisitionService
         }
 
         /* ────────────────────────────────────────────────────────────────
-         * 5. Porządkujemy wynik
+         * 4. Porządkujemy wynik
          * ──────────────────────────────────────────────────────────────── */
         $result = [];
 
@@ -380,7 +354,7 @@ class MaterialRequisitionService
             ];
         }
 
-        //sort categories by name
+        // sortowanie kategorii po nazwie
         foreach ($result as &$group) {
             if (isset($group['categories'])) {
                 usort($group['categories'], function ($a, $b) {
@@ -393,3 +367,4 @@ class MaterialRequisitionService
     }
 
 }
+

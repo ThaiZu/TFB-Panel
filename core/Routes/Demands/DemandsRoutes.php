@@ -16,9 +16,9 @@ return function (RouteCollector $r) {
     ]);
 
     // Form POST handlers
-    $r->addRoute('POST', '/demands/rs-post', [
+    $r->addRoute('POST', '/demands/social-media', [
         'controller' => \App\User\Controllers\Demands\DemandController::class,
-        'method'     => 'createRsPost',
+        'method'     => 'createSocialMedia',
     ]);
 
     $r->addRoute('POST', '/demands/new-product', [

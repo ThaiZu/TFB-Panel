@@ -11,10 +11,10 @@ use App\User\Repositories\Demands\DemandStatusHistoryRepository;
 class DemandService
 {
     public const ALLOWED_STATUSES = [
-        'NOUVELLE', 'EN_COURS', 'EN_REVIEW', 'APPROUVEE', 'PUBLIEE', 'REFUSEE',
+        'NEW', 'IN_PROGRESS', 'IN_REVIEW', 'APPROVED', 'PUBLISHED', 'REJECTED',
     ];
 
-    public const ALLOWED_TYPES = ['RS_POST', 'NEW_PRODUCT', 'SAAS_DEV'];
+    public const ALLOWED_TYPES = ['SOCIAL_MEDIA', 'NEW_PRODUCT', 'SAAS_DEV'];
 
     public const ALLOWED_PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'];
 
@@ -59,9 +59,9 @@ class DemandService
         return $this->demandRepository->search($filters, $shopId);
     }
 
-    public function getById(int $id): ?DemandModel
+    public function getById(int $id, $include = []): ?DemandModel
     {
-        return $this->demandRepository->findById($id);
+        return $this->demandRepository->findById($id, $include);
     }
 
     public function stats(): array
@@ -106,10 +106,10 @@ class DemandService
         $errors = $this->validateCommon($data);
 
         $errors = match ($type) {
-            'RS_POST'     => array_merge($errors, $this->validateRsPost($data)),
-            'NEW_PRODUCT' => array_merge($errors, $this->validateNewProduct($data)),
-            'SAAS_DEV'    => array_merge($errors, $this->validateSaasDev($data)),
-            default       => $errors,
+            'SOCIAL_MEDIA' => array_merge($errors, $this->validateSocialMedia($data)),
+            'NEW_PRODUCT'  => array_merge($errors, $this->validateNewProduct($data)),
+            'SAAS_DEV'     => array_merge($errors, $this->validateSaasDev($data)),
+            default        => $errors,
         };
 
         $fileErrors = $this->validateFiles($files);
@@ -119,10 +119,56 @@ class DemandService
             return ['success' => false, 'errors' => $errors];
         }
 
-        $payload = array_merge($data, [
-            'type'    => $type,
-            'status'  => 'NOUVELLE',
-        ]);
+        // Auto-populate shop_id from GlobalRegistry
+        $shopId = $this->getShopId();
+        if (!$shopId) {
+            return ['success' => false, 'errors' => ['Unable to determine shop ID.']];
+        }
+
+        // Build API payload with title, description, meta structure
+        $payload = [
+            'type'        => $type,
+            'demandeur'   => $data['demandeur'] ?? '',
+            'email'       => $data['email'] ?? '',
+            'shop_id'     => $shopId,
+        ];
+
+        // Extract title and description based on type, pack rest into meta
+        switch ($type) {
+            case 'SOCIAL_MEDIA':
+                $payload['title'] = $data['subject'] ?? '';
+                $payload['description'] = $data['description'] ?? '';
+                $payload['meta'] = [
+                    'content_type' => $data['content_type'] ?? '',
+                    'platforms' => $data['platforms'] ?? [],
+                    'visual_notes' => $data['visual_notes'] ?? '',
+                    'deadline_date' => $data['deadline_date'] ?? null,
+                ];
+                break;
+
+            case 'NEW_PRODUCT':
+                $payload['title'] = $data['product_name'] ?? '';
+                $payload['description'] = $data['product_description'] ?? '';
+                $payload['meta'] = [
+                    'category' => $data['category'] ?? '',
+                    'expected_volume' => $data['expected_volume'] ?? '',
+                    'estimated_price_gross' => $data['estimated_price_gross'] ?? null,
+                    'context_motivation' => $data['context_motivation'] ?? '',
+                ];
+                break;
+
+            case 'SAAS_DEV':
+                $payload['title'] = $data['title'] ?? '';
+                $payload['description'] = $data['description'] ?? '';
+                $payload['meta'] = [
+                    'role' => $data['role'] ?? '',
+                    'request_types' => $data['request_types'] ?? [],
+                    'expected_benefit' => $data['expected_benefit'] ?? '',
+                    'priority' => $data['priority'] ?? 'MEDIUM',
+                    'notes' => $data['notes'] ?? '',
+                ];
+                break;
+        }
 
         $result = $this->demandRepository->create($payload, $files);
 
@@ -162,6 +208,11 @@ class DemandService
         ]);
     }
 
+    public function downloadAttachment(int $attachmentId): array
+    {
+        return $this->demandRepository->downloadAttachment($attachmentId);
+    }
+
     // ----------------------------------------------------------------
     // Validation helpers
     // ----------------------------------------------------------------
@@ -178,23 +229,21 @@ class DemandService
             $errors[] = 'A valid email is required.';
         }
 
-        if (empty($d['pdv_name'])) {
-            $errors[] = 'PDV / Point de vente is required.';
-        }
+        // shop_id is auto-populated from GlobalRegistry, no manual validation needed here
 
         return $errors;
     }
 
-    private function validateRsPost(array $d): array
+    private function validateSocialMedia(array $d): array
     {
         $errors = [];
 
         if (empty($d['subject'])) {
-            $errors[] = 'Subject is required for RS Post demand.';
+            $errors[] = 'Subject is required for Social Media demand.';
         }
 
-        if (empty($d['type_contenu'])) {
-            $errors[] = 'Content type is required for RS Post demand.';
+        if (empty($d['content_type'])) {
+            $errors[] = 'Content type is required for Social Media demand.';
         }
 
         return $errors;

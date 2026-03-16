@@ -244,6 +244,37 @@
         .flex-fill {
             flex: 1 1 auto;
         }
+
+        .po-hash-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+            border: 1px solid #86efac;
+            border-radius: 20px;
+            padding: 0.25rem 0.65rem;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: #15803d;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .po-hash-badge:hover {
+            background: linear-gradient(135deg, #dcfce7, #bbf7d0);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .po-hash-empty {
+            background: linear-gradient(135deg, #f8fafc, #f1f5f9);
+            border: 1px dashed #cbd5e1;
+            color: var(--dark-gray);
+        }
+
+        .po-hash-empty:hover {
+            background: linear-gradient(135deg, #f1f5f9, #e2e8f0);
+            border-color: #94a3b8;
+        }
     </style>
 
 
@@ -374,6 +405,19 @@
                                                 <div>
                                                     <small class="text-muted">{{ order.comment }}</small>
                                                 </div>
+                                            </div>
+
+                                            <div class="mb-2">
+                                                <button class="po-hash-badge {{ order.POHash is null or order.POHash == '' ? 'po-hash-empty' : '' }} edit-po-hash-btn"
+                                                        data-order-id="{{ order.id }}"
+                                                        data-po-hash="{{ order.POHash ?? '' }}">
+                                                    <i class="bi bi-tag"></i>
+                                                    {% if order.POHash is not null and order.POHash != '' %}
+                                                        PO#: {{ order.POHash }}
+                                                    {% else %}
+                                                        + Dodaj PO#
+                                                    {% endif %}
+                                                </button>
                                             </div>
 
                                             <div class="order-total">
@@ -652,6 +696,33 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary"
                             data-bs-dismiss="modal">{{ translations.close }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <div class="modal fade" id="editPoHashModal" tabindex="-1">
+        <div class="modal-dialog modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-tag me-2"></i>Numer PO#</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <label class="form-label fw-semibold">PO#</label>
+                    <input type="text"
+                           class="form-control"
+                           id="poHashInput"
+                           placeholder="Wprowadź numer PO#"
+                           maxlength="100">
+                    <small class="text-muted mt-1 d-block">Pozostaw puste, aby usunąć wartość PO#.</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    <button type="button" class="btn btn-primary" id="savePoHashBtn">
+                        <i class="bi bi-check-lg"></i> Zapisz
+                    </button>
                 </div>
             </div>
         </div>
@@ -1197,8 +1268,60 @@
             });
         });
 
-        document.querySelectorAll('.preview-order-btn').forEach(button => {
-            button.addEventListener('click', function () {
+        // --- PO# modal ---
+        let currentPoHashOrderId = null;
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.edit-po-hash-btn');
+            if (!btn) return;
+
+            currentPoHashOrderId = parseInt(btn.dataset.orderId);
+            const currentValue = btn.dataset.poHash || '';
+
+            document.getElementById('poHashInput').value = currentValue;
+
+            const modal = new bootstrap.Modal(document.getElementById('editPoHashModal'));
+            modal.show();
+        });
+
+        document.getElementById('editPoHashModal').addEventListener('hidden.bs.modal', function () {
+            currentPoHashOrderId = null;
+            document.getElementById('poHashInput').value = '';
+        });
+
+        document.getElementById('savePoHashBtn').addEventListener('click', function () {
+            if (!currentPoHashOrderId) return;
+
+            const poHash = document.getElementById('poHashInput').value.trim();
+
+            api(`/ajax/client-orders/${currentPoHashOrderId}`, {
+                method: 'PATCH',
+                data: { po_hash: poHash }
+            })
+                .then(result => {
+                    if (result.ok) {
+                        showSnack(true, 'PO# został zapisany.');
+                        bootstrap.Modal.getInstance(document.getElementById('editPoHashModal')).hide();
+                        location.reload();
+                    } else {
+                        alert(result.message || 'Błąd podczas zapisywania PO#.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    showSnack(false, 'Błąd podczas zapisywania PO#.');
+                });
+        });
+
+        // Enter w polu PO# zatwierdza zapis
+        document.getElementById('poHashInput').addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                document.getElementById('savePoHashBtn').click();
+            }
+        });
+
+        document.querySelectorAll('.preview-order-btn').forEach(button => {            button.addEventListener('click', function () {
                 const orderId = parseInt(this.dataset.orderId);
                 const orderData = ordersData[orderId];
 

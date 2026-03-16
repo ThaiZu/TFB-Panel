@@ -4,6 +4,7 @@ namespace App\User\Controllers\Material;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Routing\Route;
 use App\User\Services\MaterialRequisitionService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,22 +31,21 @@ class RequisitionController extends Controller
         $this->view("material/requisiton/new");
     }
 
+    #[Route('GET', '/materials/requisitions')]
     public function requisitions()
     {
         $pending_requisitions = $this->safeFetch([$this->materialRequisitionService, 'getByStatus'], $this->warnings, "PENDING");
 
-        if(!empty($pending_requisitions)){
-            foreach ($pending_requisitions as $requisition) {
-                $suppliers = $this->materialRequisitionService->getAvailableSuppliers($requisition->getMaterials());
-                $requisition->setAvailableSuppliers($suppliers);
-            }
-        }
-
+//        if(!empty($pending_requisitions)){
+//            foreach ($pending_requisitions as $requisition) {
+//                $suppliers = $this->materialRequisitionService->getAvailableSuppliers($requisition->getMaterials());
+//                $requisition->setAvailableSuppliers($suppliers);
+//            }
+//        }
         $data['pending_requisitions'] = $pending_requisitions;
 
         $this->view("material/requisiton/overview", $data);
     }
-
 
     public function convert($idRequisition)
     {
@@ -62,15 +62,16 @@ class RequisitionController extends Controller
     }
 
 
+    #[Route('GET', '/materials/requisitions/{idRequisition:\d+}/suppliers/{idSupplier:\d+}')]
     public function convertBySupplier($idRequisition, $idSupplier)
     {
-//        $requisition = $this->safeFetch([$this->materialRequisitionService, 'getById'], $this->errors, $idRequisition);
         $requisition = $this->safeFetch([$this->materialRequisitionService, 'getRequisitionByIdWithItemsBySupplier'], $this->errors, [$idRequisition, $idSupplier]);
-        $data['requisition_grouped_data'] = $this->materialRequisitionService->getItemsBySupplier($requisition->getMaterials(), $idSupplier);
 
-        $data['supplier'] = $this->supplierService->getById($idSupplier, true);
+        $supplier = $this->supplierService->getById($idSupplier, true);
+
+        $data['requisition_grouped_data'] = $this->materialRequisitionService->getItemsBySupplier($requisition->getMaterials(), $idSupplier, $supplier);
+        $data['supplier'] = $supplier;
         $data['requisition'] = $requisition;
-        //show($data); exit();
 
         $this->view("material/requisiton/convert_by_supplier", $data);
     }

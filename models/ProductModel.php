@@ -39,6 +39,7 @@ class ProductModel implements \JsonSerializable{
     private $sale_price;
 
     private $shelf_life_minutes;
+    private $expected_margin;
     private $required_competences = [];
     private $availability_periods = [];
     /**
@@ -75,6 +76,7 @@ class ProductModel implements \JsonSerializable{
         $this->recipe_cost_gross = $data['recipe_cost_gross'] ?? null;
         $this->recipe_cost_net = $data['recipe_cost_net'] ?? null;
         $this->id_package = $data['id_package'] ?? null;
+        $this->expected_margin = $data['expected_margin'] ?? null;
         $this->shelf_life_minutes = $data['shelf_life_minutes'] ?? null;
 
 
@@ -126,6 +128,7 @@ class ProductModel implements \JsonSerializable{
             'id_package' => $this->id_package,
             'shelf_life_minutes' => $this->shelf_life_minutes,
             'availability_periods' => $this->availability_periods,
+            'expected_margin' => $this->expected_margin,
         ];
     }
 
@@ -268,6 +271,11 @@ class ProductModel implements \JsonSerializable{
         return $this->shelf_life_minutes;
     }
 
+    public function getExpectedMargin()
+    {
+        return $this->expected_margin;
+    }
+
     public function getShelfLifeHours()
     {
         return round($this->shelf_life_minutes/60, 1);
@@ -282,6 +290,11 @@ class ProductModel implements \JsonSerializable{
             }
         }
         return $res;
+    }
+
+    public function getAvailabilityPeriods()
+    {
+        return $this->availability_periods ?? [];
     }
 
     public function isCompetenceAssigned($id_competence)
