@@ -78,6 +78,41 @@
             align-items: center;
             gap: 6px;
         }
+
+        .notification-item a {
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.15s;
+        }
+
+        .notification-item a:hover {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+
+        .notification-item.has-link {
+            cursor: pointer;
+        }
+
+        .notification-action-btn {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 12px;
+            border-radius: 4px;
+            font-size: 0.82em;
+            font-weight: 600;
+            text-decoration: none;
+            background: rgba(0,0,0,0.08);
+            color: inherit;
+            transition: background 0.15s;
+        }
+
+        .notification-action-btn:hover {
+            background: rgba(0,0,0,0.18);
+            color: inherit;
+            text-decoration: none;
+        }
     </style>
 
     <script>
@@ -219,7 +254,7 @@
 
 
             if (!response.ok) throw new Error('HTTP ' + response.status);
-
+            console.log(response)
             const data = response.data || [];
             localStorage.setItem(NOTIF_CACHE_KEY, JSON.stringify({
                 ts: Date.now(),
@@ -242,6 +277,7 @@
     }
 
     function renderNotifications(notifs) {
+
         // 🔸 Usuń już przeczytane powiadomienia
         const read = getReadNotifications();
         const unread = notifs.filter(n => !read.includes(n.id));
@@ -257,26 +293,61 @@
             }
         }
 
-        // 🔸 Wyczyść dropdown (zostaw nagłówek)
+        // 🔸 Wyczyść dropdown (zostaw nagłówek i link historii)
         const dropdown = document.querySelector('.dropdown-menu.dropdown-menu-end');
         if (dropdown) {
             const header = dropdown.querySelector('.dropdown-header');
             dropdown.innerHTML = '';
-            if (header) dropdown.appendChild(header);
+            if (header) {
+                const li = document.createElement('li');
+                li.appendChild(header);
+                dropdown.appendChild(li);
+            }
 
+            // Stały link do historii powiadomień
+            const divider = document.createElement('li');
+            divider.innerHTML = '<hr class="dropdown-divider">';
+            const historyLi = document.createElement('li');
+            historyLi.innerHTML = `<a class="dropdown-item text-muted small" href="{{ root }}/notifications/history"><i class="bi bi-clock-history me-2"></i>{{ translations.notification_history|default('Historia powiadomień') }}</a>`;
+
+            if (unread.length === 0) {
+                const empty = document.createElement('li');
+                empty.className = 'dropdown-item text-muted text-center small py-2';
+                empty.textContent = '{{ translations.no_notifications|default("Brak nowych powiadomień") }}';
+                dropdown.appendChild(empty);
+            }
             unread.forEach(n => {
                 const li = document.createElement('li');
-                li.className = 'dropdown-item notification-item';
-                li.innerHTML = `
-                <a class="d-flex align-items-center" href="#">
-                    <div class="notification-text ms-4">
-                        <p class="notification-title font-bold">${escapeHtml(n.title)}</p>
-                        <p class="notification-subtitle font-thin text-sm">${n.message}</p>
-                    </div>
-                </a>
-            `;
+                li.className = 'dropdown-item notification-item' + (n.action_url ? ' has-link' : '');
+
+                const actionUrl = `${n.action_url}` || null;
+
+                const a = document.createElement('a');
+                a.className = 'd-flex align-items-center';
+                a.href = actionUrl || '#';
+                if (actionUrl) {
+                    a.dataset.notifId = n.id;
+                    a.dataset.actionUrl = actionUrl;
+                    a.addEventListener('click', function (e) {
+                        handleNotificationClick(n.id, actionUrl, e);
+                    });
+                }
+
+
+                const inner = document.createElement('div');
+                inner.className = 'notification-text ms-4';
+                inner.innerHTML = `
+                    <p class="notification-title font-bold">${escapeHtml(n.title)}</p>
+                    <p class="notification-subtitle font-thin text-sm">${n.message}</p>
+                    ${actionUrl && n.action_label ? `<span class="notification-action-btn">${escapeHtml(n.action_label)}</span>` : ''}
+                `;
+
+                a.appendChild(inner);
+                li.appendChild(a);
                 dropdown.appendChild(li);
             });
+            dropdown.appendChild(divider);
+            dropdown.appendChild(historyLi);
         }
 
         // 🔸 Wyczyść i zaktualizuj banner powyżej navbaru
@@ -284,15 +355,40 @@
         if (bannerContainer) {
             bannerContainer.innerHTML = '';
             unread.forEach(n => {
+                const actionUrl = n.action_url ? `${n.action_url}` : null;
                 const div = document.createElement('div');
                 div.className = `alert alert-${n.priority || 'info'} alert-dismissible fade show mb-0`;
                 div.dataset.id = n.id;
-                div.innerHTML = `
-                <strong>${escapeHtml(n.title)}</strong>
-                <div>${n.message || ''}</div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"
-                    onclick="handleNotificationClick(${n.id})"></button>
-            `;
+
+                const strong = document.createElement('strong');
+                strong.textContent = n.title;
+                div.appendChild(strong);
+
+                const msgDiv = document.createElement('div');
+                msgDiv.innerHTML = n.message || '';
+                div.appendChild(msgDiv);
+
+                if (actionUrl) {
+                    const actionBtn = document.createElement('a');
+                    actionBtn.href = actionUrl;
+                    actionBtn.className = 'notification-action-btn mt-1';
+                    actionBtn.textContent = n.action_label || '{{ translations.go_to|default("Przejdź") }}';
+                    actionBtn.addEventListener('click', function (e) {
+                        handleNotificationClick(n.id, actionUrl, e);
+                    });
+                    div.appendChild(actionBtn);
+                }
+
+                const closeBtn = document.createElement('button');
+                closeBtn.type = 'button';
+                closeBtn.className = 'btn-close';
+                closeBtn.setAttribute('data-bs-dismiss', 'alert');
+                closeBtn.setAttribute('aria-label', 'Close');
+                closeBtn.addEventListener('click', function (e) {
+                    handleNotificationClick(n.id, null, e);
+                });
+                div.appendChild(closeBtn);
+
                 bannerContainer.appendChild(div);
             });
         }
@@ -309,11 +405,22 @@
             .replace(/'/g, "&#039;");
     }
 
-    function handleNotificationClick(id) {
+    function handleNotificationClick(id, actionUrl, event) {
         markNotificationAsRead(id);
-        // Odśwież widok po oznaczeniu
-        fetchNotifications(true).then(renderNotifications);
         markNotificationAsReadServer(id);
+
+        if (actionUrl) {
+            // Jeśli kliknięto link - pozwól na standardową nawigację (nie przerywaj)
+            // Jeśli wywołano z przycisku zamknięcia (bez URL) - tylko odśwież widok
+            // Odśwież widok po krótkim opóźnieniu (zdąży załadować nową stronę)
+            if (!event || (event.target && event.target.closest('.btn-close'))) {
+                fetchNotifications(true).then(renderNotifications);
+            }
+            // Nawigacja odbywa się przez href na elemencie <a> - nie blokujemy domyślnej akcji
+        } else {
+            // Brak linku - tylko odśwież widok
+            fetchNotifications(true).then(renderNotifications);
+        }
     }
 
     async function markNotificationAsReadServer(id) {

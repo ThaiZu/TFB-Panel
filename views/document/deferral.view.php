@@ -8,134 +8,229 @@
 
         <?php if ($action == "pending"): ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?= $translations['deferral_payments'] ?></h4>
+            <?php if (!empty($errors)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="icon dripicons-warning me-2"></i><?= implode("<br>", $errors) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-                        <?php if (!empty($errors)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-danger text-center"
-                                         role="alert"><?= implode("<br>", $errors) ?></div>
-                                </div>
+            <?php endif; ?>
+            <?php if (!empty($messages)): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="icon dripicons-checkmark me-2"></i><?= implode("<br>", $messages) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <?php endif; ?>
+
+            <!-- Karty statystyk klientów -->
+            <?php if (!empty($clients)): ?>
+            <div class="row mb-4" id="stats_row">
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="rounded-circle bg-light-primary d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                                <i class="icon dripicons-user-group text-primary" style="font-size:1.4rem"></i>
                             </div>
-                        <?php endif; ?>
-                        <?php if (!empty($messages)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-success text-center"
-                                         role="alert"><?= implode("<br>", $messages) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="row">
-                            <div class="col-1"></div>
-                            <div class="col-10">
-                                <div class="row mt-5">
-                                    <div class="col-12">
-                                        <label class="form-label" for="b2b_client">
-                                            <?= $translations['b2b_client'] ?>
-                                        </label>
-                                        <select class="form-select" id="b2b_client"
-                                                onchange="onClientChange(this)">
-                                            <option value="-1"><?= $translations['select'] ?></option>
-                                            <?php if (!empty($clients)): ?>
-                                                <?php foreach ($clients as $client): ?>
-                                                    <option value="<?= $client->getId() ?>"
-                                                            data-personal-discount="<?= $client->getPersonalDiscountPercent() ?>"><?= $client->getAbsoluteName() ?></option>
-                                                <?php endforeach; ?>
-                                            <?php endif; ?>
-                                        </select>
-                                    </div>
-                                </div>
-
-                                <div class="row mt-4">
-                                    <div class="col-12">
-                                        <div id="po_hash_info_alert" class="alert alert-info" style="display: none;">
-                                            <i class="icon dripicons-information me-2"></i>
-                                            <span id="po_hash_info_text"></span>
-                                        </div>
-                                        <table class="table table-hover">
-                                            <thead>
-                                            <th><input type="checkbox" class="form-check" id="selectAll"
-                                                       onclick="toggleSelectAll(this, 'deferral_ticket_invoice_b2b')">
-                                            </th>
-                                            <th><?= $translations['ticket_key'] ?></th>
-                                            <th><?= $translations['total_amount_without_discount'] ?></th>
-                                            <th><?= $translations['transaction_date'] ?></th>
-                                            <th><?= $translations['po_number'] ?></th>
-                                            <th></th>
-                                            <th></th>
-                                            <th><?=$translations['remark']?></th>
-                                            </thead>
-                                            <tbody id="deferral_ticket_invoice_b2b"></tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                                <div class="row text-center">
-                                    <div class="col-12">
-                                        <div class="spinner-border"
-                                             style="width: 3rem; height: 3rem; visibility: hidden" role="status"
-                                             id="loading_spinner">
-                                            <span class="visually-hidden"><?= $translations['loading'] ?></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <div class="row">
-                                    <div class="col-6">
-                                        <label class="form-label" for="established_date">
-                                            <?= $translations['established_date'] ?>
-                                        </label>
-                                        <input type="date" class="form-control" name="date" id="established_date"
-                                               value="<?php echo date('Y-m-d'); ?>">
-                                    </div>
-                                    <div class="col-6"></div>
-                                </div>
-                                <div class="row mt-4">
-                                    <div class="col-8">
-                                        <div class="d-flex align-items-center gap-2">
-                                            <div class="form-check">
-                                                <input type="checkbox" class="form-check-input me-1 type-chck"
-                                                       name="include_personal_discount" id="include_personal_discount"
-                                                       checked
-                                                       value="1">
-                                                <label for="include_personal_discount"><?= $translations['include_personal_discount_ask'] ?></label>
-                                            </div>
-                                            <input type="text" class="form-control" id="personal_discount_display"
-                                                   readonly style="max-width: 80px" value="0%">
-                                            <i class="icon dripicons-information"
-                                               data-bs-toggle="tooltip"
-                                               data-bs-placement="top"
-                                               title="<?= $translations['personal_discount_information'] ?>"></i>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="row mt-4">
-                                    <div class="col-6">
-                                        <label class="form-label" for="term_payment">
-                                            <?= $translations['payment_term'] ?>
-                                        </label>
-                                        <input type="text" class="form-control" id="term_payment" value="14">
-                                    </div>
-
-                                    <div class="col-12 mt-4">
-                                        <button class="btn btn-success" type="button"
-                                                onclick="genInvoice(this)"><?= $translations['generate'] ?></button>
-                                    </div>
-                                </div>
-
-
+                            <div>
+                                <div class="text-muted small"><?= $translations['b2b_client'] ?? 'Klienci B2B' ?></div>
+                                <div class="fw-bold fs-5"><?= count($clients) ?></div>
                             </div>
                         </div>
-
-
                     </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="rounded-circle bg-light-warning d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                                <i class="icon dripicons-document text-warning" style="font-size:1.4rem"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small"><?= $translations['deferral_payments'] ?? 'Odroczone płatności' ?></div>
+                                <div class="fw-bold fs-5" id="stat_tickets_count">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="rounded-circle bg-light-success d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                                <i class="icon dripicons-wallet text-success" style="font-size:1.4rem"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small"><?= $translations['total'] ?? 'Łączna wartość' ?></div>
+                                <div class="fw-bold fs-5" id="stat_total_value">—</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-sm-6 col-lg-3">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="rounded-circle bg-light-info d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                                <i class="icon dripicons-tag text-info" style="font-size:1.4rem"></i>
+                            </div>
+                            <div>
+                                <div class="text-muted small"><?= $translations['selected'] ?? 'Zaznaczono' ?></div>
+                                <div class="fw-bold fs-5" id="stat_selected_value">0€</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
+
+            <!-- Główna karta -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
+                        <h5 class="mb-0 fw-semibold"><?= $translations['deferral_payments'] ?></h5>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="<?= ROOT ?>/invoices/generated" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                            <i class="icon dripicons-list"></i>
+                            <?= $translations['generated_invoices'] ?? 'Przegląd faktur' ?>
+                        </a>
+                        <div class="spinner-border spinner-border-sm text-primary" style="display:none" role="status" id="loading_spinner">
+                            <span class="visually-hidden"><?= $translations['loading'] ?></span>
+                        </div>
+                        <span class="badge bg-light text-dark border" id="badge_client_name" style="display:none"></span>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+
+                    <!-- Wiersz: Klient + Ustawienia faktury -->
+                    <div class="row g-4 mb-4">
+                        <div class="col-lg-5">
+                            <label class="form-label fw-semibold text-uppercase small text-muted" for="b2b_client">
+                                <i class="icon dripicons-user me-1"></i><?= $translations['b2b_client'] ?>
+                            </label>
+                            <select class="form-select form-select-lg" id="b2b_client" onchange="onClientChange(this)">
+                                <option value="-1"><?= $translations['select'] ?></option>
+                                <?php if (!empty($clients)): ?>
+                                    <?php foreach ($clients as $client): ?>
+                                        <option value="<?= $client->getId() ?>"
+                                                data-personal-discount="<?= $client->getPersonalDiscountPercent() ?>"
+                                                data-payment-terms="<?= $client->getPaymentTerms() ?>"><?= $client->getAbsoluteName() ?></option>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
+                            </select>
+                        </div>
+                        <div class="col-lg-3">
+                            <label class="form-label fw-semibold text-uppercase small text-muted" for="established_date">
+                                <i class="icon dripicons-calendar me-1"></i><?= $translations['established_date'] ?>
+                            </label>
+                            <input type="date" class="form-control form-control-lg" name="date" id="established_date"
+                                   value="<?php echo date('Y-m-d'); ?>">
+                        </div>
+                        <div class="col-lg-2">
+                            <label class="form-label fw-semibold text-uppercase small text-muted" for="term_payment">
+                                <i class="icon dripicons-clock me-1"></i><?= $translations['payment_term'] ?>
+                            </label>
+                            <div class="input-group input-group-lg">
+                                <input type="number" class="form-control" id="term_payment" value="14" min="1">
+                                <span class="input-group-text text-muted small"><?= $translations['days'] ?? 'dni' ?></span>
+                            </div>
+                        </div>
+                        <div class="col-lg-2 d-flex align-items-end">
+                            <button class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2"
+                                    type="button" id="gen_invoice_btn" onclick="genInvoice(this)" disabled>
+                                <i class="icon dripicons-document-new"></i>
+                                <span><?= $translations['generate'] ?></span>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Alert PO# -->
+                    <div id="po_hash_info_alert" class="alert alert-info d-flex align-items-center gap-2 mb-3" style="display: none;">
+                        <i class="icon dripicons-information flex-shrink-0"></i>
+                        <span id="po_hash_info_text"></span>
+                    </div>
+
+                    <!-- Tabela transakcji -->
+                    <div id="tickets_section" style="display:none">
+                        <div class="d-flex align-items-center justify-content-between mb-2">
+                            <h6 class="mb-0 fw-semibold text-muted text-uppercase small">
+                                <i class="icon dripicons-list me-1"></i><?= $translations['ticket_key'] ?? 'Transakcje' ?>
+                            </h6>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="text-muted small" id="selection_summary"></span>
+                                <button class="btn btn-outline-secondary btn-sm" onclick="clearSelection()" id="clear_selection_btn" style="display:none">
+                                    <i class="icon dripicons-cross me-1"></i><?= $translations['clear'] ?? 'Wyczyść' ?>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle mb-0">
+                                <thead class="table-light">
+                                <tr>
+                                    <th style="width:40px">
+                                        <input type="checkbox" class="form-check-input" id="selectAll"
+                                               onclick="toggleSelectAll(this, 'deferral_ticket_invoice_b2b')">
+                                    </th>
+                                    <th><?= $translations['ticket_key'] ?></th>
+                                    <th><?= $translations['total_amount_without_discount'] ?></th>
+                                    <th><?= $translations['transaction_date'] ?></th>
+                                    <th><?= $translations['po_number'] ?></th>
+                                    <th class="text-center" style="width:40px"></th>
+                                    <th style="width:130px"></th>
+                                    <th><?= $translations['remark'] ?></th>
+                                </tr>
+                                </thead>
+                                <tbody id="deferral_ticket_invoice_b2b"></tbody>
+                            </table>
+                        </div>
+
+                        <!-- Podsumowanie zaznaczonych -->
+                        <div id="selection_footer" class="mt-3 p-3 rounded border bg-light" style="display:none">
+                            <div class="row align-items-center">
+                                <div class="col-md-6">
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div>
+                                            <div class="text-muted small"><?= $translations['selected'] ?? 'Zaznaczono' ?></div>
+                                            <div class="fw-bold" id="footer_count">0 <?= $translations['items'] ?? 'pozycji' ?></div>
+                                        </div>
+                                        <div class="vr"></div>
+                                        <div>
+                                            <div class="text-muted small"><?= $translations['total'] ?? 'Wartość' ?></div>
+                                            <div class="fw-bold text-success fs-5" id="footer_total">0€</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 text-md-end mt-2 mt-md-0" id="discount_section_footer">
+                                    <div class="d-flex align-items-center gap-2 justify-content-md-end flex-wrap">
+                                        <div class="form-check mb-0">
+                                            <input type="checkbox" class="form-check-input me-1 type-chck"
+                                                   name="include_personal_discount" id="include_personal_discount"
+                                                   checked value="1" onchange="recalcSelection()">
+                                            <label class="form-check-label small" for="include_personal_discount">
+                                                <?= $translations['include_personal_discount_ask'] ?>
+                                            </label>
+                                        </div>
+                                        <span class="badge bg-primary px-3 py-2" id="personal_discount_badge">0%</span>
+                                        <input type="hidden" id="personal_discount_display" value="0%">
+                                        <i class="icon dripicons-information text-muted"
+                                           data-bs-toggle="tooltip"
+                                           data-bs-placement="top"
+                                           title="<?= $translations['personal_discount_information'] ?>"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Pusty stan -->
+                    <div id="empty_state" class="text-center py-5">
+                        <i class="icon dripicons-user text-muted" style="font-size:3rem;opacity:.3"></i>
+                        <p class="text-muted mt-3"><?= $translations['select_b2b_client'] ?? 'Wybierz klienta B2B, aby wyświetlić transakcje' ?></p>
+                    </div>
+
+                    <!-- Brak transakcji -->
+                    <div id="no_tickets_state" class="text-center py-5" style="display:none">
+                        <i class="icon dripicons-document text-muted" style="font-size:3rem;opacity:.3"></i>
+                        <p class="text-muted mt-3"><?= $translations['no_pending_deferrals'] ?? 'Brak transakcji oczekujących na fakturę' ?></p>
+                    </div>
+
                 </div>
             </div>
 
@@ -272,6 +367,8 @@
                     if (!chck.checked) {
                         resetPoHashSelection();
                     }
+
+                    updateSelectionStats();
                 }
 
                 function canSelectTransaction(isOrderTransaction, poHash) {
@@ -394,8 +491,26 @@
                     const clientId = select.value;
                     const selectedOption = select.options[select.selectedIndex];
                     const discount = selectedOption.getAttribute('data-personal-discount') || 0;
+                    const paymentTerms = selectedOption.getAttribute('data-payment-terms') || 14;
 
                     document.getElementById('personal_discount_display').value = discount + "%";
+                    const discountBadge = document.getElementById('personal_discount_badge');
+                    if (discountBadge) discountBadge.textContent = discount + "%";
+
+                    // Ustaw domyślne warunki płatności z profilu klienta
+                    const termInput = document.getElementById('term_payment');
+                    if (termInput && paymentTerms) termInput.value = paymentTerms;
+
+                    // Pokaż badge z nazwą klienta
+                    const clientBadge = document.getElementById('badge_client_name');
+                    if (clientBadge) {
+                        if (clientId !== '-1' && clientId !== -1) {
+                            clientBadge.textContent = selectedOption.textContent.trim();
+                            clientBadge.style.display = 'inline-block';
+                        } else {
+                            clientBadge.style.display = 'none';
+                        }
+                    }
 
                     // Załaduj bilety dla wybranego klienta
                     loadKeytickets(clientId);
@@ -450,20 +565,27 @@
 
                     try {
 
-
                         const checked = document.getElementById("deferral_ticket_invoice_b2b").querySelectorAll('input[type="checkbox"]:checked');
                         const date_input = document.getElementById('established_date');
                         const include_personal_discount = document.getElementById('include_personal_discount').checked ? 1 : 0;
-
 
                         let elements = [];
                         for (let i = 0; i < checked.length; i++) {
                             elements.push(checked[i].value);
                         }
 
-                        if (document.getElementById('b2b_client').value === -1) alert("<?=$translations['select_b2b_client']?>");
-                        if (document.getElementById('term_payment').value === "") alert("<?=$translations['insert_term_payment']?>");
-                        if (elements.length == 0) alert("<?=$translations['select_ticket_keys']?>");
+                        if (document.getElementById('b2b_client').value === '-1') {
+                            showSnack(false, "<?=$translations['select_b2b_client']?>");
+                            return;
+                        }
+                        if (document.getElementById('term_payment').value === "") {
+                            showSnack(false, "<?=$translations['insert_term_payment']?>");
+                            return;
+                        }
+                        if (elements.length == 0) {
+                            showSnack(false, "<?=$translations['select_ticket_keys']?>");
+                            return;
+                        }
 
                         // Dodatkowa walidacja PO# przed wysłaniem
                         const poHashes = new Set();
@@ -484,13 +606,13 @@
 
                         // Walidacja: nie można mieszać zamówień z nie-zamówieniami
                         if (hasOrders && hasNonOrders) {
-                            alert("<?=$translations['cannot_mix_orders_non_orders'] ?? 'Nie można łączyć transakcji z zamówieniem i bez zamówienia na jednej fakturze' ?>");
+                            showSnack(false, "<?=$translations['cannot_mix_orders_non_orders'] ?? 'Nie można łączyć transakcji z zamówieniem i bez zamówienia na jednej fakturze' ?>");
                             return;
                         }
 
                         // Walidacja: wszystkie zamówienia muszą mieć ten sam PO#
                         if (poHashes.size > 1) {
-                            alert("<?=$translations['multiple_po_hash_error'] ?? 'Wszystkie transakcje muszą mieć ten sam numer PO#. Znaleziono' ?>: " + Array.from(poHashes).join(', '));
+                            showSnack(false, "<?=$translations['multiple_po_hash_error'] ?? 'Wszystkie transakcje muszą mieć ten sam numer PO#. Znaleziono' ?>: " + Array.from(poHashes).join(', '));
                             return;
                         }
 
@@ -506,49 +628,36 @@
                         // Dodaj po_hash tylko jeśli transakcje dotyczą zamówień
                         if (hasOrders && poHashes.size === 1) {
                             data.po_hash = Array.from(poHashes)[0];
-                            console.log('Dodano po_hash do faktury:', data.po_hash);
-                        } else {
-                            console.log('Faktura bez po_hash (transakcje nie dotyczą zamówień)');
                         }
 
                         btn.disabled = true;
+                        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span><?= $translations['generating'] ?? 'Generowanie...' ?>`;
 
                         const result = await api(`/ajax/invoices/deferrals`, {
                             method: 'POST',
                             data: data
                         });
 
-                        // const result = getJSON('Document', 'generateInvoiceFromDeferral', data, 'POST', {
-                        //     'Content-Type': 'application/json'
-                        // });
-
                         if (!result.ok) {
                             showSnack(false, result.description);
+                            btn.disabled = false;
+                            btn.innerHTML = `<i class="icon dripicons-document-new me-1"></i><?= $translations['generate'] ?>`;
                             return;
                         }
-                        //
-                        // .then(function (res) {
-                        //             console.log(res);
-                        //             if (res.success) {
-                        //                 location.href = `download/${res.inserted_id}`;
-                        //             }
-                        //             btn.disabled = false;
-                        //         })
-                        //         .catch();
 
                         const id_invoice = result.inserted_id;
 
                         await downloadPdf(`/ajax/invoices/${id_invoice}/pdf`, {}, `invoice_${id_invoice}`)
 
-                        // 5) Odśwież stronę po krótkim opóźnieniu, żeby download się odpalił
                         setTimeout(() => {
                             window.location.reload();
                         }, 500);
 
-
                     } catch (err) {
                         console.error(err);
                         showSnack(false, err.message || 'Coś poszło nie tak');
+                        btn.disabled = false;
+                        btn.innerHTML = `<i class="icon dripicons-document-new me-1"></i><?= $translations['generate'] ?>`;
                     }
                 }
 
@@ -646,7 +755,26 @@
 
                 function loadKeytickets(client_id) {
                     const tbody = document.getElementById("deferral_ticket_invoice_b2b");
-                    document.getElementById('loading_spinner').style.visibility = 'visible';
+                    const spinner = document.getElementById('loading_spinner');
+                    spinner.style.display = 'inline-block';
+
+                    const ticketsSection = document.getElementById('tickets_section');
+                    const emptyState = document.getElementById('empty_state');
+                    const noTicketsState = document.getElementById('no_tickets_state');
+                    const genBtn = document.getElementById('gen_invoice_btn');
+
+                    // Ukryj stany podczas ładowania
+                    ticketsSection.style.display = 'none';
+                    emptyState.style.display = 'none';
+                    noTicketsState.style.display = 'none';
+
+                    if (client_id === '-1' || client_id == -1) {
+                        spinner.style.display = 'none';
+                        emptyState.style.display = 'block';
+                        if (genBtn) genBtn.disabled = true;
+                        updateSelectionStats();
+                        return;
+                    }
 
                     // Reset stanu PO# przy ładowaniu nowych danych
                     resetPoHashSelection();
@@ -657,6 +785,33 @@
                     getJSON('Document', url, {}, 'GET', {})
                         .then(function (res) {
                             tbody.innerHTML = "";
+                            spinner.style.display = 'none';
+
+                            if (!res || res.length === 0) {
+                                noTicketsState.style.display = 'block';
+                                if (genBtn) genBtn.disabled = true;
+                                // Zeruj statsy
+                                const statTickets = document.getElementById('stat_tickets_count');
+                                const statTotal = document.getElementById('stat_total_value');
+                                if (statTickets) statTickets.textContent = '0';
+                                if (statTotal) statTotal.textContent = '0€';
+                                updateSelectionStats();
+                                return;
+                            }
+
+                            ticketsSection.style.display = 'block';
+
+                            // Policz wartość wszystkich transakcji
+                            let totalAllValue = 0;
+                            for (let i = 0; i < res.length; i++) {
+                                totalAllValue += parseFloat(res[i].total_gross_amount_after_discount) || 0;
+                            }
+
+                            // Zaktualizuj statystyki klienta
+                            const statTickets = document.getElementById('stat_tickets_count');
+                            const statTotal = document.getElementById('stat_total_value');
+                            if (statTickets) statTickets.textContent = res.length;
+                            if (statTotal) statTotal.textContent = totalAllValue.toFixed(2) + '€';
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
@@ -666,19 +821,28 @@
 
                                 const isOrderTransaction = res[i].order_transaction == 1;
                                 const poHash = res[i].po_hash || '';
+                                const amount = parseFloat(res[i].total_gross_amount_after_discount) || 0;
 
                                 // Checkbox z data-attributami do walidacji
                                 const checkboxCell = row.insertCell(0);
                                 checkboxCell.innerHTML = `<input type="checkbox"
-                                    class="form-check rowCheckbox"
+                                    class="form-check-input rowCheckbox"
                                     value="${res[i].id}"
+                                    data-amount="${amount}"
                                     data-is-order="${isOrderTransaction ? '1' : '0'}"
                                     data-po-hash="${escapeHtml(poHash)}"
-                                    onclick="uncheckSelectAll(this, 'selectAll')">`;
+                                    onclick="uncheckSelectAll(this, 'selectAll'); updateSelectionStats();">`;
 
-                                row.insertCell(1).innerText = res[i].ticket_key;
-                                row.insertCell(2).innerText = res[i].total_gross_amount_after_discount + "€";
-                                row.insertCell(3).innerText = res[i].insert_timestamp;
+                                // Ticket key z badge zamówienia
+                                const ticketCell = row.insertCell(1);
+                                ticketCell.innerHTML = `<span class="fw-semibold">${res[i].ticket_key}</span>` +
+                                    (isOrderTransaction ? ` <span class="badge bg-light-primary text-primary ms-1 small"><?= $translations['order'] ?? 'Zamówienie' ?></span>` : '');
+
+                                // Kwota z kolorem
+                                const amountCell = row.insertCell(2);
+                                amountCell.innerHTML = `<span class="fw-semibold text-success">${amount.toFixed(2)}€</span>`;
+
+                                row.insertCell(3).innerHTML = `<span class="text-muted small">${res[i].insert_timestamp}</span>`;
 
                                 // --- Komórka PO# ---
                                 const poCell = row.insertCell(4);
@@ -686,14 +850,13 @@
                                     const poVal = res[i].po_hash || '';
                                     const ordId = res[i].id_order;
                                     if (!ordId) {
-                                        console.warn('Brak id_order dla transakcji', res[i].id, 'mimo order_transaction=1');
                                         poCell.innerHTML = `<span class="text-muted">—</span>`;
                                     } else {
                                         poCell.innerHTML = `
-                                            <span class="deferral-po-value me-1 ${poVal ? '' : 'text-muted fst-italic'}"
+                                            <span class="deferral-po-value me-1 ${poVal ? 'badge bg-light text-dark border' : 'text-muted fst-italic small'}"
                                                   data-order-id="${ordId}"
                                                   data-po-hash="${escapeHtml(poVal)}">
-                                                ${poVal ? escapeHtml(poVal) : ''}
+                                                ${poVal ? escapeHtml(poVal) : '<i class="icon dripicons-minus" style="font-size:.75rem"></i>'}
                                             </span>
                                             <button class="btn btn-link btn-sm p-0 text-secondary edit-po-hash-btn"
                                                     title="<?= $translations['edit_po_number'] ?>"
@@ -716,16 +879,16 @@
 
                                 productDetails[res[i].ticket_key] = res[i].products;
                                 const button = document.createElement('button');
-                                button.className = 'btn btn-info';
+                                button.className = 'btn btn-outline-info btn-sm';
                                 button.type = 'button';
-                                button.innerText = '<?=$translations['grant_discount']?>';
+                                button.innerHTML = `<i class="icon dripicons-tag me-1"></i><?=$translations['grant_discount']?>`;
                                 button.onclick = function () {
                                     const products = productDetails[res[i].ticket_key];
                                     showDiscountModal(res[i].id, products);
                                 };
                                 row.insertCell(6).appendChild(button);
 
-                                // --- Komórka uwagi: domyślnie wyświetlona treść + subtelny przycisk edycji ---
+                                // --- Komórka uwagi ---
                                 const remarkCell = row.insertCell(7);
                                 const remarkText = res[i].remark || '';
                                 const remarkSpan = document.createElement('span');
@@ -741,14 +904,75 @@
 
                                 remarkCell.appendChild(remarkSpan);
                                 remarkCell.appendChild(remarkEditBtn);
-
                             }
-                            document.getElementById('loading_spinner').style.visibility = 'hidden';
+
+                            // Włącz przycisk generowania
+                            if (genBtn) genBtn.disabled = false;
+
+                            updateSelectionStats();
 
                             const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
                             tooltips.forEach(t => new bootstrap.Tooltip(t));
                         })
-                        .catch();
+                        .catch(function(err) {
+                            spinner.style.display = 'none';
+                            emptyState.style.display = 'block';
+                            console.error(err);
+                        });
+                }
+
+                function updateSelectionStats() {
+                    const tbody = document.getElementById('deferral_ticket_invoice_b2b');
+                    if (!tbody) return;
+
+                    const checked = tbody.querySelectorAll('input[type=checkbox]:checked');
+                    let total = 0;
+                    for (let i = 0; i < checked.length; i++) {
+                        total += parseFloat(checked[i].dataset.amount) || 0;
+                    }
+
+                    const count = checked.length;
+
+                    // Karta statystyk
+                    const statSelected = document.getElementById('stat_selected_value');
+                    if (statSelected) statSelected.textContent = total.toFixed(2) + '€';
+
+                    // Footer
+                    const footer = document.getElementById('selection_footer');
+                    const footerCount = document.getElementById('footer_count');
+                    const footerTotal = document.getElementById('footer_total');
+                    const clearBtn = document.getElementById('clear_selection_btn');
+                    const selSummary = document.getElementById('selection_summary');
+
+                    if (count > 0) {
+                        if (footer) footer.style.display = 'block';
+                        if (footerCount) footerCount.textContent = count + ' <?= $translations['items'] ?? 'pozycji' ?>';
+                        if (footerTotal) footerTotal.textContent = total.toFixed(2) + '€';
+                        if (clearBtn) clearBtn.style.display = 'inline-flex';
+                        if (selSummary) selSummary.textContent = count + ' <?= $translations['selected'] ?? 'zaznaczonych' ?> · ' + total.toFixed(2) + '€';
+                    } else {
+                        if (footer) footer.style.display = 'none';
+                        if (clearBtn) clearBtn.style.display = 'none';
+                        if (selSummary) selSummary.textContent = '';
+                    }
+                }
+
+                function recalcSelection() {
+                    updateSelectionStats();
+                }
+
+                function clearSelection() {
+                    const tbody = document.getElementById('deferral_ticket_invoice_b2b');
+                    if (!tbody) return;
+                    const all = tbody.querySelectorAll('input[type=checkbox]');
+                    all.forEach(cb => {
+                        cb.checked = false;
+                        cb.disabled = false;
+                        cb.closest('tr').style.opacity = '1';
+                    });
+                    document.getElementById('selectAll').checked = false;
+                    resetPoHashSelection();
+                    updateSelectionStats();
                 }
 
                 function escapeHtml(str) {
@@ -849,24 +1073,35 @@
 
         <?php elseif ($action == "download"): ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?= $translations['download_deferral_invoice'] ?></h4>
-                </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-
-                        <div class="row">
-                            <div class="col-3"></div>
-                            <div class="col-6">
-                                <div class="row">
-                                    <div class="col-12 text-center">
-                                        <a href="<?= ROOT ?>/Document/deferrals/pdf/<?= $id_invoice ?>"
-                                           class="btn btn-success" role="button" target="_blank">
-                                            <?= $translations['download'] ?>
-                                        </a>
-                                    </div>
+            <div class="row justify-content-center">
+                <div class="col-lg-5 col-md-7">
+                    <div class="card shadow-sm border-0 text-center">
+                        <div class="card-body py-5 px-4">
+                            <div class="mb-4">
+                                <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
+                                     style="width:80px;height:80px">
+                                    <i class="icon dripicons-document text-success" style="font-size:2.2rem"></i>
                                 </div>
+                                <h5 class="fw-semibold mb-1"><?= $translations['download_deferral_invoice'] ?></h5>
+                                <p class="text-muted small mb-0"><?= $translations['invoice_ready'] ?? 'Faktura jest gotowa do pobrania' ?></p>
+                            </div>
+
+                            <a href="<?= ROOT ?>/Document/deferrals/pdf/<?= $id_invoice ?>"
+                               class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+                               role="button" target="_blank">
+                                <i class="icon dripicons-download"></i>
+                                <?= $translations['download'] ?>
+                            </a>
+
+                            <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
+                                <a href="<?= ROOT ?>/Document/deferrals/pending" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                                    <i class="icon dripicons-document-new"></i>
+                                    <?= $translations['generate_next'] ?? 'Generuj kolejną' ?>
+                                </a>
+                                <a href="<?= ROOT ?>/Document/deferrals/generated" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                                    <i class="icon dripicons-list"></i>
+                                    <?= $translations['generated_invoices'] ?? 'Wygenerowane faktury' ?>
+                                </a>
                             </div>
                         </div>
                     </div>

@@ -27,9 +27,9 @@ class InvoiceController extends Controller
         $data['unique_b2c_clients'] = $clients['b2c_client'];
 
         $invoice_dates = $this->invoiceService->getInvoiceDates();
-        $data['invoice_dates'] = $invoice_dates['dates'];
-        $data['invoice_year_months'] = $invoice_dates['year_months'];
-        $data['invoice_years'] = $invoice_dates['years'];
+        $data['invoice_dates'] = $invoice_dates['dates'] ?? [];
+        $data['invoice_year_months'] = $invoice_dates['year_months'] ?? [];
+        $data['invoice_years'] = $invoice_dates['years'] ?? [];
 
         $this->view("document/invoice/generated", $data);
     }
@@ -189,6 +189,31 @@ class InvoiceController extends Controller
         );
     }
 
+    public function ajaxGetB2BInvoicesByDate()
+    {
+        $date      = $_GET['date']  ?? null;
+        $yearMonth = $_GET['month'] ?? null;
+
+        if ($date) {
+            // Walidacja YYYY-MM-DD
+            if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+                return $this->json(['success' => false, 'message' => 'Invalid date format'], 400);
+            }
+            $invoices = $this->invoiceService->getB2BInvoicesByDate($date);
+        } elseif ($yearMonth) {
+            // Walidacja YYYY-MM
+            if (!preg_match('/^\d{4}-\d{2}$/', $yearMonth)) {
+                return $this->json(['success' => false, 'message' => 'Invalid month format'], 400);
+            }
+            $invoices = $this->invoiceService->getB2BInvoicesByYearMonth($yearMonth);
+        } else {
+            return $this->json(['success' => false, 'message' => 'Missing date or month parameter'], 400);
+        }
+
+        $data = array_map(fn($inv) => $inv->jsonSerialize(), $invoices);
+        return $this->json(['success' => true, 'data' => $data]);
+    }
+
     public function ajaxGetClientInvoices($idClient)
     {
         $resp = $this->invoiceService->getClientInvoices($idClient);
@@ -212,6 +237,36 @@ class InvoiceController extends Controller
     public function ajaxSendCorrectionByPeppol($id)
     {
         $resp = $this->invoiceService->sendCorrectionByPeppol($id);
+
+        return $this->json($resp);
+    }
+
+    public function ajaxGetAllInvoices()
+    {
+        $date_from = $_GET['date_from'] ?? null;
+        $date_to   = $_GET['date_to']   ?? null;
+
+        if ($date_from || $date_to) {
+            // Walidacja formatów YYYY-MM-DD
+            if ($date_from && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_from)) {
+                return $this->json(['success' => false, 'message' => 'Invalid date_from format'], 400);
+            }
+            if ($date_to && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $date_to)) {
+                return $this->json(['success' => false, 'message' => 'Invalid date_to format'], 400);
+            }
+            $invoices = $this->invoiceService->getAllInvoices($date_from, $date_to);
+        } else {
+            // Domyślnie: ostatni rok
+            $invoices = $this->invoiceService->getLastYearInvoices();
+        }
+
+        $data = array_map(fn($inv) => $inv->jsonSerialize(), $invoices);
+        return $this->json(['success' => true, 'data' => $data]);
+    }
+
+    public function ajaxGetTransactions($id)
+    {
+        $resp = $this->invoiceService->getTransactions($id);
 
         return $this->json($resp);
     }

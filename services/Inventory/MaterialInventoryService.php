@@ -7,12 +7,12 @@ use App\User\Repositories\MaterialInventoryRepository;
 
 class MaterialInventoryService
 {
-    private $inventoryRepository;
 
 
-    public function __construct(MaterialInventoryRepository $inventoryRepository)
+    public function __construct(
+        private MaterialInventoryRepository $inventoryRepository
+    )
     {
-        $this->inventoryRepository = $inventoryRepository;
     }
 
     public function getStockLevels()

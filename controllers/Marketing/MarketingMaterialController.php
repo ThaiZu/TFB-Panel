@@ -4,28 +4,28 @@ namespace App\User\Controllers\Marketing;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\Marketing\MarketingMaterialService;
-use App\User\Services\ShopService;
-use Symfony\Component\HttpFoundation\Request;
-use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\Material\Price\PriceListService;
 
 class MarketingMaterialController extends Controller
 {
-
     private MarketingMaterialService $marketingMaterialService;
-    private ShopService $shopService;
+    private PriceListService $priceListService;
+    private $materialSupplierService;
 
-    public function __construct(
-        ServiceFactory $serviceFactory
-    )
+    public function __construct(ServiceFactory $serviceFactory)
     {
-        $this->marketingMaterialService = $serviceFactory->createMarketingMaterialService();
-        $this->shopService = $serviceFactory->createShopService();
+        $this->marketingMaterialService  = $serviceFactory->createMarketingMaterialService();
+        $this->priceListService          = $serviceFactory->createPriceListService();
+        $this->materialSupplierService   = $serviceFactory->createMaterialSupplierService();
     }
 
     public function overview()
     {
-        $data['materials'] = $this->safeFetch([$this->marketingMaterialService, 'getForCurrentShop'], $this->warnings);
-        $data['types'] = $this->safeFetch([$this->marketingMaterialService, 'getTypes'], $this->warnings);
+        $data['materials']  = $this->safeFetch([$this->marketingMaterialService, 'getForCurrentShop'], $this->warnings);
+        $data['types']      = $this->safeFetch([$this->marketingMaterialService, 'getTypes'], $this->warnings);
+        $data['suppliers']  = $this->safeFetch([$this->materialSupplierService, 'getAll'], $this->warnings);
         $this->view("marketing/materials/overview", $data);
     }
+
 }
+

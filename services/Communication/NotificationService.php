@@ -28,4 +28,13 @@ class NotificationService
         ];
         return $this->notificationRepository->markAsRead($id, $data);
     }
+    public function getReadByShop($limit = 50, $offset = 0)
+    {
+        return $this->notificationRepository->getReadByShop(
+            \GlobalRegistry::get('user')->getIdShop(),
+            $limit,
+            $offset
+        );
+    }
+
 }

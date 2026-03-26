@@ -1,0 +1,16 @@
+{
+  "notification_history": "Historique des notifications",
+  "notification_history_subtitle": "Notifications que vous avez déjà lues",
+  "no_read_notifications": "Aucune notification lue",
+  "no_read_notifications_hint": "Les notifications apparaîtront ici après les avoir lues.",
+  "last_read_at": "Dernière lecture",
+  "read_count": "Nombre de lectures",
+  "load_more": "Charger plus",
+  "no_more_notifications": "Plus de notifications",
+  "loading": "Chargement...",
+  "urgent": "Urgent",
+  "warning": "Important",
+  "go_to": "Accéder",
+  "no_notifications": "Aucune nouvelle notification"
+}
+

@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Repositories;
 
+use App\User\Models\Material\PackOptionModel;
 use App\User\Models\OrderableItemModel;
 use App\User\Models\PriceListItemModel;
 use App\User\Core\ApiClient;
@@ -61,6 +62,20 @@ class MaterialRepository {
         if(isset($response['data'])){
             foreach ($response['data'] as $object){
                 $objects[] = new OrderableItemModel($object);
+            }
+        }
+
+        return $objects;
+    }
+
+    public function getPackOptionsForAll()
+    {
+        $response = $this->apiClient->get("/materials/pack-options");
+        $objects = [];
+
+        if(isset($response['data'])){
+            foreach ($response['data'] as $object){
+                $objects[] = new PackOptionModel($object);
             }
         }
 

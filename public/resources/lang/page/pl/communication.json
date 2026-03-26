@@ -1,0 +1,16 @@
+{
+  "notification_history": "Historia powiadomień",
+  "notification_history_subtitle": "Powiadomienia które już odczytałeś",
+  "no_read_notifications": "Brak odczytanych powiadomień",
+  "no_read_notifications_hint": "Powiadomienia pojawią się tutaj po ich odczytaniu.",
+  "last_read_at": "Ostatnio odczytane",
+  "read_count": "Liczba odczytań",
+  "load_more": "Załaduj więcej",
+  "no_more_notifications": "Brak więcej powiadomień",
+  "loading": "Ładowanie...",
+  "urgent": "Pilne",
+  "warning": "Ważne",
+  "go_to": "Przejdź",
+  "no_notifications": "Brak nowych powiadomień"
+}
+

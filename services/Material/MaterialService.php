@@ -5,11 +5,10 @@ use App\User\Repositories\MaterialRepository;
 
 
 class MaterialService {
-    private $materialRepository;
 
-
-    public function __construct(MaterialRepository $materialRepository) {
-        $this->materialRepository = $materialRepository;
+    public function __construct(
+        private MaterialRepository $materialRepository
+    ) {
     }
 
     public function getAll(){
@@ -63,5 +62,10 @@ class MaterialService {
         });
 
         return $groupedMaterials;
+    }
+
+    public function getPackOptionsForAll()
+    {
+        return $this->materialRepository->getPackOptionsForAll();
     }
 }

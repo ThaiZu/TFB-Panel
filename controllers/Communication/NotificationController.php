@@ -32,4 +32,22 @@ class NotificationController extends Controller
         return $this->json($resp);
     }
 
+    public function history()
+    {
+        $limit  = isset($_GET['limit'])  ? (int)$_GET['limit']  : 50;
+        $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
+        $data['notifications'] = $this->notificationService->getReadByShop($limit, $offset);
+
+        $data['limit']  = $limit;
+        $data['offset'] = $offset;
+        $this->view("communication/notification_history", $data);
+    }
+    public function ajaxGetReadNotifications()
+    {
+        $limit  = isset($_GET['limit'])  ? (int)$_GET['limit']  : 50;
+        $offset = isset($_GET['offset']) ? (int)$_GET['offset'] : 0;
+        $resp = $this->notificationService->getReadByShop($limit, $offset);
+        return $this->json($resp);
+    }
+
 }

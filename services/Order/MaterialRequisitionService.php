@@ -33,7 +33,6 @@ class MaterialRequisitionService
     {
         $data['id_employee'] = \GlobalRegistry::get("user")->getId();
         $data['id_shop'] = \GlobalRegistry::get("user")->getIdShop();
-
         return $this->materialRequisitonRepository->insert(\GlobalRegistry::get("user")->getIdShop(), $data);
     }
 

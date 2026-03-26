@@ -1,0 +1,16 @@
+{
+  "notification_history": "Cronologia notifiche",
+  "notification_history_subtitle": "Notifiche che hai già letto",
+  "no_read_notifications": "Nessuna notifica letta",
+  "no_read_notifications_hint": "Le notifiche appariranno qui dopo averle lette.",
+  "last_read_at": "Ultima lettura",
+  "read_count": "Numero di letture",
+  "load_more": "Carica altro",
+  "no_more_notifications": "Nessun'altra notifica",
+  "loading": "Caricamento...",
+  "urgent": "Urgente",
+  "warning": "Importante",
+  "go_to": "Vai a",
+  "no_notifications": "Nessuna nuova notifica"
+}
+

@@ -298,7 +298,7 @@
                                 <span>{{ translations.stocktaking }}</span>
                             </a>
                             <ul class="submenu second-submenu">
-                                <li class="submenu-item disabled-sidebar-item">
+                                <li class="submenu-item">
                                     <a href="{{ root }}/stocktakings/manual">{{ translations.manual_stocktaking }}</a>
                                 </li>
                                 <li class="submenu-item">
@@ -363,14 +363,14 @@
                                     <a href="{{ root }}/Document/invoice/pending">{{ translations.pending }}</a>
                                 </li>
                                 <li class="submenu-item ">
-                                    <a href="{{ root }}/invoices/generated">{{ translations.generated }}</a>
-                                </li>
-                                <li class="submenu-item ">
-                                    <a href="{{ root }}/Document/invoice/unpaid">{{ translations.unpaid }}</a>
-                                </li>
-                                <li class="submenu-item ">
                                     <a href="{{ root }}/Document/deferral/pending">{{ translations.deferral }}</a>
                                 </li>
+                                <li class="submenu-item ">
+                                    <a href="{{ root }}/invoices/generated">{{ translations.generated }}</a>
+                                </li>
+{#                                <li class="submenu-item ">#}
+{#                                    <a href="{{ root }}/Document/invoice/unpaid">{{ translations.unpaid }}</a>#}
+{#                                </li>#}
                                 <li class="submenu-item ">
                                     <a href="{{ root }}/Document/invoice/overview">{{ translations.overview }}</a>
                                 </li>
@@ -536,6 +536,18 @@
                         <i class="icon dripicons-inbox"></i>
                         <span class="head-section-title-span">{{ translations.demands }}</span>
                     </a>
+                </li>
+
+                <li class="sidebar-item has-sub">
+                    <a href="#" class='sidebar-link border-bottom border-end border-primary'>
+                        <i class="icon dripicons-bell"></i>
+                        <span class="head-section-title-span">{{ translations.notifications }}</span>
+                    </a>
+                    <ul class="submenu first-submenu">
+                        <li class="submenu-item">
+                            <a href="{{ root }}/notifications/history">{{ translations.notification_history|default('Historia powiadomień') }}</a>
+                        </li>
+                    </ul>
                 </li>
 
                 <li class="sidebar-item has-sub">

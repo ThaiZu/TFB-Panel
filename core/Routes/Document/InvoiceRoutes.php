@@ -4,6 +4,11 @@ use FastRoute\RouteCollector;
 
 return function (RouteCollector $r) {
 
+    $r->addRoute('GET', '/ajax/invoices', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetAllInvoices'
+    ]);
+
     $r->addRoute('GET', '/ajax/invoices/{idInvoice:\d+}', [
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'ajaxGetInvoiceData'
@@ -65,8 +70,18 @@ return function (RouteCollector $r) {
         'method' => 'ajaxGenerateCorrection'
     ]);
 
+    $r->addRoute('GET', '/ajax/invoices/by-date', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetB2BInvoicesByDate'
+    ]);
+
     $r->addRoute('GET', '/invoices/peppol-status', [
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'peppolStatusOverview'
+    ]);
+
+    $r->addRoute('GET', '/ajax/invoices/{id:\d+}/transactions', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetTransactions'
     ]);
 };

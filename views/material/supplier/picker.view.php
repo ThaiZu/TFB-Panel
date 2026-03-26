@@ -27,8 +27,9 @@
                             <table class="table table-hover">
                                 <thead>
                                 <th style="width: 5%"></th>
-                                <th style="width: 65%"><?= $translations['name_of_supplier'] ?></th>
-                                <th style="width: 30%"></th>
+                                <th style="width: 45%"><?= $translations['name_of_supplier'] ?></th>
+                                <th style="width: 20%"></th>
+                                <th style="width: 20%"></th>
                                 <th style="width: 10%"></th>
                                 </thead>
                                 <tbody>
@@ -51,16 +52,15 @@
                                                 </button>
                                             </td>
                                             <td>
+                                                <a href="<?= ROOT ?>/marketing-materials/price-schedule/<?= $supplier->getId() ?>"
+                                                   class="btn btn-outline-secondary btn-sm">
+                                                    <i class="bi bi-calendar3 me-1"></i><?= $translations['price_schedule'] ?? 'Harmonogram cen' ?>
+                                                </a>
+                                            </td>
+                                            <td>
                                                 <a href="<?= ROOT ?>/material-suppliers/<?= $supplier->getId() ?>/contacts"
                                                    class="btn btn-info"><?= $translations['contact'] ?></a>
                                             </td>
-                                            <!--                                                <td>-->
-                                            <!--                                                    <a href="-->
-                                            <?php //=ROOT?><!--/material-suppliers/-->
-                                            <?php //= $supplier->getId() ?><!--/price-list"-->
-                                            <!--                                                       class="btn btn-primary">-->
-                                            <?php //= $translations['price_list'] ?><!--</a>-->
-                                            <!--                                                </td>-->
                                         </tr>
                                     <?php endforeach; ?>
                                 <?php endif; ?>

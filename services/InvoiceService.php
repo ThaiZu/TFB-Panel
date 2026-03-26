@@ -104,6 +104,26 @@ class InvoiceService
         return $invoices;
     }
 
+    public function getAllInvoices(?string $date_from = null, ?string $date_to = null)
+    {
+        $invoices = $this->invoiceRepository->getAllInvoices(
+            \GlobalRegistry::get('user')->getIdShop(),
+            $date_from,
+            $date_to
+        );
+        if (!empty($invoices)) {
+            usort($invoices, fn($a, $b) => strcmp($b->getInvoicedDate(), $a->getInvoicedDate()));
+        }
+        return $invoices;
+    }
+
+    public function getLastYearInvoices()
+    {
+        $date_to   = date('Y-m-d');
+        $date_from = date('Y-m-d', strtotime('-1 year'));
+        return $this->getAllInvoices($date_from, $date_to);
+    }
+
     public function getB2BDeferrals()
     {
         return $this->invoiceRepository->getB2BDeferrals(\GlobalRegistry::get('user')->getIdShop());
@@ -327,6 +347,24 @@ class InvoiceService
         echo $resp['data'];
     }
 
+    public function getB2BInvoicesByDate(string $date)
+    {
+        $invoices = $this->invoiceRepository->getB2BInvoicesByDate(\GlobalRegistry::get('user')->getIdShop(), $date);
+        if (!empty($invoices)) {
+            usort($invoices, fn($a, $b) => strcmp($b->getInvoicedDate(), $a->getInvoicedDate()));
+        }
+        return $invoices;
+    }
+
+    public function getB2BInvoicesByYearMonth(string $yearMonth)
+    {
+        $invoices = $this->invoiceRepository->getB2BInvoicesByYearMonth(\GlobalRegistry::get('user')->getIdShop(), $yearMonth);
+        if (!empty($invoices)) {
+            usort($invoices, fn($a, $b) => strcmp($b->getInvoicedDate(), $a->getInvoicedDate()));
+        }
+        return $invoices;
+    }
+
     public function sendInvoiceByPeppol($id)
     {
         return $this->invoiceRepository->sendInvoiceByPeppol($id);
@@ -335,5 +373,10 @@ class InvoiceService
     public function sendCorrectionByPeppol($id)
     {
         return $this->invoiceRepository->sendCorrectionByPeppol($id);
+    }
+
+    public function getTransactions($id)
+    {
+        return $this->invoiceRepository->getTransactions($id);
     }
 }

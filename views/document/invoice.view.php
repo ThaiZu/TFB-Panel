@@ -8,175 +8,112 @@
 
         <?php if ($action == "pending"): ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?= $translations['not_generated_invoices'] ?></h4>
+            <?php if (!empty($errors)): ?>
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="icon dripicons-warning me-2"></i><?= implode("<br>", $errors) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                 </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-                        <?php if (!empty($errors)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-danger text-center"
-                                         role="alert"><?= implode("<br>", $errors) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-                        <?php if (!empty($messages)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-success text-center"
-                                         role="alert"><?= implode("<br>", $messages) ?></div>
-                                </div>
-                            </div>
-                        <?php endif; ?>
+            <?php endif; ?>
+            <?php if (!empty($messages)): ?>
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="icon dripicons-checkmark me-2"></i><?= implode("<br>", $messages) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            <?php endif; ?>
 
-                        <div class="row">
-                            <div class="col-3"></div>
-                            <div class="col-6">
-                                <div class="row">
-                                    <div class="col-12">
-                                        <ul class="nav nav-tabs" id="myTab" role="tablist">
-                                            <li class="nav-item" role="presentation">
-                                                <a class="nav-link active" id="home-tab" data-bs-toggle="tab"
-                                                   href="#b2b"
-                                                   role="tab" aria-controls="home"
-                                                   aria-selected="true"><?= $translations['b2b_client'] ?></a>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
-                                                <a class="nav-link" id="profile-tab" data-bs-toggle="tab" href="#b2c"
-                                                   role="tab" aria-controls="profile"
-                                                   aria-selected="false"><?= $translations['b2c_client'] ?></a>
-                                            </li>
-                                        </ul>
-
-
-                                        <div class="tab-content" id="myTabContent">
-                                            <div class="tab-pane fade show active" id="b2b" role="tabpanel"
-                                                 aria-labelledby="home-tab">
-
-                                                <div class="row mt-5">
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="b2b_client">
-                                                            <?= $translations['client'] ?>
-                                                        </label>
-                                                        <select class="form-select" id="b2b_client"
-                                                                onchange="loadKeyticketsB2B(this.value)">
-                                                            <option value="-1"><?= $translations['select'] ?></option>
-                                                            <?php if (!empty($b2b_clients)): ?>
-                                                                <?php foreach ($b2b_clients as $client): ?>
-                                                                    <option value="<?= $client['id'] ?>"><?= $client['name'] ?></option>
-                                                                <?php endforeach; ?>
-                                                            <?php endif; ?>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row mt-4">
-                                                    <div class="col-12">
-                                                        <table class="table table-hover">
-                                                            <thead>
-                                                            <th><input type="checkbox" class="form-check"
-                                                                       id="selectAllB2B"
-                                                                       onclick="toggleSelectAll(this, 'not_generated_ticket_invoice_b2b')">
-                                                            </th>
-                                                            <th><?= $translations['ticket_key'] ?></th>
-                                                            <th><?= $translations['total'] ?></th>
-                                                            <th><?= $translations['transaction_date'] ?></th>
-                                                            </thead>
-                                                            <tbody id="not_generated_ticket_invoice_b2b"></tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row">
-                                                    <div class="col-6">
-                                                        <label class="form-label" for="established_date_b2b">
-                                                            <?= $translations['established_date'] ?>
-                                                        </label>
-                                                        <input type="date" class="form-control" name="date"
-                                                               id="established_date_b2b"
-                                                               value="<?php echo date('Y-m-d'); ?>">
-                                                    </div>
-                                                    <div class="col-6"></div>
-                                                </div>
-
-                                                <div class="row mt-5">
-                                                    <div class="col-12">
-                                                        <button class="btn btn-success" type="button"
-                                                                onclick="genInvoice(this, 'not_generated_ticket_invoice_b2b', 'b2b_client', 'established_date_b2b')"><?= $translations['generate'] ?></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-
-                                            <div class="tab-pane fade" id="b2c" role="tabpanel"
-                                                 aria-labelledby="profile-tab">
-
-                                                <div class="row mt-5">
-                                                    <div class="col-12">
-                                                        <label class="form-label" for="b2c_client">
-                                                            <?= $translations['client'] ?>
-                                                        </label>
-                                                        <select class="form-select" id="b2c_client"
-                                                                onchange="loadKeyticketsB2C(this.value)">
-                                                            <option value="-1"><?= $translations['select'] ?></option>
-                                                            <?php if (!empty($b2c_clients)): ?>
-                                                                <?php foreach ($b2c_clients as $client): ?>
-                                                                    <option value="<?= $client['id'] ?>"><?= $client['name'] ?></option>
-                                                                <?php endforeach; ?>
-                                                            <?php endif; ?>
-                                                        </select>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row mt-4">
-                                                    <div class="col-12">
-                                                        <table class="table table-hover">
-                                                            <thead>
-                                                            <th><input type="checkbox" class="form-check"
-                                                                       id="selectAllB2C"
-                                                                       onclick="toggleSelectAll(this, 'not_generated_ticket_invoice_b2c')">
-                                                            </th>
-                                                            <th><?= $translations['ticket_key'] ?></th>
-                                                            <th><?= $translations['total'] ?></th>
-                                                            <th><?= $translations['transaction_date'] ?></th>
-                                                            </thead>
-                                                            <tbody id="not_generated_ticket_invoice_b2c"></tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row">
-                                                    <div class="col-6">
-                                                        <label class="form-label" for="established_date_b2c">
-                                                            <?= $translations['established_date'] ?>
-                                                        </label>
-                                                        <input type="date" class="form-control" name="date"
-                                                               id="established_date_b2c"
-                                                               value="<?php echo date('Y-m-d'); ?>">
-                                                    </div>
-                                                    <div class="col-6"></div>
-                                                </div>
-
-                                                <div class="row mt-2">
-                                                    <div class="col-12">
-                                                        <button class="btn btn-success" type="button"
-                                                                onclick="genInvoice(this, 'not_generated_ticket_invoice_b2c', 'b2c_client', 'established_date_b2c')"><?= $translations['generate'] ?></button>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-
-
-                            </div>
-                        </div>
-
-
+            <!-- Główna karta -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
+                        <h5 class="mb-0 fw-semibold"><?= $translations['not_generated_invoices'] ?></h5>
                     </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a href="<?= ROOT ?>/Document/invoice/generated" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                            <i class="icon dripicons-list"></i>
+                            <?= $translations['generated_invoices'] ?? 'Przegląd faktur' ?>
+                        </a>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+
+                    <!-- Taby B2B / B2C -->
+                    <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <a class="nav-link active" id="home-tab" data-bs-toggle="tab" href="#b2b"
+                               role="tab" aria-controls="b2b" aria-selected="true">
+                                <i class="icon dripicons-user me-1"></i><?= $translations['b2b_client'] ?>
+                            </a>
+                        </li>
+                    </ul>
+
+                    <div class="tab-content" id="myTabContent">
+
+                        <!-- TAB B2B -->
+                        <div class="tab-pane fade show active" id="b2b" role="tabpanel" aria-labelledby="home-tab">
+
+                            <div class="row g-4 mb-4">
+                                <div class="col-lg-6">
+                                    <label class="form-label fw-semibold text-uppercase small text-muted" for="b2b_client">
+                                        <i class="icon dripicons-user me-1"></i><?= $translations['client'] ?>
+                                    </label>
+                                    <select class="form-select form-select-lg" id="b2b_client"
+                                            onchange="loadKeyticketsB2B(this.value)">
+                                        <option value="-1"><?= $translations['select'] ?></option>
+                                        <?php if (!empty($b2b_clients)): ?>
+                                            <?php foreach ($b2b_clients as $client): ?>
+                                                <option value="<?= $client['id'] ?>"><?= $client['name'] ?></option>
+                                            <?php endforeach; ?>
+                                        <?php endif; ?>
+                                    </select>
+                                </div>
+                                <div class="col-lg-4">
+                                    <label class="form-label fw-semibold text-uppercase small text-muted" for="established_date_b2b">
+                                        <i class="icon dripicons-calendar me-1"></i><?= $translations['established_date'] ?>
+                                    </label>
+                                    <input type="date" class="form-control form-control-lg" name="date"
+                                           id="established_date_b2b" value="<?php echo date('Y-m-d'); ?>">
+                                </div>
+                                <div class="col-lg-2 d-flex align-items-end">
+                                    <button class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2"
+                                            type="button"
+                                            onclick="genInvoice(this, 'not_generated_ticket_invoice_b2b', 'b2b_client', 'established_date_b2b')">
+                                        <i class="icon dripicons-document-new"></i>
+                                        <span><?= $translations['generate'] ?></span>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <h6 class="mb-0 fw-semibold text-muted text-uppercase small">
+                                    <i class="icon dripicons-list me-1"></i><?= $translations['ticket_key'] ?? 'Transakcje' ?>
+                                </h6>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0">
+                                    <thead class="table-light">
+                                    <tr>
+                                        <th style="width:40px">
+                                            <input type="checkbox" class="form-check-input" id="selectAllB2B"
+                                                   onclick="toggleSelectAll(this, 'not_generated_ticket_invoice_b2b')">
+                                        </th>
+                                        <th><?= $translations['ticket_key'] ?></th>
+                                        <th><?= $translations['total'] ?></th>
+                                        <th><?= $translations['transaction_date'] ?></th>
+                                    </tr>
+                                    </thead>
+                                    <tbody id="not_generated_ticket_invoice_b2b"></tbody>
+                                </table>
+                            </div>
+
+                            <div id="empty_state_b2b" class="text-center py-5">
+                                <i class="icon dripicons-user text-muted" style="font-size:3rem;opacity:.3"></i>
+                                <p class="text-muted mt-3"><?= $translations['select'] ?? 'Wybierz klienta B2B, aby wyświetlić transakcje' ?></p>
+                            </div>
+
+                        </div>
+                    </div>
+
                 </div>
             </div>
 
@@ -276,64 +213,39 @@
                         .catch();
                 }
 
-                function loadKeyticketsB2C(client_id) {
-                    const tbody = document.getElementById('not_generated_ticket_invoice_b2c');
-                    const inputDate = document.getElementById('established_date_b2c');
-
-                    let url = "getNonGeneratedInvoiceTicketByClient/" + client_id;
-
-                    getJSON('Document', url, {}, 'GET', {})
-                        .then(function (res) {
-
-                            tbody.innerHTML = "";
-                            let maxDate = null;
-
-                            for (let i = 0; i < res.length; i++) {
-                                const row = tbody.insertRow(tbody.rows.length);
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" onclick="uncheckSelectAll(this, 'selectAllB2C')">`;
-                                row.insertCell(1).innerText = res[i].ticket_key;
-                                row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
-                                row.insertCell(3).innerText = res[i].insert_timestamp;
-
-                                const currentDate = new Date(res[i].insert_timestamp);
-                                if (!maxDate || currentDate > maxDate) {
-                                    maxDate = currentDate;
-                                }
-                            }
-
-                            if (maxDate) {
-                                // Format to yyyy-mm-dd
-                                const formattedDate = maxDate.toISOString().split('T')[0];
-                                inputDate.value = formattedDate;
-                            } else {
-                                inputDate.value = "";
-                            }
-                        })
-                        .catch();
-                }
-
             </script>
 
         <?php elseif ($action == "download"): ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?= $translations['generated_invoices'] ?></h4>
-                </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-
-                        <div class="row">
-                            <div class="col-3"></div>
-                            <div class="col-6">
-                                <div class="row">
-                                    <div class="col-12 text-center">
-                                        <a href="<?= ROOT ?>/Document/invoice/pdf/<?= $id_invoice ?>"
-                                           class="btn btn-success" role="button" target="_blank">
-                                            <?= $translations['download'] ?>
-                                        </a>
-                                    </div>
+            <div class="row justify-content-center">
+                <div class="col-lg-5 col-md-7">
+                    <div class="card shadow-sm border-0 text-center">
+                        <div class="card-body py-5 px-4">
+                            <div class="mb-4">
+                                <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
+                                     style="width:80px;height:80px">
+                                    <i class="icon dripicons-document text-success" style="font-size:2.2rem"></i>
                                 </div>
+                                <h5 class="fw-semibold mb-1"><?= $translations['generated_invoices'] ?></h5>
+                                <p class="text-muted small mb-0"><?= $translations['invoice_ready'] ?? 'Faktura jest gotowa do pobrania' ?></p>
+                            </div>
+
+                            <a href="<?= ROOT ?>/Document/invoice/pdf/<?= $id_invoice ?>"
+                               class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2 mb-3"
+                               role="button" target="_blank">
+                                <i class="icon dripicons-download"></i>
+                                <?= $translations['download'] ?>
+                            </a>
+
+                            <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
+                                <a href="<?= ROOT ?>/Document/invoice/pending" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                                    <i class="icon dripicons-document-new"></i>
+                                    <?= $translations['generate_next'] ?? 'Generuj kolejną' ?>
+                                </a>
+                                <a href="<?= ROOT ?>/Document/invoice/generated" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                                    <i class="icon dripicons-list"></i>
+                                    <?= $translations['generated_invoices'] ?? 'Wygenerowane faktury' ?>
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -553,12 +465,6 @@
                                                 </a>
                                             </li>
                                             <li class="nav-item" role="presentation">
-                                                <a class="nav-link" id="profile-tab" data-bs-toggle="tab" href="#b2c"
-                                                   role="tab" aria-controls="profile" aria-selected="false"><i
-                                                            class="icon dripicons-user mx-3"></i> <?= $translations['b2c_client'] ?>
-                                                </a>
-                                            </li>
-                                            <li class="nav-item" role="presentation">
                                                 <a class="nav-link" id="profile-tab" data-bs-toggle="tab" href="#all"
                                                    role="tab" aria-controls="profile" aria-selected="false"><i
                                                             class="icon dripicons-user-group mx-3"></i><?= $translations['all'] ?>
@@ -643,98 +549,6 @@
                                                     </div>
                                                 </div>
 
-                                            </div>
-
-                                            <!-- b2c -->
-                                            <div class="tab-pane fade" id="b2c" role="tabpanel"
-                                                 aria-labelledby="profile-tab">
-
-                                                <div class="row">
-                                                    <div class="col-6">
-                                                        <div class="row mt-5">
-                                                            <div class="col-7">
-                                                                <label class="form-label" for="b2c_client">
-                                                                    <?= $translations['client'] ?>
-                                                                </label>
-                                                                <select class="form-select choices" id="b2c_client"
-                                                                        onchange="loadInvoices(this.value, 'b2c_invoices', 'b2c_invoice_dates')">
-                                                                    <option value="-1"><?= $translations['select'] ?></option>
-                                                                    <?php if (!empty($unique_b2c_clients)): ?>
-                                                                        <?php foreach ($unique_b2c_clients as $client): ?>
-                                                                            <option value="<?= $client->getId(); ?>"><?= $client->getName(); ?> <?= $client->getSurname(); ?></option>
-                                                                        <?php endforeach; ?>
-                                                                    <?php endif; ?>
-                                                                </select>
-                                                            </div>
-                                                            <div class="col-5">
-                                                                <label class="form-label" for="b2c_invoice_dates">
-                                                                    <?= $translations['date'] ?>
-                                                                </label>
-                                                                <select class="form-select"
-                                                                        id="b2c_invoice_dates"
-                                                                        onchange="filterTable(this, 'b2c_invoices', 3, true)">
-                                                                    <option value="-1"><?= $translations['select'] ?></option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row mt-5">
-                                                    <div class="col-11">
-                                                        <span class="float-end">
-                                                            <input type="checkbox" class="form-check-input"
-                                                                   id="showPaid_b2c"
-                                                                   onchange="loadInvoices(document.getElementById('b2c_client').value,'b2c_invoices','b2c_invoice_dates')">
-                                                        <label class="form-check-label"
-                                                               for="showPaid_b2c"><?= $translations['show_paid'] ?></label>
-                                                        </span>
-                                                    </div>
-                                                    <div class="col-12">
-                                                        <table class="table table-hover text-sm" id="b2c_invoices_table">
-                                                            <colgroup>
-                                                                <col style="width:5%">
-                                                                <col style="width:5%">
-                                                                <col style="width:20%">
-                                                                <col style="width:20%">
-                                                                <col style="width:10%">
-                                                                <col style="width:10%">
-                                                                <col style="width:10%">
-                                                                <col style="width:5%">
-                                                                <col style="width:5%">
-                                                                <col style="width:5%">
-                                                                <col style="width:5%">
-                                                                <col style="width:5%">
-                                                            </colgroup>
-                                                            <thead>
-                                                            <tr>
-                                                                <th><input type="checkbox" class="form-check"
-                                                                           id="selectAll"
-                                                                           onclick="toggleSelectAll(this, 'b2c_invoices')">
-                                                                </th>
-                                                                <th></th>
-                                                                <th><?= $translations['number'] ?></th>
-                                                                <th><?= $translations['established_date'] ?></th>
-                                                                <th><?= $translations['payment_date'] ?></th>
-                                                                <th><?= $translations['amount'] ?></th>
-                                                                <th></th>
-                                                                <th></th>
-                                                                <th></th>
-                                                                <th></th>
-                                                                <th><?=$translations['peppol_status']?></th>
-                                                            </tr>
-                                                            </thead>
-                                                            <tbody id="b2c_invoices">
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                                <div class="row mt-3">
-                                                    <div class="col-12">
-                                                        <button class="btn btn-outline-dark"
-                                                                onclick="GetGroupedInvoices('b2c_invoices', this)"><?= $translations['get_grouped_invoices'] ?></button>
-                                                    </div>
-                                                </div>
                                             </div>
 
                                             <!-- all -->
@@ -933,7 +747,6 @@
                     };
 
                     window.dataTableB2B = $('#b2b_invoices_table').DataTable(dtOptions);
-                    window.dataTableB2C = $('#b2c_invoices_table').DataTable(dtOptions);
                     window.dataTableInv = $('#invoices_table').DataTable(dtOptions);
                 });
 
@@ -998,7 +811,6 @@
                 function getCheckedIdInvoices(tbody_id) {
                     const tableMap = {
                         'b2b_invoices': dataTableB2B,
-                        'b2c_invoices': dataTableB2C,
                         'invoices': dataTableInv
                     };
                     const dt = tableMap[tbody_id];
@@ -1063,7 +875,6 @@
                 function toggleSelectAll(chck, tbody_id) {
                     const tableMap = {
                         'b2b_invoices': dataTableB2B,
-                        'b2c_invoices': dataTableB2C,
                         'invoices': dataTableInv
                     };
 
@@ -1419,12 +1230,6 @@
                                                             class="icon dripicons-briefcase mx-3"></i> <?= $translations['b2b_client'] ?>
                                                 </a>
                                             </li>
-                                            <li class="nav-item" role="presentation">
-                                                <a class="nav-link" id="profile-tab" data-bs-toggle="tab" href="#b2c"
-                                                   role="tab" aria-controls="profile" aria-selected="false"><i
-                                                            class="icon dripicons-user mx-3"></i> <?= $translations['b2c_client'] ?>
-                                                </a>
-                                            </li>
                                         </ul>
 
 
@@ -1493,74 +1298,6 @@
                                                     </div>
                                                 </div>
 
-                                            </div>
-
-                                            <!-- b2c -->
-                                            <div class="tab-pane fade" id="b2c" role="tabpanel"
-                                                 aria-labelledby="profile-tab">
-
-                                                <div class="row">
-                                                    <div class="col-6">
-                                                        <div class="row mt-5">
-                                                            <div class="col-7">
-                                                                <label class="form-label" for="b2c_client">
-                                                                    <?= $translations['client'] ?>
-                                                                </label>
-                                                                <select class="form-select" id="b2c_client"
-                                                                        onchange="loadInvoices(this.value, 'b2c_invoices', 'b2c_invoice_dates')">
-                                                                    <option value="-1"><?= $translations['select'] ?></option>
-                                                                    <?php if (!empty($unique_b2c_clients)): ?>
-                                                                        <?php foreach ($unique_b2c_clients as $client): ?>
-                                                                            <option value="<?= $client->getId(); ?>"><?= $client->getName(); ?> <?= $client->getSurname(); ?></option>
-                                                                        <?php endforeach; ?>
-                                                                    <?php endif; ?>
-                                                                </select>
-                                                            </div>
-                                                            <div class="col-5">
-                                                                <label class="form-label" for="b2c_invoice_dates">
-                                                                    <?= $translations['date'] ?>
-                                                                </label>
-                                                                <select class="form-select"
-                                                                        id="b2c_invoice_dates"
-                                                                        onchange="filterTable(this, 'b2c_invoices', 3, true)">
-                                                                    <option value="-1"><?= $translations['select'] ?></option>
-                                                                </select>
-                                                            </div>
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                <div class="row mt-5">
-                                                    <div class="col-12">
-                                                        <table class="table table-hover">
-                                                            <thead>
-                                                            <th style="width: 5%"><input type="checkbox"
-                                                                                         class="form-check"
-                                                                                         id="selectAll"
-                                                                                         onclick="toggleSelectAll(this, 'b2c_invoices')">
-                                                            </th>
-                                                            <th style="width: 5%"></th>
-                                                            <th style="width: 20%"><?= $translations['number'] ?></th>
-                                                            <th style="width: 20%"><?= $translations['established_date'] ?></th>
-                                                            <th style="width: 10%"><?= $translations['payment_date'] ?></th>
-                                                            <th style="width: 10%"><?= $translations['amount'] ?></th>
-                                                            <th style="width: 10%"></th>
-                                                            </thead>
-                                                            <tbody id="b2c_invoices">
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                                <div class="row mt-3">
-                                                    <div class="col-3">
-                                                        <button class="btn btn-outline-success"
-                                                                onclick="SendSoftReminder('b2b_invoices', 'b2c_client', this)"><?= $translations['send_soft_reminder'] ?></button>
-                                                    </div>
-                                                    <div class="col-3">
-                                                        <button class="btn btn-outline-danger"
-                                                                onclick="SendHardReminder('b2b_invoices', 'b2c_client', this)"><?= $translations['send_hard_reminder'] ?></button>
-                                                    </div>
-                                                </div>
                                             </div>
 
                                         </div>

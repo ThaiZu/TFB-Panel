@@ -43,11 +43,6 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         body{
             background-color: var(--background-color) !important;
         }
-        #notification-banner-container {
-            position: sticky;
-            top: 0;
-            z-index: 1050; /* powyżej navbar */
-        }
 
         .alert-info {
             background-color: #e7f3fe;
@@ -83,6 +78,41 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         header .dropdown-menu {
             position: absolute;
             z-index: 2000;
+        }
+
+        .notification-item a {
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: background 0.15s;
+        }
+
+        .notification-item a:hover {
+            background: rgba(0, 0, 0, 0.05);
+            border-radius: 4px;
+        }
+
+        .notification-item.has-link {
+            cursor: pointer;
+        }
+
+        .notification-action-btn {
+            display: inline-block;
+            margin-top: 6px;
+            padding: 3px 12px;
+            border-radius: 4px;
+            font-size: 0.82em;
+            font-weight: 600;
+            text-decoration: none;
+            background: rgba(0,0,0,0.08);
+            color: inherit;
+            transition: background 0.15s;
+        }
+
+        .notification-action-btn:hover {
+            background: rgba(0,0,0,0.18);
+            color: inherit;
+            text-decoration: none;
         }
     </style>
     
@@ -183,17 +213,40 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                 dropdown.innerHTML = '';
                 if (header) dropdown.appendChild(header);
 
+                if (unread.length === 0) {
+                    const empty = document.createElement('li');
+                    empty.className = 'dropdown-item text-muted text-center small py-2';
+                    empty.textContent = 'Brak nowych powiadomień';
+                    dropdown.appendChild(empty);
+                }
+
                 unread.forEach(n => {
                     const li = document.createElement('li');
-                    li.className = 'dropdown-item notification-item';
-                    li.innerHTML = `
-                <a class="d-flex align-items-center" href="#">
-                    <div class="notification-text ms-4">
+                    li.className = 'dropdown-item notification-item' + (n.action_url ? ' has-link' : '');
+
+                    const actionUrl = n.action_url ? `${n.action_url}` : null;
+
+                    const a = document.createElement('a');
+                    a.className = 'd-flex align-items-center';
+                    a.href = actionUrl || '#';
+                    if (actionUrl) {
+                        a.dataset.notifId = n.id;
+                        a.dataset.actionUrl = actionUrl;
+                        a.addEventListener('click', function (e) {
+                            handleNotificationClick(n.id, actionUrl, e);
+                        });
+                    }
+
+                    const inner = document.createElement('div');
+                    inner.className = 'notification-text ms-4';
+                    inner.innerHTML = `
                         <p class="notification-title font-bold">${escapeHtml(n.title)}</p>
                         <p class="notification-subtitle font-thin text-sm">${n.message}</p>
-                    </div>
-                </a>
-            `;
+                        ${actionUrl && n.action_label ? `<span class="notification-action-btn">${escapeHtml(n.action_label)}</span>` : ''}
+                    `;
+
+                    a.appendChild(inner);
+                    li.appendChild(a);
                     dropdown.appendChild(li);
                 });
             }
@@ -203,15 +256,40 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             if (bannerContainer) {
                 bannerContainer.innerHTML = '';
                 unread.forEach(n => {
+                    const actionUrl = n.action_url ? `${n.action_url}` : null;
                     const div = document.createElement('div');
                     div.className = `alert alert-${n.priority || 'info'} alert-dismissible fade show mb-0`;
                     div.dataset.id = n.id;
-                    div.innerHTML = `
-                <strong>${escapeHtml(n.title)}</strong>
-                <div>${n.message || ''}</div>
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"
-                    onclick="handleNotificationClick(${n.id})"></button>
-            `;
+
+                    const strong = document.createElement('strong');
+                    strong.textContent = n.title;
+                    div.appendChild(strong);
+
+                    const msgDiv = document.createElement('div');
+                    msgDiv.innerHTML = n.message || '';
+                    div.appendChild(msgDiv);
+
+                    if (actionUrl) {
+                        const actionBtn = document.createElement('a');
+                        actionBtn.href = actionUrl;
+                        actionBtn.className = 'notification-action-btn mt-1';
+                        actionBtn.textContent = n.action_label || 'Przejdź';
+                        actionBtn.addEventListener('click', function (e) {
+                            handleNotificationClick(n.id, actionUrl, e);
+                        });
+                        div.appendChild(actionBtn);
+                    }
+
+                    const closeBtn = document.createElement('button');
+                    closeBtn.type = 'button';
+                    closeBtn.className = 'btn-close';
+                    closeBtn.setAttribute('data-bs-dismiss', 'alert');
+                    closeBtn.setAttribute('aria-label', 'Close');
+                    closeBtn.addEventListener('click', function (e) {
+                        handleNotificationClick(n.id, null, e);
+                    });
+                    div.appendChild(closeBtn);
+
                     bannerContainer.appendChild(div);
                 });
             }
@@ -228,11 +306,19 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                 .replace(/'/g, "&#039;");
         }
 
-        function handleNotificationClick(id) {
+        function handleNotificationClick(id, actionUrl, event) {
             markNotificationAsRead(id);
-            // Odśwież widok po oznaczeniu
-            fetchNotifications(true).then(renderNotifications);
             markNotificationAsReadServer(id);
+
+            if (actionUrl) {
+                if (!event || (event.target && event.target.closest('.btn-close'))) {
+                    fetchNotifications(true).then(renderNotifications);
+                }
+                // Nawigacja odbywa się przez href na elemencie <a> - nie blokujemy domyślnej akcji
+            } else {
+                // Brak linku - tylko odśwież widok
+                fetchNotifications(true).then(renderNotifications);
+            }
         }
 
         async function markNotificationAsReadServer(id) {

@@ -14,4 +14,25 @@ class PriceListService
     {
         return $this->priceListRepository->getPriceListPDF(\GlobalRegistry::get('user')->getIdShop(), $idSupplier);
     }
+
+    public function getPriceListSchedule($idSupplier): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->priceListRepository->getPriceListSchedule($idShop, $idSupplier);
+    }
+
+    public function getBatchDetails($batchId): array
+    {
+        return $this->priceListRepository->getBatchDetails($batchId);
+    }
+
+    public function confirmBatchRead($idNotification): bool
+    {
+        $user   = \GlobalRegistry::get('user');
+        return $this->priceListRepository->confirmBatchRead(
+            $idNotification,
+            $user->getIdShop(),
+            $user->getId()
+        );
+    }
 }

@@ -45,6 +45,12 @@
                         <li>
                             <h6 class="dropdown-header">{{ translations.notifications }}</h6>
                         </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a class="dropdown-item text-muted small" href="{{ root }}/notifications/history">
+                                <i class="bi bi-clock-history me-2"></i>{{ translations.notification_history|default('Historia powiadomień') }}
+                            </a>
+                        </li>
                     </ul>
                 </li>
             {% endif %}

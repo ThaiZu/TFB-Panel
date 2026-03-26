@@ -14,4 +14,25 @@ class PriceListRepository
     {
         return $this->apiClient->get("/shops/{$idShop}/material-suppliers/{$idSupplier}/price-lists/pdf", false);
     }
+
+    public function getPriceListSchedule($idShop, $idSupplier): array
+    {
+        $response = $this->apiClient->get("/material-suppliers/{$idSupplier}/shops/{$idShop}/price-lists/schedule");
+        return $response['data'] ?? [];
+    }
+
+    public function getBatchDetails($batchId): array
+    {
+        $response = $this->apiClient->get("/price-change-batches/{$batchId}/details");
+        return $response['data'] ?? [];
+    }
+
+    public function confirmBatchRead($batchId, $idShop, $idEmployee): bool
+    {
+        $response = $this->apiClient->post("/price-change-batches/{$batchId}/read", [
+            'id_shop'     => $idShop,
+            'id_employee' => $idEmployee,
+        ]);
+        return !empty($response['data']['success']) || !empty($response['success']);
+    }
 }

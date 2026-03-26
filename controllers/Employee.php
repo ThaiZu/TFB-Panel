@@ -176,6 +176,21 @@ class Employee extends Controller
         echo json_encode($response);
     }
 
+    public function toggleSoftDelete($id_employee)
+    {
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+        if (stripos($contentType, 'application/json') !== false) {
+            $json = file_get_contents('php://input');
+            $data = json_decode($json, true);
+        }
+
+        $response = $this->employeeService->softDelete($id_employee, (bool)($data['soft_delete'] ?? false));
+
+        header('Content-Type: application/json');
+        echo json_encode($response);
+    }
+
     public function insertSchedule()
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';

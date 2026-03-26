@@ -13,4 +13,14 @@ return function(RouteCollector $r) {
         'method'     => 'ajaxMarkNotificationAsRead'
     ]);
 
+
+    $r->addRoute('GET', '/notifications/history', [
+        'controller' => \App\User\Controllers\Communication\NotificationController::class,
+        'method'     => 'history'
+    ]);
+    $r->addRoute('GET', '/ajax/notifications/read', [
+        'controller' => \App\User\Controllers\Communication\NotificationController::class,
+        'method'     => 'ajaxGetReadNotifications'
+    ]);
+
 };

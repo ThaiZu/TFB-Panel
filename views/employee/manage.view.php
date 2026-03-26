@@ -426,103 +426,264 @@
 
             </script>
 
-        <?php elseif($action == "delete"): ?>
+        <?php elseif($action == "list"): ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?=$translations['delete_employee']?></h4>
+            <?php
+                // --- statystyki obliczane po stronie PHP ---
+                $stat_total    = count($employees ?? []);
+                $stat_active   = 0;
+                $stat_inactive = 0;
+                $stat_wage_sum = 0;
+                $stat_wage_count = 0;
+                $areas_count   = [];
+                $areas_wage    = [];
+                foreach (($employees ?? []) as $emp) {
+                    if ($emp->isSoftDelete()) {
+                        $stat_inactive++;
+                    } else {
+                        $stat_active++;
+                        if ($emp->getMoneyPerHour() > 0) {
+                            $stat_wage_sum   += $emp->getMoneyPerHour();
+                            $stat_wage_count++;
+                        }
+                    }
+                    $area = $emp->getProductionAreaName() ?: '—';
+                    $areas_count[$area] = ($areas_count[$area] ?? 0) + 1;
+                    if (!$emp->isSoftDelete() && $emp->getMoneyPerHour() > 0) {
+                        $areas_wage[$area] = ($areas_wage[$area] ?? 0) + $emp->getMoneyPerHour();
+                    }
+                }
+                $stat_wage_avg  = $stat_wage_count > 0 ? round($stat_wage_sum / $stat_wage_count, 2) : 0;
+                $stat_wage_total_monthly = round($stat_wage_sum * 160, 2); // szacunek 160h/mies.
+                arsort($areas_count);
+                $top_area = !empty($areas_count) ? array_key_first($areas_count) : '—';
+            ?>
+
+            <!-- ===== KARTY STATYSTYK ===== -->
+            <div class="row mb-3">
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="stat-icon bg-primary bg-opacity-10 rounded-3 p-3">
+                                <i data-feather="users" class="text-primary" style="width:28px;height:28px"></i>
+                            </div>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark" id="stat-total"><?=$stat_total?></div>
+                                <div class="text-muted small">Wszyscy pracownicy</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
-                        <?php if(!empty($errors)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-danger text-center" role="alert"><?=implode("<br>", $errors)?></div>
-                                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="stat-icon bg-success bg-opacity-10 rounded-3 p-3">
+                                <i data-feather="user-check" class="text-success" style="width:28px;height:28px"></i>
                             </div>
-                        <?php endif; ?>
-                        <?php if(!empty($messages)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="alert alert-success text-center" role="alert"><?=implode("<br>", $messages)?></div>
-                                </div>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark" id="stat-active"><?=$stat_active?></div>
+                                <div class="text-muted small">Aktywni</div>
                             </div>
-                        <?php endif; ?>
-                        <form method="POST">
-                            <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
-                                    <div class="row">
-                                        <div class="col-12">
-                                            <label class="form-label" for="name">
-                                                <?=$translations['display_name']?>
-                                            </label>
-                                            <input class="form-control" name="name" id="name" value="<?=$row->getName();?> <?=$row->getSurname()?>" required>
-                                        </div>
-                                    </div>
-                                    <div class="row mt-4">
-                                        <div class="col-6">
-                                            <button class="btn btn-danger"><?=$translations['confirm']?></button>
-                                        </div>
-                                        <div class="col-6">
-                                            <a href="<?=ROOT?>/Employee/manage/profile/<?=$row->getId()?>" role="button" class="btn btn-secondary float-end"><?=$translations['back']?></a>
-                                        </div>
-                                    </div>
-                                </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="stat-icon bg-warning bg-opacity-10 rounded-3 p-3">
+                                <i data-feather="dollar-sign" class="text-warning" style="width:28px;height:28px"></i>
                             </div>
-                        </form>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark"><?=$stat_wage_avg?> €/h</div>
+                                <div class="text-muted small">Śr. stawka godzinowa</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="stat-icon bg-danger bg-opacity-10 rounded-3 p-3">
+                                <i data-feather="user-x" class="text-danger" style="width:28px;height:28px"></i>
+                            </div>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark" id="stat-inactive"><?=$stat_inactive?></div>
+                                <div class="text-muted small">Nieaktywni</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-md-3 mb-3">
+                    <div class="card stat-card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                            <div class="stat-icon bg-info bg-opacity-10 rounded-3 p-3">
+                                <i data-feather="trending-up" class="text-info" style="width:28px;height:28px"></i>
+                            </div>
+                            <div>
+                                <div class="fs-4 fw-bold text-dark"><?=number_format($stat_wage_total_monthly, 0, ',', ' ')?> €</div>
+                                <div class="text-muted small">Szac. koszt/mies. <small class="d-block">(160h × śr. stawka)</small></div>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
 
-        <?php elseif($action == "list"): ?>
+            <!-- ===== DODATKOWE STATYSTYKI — pasek postępu działów ===== -->
+            <?php if (!empty($areas_count)): ?>
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body py-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="fw-semibold text-dark">Rozkład pracowników wg działu</span>
+                        <small class="text-muted">aktywni + nieaktywni</small>
+                    </div>
+                    <div class="row g-2">
+                    <?php foreach ($areas_count as $areaName => $areaCount): ?>
+                        <div class="col-12 col-md-6">
+                            <div class="d-flex justify-content-between small mb-1">
+                                <span><?=htmlspecialchars($areaName)?></span>
+                                <span class="fw-semibold"><?=$areaCount?> os.</span>
+                            </div>
+                            <div class="progress" style="height:8px">
+                                <div class="progress-bar bg-primary" role="progressbar"
+                                     style="width: <?=$stat_total > 0 ? round($areaCount/$stat_total*100) : 0?>%"></div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+            <?php endif; ?>
 
-            <div class="card">
-                <div class="card-header">
-                    <h4 class="card-title"><?=$translations['employee']?> <a href="<?=ROOT?>/Employee/manage/new" role="button" class="btn btn-primary"><?=$translations['add']?></a></h4>
+            <!-- ===== FILTROWANIE / SORTOWANIE ===== -->
+            <div class="card border-0 shadow-sm mb-3">
+                <div class="card-body py-3">
+                    <div class="row g-2 align-items-end">
+                        <!-- szukaj -->
+                        <div class="col-12 col-md-4">
+                            <label class="form-label small text-muted mb-1">Szukaj pracownika</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i data-feather="search" style="width:14px;height:14px"></i></span>
+                                <input type="text" id="emp-search" class="form-control" placeholder="Imię, nazwisko…" oninput="applyFilters()">
+                            </div>
+                        </div>
+                        <!-- filtr działu -->
+                        <div class="col-6 col-md-3">
+                            <label class="form-label small text-muted mb-1">Dział</label>
+                            <select id="emp-area-filter" class="form-select form-select-sm" onchange="applyFilters()">
+                                <option value="">— Wszystkie działy —</option>
+                                <?php foreach (array_keys($areas_count) as $areaName): ?>
+                                    <option value="<?=htmlspecialchars($areaName)?>"><?=htmlspecialchars($areaName)?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <!-- filtr statusu -->
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Status</label>
+                            <select id="emp-status-filter" class="form-select form-select-sm" onchange="applyFilters()">
+                                <option value="active">Aktywni</option>
+                                <option value="inactive">Wyłączeni</option>
+                                <option value="all">Wszyscy</option>
+                            </select>
+                        </div>
+                        <!-- sortowanie -->
+                        <div class="col-6 col-md-2">
+                            <label class="form-label small text-muted mb-1">Sortuj wg</label>
+                            <select id="emp-sort" class="form-select form-select-sm" onchange="applyFilters()">
+                                <option value="name-asc">Nazwisko A→Z</option>
+                                <option value="name-desc">Nazwisko Z→A</option>
+                                <option value="area-asc">Dział A→Z</option>
+                                <option value="wage-desc">Stawka ↓</option>
+                                <option value="wage-asc">Stawka ↑</option>
+                            </select>
+                        </div>
+                        <!-- licznik wyników -->
+                        <div class="col-6 col-md-1 text-end">
+                            <small class="text-muted">Wyniki: <strong id="emp-count">0</strong></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== TABELA PRACOWNIKÓW ===== -->
+            <div class="card border-0 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h4 class="card-title mb-0"><?=$translations['employee']?></h4>
+                    <a href="<?=ROOT?>/Employee/manage/new" role="button" class="btn btn-primary btn-sm">
+                        <i data-feather="user-plus" style="width:14px;height:14px"></i> <?=$translations['add']?>
+                    </a>
                 </div>
                 <div class="card-content">
                     <div class="card-body px-3 py-4-5">
                         <?php if(!empty($errors)): ?>
-                            <div class="row">
-                                <div class="col-4"></div>
+                            <div class="row"><div class="col-4"></div>
                                 <div class="col-4">
                                     <div class="alert alert-danger text-center" role="alert"><?=implode("<br>", $errors)?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
-                        <div class="row mt-4">
+                        <div class="row mt-2">
                             <div class="col-12">
-                                <table class="table table-hover">
+                                <table class="table table-hover" id="employees-table">
                                     <thead>
-                                    <th style="width: 40%"><?=$translations['display_name']?></th>
-                                    <th style="width: 30%"><?=$translations['production_area']?></th>
-                                    <th style="width: 15%"></th>
-                                    <th style="width: 15%"></th>
+                                        <tr>
+                                            <th style="width:30%" class="sortable-col" data-col="name" onclick="sortByCol('name')">
+                                                <?=$translations['display_name']?>
+                                                <i data-feather="chevrons-up-down" class="sort-icon" style="width:12px;height:12px;opacity:.4"></i>
+                                            </th>
+                                            <th style="width:22%" class="sortable-col" data-col="area" onclick="sortByCol('area')">
+                                                <?=$translations['production_area']?>
+                                                <i data-feather="chevrons-up-down" class="sort-icon" style="width:12px;height:12px;opacity:.4"></i>
+                                            </th>
+                                            <th style="width:14%" class="sortable-col text-end pe-3" data-col="wage" onclick="sortByCol('wage')">
+                                                Stawka (€/h)
+                                                <i data-feather="chevrons-up-down" class="sort-icon" style="width:12px;height:12px;opacity:.4"></i>
+                                            </th>
+                                            <th style="width:12%" class="text-center"><?=$translations['active'] ?? 'Aktywny'?></th>
+                                            <th style="width:11%"></th>
+                                            <th style="width:11%"></th>
+                                        </tr>
                                     </thead>
-                                    <tbody>
-
+                                    <tbody id="employees-tbody">
                                     <?php if(!empty($employees)): ?>
                                         <?php foreach ($employees as $employee): ?>
-                                            <tr>
-                                                <td><?=$employee->getName()?> <?=$employee->getSurname()?></td>
-                                                <td><?=$employee->getProductionAreaName()?></td>
+                                            <tr id="employee-row-<?=$employee->getId()?>"
+                                                class="emp-row <?=$employee->isSoftDelete() ? 'table-secondary text-muted emp-inactive' : 'emp-active'?>"
+                                                data-name="<?=htmlspecialchars(strtolower($employee->getName().' '.$employee->getSurname()))?>"
+                                                data-area="<?=htmlspecialchars($employee->getProductionAreaName() ?: '—')?>"
+                                                data-wage="<?=(float)$employee->getMoneyPerHour()?>"
+                                                data-status="<?=$employee->isSoftDelete() ? 'inactive' : 'active'?>">
+                                                <td><?=htmlspecialchars($employee->getName())?> <?=htmlspecialchars($employee->getSurname())?></td>
+                                                <td><?=htmlspecialchars($employee->getProductionAreaName())?></td>
+                                                <td class="text-end pe-3">
+                                                    <?= $employee->getMoneyPerHour() > 0 ? number_format($employee->getMoneyPerHour(), 2).' €' : '<span class="text-muted">—</span>' ?>
+                                                </td>
                                                 <td class="text-center">
-                                                    <a href="<?=ROOT?>/Employee/manage/profile/<?=$employee->getId();?>" class="btn btn-info" role="button">
+                                                    <div class="form-check form-switch d-flex justify-content-center">
+                                                        <input class="form-check-input"
+                                                               type="checkbox"
+                                                               role="switch"
+                                                               id="soft-delete-toggle-<?=$employee->getId()?>"
+                                                               <?=$employee->isSoftDelete() ? '' : 'checked'?>
+                                                               onchange="toggleSoftDelete(<?=$employee->getId()?>, this)">
+                                                    </div>
+                                                </td>
+                                                <td class="text-center">
+                                                    <a href="<?=ROOT?>/Employee/manage/profile/<?=$employee->getId();?>" class="btn btn-info btn-sm" role="button">
                                                         <?=$translations['details']?>
                                                     </a>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-outline-info" onclick="runEarningsModal(<?=$employee->getId()?>)"><?=$translations['earnings']?></button>
+                                                    <button class="btn btn-outline-info btn-sm" onclick="runEarningsModal(<?=$employee->getId()?>)"><?=$translations['earnings']?></button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
-
                                     </tbody>
                                 </table>
+                                <div id="emp-empty" class="text-center text-muted py-4 d-none">
+                                    <i data-feather="inbox" style="width:32px;height:32px;opacity:.3"></i>
+                                    <p class="mt-2">Brak pracowników spełniających kryteria</p>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -577,36 +738,26 @@
         <script src="<?=ROOT?>/assets/js/bootstrap.bundle.min.js"></script>
         <script type="text/javascript">
 
+            /* ---- modal zarobków ---- */
             const earnings_modal = new bootstrap.Modal(document.getElementById("earnings_modal"), {});
-            function runEarningsModal(id_employee){
 
+            function runEarningsModal(id_employee){
                 getJSON('Employee', 'getEarnings/' + id_employee, {} , 'GET', {
                     'Content-Type': 'application/json'
                 })
                     .then(function(res){
-                        if(res == null){
-                            showSnack(false);
-                            return;
-                        }
-
+                        if(res == null){ showSnack(false); return; }
                         document.getElementById('money_per_hour').value = res.money_per_hour;
                         document.getElementById('money_per_hour').setAttribute("id_employee", res.id);
                         earnings_modal.show();
-
-
                     })
-                    .catch(function(error) {
-                        console.error('Wystąpił błąd:', error);
-                    });
+                    .catch(function(error){ console.error('Błąd:', error); });
             }
 
             function updateMoneyPerHour(){
-                const input = document.getElementById('money_per_hour');
+                const input      = document.getElementById('money_per_hour');
                 const id_employee = input.getAttribute("id_employee");
-                const data = {
-                    id : id_employee,
-                    money_per_hour : input.value
-                }
+                const data = { id: id_employee, money_per_hour: input.value };
 
                 getJSON('Employee', 'updateEmployeeData/' + id_employee, data, 'PATCH', {
                     'Content-Type': 'application/json'
@@ -614,11 +765,146 @@
                     .then(function(res){
                         earnings_modal.hide();
                         showSnack(res.success);
+                        // odśwież komórkę stawki w tabeli
+                        const row = document.querySelector('#employees-tbody tr[id="employee-row-' + id_employee + '"]');
+                        if (row) {
+                            const wageCell = row.cells[2];
+                            const v = parseFloat(input.value);
+                            wageCell.innerHTML = v > 0 ? v.toFixed(2) + ' €' : '<span class="text-muted">—</span>';
+                            row.dataset.wage = v;
+                        }
+                    })
+                    .catch(function(error){ console.error('Błąd:', error); });
+            }
+
+            /* ---- soft delete toggle ---- */
+            function toggleSoftDelete(id_employee, checkbox) {
+                const softDelete = checkbox.checked ? 0 : 1;
+
+                getJSON('Employee', 'toggleSoftDelete/' + id_employee, { soft_delete: softDelete }, 'PATCH', {
+                    'Content-Type': 'application/json'
+                })
+                    .then(function(res) {
+                        if (res && res.success) {
+                            const row = document.getElementById('employee-row-' + id_employee);
+                            if (softDelete === 1) {
+                                row.classList.add('table-secondary', 'text-muted', 'emp-inactive');
+                                row.classList.remove('emp-active');
+                                row.dataset.status = 'inactive';
+                            } else {
+                                row.classList.remove('table-secondary', 'text-muted', 'emp-inactive');
+                                row.classList.add('emp-active');
+                                row.dataset.status = 'active';
+                            }
+                            showSnack(true);
+                            applyFilters(); // odśwież licznik i widoczność
+                        } else {
+                            checkbox.checked = !checkbox.checked;
+                            showSnack(false);
+                        }
                     })
                     .catch(function(error) {
-                        console.error('Wystąpił błąd:', error);
+                        console.error('Błąd:', error);
+                        checkbox.checked = !checkbox.checked;
+                        showSnack(false);
                     });
             }
+
+            /* ================================================================
+               FILTROWANIE + SORTOWANIE
+            ================================================================ */
+            let currentSortCol = 'name';
+            let currentSortDir = 'asc';
+
+            function applyFilters() {
+                const search     = document.getElementById('emp-search').value.toLowerCase().trim();
+                const areaFilter = document.getElementById('emp-area-filter').value;
+                const status     = document.getElementById('emp-status-filter').value;
+                const sortVal    = document.getElementById('emp-sort').value;
+
+                const [col, dir] = sortVal.split('-');
+                currentSortCol = col;
+                currentSortDir = dir;
+
+                const tbody = document.getElementById('employees-tbody');
+                const rows  = Array.from(tbody.querySelectorAll('tr.emp-row'));
+
+                /* --- filtruj --- */
+                let visible = rows.filter(row => {
+                    const nameMatch   = !search   || row.dataset.name.includes(search);
+                    const areaMatch   = !areaFilter || row.dataset.area === areaFilter;
+                    const statusMatch = status === 'all'
+                                      || (status === 'active'   && row.dataset.status === 'active')
+                                      || (status === 'inactive' && row.dataset.status === 'inactive');
+                    return nameMatch && areaMatch && statusMatch;
+                });
+
+                /* --- sortuj widoczne --- */
+                visible.sort((a, b) => {
+                    let va, vb;
+                    if (currentSortCol === 'name') {
+                        va = a.dataset.name; vb = b.dataset.name;
+                        return currentSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+                    } else if (currentSortCol === 'area') {
+                        va = a.dataset.area; vb = b.dataset.area;
+                        return currentSortDir === 'asc' ? va.localeCompare(vb) : vb.localeCompare(va);
+                    } else if (currentSortCol === 'wage') {
+                        va = parseFloat(a.dataset.wage) || 0;
+                        vb = parseFloat(b.dataset.wage) || 0;
+                        return currentSortDir === 'asc' ? va - vb : vb - va;
+                    }
+                    return 0;
+                });
+
+                /* --- ukryj wszystkie, pokaż pasujące w nowej kolejności --- */
+                rows.forEach(r => r.style.display = 'none');
+                visible.forEach(r => {
+                    r.style.display = '';
+                    tbody.appendChild(r); // reorder DOM
+                });
+
+                /* --- licznik i komunikat "brak" --- */
+                document.getElementById('emp-count').textContent = visible.length;
+                const emptyMsg = document.getElementById('emp-empty');
+                if (visible.length === 0) {
+                    emptyMsg.classList.remove('d-none');
+                } else {
+                    emptyMsg.classList.add('d-none');
+                }
+
+                /* --- aktualizuj ikonki nagłówka --- */
+                document.querySelectorAll('.sortable-col').forEach(th => {
+                    const icon = th.querySelector('.sort-icon');
+                    if (!icon) return;
+                    if (th.dataset.col === currentSortCol) {
+                        icon.style.opacity = '1';
+                        icon.setAttribute('data-feather', currentSortDir === 'asc' ? 'chevron-up' : 'chevron-down');
+                    } else {
+                        icon.style.opacity = '0.3';
+                        icon.setAttribute('data-feather', 'chevrons-up-down');
+                    }
+                });
+                if (typeof feather !== 'undefined') feather.replace();
+            }
+
+            function sortByCol(col) {
+                const sortSel = document.getElementById('emp-sort');
+                const current = sortSel.value;
+                const [curCol, curDir] = current.split('-');
+                let newDir = 'asc';
+                if (curCol === col && curDir === 'asc') newDir = 'desc';
+
+                // mapowanie kolumna → option value
+                const mapping = { name: 'name', area: 'area', wage: 'wage' };
+                sortSel.value = mapping[col] + '-' + newDir;
+                applyFilters();
+            }
+
+            /* --- inicjalizacja po załadowaniu strony --- */
+            document.addEventListener('DOMContentLoaded', function() {
+                applyFilters(); // domyślnie pokaż tylko aktywnych
+                if (typeof feather !== 'undefined') feather.replace();
+            });
 
         </script>
 
@@ -629,9 +915,6 @@
                     <div class="card">
                         <div class="card-header">
                             <h4 class="card-title"><?=$translations['employee_profile']?>
-                                <a href="<?=ROOT?>/Employee/manage/delete/<?=$employee->getId();?>" role="button" class="btn btn-danger">
-                                    X
-                                </a>
                                 <a href="<?=ROOT?>/Employee/manage/edit/<?=$employee->getId();?>" role="button" class="btn btn-warning float-end">
                                     <i class="icon dripicons-document-edit"></i>
                                 </a>

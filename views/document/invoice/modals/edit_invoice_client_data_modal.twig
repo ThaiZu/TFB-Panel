@@ -1,59 +1,59 @@
-<div class="modal fade text-left w-100" id="edit_invoice_client_data_modal" tabindex="-1" role="dialog"
+<div class="modal fade" id="edit_invoice_client_data_modal" tabindex="-1"
      aria-labelledby="editInvoiceClientDataLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="editInvoiceClientDataLabel">{{ translations.edit_client_data_on_invoice }} - <span id="edit_invoice_number_display"></span></h5>
-                <button type="button" class="close rounded-pill" data-bs-dismiss="modal"
-                        aria-label="Close">
-                    <i data-feather="x"></i>
-                </button>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header px-4 pt-4 pb-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center"
+                         style="width:36px;height:36px;flex-shrink:0">
+                        <i class="icon dripicons-pencil text-warning"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title mb-0" id="editInvoiceClientDataLabel">{{ translations.edit_client_data_on_invoice }}</h5>
+                        <small class="text-muted" id="edit_invoice_number_display"></small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <input type="hidden" id="edit_invoice_id" name="invoice_id">
-                <input type="hidden" id="edit_document_type" name="document_type">
+            <div class="modal-body px-4 py-3">
+                <input type="hidden" id="edit_invoice_id">
+                <input type="hidden" id="edit_document_type">
 
-                <div class="row">
-                    <div class="col-12">
-                        <table class="table text-sm">
-                            <tbody>
-                                <tr>
-                                    <td style="width: 40%">{{ translations.company_name }}</td>
-                                    <td style="width: 60%">
-                                        <input type="text" class="form-control" id="edit_consignee_name" name="consignee_name">
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>{{ translations.address_line_1 }}</td>
-                                    <td>
-                                        <input type="text" class="form-control" id="edit_consignee_address_1" name="consignee_address_1">
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>{{ translations.address_line_2 }}</td>
-                                    <td>
-                                        <input type="text" class="form-control" id="edit_consignee_address_2" name="consignee_address_2">
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td>{{ translations.tax_number }}</td>
-                                    <td>
-                                        <input type="text" class="form-control" id="edit_consignee_tax_number" name="consignee_tax_number">
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
+                <div class="row g-3">
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">{{ translations.tax_number }}</label>
+                        <div class="input-group">
+                            <input type="text" class="form-control" id="edit_consignee_tax_number"
+                                   placeholder="{{ translations.tax_number }}">
+                            <button class="btn btn-outline-info" type="button" id="vies_search_btn"
+                                    onclick="searchViesByTaxNumber()"
+                                    title="{{ translations.search_vies|default('Pobierz dane z VIES') }}">
+                                <i class="icon dripicons-search" id="vies_search_icon"></i>
+                                <span class="spinner-border spinner-border-sm d-none" id="vies_spinner" role="status"></span>
+                            </button>
+                        </div>
+                        <small class="text-muted" id="vies_status_msg" style="min-height:1.2em;display:block"></small>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">{{ translations.company_name }}</label>
+                        <input type="text" class="form-control" id="edit_consignee_name">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">{{ translations.address_line_1 }}</label>
+                        <input type="text" class="form-control" id="edit_consignee_address_1">
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label small text-muted mb-1">{{ translations.address_line_2 }}</label>
+                        <input type="text" class="form-control" id="edit_consignee_address_2">
                     </div>
                 </div>
             </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-success" onclick="saveInvoiceClientData()">{{ translations.save }}</button>
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
-                    <i class="bx bx-x d-block d-sm-none"></i>
-                    <span class="d-none d-sm-block">{{ translations.close }}</span>
+            <div class="modal-footer px-4 pb-4 border-0 gap-2">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ translations.close }}</button>
+                <button type="button" class="btn btn-success btn-sm" onclick="saveInvoiceClientData()">
+                    <i class="icon dripicons-checkmark me-1"></i>{{ translations.save }}
                 </button>
             </div>
         </div>
     </div>
 </div>
-

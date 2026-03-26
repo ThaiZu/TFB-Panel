@@ -29,6 +29,10 @@ class EmployeeService {
         return $this->employeeRepository->patch($id_employee, $data);
     }
 
+    public function softDelete($id_employee, bool $softDelete){
+        return $this->employeeRepository->patch($id_employee, ['soft_delete' => (int)$softDelete]);
+    }
+
     public function getById($id, $include = []){
         return $this->employeeRepository->getById($id, $include);
     }

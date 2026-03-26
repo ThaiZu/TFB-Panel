@@ -1,0 +1,206 @@
+{% extends "layouts/base.twig" %}
+{% block title %}{{ translations.price_change_title|default('Zmiana cennika dostawcy') }}{% endblock %}
+{% block page_heading %}
+    <div class="page-heading">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h3>{{ translations.price_change_title|default('Zmiana cennika dostawcy') }}</h3>
+                <p class="text-subtitle text-muted">{{ translations.price_change_subtitle|default('Przegląd zmian wprowadzonych przez dostawcę') }}</p>
+            </div>
+            <a href="{{ root }}/notifications/history" class="btn btn-light">
+                <i class="bi bi-arrow-left me-1"></i>{{ translations.back|default('Powrót') }}
+            </a>
+        </div>
+    </div>
+{% endblock %}
+{% block content %}
+{% set b = batch %}
+<div class="row">
+    <div class="col-12">
+        {% if b is empty %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                {{ translations.batch_not_found|default('Nie znaleziono danych o zmianach cen.') }}
+            </div>
+        {% else %}
+            {# Status badge #}
+            {% set statusClass = 'secondary' %}
+            {% set statusLabel = b.status %}
+            {% if b.status == 'open' %}{% set statusClass = 'warning' %}{% set statusLabel = translations.status_open|default('Otwarte') %}
+            {% elseif b.status == 'locked' %}{% set statusClass = 'info' %}{% set statusLabel = translations.status_locked|default('Zablokowane') %}
+            {% elseif b.status == 'read' %}{% set statusClass = 'success' %}{% set statusLabel = translations.status_read|default('Zatwierdzone') %}
+            {% endif %}
+            {# Alert: już zatwierdzone #}
+            {% if b.status == 'read' %}
+            <div class="alert alert-light-success d-flex align-items-center gap-2 mb-3">
+                <i class="bi bi-check-circle-fill text-success"></i>
+                <div>
+                    <strong>{{ translations.already_confirmed|default('Cennik zatwierdzony') }}</strong>
+                    {% if b.read_at %}
+                    <div class="small text-muted">{{ translations.confirmed_at|default('Zatwierdzone') }}: {{ b.read_at }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            {% endif %}
+            {# Info card #}
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <div class="text-muted small">{{ translations.supplier|default('Dostawca') }}</div>
+                            <div class="fw-semibold">#{{ b.supplier_id }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small">{{ translations.status|default('Status') }}</div>
+                            <span class="badge bg-{{ statusClass }}">{{ statusLabel }}</span>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small">{{ translations.first_change_at|default('Pierwsza zmiana') }}</div>
+                            <div class="fw-semibold">{{ b.first_price_change_at|default('—') }}</div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="text-muted small">{{ translations.last_change_at|default('Ostatnia zmiana') }}</div>
+                            <div class="fw-semibold">{{ b.last_price_change_at|default('—') }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {# Tabela zmian #}
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <h4 class="card-title mb-0">{{ translations.price_changes|default('Zmiany cen') }}</h4>
+                        <div class="text-muted small">{{ translations.price_changes_hint|default('Produkty z nowymi cenami od dostawcy') }}</div>
+                    </div>
+                    {% if b.status != 'read' %}
+                    <button type="button" class="btn btn-success" id="btnConfirmRead">
+                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Zatwierdź nowy cennik') }}
+                    </button>
+                    {% endif %}
+                </div>
+                <div class="card-body p-0">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0">
+                            <thead class="table-light">
+                            <tr>
+                                <th style="width:46px;">#</th>
+                                <th>{{ translations.product|default('Produkt') }}</th>
+                                <th style="width:160px;">{{ translations.old_price|default('Stara cena') }}</th>
+                                <th style="width:160px;">{{ translations.new_price|default('Nowa cena') }}</th>
+                                <th style="width:100px;">{{ translations.change|default('Zmiana') }}</th>
+                                <th style="width:120px;">{{ translations.valid_from|default('Obowiązuje od') }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% if b.items is empty %}
+                                <tr><td colspan="6" class="text-center text-muted py-4">{{ translations.no_items|default('Brak pozycji') }}</td></tr>
+                            {% else %}
+                                {% for item in b.items %}
+                                {% set oldPrice = item.old_price_net|default(0)|number_format(2, '.', '') %}
+                                {% set newPrice = item.new_price_net|default(0)|number_format(2, '.', '') %}
+                                {% set diff = newPrice - oldPrice %}
+                                {% set diffClass = diff > 0 ? 'text-danger' : (diff < 0 ? 'text-success' : 'text-muted') %}
+                                {% set diffIcon = diff > 0 ? 'bi-arrow-up' : (diff < 0 ? 'bi-arrow-down' : 'bi-dash') %}
+                                <tr>
+                                    <td class="text-muted">{{ loop.index }}</td>
+                                    <td>
+                                        <div class="fw-semibold">{{ item.supplier_product_name|default('—') }}</div>
+                                        <div class="small text-muted">SKU: {{ item.sku|default('—') }}
+                                            {% if item.package_size %} | {{ item.package_size }} {{ item.package_unit }}{% endif %}
+                                            {% if item.vat_rate %} | VAT: {{ item.vat_rate }}%{% endif %}
+                                        </div>
+                                        {% if item.material_name %}
+                                        <div class="small text-success"><i class="bi bi-link-45deg"></i> {{ item.material_name }}</div>
+                                        {% else %}
+                                        <div class="small text-muted fst-italic">{{ translations.not_mapped|default('Brak mapowania') }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if oldPrice > 0 %}
+                                            <div class="small fw-semibold">{{ oldPrice }}</div>
+                                            <div class="small text-muted">{{ translations.net|default('netto') }}</div>
+                                        {% else %}
+                                            <span class="text-muted small">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="small fw-semibold text-primary">{{ newPrice }}</div>
+                                        <div class="small text-muted">{{ translations.net|default('netto') }}</div>
+                                    </td>
+                                    <td>
+                                        {% if oldPrice > 0 %}
+                                        <span class="{{ diffClass }} small fw-semibold">
+                                            <i class="bi {{ diffIcon }}"></i>
+                                            {% if diff > 0 %}+{% endif %}{{ diff|number_format(2, '.', '') }}
+                                        </span>
+                                        {% else %}
+                                            <span class="text-muted small">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="small text-muted">{{ item.valid_from|default('—') }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                {% if b.status != 'read' %}
+                <div class="card-footer d-flex justify-content-end">
+                    <button type="button" class="btn btn-success" id="btnConfirmReadBottom">
+                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Zatwierdź nowy cennik') }}
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const notificationId = {{ id_notification|default(0)|json_encode|raw }};
+    const batchStatus    = {{ batch.status|default('')|json_encode|raw }};
+    async function confirmRead() {
+        const result = await Swal.fire({
+            title: '{{ translations.confirm_price_list|default("Zatwierdź nowy cennik") }}',
+            text:  '{{ translations.confirm_price_list_text|default("Czy na pewno chcesz zatwierdzić nowy cennik? Po zatwierdzeniu nie będzie możliwe cofnięcie tej operacji.") }}',
+            icon:  'question',
+            showCancelButton: true,
+            confirmButtonText: '{{ translations.yes_confirm|default("Tak, zatwierdź") }}',
+            cancelButtonText:  '{{ translations.cancel|default("Anuluj") }}'
+        });
+        if (!result.isConfirmed) return;
+        try {
+            const resp = await api(`/ajax/price-change-batches/${notificationId}/confirm`, { method: 'POST' });
+            if (resp.success || resp?.data?.success) {
+                await Swal.fire({
+                    icon: 'success',
+                    title: '{{ translations.success|default("Sukces") }}',
+                    text:  '{{ translations.price_list_confirmed|default("Cennik został zatwierdzony.") }}',
+                    timer: 1800,
+                    showConfirmButton: false
+                });
+                window.location.reload();
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: '{{ translations.error|default("Błąd") }}',
+                    text:  resp.message || '{{ translations.undefined_error_occurred|default("Wystąpił nieoczekiwany błąd.") }}'
+                });
+            }
+        } catch (e) {
+            console.error(e);
+            Swal.fire({
+                icon: 'error',
+                title: '{{ translations.error|default("Błąd") }}',
+                text:  '{{ translations.no_api_connection|default("Brak połączenia z API.") }}'
+            });
+        }
+    }
+    document.getElementById('btnConfirmRead')?.addEventListener('click', confirmRead);
+    document.getElementById('btnConfirmReadBottom')?.addEventListener('click', confirmRead);
+});
+</script>
+{% endblock %}

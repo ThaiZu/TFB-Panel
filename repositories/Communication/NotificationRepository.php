@@ -29,4 +29,16 @@ class NotificationRepository
     {
         return $this->apiClient->post("/notifications/{$id}/read", $data);
     }
+    public function getReadByShop($idShop, $limit = 50, $offset = 0)
+    {
+        $response = $this->apiClient->get("/shops/{$idShop}/notifications/read?limit={$limit}&offset={$offset}");
+        $objects = [];
+        if (isset($response['data'])) {
+            foreach ($response['data'] as $object) {
+                $objects[] = new NotificationModel($object);
+            }
+        }
+        return $objects;
+    }
+
 }

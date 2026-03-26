@@ -1,0 +1,16 @@
+{
+  "notification_history": "Notificatiegeschiedenis",
+  "notification_history_subtitle": "Meldingen die je al hebt gelezen",
+  "no_read_notifications": "Geen gelezen meldingen",
+  "no_read_notifications_hint": "Meldingen verschijnen hier nadat je ze hebt gelezen.",
+  "last_read_at": "Laatst gelezen",
+  "read_count": "Aantal lezingen",
+  "load_more": "Meer laden",
+  "no_more_notifications": "Geen meldingen meer",
+  "loading": "Laden...",
+  "urgent": "Urgent",
+  "warning": "Waarschuwing",
+  "go_to": "Ga naar",
+  "no_notifications": "Geen nieuwe meldingen"
+}
+

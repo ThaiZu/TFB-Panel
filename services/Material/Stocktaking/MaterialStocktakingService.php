@@ -6,10 +6,10 @@ use App\User\Repositories\MaterialStocktakingRepository;
 
 class MaterialStocktakingService
 {
-    private $materialStocktakingRepository;
 
-    public function __construct(MaterialStocktakingRepository $materialStocktakingRepository) {
-        $this->materialStocktakingRepository = $materialStocktakingRepository;
+    public function __construct(
+        private MaterialStocktakingRepository $materialStocktakingRepository
+    ) {
     }
 
     public function verifyCodes($data)

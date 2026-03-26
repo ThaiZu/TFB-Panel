@@ -410,6 +410,9 @@
                     .then(function(res){
                         if(res.length > 0){
                             for(var i=0; i<res.length; i++){
+                                // Pomiń wyłączonych pracowników (soft_delete)
+                                if(res[i].soft_delete == 1 || res[i].soft_delete === true) continue;
+
                                 employeeArr.push({
                                     id: res[i].id,
                                     name: res[i].display_name,

@@ -26,6 +26,7 @@ class EmployeeModel implements \JsonSerializable{
     private $money_per_hour;
     private $id_production_area;
     private $production_area_name;
+    private $soft_delete;
     private $workstations = [];
     private $competencies = [];
     private $positions = [];
@@ -49,6 +50,7 @@ class EmployeeModel implements \JsonSerializable{
         $this->money_per_hour = $data['money_per_hour'] ?? null;
         $this->id_production_area = $data['id_production_area'] ?? null;
         $this->production_area_name = $data['production_area_name'] ?? null;
+        $this->soft_delete = $data['soft_delete'] ?? false;
 
         if(isset($data['workstations']) && !empty($data['workstations'])){
             foreach ($data['workstations'] as $item) {
@@ -92,7 +94,8 @@ class EmployeeModel implements \JsonSerializable{
             'money_per_hour' => $this->money_per_hour,
             'id_production_area' => $this->id_production_area,
             'production_area_name' => $this->production_area_name,
-            'workstations' => $this->workstations
+            'workstations' => $this->workstations,
+            'soft_delete' => $this->soft_delete,
         ];
     }
 
@@ -166,6 +169,10 @@ class EmployeeModel implements \JsonSerializable{
 
     public function getProductionAreaName() {
         return $this->production_area_name;
+    }
+
+    public function isSoftDelete() {
+        return $this->soft_delete;
     }
 
     public function isWorkstationAssigned($id_workstation)

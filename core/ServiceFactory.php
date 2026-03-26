@@ -81,6 +81,8 @@ use App\User\Services\WeekDayService;
 use App\User\Services\WithdrawingMoneyService;
 use App\User\Services\ZDocService;
 use App\User\Services\Marketing\MarketingMaterialService;
+use App\User\Services\Material\Price\PriceListService;
+use App\User\Repositories\Material\Price\PriceListRepository;
 use DailyShiftService;
 
 class ServiceFactory {
@@ -301,6 +303,12 @@ class ServiceFactory {
     {
         $s = new MaterialComplaintRepository($this->apiClient);
         return new MaterialComplaintService($s);
+    }
+
+    public function createPriceListService()
+    {
+        $priceListRepository = new PriceListRepository($this->apiClient);
+        return new PriceListService($priceListRepository);
     }
 
 }

@@ -69,6 +69,26 @@ class InvoiceRepository
         return $invoices;
     }
 
+    public function getAllInvoices($id_shop, ?string $date_from = null, ?string $date_to = null)
+    {
+        $params = [];
+        if ($date_from) $params[] = "date_from={$date_from}";
+        if ($date_to)   $params[] = "date_to={$date_to}";
+
+        $query = !empty($params) ? '?' . implode('&', $params) : '';
+
+        $response = $this->apiClient->get("/shops/{$id_shop}/invoices{$query}");
+
+        $invoices = [];
+
+        if(isset($response['data'])){
+            foreach ($response['data'] as $invoiceData){
+                $invoices[] = new InvoiceModel($invoiceData);
+            }
+        }
+        return $invoices;
+    }
+
     public function getB2BDeferrals($id_shop)
     {
         $response = $this->apiClient->get("/franchise/{$id_shop}/b2b-clients/deferrals");
@@ -224,6 +244,30 @@ class InvoiceRepository
         return $invoices;
     }
 
+    public function getB2BInvoicesByDate($id_shop, string $date)
+    {
+        $response = $this->apiClient->get("/shops/{$id_shop}/invoices?date={$date}&client_type=b2b");
+        $invoices = [];
+        if (isset($response['data'])) {
+            foreach ($response['data'] as $invoiceData) {
+                $invoices[] = new InvoiceModel($invoiceData);
+            }
+        }
+        return $invoices;
+    }
+
+    public function getB2BInvoicesByYearMonth($id_shop, string $yearMonth)
+    {
+        $response = $this->apiClient->get("/shops/{$id_shop}/invoices?date={$yearMonth}&client_type=b2b");
+        $invoices = [];
+        if (isset($response['data'])) {
+            foreach ($response['data'] as $invoiceData) {
+                $invoices[] = new InvoiceModel($invoiceData);
+            }
+        }
+        return $invoices;
+    }
+
     public function getGroupedInvoicesPDF($invoices)
     {
         return $this->apiClient->postToGetMultiplePDF("/invoices/zip", $invoices);
@@ -242,5 +286,19 @@ class InvoiceRepository
     public function sendCorrectionByPeppol($id)
     {
         return $this->apiClient->post("/corrections/$id/send/peppol", []);
+    }
+
+    public function getTransactions($id)
+    {
+        $response = $this->apiClient->get("/invoices/$id/transactions");
+        $transactions = [];
+
+        if(isset($response['data'])){
+            foreach ($response['data'] as $b2bData){
+                $transactions[] = new TransactionModel($b2bData);
+            }
+        }
+
+        return $transactions;
     }
 }
