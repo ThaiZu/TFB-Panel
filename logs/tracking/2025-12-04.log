@@ -1,0 +1,7 @@
+{"action":"page_view","details":{"url":"\/panel\/Statistic\/sales","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/"},"url":"\/panel\/Statistic\/sales","ts":1764840463996,"id_shop":2,"id_user":75}
+{"action":"time_on_page","details":{"seconds":7},"url":"\/panel\/Statistic\/sales","ts":1764840470503,"id_shop":2,"id_user":75}
+{"action":"page_view","details":{"url":"\/panel\/Offer\/manage","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/Statistic\/sales"},"url":"\/panel\/Offer\/manage","ts":1764840470646,"id_shop":2,"id_user":75}
+{"action":"time_on_page","details":{"seconds":80},"url":"\/panel\/Offer\/manage","ts":1764840551013,"id_shop":2,"id_user":75}
+{"action":"page_view","details":{"url":"\/panel\/marketing-materials","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/Offer\/manage"},"url":"\/panel\/marketing-materials","ts":1764840551213,"id_shop":2,"id_user":75}
+{"action":"time_on_page","details":{"seconds":8},"url":"\/panel\/marketing-materials","ts":1764840559037,"id_shop":2,"id_user":75}
+{"action":"page_view","details":{"url":"\/panel\/products\/waste","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/marketing-materials"},"url":"\/panel\/products\/waste","ts":1764840559391,"id_shop":2,"id_user":75}
