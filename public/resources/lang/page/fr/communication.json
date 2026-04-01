@@ -11,6 +11,10 @@
   "urgent": "Urgent",
   "warning": "Important",
   "go_to": "Accéder",
-  "no_notifications": "Aucune nouvelle notification"
+  "no_notifications": "Aucune nouvelle notification",
+  "supplier": "Fournisseur",
+  "products": "produits",
+  "confirmed_at": "Confirmé",
+  "status_locked": "En cours d'examen"
 }
 

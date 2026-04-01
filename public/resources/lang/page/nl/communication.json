@@ -11,6 +11,10 @@
   "urgent": "Urgent",
   "warning": "Waarschuwing",
   "go_to": "Ga naar",
-  "no_notifications": "Geen nieuwe meldingen"
+  "no_notifications": "Geen nieuwe meldingen",
+  "supplier": "Leverancier",
+  "products": "producten",
+  "confirmed_at": "Bevestigd",
+  "status_locked": "In behandeling"
 }
 

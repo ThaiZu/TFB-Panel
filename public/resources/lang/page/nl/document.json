@@ -154,5 +154,13 @@
   "value": "Waarde",
   "values_after_credit_note": "Waarden na correctie",
   "year": "Jaar",
-  "year_month": "Jaar en maand"
+  "year_month": "Jaar en maand",
+  "no_unpaid_invoices": "Geen onbetaalde facturen voor deze klant.",
+  "payment_reminders": "Betalingsherinneringen",
+  "reminder_modal_subtitle": "Selecteer een klant en facturen en stuur vervolgens een herinnering.",
+  "select_all": "Alles selecteren",
+  "selected": "Geselecteerd",
+  "send_reminder": "Stuur een betalingsherinnering",
+  "multiple_unpaid": "Meerdere onbetaald",
+  "one_unpaid": "Één onbetaald"
 }

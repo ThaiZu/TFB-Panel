@@ -154,5 +154,13 @@
   "value": "Value",
   "values_after_credit_note": "Values after correction",
   "year": "Year",
-  "year_month": "Year and month"
+  "year_month": "Year and month",
+  "no_unpaid_invoices": "No unpaid invoices for this client.",
+  "payment_reminders": "Payment reminders",
+  "reminder_modal_subtitle": "Select a client and invoices, then send a reminder.",
+  "select_all": "Select all",
+  "selected": "Selected",
+  "send_reminder": "Send payment reminder",
+  "multiple_unpaid": "Multiple unpaid",
+  "one_unpaid": "One unpaid"
 }

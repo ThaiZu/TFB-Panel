@@ -14,13 +14,13 @@ class DemandCommentModel
 
     public function __construct(array $data)
     {
-        $this->id         = $data['id']          ?? null;
-        $this->demandId   = $data['demand_id']   ?? null;
-        $this->authorId   = $data['author_id']   ?? null;
-        $this->authorName = $data['author_name'] ?? null;
-        $this->body       = $data['body']        ?? null;
-        $this->isInternal = (bool)($data['is_internal'] ?? true);
-        $this->createdAt  = $data['created_at']  ?? null;
+        $this->id         = $data['id']                                       ?? null;
+        $this->demandId   = $data['demand_id']                                ?? null;
+        $this->authorId   = $data['author_user_id'] ?? $data['author_id']    ?? null;
+        $this->authorName = $data['author_name']    ?? ($this->authorId ? '#' . $this->authorId : null);
+        $this->body       = $data['body']                                     ?? null;
+        $this->isInternal = (bool)($data['is_internal']                       ?? true);
+        $this->createdAt  = $data['created_at']                               ?? null;
     }
 
     public function getId(): ?int          { return $this->id; }

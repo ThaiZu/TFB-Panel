@@ -43,10 +43,16 @@ class MaterialOrderRepository {
         return $this->apiClient->get("/orders/{$idOrder}/document", false);
     }
 
-    public function getByStatus($idShop, array $status)
+    public function getByStatus($idShop, array $status, ?int $idMaterial = null)
     {
         $status = implode(",", $status);
-        $response = $this->apiClient->get("/shops/{$idShop}/orders?status={$status}");
+        $url = "/shops/{$idShop}/orders?status={$status}";
+
+        if ($idMaterial !== null) {
+            $url .= "&id_material={$idMaterial}";
+        }
+
+        $response = $this->apiClient->get($url);
         $objects = [];
 
         if(isset($response['data'])){
@@ -55,7 +61,12 @@ class MaterialOrderRepository {
             }
         }
         return $objects;
+    }
 
+    public function getOrderedMaterials($idShop)
+    {
+        $response = $this->apiClient->get("/shops/{$idShop}/orders/materials");
+        return $response['data'] ?? [];
     }
 
     public function getById($idOrder, $includeProducts = false, $includeInTransit = false)

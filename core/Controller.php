@@ -66,6 +66,7 @@ class Controller
         $data['user'] = [
             'displayName' => $user ? $user->getDisplayName() : null,
             'role' => $user ? $user->getRole() : null,
+            'idShop' => $user ? $user->getIdShop() : null,
         ];
 
         $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";

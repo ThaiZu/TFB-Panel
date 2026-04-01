@@ -4,14 +4,18 @@ namespace App\User\Controllers\Material\Price;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\Material\Price\PriceListService;
+use App\User\Services\MaterialSupplierService;
+use App\User\Services\ShopService;
 
 class PriceChangeController extends Controller
 {
-    private PriceListService $priceListService;
 
-    public function __construct(ServiceFactory $serviceFactory)
+
+    public function __construct(
+        private PriceListService $priceListService,
+        private MaterialSupplierService $materialSupplierService
+    )
     {
-        $this->priceListService = $serviceFactory->createPriceListService();
     }
 
     /**
@@ -22,6 +26,8 @@ class PriceChangeController extends Controller
     {
         $batchId = (int)$batchId;
         $data['batch']           = $this->safeFetch([$this->priceListService, 'getBatchDetails'], $this->warnings, [$batchId]);
+
+        $data['supplier'] = $this->materialSupplierService->getById($data['batch']['supplier_id']);
         $data['id_notification'] = $batchId;
         $this->view("material/price/price_change_batch", $data);
     }

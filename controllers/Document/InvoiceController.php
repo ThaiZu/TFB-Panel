@@ -220,6 +220,12 @@ class InvoiceController extends Controller
         return $this->json($resp);
     }
 
+    public function ajaxGetClientsWithUnpaidInvoices()
+    {
+        $data = $this->invoiceService->getB2BClientsWithUnpaidCount();
+        return $this->json(['success' => true, 'data' => $data]);
+    }
+
     public function ajaxGetIssuedDocuments($idInvoice)
     {
         $resp = $this->invoiceService->getById($idInvoice, [], true);

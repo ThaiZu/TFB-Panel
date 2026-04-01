@@ -124,6 +124,25 @@
                 }
             }
         }, true);
+
+        // Usuń klucze powiadomień innych sklepów i stare klucze bez sufiksu
+        // przy każdym załadowaniu strony (np. po zalogowaniu innego użytkownika).
+        (function purgeStaleNotificationCache() {
+            const currentShopId = {{ user.idShop|json_encode }};
+            const validCacheKey = 'notifications_cache_' + currentShopId;
+            const validReadKey  = 'notifications_read_'  + currentShopId;
+            const toRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (!key) continue;
+                const isNotifKey = key === 'notifications_cache' || key === 'notifications_read'
+                    || key.startsWith('notifications_cache_') || key.startsWith('notifications_read_');
+                if (isNotifKey && key !== validCacheKey && key !== validReadKey) {
+                    toRemove.push(key);
+                }
+            }
+            toRemove.forEach(k => localStorage.removeItem(k));
+        })();
     </script>
 
     {% include 'layouts/pwa/pwa_head_meta.twig' %}
@@ -214,10 +233,27 @@
     }, false);
 
 
-    const NOTIF_CACHE_KEY = 'notifications_cache';
-    // const NOTIF_CACHE_TTL = 60 * 1000; // 60 sekund
+    // Klucze cache są izolowane per sklep/użytkownik, aby uniknąć
+    // wyświetlania powiadomień innego sklepu po zmianie konta.
+    const _NOTIF_SHOP_ID = {{ user.idShop|json_encode }};
+    const NOTIF_CACHE_KEY = 'notifications_cache_' + _NOTIF_SHOP_ID;
     const NOTIF_CACHE_TTL = 60 * 1000; // 60 sekund
-    const NOTIF_READ_KEY = 'notifications_read';
+    const NOTIF_READ_KEY = 'notifications_read_' + _NOTIF_SHOP_ID;
+
+    /**
+     * Usuwa wszystkie klucze powiadomień z localStorage (wszystkich sklepów).
+     * Wywoływana przy wylogowaniu (onclick="clearUserStorage()").
+     */
+    function clearUserStorage() {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('notifications_cache_') || key.startsWith('notifications_read_'))) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(key => localStorage.removeItem(key));
+    }
 
     function getReadNotifications() {
         try {

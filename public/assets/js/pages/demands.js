@@ -155,7 +155,7 @@ function renderTable(rows) {
             <td class="fw-semibold font-monospace small">${escapeHtml(d.ref)}</td>
             <td class="text-muted small">${date}</td>
             <td>${escapeHtml(d.demandeur)}</td>
-            <td class="text-muted small">${escapeHtml(d.pdv_name)}</td>
+            <td class="text-muted small">${escapeHtml(d.shop_name || d.shop_id || '—')}</td>
             <td>${escapeHtml(subject)}</td>
             <td><span class="badge bg-light text-dark">${escapeHtml(d.type_label)}</span></td>
             <td>${renderStatusBadge(d.status)}</td>

@@ -11,6 +11,10 @@
   "urgent": "Urgent",
   "warning": "Warning",
   "go_to": "Go to",
-  "no_notifications": "No new notifications"
+  "no_notifications": "No new notifications",
+  "supplier": "Supplier",
+  "products": "products",
+  "confirmed_at": "Confirmed",
+  "status_locked": "Under review"
 }
 

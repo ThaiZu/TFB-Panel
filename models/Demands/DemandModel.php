@@ -22,6 +22,7 @@ class DemandModel
     private ?string $demandeur;
     private ?string $email;
     private ?int    $shopId;
+    private ?string $shopName;
     private ?int    $createdByUserId;
     private ?string $createdAt;
     private ?string $updatedAt;
@@ -32,7 +33,9 @@ class DemandModel
 
     // Type-specific data (parsed from meta_json)
     private array $meta = [];
-    private $attachments = [];
+    private array $attachments = [];
+    private array $comments    = [];
+    private array $history     = [];
 
     public function __construct(array $data)
     {
@@ -43,6 +46,7 @@ class DemandModel
         $this->demandeur       = $data['demandeur']         ?? null;
         $this->email           = $data['email']             ?? null;
         $this->shopId          = isset($data['shop_id']) ? (int)$data['shop_id'] : null;
+        $this->shopName        = $data['shop_name']      ?? null;
         $this->createdByUserId = isset($data['created_by_user_id']) ? (int)$data['created_by_user_id'] : null;
         $this->createdAt       = $data['created_at']        ?? null;
         $this->updatedAt       = $data['updated_at']        ?? null;
@@ -57,9 +61,25 @@ class DemandModel
             $this->meta = $data['meta'];
         }
 
+        // demandeur i email są przechowywane w meta_json
+        $this->demandeur = $data['demandeur'] ?? $this->meta['demandeur'] ?? null;
+        $this->email     = $data['email']     ?? $this->meta['email']     ?? null;
+
         if (isset($data['attachments']) && !empty($data['attachments'])) {
             foreach ($data['attachments'] as $file) {
                 $this->attachments[] = new AttachmentMetaModel($file);
+            }
+        }
+
+        if (isset($data['comments']) && is_array($data['comments'])) {
+            foreach ($data['comments'] as $comment) {
+                $this->comments[] = new DemandCommentModel($comment);
+            }
+        }
+
+        if (isset($data['history']) && is_array($data['history'])) {
+            foreach ($data['history'] as $entry) {
+                $this->history[] = new DemandStatusHistoryModel($entry);
             }
         }
     }
@@ -71,7 +91,8 @@ class DemandModel
     public function getStatus(): ?string    { return $this->status; }
     public function getDemandeur(): ?string { return $this->demandeur; }
     public function getEmail(): ?string     { return $this->email; }
-    public function getShopId(): ?int       { return $this->shopId; }
+    public function getShopId(): ?int          { return $this->shopId; }
+    public function getShopName(): ?string     { return $this->shopName; }
     public function getCreatedByUserId(): ?int { return $this->createdByUserId; }
     public function getCreatedAt(): ?string { return $this->createdAt; }
     public function getUpdatedAt(): ?string { return $this->updatedAt; }
@@ -80,7 +101,9 @@ class DemandModel
     public function getTitle(): ?string        { return $this->title; }
     public function getDescription(): ?string  { return $this->description; }
     public function getMeta(): array           { return $this->meta; }
-    public function getAttachments(): array           { return $this->attachments; }
+    public function getAttachments(): array    { return $this->attachments; }
+    public function getComments(): array       { return $this->comments; }
+    public function getHistory(): array        { return $this->history; }
 
     /**
      * Get specific meta field

@@ -146,12 +146,12 @@ class Employee extends Controller
         $this->view("franchise/schedule", $data);
     }
 
-    public function loadEmployeesScheduleBetweenDates($start_date, $end_date)
-    {
-        $response = $this->scheduleService->getEmployeesScheduleBetweenDates($start_date, $end_date);
-        header('Content-Type: application/json');
-        echo json_encode($response);
-    }
+//    public function loadEmployeesScheduleBetweenDates($start_date, $end_date)
+//    {
+//        $response = $this->scheduleService->getEmployeesScheduleBetweenDates($start_date, $end_date);
+//        header('Content-Type: application/json');
+//        echo json_encode($response);
+//    }
 
     public function getEarnings($id_employee)
     {
@@ -191,42 +191,42 @@ class Employee extends Controller
         echo json_encode($response);
     }
 
-    public function insertSchedule()
-    {
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+//    public function insertSchedule()
+//    {
+//        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+//
+//        if (stripos($contentType, 'application/json') !== false) {
+//            $json = file_get_contents('php://input');
+//            $data = json_decode($json, true);
+//        }
+//
+//        $response = $this->scheduleService->insert($data);
+//
+//        header('Content-Type: application/json');
+//        echo json_encode($response);
+//    }
 
-        if (stripos($contentType, 'application/json') !== false) {
-            $json = file_get_contents('php://input');
-            $data = json_decode($json, true);
-        }
+//    public function removeSchedule($id_schedule)
+//    {
+//        $response = $this->scheduleService->delete($id_schedule);
+//        header('Content-Type: application/json');
+//        echo json_encode($response);
+//    }
 
-        $response = $this->scheduleService->insert($data);
-
-        header('Content-Type: application/json');
-        echo json_encode($response);
-    }
-
-    public function removeSchedule($id_schedule)
-    {
-        $response = $this->scheduleService->delete($id_schedule);
-        header('Content-Type: application/json');
-        echo json_encode($response);
-    }
-
-    public function updateSchedule($id_schedule)
-    {
-        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
-
-        if (stripos($contentType, 'application/json') !== false) {
-            $json = file_get_contents('php://input');
-            $data = json_decode($json, true);
-        }
-
-        $response = $this->scheduleService->patch($id_schedule, $data);
-
-        header('Content-Type: application/json');
-        echo json_encode($response);
-    }
+//    public function updateSchedule($id_schedule)
+//    {
+//        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+//
+//        if (stripos($contentType, 'application/json') !== false) {
+//            $json = file_get_contents('php://input');
+//            $data = json_decode($json, true);
+//        }
+//
+//        $response = $this->scheduleService->patch($id_schedule, $data);
+//
+//        header('Content-Type: application/json');
+//        echo json_encode($response);
+//    }
 
     public function getSalespersons()
     {

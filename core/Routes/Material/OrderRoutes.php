@@ -40,6 +40,11 @@ return function(RouteCollector $r) {
         'method' => 'realised'
     ]);
 
+    $r->addRoute('GET', '/ajax/material-orders/realised/by-material', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'ajaxGetRealisedByMaterial'
+    ]);
+
     $r->addRoute('GET', '/material-orders/{idOrder:\d+}/delivery', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method' => 'delivery'

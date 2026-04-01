@@ -65,6 +65,11 @@ return function (RouteCollector $r) {
         'method' => 'ajaxGetClientInvoices'
     ]);
 
+    $r->addRoute('GET', '/ajax/clients/unpaid', [
+        'controller' => \App\User\Controllers\Document\InvoiceController::class,
+        'method' => 'ajaxGetClientsWithUnpaidInvoices'
+    ]);
+
     $r->addRoute('GET', '/ajax/corrections/{id:\d+}/pdf', [
         'controller' => \App\User\Controllers\Document\InvoiceController::class,
         'method' => 'ajaxGenerateCorrection'

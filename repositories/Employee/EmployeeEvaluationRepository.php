@@ -74,5 +74,23 @@ class EmployeeEvaluationRepository
     {
         return $this->apiClient->post("/schedule/{$idSchedule}/evaluation", $payload);
     }
+
+    /**
+     * Pobiera podsumowanie ocen dla wszystkich pracowników sklepu.
+     * Zwraca mapę: [ id_employee => [ avg_rating, eval_count, last_eval_date, has_notes ] ]
+     */
+    public function getSummaryByShop(int $idShop): array
+    {
+        $response = $this->apiClient->get("/shops/{$idShop}/employees/evaluation-summary");
+        return $response['data'] ?? [];
+    }
+
+    /**
+     * Usuwa ocenę po id.
+     */
+    public function delete(int $id): array
+    {
+        return $this->apiClient->delete("/evaluations/{$id}");
+    }
 }
 

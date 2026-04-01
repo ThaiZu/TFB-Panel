@@ -1,0 +1,306 @@
+{% extends "layouts/base.twig" %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h3>{{ translations.price_schedule_title|default('Harmonogram cen dostawcy') }}</h3>
+                <p class="text-subtitle text-muted">
+                    {% if supplier is not empty %}
+                        {{ supplier.getName() }} —
+                    {% endif %}
+                    {{ translations.price_schedule_subtitle|default('Pełna lista produktów z zaplanowanymi zmianami cen') }}
+                </p>
+            </div>
+            <a href="{{ root }}/material-suppliers" class="btn btn-light">
+                <i class="bi bi-arrow-left me-1"></i>{{ translations.back|default('Powrót') }}
+            </a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="row">
+        <div class="col-12">
+
+            {# ── Alert info o harmonogramie ─────────────────────────── #}
+            <div class="alert alert-light-primary d-flex align-items-start gap-2">
+                <i class="bi bi-info-circle mt-1"></i>
+                <div>
+                    <div class="fw-bold">{{ translations.price_schedule_help_title|default('Cennik – harmonogram') }}</div>
+                    <div class="small">{{ translations.price_schedule_help_body|default('Widzisz aktualnie obowiązującą cenę oraz zaplanowane (przyszłe) zmiany. Nową pozycję dodasz z modala. Istniejących rekordów nie edytujemy – przyszłe można usunąć.') }}</div>
+                </div>
+            </div>
+
+            {# ── Alert o brakujących cenach ─────────────────────────── #}
+            <div class="alert alert-light-warning d-flex align-items-start gap-2" id="missingPricesAlert" style="display:none;">
+                <i class="bi bi-exclamation-triangle mt-1"></i>
+                <div>
+                    <div class="fw-bold">{{ translations.missing_prices_title|default('Uwaga: niekompletny cennik') }}</div>
+                    <div class="small">{{ translations.missing_prices_body|default('Niektóre produkty nie mają aktualnie obowiązującej ceny (brak rekordu z datą ≤ dziś) albo cena wynosi 0.') }}</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+                    <div>
+                        <h4 class="card-title mb-0">{{ translations.price_schedule_table|default('Harmonogram cennika') }}</h4>
+                        <div class="text-muted small">{{ translations.price_schedule_table_hint|default('Aktualna cena + przyszłe zmiany') }}</div>
+                    </div>
+
+                </div>
+                <div class="card-body">
+                    {# ── Filtr / szukaj ──────────────────────────────── #}
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-12">
+                            <label class="form-label">{{ translations.filter_and_search|default('Filtruj i wyszukuj') }}</label>
+                            <div class="d-flex flex-column flex-md-row gap-2">
+                                <input id="filterSearch" type="text" class="form-control"
+                                       placeholder="{{ translations.search_placeholder|default('Szukaj produktu...') }}">
+                                <select id="filterSaleStatus" class="form-select" style="max-width:220px;">
+                                    <option value="for_sale">{{ translations.for_sale|default('Dostępny w sprzedaży') }}</option>
+                                    <option value="not_for_sale">{{ translations.not_for_sale|default('Niedostępny w sprzedaży') }}</option>
+                                    <option value="all">{{ translations.sale_all|default('Wszystkie') }}</option>
+                                </select>
+                                <button class="btn btn-light" id="btnClearFilters" type="button" style="white-space:nowrap;">
+                                    <i class="bi bi-x-circle me-1"></i>{{ translations.clear_filters|default('Wyczyść') }}
+                                </button>
+                            </div>
+                            <div class="form-text">{{ translations.search_hint|default('Wyszukuj po nazwie lub SKU produktu') }}</div>
+                        </div>
+                    </div>
+                    {# ── Tabela ──────────────────────────────────────── #}
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle" id="priceListTable">
+                            <thead>
+                                <tr>
+                                    <th style="width:56px;">#</th>
+                                    <th>{{ translations.product|default('Produkt') }}</th>
+                                    <th style="width:260px;">{{ translations.current_price|default('Aktualna cena') }}</th>
+                                    <th style="width:160px;">{{ translations.sale_status|default('Dostępność') }}</th>
+                                    <th style="width:340px;">{{ translations.schedule|default('Harmonogram (przyszłe)') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="priceListTbody">
+                                <tr>
+                                    <td colspan="5" class="text-muted">{{ translations.loading|default('Ładowanie...') }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2">
+                        <div class="small text-muted" id="tableMeta">0</div>
+                        <div class="small text-muted">{{ translations.ajax_hint|default('Zmiany zapisują się automatycznie (AJAX).') }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const el = (id) => document.getElementById(id);
+    // ── Helpers ──────────────────────────────────────────────────────
+    function escapeHtml(s) {
+        return String(s ?? "").replace(/[&<>"']/g, m => ({
+            "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
+        }[m]));
+    }
+    function money(x) {
+        const n = Number(x);
+        if (!Number.isFinite(n)) return "0.00";
+        return n.toFixed(2);
+    }
+    function isoToday() {
+        const d = new Date();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        return `${d.getFullYear()}-${mm}-${dd}`;
+    }
+    function groupByProduct(items) {
+        const map = new Map();
+        (items || []).forEach(it => {
+            const pid = it.product_id ?? it.productId ?? it.id;
+            if (!map.has(String(pid))) map.set(String(pid), []);
+            map.get(String(pid)).push(it);
+        });
+        map.forEach(list =>
+            list.sort((a, b) => String(a.valid_from || "").localeCompare(String(b.valid_from || "")))
+        );
+        return map;
+    }
+    function getCurrentItem(list) {
+        const today = isoToday();
+        const past = (list || []).filter(x => x.valid_from && String(x.valid_from) <= today);
+        if (!past.length) return null;
+        past.sort((a, b) => String(a.valid_from).localeCompare(String(b.valid_from)));
+        return past[past.length - 1];
+    }
+    function getFutureItems(list) {
+        const today = isoToday();
+        return (list || [])
+            .filter(x => x.valid_from && String(x.valid_from) > today)
+            .sort((a, b) => String(a.valid_from).localeCompare(String(b.valid_from)));
+    }
+    function isSaleActive(val) {
+        const s = String(val ?? '').trim().toLowerCase();
+        return s === '1' || s === 'true' || s === 'yes' || s === 'on' || s === 'for_sale';
+    }
+    function netToGross(net, vatRatePercent) {
+        const n = Number(net);
+        const v = Number(vatRatePercent);
+        if (!Number.isFinite(n)) return "";
+        return money(n * (1 + v / 100));
+    }
+    // ── Stan ──────────────────────────────────────────────────────────
+    const RAW_ITEMS = {{ schedule|default([])|json_encode|raw }};
+    const state = {
+        items: Array.isArray(RAW_ITEMS) ? RAW_ITEMS : [],
+        grouped: new Map(),
+        productsIndex: new Map(),
+        q: ""
+    };
+    // ── Indeks produktów ──────────────────────────────────────────────
+    function buildProductsIndex() {
+        const idx = new Map();
+        state.items.forEach(it => {
+            const pid = String(it.product_id);
+            if (!idx.has(pid)) {
+                idx.set(pid, {
+                    product_id: it.product_id,
+                    name: it.name,
+                    sku: it.sku,
+                    package_size: it.package_size,
+                    package_unit: it.package_unit,
+                    vat_rate: it.vat_rate,
+                    is_active_to_sale: (it.is_active_to_sale !== undefined ? it.is_active_to_sale : '')
+                });
+            }
+        });
+        state.productsIndex = idx;
+    }
+    // ── Alert o brakach ───────────────────────────────────────────────
+    function renderMissingAlert() {
+        let missing = 0;
+        state.grouped.forEach(list => {
+            const cur = getCurrentItem(list);
+            const net = Number(cur?.price_net ?? 0);
+            if (!cur || !Number.isFinite(net) || net <= 0) missing++;
+        });
+        el("missingPricesAlert").style.display = missing > 0 ? "" : "none";
+    }
+    // ── Tabela ────────────────────────────────────────────────────────
+    function renderTable() {
+        const tbody = el("priceListTbody");
+        const q = (state.q || "").trim().toLowerCase();
+        const saleFilter = el("filterSaleStatus") ? el("filterSaleStatus").value : 'all';
+        const products = Array.from(state.productsIndex.values())
+            .filter(p => {
+                if (!q) return true;
+                return String(p.name || "").toLowerCase().includes(q) ||
+                       String(p.sku || "").toLowerCase().includes(q);
+            })
+            .sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+        if (!products.length) {
+            tbody.innerHTML = `<tr><td colspan="5" class="text-muted text-center py-4">{{ translations.no_products|default('Brak produktów do wyświetlenia.') }}</td></tr>`;
+            el("tableMeta").textContent = `0`;
+            return;
+        }
+        const badgeTextForSale    = escapeHtml({{ translations.for_sale|json_encode|raw }});
+        const badgeTextNotForSale = escapeHtml({{ translations.not_for_sale|json_encode|raw }});
+        const rows = [];
+        let rowIndex = 0;
+        products.forEach(p => {
+            const saleStatusRaw = String(p.is_active_to_sale ?? '').toLowerCase();
+            const saleActive    = isSaleActive(saleStatusRaw);
+            // Filtr dostępności
+            if (saleFilter === 'for_sale'     && !saleActive)  return;
+            if (saleFilter === 'not_for_sale' &&  saleActive)  return;
+            rowIndex++;
+            const list = state.grouped.get(String(p.product_id)) || [];
+            const cur  = getCurrentItem(list);
+            const fut  = getFutureItems(list);
+            const vatTxt  = `${money(p.vat_rate)}%`;
+            const packTxt = `${String(p.package_size || '')} ${String(p.package_unit || '')}`.trim();
+            // ── Aktualna cena ──────────────────────────────────────
+            let currentHtml = "";
+            if (!cur || Number(cur.price_net) <= 0) {
+                currentHtml = `
+                    <div class="alert alert-light-danger py-2 px-2 mb-0">
+                        <div class="small fw-bold">{{ translations.missing_price_short|default('Brak') }}</div>
+                        <div class="small text-muted">{{ translations.price_required|default('Wpisz cenę większą od zera.') }}</div>
+                    </div>`;
+            } else {
+                const gross = netToGross(cur.price_net, p.vat_rate);
+                currentHtml = `
+                    <div class="small">
+                        <div><span class="text-muted">{{ translations.net|default('Netto') }}:</span> <span class="fw-semibold">${money(cur.price_net)}</span></div>
+                        <div><span class="text-muted">{{ translations.gross|default('Brutto') }}:</span> <span class="fw-semibold">${gross}</span></div>
+                        <div class="text-muted">{{ translations.valid_from|default('Obowiązuje od') }}: ${escapeHtml(cur.valid_from || "")}</div>
+                    </div>`;
+            }
+            // ── Badge dostępności ──────────────────────────────────
+            const badgeSale = saleActive
+                ? `<span class="badge bg-success">${badgeTextForSale}</span>`
+                : `<span class="badge bg-secondary">${badgeTextNotForSale}</span>`;
+            // ── Harmonogram przyszłych cen (tylko odczyt) ─────────────
+            let scheduleHtml = "";
+            if (!fut.length) {
+                scheduleHtml = `<span class="text-muted small">—</span>`;
+            } else {
+                scheduleHtml = fut.map(it => {
+                    const gross = netToGross(it.price_net, p.vat_rate);
+                    return `
+                        <div class="border rounded px-2 py-1 mb-1">
+                            <div class="small">
+                                <div><span class="text-muted">{{ translations.net|default('Netto') }}:</span> <span class="fw-semibold">${money(it.price_net)}</span></div>
+                                <div><span class="text-muted">{{ translations.gross|default('Brutto') }}:</span> <span class="fw-semibold">${gross}</span></div>
+                                <div class="text-muted">{{ translations.valid_from|default('Obowiązuje od') }}: ${escapeHtml(it.valid_from || "")}</div>
+                            </div>
+                        </div>`;
+                }).join("");
+            }
+            rows.push(`
+                <tr data-product-id="${escapeHtml(p.product_id)}" data-sale-status="${escapeHtml(saleStatusRaw)}">
+                    <td class="text-muted">${rowIndex}</td>
+                    <td>
+                        <div class="fw-semibold">${escapeHtml(p.name || "")}</div>
+                        <div class="small text-muted">
+                            <span class="me-2">SKU: ${escapeHtml(p.sku || "—")}</span>
+                            <span class="me-2">{{ translations.package|default('Opakowanie') }}: ${escapeHtml(packTxt || "—")}</span>
+                            <span>{{ translations.vat_rate|default('VAT') }}: ${escapeHtml(vatTxt)}</span>
+                        </div>
+                    </td>
+                    <td>${currentHtml}</td>
+                    <td class="text-center align-middle">${badgeSale}</td>
+                    <td>${scheduleHtml}</td>
+                </tr>`);
+        });
+        tbody.innerHTML = rows.join("") || `<tr><td colspan="5" class="text-muted text-center py-4">{{ translations.no_products|default('Brak produktów do wyświetlenia.') }}</td></tr>`;
+        el("tableMeta").textContent = `${rows.length}`;
+    }
+    // ── Inicjalizacja ─────────────────────────────────────────────────
+    function init() {
+        state.grouped = groupByProduct(state.items);
+        buildProductsIndex();
+        el("priceListTbody").innerHTML = "";
+        if (el("filterSaleStatus")) el("filterSaleStatus").value = 'all';
+        renderTable();
+        renderMissingAlert();
+    }
+    // ── Event listeners ───────────────────────────────────────────────
+    el("btnClearFilters")?.addEventListener("click", () => {
+        state.q = "";
+        el("filterSearch").value = "";
+        if (el("filterSaleStatus")) el("filterSaleStatus").value = 'all';
+        renderTable();
+    });
+    el("filterSearch")?.addEventListener("input", () => {
+        state.q = el("filterSearch").value || "";
+        renderTable();
+    });
+    el("filterSaleStatus")?.addEventListener("change", () => renderTable());
+    init();
+});
+</script>
+{% endblock %}

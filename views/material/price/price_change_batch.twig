@@ -30,6 +30,31 @@
             {% elseif b.status == 'locked' %}{% set statusClass = 'info' %}{% set statusLabel = translations.status_locked|default('Zablokowane') %}
             {% elseif b.status == 'read' %}{% set statusClass = 'success' %}{% set statusLabel = translations.status_read|default('Zatwierdzone') %}
             {% endif %}
+            {# Obliczenia zbiorcze #}
+            {% set itemsWithChange = 0 %}
+            {% set itemsUp = 0 %}
+            {% set itemsDown = 0 %}
+            {% set totalPctSum = 0 %}
+            {% set totalPctCount = 0 %}
+            {% set maxPct = 0 %}
+            {% for item in b.items %}
+                {% set op = item.old_price_net|default(0) %}
+                {% set np = item.new_price_net|default(0) %}
+                {% if op > 0 and np > 0 %}
+                    {% set pct = ((np - op) / op * 100) %}
+                    {% set totalPctSum = totalPctSum + pct %}
+                    {% set totalPctCount = totalPctCount + 1 %}
+                    {% if pct > 0 %}
+                        {% set itemsUp = itemsUp + 1 %}
+                        {% if pct > maxPct %}{% set maxPct = pct %}{% endif %}
+                    {% elseif pct < 0 %}
+                        {% set itemsDown = itemsDown + 1 %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+            {% set avgPct = totalPctCount > 0 ? (totalPctSum / totalPctCount) : 0 %}
+
+
             {# Alert: już zatwierdzone #}
             {% if b.status == 'read' %}
             <div class="alert alert-light-success d-flex align-items-center gap-2 mb-3">
@@ -48,7 +73,7 @@
                     <div class="row g-3">
                         <div class="col-md-3">
                             <div class="text-muted small">{{ translations.supplier|default('Dostawca') }}</div>
-                            <div class="fw-semibold">#{{ b.supplier_id }}</div>
+                            <div class="fw-semibold">{{ supplier.getName() }}</div>
                         </div>
                         <div class="col-md-3">
                             <div class="text-muted small">{{ translations.status|default('Status') }}</div>
@@ -66,6 +91,39 @@
                 </div>
             </div>
             {# Tabela zmian #}
+            {# Alert motywujący — tylko gdy są wzrosty i jeszcze nie zatwierdzone #}
+            {% if itemsUp > 0 and b.status != 'read' %}
+            <div class="alert alert-warning border-warning mb-4">
+                <div class="d-flex gap-3 align-items-start">
+                    <i class="bi bi-exclamation-triangle-fill text-warning fs-3 mt-1"></i>
+                    <div class="flex-grow-1">
+                        <div class="fw-bold fs-6 mb-1">{{ translations.price_review_alert_title|default('Sprawdź ceny sprzedaży w swoim sklepie!') }}</div>
+                        <p class="mb-2 small">
+                            {{ translations.price_review_alert_body|default('Koszty zakupu surowców wzrosły. Jeśli nie dostosujesz cen sprzedaży, Twoja marża może spaść.') }}
+                        </p>
+                        <div class="d-flex flex-wrap gap-3">
+                            <div class="bg-white rounded px-3 py-2 border text-center" style="min-width:120px;">
+                                <div class="text-danger fw-bold fs-5">{{ itemsUp }}</div>
+                                <div class="text-muted small">{{ translations.items_price_up|default('pozycji droższych') }}</div>
+                            </div>
+                            {% if avgPct > 0 %}
+                            <div class="bg-white rounded px-3 py-2 border text-center" style="min-width:120px;">
+                                <div class="text-danger fw-bold fs-5">+{{ avgPct|number_format(1, '.', '') }}%</div>
+                                <div class="text-muted small">{{ translations.avg_cost_increase|default('średni wzrost kosztu') }}</div>
+                            </div>
+                            {% endif %}
+                            <div class="bg-white rounded px-3 py-2 border text-center" style="min-width:120px;">
+                                <div class="text-danger fw-bold fs-5">+{{ maxPct|number_format(1, '.', '') }}%</div>
+                                <div class="text-muted small">{{ translations.max_cost_increase|default('maks. wzrost kosztu') }}</div>
+                            </div>
+                        </div>
+                        <div class="mt-2 small text-muted fst-italic">
+                            <i class="bi bi-info-circle me-1"></i>{{ translations.price_review_disclaimer|default('Powyższe wartości dotyczą wyłącznie kosztów zakupu surowców, nie uwzględniają receptur ani marży.') }}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
             <div class="card">
                 <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div>
@@ -74,7 +132,7 @@
                     </div>
                     {% if b.status != 'read' %}
                     <button type="button" class="btn btn-success" id="btnConfirmRead">
-                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Zatwierdź nowy cennik') }}
+                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Potwierdzam zapoznanie się ze zmianami') }}
                     </button>
                     {% endif %}
                 </div>
@@ -87,13 +145,14 @@
                                 <th>{{ translations.product|default('Produkt') }}</th>
                                 <th style="width:160px;">{{ translations.old_price|default('Stara cena') }}</th>
                                 <th style="width:160px;">{{ translations.new_price|default('Nowa cena') }}</th>
-                                <th style="width:100px;">{{ translations.change|default('Zmiana') }}</th>
+                                <th style="width:90px;">{{ translations.change|default('Zmiana') }}</th>
+                                <th style="width:80px;" class="text-end">{{ translations.change_pct|default('% zmiany') }}</th>
                                 <th style="width:120px;">{{ translations.valid_from|default('Obowiązuje od') }}</th>
                             </tr>
                             </thead>
                             <tbody>
                             {% if b.items is empty %}
-                                <tr><td colspan="6" class="text-center text-muted py-4">{{ translations.no_items|default('Brak pozycji') }}</td></tr>
+                                <tr><td colspan="7" class="text-center text-muted py-4">{{ translations.no_items|default('Brak pozycji') }}</td></tr>
                             {% else %}
                                 {% for item in b.items %}
                                 {% set oldPrice = item.old_price_net|default(0)|number_format(2, '.', '') %}
@@ -127,14 +186,38 @@
                                         <div class="small fw-semibold text-primary">{{ newPrice }}</div>
                                         <div class="small text-muted">{{ translations.net|default('netto') }}</div>
                                     </td>
+                                    {% set ps = item.package_size|default(0) %}
+                                    {% set ppcOld = (oldPrice > 0 and ps > 0) ? (oldPrice / ps) : 0 %}
+                                    {% set ppcNew = (newPrice > 0 and ps > 0) ? (newPrice / ps) : 0 %}
+                                    {% set ppcDiff = ppcNew - ppcOld %}
+                                    {% set ppcDiffClass = ppcDiff > 0 ? 'text-danger' : (ppcDiff < 0 ? 'text-success' : 'text-muted') %}
+                                    {% set ppcDiffIcon = ppcDiff > 0 ? 'bi-arrow-up' : (ppcDiff < 0 ? 'bi-arrow-down' : 'bi-dash') %}
                                     <td>
                                         {% if oldPrice > 0 %}
-                                        <span class="{{ diffClass }} small fw-semibold">
+                                        <div class="{{ diffClass }} small fw-semibold">
                                             <i class="bi {{ diffIcon }}"></i>
                                             {% if diff > 0 %}+{% endif %}{{ diff|number_format(2, '.', '') }}
-                                        </span>
+                                            {% if ps > 0 and ppcOld > 0 %}
+                                                <br>
+                                            <span class="text-muted fw-normal fs-xs ms-1">(szt. {% if ppcDiff > 0 %}+{% endif %}{{ ppcDiff|number_format(2, '.', '') }})</span>
+                                            {% endif %}
+                                        </div>
                                         {% else %}
-                                            <span class="text-muted small">—</span>
+                                        <span class="text-muted small">—</span>
+                                        {% endif %}
+                                    </td>
+                                    {% set pctChange = (oldPrice > 0) ? ((newPrice - oldPrice) / oldPrice * 100) : null %}
+                                    <td class="text-end small fw-semibold">
+                                        {% if pctChange is not null %}
+                                            {% if pctChange > 0 %}
+                                                <span class="text-danger">+{{ pctChange|number_format(1, '.', '') }}%</span>
+                                            {% elseif pctChange < 0 %}
+                                                <span class="text-success">{{ pctChange|number_format(1, '.', '') }}%</span>
+                                            {% else %}
+                                                <span class="text-muted">0%</span>
+                                            {% endif %}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
                                         {% endif %}
                                     </td>
                                     <td class="small text-muted">{{ item.valid_from|default('—') }}</td>
@@ -148,7 +231,7 @@
                 {% if b.status != 'read' %}
                 <div class="card-footer d-flex justify-content-end">
                     <button type="button" class="btn btn-success" id="btnConfirmReadBottom">
-                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Zatwierdź nowy cennik') }}
+                        <i class="bi bi-check-lg me-1"></i>{{ translations.confirm_price_list|default('Potwierdzam zapoznanie się ze zmianami') }}
                     </button>
                 </div>
                 {% endif %}
@@ -164,8 +247,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const batchStatus    = {{ batch.status|default('')|json_encode|raw }};
     async function confirmRead() {
         const result = await Swal.fire({
-            title: '{{ translations.confirm_price_list|default("Zatwierdź nowy cennik") }}',
-            text:  '{{ translations.confirm_price_list_text|default("Czy na pewno chcesz zatwierdzić nowy cennik? Po zatwierdzeniu nie będzie możliwe cofnięcie tej operacji.") }}',
+            title: '{{ translations.confirm_price_list|default("Potwierdzam zapoznanie się ze zmianami") }}',
+            text:  '{{ translations.confirm_price_list_text|default("Czy potwierdzasz, że zapoznałeś się ze wszystkimi zmianami w cenniku dostawcy?") }}',
             icon:  'question',
             showCancelButton: true,
             confirmButtonText: '{{ translations.yes_confirm|default("Tak, zatwierdź") }}',

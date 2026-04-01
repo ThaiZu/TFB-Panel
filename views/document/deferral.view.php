@@ -9,25 +9,26 @@
         <?php if ($action == "pending"): ?>
 
             <?php if (!empty($errors)): ?>
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                    <i class="icon dripicons-warning me-2"></i><?= implode("<br>", $errors) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
-            <?php if (!empty($messages)): ?>
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
-                    <i class="icon dripicons-checkmark me-2"></i><?= implode("<br>", $messages) ?>
-                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                </div>
-            <?php endif; ?>
+            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <i class="icon dripicons-warning me-2"></i><?= implode("<br>", $errors) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
+        <?php if (!empty($messages)): ?>
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <i class="icon dripicons-checkmark me-2"></i><?= implode("<br>", $messages) ?>
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        <?php endif; ?>
 
             <!-- Karty statystyk klientów -->
-            <?php if (!empty($clients)): ?>
+        <?php if (!empty($clients)): ?>
             <div class="row mb-4" id="stats_row">
                 <div class="col-sm-6 col-lg-3">
                     <div class="card shadow-sm border-0">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
-                            <div class="rounded-circle bg-light-primary d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                            <div class="rounded-circle bg-light-primary d-flex align-items-center justify-content-center"
+                                 style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-user-group text-primary" style="font-size:1.4rem"></i>
                             </div>
                             <div>
@@ -40,7 +41,8 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="card shadow-sm border-0">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
-                            <div class="rounded-circle bg-light-warning d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                            <div class="rounded-circle bg-light-warning d-flex align-items-center justify-content-center"
+                                 style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-document text-warning" style="font-size:1.4rem"></i>
                             </div>
                             <div>
@@ -53,7 +55,8 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="card shadow-sm border-0">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
-                            <div class="rounded-circle bg-light-success d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                            <div class="rounded-circle bg-light-success d-flex align-items-center justify-content-center"
+                                 style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-wallet text-success" style="font-size:1.4rem"></i>
                             </div>
                             <div>
@@ -66,7 +69,8 @@
                 <div class="col-sm-6 col-lg-3">
                     <div class="card shadow-sm border-0">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
-                            <div class="rounded-circle bg-light-info d-flex align-items-center justify-content-center" style="width:48px;height:48px;min-width:48px">
+                            <div class="rounded-circle bg-light-info d-flex align-items-center justify-content-center"
+                                 style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-tag text-info" style="font-size:1.4rem"></i>
                             </div>
                             <div>
@@ -77,7 +81,7 @@
                     </div>
                 </div>
             </div>
-            <?php endif; ?>
+        <?php endif; ?>
 
             <!-- Główna karta -->
             <div class="card shadow-sm border-0">
@@ -87,14 +91,17 @@
                         <h5 class="mb-0 fw-semibold"><?= $translations['deferral_payments'] ?></h5>
                     </div>
                     <div class="d-flex align-items-center gap-2">
-                        <a href="<?= ROOT ?>/invoices/generated" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                        <a href="<?= ROOT ?>/invoices/generated"
+                           class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
                             <i class="icon dripicons-list"></i>
                             <?= $translations['generated_invoices'] ?? 'Przegląd faktur' ?>
                         </a>
-                        <div class="spinner-border spinner-border-sm text-primary" style="display:none" role="status" id="loading_spinner">
+                        <div class="spinner-border spinner-border-sm text-primary" style="display:none" role="status"
+                             id="loading_spinner">
                             <span class="visually-hidden"><?= $translations['loading'] ?></span>
                         </div>
-                        <span class="badge bg-light text-dark border" id="badge_client_name" style="display:none"></span>
+                        <span class="badge bg-light text-dark border" id="badge_client_name"
+                              style="display:none"></span>
                     </div>
                 </div>
                 <div class="card-body p-4">
@@ -117,7 +124,8 @@
                             </select>
                         </div>
                         <div class="col-lg-3">
-                            <label class="form-label fw-semibold text-uppercase small text-muted" for="established_date">
+                            <label class="form-label fw-semibold text-uppercase small text-muted"
+                                   for="established_date">
                                 <i class="icon dripicons-calendar me-1"></i><?= $translations['established_date'] ?>
                             </label>
                             <input type="date" class="form-control form-control-lg" name="date" id="established_date"
@@ -142,7 +150,8 @@
                     </div>
 
                     <!-- Alert PO# -->
-                    <div id="po_hash_info_alert" class="alert alert-info d-flex align-items-center gap-2 mb-3" style="display: none;">
+                    <div id="po_hash_info_alert" class="alert alert-info d-flex align-items-center gap-2 mb-3"
+                         style="display: none;">
                         <i class="icon dripicons-information flex-shrink-0"></i>
                         <span id="po_hash_info_text"></span>
                     </div>
@@ -155,7 +164,8 @@
                             </h6>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="text-muted small" id="selection_summary"></span>
-                                <button class="btn btn-outline-secondary btn-sm" onclick="clearSelection()" id="clear_selection_btn" style="display:none">
+                                <button class="btn btn-outline-secondary btn-sm" onclick="clearSelection()"
+                                        id="clear_selection_btn" style="display:none">
                                     <i class="icon dripicons-cross me-1"></i><?= $translations['clear'] ?? 'Wyczyść' ?>
                                 </button>
                             </div>
@@ -188,7 +198,8 @@
                                     <div class="d-flex align-items-center gap-3">
                                         <div>
                                             <div class="text-muted small"><?= $translations['selected'] ?? 'Zaznaczono' ?></div>
-                                            <div class="fw-bold" id="footer_count">0 <?= $translations['items'] ?? 'pozycji' ?></div>
+                                            <div class="fw-bold" id="footer_count">
+                                                0 <?= $translations['items'] ?? 'pozycji' ?></div>
                                         </div>
                                         <div class="vr"></div>
                                         <div>
@@ -315,7 +326,8 @@
                 <div class="modal-dialog modal-sm modal-dialog-centered">
                     <div class="modal-content">
                         <div class="modal-header">
-                            <h5 class="modal-title"><i class="icon dripicons-tag me-2"></i><?= $translations['edit_po_number'] ?></h5>
+                            <h5 class="modal-title"><i
+                                        class="icon dripicons-tag me-2"></i><?= $translations['edit_po_number'] ?></h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                         </div>
                         <div class="modal-body">
@@ -328,7 +340,8 @@
                             <small class="text-muted mt-1 d-block"><?= $translations['leave_empty_to_remove_po'] ?></small>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><?= $translations['cancel'] ?></button>
+                            <button type="button" class="btn btn-outline-secondary"
+                                    data-bs-dismiss="modal"><?= $translations['cancel'] ?></button>
                             <button type="button" class="btn btn-primary" id="save_po_hash_btn">
                                 <i class="icon dripicons-checkmark"></i> <?= $translations['save'] ?>
                             </button>
@@ -348,7 +361,6 @@
 
                 // Śledzenie wybranego PO# dla walidacji
                 let selectedPoHash = null;
-                let hasNonOrderTransactions = false;
 
                 function toggleSelectAll(chck, tbody_id) {
 
@@ -371,27 +383,15 @@
                     updateSelectionStats();
                 }
 
-                function canSelectTransaction(isOrderTransaction, poHash) {
-                    // Jeśli nic jeszcze nie zaznaczono - można zaznaczyć cokolwiek
-                    if (selectedPoHash === null && !hasNonOrderTransactions) {
+                function canSelectTransaction(poHash) {
+                    // Jesli nic jeszcze nie zaznaczono - mozna zaznaczyc cokolwiek
+                    if (selectedPoHash === null) {
                         return true;
                     }
 
-                    // Jeśli wybrano już transakcje BEZ zamówienia - blokuj wszystkie z zamówieniem
-                    if (hasNonOrderTransactions && isOrderTransaction) {
+                    // Jesli wybrano juz PO# - blokuj transakcje z innym PO#
+                    if (poHash !== selectedPoHash) {
                         return false;
-                    }
-
-                    // Jeśli wybrano już PO# - sprawdź zgodność
-                    if (selectedPoHash !== null) {
-                        // Blokuj transakcje bez zamówienia
-                        if (!isOrderTransaction) {
-                            return false;
-                        }
-                        // Blokuj transakcje z innym PO#
-                        if (poHash !== selectedPoHash) {
-                            return false;
-                        }
                     }
 
                     return true;
@@ -399,7 +399,6 @@
 
                 function resetPoHashSelection() {
                     selectedPoHash = null;
-                    hasNonOrderTransactions = false;
 
                     // Odblokuj wszystkie checkboxy
                     const tbody = document.getElementById('deferral_ticket_invoice_b2b');
@@ -426,12 +425,11 @@
                         const checkbox = row.cells[0].querySelector('input[type=checkbox]');
                         if (!checkbox) continue;
 
-                        const isOrderTransaction = checkbox.dataset.isOrder === '1';
                         const poHash = checkbox.dataset.poHash || '';
 
                         if (checkbox.checked) continue; // Zaznaczone nie dotykamy
 
-                        const canSelect = canSelectTransaction(isOrderTransaction, poHash);
+                        const canSelect = canSelectTransaction(poHash);
                         checkbox.disabled = !canSelect;
                         row.style.opacity = canSelect ? '1' : '0.5';
                     }
@@ -440,48 +438,35 @@
                     if (selectedPoHash !== null) {
                         alertText.textContent = `<?= $translations['po_hash_selected_info'] ?? 'Wybrano transakcje z PO#' ?>: ${selectedPoHash}. <?= $translations['only_same_po_allowed'] ?? 'Można zaznaczyć tylko transakcje z tym samym numerem PO#' ?>.`;
                         alert.style.display = 'block';
-                    } else if (hasNonOrderTransactions) {
-                        alertText.textContent = `<?= $translations['non_order_selected_info'] ?? 'Wybrano transakcje bez zamówienia. Nie można dodać transakcji z zamówieniem do tej faktury' ?>.`;
-                        alert.style.display = 'block';
                     } else {
                         alert.style.display = 'none';
                     }
                 }
 
                 function handleCheckboxChange(checkbox) {
-                    const isOrderTransaction = checkbox.dataset.isOrder === '1';
                     const poHash = checkbox.dataset.poHash || '';
 
                     if (checkbox.checked) {
                         // Zaznaczanie
-                        if (selectedPoHash === null && !hasNonOrderTransactions) {
-                            // Pierwsze zaznaczenie
-                            if (isOrderTransaction) {
-                                selectedPoHash = poHash;
-                                console.log('Ustawiono PO#:', selectedPoHash);
-                            } else {
-                                hasNonOrderTransactions = true;
-                                console.log('Zaznaczono transakcję bez zamówienia');
-                            }
+                        if (selectedPoHash === null) {
+                            // Pierwsze zaznaczenie - ustaw po_hash
+                            selectedPoHash = poHash;
+                            console.log('Ustawiono PO#:', selectedPoHash);
                         }
                         updateCheckboxStates();
                     } else {
-                        // Odznaczanie - sprawdź czy to ostatni z danego typu
+                        // Odznaczanie - sprawdz czy to ostatni z danego po_hash
                         const tbody = document.getElementById('deferral_ticket_invoice_b2b');
                         const allChecked = Array.from(tbody.querySelectorAll('input[type=checkbox]:checked'));
 
                         if (allChecked.length === 0) {
                             resetPoHashSelection();
                         } else {
-                            // Sprawdź czy pozostały jakieś transakcje z zamówieniem
-                            const hasOrderTransactions = allChecked.some(cb => cb.dataset.isOrder === '1');
-                            const hasNonOrders = allChecked.some(cb => cb.dataset.isOrder !== '1');
-
-                            if (!hasOrderTransactions) {
+                            // Sprawdz czy pozostaly zaznaczone transakcje z aktualnym PO#
+                            const hasCurrentPoHash = allChecked.some(cb => (cb.dataset.poHash || '') === selectedPoHash);
+                            if (!hasCurrentPoHash) {
                                 selectedPoHash = null;
                             }
-
-                            hasNonOrderTransactions = hasNonOrders;
                         }
                         updateCheckboxStates();
                     }
@@ -587,36 +572,20 @@
                             return;
                         }
 
-                        // Dodatkowa walidacja PO# przed wysłaniem
+                        // Walidacja PO# - zbierz unikalne wartości po_hash spośród zaznaczonych
                         const poHashes = new Set();
-                        let hasOrders = false;
-                        let hasNonOrders = false;
-
                         for (let i = 0; i < checked.length; i++) {
-                            const isOrder = checked[i].dataset.isOrder === '1';
                             const poHash = checked[i].dataset.poHash || '';
-
-                            if (isOrder) {
-                                hasOrders = true;
-                                if (poHash) poHashes.add(poHash);
-                            } else {
-                                hasNonOrders = true;
-                            }
+                            if (poHash) poHashes.add(poHash);
                         }
 
-                        // Walidacja: nie można mieszać zamówień z nie-zamówieniami
-                        if (hasOrders && hasNonOrders) {
-                            showSnack(false, "<?=$translations['cannot_mix_orders_non_orders'] ?? 'Nie można łączyć transakcji z zamówieniem i bez zamówienia na jednej fakturze' ?>");
-                            return;
-                        }
-
-                        // Walidacja: wszystkie zamówienia muszą mieć ten sam PO#
+                        // Walidacja: wszystkie transakcje muszą mieć ten sam PO# (lub żadna nie ma)
                         if (poHashes.size > 1) {
                             showSnack(false, "<?=$translations['multiple_po_hash_error'] ?? 'Wszystkie transakcje muszą mieć ten sam numer PO#. Znaleziono' ?>: " + Array.from(poHashes).join(', '));
                             return;
                         }
 
-                        // Przygotowanie payload - dodaj po_hash tylko jeśli transakcje dotyczą zamówień
+                        // Przygotowanie payload
                         const data = {
                             id_client: document.getElementById('b2b_client').value,
                             term_payment: document.getElementById('term_payment').value,
@@ -625,8 +594,8 @@
                             include_personal_discount: include_personal_discount
                         };
 
-                        // Dodaj po_hash tylko jeśli transakcje dotyczą zamówień
-                        if (hasOrders && poHashes.size === 1) {
+                        // Dodaj po_hash jeśli wszystkie transakcje go mają (wspólny)
+                        if (poHashes.size === 1) {
                             data.po_hash = Array.from(poHashes)[0];
                         }
 
@@ -846,28 +815,21 @@
 
                                 // --- Komórka PO# ---
                                 const poCell = row.insertCell(4);
-                                if (res[i].order_transaction == 1) {
-                                    const poVal = res[i].po_hash || '';
-                                    const ordId = res[i].id_order;
-                                    if (!ordId) {
-                                        poCell.innerHTML = `<span class="text-muted">—</span>`;
-                                    } else {
-                                        poCell.innerHTML = `
+                                const poVal = res[i].po_hash || '';
+                                const idTransaction = res[i].id;
+                                poCell.innerHTML = `
                                             <span class="deferral-po-value me-1 ${poVal ? 'badge bg-light text-dark border' : 'text-muted fst-italic small'}"
-                                                  data-order-id="${ordId}"
+                                                  data-transaction-id="${idTransaction}"
                                                   data-po-hash="${escapeHtml(poVal)}">
                                                 ${poVal ? escapeHtml(poVal) : '<i class="icon dripicons-minus" style="font-size:.75rem"></i>'}
                                             </span>
                                             <button class="btn btn-link btn-sm p-0 text-secondary edit-po-hash-btn"
                                                     title="<?= $translations['edit_po_number'] ?>"
-                                                    data-order-id="${ordId}"
+                                                    data-transaction-id="${idTransaction}"
                                                     data-po-hash="${escapeHtml(poVal)}">
                                                 <i class="icon dripicons-document-edit" style="font-size:.85rem"></i>
                                             </button>`;
-                                    }
-                                } else {
-                                    poCell.innerHTML = `<span class="text-muted">—</span>`;
-                                }
+
 
                                 const discountCell = row.insertCell(5);
                                 if (hasDiscount) {
@@ -900,7 +862,9 @@
                                 remarkEditBtn.className = 'btn btn-link btn-sm p-0 text-secondary';
                                 remarkEditBtn.title = '<?=$translations['remark']?>';
                                 remarkEditBtn.innerHTML = `<i class="icon dripicons-document-edit" style="font-size:.85rem"></i>`;
-                                remarkEditBtn.onclick = function () { showRemarkDialog(res[i].id); };
+                                remarkEditBtn.onclick = function () {
+                                    showRemarkDialog(res[i].id);
+                                };
 
                                 remarkCell.appendChild(remarkSpan);
                                 remarkCell.appendChild(remarkEditBtn);
@@ -914,7 +878,7 @@
                             const tooltips = document.querySelectorAll('[data-bs-toggle="tooltip"]');
                             tooltips.forEach(t => new bootstrap.Tooltip(t));
                         })
-                        .catch(function(err) {
+                        .catch(function (err) {
                             spinner.style.display = 'none';
                             emptyState.style.display = 'block';
                             console.error(err);
@@ -986,56 +950,67 @@
                 }
 
                 // --- Modal PO# ---
-                let currentPoHashOrderId = null;
+                let currentPoHashTransactionId = null;
                 const editPoHashModal = new bootstrap.Modal(document.getElementById('edit_po_hash_modal'), {});
 
                 document.addEventListener('click', function (e) {
                     const btn = e.target.closest('.edit-po-hash-btn');
                     if (!btn) return;
                     console.log('Kliknięto przycisk edycji PO#', btn.dataset);
-                    currentPoHashOrderId = parseInt(btn.dataset.orderId);
-                    console.log('currentPoHashOrderId ustawione na:', currentPoHashOrderId);
+                    currentPoHashTransactionId = parseInt(btn.dataset.transactionId);
+                    console.log('currentPoHashTransactionId ustawione na:', currentPoHashTransactionId);
                     const currentValue = btn.dataset.poHash || '';
                     document.getElementById('deferral_po_hash_input').value = currentValue;
                     editPoHashModal.show();
                 });
 
                 document.getElementById('edit_po_hash_modal').addEventListener('hidden.bs.modal', function () {
-                    currentPoHashOrderId = null;
+                    currentPoHashTransactionId = null;
                     document.getElementById('deferral_po_hash_input').value = '';
                 });
 
                 document.getElementById('save_po_hash_btn').addEventListener('click', savePoHash);
                 document.getElementById('deferral_po_hash_input').addEventListener('keydown', function (e) {
-                    if (e.key === 'Enter') { e.preventDefault(); savePoHash(); }
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        savePoHash();
+                    }
                 });
 
                 async function savePoHash() {
-                    console.log('savePoHash wywołane, currentPoHashOrderId:', currentPoHashOrderId);
-                    if (!currentPoHashOrderId) {
-                        console.warn('Brak currentPoHashOrderId - przerwanie');
+                    console.log('savePoHash wywołane, currentPoHashTransactionId:', currentPoHashTransactionId);
+                    if (!currentPoHashTransactionId) {
+                        console.warn('Brak currentPoHashTransactionId - przerwanie');
                         return;
                     }
                     const poHash = document.getElementById('deferral_po_hash_input').value.trim();
-                    console.log('Zapisywanie PO#:', poHash, 'dla zamówienia:', currentPoHashOrderId);
+                    console.log('Zapisywanie PO#:', poHash, 'dla zamówienia:', currentPoHashTransactionId);
 
-                    const result = await api(`/ajax/client-orders/${currentPoHashOrderId}`, {
+                    const result = await api(`/ajax/transactions/${currentPoHashTransactionId}`, {
                         method: 'PATCH',
-                        data: { po_hash: poHash }
+                        data: {order_ref: poHash}
                     });
 
                     console.log('Wynik zapisu PO#:', result);
 
                     if (result.ok) {
                         // Zaktualizuj span i data-attribute przycisku w tabeli
-                        const btn = document.querySelector(`.edit-po-hash-btn[data-order-id="${currentPoHashOrderId}"]`);
+                        const btn = document.querySelector(`.edit-po-hash-btn[data-transaction-id="${currentPoHashTransactionId}"]`);
                         if (btn) {
                             btn.dataset.poHash = poHash;
                             const span = btn.previousElementSibling;
                             if (span) {
-                                span.textContent = poHash || '—';
+                                // Ujednolicenie klas z renderowaniem przy ładowaniu
+                                span.classList.toggle('badge', !!poHash);
+                                span.classList.toggle('bg-light', !!poHash);
+                                span.classList.toggle('text-dark', !!poHash);
+                                span.classList.toggle('border', !!poHash);
                                 span.classList.toggle('text-muted', !poHash);
                                 span.classList.toggle('fst-italic', !poHash);
+                                span.classList.toggle('small', !poHash);
+                                span.innerHTML = poHash
+                                    ? escapeHtml(poHash)
+                                    : '<i class="icon dripicons-minus" style="font-size:.75rem"></i>';
                                 span.dataset.poHash = poHash;
                             }
 
@@ -1094,11 +1069,13 @@
                             </a>
 
                             <div class="d-flex gap-2 justify-content-center flex-wrap mt-3">
-                                <a href="<?= ROOT ?>/Document/deferrals/pending" class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
+                                <a href="<?= ROOT ?>/Document/deferrals/pending"
+                                   class="btn btn-outline-primary btn-sm d-flex align-items-center gap-1">
                                     <i class="icon dripicons-document-new"></i>
                                     <?= $translations['generate_next'] ?? 'Generuj kolejną' ?>
                                 </a>
-                                <a href="<?= ROOT ?>/Document/deferrals/generated" class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
+                                <a href="<?= ROOT ?>/Document/deferrals/generated"
+                                   class="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1">
                                     <i class="icon dripicons-list"></i>
                                     <?= $translations['generated_invoices'] ?? 'Wygenerowane faktury' ?>
                                 </a>

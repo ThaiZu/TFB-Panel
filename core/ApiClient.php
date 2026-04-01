@@ -152,6 +152,7 @@ class ApiClient
 
         $result = curl_exec($ch);
 
+
         curl_close($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];
@@ -202,6 +203,40 @@ class ApiClient
 
 
         return ['success' => false, 'description' => $decoded_data['description']];
+    }
+
+    public function put($endpoint, $data) {
+
+        $url = $this->baseUrl . $endpoint;
+        $headers = $this->getHeaders();
+
+        $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_POST, true);
+        curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
+        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PUT");
+        curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
+
+        $result = curl_exec($ch);
+
+        $response_code = curl_getinfo($ch)['http_code'];
+        $response['message'] = "";
+        $response['inserted_id'] = -1;
+        $response['success'] = false;
+        $response['error'] = [];
+        $response['code'] = $response_code;
+
+        if ($response_code == 200 || $response_code == 201 || $response_code == 204) {
+            $decoded_data = json_decode($result, true);
+            $response['message'] = $decoded_data['message'] ?? null;
+            $response['inserted_id'] = $decoded_data['inserted_id'] ?? null;
+            $response['success'] = true;
+        } else {
+            $decoded_data = json_decode($result, true);
+            $response['description'] = $decoded_data['description'] ?? null;
+        }
+
+        return $response;
     }
 
     public function patch($endpoint, $data) {

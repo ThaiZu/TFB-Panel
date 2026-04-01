@@ -184,8 +184,8 @@ class DemandRepository
     public function updateStatus(int $id, string $status, ?string $comment = null): array
     {
         return $this->apiClient->patch("/demands/{$id}/status", [
-            'status'  => $status,
-            'comment' => $comment,
+            'status' => $status,
+            'note'   => $comment,
         ]);
     }
 

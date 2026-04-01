@@ -128,10 +128,28 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             }
         }, true);
 
-        const NOTIF_CACHE_KEY = 'notifications_cache';
-        // const NOTIF_CACHE_TTL = 60 * 1000; // 60 sekund
+        // Klucze cache są izolowane per sklep/użytkownik, aby uniknąć
+        // wyświetlania powiadomień innego sklepu po zmianie konta.
+        const _NOTIF_SHOP_ID = <?= json_encode((string)(GlobalRegistry::get('user') ? GlobalRegistry::get('user')->getIdShop() : 'guest')) ?>;
+        const NOTIF_CACHE_KEY = 'notifications_cache_' + _NOTIF_SHOP_ID;
         const NOTIF_CACHE_TTL = 60 * 1000; // 60 sekund
-        const NOTIF_READ_KEY = 'notifications_read';
+        const NOTIF_READ_KEY = 'notifications_read_' + _NOTIF_SHOP_ID;
+
+        // Usuń klucze powiadomień innych sklepów i stare klucze bez sufiksu
+        // przy każdym załadowaniu strony (np. po zalogowaniu innego użytkownika).
+        (function purgeStaleNotificationCache() {
+            const toRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (!key) continue;
+                const isNotifKey = key === 'notifications_cache' || key === 'notifications_read'
+                    || key.startsWith('notifications_cache_') || key.startsWith('notifications_read_');
+                if (isNotifKey && key !== NOTIF_CACHE_KEY && key !== NOTIF_READ_KEY) {
+                    toRemove.push(key);
+                }
+            }
+            toRemove.forEach(k => localStorage.removeItem(k));
+        })();
 
         function getReadNotifications() {
             try {
@@ -329,6 +347,23 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             }
         }
 
+        /**
+         * Usuwa wszystkie klucze powiadomień z localStorage (wszystkich sklepów).
+         * Wywoływane przed wylogowaniem, aby kolejny zalogowany użytkownik
+         * nie widział powiadomień poprzedniej sesji.
+         */
+        function clearNotificationsCache() {
+            const keysToRemove = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const key = localStorage.key(i);
+                if (key && (key.startsWith('notifications_cache_') || key.startsWith('notifications_read_'))) {
+                    keysToRemove.push(key);
+                }
+            }
+            keysToRemove.forEach(key => localStorage.removeItem(key));
+        }
+
+
         setInterval(async () => {
             const notifications = await fetchNotifications();
             renderNotifications(notifications);
@@ -336,7 +371,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 
 
     </script>
-</head>
+
 
 <body data-app-mode="<?= $appMode ?>">
 <div id="app">

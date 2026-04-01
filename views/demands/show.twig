@@ -60,7 +60,7 @@
                     <dd class="col-sm-8">{{ demand.getEmail() }}</dd>
 
                     <dt class="col-sm-4">{{ translations.shop | default('Magasin') }}</dt>
-                    <dd class="col-sm-8">Shop ID: {{ demand.getShopId() }}</dd>
+                    <dd class="col-sm-8">{{ demand.getShopName() ?? ('ID: ' ~ demand.getShopId()) }}</dd>
 
                     <dt class="col-sm-4">{{ translations.col_date | default('Date') }}</dt>
                     <dd class="col-sm-8">{{ demand.getCreatedAt() | date('d/m/Y H:i') }}</dd>
@@ -261,10 +261,10 @@
         statuses:  {{ statuses | json_encode | raw }},
         demandId:  {{ demand.getId() }},
         messages: {
-            statusUpdated:     '{{ translations.status_updated | default("Status updated successfully.") | e('js') }}',
-            errorStatusUpdate: '{{ translations.error_status_update | default("Error updating status.") | e('js') }}',
-            commentAdded:      '{{ translations.comment_added | default("Comment added.") | e('js') }}',
-            errorComment:      '{{ translations.error_comment | default("Error adding comment.") | e('js') }}',
+            statusUpdated:     `{{ translations.status_updated | default("Status updated successfully.") | e('js') }}`,
+            errorStatusUpdate: `{{ translations.error_status_update | default("Error updating status.") | e('js') }}`,
+            commentAdded:      `{{ translations.comment_added | default("Comment added.") | e('js') }}`,
+            errorComment:      `{{ translations.error_comment | default("Error adding comment.") | e('js') }}`,
         },
     };
 
@@ -285,7 +285,7 @@
 
                     showSnack(true, result.description);
                 } else {
-                    showSnack(false, result.description || 'Błąd pobierania pliku');
+                    showSnack(false, result.description || `Błąd pobierania pliku`);
                 }
             })
             .catch(err => {

@@ -85,7 +85,8 @@
 {#                    </li>#}
                     <hr class="dropdown-divider">
                     <li>
-                        <a class="dropdown-item" href="{{ root }}/Auth/logout" onclick="clearUserStorage()">
+                        <a class="dropdown-item" href="{{ root }}/Auth/logout"
+                           onclick="event.preventDefault(); clearUserStorage(); window.location.href=this.href;">
                             <i class="icon-mid bi bi-box-arrow-left me-2"></i> {{ translations.logout }}
                         </a>
                     </li>
@@ -95,7 +96,7 @@
 
             {% if is_pwa() %}
                 <a href="{{ root }}/Auth/logout"
-                   onclick="clearUserStorage()"
+                   onclick="event.preventDefault(); clearUserStorage(); window.location.href=this.href;"
                    class="btn btn-outline-danger btn-sm">
                     <i class="bi bi-box-arrow-left"></i>
                 </a>

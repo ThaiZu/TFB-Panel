@@ -154,5 +154,13 @@
   "value": "Wartość",
   "values_after_credit_note": "Wartości po korekcie",
   "year": "Rok",
-  "year_month": "Rok i miesiąc"
+  "year_month": "Rok i miesiąc",
+  "no_unpaid_invoices": "Brak nieopłaconych faktur dla tego klienta.",
+  "payment_reminders": "Przypomnienia o płatności",
+  "reminder_modal_subtitle": "Wybierz klienta i faktury, a następnie wyślij przypomnienie.",
+  "select_all": "Zaznacz wszystkie",
+  "selected": "Zaznaczono",
+  "send_reminder": "Wyślij przypomnienie o płatności",
+  "multiple_unpaid": "Wiele nieopłaconych",
+  "one_unpaid": "Jedna nieopłacona"
 }

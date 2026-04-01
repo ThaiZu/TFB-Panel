@@ -154,5 +154,13 @@
   "value": "Valeur",
   "values_after_credit_note": "Valeurs après correction",
   "year": "Année",
-  "year_month": "Année et mois"
+  "year_month": "Année et mois",
+  "no_unpaid_invoices": "Aucune facture impayée pour ce client.",
+  "payment_reminders": "Rappels de paiement",
+  "reminder_modal_subtitle": "Sélectionnez un client et des factures, puis envoyez un rappel.",
+  "select_all": "Tout sélectionner",
+  "selected": "Sélectionné",
+  "send_reminder": "Envoyer un rappel de paiement",
+  "multiple_unpaid": "Plusieurs impayées",
+  "one_unpaid": "Une impayée"
 }

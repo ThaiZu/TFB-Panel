@@ -14,13 +14,13 @@ class DemandStatusHistoryModel
 
     public function __construct(array $data)
     {
-        $this->id        = $data['id']         ?? null;
-        $this->demandId  = $data['demand_id']  ?? null;
-        $this->oldStatus = $data['old_status'] ?? null;
-        $this->newStatus = $data['new_status'] ?? null;
-        $this->changedBy = $data['changed_by'] ?? null;
-        $this->comment   = $data['comment']    ?? null;
-        $this->createdAt = $data['created_at'] ?? null;
+        $this->id        = $data['id']                                               ?? null;
+        $this->demandId  = $data['demand_id']                                        ?? null;
+        $this->oldStatus = $data['status_from'] ?? $data['old_status']              ?? null;
+        $this->newStatus = $data['status_to']   ?? $data['new_status']              ?? null;
+        $this->changedBy = $data['changed_by_user_id'] ?? $data['changed_by']       ?? null;
+        $this->comment   = $data['note']        ?? $data['comment']                 ?? null;
+        $this->createdAt = $data['created_at']                                       ?? null;
     }
 
     public function getId(): ?int          { return $this->id; }

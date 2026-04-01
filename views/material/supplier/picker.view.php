@@ -52,7 +52,7 @@
                                                 </button>
                                             </td>
                                             <td>
-                                                <a href="<?= ROOT ?>/marketing-materials/price-schedule/<?= $supplier->getId() ?>"
+                                                <a href="<?= ROOT ?>/material-suppliers/<?= $supplier->getId() ?>/price-schedule"
                                                    class="btn btn-outline-secondary btn-sm">
                                                     <i class="bi bi-calendar3 me-1"></i><?= $translations['price_schedule'] ?? 'Harmonogram cen' ?>
                                                 </a>

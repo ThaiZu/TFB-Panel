@@ -79,6 +79,23 @@
         })
     }, false);
 
+    /**
+     * Usuwa wszystkie klucze powiadomień z localStorage (wszystkich sklepów).
+     * Wywoływana przy wylogowaniu, aby kolejny zalogowany użytkownik
+     * nie widział powiadomień poprzedniej sesji.
+     */
+    function clearNotificationsCache() {
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('notifications_cache_') || key.startsWith('notifications_read_')
+                || key === 'notifications_cache' || key === 'notifications_read')) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
+    }
+
 
 
 </script>

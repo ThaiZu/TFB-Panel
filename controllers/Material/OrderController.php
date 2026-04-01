@@ -51,7 +51,31 @@ class OrderController extends Controller
             return strtotime($b->getDeliveredOnDate()) - strtotime($a->getDeliveredOnDate());
         });
 
+        $data['ordered_materials'] = $this->safeFetch([$this->materialOrderService, 'getOrderedMaterials'], $this->errors, []);
+
         $this->view("order/realised", $data);
+    }
+
+    public function ajaxGetRealisedByMaterial()
+    {
+        $request = Request::createFromGlobals();
+        $idMaterial = (int) $request->query->get('id_material', 0);
+
+        if ($idMaterial <= 0) {
+            return $this->json(['data' => [], 'ok' => false], 400);
+        }
+
+        $orders = $this->safeFetch(
+            [$this->materialOrderService, 'getByStatus'],
+            $this->errors,
+            [['DELIVERED'], $idMaterial]
+        );
+
+        usort($orders, function ($a, $b) {
+            return strtotime($b->getDeliveredOnDate()) - strtotime($a->getDeliveredOnDate());
+        });
+
+        return $this->json(['data' => array_map(fn($o) => $o->jsonSerialize(), $orders), 'ok' => true]);
     }
 
     public function delivery($idOrder)

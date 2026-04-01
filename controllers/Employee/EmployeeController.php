@@ -4,74 +4,106 @@ namespace App\User\Controllers\Employee;
 use App\User\Controllers\Controller;
 use App\User\Routing\Route;
 use App\User\Services\EmployeeService;
+use App\User\Services\EmployeeRoleService;
+use App\User\Services\ShopService;
 use Symfony\Component\HttpFoundation\Request;
 
 class EmployeeController extends Controller
 {
-
-
     public function __construct(
-        private EmployeeService $employeeService
-    )
-    {}
+        private EmployeeService     $employeeService,
+        private EmployeeRoleService $employeeRoleService,
+        private ShopService         $shopService
+    ) {}
 
     #[Route('GET', '/employees')]
     public function overview()
     {
         $data['employees'] = $this->employeeService->getAll();
-
+        $data['shop']      = $this->shopService->getCurrent();
         $this->view("employee/overview", $data);
     }
 
     #[Route('GET', '/employees/{id:\d+}')]
     public function show($id)
     {
-        $data['employee'] = $this->employeeService->getById($id, ['positions']);
-
+        $data['employee'] = $this->employeeService->getById($id, ['positions', 'workstations']);
+        $data['shop']     = $this->shopService->getCurrent();
+        $data['roles']    = $this->employeeRoleService->getAll();
         $this->view("employee/show", $data);
     }
-
 
     #[Route('GET', '/employees/new')]
     public function create()
     {
-        $data['production_areas'] = $this->employeeService->getProductionAreas();
-
+        $data['shop'] = $this->shopService->getCurrent();
         $this->view("employee/new", $data);
     }
-    #[Route('POST', '/employees/new')]
+
+    #[Route('POST', '/ajax/employees')]
     public function ajaxInsert()
     {
         $request = Request::createFromGlobals();
         $data    = $this->getJson($request);
 
-        if(empty($data)){
-            return $this->json([], 404);
+        if (empty($data)) {
+            return $this->json(['success' => false, 'message' => 'No data'], 400);
         }
 
         $resp = $this->employeeService->insert($data);
-        return $this->json($resp, $resp['code']);
+        return $this->json($resp, $resp['code'] ?? 200);
     }
 
     #[Route('GET', '/employees/{id:\d+}/edit')]
-    public function update()
+    public function edit($id)
     {
-        $data['production_areas'] = $this->employeeService->getProductionAreas();
-
-        $this->view("employee/new", $data);
+        $data['employee'] = $this->employeeService->getById($id);
+        $data['shop']     = $this->shopService->getCurrent();
+        $this->view("employee/edit", $data);
     }
-    #[Route('PATCH', '/employees/{id:\d+}/edit')]
-    public function ajaxUpdate()
+
+    #[Route('PATCH', '/ajax/employees/{id:\d+}')]
+    public function ajaxUpdate($id)
     {
         $request = Request::createFromGlobals();
         $data    = $this->getJson($request);
 
-        if(empty($data)){
-            return $this->json([], 404);
+        if (empty($data)) {
+            return $this->json(['success' => false, 'message' => 'No data'], 400);
         }
 
         $resp = $this->employeeService->patch($id, $data);
-        return $this->json($resp, $resp['code']);
+        return $this->json($resp, $resp['code'] ?? 200);
     }
 
+    /**
+     * Zmiana statusu aktywności pracownika (soft_delete).
+     * PATCH /ajax/employees/{id}/status   body: { soft_delete: 0|1 }
+     */
+    #[Route('PATCH', '/ajax/employees/{id:\d+}/status')]
+    public function ajaxUpdateStatus($id)
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if (!isset($data['soft_delete'])) {
+            return $this->json(['success' => false, 'message' => 'Missing soft_delete field'], 400);
+        }
+
+        $payload = ['soft_delete' => (int)$data['soft_delete']];
+        $resp    = $this->employeeService->patch($id, $payload);
+        return $this->json($resp, $resp['code'] ?? 200);
+    }
+
+    /**
+     * Zmiana statusu aktywności pracownika (soft_delete).
+     * PATCH /ajax/employees/{id}/status   body: { soft_delete: 0|1 }
+     */
+    #[Route('GET', '/ajax/employees')]
+    public function ajaxGet()
+    {
+        $resp    = $this->employeeService->getAll();
+        return $this->json($resp);
+    }
 }
+

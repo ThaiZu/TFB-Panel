@@ -333,11 +333,17 @@
             </div>
         </div>
 
-        <div class="card-footer bg-white border-0 pt-0 pb-3">
+        <div class="card-footer bg-white border-0 pt-0 pb-3 d-flex gap-2 align-items-center">
             <button class="btn btn-outline-secondary btn-sm"
                     onclick="GetGroupedInvoices('b2b_invoices', this)">
                 <i class="icon dripicons-download me-1"></i>
                 {{ translations.get_grouped_invoices }}
+            </button>
+            <button class="btn btn-outline-danger btn-sm ms-1"
+                    onclick="openReminderModal(null, null)"
+                    id="btn-open-reminder-panel">
+                <i class="icon dripicons-bell me-1"></i>
+                {{ translations.payment_reminders|default('Przypomnienia o płatności') }}
             </button>
         </div>
     </div>
@@ -346,6 +352,105 @@
     {% include "document/invoice/modals/payment_modal.twig" %}
     {% include "document/invoice/modals/issued_documents_modal.twig" %}
     {% include "document/invoice/modals/edit_invoice_client_data_modal.twig" %}
+
+    {# ── Modal: przypomnienia o płatności ── #}
+    <div class="modal fade" id="payment_reminders_modal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header border-bottom-0 pb-2">
+                    <div>
+                        <h5 class="modal-title mb-0">
+                            <i class="icon dripicons-bell me-2 text-danger"></i>
+                            {{ translations.payment_reminders|default('Przypomnienia o płatności') }}
+                        </h5>
+                        <small class="text-muted" id="reminder_modal_subtitle">
+                            {{ translations.reminder_modal_subtitle|default('Wybierz klienta i faktury, a następnie wyślij przypomnienie.') }}
+                        </small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body pt-0">
+
+                    {# Selektor klienta #}
+                    <div class="row g-2 align-items-end mb-3">
+                        <div class="col-12 col-md-7">
+                            <label class="form-label fw-semibold mb-1" for="reminder_client_select">
+                                <i class="icon dripicons-user me-1 text-muted" style="font-size:.85rem"></i>
+                                {{ translations.client }}
+                                <span class="badge bg-danger ms-1" id="reminder_unpaid_clients_badge" style="display:none;font-size:.7rem"></span>
+                            </label>
+                            <select class="form-select" id="reminder_client_select"
+                                    onchange="loadReminderUnpaidInvoices(this.value)">
+                                <option value="-1">{{ translations.select }}</option>
+                            </select>
+                            <div id="reminder_clients_loading" class="text-muted small mt-1 d-none">
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                {{ translations.loading }}
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-5 d-flex align-items-end gap-2">
+                            <button class="btn btn-outline-secondary btn-sm w-100"
+                                    onclick="toggleReminderSelectAll()">
+                                <i class="icon dripicons-checklist me-1"></i>
+                                {{ translations.select_all|default('Zaznacz wszystkie') }}
+                            </button>
+                        </div>
+                    </div>
+
+                    {# Loading #}
+                    <div id="reminder_loading" class="text-center py-3 d-none">
+                        <div class="spinner-border spinner-border-sm text-secondary" role="status"></div>
+                        <span class="ms-2 text-muted small">{{ translations.loading }}</span>
+                    </div>
+
+                    {# Tabela faktur nieopłaconych #}
+                    <div id="reminder_invoices_wrap" class="d-none">
+                        <div class="table-responsive" style="max-height:320px;overflow-y:auto;">
+                            <table class="table table-hover mb-0" id="reminder_invoices_table">
+                                <thead>
+                                    <tr>
+                                        <th style="width:4%">
+                                            <input type="checkbox" class="form-check" id="reminder_selectAll"
+                                                   onclick="toggleReminderSelectAll()">
+                                        </th>
+                                        <th style="width:5%"></th>
+                                        <th>{{ translations.number }}</th>
+                                        <th>{{ translations.established_date }}</th>
+                                        <th>{{ translations.payment_date }}</th>
+                                        <th>{{ translations.amount }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="reminder_invoices_tbody"></tbody>
+                            </table>
+                        </div>
+                        <div id="reminder_no_unpaid" class="text-center text-muted py-3 d-none">
+                            <i class="icon dripicons-checkmark text-success me-1"></i>
+                            {{ translations.no_unpaid_invoices|default('Brak nieopłaconych faktur dla tego klienta.') }}
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer border-top-0 pt-0 d-flex gap-2 flex-wrap">
+                    <div class="me-auto text-muted small" id="reminder_selected_info">
+                        {{ translations.select_invoices|default('Zaznacz faktury, aby wysłać przypomnienie.') }}
+                    </div>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                        {{ translations.close }}
+                    </button>
+                    <button type="button" class="btn btn-outline-warning" id="btn_soft_reminder"
+                            onclick="SendSoftReminder()">
+                        <i class="icon dripicons-mail me-1"></i>
+                        {{ translations.send_soft_reminder|default('Wyślij upomnienie') }}
+                    </button>
+                    <button type="button" class="btn btn-danger" id="btn_hard_reminder"
+                            onclick="SendHardReminder()">
+                        <i class="icon dripicons-warning me-1"></i>
+                        {{ translations.send_hard_reminder|default('Wyślij wezwanie do zapłaty') }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 
     {# ── Modal: transakcje (paragony) faktury ── #}
     <div class="modal fade" id="invoice_transactions_modal" tabindex="-1" aria-hidden="true">
@@ -679,8 +784,13 @@
                     ? `<button class="btn btn-outline-secondary btn-action btn-sm" disabled title="{{ translations.paid }}"><i class="icon dripicons-checkmark"></i></button>`
                     : `<button class="btn btn-outline-success btn-action btn-sm payment-button" data-id_invoice="${inv.id}" title="{{ translations.payment }}"><i class="icon dripicons-wallet"></i></button>`;
 
+                const reminderBtn = inv.was_paid === 0
+                    ? `<button class="btn btn-outline-danger btn-action btn-sm" onclick="openReminderModal(${inv.id_client ?? 'null'}, ${inv.id})" title="{{ translations.send_reminder|default('Wyślij przypomnienie o płatności') }}"><i class="icon dripicons-bell"></i></button>`
+                    : '';
+
                 const actionsCell = `<div class="btn-group" role="group">
                     ${payBtn}
+                    ${reminderBtn}
                     <button class="btn btn-warning btn-action btn-sm" onclick="sendInvoiceByEmail(${inv.id}, this)" title="{{ translations.email }}"><i class="icon dripicons-mail"></i></button>
                     <button class="btn btn-secondary btn-action btn-sm invoice-receipts-button" data-id_invoice="${inv.id}" title="{{ translations.receipts|default('Paragony') }}"><i class="icon dripicons-ticket"></i></button>
                     <button class="btn btn-primary btn-action btn-sm issued-documents-button" data-id_invoice="${inv.id}" title="{{ translations.documents|default('Dokumenty') }}"><i class="icon dripicons-document"></i></button>
@@ -1277,6 +1387,280 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;')
                 .replace(/'/g, '&#039;');
+        }
+
+        /* ─────────────────────────────────────────
+           Payment Reminders modal
+        ───────────────────────────────────────── */
+        const payment_reminders_modal = new bootstrap.Modal(document.getElementById('payment_reminders_modal'));
+
+        /**
+         * Otwiera modal przypomnień.
+         * @param {number|null} idClient  – id klienta (preselect); null = brak preselect
+         * @param {number|null} idInvoice – id faktury do pre-zaznaczenia (opcjonalne)
+         */
+        function openReminderModal(idClient, idInvoice) {
+            /* Resetuj stan modalu */
+            const sel = document.getElementById('reminder_client_select');
+            sel.innerHTML = '<option value="-1">{{ translations.select }}</option>';
+            document.getElementById('reminder_invoices_tbody').innerHTML = '';
+            document.getElementById('reminder_invoices_wrap').classList.add('d-none');
+            document.getElementById('reminder_no_unpaid').classList.add('d-none');
+            document.getElementById('reminder_loading').classList.add('d-none');
+            document.getElementById('reminder_selectAll').checked = false;
+            updateReminderSelectedInfo();
+
+            payment_reminders_modal.show();
+
+            /* Załaduj klientów z nieopłaconymi fakturami */
+            loadReminderClients(idClient, idInvoice);
+        }
+
+        function loadReminderClients(preselectClientId, preselectInvoiceId) {
+            const sel     = document.getElementById('reminder_client_select');
+            const loading = document.getElementById('reminder_clients_loading');
+            const badge   = document.getElementById('reminder_unpaid_clients_badge');
+
+            loading.classList.remove('d-none');
+            badge.style.display = 'none';
+
+            api('/ajax/clients/unpaid')
+                .then(function (res) {
+                    loading.classList.add('d-none');
+                    const clients = res.data ?? [];
+
+                    /* Wyczyść select */
+                    sel.innerHTML = '<option value="-1">{{ translations.select }}</option>';
+
+                    if (!clients.length) {
+                        const opt = document.createElement('option');
+                        opt.value    = '-1';
+                        opt.disabled = true;
+                        opt.textContent = '{{ translations.no_unpaid_invoices|default("Brak klientów z nieopłaconymi fakturami") }}';
+                        sel.appendChild(opt);
+                        return;
+                    }
+
+                    /* Sortuj malejąco po liczbie nieopłaconych */
+                    const sorted = [...clients].sort((a, b) => b.unpaid_count - a.unpaid_count);
+
+                    /* Grupuj: "Dużo nieopłaconych" (>1) i "Jedna nieopłacona" */
+                    const many = sorted.filter(c => c.unpaid_count > 1);
+                    const one  = sorted.filter(c => c.unpaid_count === 1);
+
+                    function addOptgroup(label, list) {
+                        if (!list.length) return;
+                        const group = document.createElement('optgroup');
+                        group.label = label;
+                        list.forEach(function (c) {
+                            const opt = document.createElement('option');
+                            opt.value = c.id;
+                            opt.textContent = `${c.company_name}  (${c.unpaid_count})`;
+                            group.appendChild(opt);
+                        });
+                        sel.appendChild(group);
+                    }
+
+                    addOptgroup('{{ translations.multiple_unpaid|default("Wiele nieopłaconych") }}', many);
+                    addOptgroup('{{ translations.one_unpaid|default("Jedna nieopłacona") }}', one);
+
+                    /* Badge z łączną liczbą klientów */
+                    const totalUnpaid = clients.reduce((sum, c) => sum + c.unpaid_count, 0);
+                    badge.textContent = totalUnpaid;
+                    badge.style.display = '';
+
+                    /* Preselect jeśli podano id */
+                    if (preselectClientId) {
+                        sel.value = String(preselectClientId);
+                        loadReminderUnpaidInvoices(preselectClientId, preselectInvoiceId);
+                    }
+                })
+                .catch(function () {
+                    loading.classList.add('d-none');
+                    sel.innerHTML = `<option value="-1" disabled>{{ translations.error|default('Błąd ładowania danych') }}</option>`;
+                });
+        }
+
+        function loadReminderUnpaidInvoices(clientId, preselectInvoiceId) {
+            if (!clientId || clientId === '-1') {
+                document.getElementById('reminder_invoices_wrap').classList.add('d-none');
+                document.getElementById('reminder_no_unpaid').classList.add('d-none');
+                return;
+            }
+
+            const loading = document.getElementById('reminder_loading');
+            const wrap    = document.getElementById('reminder_invoices_wrap');
+            const tbody   = document.getElementById('reminder_invoices_tbody');
+            const noUnpaid = document.getElementById('reminder_no_unpaid');
+
+            loading.classList.remove('d-none');
+            wrap.classList.add('d-none');
+            noUnpaid.classList.add('d-none');
+            tbody.innerHTML = '';
+            document.getElementById('reminder_selectAll').checked = false;
+            updateReminderSelectedInfo();
+
+            api(`/ajax/clients/${clientId}/invoices`)
+                .then(function (res) {
+                    loading.classList.add('d-none');
+
+                    const unpaidList = (res.data ?? []).filter(inv => inv.was_paid === 0);
+
+                    if (!unpaidList.length) {
+                        wrap.classList.remove('d-none');
+                        noUnpaid.classList.remove('d-none');
+                        return;
+                    }
+
+                    wrap.classList.remove('d-none');
+                    noUnpaid.classList.add('d-none');
+
+                    unpaidList.forEach(function (inv) {
+                        const deferralIcon = inv.deferral_invoice === 1
+                            ? `<i class="icon dripicons-time-reverse text-muted" title="{{ translations.deferral_invoice|default('Faktura odroczeniowa') }}"></i>`
+                            : '';
+                        const isPreselected = preselectInvoiceId && inv.id === preselectInvoiceId;
+                        const checked = isPreselected ? 'checked' : '';
+
+                        const dueDateCell = inv.due_date
+                            ? `<span class="${isOverdue(inv.due_date) ? 'text-danger fw-semibold' : ''}">${inv.due_date}</span>`
+                            : '<span class="text-muted">—</span>';
+
+                        const row = document.createElement('tr');
+                        row.id = `reminder_row_${inv.id}`;
+                        if (isPreselected) row.classList.add('table-warning');
+
+                        row.innerHTML = `
+                            <td><input type="checkbox" class="form-check reminder-checkbox" value="${inv.id}"
+                                       onchange="updateReminderSelectedInfo()" ${checked}></td>
+                            <td>${deferralIcon}</td>
+                            <td><span class="fw-semibold" style="font-size:.85rem">${inv.invoice_number}</span></td>
+                            <td style="font-size:.82rem">${inv.invoiced_date ? inv.invoiced_date.split(' ')[0] : '—'}</td>
+                            <td style="font-size:.82rem">${dueDateCell}</td>
+                            <td><strong>${inv.invoice_value_after_corrections ?? inv.invoice_value} €</strong></td>`;
+                        tbody.appendChild(row);
+                    });
+
+                    updateReminderSelectedInfo();
+                })
+                .catch(function () {
+                    loading.classList.add('d-none');
+                    wrap.classList.remove('d-none');
+                    tbody.innerHTML = `<tr><td colspan="6" class="text-center text-danger py-3">{{ translations.error|default('Błąd ładowania danych') }}</td></tr>`;
+                });
+        }
+
+        function isOverdue(dueDateStr) {
+            if (!dueDateStr) return false;
+            return new Date(dueDateStr) < new Date();
+        }
+
+        function toggleReminderSelectAll() {
+            const masterCb = document.getElementById('reminder_selectAll');
+            const checkboxes = document.querySelectorAll('.reminder-checkbox');
+            const anyUnchecked = Array.from(checkboxes).some(cb => !cb.checked);
+            masterCb.checked = anyUnchecked;
+            checkboxes.forEach(cb => cb.checked = anyUnchecked);
+            updateReminderSelectedInfo();
+        }
+
+        function getCheckedReminderIds() {
+            return Array.from(document.querySelectorAll('.reminder-checkbox:checked'))
+                .map(cb => parseInt(cb.value, 10))
+                .filter(v => !isNaN(v));
+        }
+
+        function updateReminderSelectedInfo() {
+            const ids = getCheckedReminderIds();
+            const info = document.getElementById('reminder_selected_info');
+            if (!info) return;
+            if (ids.length === 0) {
+                info.textContent = '{{ translations.select_invoices|default("Zaznacz faktury, aby wysłać przypomnienie.") }}';
+            } else {
+                info.textContent = `{{ translations.selected|default("Zaznaczono") }}: ${ids.length}`;
+            }
+
+            /* Synchronizuj master checkbox */
+            const all = document.querySelectorAll('.reminder-checkbox');
+            const masterCb = document.getElementById('reminder_selectAll');
+            if (masterCb) {
+                masterCb.checked = all.length > 0 && ids.length === all.length;
+                masterCb.indeterminate = ids.length > 0 && ids.length < all.length;
+            }
+        }
+
+        function SendSoftReminder() {
+            const ids = getCheckedReminderIds();
+            const idClient = document.getElementById('reminder_client_select').value;
+            const btn = document.getElementById('btn_soft_reminder');
+
+            if (!ids.length) {
+                showSnack(false, '{{ translations.select_invoices|default("Zaznacz faktury") }}');
+                return;
+            }
+            if (!idClient || idClient === '-1') {
+                showSnack(false, '{{ translations.select_client|default("Wybierz klienta") }}');
+                return;
+            }
+
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>{{ translations.sending|default("Wysyłanie...") }}`;
+
+            api(`/ajax/client/${idClient}/invoices/reminders/soft`, {
+                method: 'POST',
+                data: { id_client: idClient, invoice_ids: ids }
+            })
+            .then(function (res) {
+                showSnack(res.success ?? res.ok ?? false);
+                if (res.success || res.ok) {
+                    payment_reminders_modal.hide();
+                }
+            })
+            .catch(function () {
+                showSnack(false);
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            });
+        }
+
+        function SendHardReminder() {
+            const ids = getCheckedReminderIds();
+            const idClient = document.getElementById('reminder_client_select').value;
+            const btn = document.getElementById('btn_hard_reminder');
+
+            if (!ids.length) {
+                showSnack(false, '{{ translations.select_invoices|default("Zaznacz faktury") }}');
+                return;
+            }
+            if (!idClient || idClient === '-1') {
+                showSnack(false, '{{ translations.select_client|default("Wybierz klienta") }}');
+                return;
+            }
+
+            const origHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span>{{ translations.sending|default("Wysyłanie...") }}`;
+
+            api(`/ajax/client/${idClient}/invoices/reminders/hard`, {
+                method: 'POST',
+                data: { id_client: idClient, invoice_ids: ids }
+            })
+            .then(function (res) {
+                showSnack(res.success ?? res.ok ?? false);
+                if (res.success || res.ok) {
+                    payment_reminders_modal.hide();
+                }
+            })
+            .catch(function () {
+                showSnack(false);
+            })
+            .finally(function () {
+                btn.disabled = false;
+                btn.innerHTML = origHtml;
+            });
         }
 
     </script>

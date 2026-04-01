@@ -30,7 +30,7 @@ class CompetencyController extends Controller
 
         $data['employee'] = $this->employeeService->getById($id, ['competencies']);
 
-        $this->view("shop/employee/competency/overview", $data);
+        $this->view("employee/competency/overview", $data);
     }
 
 }

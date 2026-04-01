@@ -8,6 +8,11 @@ return function(RouteCollector $r) {
         'method'     => 'priceListBySupplier'
     ]);
 
+    $r->addRoute('GET', '/material-suppliers/{idSupplier:\d+}/price-schedule', [
+        'controller' => \App\User\Controllers\Material\PriceListController::class,
+        'method'     => 'priceSchedule'
+    ]);
+
     $r->addRoute('GET', '/ajax/material-suppliers/{idSupplier:\d+}/price-lists/pdf', [
         'controller' => \App\User\Controllers\Material\PriceListController::class,
         'method'     => 'ajaxGetPriceListBySupplier'

@@ -80,6 +80,34 @@ class InvoiceService
         return $this->getSplittedClients($clients);
     }
 
+    /**
+     * Zwraca listę B2B klientów z nieopłaconymi fakturami wraz z ich liczbą (unpaid_count).
+     * Dane używane w modalu Payment Reminders.
+     */
+    public function getB2BClientsWithUnpaidCount(): array
+    {
+        $idShop  = \GlobalRegistry::get('user')->getIdShop();
+        $clients = $this->invoiceRepository->getClientsWithUnpaidInvoice($idShop);
+
+        $result = [];
+        foreach ($clients as $client) {
+            if (!$client->getIsB2B()) {
+                continue;
+            }
+            $unpaidInvoices = $this->invoiceRepository->getClientUnpaidInvoices($idShop, $client->getId());
+            $result[] = [
+                'id'           => $client->getId(),
+                'company_name' => $client->getCompanyName(),
+                'unpaid_count' => count($unpaidInvoices),
+            ];
+        }
+
+        // Sortuj rosnąco po nazwie
+        usort($result, fn($a, $b) => strcmp($a['company_name'], $b['company_name']));
+
+        return $result;
+    }
+
     public function getUnpaidDeferral()
     {
         $invoices = $this->invoiceRepository->getUnpaidDeferral(\GlobalRegistry::get('user')->getIdShop());

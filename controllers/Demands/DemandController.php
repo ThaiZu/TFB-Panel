@@ -31,7 +31,7 @@ class DemandController extends Controller
     /** GET /demands/{id} */
     public function show(int $id): void
     {
-        $demand = $this->demandService->getById($id,['attachments']);
+        $demand = $this->demandService->getById($id, ['attachments']);
 
         if (!$demand) {
             header('Location: ' . ROOT . '/demands');
@@ -40,10 +40,11 @@ class DemandController extends Controller
 
         $data['demand']     = $demand;
         $data['attachments']= $demand->getAttachments();
-        $data['comments']   = $this->safeFetch([$this->demandService, 'getComments'],     $this->errors, $id, []);
-        $data['history']    = $this->safeFetch([$this->demandService, 'getStatusHistory'], $this->errors, $id, []);
+        $data['comments']   = $demand->getComments();
+        $data['history']    = $demand->getHistory();
         $data['statuses']   = DemandService::ALLOWED_STATUSES;
         $data['isAdmin']    = $this->isAdmin();
+
         $this->view('demands/show', $data);
     }
 
@@ -88,6 +89,7 @@ class DemandController extends Controller
             'created_at' => $d->getCreatedAt(),
             'demandeur'  => $d->getDemandeur(),
             'shop_id'    => $d->getShopId(),
+            'shop_name'  => $d->getShopName(),
             'subject'    => $d->getDisplaySubject(),
             'type'       => $d->getType(),
             'type_label' => $d->getTypeLabel(),

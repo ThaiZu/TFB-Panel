@@ -154,5 +154,13 @@
   "value": "Valore",
   "values_after_credit_note": "Valori dopo la correzione",
   "year": "Anno",
-  "year_month": "Anno e mese"
+  "year_month": "Anno e mese",
+  "no_unpaid_invoices": "Nessuna fattura non pagata per questo cliente.",
+  "payment_reminders": "Promemoria di pagamento",
+  "reminder_modal_subtitle": "Seleziona un cliente e delle fatture, quindi invia un promemoria.",
+  "select_all": "Seleziona tutto",
+  "selected": "Selezionato",
+  "send_reminder": "Invia promemoria di pagamento",
+  "multiple_unpaid": "Più non pagate",
+  "one_unpaid": "Una non pagata"
 }

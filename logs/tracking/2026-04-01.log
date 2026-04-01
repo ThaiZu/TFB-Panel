@@ -13,3 +13,5 @@
 {"action":"page_view","details":{"url":"\/panel\/material-orders\/realised","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/material-orders\/realised"},"url":"\/panel\/material-orders\/realised","ts":1775028173577,"id_shop":2,"id_user":75}
 {"action":"time_on_page","details":{"seconds":1216},"url":"\/panel\/material-orders\/realised","ts":1775029389550,"id_shop":2,"id_user":75}
 {"action":"page_view","details":{"url":"\/panel\/material-orders\/realised","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/material-orders\/realised"},"url":"\/panel\/material-orders\/realised","ts":1775029390331,"id_shop":2,"id_user":75}
+{"action":"time_on_page","details":{"seconds":2713},"url":"\/panel\/material-orders\/realised","ts":1775032102991,"id_shop":2,"id_user":75}
+{"action":"page_view","details":{"url":"\/panel\/material-complaints","referrer":"https:\/\/tfb.tfbuddy.local\/panel\/material-orders\/realised"},"url":"\/panel\/material-complaints","ts":1775032103522,"id_shop":2,"id_user":75}

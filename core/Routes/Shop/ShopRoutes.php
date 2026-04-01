@@ -9,8 +9,9 @@ return function (RouteCollector $r) {
         'method' => 'currentInformation'
     ]);
 
-
-
-
+    $r->addRoute('GET', '/ajax/shops/{id:\d+}/evaluations', [
+        'controller' => \App\User\Controllers\Employee\EmployeeEvaluationController::class,
+        'method'     => 'ajaxListByShop',
+    ]);
 
 };

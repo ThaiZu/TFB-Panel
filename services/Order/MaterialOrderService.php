@@ -46,14 +46,25 @@ class MaterialOrderService {
         return $this->materialOrderRepository->getPDFData($idOrder);
     }
 
-    public function getByStatus(array $status)
+    public function getByStatus(array $status, ?int $idMaterial = null)
     {
-        $orders = $this->materialOrderRepository->getByStatus(\GlobalRegistry::get('user')->getIdShop() ,$status);
+        $orders = $this->materialOrderRepository->getByStatus(
+            \GlobalRegistry::get('user')->getIdShop(),
+            $status,
+            $idMaterial
+        );
 
         if (empty($orders)) {
             throw new DataNotFoundException(getMessageDirectTranslation("order", "no_pending_orders"));
         }
         return $orders;
+    }
+
+    public function getOrderedMaterials()
+    {
+        return $this->materialOrderRepository->getOrderedMaterials(
+            \GlobalRegistry::get('user')->getIdShop()
+        );
     }
 
     public function getWithProducts($idOrder)

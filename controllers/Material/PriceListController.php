@@ -33,6 +33,15 @@ class PriceListController extends Controller
         $this->view("material/price/by_supplier", $data);
     }
 
+    public function priceSchedule($idSupplier)
+    {
+        $idSupplier = (int) $idSupplier;
+        $data['supplier']    = $this->materialSupplierService->getById($idSupplier);
+        $data['schedule']    = $this->safeFetch([$this->priceListService, 'getPriceListSchedule'], $this->warnings, [$idSupplier]);
+        $data['id_supplier'] = $idSupplier;
+        $this->view("material/price/price_schedule", $data);
+    }
+
 
     public function recalcAvgPrice()
     {

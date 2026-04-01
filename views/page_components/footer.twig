@@ -66,6 +66,17 @@
             .filter(k => k.startsWith('user.'))
             .forEach(k => localStorage.removeItem(k));
         sessionStorage.removeItem('app_mode_synced');
+
+        // Usuń wszystkie klucze powiadomień (wszystkich sklepów + stare bez sufiksu)
+        const keysToRemove = [];
+        for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('notifications_cache_') || key.startsWith('notifications_read_')
+                || key === 'notifications_cache' || key === 'notifications_read')) {
+                keysToRemove.push(key);
+            }
+        }
+        keysToRemove.forEach(k => localStorage.removeItem(k));
     }
 
 </script>

@@ -39,5 +39,18 @@ class EmployeeEvaluationService
     {
         return $this->evaluationRepository->upsert($idSchedule, $payload);
     }
+
+    /**
+     * Zwraca mapę podsumowań ocen dla całego sklepu: [ id_employee => summary ]
+     */
+    public function getSummaryByShop(int $idShop): array
+    {
+        return $this->evaluationRepository->getSummaryByShop($idShop);
+    }
+
+    public function delete(int $id): array
+    {
+        return $this->evaluationRepository->delete($id);
+    }
 }
 

@@ -68,7 +68,9 @@
                     <!--                    <li>-->
                     <hr class="dropdown-divider">
                     </li>
-                    <li><a class="dropdown-item" href="<?=ROOT?>/Auth/logout"><i
+                    <li><a class="dropdown-item"
+                           href="<?=ROOT?>/Auth/logout"
+                           onclick="event.preventDefault(); clearNotificationsCache(); window.location.href=this.href;"><i
                                 class="icon-mid bi bi-box-arrow-left me-2"></i><?=$translations['logout']?></a></li>
                 </ul>
             </div>
