@@ -15,6 +15,7 @@ class RequisitionController extends Controller
     private $supplierService;
     private $materialOrderService;
     private MaterialRequisitionService $materialRequisitionService;
+    private ServiceFactory $serviceFactory;
 
 
     public function __construct(ServiceFactory $serviceFactory) {
@@ -22,6 +23,7 @@ class RequisitionController extends Controller
         $this->supplierService = $serviceFactory->createMaterialSupplierService();
         $this->materialOrderService = $serviceFactory->createMaterialOrderService();
         $this->materialRequisitionService = $serviceFactory->createMaterialRequisitionService();
+        $this->serviceFactory = $serviceFactory;
     }
 
 
@@ -72,6 +74,11 @@ class RequisitionController extends Controller
         $data['requisition_grouped_data'] = $this->materialRequisitionService->getItemsBySupplier($requisition->getMaterials(), $idSupplier, $supplier);
         $data['supplier'] = $supplier;
         $data['requisition'] = $requisition;
+
+        // Konfiguracja zamówieniowa dostawcy: minimalna wartość zamówienia + progi kosztów dostawy.
+        // Używana przez panel JS do walidacji minimum i prezentacji kosztów dostawy.
+        $orderConfigRepo = $this->serviceFactory->createMaterialSupplierOrderConfigRepository();
+        $data['deliveryConfig'] = $orderConfigRepo->getOrderConfig((int) $idSupplier);
 
         $this->view("material/requisiton/convert_by_supplier", $data);
     }
