@@ -22,6 +22,8 @@ class OrderModel implements \JsonSerializable
     private $rabbitmq_acknowledged_at;
 
     private $order_key;
+    private $order_batch_key;
+    private $batch_index;
     private $proforma_status;
     private $proforma_uuid;
     private $proforma_received_at;
@@ -51,6 +53,8 @@ class OrderModel implements \JsonSerializable
         $this->rabbitmq_send_status = $data['rabbitmq_send_status'] ?? null;
         $this->rabbitmq_acknowledged_at = $data['rabbitmq_acknowledged_at'] ?? null;
         $this->order_key = $data['order_key'] ?? null;
+        $this->order_batch_key = $data['order_batch_key'] ?? null;
+        $this->batch_index = $data['batch_index'] ?? null;
         $this->proforma_status = $data['proforma_status'] ?? null;
         $this->proforma_uuid = $data['proforma_uuid'] ?? null;
         $this->proforma_received_at = $data['proforma_received_at'] ?? null;
@@ -87,6 +91,8 @@ class OrderModel implements \JsonSerializable
             'rabbitmq_send_status' => $this->rabbitmq_send_status,
             'rabbitmq_acknowledged_at' => $this->rabbitmq_acknowledged_at,
             'order_key' => $this->order_key,
+            'order_batch_key' => $this->order_batch_key,
+            'batch_index' => $this->batch_index,
             'proforma_status' => $this->proforma_status,
             'proforma_uuid' => $this->proforma_uuid,
             'proforma_received_at' => $this->proforma_received_at,
@@ -177,6 +183,25 @@ class OrderModel implements \JsonSerializable
     public function getOrderKey()
     {
         return $this->order_key;
+    }
+
+    public function getOrderBatchKey(): ?string
+    {
+        return $this->order_batch_key;
+    }
+
+    public function getBatchIndex(): ?int
+    {
+        return $this->batch_index !== null ? (int) $this->batch_index : null;
+    }
+
+    /**
+     * Zwraca true gdy zamówienie jest częścią grupy split.
+     * W kolejnej iteracji liczba partii będzie można odczytać przez getByBatchKey() w API.
+     */
+    public function isSplitOrder(): bool
+    {
+        return $this->order_batch_key !== null;
     }
 
     public function getProformaUuid()

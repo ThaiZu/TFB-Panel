@@ -244,6 +244,10 @@ class ServiceFactory {
         return new MaterialSupplierService($materialSupplierRepository);
     }
 
+    public function createMaterialSupplierOrderConfigRepository(): \App\User\Repositories\MaterialSupplierOrderConfigRepository {
+        return new \App\User\Repositories\MaterialSupplierOrderConfigRepository($this->apiClient);
+    }
+
     public function createMaterialSupplierContactService() {
         $materialSupplierContactRepository = new MaterialSupplierContactRepository($this->apiClient);
         return new MaterialSupplierContactService($materialSupplierContactRepository);

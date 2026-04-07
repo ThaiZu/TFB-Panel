@@ -95,13 +95,22 @@
                                                         <td>
                                                             <?= $icon ?? '' ?>
                                                         </td>
-                                                        <td><?= $order->getSupplierName() ?></td>
+                                                        <td>
+                                                            <?= $order->getSupplierName() ?>
+                                                            <?php if ($order->isSplitOrder()): ?>
+                                                                <span class="badge bg-primary ms-1"
+                                                                      title="<?= $translations['split_badge'] ?? 'Split' ?> — batch key: <?= htmlspecialchars($order->getOrderBatchKey()) ?>">
+                                                                    <?= $translations['split_order_part'] ?? 'Dostawa' ?>
+                                                                    <?= $order->getBatchIndex() ?>
+                                                                </span>
+                                                            <?php endif; ?>
+                                                        </td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
                                                         <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
                                                         <td>
-                                                            <?php if($order->integratedSupplier() && !is_null($order->getProformaReceivedAt())): ?>
-                                                                <button class="btn btn-info btn-sm"  type="button"
+                                                            <?php if ($order->integratedSupplier() && !is_null($order->getProformaReceivedAt())): ?>
+                                                                <button class="btn btn-info btn-sm" type="button"
                                                                         onclick="getProforma(<?= $order->getId() ?>, this)">
                                                                     <span style="font-size: 0.7rem"><?= $translations['proforma'] ?? "proforma" ?></span>
                                                                 </button>
@@ -115,7 +124,8 @@
                                                         </td>
                                                         <td>
                                                             <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
-                                                               class="btn btn-primary btn-sm"><?= $translations['delivery'] ?></a></td>
+                                                               class="btn btn-primary btn-sm"><?= $translations['delivery'] ?></a>
+                                                        </td>
                                                     </tr>
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
@@ -207,7 +217,16 @@
                                                         <td>
                                                             <?= $icon ?? '' ?>
                                                         </td>
-                                                        <td><?= $order->getSupplierName() ?></td>
+                                                        <td>
+                                                            <?= $order->getSupplierName() ?>
+                                                            <?php if ($order->isSplitOrder()): ?>
+                                                                <span class="badge bg-primary ms-1"
+                                                                      title="<?= $translations['split_badge'] ?? 'Split' ?> — batch key: <?= htmlspecialchars($order->getOrderBatchKey()) ?>">
+                                                                    <?= $translations['split_order_part'] ?? 'Dostawa' ?>
+                                                                    <?= $order->getBatchIndex() ?>
+                                                                </span>
+                                                            <?php endif; ?>
+                                                        </td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
                                                         <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
