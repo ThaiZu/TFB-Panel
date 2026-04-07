@@ -1,0 +1,27 @@
+<nav class="pwa-bottom-nav">
+    <a href="{{ root }}/pwa"
+       class="pwa-nav-item {% if active == 'dashboard' %}active{% endif %}">
+        <i class="bi bi-bar-chart-fill"></i>
+        <span>{{ translations.nav_dashboard|default('Sprzedaż') }}</span>
+    </a>
+    <a href="{{ root }}/pwa/schedule"
+       class="pwa-nav-item {% if active == 'schedule' %}active{% endif %}">
+        <i class="bi bi-calendar3"></i>
+        <span>{{ translations.nav_schedule|default('Grafik') }}</span>
+    </a>
+    <a href="{{ root }}/pwa/tasks"
+       class="pwa-nav-item {% if active == 'tasks' %}active{% endif %}">
+        <i class="bi bi-check2-square"></i>
+        <span>{{ translations.nav_tasks|default('Zadania') }}</span>
+    </a>
+    <a href="{{ root }}/pwa/shop"
+       class="pwa-nav-item {% if active == 'shop' %}active{% endif %}">
+        <i class="bi bi-shop"></i>
+        <span>{{ translations.nav_shop|default('Sklep') }}</span>
+    </a>
+    <a href="{{ root }}/pwa/me"
+       class="pwa-nav-item {% if active == 'me' %}active{% endif %}">
+        <i class="bi bi-person-fill"></i>
+        <span>{{ translations.nav_me|default('Profil') }}</span>
+    </a>
+</nav>

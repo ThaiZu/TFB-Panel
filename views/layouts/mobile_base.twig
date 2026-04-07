@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}{{ pageTitle|default('Panel') }}{% endblock %}</title>
+    <link rel="icon" href="{{ shared_files_url }}/tfb-images/favicon.ico" sizes="any">
+
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ root }}/assets/css/bootstrap.css">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/app.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/snackbarStyle.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/custom.css">
+
+    {% include 'layouts/pwa/pwa_head_meta.twig' %}
+
+    <style>
+        :root {
+            --bg-color: {{ theme.background_color|default('#f4f6f9') }};
+            --bottom-nav-height: 64px;
+            --topbar-height: 56px;
+            --safe-area-top: env(safe-area-inset-top, 0px);
+            --safe-area-bottom: env(safe-area-inset-bottom, 0px);
+            --card-radius: 16px;
+        }
+
+        *, *::before, *::after { box-sizing: border-box; }
+
+        html { height: 100%; }
+
+        body {
+            background-color: #f4f6f9;
+            font-family: 'Nunito', sans-serif;
+            overflow-x: hidden;
+            padding-top: calc(var(--topbar-height) + var(--safe-area-top));
+            padding-bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom));
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── Topbar ── */
+        .pwa-topbar {
+            position: fixed;
+            top: 0;
+            left: 0; right: 0;
+            height: calc(var(--topbar-height) + var(--safe-area-top));
+            padding-top: var(--safe-area-top);
+            background: #fff;
+            border-bottom: 1px solid rgba(0,0,0,.07);
+            display: flex;
+            align-items: center;
+            padding-left: 1rem; padding-right: 1rem;
+            z-index: 1000;
+            gap: .75rem;
+            box-shadow: 0 1px 8px rgba(0,0,0,.04);
+        }
+
+        .pwa-topbar-text { flex: 1; min-width: 0; }
+
+        .pwa-topbar-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1a1a2e;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pwa-topbar-subtitle {
+            font-size: .72rem;
+            color: #6c757d;
+            margin: 0;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .pwa-topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: .4rem;
+            flex-shrink: 0;
+        }
+
+        /* ── Main content ── */
+        .pwa-content {
+            padding: 1rem;
+        }
+
+        /* ── Bottom nav ── */
+        .pwa-bottom-nav {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            height: calc(var(--bottom-nav-height) + var(--safe-area-bottom));
+            padding-bottom: var(--safe-area-bottom);
+            background: #fff;
+            border-top: 1px solid rgba(0,0,0,.08);
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-around;
+            z-index: 1000;
+            box-shadow: 0 -2px 12px rgba(0,0,0,.06);
+        }
+
+        .pwa-nav-item {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            padding: .6rem .25rem .4rem;
+            text-decoration: none;
+            color: #9ca3af;
+            font-size: .62rem;
+            font-weight: 700;
+            letter-spacing: .01em;
+            transition: color .12s;
+            -webkit-tap-highlight-color: transparent;
+            min-width: 0;
+        }
+
+        .pwa-nav-item i {
+            font-size: 1.35rem;
+            line-height: 1;
+        }
+
+        .pwa-nav-item span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 100%;
+        }
+
+        .pwa-nav-item.active { color: #0d6efd; }
+
+        /* ── Common card ── */
+        .pwa-card {
+            background: #fff;
+            border-radius: var(--card-radius);
+            border: none;
+            box-shadow: 0 1px 6px rgba(0,0,0,.06);
+            padding: 1.1rem 1.2rem;
+            margin-bottom: .85rem;
+        }
+
+        /* ── Hero card ── */
+        .pwa-hero {
+            background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);
+            border-radius: 18px;
+            color: #fff;
+            padding: 1.4rem 1.2rem;
+            margin-bottom: 1rem;
+        }
+
+        .pwa-hero .hero-label {
+            font-size: .75rem;
+            font-weight: 600;
+            opacity: .8;
+            margin-bottom: .2rem;
+        }
+
+        .pwa-hero .hero-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .pwa-hero .hero-sub {
+            font-size: .78rem;
+            opacity: .75;
+            margin-top: .25rem;
+        }
+
+        /* ── Section title ── */
+        .pwa-section-title {
+            font-size: .7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: #9ca3af;
+            margin-bottom: .6rem;
+            padding-left: .1rem;
+        }
+
+        /* ── Info rows ── */
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: .6rem 0;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: .875rem;
+        }
+
+        .info-row:last-child { border-bottom: none; }
+        .info-label { color: #6c757d; }
+        .info-value { font-weight: 600; color: #111827; }
+
+        /* ── Stat pills ── */
+        .stat-pill {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: .75rem 1rem;
+            text-align: center;
+        }
+
+        .stat-pill .stat-value {
+            font-size: 1.25rem;
+            font-weight: 800;
+            color: #111827;
+        }
+
+        .stat-pill .stat-label {
+            font-size: .68rem;
+            color: #9ca3af;
+            font-weight: 600;
+            margin-top: 2px;
+        }
+
+        /* ── Empty state ── */
+        .pwa-empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: #9ca3af;
+        }
+
+        .pwa-empty-state i {
+            font-size: 3rem;
+            margin-bottom: .75rem;
+            display: block;
+        }
+
+        .pwa-empty-state p {
+            font-size: .875rem;
+            margin: 0;
+        }
+
+        /* ── Snackbar ── */
+        #snackbar {
+            visibility: hidden;
+            min-width: 200px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 8px;
+            padding: .75rem 1rem;
+            position: fixed;
+            z-index: 9999;
+            left: 50%;
+            bottom: calc(var(--bottom-nav-height) + var(--safe-area-bottom) + 1rem);
+            transform: translateX(-50%);
+            font-size: .875rem;
+        }
+
+        #snackbar.show {
+            visibility: visible;
+            animation: fadein .3s, fadeout .3s 2.7s;
+        }
+
+        @keyframes fadein { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+        @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
+    </style>
+
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+{# ── Topbar ── #}
+<div class="pwa-topbar">
+    <div class="pwa-topbar-text">
+        <p class="pwa-topbar-title">{% block topbar_title %}Panel{% endblock %}</p>
+        {% set _topbar_subtitle %}{% block topbar_subtitle %}{% endblock %}{% endset %}
+        {% if _topbar_subtitle|trim %}
+            <p class="pwa-topbar-subtitle">{{ _topbar_subtitle }}</p>
+        {% endif %}
+    </div>
+    <div class="pwa-topbar-actions d-flex align-items-center gap-2">
+        {% block topbar_actions %}{% endblock %}
+        <a href="{{ root }}/Auth/logout"
+           onclick="event.preventDefault(); window.location.href=this.href;"
+           class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-box-arrow-left"></i>
+        </a>
+    </div>
+</div>
+
+{# ── Main content ── #}
+<main class="pwa-content">
+    {% block content %}{% endblock %}
+</main>
+
+{# ── Bottom navigation ── #}
+{% set pwa_current_nav = pwa_active_nav|default('dashboard') %}
+{% include 'components/pwa/bottom_nav.twig' with { active: pwa_current_nav } %}
+
+<div id="snackbar"></div>
+
+<script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
+<script src="{{ root }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
+<script type="module" src="{{ root }}/assets/js/modules.js"></script>
+
+<script>
+    function showSnack(resp, message) {
+        const x = document.getElementById('snackbar');
+        const defaultMsg = message || (resp === true || resp === 'true' ? 'OK' : 'Error');
+        x.innerText = defaultMsg;
+        x.style.backgroundColor = (resp === true || resp === 'true') ? '#4cd038' : '#ff6666';
+        x.className = 'show';
+        setTimeout(() => { x.className = x.className.replace('show', ''); }, 3000);
+    }
+</script>
+
+{% block scripts %}{% endblock %}
+
+</body>
+</html>

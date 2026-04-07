@@ -29,7 +29,7 @@ class Auth extends Controller
             //TODO:  redirect na dashboard, wyświetlić dane sesyjne w navbarze
             if ($user) {
                 if(GlobalRegistry::get("appMode") == "pwa") {
-                    redirect("Pwa/Dashboard");
+                    redirect("pwa");
                 } else {
                     redirect("Statistic/sales");
                 }

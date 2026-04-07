@@ -1,0 +1,41 @@
+{% extends "layouts/mobile_base.twig" %}
+
+{% block title %}{{ translations.nav_tasks|default('Zadania') }} · TFBuddy{% endblock %}
+
+{% block topbar_title %}{{ translations.nav_tasks|default('Zadania') }}{% endblock %}
+
+{% block content %}
+
+    <div class="pwa-hero" style="background: linear-gradient(135deg, #6366f1 0%, #4f46e5 100%);">
+        <div class="hero-label">{{ translations.nav_tasks|default('Zadania') }}</div>
+        <div class="hero-value">—</div>
+        <div class="hero-sub">{{ translations.tasks_coming_soon|default('Moduł w przygotowaniu') }}</div>
+    </div>
+
+    <div class="pwa-empty-state">
+        <i class="bi bi-check2-square" style="color:#6366f1;"></i>
+        <p style="font-weight:700; color:#374151; font-size:1rem; margin-bottom:.5rem;">
+            {{ translations.tasks_placeholder_title|default('Moduł zadań') }}
+        </p>
+        <p class="text-muted" style="font-size:.875rem;">
+            {{ translations.tasks_placeholder_desc|default('Funkcjonalność przeglądania i zarządzania zadaniami będzie dostępna w kolejnej wersji.') }}
+        </p>
+    </div>
+
+    <div class="pwa-card">
+        <div class="d-flex align-items-center gap-3">
+            <div style="width:44px;height:44px;border-radius:12px;background:#ede9fe;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <i class="bi bi-info-circle" style="color:#6366f1;font-size:1.25rem;"></i>
+            </div>
+            <div>
+                <div style="font-weight:700;font-size:.875rem;color:#111827;">
+                    {{ translations.tasks_info_title|default('Co będzie dostępne?') }}
+                </div>
+                <div style="font-size:.78rem;color:#6c757d;margin-top:2px;">
+                    {{ translations.tasks_info_desc|default('Przegląd zadań dziennych, statusy wykonania, filtry i podsumowania dla Twojego sklepu.') }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
