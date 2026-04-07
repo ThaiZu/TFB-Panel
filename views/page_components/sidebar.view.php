@@ -247,14 +247,14 @@
                                 <span><?=$translations['orders']?></span>
                             </a>
                             <ul class="submenu second-submenu">
-                                <li class="submenu-item ">
-                                    <a href="<?=ROOT?>/materials/requisitions/new"><?=$translations['requisition_list']?></a>
-                                </li>
-                                <li class="submenu-item">
-                                    <a href="<?=ROOT?>/materials/requisitions"><?=$translations['generated_requisition_lists']?></a>
-                                </li>
+<!--                                <li class="submenu-item ">-->
+<!--                                    <a href="--><?php //=ROOT?><!--/materials/requisitions/new">--><?php //=$translations['requisition_list']?><!--</a>-->
+<!--                                </li>-->
+<!--                                <li class="submenu-item">-->
+<!--                                    <a href="--><?php //=ROOT?><!--/materials/requisitions">--><?php //=$translations['generated_requisition_lists']?><!--</a>-->
+<!--                                </li>-->
                                  <li class="submenu-item">
-                                    <a href="<?=ROOT?>/material-orders/pending"><?=$translations['pending_orders']?></a>
+                                    <a href="<?=ROOT?>/material-orders/pending"><?=$translations['overview']?></a>
                                 </li>
                                 <li class="submenu-item  disabled-sidebar-item">
                                     <a href="<?=ROOT?>/material-orders/completed"><?=$translations['realised_orders']?></a>

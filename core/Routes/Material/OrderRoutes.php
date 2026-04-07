@@ -87,4 +87,23 @@ return function(RouteCollector $r) {
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method' => 'ajaxGetDeliveredOrderSummary'
     ]);
+
+
+    // Widok wizarda (strona HTML, bez /ajax/)
+    $r->addRoute('GET', '/material-suppliers/{id:\d+}/orders/new', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'orderBySupplierCreator'
+    ]);
+
+    // AJAX: dane Kroku 1 (stock-minimum przefiltrowane po dostawcy)
+    $r->addRoute('GET', '/ajax/material-suppliers/{id:\d+}/orders/new/items', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'ajaxGetWizardStockItems'
+    ]);
+
+    // AJAX: złóż zamówienie (Krok 4)
+    $r->addRoute('POST', '/ajax/material-suppliers/{id:\d+}/orders/new', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'ajaxSubmitOrder'
+    ]);
 };

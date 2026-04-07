@@ -152,7 +152,6 @@ class ApiClient
 
         $result = curl_exec($ch);
 
-
         curl_close($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];

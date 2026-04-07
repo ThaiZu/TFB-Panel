@@ -22,6 +22,130 @@ class MaterialOrderService {
         return $this->materialOrderRepository->insert($idShop, $idSupplier, $data);
     }
 
+    /**
+     * Przetwarza dane z wizarda nowego zamówienia i wysyła do API.
+     * Obsługuje tryb jedno-dostawny (delivery_mode=1) i split (delivery_mode=2).
+     */
+    public function insertFromWizard(int $idSupplier, array $data): array
+    {
+        $idEmployee = \GlobalRegistry::get('user')->getId();
+        $idShop     = \GlobalRegistry::get('user')->getIdShop();
+        $delivMode  = (int) ($data['delivery_mode'] ?? 1);
+        $items      = $data['items'] ?? [];
+
+        if (empty($items)) {
+            return ['ok' => false, 'code' => 400, 'message' => 'Brak produktów w zamówieniu.'];
+        }
+
+        if ($delivMode === 2) {
+            // Split: dwa zamówienia ze wspólnym batch key
+            $batchKey = 'BATCH-' . $idShop . '-' . strtoupper(bin2hex(random_bytes(8)));
+
+            $items1 = $this->buildOrderItems($items, 1);
+            $items2 = $this->buildOrderItems($items, 2);
+
+            if (empty($items1) || empty($items2)) {
+                return ['ok' => false, 'code' => 400, 'message' => 'Nieprawidłowy podział dostawy — jeden z odcinków jest pusty.'];
+            }
+
+            $payload1 = [
+                'id_employee'     => $idEmployee,
+                'expected_date'   => $data['delivery_date'],
+                'order_batch_key' => $batchKey,
+                'batch_index'     => 1,
+                'items'           => $items1,
+            ];
+            $resp1 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload1);
+            if (!($resp1['success'] ?? false)) {
+                return [
+                    'ok'      => false,
+                    'code'    => $resp1['code'] ?? 500,
+                    'message' => $resp1['description'] ?? 'Błąd tworzenia zamówienia (dostawa 1).',
+                ];
+            }
+
+            $payload2 = [
+                'id_employee'     => $idEmployee,
+                'expected_date'   => $data['delivery_date2'],
+                'order_batch_key' => $batchKey,
+                'batch_index'     => 2,
+                'items'           => $items2,
+            ];
+            $resp2 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload2);
+            if (!($resp2['success'] ?? false)) {
+                return [
+                    'ok'      => false,
+                    'code'    => $resp2['code'] ?? 500,
+                    'message' => $resp2['description'] ?? 'Błąd tworzenia zamówienia (dostawa 2).',
+                ];
+            }
+
+            return ['ok' => true, 'code' => 201, 'success' => true];
+
+        } else {
+            // Jedno zamówienie
+            $items1 = $this->buildOrderItems($items, 1);
+
+            if (empty($items1)) {
+                return ['ok' => false, 'code' => 400, 'message' => 'Brak produktów do zamówienia.'];
+            }
+
+            $payload = [
+                'id_employee'   => $idEmployee,
+                'expected_date' => $data['delivery_date'],
+                'items'         => $items1,
+            ];
+
+            $resp = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload);
+            if (!($resp['success'] ?? false)) {
+                return [
+                    'ok'      => false,
+                    'code'    => $resp['code'] ?? 500,
+                    'message' => $resp['description'] ?? 'Błąd tworzenia zamówienia.',
+                ];
+            }
+
+            return ['ok' => true, 'code' => 201, 'success' => true];
+        }
+    }
+
+    /**
+     * Przekształca pozycje z formatu wizarda (ilość w jednostkach) na format API (paczki).
+     */
+    private function buildOrderItems(array $items, int $delivIndex): array
+    {
+        $result = [];
+
+        foreach ($items as $item) {
+            $qty = $delivIndex === 1
+                ? (float) ($item['qty_delivery_1'] ?? 0)
+                : (float) ($item['qty_delivery_2'] ?? 0);
+
+            if ($qty <= 0) {
+                continue;
+            }
+
+            $packSize    = (float) ($item['pack_size_in_base_unit'] ?? 1);
+            if ($packSize <= 0) {
+                $packSize = 1;
+            }
+            $packQty      = (int) ceil($qty / $packSize);
+            $packPriceNet = round((float) ($item['price_net'] ?? 0) * $packSize, 4);
+
+            $result[] = [
+                'id_material'            => (int) $item['id_material'],
+                'supplier_sku'           => $item['supplier_sku'] ?? null,
+                'material_name'          => $item['material_name'] ?? null,
+                'pack_quantity'          => $packQty,
+                'pack_size_in_base_unit' => $packSize,
+                'id_unit'                => (int) ($item['id_unit'] ?? 5),
+                'pack_price_net'         => $packPriceNet,
+            ];
+        }
+
+        return $result;
+    }
+
     public function getDeliveredOrderSummary($idOrder)
     {
         return $this->materialOrderRepository->getDeliveredOrderSummary($idOrder);

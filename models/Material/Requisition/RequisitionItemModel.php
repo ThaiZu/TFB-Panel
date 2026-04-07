@@ -30,6 +30,8 @@ class RequisitionItemModel implements \JsonSerializable
     private ?MaterialPackExtendedModel $default_pack = null;
     private $packs = [];
     private ?ProductOptionModel $product_option = null;
+    private ?int $catalog_position_id = null;
+    private ?string $supplier_sku = null;
 
     public function __construct(array $data)
     {
@@ -56,6 +58,8 @@ class RequisitionItemModel implements \JsonSerializable
         $this->default_pack = $data['default_pack'] ?? null;
         $this->packs = $data['packs'] ?? null;
         $this->product_option = $data['product_option'] ?? null;
+        $this->catalog_position_id = isset($data['catalog_position_id']) ? (int) $data['catalog_position_id'] : null;
+        $this->supplier_sku = $data['supplier_sku'] ?? null;
     }
 
     public function jsonSerialize(): mixed
@@ -201,6 +205,17 @@ class RequisitionItemModel implements \JsonSerializable
     {
         return $this->default_pack;
     }
+
+    public function getCatalogPositionId(): ?int
+    {
+        return $this->catalog_position_id;
+    }
+
+    public function getSupplierSku(): ?string
+    {
+        return $this->supplier_sku;
+    }
+
     public function getProductOption(): ?ProductOptionModel
     {
         return $this->product_option;
@@ -240,7 +255,9 @@ class RequisitionItemModel implements \JsonSerializable
             'source_type' => $data['source_type'] ?? null,
             'default_pack' => $defaultPack,
             'packs' => $packs,
-            'product_option' => $productOption
+            'product_option' => $productOption,
+            'catalog_position_id' => $data['catalog_position_id'] ?? null,
+            'supplier_sku' => $data['supplier_sku'] ?? null,
         ]);
     }
 }

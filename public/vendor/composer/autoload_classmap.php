@@ -257,6 +257,7 @@ return array(
     'App\\User\\Repositories\\MaterialRequisitionRepository' => $baseDir . '/../repositories/Order/MaterialRequisitionRepository.php',
     'App\\User\\Repositories\\MaterialStocktakingRepository' => $baseDir . '/../repositories/Material/Stocktaking/MaterialStocktakingRepository.php',
     'App\\User\\Repositories\\MaterialSupplierContactRepository' => $baseDir . '/../repositories/Material/Supplier/MaterialSupplierContactRepository.php',
+    'App\\User\\Repositories\\MaterialSupplierOrderConfigRepository' => $baseDir . '/../repositories/Material/Supplier/MaterialSupplierOrderConfigRepository.php',
     'App\\User\\Repositories\\MaterialSupplierRepository' => $baseDir . '/../repositories/Material/Supplier/MaterialSupplierRepository.php',
     'App\\User\\Repositories\\Material\\Complaint\\MaterialComplaintRepository' => $baseDir . '/../repositories/Material/Complaint/MaterialComplaintRepository.php',
     'App\\User\\Repositories\\Material\\Price\\PriceListRepository' => $baseDir . '/../repositories/Material/Price/PriceListRepository.php',

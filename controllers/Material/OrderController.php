@@ -4,25 +4,29 @@ namespace App\User\Controllers\Material;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Repositories\MaterialSupplierOrderConfigRepository;
+use App\User\Routing\Route;
 use App\User\Services\EmailService;
+use App\User\Services\MaterialOrderService;
 use App\User\Services\MaterialRequisitionService;
+use App\User\Services\MaterialService;
+use App\User\Services\MaterialSupplierService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class OrderController extends Controller
 {
-    private $materialService;
-    private $supplierService;
-    private $materialOrderService;
-    private MaterialRequisitionService $materialRequisitionService;
-    private EmailService $emailService;
 
-    public function __construct(ServiceFactory $serviceFactory) {
-        $this->materialService = $serviceFactory->createMaterialService();
-        $this->supplierService = $serviceFactory->createMaterialSupplierService();
-        $this->materialOrderService = $serviceFactory->createMaterialOrderService();
-        $this->materialRequisitionService = $serviceFactory->createMaterialRequisitionService();
-        $this->emailService = $serviceFactory->createEmailService();
+
+
+    public function __construct(
+        private MaterialService $materialService,
+        private MaterialSupplierService $supplierService,
+        private MaterialOrderService $materialOrderService,
+        private MaterialRequisitionService $materialRequisitionService,
+        private EmailService $emailService,
+        private MaterialSupplierOrderConfigRepository $configRepo
+    ) {
     }
 
     public function index()
@@ -37,6 +41,8 @@ class OrderController extends Controller
         $splittedOrders = $this->materialOrderService->splitBySupplierType($orders);
         $data['ordersFromIntegrated'] = $splittedOrders['integrated'];
         $data['ordersFromStandard'] = $splittedOrders['standard'];
+
+        $data['suppliers'] = $this->supplierService->getAll();
 
         $this->view("order/pending", $data);
     }
@@ -98,6 +104,96 @@ class OrderController extends Controller
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
         $this->view("order/new", $data);
+    }
+
+    #[Route('GET', '/material-suppliers/{id:\d+}/orders/new')]
+    public function orderBySupplierCreator($id)
+    {
+        $supplier     = $this->safeFetch([$this->supplierService, 'getById'], $this->errors, [$id, true]);
+        $orderConfig  = null;
+
+        try {
+            $orderConfig = $this->configRepo->getOrderConfig((int) $id);
+        } catch (\Throwable $e) {
+            $this->warnings[] = 'Nie udało się pobrać konfiguracji zamówieniowej dostawcy.';
+        }
+
+        $data['supplier']    = $supplier;
+        $data['orderConfig'] = $orderConfig;
+
+        $this->view("order/new_by_supplier", $data);
+    }
+
+    /**
+     * AJAX: dane Kroku 1 — stock-minimum przefiltrowane po dostawcy.
+     * GET /ajax/material-suppliers/{id}/orders/new/items
+     */
+    public function ajaxGetWizardStockItems($id)
+    {
+        $request = Request::createFromGlobals();
+
+        $params = [
+            'requisition_period_days' => (int) $request->query->get('requisition_period_days', 7),
+            'beginning_of_period'     => $request->query->get('beginning_of_period', date('Y-m-d')),
+            'sales_forecast'          => (int) $request->query->get('sales_forecast', 100),
+        ];
+
+        $items = $this->materialRequisitionService->getStockMinimumBySupplier((int) $id, $params);
+
+        $result = array_map(function ($item) {
+            $pack = $item->getDefaultPack();
+            $packSize = $pack ? (float) $pack->getPackageSizeInBaseUnit() : 1;
+            $qtyToOrder = (float) $item->getQtyToOrder();
+
+            $stockMinimumPacks = $packSize > 0 ? (int) ceil($qtyToOrder / $packSize) : 0;
+            $stockMinimumUnits = $stockMinimumPacks * $packSize;
+
+            return [
+                'id_material'          => $item->getIdMaterial(),
+                'material_name'        => $item->getMaterialName(),
+                'id_category'          => $item->getIdCategory(),
+                'category_name'        => $item->getCategoryName(),
+                'usage_period'         => $item->getUsagePeriod(),
+                'in_stock_quantity'    => $item->getInStockQuantity(),
+                'forecasted_usage'     => $item->getForecastedUsage(),
+                'minimum_quantity'     => $item->getMinimumQuantity(),
+                'qty_to_order'         => $qtyToOrder,
+                'id_unit'              => $item->getIdUnit(),
+                'unit_name'            => $item->getUnitName(),
+                'base_unit_price_net'  => $item->getBaseUnitPriceNet(),
+                'vat_rate'             => $item->getVatRate(),
+                'base_unit_price_gross'=> $item->getBaseUnitPriceGross(),
+                'catalog_position_id'  => $item->getCatalogPositionId(),
+                'supplier_sku'         => $item->getSupplierSku(),
+                'pack'                 => $pack ? [
+                    'id'        => $pack->getId(),
+                    'pack_size' => $packSize,
+                    'unit'      => $item->getUnitName(),
+                    'price_net' => $pack->getPackPriceNet(),
+                ] : null,
+                'stock_minimum_packs'  => $stockMinimumPacks,
+                'stock_minimum_units'  => $stockMinimumUnits,
+            ];
+        }, $items);
+
+        return $this->json(['data' => $result, 'ok' => true]);
+    }
+
+    /**
+     * AJAX: złóż zamówienie bezpośrednio (Krok 4).
+     * POST /ajax/material-suppliers/{id}/orders/new
+     */
+    public function ajaxSubmitOrder($id)
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+
+        if (empty($data)) {
+            return $this->json(['ok' => false, 'message' => 'Brak danych.'], 400);
+        }
+
+        $resp = $this->materialOrderService->insertFromWizard((int) $id, $data);
+        return $this->json($resp, $resp['code'] ?? 200);
     }
 
 

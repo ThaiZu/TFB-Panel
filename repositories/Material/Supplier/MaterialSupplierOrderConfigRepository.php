@@ -18,6 +18,7 @@ class MaterialSupplierOrderConfigRepository
         return $response['data'] ?? [
             'min_order_value' => 0.00,
             'currency_code'   => 'EUR',
+            'order_days' => [],
             'tiers'           => [],
         ];
     }

@@ -65,6 +65,15 @@ class MaterialRequisitionService
         return $this->materialRequisitonRepository->getByStatus(\GlobalRegistry::get("user")->getIdShop(), $status);
     }
 
+    /**
+     * Pobiera dane stock-minimum dla materiałów powiązanych z danym dostawcą.
+     */
+    public function getStockMinimumBySupplier(int $idSupplier, array $params): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialRequisitonRepository->getStockMinimumBySupplier($idShop, $idSupplier, $params);
+    }
+
     public function getById($id)
     {
         $requisition = $this->materialRequisitonRepository->getById($id);

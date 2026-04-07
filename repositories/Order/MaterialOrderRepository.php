@@ -21,6 +21,14 @@ class MaterialOrderRepository {
         return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", $data);
     }
 
+    /**
+     * Tworzy zamówienie bezpośrednio z wizarda (endpoint bez requisition).
+     */
+    public function insertDirect($idShop, $idSupplier, $data)
+    {
+        return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", $data);
+    }
+
     public function saveDelivery($idOrder, $data)
     {
         return $this->apiClient->post("/orders/{$idOrder}/delivery", $data);

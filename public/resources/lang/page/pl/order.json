@@ -107,5 +107,9 @@
   "unit_price": "Cena jedn.",
   "used_in_last_week": "Użycie tydzień-1",
   "view": "Podgląd",
-  "view_complaints": "Zobacz reklamacje"
+  "view_complaints": "Zobacz reklamacje",
+  "archive" : "Archiwizuj",
+  "archive_order_confirm": "Czy jesteś pewien że chcesz zarchiwizować to zamówienie?",
+  "new_order": "Nowe zamówienie",
+  "select_supplier": "Wybierz dostawcę"
 }

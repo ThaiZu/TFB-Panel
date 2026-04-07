@@ -1,0 +1,929 @@
+{% extends 'layouts/base.twig' %}
+{% block title %}Nowe zamwienie{% endblock %}
+{% block page_heading %}
+<div class="page-heading">
+    <nav aria-label="breadcrumb">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ root }}/Dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ root }}/material-suppliers/{{ supplier.getId() }}/orders">Zamówienia</a></li>
+            <li class="breadcrumb-item active">Nowe zamówienie</li>
+        </ol>
+    </nav>
+    <h3>Nowe zamówienie
+        {% if supplier %}<span class="text-muted fs-5 fw-normal ms-2">— {{ supplier.getName() }}</span>{% endif %}
+    </h3>
+</div>
+{% endblock %}
+{% block content %}
+<style>
+.wz-strip{background:#fff;border:1px solid #e8e8e8;border-radius:8px;padding:0 20px;display:flex;align-items:center;overflow-x:auto;gap:0;margin-bottom:20px}
+.wz-step{display:flex;align-items:center;gap:7px;padding:12px 0;cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;margin-right:4px;font-size:13px;color:#888;transition:color .2s}
+.wz-step:not(:last-child)::after{content:'›';color:#ccc;font-size:13px;margin-left:16px}
+.wz-step-num{width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:#f0f0f0;color:#888;flex-shrink:0;transition:all .2s}
+.wz-step.active{border-bottom-color:#435ebe;color:#222;font-weight:500}
+.wz-step.active .wz-step-num{background:#435ebe;color:#fff}
+.wz-step.done .wz-step-num{background:#198754;color:#fff}
+.wz-step.done{color:#198754}
+.wz-step.locked{cursor:default;opacity:.42;pointer-events:none}
+.wz-step.locked .wz-step-num{background:#e0e0e0;color:#bbb}
+.wz-panel{display:none}
+.wz-panel.active{display:block}
+.wz-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#666;white-space:nowrap}
+.cat-sep td{background:#f8f8f8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#888;padding:5px 12px;border-top:1.5px solid #e8e8e8}
+.mono{font-family:monospace}
+.wz-nav{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
+.tier-badge{display:inline-flex;flex-direction:column;align-items:center;padding:10px 14px;border-radius:8px;border:1.5px solid #ddd;background:#fff;min-width:110px;text-align:center;transition:all .2s;cursor:pointer}
+.tier-badge.active{border-color:#435ebe;background:#eef2ff}
+.tier-badge.free{border-color:#198754;background:#d1fae5}
+.tier-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#888;margin-bottom:3px}
+.tier-badge.active .tier-label{color:#435ebe}
+.tier-badge.free .tier-label{color:#198754}
+.tier-price{font-family:monospace;font-size:15px;font-weight:700}
+.tier-badge.active .tier-price{color:#435ebe}
+.tier-badge.free .tier-price{color:#198754}
+.tier-sub{font-size:10px;color:#888;margin-top:2px}
+.slider-row{display:flex;align-items:center;gap:12px}
+.sum-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:8px;padding:14px 16px}
+.sum-card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;display:block;margin-bottom:5px}
+.sum-card-value{font-family:monospace;font-size:20px;font-weight:500}
+.param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.param-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#888;margin-bottom:4px}
+.param-field input,.param-field select{font-size:13px;padding:6px 10px;border:1.5px solid #ddd;border-radius:6px;outline:none;background:#fff}
+.param-field input:focus,.param-field select:focus{border-color:#435ebe}
+#step1Table{font-size:11px}
+#step1Table th{padding:4px 5px;font-size:10px}
+#step1Table td{padding:3px 5px}
+/* ── Typography system ── */
+.wz-name{font-size:13px;font-weight:500;color:#222;line-height:1.35}
+.wz-meta{font-size:10px;color:#888;font-family:monospace;margin-top:1px;line-height:1.3}
+.wz-num{font-family:monospace;font-size:12px}
+.wz-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#888}
+#orderBody td,#confBody td{font-size:12px;vertical-align:middle}
+#orderBody input.form-control{font-size:12px}
+/* ── Step validation error ── */
+.wz-step-err{font-size:13px;padding:9px 13px;margin-bottom:10px;border-radius:6px;
+  background:#fff3cd;border:1.5px solid #ffc107;color:#856404;display:none;align-items:center;gap:8px}
+.wz-step-err.show{display:flex}
+</style>
+<div class="wz-strip" id="wzStrip">
+    <div class="wz-step active" id="wzTab1" onclick="tabNav(1)"><div class="wz-step-num">1</div><span>Stock minimum</span></div>
+    <div class="wz-step locked" id="wzTab2" onclick="tabNav(2)"><div class="wz-step-num">2</div><span>Logistique</span></div>
+    <div class="wz-step locked" id="wzTab3" onclick="tabNav(3)"><div class="wz-step-num">3</div><span>Commande &amp; split</span></div>
+    <div class="wz-step locked" id="wzTab4" onclick="tabNav(4)"><div class="wz-step-num">4</div><span>Valider &amp; payer</span></div>
+</div>
+{# STEP 1 #}
+<div class="wz-panel active" id="wzPanel1">
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Parametry zapotrzebowania</h5></div>
+        <div class="card-body">
+            <div class="param-row">
+                <div class="param-field"><label>Data początku okresu</label><input type="date" id="paramDate" value="{{ "now"|date("Y-m-d") }}"></div>
+                <div class="param-field"><label>Okres (dni)</label><input type="number" id="paramDays" value="7" min="1" max="90" style="width:80px"></div>
+                <div class="param-field"><label>Prognoza sprzedaży (%)</label><input type="number" id="paramForecast" value="100" min="50" max="300" step="5" style="width:90px"></div>
+                <div class="param-field"><button class="btn btn-primary btn-sm" onclick="loadStockItems()"><i class="bi bi-arrow-clockwise"></i> Odśwież</button></div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h5 class="card-title mb-0">Produkty dostawcy — stock minimum</h5>
+                <small class="text-muted">Stock min = max(prognoza, min dzienny x dni) - stan magazynowy + zamwienia klientw, zaokrąglone do paczki.</small>
+            </div>
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" id="toggleZeroOrder">
+                <label class="form-check-label" for="toggleZeroOrder" style="font-size:11px;cursor:pointer">Pokaż zerowe</label>
+            </div>
+        </div>
+        <div class="card-body p-0">
+            <div id="step1Loading" class="text-center py-4 text-muted" style="display:none"><div class="spinner-border spinner-border-sm me-2"></div> Ładowanie...</div>
+            <div style="overflow-x:auto">
+                <table class="table table-sm wz-table mb-0" id="step1Table">
+                    <thead><tr>
+                        <th class="text-start" style="min-width:120px">Produkt</th>
+                        <th>SKU</th><th>Jed.</th>
+                        <th class="text-end">Magazyn</th>
+                        <th class="text-end">Prognoza</th>
+                        <th class="text-end">Min.</th>
+                        <th class="text-end">Do zam.</th>
+                        <th class="text-center">Paczka</th>
+                        <th class="text-center" style="color:#435ebe">Min.pak.</th>
+                        <th class="text-center" style="color:#198754;min-width:75px">Valid ✏</th>
+                        <th class="text-end">Cena/jed.</th>
+                    </tr></thead>
+                    <tbody id="step1Body"><tr><td colspan="11" class="text-center text-muted py-4">Kliknij "Odśwież" aby załadować dane.</td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div id="step1Err" class="wz-step-err" role="alert">
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+        <span id="step1ErrMsg"></span>
+    </div>
+    <div class="wz-nav" style="justify-content:flex-end">
+        <button class="btn btn-primary" onclick="goStep2()">Logistique &rarr;</button>
+    </div>
+</div>
+{# STEP 2 #}
+<div class="wz-panel" id="wzPanel2">
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Dane dostawcy</h5></div>
+        <div class="card-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">Dostawca</div>
+                    <div class="fw-bold fs-5">{{ supplier.getName() }}</div>
+                </div>
+                <div class="col-md-4">
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">Typ</div>
+                    <div>{{ supplier.getType() }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Tryb dostawy</h5></div>
+        <div class="card-body">
+            <div class="d-flex gap-2 flex-wrap">
+                <button class="tier-badge active" id="modeBtn1" onclick="setDelivMode(1)"><span style="font-size:18px">&#x1F69A;</span><div class="tier-label">1 dostawa</div><div style="font-size:12px;font-weight:600">Jedno zamówienie</div></button>
+                <button class="tier-badge" id="modeBtn2" onclick="setDelivMode(2)"><span style="font-size:18px">&#x1F69A;&#x1F69A;</span><div class="tier-label">2 dostawy</div><div style="font-size:12px;font-weight:600">Split zamówienia</div></button>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <h5 class="card-title mb-0">Data dostawy</h5>
+            <span id="delivTermsBadge" class="d-none" style="font-size:11px;color:#888"></span>
+        </div>
+        <div class="card-body">
+            <div class="row g-3" id="delivDateWrap">
+                <div class="col-md-3">
+                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#435ebe">Dostawa 1</label>
+                    <input type="text" class="form-control flatpickr-input" id="delivDate1"
+                           placeholder="Wybierz datę dostawy" readonly>
+                    <div id="delivDate1Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
+                </div>
+                <div class="col-md-3" id="delivDate2Wrap" style="display:none">
+                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#198754">Dostawa 2</label>
+                    <input type="text" class="form-control flatpickr-input" id="delivDate2"
+                           placeholder="Wybierz datę dostawy" readonly>
+                    <div id="delivDate2Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% if orderConfig and orderConfig.tiers is defined and orderConfig.tiers|length > 0 %}
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Progi kosztów dostawy</h5></div>
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2">
+                {% for tier in orderConfig.tiers %}
+                <div class="tier-badge {% if tier.freight_cost == 0 %}free{% endif %}">
+                    <div class="tier-label">{{ tier.label ?? ('do ' ~ tier.max_order_value) }}</div>
+                    <div class="tier-price">{{ tier.freight_cost == 0 ? 'Gratis' : tier.freight_cost ~ ' ' ~ (orderConfig.currency_code ?? 'PLN') }}</div>
+                    <div class="tier-sub">koszty portu</div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    <div id="step2Err" class="wz-step-err" role="alert">
+        <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
+        <span id="step2ErrMsg"></span>
+    </div>
+    <div class="wz-nav">
+        <button class="btn btn-outline-secondary" onclick="wzNav(1)">&larr; Stock minimum</button>
+        <button class="btn btn-primary" onclick="goStep3()">Commande &amp; split &rarr;</button>
+    </div>
+</div>
+{# STEP 3 #}
+<div class="wz-panel" id="wzPanel3">
+    <div class="card mb-3" id="splitPanel" style="display:none">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0">Podział dostaw</h5>
+            <div class="d-flex gap-2"><span class="badge bg-primary" id="bdg1">50%</span><span class="badge bg-success" id="bdg2">50%</span></div>
+        </div>
+        <div class="card-body">
+            <div class="slider-row">
+                <span class="mono fw-bold text-primary" id="pct1" style="min-width:38px">50%</span>
+                <input type="range" id="splitSlider" min="0" max="100" value="50" class="form-range" oninput="onSlider(this.value)">
+                <span class="mono fw-bold text-success" id="pct2" style="min-width:38px;text-align:right">50%</span>
+            </div>
+            <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:#888">
+                <span>Dostawa 1</span><span>Dostawa 2</span>
+            </div>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0">Szczegóły zamówienia</h5>
+            <button class="btn btn-outline-secondary btn-sm" onclick="addProductModal()">+ Produkt</button>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="table table-sm wz-table mb-0">
+                <thead id="orderHead"></thead>
+                <tbody id="orderBody"></tbody>
+                <tfoot id="orderFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+    <div class="row g-3 mb-3" id="sumCards"></div>
+    <div class="wz-nav">
+        <button class="btn btn-outline-secondary" onclick="wzNav(2)">&larr; Logistique</button>
+        <button class="btn btn-primary" onclick="wzNav(4)">Valider &amp; payer &rarr;</button>
+    </div>
+</div>
+{# STEP 4 #}
+<div class="wz-panel" id="wzPanel4">
+    <div class="card mb-3">
+        <div class="card-header"><h5 class="card-title mb-0">Podsumowanie</h5></div>
+        <div class="card-body"><div class="row g-3" id="sumGrid"></div></div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-header d-flex align-items-center justify-content-between">
+            <h5 class="card-title mb-0">Bon de commande</h5>
+            <button class="btn btn-outline-secondary btn-sm" onclick="wzNav(3)">&#x270F; Modyfikuj</button>
+        </div>
+        <div style="overflow-x:auto">
+            <table class="table table-sm wz-table mb-0">
+                <thead><tr>
+                    <th class="text-start" style="min-width:160px">Produkt</th>
+                    <th>SKU</th><th class="text-center">Ilość</th><th class="text-center">Paczek</th>
+                    <th class="text-end">Cena netto</th><th class="text-end">Razem netto</th>
+                </tr></thead>
+                <tbody id="confBody"></tbody>
+                <tfoot id="confFoot"></tfoot>
+            </table>
+        </div>
+    </div>
+    <div class="card mb-3">
+        <div class="card-body text-center py-4">
+            <p class="text-muted mb-3">Sprawdź dane i kliknij "Złż zamwienie".</p>
+            <button class="btn btn-success btn-lg px-5" id="submitBtn" onclick="submitOrder()">
+                <i class="bi bi-check-circle me-2"></i> Złż zamwienie
+            </button>
+        </div>
+    </div>
+    <div class="wz-nav"><button class="btn btn-outline-secondary" onclick="wzNav(3)">&larr; Commande</button></div>
+</div>
+{# Modal #}
+<div class="modal fade" id="addProdModal" tabindex="-1">
+    <div class="modal-dialog"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title">Dodaj produkt</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+            <div class="mb-3"><label class="form-label fw-bold">Produkt</label><select class="form-select choices" id="modalProdSelect"></select></div>
+            <div class="row g-2">
+                <div class="col-6"><label class="form-label fw-bold">Ilość (szt.)</label><input type="number" class="form-control" id="modalQty" min="0" value="0"></div>
+                <div class="col-6"><label class="form-label fw-bold">Cena netto/jed.</label><input type="number" class="form-control" id="modalPrice" min="0" step="0.01" value="0.00"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
+            <button class="btn btn-primary" onclick="saveModal()">Dodaj</button>
+        </div>
+    </div></div>
+</div>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script>
+(function(){
+'use strict';
+var SUPPLIER_ID = {{ supplier.getId() }};
+var ORDER_CONFIG = {{ orderConfig ? orderConfig|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw : 'null' }};
+var ITEMS = [];
+var VALID = {};
+var ORDER = {};
+var delivMode = 1;
+var splitPct = 50;
+var currentStep=1;
+var maxStep=1;
+function wzNav(step){
+    currentStep=step;
+    if(step>maxStep) maxStep=step;
+    [1,2,3,4].forEach(function(i){
+        document.getElementById('wzPanel'+i).classList.toggle('active',i===step);
+        var t=document.getElementById('wzTab'+i);
+        t.classList.remove('active','done','locked');
+        if(i<step) t.classList.add('done');
+        else if(i===step) t.classList.add('active');
+        else if(i>maxStep) t.classList.add('locked');
+    });
+    if(step===2) initDeliveryDateInputs();
+    if(step===3) renderOrderTable();
+    if(step===4) renderConfirmation();
+    window.scrollTo({top:0,behavior:'smooth'});
+}
+window.wzNav=wzNav;
+function tabNav(step){
+    if(step<=maxStep) wzNav(step);
+}
+window.tabNav=tabNav;
+/* ── Step validation ── */
+function showStepErr(n,msg){
+    var el=document.getElementById('step'+n+'Err'),ms=document.getElementById('step'+n+'ErrMsg');
+    if(el&&ms){ms.textContent=msg;el.classList.add('show');el.scrollIntoView({behavior:'smooth',block:'nearest'});}
+}
+function hideStepErr(n){var el=document.getElementById('step'+n+'Err');if(el)el.classList.remove('show');}
+/* ── Delivery terms ── */
+function getDeliveryTerms(){return(ORDER_CONFIG&&ORDER_CONFIG.delivery_terms)?ORDER_CONFIG.delivery_terms:null;}
+function getAllowedIsoWeekdays(){
+    var t=getDeliveryTerms();
+    if(!t||!t.delivery_days||!t.delivery_days.length)return null;
+    return t.delivery_days.map(function(d){return d.id;});
+}
+function getLeadTimeHours(){var t=getDeliveryTerms();return t?(t.lead_time_hours||0):0;}
+function calcMinDeliveryDateStr(){
+    var leadH=getLeadTimeHours();
+    var now=new Date();
+    if(leadH>0) now=new Date(now.getTime()+leadH*3600000);
+    var y=now.getFullYear(),m=String(now.getMonth()+1).padStart(2,'0'),d=String(now.getDate()).padStart(2,'0');
+    return y+'-'+m+'-'+d;
+}
+function jsToIsoWeekday(jsDay){return jsDay===0?7:jsDay;}
+function isAllowedDelivDay(dateStr){
+    var allowed=getAllowedIsoWeekdays();
+    if(!allowed)return true;
+    var d=new Date(dateStr+'T12:00:00');
+    return allowed.indexOf(jsToIsoWeekday(d.getDay()))!==-1;
+}
+function meetsLeadTime(dateStr){return dateStr>=calcMinDeliveryDateStr();}
+function getNextValidDeliveryDate(){
+    var minStr=calcMinDeliveryDateStr();
+    var allowed=getAllowedIsoWeekdays();
+    var d=new Date(minStr+'T12:00:00');
+    if(!allowed)return minStr;
+    for(var i=0;i<14;i++){
+        if(allowed.indexOf(jsToIsoWeekday(d.getDay()))!==-1){
+            var y=d.getFullYear(),m=String(d.getMonth()+1).padStart(2,'0'),day=String(d.getDate()).padStart(2,'0');
+            return y+'-'+m+'-'+day;
+        }
+        d.setDate(d.getDate()+1);
+    }
+    return minStr;
+}
+var DAY_NAMES_PL={1:'Pon',2:'Wt',3:'Śr',4:'Czw',5:'Pt',6:'Sob',7:'Nie'};
+var DAY_NAMES_FULL_PL={1:'Poniedziałek',2:'Wtorek',3:'Środa',4:'Czwartek',5:'Piątek',6:'Sobota',7:'Niedziela'};
+function formatDatePL(dateStr){var p=dateStr.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function getDelivDateError(dateStr){
+    if(!meetsLeadTime(dateStr)){
+        var leadH=getLeadTimeHours(),minStr=calcMinDeliveryDateStr();
+        return 'Data zbyt wczesna — wymagany czas realizacji: '+leadH+'h (najwcześniej '+formatDatePL(minStr)+').';
+    }
+    if(!isAllowedDelivDay(dateStr)){
+        var allowed=getAllowedIsoWeekdays();
+        return 'Dostawa możliwa tylko w: '+allowed.map(function(d){return DAY_NAMES_FULL_PL[d]||d;}).join(', ')+'.';
+    }
+    return null;
+}
+var FP={};
+function buildFpConfig(inputId){
+    var allowedIso=getAllowedIsoWeekdays();
+    var allowedJs=allowedIso?allowedIso.map(function(d){return d%7;}):null;
+    var leadH=getLeadTimeHours();
+    var cfg={
+        locale:{firstDayOfWeek:1},
+        dateFormat:'Y-m-d',
+        disableMobile:true,
+        minDate:'today',
+        onChange:function(sel,dateStr){
+            var inp=document.getElementById(inputId);
+            if(inp) inp.classList.remove('is-invalid');
+            hideStepErr(2);
+        }
+    };
+    if(allowedJs||leadH>0){
+        cfg.enable=[function(date){
+            if(allowedJs&&allowedJs.indexOf(date.getDay())===-1) return false;
+            if(leadH>0){
+                var now=new Date();
+                var del=new Date(date);
+                del.setHours(0,0,1,0);
+                if((del-now)/3600000<leadH) return false;
+            }
+            return true;
+        }];
+    }
+    return cfg;
+}
+function initDeliveryDateInputs(){
+    var allowed=getAllowedIsoWeekdays();
+    var leadH=getLeadTimeHours();
+    var nextValid=getNextValidDeliveryDate();
+    var badge=document.getElementById('delivTermsBadge');
+    if(badge){
+        var parts=[];
+        if(allowed) parts.push('Dni dostawy: <strong>'+allowed.map(function(d){return DAY_NAMES_PL[d]||d;}).join(', ')+'</strong>');
+        if(leadH) parts.push('Realizacja: <strong>'+leadH+'h</strong>');
+        if(parts.length){badge.innerHTML=parts.join(' &nbsp;·&nbsp; ');badge.classList.remove('d-none');}
+    }
+    ['delivDate1','delivDate2'].forEach(function(id){
+        var input=document.getElementById(id);
+        if(!input)return;
+        if(FP[id]) FP[id].destroy();
+        FP[id]=flatpickr(input,buildFpConfig(id));
+        if(nextValid&&!input.value) FP[id].setDate(nextValid,false);
+        var hint=document.getElementById(id+'Hint');
+        if(hint&&nextValid) hint.textContent='Najbliższa dostawa: '+formatDatePL(nextValid);
+    });
+}
+function goStep2(){
+    var hasOrder=Object.values(ORDER).some(function(o){return o&&o.qty>0;});
+    if(!hasOrder){
+        showStepErr(1,'Dodaj przynajmniej jeden produkt do zamówienia przed przejściem dalej.');
+        return;
+    }
+    hideStepErr(1);
+    wzNav(2);
+}
+function goStep3(){
+    var d1=document.getElementById('delivDate1').value;
+    if(!d1){
+        showStepErr(2,'Wybierz datę pierwszej dostawy.');
+        document.getElementById('delivDate1').classList.add('is-invalid');
+        document.getElementById('delivDate1').focus();
+        return;
+    }
+    var err1=getDelivDateError(d1);
+    if(err1){showStepErr(2,'Dostawa 1: '+err1);document.getElementById('delivDate1').classList.add('is-invalid');return;}
+    if(delivMode===2){
+        var d2=document.getElementById('delivDate2').value;
+        if(!d2){
+            showStepErr(2,'Wybierz datę drugiej dostawy lub zmień tryb na jedną dostawę.');
+            document.getElementById('delivDate2').classList.add('is-invalid');
+            document.getElementById('delivDate2').focus();
+            return;
+        }
+        var err2=getDelivDateError(d2);
+        if(err2){showStepErr(2,'Dostawa 2: '+err2);document.getElementById('delivDate2').classList.add('is-invalid');return;}
+        if(d2<=d1){
+            showStepErr(2,'Data drugiej dostawy musi być późniejsza niż pierwsza.');
+            document.getElementById('delivDate2').classList.add('is-invalid');
+            return;
+        }
+    }
+    document.getElementById('delivDate1').classList.remove('is-invalid');
+    var d2el=document.getElementById('delivDate2');
+    if(d2el)d2el.classList.remove('is-invalid');
+    hideStepErr(2);
+    wzNav(3);
+}
+window.goStep2=goStep2;
+window.goStep3=goStep3;
+function loadStockItems(){
+    var date=document.getElementById('paramDate').value;
+    var days=document.getElementById('paramDays').value;
+    var fc=document.getElementById('paramForecast').value;
+    document.getElementById('step1Loading').style.display='block';
+    document.getElementById('step1Body').innerHTML='';
+    var url=`{{ root }}/ajax/material-suppliers/${SUPPLIER_ID}/orders/new/items`
+        +'?beginning_of_period='+encodeURIComponent(date)
+        +'&requisition_period_days='+encodeURIComponent(days)
+        +'&sales_forecast='+encodeURIComponent(fc);
+    fetch(url,{headers:{'X-Requested-With':'XMLHttpRequest'}})
+        .then(function(r){return r.json();})
+        .then(function(resp){
+            document.getElementById('step1Loading').style.display='none';
+            if(!resp.ok){showSnack(false,'Blad pobierania danych.');return;}
+            ITEMS=resp.data||[];
+            renderStep1Table();
+            buildOrderFromItems();
+        })
+        .catch(function(){
+            document.getElementById('step1Loading').style.display='none';
+            showSnack(false,'Blad polaczenia z serwerem.');
+        });
+}
+window.loadStockItems=loadStockItems;
+function renderStep1Table(){
+    var tbody=document.getElementById('step1Body');
+    var hideZero=!document.getElementById('toggleZeroOrder').checked;
+    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">Brak produktow dla tego dostawcy.</td></tr>';return;}
+    var html='';
+    var lastCat='';
+    ITEMS.forEach(function(item){
+        if(hideZero && (item.qty_to_order||0)<=0) return;
+        if(item.category_name!==lastCat){
+            lastCat=item.category_name;
+            html+='<tr class="cat-sep"><td colspan="11">'+escH(item.category_name||'')+'</td></tr>';
+        }
+        var mid=item.id_material;
+        var ps=item.pack?item.pack.pack_size:1;
+        var cp=item.stock_minimum_packs||0;
+        var val=(VALID[mid]!==undefined)?VALID[mid]:cp;
+        var stock=item.in_stock_quantity||0;
+        var sclass=stock<=0?'text-danger fw-bold':(stock<(item.qty_to_order||0)?'text-warning fw-bold':'text-success');
+        html+='<tr>'
+            +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+'</div>'
+            +(ps>1?'<div style="font-size:9px;color:#888" class="mono">colis '+ps+' '+escH(item.unit_name||'')+'</div>':'')
+            +'</td>'
+            +'<td class="mono" style="font-size:10px;color:#888">'+escH(item.supplier_sku||'')+'</td>'
+            +'<td class="text-center" style="font-size:10px;color:#888">'+escH(item.unit_name||'')+'</td>'
+            +'<td class="text-end mono '+sclass+'">'+fN(stock)+'</td>'
+            +'<td class="text-end mono">'+fN(item.forecasted_usage||0)+'</td>'
+            +'<td class="text-end mono">'+fN(item.minimum_quantity||0)+'</td>'
+            +'<td class="text-end mono fw-bold" style="color:#dc3545">'+fN(item.qty_to_order||0)+'</td>'
+            +'<td class="text-center mono" style="color:#888">'+fN(ps)+'</td>'
+            +'<td class="text-center mono fw-bold" style="color:#435ebe">'+cp+'</td>'
+            +'<td class="text-center">'
+            +'<input type="number" class="form-control form-control-sm text-center mono px-1 py-0" style="width:62px;display:inline-block;border-color:#198754;font-size:11px" min="0" value="'+val+'" onchange="setValidated('+mid+',this.value)">'
+            +'</td>'
+            +'<td class="text-end mono" style="font-size:11px">'+fN(item.base_unit_price_net||0,2)+'</td>'
+            +'</tr>';
+    });
+    if(!html){
+        tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+(hideZero?'Brak produktów do zamówienia. Włącz "Pokaż zerowe" aby wyświetlić wszystkie.':'Brak produktów.')+'</td></tr>';
+        return;
+    }
+    tbody.innerHTML=html;
+}
+function setValidated(mid,v){VALID[mid]=parseInt(v)||0;buildOrderFromItems();}
+window.setValidated=setValidated;
+function buildOrderFromItems(){
+    ITEMS.forEach(function(item){
+        var mid=item.id_material;
+        var ps=item.pack?item.pack.pack_size:1;
+        var cp=item.stock_minimum_packs||0;
+        var packs=(VALID[mid]!==undefined)?VALID[mid]:cp;
+        var qty=packs*ps;
+        if(qty>0){
+            if(ORDER[mid]===undefined){
+                ORDER[mid]={qty:qty,price:item.base_unit_price_net||0,pack_size:ps,
+                    supplier_sku:item.supplier_sku||'',material_name:item.material_name||'',
+                    id_category:item.id_category,category_name:item.category_name||'',
+                    unit_name:item.unit_name||'',catalog_position_id:item.catalog_position_id||null,
+                    id_unit:item.id_unit||null};
+            } else {ORDER[mid].qty=qty;}
+        }
+    });
+}
+function setDelivMode(mode){
+    delivMode=mode;
+    [1,2].forEach(function(i){document.getElementById('modeBtn'+i).classList.toggle('active',i===mode);});
+    document.getElementById('delivDate2Wrap').style.display=mode===2?'':'none';
+    document.getElementById('splitPanel').style.display=mode===2?'':'none';
+}
+window.setDelivMode=setDelivMode;
+function renderOrderTable(){
+    var isSplit=delivMode===2;
+    var head=document.getElementById('orderHead');
+    var body=document.getElementById('orderBody');
+    if(isSplit){
+        head.innerHTML='<tr>'
+            +'<th class="text-start" rowspan="2" style="min-width:150px">Produkt</th>'
+            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">Stock</th>'
+            +'<th colspan="3" style="text-align:center;background:#dbeafe;color:#1d4ed8">Dostawa 1</th>'
+            +'<th colspan="3" style="text-align:center;background:#dcfce7;color:#166534">Dostawa 2</th>'
+            +'<th colspan="2" style="text-align:center;background:#f3f4f6;color:#374151">Razem</th>'
+            +'<th rowspan="2" style="width:32px"></th>'
+            +'</tr><tr>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Min.paczek</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Jed.</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">Ilosc</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">Cena</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">S-total</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">Ilosc</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">Cena</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">S-total</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">Ilosc</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Total</th>'
+            +'</tr>';
+    } else {
+        head.innerHTML='<tr>'
+            +'<th class="text-start" rowspan="2" style="min-width:150px">Produkt</th>'
+            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">Stock</th>'
+            +'<th colspan="3" style="text-align:center;background:#f3f4f6;color:#374151">Zamowienie</th>'
+            +'<th rowspan="2" style="width:32px"></th>'
+            +'</tr><tr>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Min.paczek</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Jed.</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">Ilosc</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Cena</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Total</th>'
+            +'</tr>';
+    }
+    var entries=Object.entries(ORDER).filter(function(e){return e[1]&&e[1].qty>=0;});
+    if(!entries.length){
+        var cols=isSplit?14:8;
+        body.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted py-4">Brak produktow. Zaladuj dane w Kroku 1.</td></tr>';
+        renderTotals();return;
+    }
+    var html='';
+    var lastCat='';
+    entries.forEach(function(pair){
+        var mid=parseInt(pair[0]);
+        var o=pair[1];
+        if(!o) return;
+        if(o.category_name!==lastCat){
+            lastCat=o.category_name;
+            var cols=isSplit?14:8;
+            html+='<tr class="cat-sep"><td colspan="'+cols+'">'+escH(o.category_name||'')+'</td></tr>';
+        }
+        var item=ITEMS.find(function(x){return x.id_material===mid;});
+        var cp=item?(item.stock_minimum_packs||0):0;
+        var ps=o.pack_size||1;
+        var q1=Math.round(o.qty*splitPct/100);
+        var q2=o.qty-q1;
+        var ctx='<td class="text-center wz-num fw-bold" style="color:#435ebe">'+cp+'</td>'
+            +'<td class="text-center wz-lbl">'+escH(o.unit_name)+'</td>';
+        var nm='<td class="text-start">'
+            +'<div class="wz-name">'+escH(o.material_name)+'</div>'
+            +(o.supplier_sku?'<div class="wz-meta">SKU '+escH(o.supplier_sku)+'</div>':'')
+            +'</td>';
+        if(isSplit){
+            html+='<tr data-mid="'+mid+'">'+nm+ctx
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
+                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
+                +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(q1*o.price,2)+'</td>'
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
+                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
+                +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(q2*o.price,2)+'</td>'
+                +'<td class="text-center mono fw-bold" style="background:#f3f4f6" id="qt_'+mid+'">'+o.qty+'</td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.price,2)+'</td>'
+                +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
+                +'</tr>';
+        } else {
+            html+='<tr data-mid="'+mid+'">'+nm+ctx
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="'+ps+'" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
+                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.price,2)+'</td>'
+                +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
+                +'</tr>';
+        }
+    });
+    body.innerHTML=html;
+    renderTotals();
+}
+function onQC(mid,liv,val){
+    var o=ORDER[mid];if(!o)return;
+    var isSplit=delivMode===2;
+    var row=document.querySelector('[data-mid="'+mid+'"]');
+    var inputs=row?row.querySelectorAll('input[type=number]'):[];
+    if(isSplit&&inputs.length>=2){
+        var q1=parseInt(inputs[0].value)||0,q2=parseInt(inputs[1].value)||0;
+        o.qty=q1+q2;
+        var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
+        var qt=document.getElementById('qt_'+mid),pt=document.getElementById('pt_'+mid);
+        if(s1)s1.textContent=fN(q1*o.price,2);
+        if(s2)s2.textContent=fN(q2*o.price,2);
+        if(qt)qt.textContent=o.qty;
+        if(pt)pt.textContent=fN(o.qty*o.price,2);
+    } else {
+        o.qty=parseInt(val)||0;
+        var pt=document.getElementById('pt_'+mid);
+        if(pt)pt.textContent=fN(o.qty*o.price,2);
+    }
+    renderTotals();
+}
+window.onQC=onQC;
+function onPC(mid,val){var o=ORDER[mid];if(!o)return;o.price=parseFloat(val)||0;renderOrderTable();}
+window.onPC=onPC;
+function removeItem(mid){delete ORDER[mid];renderOrderTable();}
+window.removeItem=removeItem;
+function onSlider(val){
+    splitPct=parseInt(val);
+    document.getElementById('pct1').textContent=splitPct+'%';
+    document.getElementById('pct2').textContent=(100-splitPct)+'%';
+    document.getElementById('bdg1').textContent=splitPct+'%';
+    document.getElementById('bdg2').textContent=(100-splitPct)+'%';
+    Object.entries(ORDER).forEach(function(pair){
+        var mid=parseInt(pair[0]),o=pair[1];if(!o)return;
+        var row=document.querySelector('[data-mid="'+mid+'"]');if(!row)return;
+        var inputs=row.querySelectorAll('input[type=number]');if(inputs.length<2)return;
+        var q1=Math.round(o.qty*splitPct/100),q2=o.qty-q1;
+        inputs[0].value=q1;inputs[1].value=q2;
+        var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
+        if(s1)s1.textContent=fN(q1*o.price,2);
+        if(s2)s2.textContent=fN(q2*o.price,2);
+    });
+    renderTotals();
+}
+window.onSlider=onSlider;
+function calcTotals(){
+    var isSplit=delivMode===2,st1=0,st2=0,qty=0,refs=0;
+    Object.entries(ORDER).forEach(function(pair){
+        var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;refs++;
+        var row=document.querySelector('[data-mid="'+mid+'"]');
+        var inputs=row?row.querySelectorAll('input[type=number]'):[];
+        if(isSplit&&inputs.length>=2){
+            var q1=parseInt(inputs[0].value)||0,q2=parseInt(inputs[1].value)||0;
+            st1+=q1*o.price;st2+=q2*o.price;qty+=q1+q2;
+        } else {
+            var q=parseInt(inputs[0]?inputs[0].value:o.qty)||o.qty;
+            st1+=q*o.price;qty+=q;
+        }
+    });
+    return{st1:st1,st2:st2,qty:qty,refs:refs};
+}
+function getFreight(sub){
+    if(!ORDER_CONFIG||!ORDER_CONFIG.tiers||!ORDER_CONFIG.tiers.length)return 0;
+    for(var i=0;i<ORDER_CONFIG.tiers.length;i++){
+        var t=ORDER_CONFIG.tiers[i];
+        if(sub<(t.max_order_value||Infinity))return t.freight_cost||0;
+    }
+    return 0;
+}
+function renderTotals(){
+    var isSplit=delivMode===2,t=calcTotals();
+    var f1=getFreight(t.st1),f2=isSplit?getFreight(t.st2):0;
+    var tot1=t.st1+f1,tot2=t.st2+f2,totG=tot1+tot2;
+    var sc=document.getElementById('sumCards');
+    if(sc){
+        var fl=function(f){return f===0?'<span class="text-success">Franco - port gratis</span>':'<span class="text-warning">+'+fN(f,2)+' port</span>';};
+        if(isSplit){
+            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #435ebe"><span class="sum-card-label">Dostawa 1</span><div class="sum-card-value" style="color:#435ebe">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">Dostawa 2</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">Total</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' szt. '+t.refs+' ref.</small></div></div>';
+        } else {
+            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">Total zamowienie</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' szt. '+t.refs+' ref.</small></div></div></div>';
+        }
+    }
+    var foot=document.getElementById('orderFoot');if(!foot)return;
+    if(isSplit){
+        foot.innerHTML='<tr style="border-top:1.5px solid #ddd">'
+            +'<td colspan="4" class="text-end fw-bold">Sous-total:</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8">'+fN(t.st1,2)+'</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534">'+fN(t.st2,2)+'</td>'
+            +'<td style="background:#f3f4f6"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f3f4f6">'+fN(t.st1+t.st2,2)+'</td>'
+            +'<td></td></tr>'
+            +'<tr><td colspan="4" class="text-end">Port:</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono" style="background:#f0f6ff;color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):'Gratis')+'</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono" style="background:#f0fdf4;color:'+(f2>0?'#b45309':'#166534')+'">'+( f2>0?fN(f2,2):'Gratis')+'</td>'
+            +'<td style="background:#f3f4f6"></td>'
+            +'<td class="text-end mono" style="background:#f3f4f6">'+fN(f1+f2,2)+'</td>'
+            +'<td></td></tr>'
+            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8;font-size:14px">'+fN(tot1,2)+'</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534;font-size:14px">'+fN(tot2,2)+'</td>'
+            +'<td style="background:#f3f4f6"></td>'
+            +'<td class="text-end mono fw-bold" style="background:#f3f4f6;font-size:15px">'+fN(totG,2)+'</td>'
+            +'<td></td></tr>';
+    } else {
+        foot.innerHTML='<tr style="border-top:1.5px solid #ddd">'
+            +'<td colspan="4" class="text-end">Port:</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono" style="color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):'Gratis')+'</td>'
+            +'<td></td></tr>'
+            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td>'
+            +'<td colspan="2"></td>'
+            +'<td class="text-end mono fw-bold" style="font-size:15px">'+fN(tot1,2)+'</td>'
+            +'</tr>';
+    }
+}
+function addProductModal(){
+    var sel=document.getElementById('modalProdSelect');
+    sel.innerHTML='<option value="">-- wybierz --</option>';
+    ITEMS.forEach(function(item){
+        var mid=item.id_material;
+        if(ORDER[mid]!==undefined) return;
+        var opt=document.createElement('option');
+        opt.value=mid;
+        opt.textContent=item.material_name+(item.supplier_sku?' ['+item.supplier_sku+']':'');
+        opt.dataset.price=item.base_unit_price_net||0;
+        opt.dataset.packSize=item.pack?item.pack.pack_size:1;
+        opt.dataset.sku=item.supplier_sku||'';
+        opt.dataset.cat=item.id_category;
+        opt.dataset.catName=item.category_name||'';
+        opt.dataset.unit=item.unit_name||'';
+        opt.dataset.catPos=item.catalog_position_id||'';
+        opt.dataset.idUnit=item.id_unit||'';
+        sel.appendChild(opt);
+    });
+    document.getElementById('modalQty').value=0;
+    document.getElementById('modalPrice').value='0.00';
+    sel.onchange=function(){
+        var opt=this.options[this.selectedIndex];
+        if(opt&&opt.dataset.price) document.getElementById('modalPrice').value=parseFloat(opt.dataset.price).toFixed(2);
+    };
+    new bootstrap.Modal(document.getElementById('addProdModal')).show();
+}
+window.addProductModal=addProductModal;
+function saveModal(){
+    var sel=document.getElementById('modalProdSelect');
+    var mid=parseInt(sel.value);
+    var opt=sel.options[sel.selectedIndex];
+    var qty=parseInt(document.getElementById('modalQty').value)||0;
+    var price=parseFloat(document.getElementById('modalPrice').value)||0;
+    if(!mid)return;
+    if(ORDER[mid]!==undefined){
+        alert('Ten produkt jest już w zamówieniu. Zmień ilość bezpośrednio w tabeli.');
+        return;
+    }
+    ORDER[mid]={qty:qty,price:price,pack_size:parseFloat(opt.dataset.packSize)||1,
+        supplier_sku:opt.dataset.sku||'',material_name:opt.textContent.split(' [')[0],
+        id_category:parseInt(opt.dataset.cat)||null,category_name:opt.dataset.catName||'',
+        unit_name:opt.dataset.unit||'',catalog_position_id:opt.dataset.catPos?parseInt(opt.dataset.catPos):null,
+        id_unit:opt.dataset.idUnit?parseInt(opt.dataset.idUnit):null};
+    bootstrap.Modal.getInstance(document.getElementById('addProdModal')).hide();
+    renderOrderTable();
+}
+window.saveModal=saveModal;
+function renderConfirmation(){
+    var isSplit=delivMode===2,t=calcTotals();
+    var f1=getFreight(t.st1),f2=isSplit?getFreight(t.st2):0,totG=t.st1+t.st2+f1+f2;
+    var d1=document.getElementById('delivDate1').value||'';
+    var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value||'':'';
+    var sg=document.getElementById('sumGrid');
+    var si=function(lbl,val){return '<div class="col-md-2 col-sm-4"><div style="background:#f8f9fa;border-radius:6px;padding:10px 13px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:3px">'+lbl+'</div><div class="mono" style="font-size:15px;font-weight:600">'+val+'</div></div></div>';};
+    sg.innerHTML=si('Dostawca','{{ supplier.getName() }}')+si('Dostawa 1',d1||'—')+(isSplit?si('Dostawa 2',d2||'—'):'')+si('Referencje',''+t.refs)+si('Ilosc szt.',''+t.qty)+si('Do zaplaty','<span style="color:#dc3545">'+fN(totG,2)+'</span>');
+    var body=document.getElementById('confBody'),foot=document.getElementById('confFoot');
+    body.innerHTML='';var grand=0,lastCat='';
+    Object.entries(ORDER).forEach(function(pair){
+        var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
+        if(o.category_name!==lastCat){lastCat=o.category_name;body.innerHTML+='<tr class="cat-sep"><td colspan="6">'+escH(o.category_name||'')+'</td></tr>';}
+        var total=o.qty*o.price;grand+=total;
+        var packs=o.pack_size>0?Math.ceil(o.qty/o.pack_size):'';
+        body.innerHTML+='<tr>'
+            +'<td class="text-start wz-name">'+escH(o.material_name)+'</td>'
+            +'<td class="wz-meta">'+escH(o.supplier_sku||'')+'</td>'
+            +'<td class="text-center wz-num fw-bold">'+o.qty+'</td>'
+            +'<td class="text-center wz-num" style="color:#888">'+packs+'</td>'
+            +'<td class="text-end wz-num">'+fN(o.price,2)+'</td>'
+            +'<td class="text-end wz-num fw-bold">'+fN(total,2)+'</td>'
+            +'</tr>';
+    });
+    var fr=getFreight(grand);
+    foot.innerHTML='<tr style="border-top:1.5px solid #ddd"><td colspan="4" class="text-end fw-bold">Sous-total:</td><td colspan="2" class="text-end mono fw-bold">'+fN(grand,2)+'</td></tr>'
+        +'<tr><td colspan="4" class="text-end" style="color:'+(fr>0?'#b45309':'#166534')+'">Port:</td><td colspan="2" class="text-end mono">'+(fr>0?fN(fr,2):'Gratis')+'</td></tr>'
+        +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td><td colspan="2" class="text-end mono fw-bold" style="font-size:16px">'+fN(grand+fr,2)+'</td></tr>';
+}
+function submitOrder(){
+    var isSplit=delivMode===2;
+    var d1=document.getElementById('delivDate1').value;
+    var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value:null;
+    if(!d1){showSnack(false,'Podaj date dostawy.');return;}
+    var items=[];
+    Object.entries(ORDER).forEach(function(pair){
+        var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
+        var row=document.querySelector('[data-mid="'+mid+'"]');
+        var inputs=row?row.querySelectorAll('input[type=number]'):[];
+        var q1,q2;
+        if(isSplit&&inputs.length>=2){q1=parseInt(inputs[0].value)||0;q2=parseInt(inputs[1].value)||0;}
+        else{q1=o.qty;q2=0;}
+        items.push({
+            id_material:mid,
+            supplier_sku:o.supplier_sku||null,
+            material_name:o.material_name||null,
+            pack_size_in_base_unit:o.pack_size||1,
+            id_unit:o.id_unit||null,
+            qty:q1+q2,
+            qty_delivery_1:q1,
+            qty_delivery_2:q2,
+            price_net:o.price
+        });
+    });
+    if(!items.length){showSnack(false,'Brak produktow do zamowienia.');return;}
+    var payload={
+        delivery_mode:delivMode,
+        delivery_date:d1,
+        delivery_date2:d2,
+        split_pct:isSplit?splitPct:null,
+        items:items,
+        order_params:{
+            beginning_of_period:document.getElementById('paramDate').value,
+            requisition_period_days:parseInt(document.getElementById('paramDays').value)||7,
+            sales_forecast:parseInt(document.getElementById('paramForecast').value)||100
+        }
+    };
+    var btn=document.getElementById('submitBtn');
+    btn.disabled=true;
+    btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span> Wysylanie...';
+    fetch(`{{ root }}/ajax/material-suppliers/${SUPPLIER_ID}/orders/new`,{
+        method:'POST',
+        headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
+        body:JSON.stringify(payload)
+    }).then(function(r){return r.json();})
+    .then(function(resp){
+        btn.disabled=false;
+        btn.innerHTML='<i class="bi bi-check-circle me-2"></i> Zloz zamowienie';
+        if(resp.ok||resp.code===200||resp.code===201){
+            showSnack(true,'Zamowienie zostalo zlozone!');
+            setTimeout(function(){window.location.href=`{{ root }}/material-orders/pending`;},1500);
+        } else {showSnack(false,resp.message||'Blad wysylania zamowienia.');}
+    }).catch(function(){
+        btn.disabled=false;
+        btn.innerHTML='<i class="bi bi-check-circle me-2"></i> Zloz zamowienie';
+        showSnack(false,'Blad polaczenia z serwerem.');
+    });
+}
+window.submitOrder=submitOrder;
+function fN(n,d){return parseFloat(n||0).toFixed(d!==undefined?d:0);}
+function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+document.addEventListener('DOMContentLoaded',function(){
+    loadStockItems();
+    document.getElementById('toggleZeroOrder').addEventListener('change',renderStep1Table);
+    initDeliveryDateInputs();
+});
+})();
+</script>
+{% endblock %}

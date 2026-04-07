@@ -86,6 +86,26 @@ class MaterialRequisitionRepository {
         return MaterialRequisitionModel::fromArray($response['data'] ?? []);
     }
 
+    public function getStockMinimumBySupplier(int $idShop, int $idSupplier, array $params): array
+    {
+        $query = http_build_query($params);
+        $response = $this->apiClient->get(
+            "/shops/{$idShop}/material-suppliers/{$idSupplier}/stock-minimum-items?{$query}"
+        );
+
+        $items = [];
+        if (isset($response['data'])) {
+            foreach ($response['data'] as $row) {
+                $defaultPack = !empty($row['default_pack'])
+                    ? MaterialPackExtendedModel::fromArray($row['default_pack'])
+                    : null;
+                $items[] = RequisitionItemModel::fromArray($row, [], $defaultPack);
+            }
+        }
+
+        return $items;
+    }
+
     public function getRequisitionByIdWithItemsBySupplier($idRequisition, $idSupplier)
     {
         $response = $this->apiClient->get("/material-requisitions/$idRequisition/suppliers/$idSupplier?include=materials");

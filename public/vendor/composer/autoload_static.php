@@ -395,6 +395,7 @@ class ComposerStaticInitfe8a6c0f4e67f6ac9fb8a1ef82ac0850
         'App\\User\\Repositories\\MaterialRequisitionRepository' => __DIR__ . '/../..' . '/../repositories/Order/MaterialRequisitionRepository.php',
         'App\\User\\Repositories\\MaterialStocktakingRepository' => __DIR__ . '/../..' . '/../repositories/Material/Stocktaking/MaterialStocktakingRepository.php',
         'App\\User\\Repositories\\MaterialSupplierContactRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierContactRepository.php',
+        'App\\User\\Repositories\\MaterialSupplierOrderConfigRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierOrderConfigRepository.php',
         'App\\User\\Repositories\\MaterialSupplierRepository' => __DIR__ . '/../..' . '/../repositories/Material/Supplier/MaterialSupplierRepository.php',
         'App\\User\\Repositories\\Material\\Complaint\\MaterialComplaintRepository' => __DIR__ . '/../..' . '/../repositories/Material/Complaint/MaterialComplaintRepository.php',
         'App\\User\\Repositories\\Material\\Price\\PriceListRepository' => __DIR__ . '/../..' . '/../repositories/Material/Price/PriceListRepository.php',

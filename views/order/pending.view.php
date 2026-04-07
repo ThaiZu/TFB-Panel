@@ -11,7 +11,9 @@
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header">
-                            <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
+                            <h4 class="card-title"><?= $translations['pending_orders'] ?>
+                                <button class="btn btn-primary btn-new-order"><?=$translations['new_order']?></button>
+                            </h4>
                         </div>
                         <div class="card-content">
                             <div class="card-body px-3 py-4-5">
@@ -56,6 +58,7 @@
                                             <th><?= $translations['order_date'] ?></th>
                                             <th><?= $translations['expected_delivery_date'] ?></th>
                                             <th><?= $translations['approximate_value'] ?></th>
+                                            <th></th>
                                             <th></th>
                                             <th></th>
                                             <th></th>
@@ -125,6 +128,11 @@
                                                         <td>
                                                             <a href="<?= ROOT ?>/material-orders/<?= $order->getId() ?>/delivery"
                                                                class="btn btn-primary btn-sm"><?= $translations['delivery'] ?></a>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-outline-danger btn-archive-order" data-id-order="<?= $order->getId() ?>" type="button">
+                                                                <?=$translations['archive']?>
+                                                            </button>
                                                         </td>
                                                     </tr>
                                                 <?php endforeach; ?>
@@ -312,6 +320,37 @@
         </div>
     </div>
 
+    <div class="modal fade" id="supplierPickerModal" tabindex="-1" aria-labelledby="supplierPickerModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal modal-dialog-centered modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="supplierPickerModalLabel"><?= $translations['select_supplier'] ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <form id="contactForm">
+                    <div class="modal-body">
+                        <div class="row">
+                            <div class="col-12">
+                                <label class="form-label" for="modal_supplier_select">
+                                    <?= $translations['select_supplier'] ?>
+                                </label>
+                                <select class="form-select" id="modal_supplier_select">
+                                    <?php foreach ($suppliers as $supplier): ?>
+                                        <option value="<?= $supplier->getId() ?>"><?= $supplier->getName() ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-primary" type="button" id="supplierPickerConfirmBtn"><?= $translations['confirm'] ?></button>
+                        <button type="button" class="btn btn-secondary"
+                                data-bs-dismiss="modal"><?= $translations['close'] ?></button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -361,6 +400,45 @@
                     return [];
                 })
         }
+
+        document.querySelectorAll('.btn-archive-order').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const idOrder = this.getAttribute('data-id-order');
+                if (confirm('<?= $translations['archive_order_confirm'] ?? "Are you sure you want to archive this order?" ?>')) {
+                    api(`/ajax/material-orders/${idOrder}`, {
+                        method: 'PATCH',
+                        data: {
+                            status: 'ARCHIVED'
+                        }
+                    })
+                        .then(result => {
+                            if (!result.ok) {
+                                showSnack(false, result.description);
+                                return;
+                            }
+                            showSnack(true, result.description);
+                            btn.parentNode.parentNode.remove(); // Remove the order row from the table
+                        })
+                        .catch(err => {
+                            console.error(err);
+                            showSnack(false);
+                        });
+                }
+            });
+        });
+
+        document.querySelectorAll('.btn-new-order').forEach(btn => {
+            btn.addEventListener('click', function () {
+                const modal = new bootstrap.Modal(document.getElementById('supplierPickerModal'));
+                modal.show();
+
+                document.getElementById('supplierPickerConfirmBtn').onclick = function () {
+                    const select = document.getElementById('modal_supplier_select');
+                    const idSupplier = select.value;
+                    window.location.href = `<?= ROOT ?>/material-suppliers/${idSupplier}/orders/new`;
+                }
+            });
+        })
 
         function getProforma(idOrder, btn)
         {
