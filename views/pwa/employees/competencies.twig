@@ -1,0 +1,120 @@
+{% extends "layouts/mobile_base.twig" %}
+
+{% block title %}
+    {% if employee %}{{ employee.getName() }} {{ employee.getSurname() }} · {% endif %}
+    {{ translations.competencies|default('Kompetencje') }} · TFBuddy
+{% endblock %}
+
+{% block topbar_title %}
+    {% if employee %}{{ employee.getName() }} {{ employee.getSurname() }}{% else %}{{ translations.competencies|default('Kompetencje') }}{% endif %}
+{% endblock %}
+{% block topbar_subtitle %}{{ translations.competencies|default('Kompetencje') }}{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ root }}/pwa/employees" class="btn btn-sm btn-outline-secondary px-2">
+        <i class="bi bi-arrow-left"></i>
+    </a>
+{% endblock %}
+
+{% block head %}
+    <style>
+        .comp-section-card {
+            background:#fff; border-radius:14px; border:none;
+            box-shadow:0 1px 5px rgba(0,0,0,.06);
+            margin-bottom:.75rem; overflow:hidden;
+        }
+        .comp-section-header {
+            padding:.75rem 1rem; background:#f8f9fa;
+            font-weight:700; font-size:.8rem;
+            color:#374151; border-bottom:1px solid #f0f0f0;
+            display:flex; justify-content:space-between; align-items:center;
+        }
+        .comp-item {
+            display:flex; align-items:center; gap:.75rem;
+            padding:.6rem 1rem; border-bottom:1px solid #f9f9f9;
+        }
+        .comp-item:last-child { border-bottom:none; }
+        .comp-check {
+            width:22px; height:22px; border-radius:50%; flex-shrink:0;
+            display:flex; align-items:center; justify-content:center;
+            font-size:.75rem;
+        }
+        .comp-check.owned    { background:#d1fae5; color:#059669; }
+        .comp-check.missing  { background:#f3f4f6; color:#d1d5db; }
+        .comp-name { font-size:.85rem; color:#374151; }
+        .comp-name.owned { font-weight:600; color:#111827; }
+    </style>
+{% endblock %}
+
+{% block content %}
+
+    {% if employee %}
+
+        {# ── Hero ── #}
+        <div class="pwa-hero">
+            {% set ownedCount = employee.getCompetencies()|length %}
+            <div class="hero-label">{{ translations.competencies_owned|default('Posiadane kompetencje') }}</div>
+            <div class="hero-value">{{ ownedCount }}</div>
+            <div class="hero-sub">
+                {{ employee.getName() }} {{ employee.getSurname() }}
+            </div>
+        </div>
+
+        {% set owned_ids = employee.getCompetencyIds() %}
+
+        {% for section_id, section in grouped_sections %}
+            {% set section_owned = 0 %}
+            {% set section_total = 0 %}
+
+            {# Count owned vs total for this section #}
+            {% for competency in competencies %}
+                {% if competency.getSectionId() == section_id %}
+                    {% set section_total = section_total + 1 %}
+                    {% if competency.getId() in owned_ids %}
+                        {% set section_owned = section_owned + 1 %}
+                    {% endif %}
+                {% endif %}
+            {% endfor %}
+
+            {% if section_total > 0 %}
+                <div class="comp-section-card">
+                    <div class="comp-section-header">
+                        <span>{{ section.getName() }}</span>
+                        <span style="background:{% if section_owned == section_total %}#d1fae5;color:#059669{% else %}#eff6ff;color:#1d4ed8{% endif %};border-radius:999px;padding:.1rem .5rem;font-size:.7rem;">
+                            {{ section_owned }}/{{ section_total }}
+                        </span>
+                    </div>
+                    {% for competency in competencies %}
+                        {% if competency.getSectionId() == section_id %}
+                            {% set has = competency.getId() in owned_ids %}
+                            <div class="comp-item">
+                                <div class="comp-check {{ has ? 'owned' : 'missing' }}">
+                                    <i class="bi bi-{{ has ? 'check-lg' : 'x' }}"></i>
+                                </div>
+                                <span class="comp-name {{ has ? 'owned' : '' }}">
+                                    {{ competency.getName() }}
+                                </span>
+                            </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endfor %}
+
+        {% if competencies is empty %}
+            <div class="pwa-empty-state">
+                <i class="bi bi-award text-secondary"></i>
+                <p>{{ translations.no_competencies_defined|default('Nie zdefiniowano jeszcze żadnych kompetencji.') }}</p>
+            </div>
+        {% endif %}
+
+    {% else %}
+
+        <div class="pwa-empty-state">
+            <i class="bi bi-person text-secondary"></i>
+            <p>{{ translations.employee_not_found|default('Nie znaleziono pracownika.') }}</p>
+        </div>
+
+    {% endif %}
+
+{% endblock %}

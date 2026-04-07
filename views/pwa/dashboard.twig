@@ -1,150 +1,167 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/mobile_base.twig" %}
 
-{% block title %}{{ translations.dashboard }}{% endblock %}
+{% block title %}{{ translations.nav_dashboard|default('Sprzedaż') }} · TFBuddy{% endblock %}
 
-{% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.dashboard }}</h3>
-        <p class="text-subtitle text-muted">{{ translations.dashboard_subtitle }}</p>
-    </div>
+{% block topbar_title %}{{ translations.nav_dashboard|default('Sprzedaż') }}{% endblock %}
+{% block topbar_subtitle %}{{ shop.name ?? '' }}{% endblock %}
+
+{% block topbar_actions %}
+    <a href="{{ root }}/pwa?date={{ date }}" class="btn btn-sm btn-outline-primary px-2 py-1" id="btn-date-prev"
+       title="{{ translations.previous_day|default('Poprzedni dzień') }}">
+        <i class="bi bi-chevron-left"></i>
+    </a>
+    <input type="date" class="form-control form-control-sm" id="date-picker"
+           value="{{ date }}" style="max-width:130px;font-size:.8rem;">
+    <a href="{{ root }}/pwa" class="btn btn-sm btn-outline-secondary px-2 py-1" title="{{ translations.today|default('Dziś') }}">
+        {{ translations.today|default('Dziś') }}
+    </a>
+{% endblock %}
+
+{% block head %}
+    <style>
+        .cost-row {
+            display:flex; align-items:center; justify-content:space-between;
+            padding:.5rem 0; border-bottom:1px solid #f3f4f6; font-size:.875rem;
+        }
+        .cost-row:last-child { border-bottom:none; }
+        .cost-label { color:#6c757d; }
+        .cost-value { font-weight:700; color:#111827; }
+        .cost-share { font-size:.72rem; color:#9ca3af; margin-left:.35rem; }
+        .badge-historical {
+            background:#fef9c3; color:#854d0e;
+            border-radius:999px; font-size:.65rem; font-weight:700;
+            padding:.2rem .55rem; vertical-align:middle;
+        }
+    </style>
 {% endblock %}
 
 {% block content %}
 
-    <div class="row">
-        <!-- Filtry i wyszukiwarka -->
-        <div class="col-12 mb-4">
-            <div class="card">
-                <div class="card-body">
-                    <div class="row align-items-end">
-                        <div class="col-md-3">
-                            <label class="form-label">{{ translations.search }}</label>
-                            <input type="text" class="form-control" id="searchInput"
-                                   placeholder="{{ translations.search_materials }}">
-                        </div>
-                        <div class="col-md-2">
-                            <label class="form-label">{{ translations.type }}</label>
-                            <select class="form-select" id="typeFilter">
-                                <option value="">{{ translations.all_types }}</option>
-                                {% for type in types %}
-                                    <option value="{{ type.code }}">{{ type.name }}</option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <div class="col-md-3">
-                            <button type="button" class="btn btn-primary" id="filterBtn">
-                                <i class="bi bi-funnel"></i> {{ translations.filter }}
-                            </button>
-                        </div>
-                    </div>
+    {# ── Historical badge ── #}
+    {% if not isToday %}
+        <div class="mb-2">
+            <span class="badge-historical">
+                <i class="bi bi-clock-history me-1"></i>
+                {{ translations.historical|default('Dane historyczne') }}
+            </span>
+        </div>
+    {% endif %}
+
+    {% if summary %}
+
+        {# ── Hero ── #}
+        <div class="pwa-hero">
+            <div class="hero-label">{{ translations.income|default('Przychód') }}</div>
+            <div class="hero-value">{{ summary.getIncome()|number_format(2, ',', ' ') }} {{ currency_symbol }}</div>
+            <div class="hero-sub">{{ summary.getTransactions() }} {{ translations.transactions|default('transakcji') }} · {{ date }}</div>
+        </div>
+
+        {# ── KPI pills ── #}
+        <div class="row g-2 mb-3">
+            <div class="col-6">
+                <div class="stat-pill">
+                    <div class="stat-value">{{ summary.getProfit()|number_format(2, ',', ' ') }}</div>
+                    <div class="stat-label">{{ translations.profit|default('Zysk') }} {{ currency_symbol }}</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="stat-pill">
+                    <div class="stat-value">{{ summary.getProfitMargin()|number_format(1, ',', ' ') }}%</div>
+                    <div class="stat-label">{{ translations.margin|default('Marża') }}</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="stat-pill">
+                    <div class="stat-value">{{ summary.getTotalCost()|number_format(2, ',', ' ') }}</div>
+                    <div class="stat-label">{{ translations.total_cost|default('Koszty') }} {{ currency_symbol }}</div>
+                </div>
+            </div>
+            <div class="col-6">
+                <div class="stat-pill">
+                    <div class="stat-value">{{ summary.getTax()|number_format(2, ',', ' ') }}</div>
+                    <div class="stat-label">{{ translations.tax|default('Podatek') }} {{ currency_symbol }}</div>
                 </div>
             </div>
         </div>
 
-        <!-- Siatka materiałów -->
-        <div class="col-12">
-            <div class="row" id="materialsGrid">
-                {% for material in materials %}
-                    <div class="col-lg-4 col-md-6 mb-4 material-card"
-                         data-status="{{ material.getStatus() }}"
-                         data-type="{{ material.getPrimaryType() }}"
-                         data-type-name="
-                            {% for type in types %}
-                                {% if type.code == material.getPrimaryType() %}
-                                    {{ type.name }}
-                                {% endif %}
-                            {% endfor %}
-                         ">
-                        <div class="card h-100 shadow-sm">
-                            <div class="card-body d-flex flex-column">
-                                <!-- Tytuł i język -->
-                                <div class="d-flex justify-content-between align-items-start mb-2">
-                                    <h5 class="card-title mb-0 flex-grow-1">{{ material.getTitle() }}</h5>
-                                    {#                                    <small class="text-muted ms-2"> #}
-                                    {#                                        <i class="bi bi-globe"></i> {{ material.getLanguage()|upper }} #}
-                                    {#                                    </small> #}
-                                </div>
-
-                                <!-- Opis -->
-                                <p class="card-text text-muted small mb-3">
-                                    {{ material.getSummary()|length > 100 ? material.getSummary()|slice(0, 100) ~ '...' : material.getSummary() }}
-                                </p>
-
-                                <!-- Daty -->
-                                <div class="row text-muted small mb-3">
-                                    {% if material.getPublishAt() %}
-                                        <div class="col-6">
-                                            <i class="bi bi-calendar-check"></i>
-                                            <small>{{ material.getPublishAt()|date('d.m.Y') }}</small>
-                                        </div>
-                                    {% endif %}
-                                    {% if material.getExpiresAt() %}
-                                        <div class="col-6">
-                                            <i class="bi bi-calendar-x"></i>
-                                            <small>{{ material.getExpiresAt()|date('d.m.Y') }}</small>
-                                        </div>
-                                    {% endif %}
-                                </div>
-
-                                <!-- Przyciski akcji -->
-                                <div class="mt-auto">
-                                    <div class="btn-group w-100" role="group">
-                                        <button
-                                                class="btn btn-outline-primary btn-sm btn-view-material"
-                                                data-id="{{ material.getId() }}"
-                                                data-title="{{ material.getTitle() }}"
-                                                data-summary="{{ material.getSummary() }}"
-                                                data-type="{{ material.getPrimaryType() }}"
-                                                data-type-name="
-                                                    {% for type in types %}
-                                                        {% if type.code == material.getPrimaryType() %}
-                                                            {{ type.name }}
-                                                        {% endif %}
-                                                    {% endfor %}
-                                                "
-                                                data-publish="{{ material.getPublishAt() ? material.getPublishAt()|date('d.m.Y') : '-' }}"
-                                                data-expire="{{ material.getExpiresAt() ? material.getExpiresAt()|date('d.m.Y') : '-' }}"
-                                                data-created="{{ material.getCreatedAt()|date('d.m.Y H:i') }}"
-                                                data-status="{{ material.getStatus() }}"
-                                                data-url="{{ material.getUrl() }}"
-                                        >
-                                            <i class="bi bi-eye"></i> {{ translations.view }}
-                                        </button>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Stopka z dodatkowymi informacjami -->
-                            <div class="card-footer bg-transparent border-top-0">
-                                <small class="text-muted">
-                                    <i class="bi bi-clock"></i> {{ material.getCreatedAt()|date('d.m.Y H:i') }}
-                                </small>
-                                <span class="float-end">
-                                    <span class="badge bg-primary">{{ material.getPrimaryType() }}</span>
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-                {% else %}
-                    <div class="col-12">
-                        <div class="card">
-                            <div class="card-body text-center py-5">
-                                <i class="bi bi-folder text-muted" style="font-size: 4rem;"></i>
-                                <h4 class="text-muted mt-3">{{ translations.no_materials }}</h4>
-                                <p class="text-muted">{{ translations.no_materials_description }}</p>
-                                <a href="{{ root }}/marketing-materials/new" class="btn btn-success" role="button">
-                                    <i class="bi bi-plus"></i> {{ translations.add_content }}
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                {% endfor %}
+        {# ── Cost breakdown ── #}
+        <p class="pwa-section-title">{{ translations.cost_breakdown|default('Struktura kosztów') }}</p>
+        <div class="pwa-card">
+            <div class="cost-row">
+                <span class="cost-label">
+                    <i class="bi bi-people me-1 text-primary"></i>
+                    {{ translations.employee_cost|default('Pracownicy') }}
+                </span>
+                <span class="cost-value">
+                    {{ summary.getEmployeeCost()|number_format(2, ',', ' ') }} {{ currency_symbol }}
+                    <span class="cost-share">({{ summary.getEmployeeCostShare()|number_format(1, ',', ' ') }}%)</span>
+                </span>
+            </div>
+            <div class="cost-row">
+                <span class="cost-label">
+                    <i class="bi bi-box me-1 text-warning"></i>
+                    {{ translations.material_cost|default('Materiały') }}
+                </span>
+                <span class="cost-value">
+                    {{ summary.getMaterialCost()|number_format(2, ',', ' ') }} {{ currency_symbol }}
+                    <span class="cost-share">({{ summary.getMaterialCostShare()|number_format(1, ',', ' ') }}%)</span>
+                </span>
+            </div>
+            <div class="cost-row">
+                <span class="cost-label">
+                    <i class="bi bi-building me-1 text-secondary"></i>
+                    {{ translations.shop_cost|default('Sklep') }}
+                </span>
+                <span class="cost-value">
+                    {{ summary.getShopCost()|number_format(2, ',', ' ') }} {{ currency_symbol }}
+                    <span class="cost-share">({{ summary.getShopCostShare()|number_format(1, ',', ' ') }}%)</span>
+                </span>
             </div>
         </div>
-    </div>
+
+        {# ── Full stats link ── #}
+        <a href="{{ root }}/Statistic/sales?date={{ date }}"
+           class="btn btn-outline-primary w-100 mb-3">
+            <i class="bi bi-graph-up-arrow me-1"></i>
+            {{ translations.full_statistics|default('Pełne statystyki') }}
+        </a>
+
+    {% else %}
+
+        {# ── Empty / no data ── #}
+        <div class="pwa-hero" style="background:linear-gradient(135deg,#6c757d,#495057);">
+            <div class="hero-label">{{ translations.nav_dashboard|default('Sprzedaż') }}</div>
+            <div class="hero-value">—</div>
+            <div class="hero-sub">{{ date }}</div>
+        </div>
+
+        <div class="pwa-empty-state">
+            <i class="bi bi-bar-chart text-secondary"></i>
+            <p>{{ translations.no_data_for_day|default('Brak danych sprzedaży dla wybranego dnia.') }}</p>
+        </div>
+
+    {% endif %}
 
 {% endblock %}
 
 {% block scripts %}
+<script>
+(function () {
+    const picker = document.getElementById('date-picker');
+    const prevBtn = document.getElementById('btn-date-prev');
 
+    // Navigate when date picker changes
+    picker.addEventListener('change', function () {
+        window.location.href = '{{ root }}/pwa?date=' + this.value;
+    });
+
+    // Update prev-day button href
+    if (picker && prevBtn) {
+        const d = new Date(picker.value + 'T00:00:00');
+        d.setDate(d.getDate() - 1);
+        const prev = d.toISOString().split('T')[0];
+        prevBtn.href = '{{ root }}/pwa?date=' + prev;
+    }
+})();
+</script>
 {% endblock %}
