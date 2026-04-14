@@ -93,6 +93,23 @@
                             </div>
                         </div>
                         <input type="hidden" id="shop_id" value="{{ shop.getId() }}">
+
+                        <div class="divider mt-4">
+                            <div class="divider-text">{{ translations.workstations ?? 'Stanowiska pracy' }}</div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-xl-6">
+                                <label class="form-label" for="workstations">{{ translations.workstations ?? 'Stanowiska pracy' }}</label>
+                                <select class="form-select choices" name="workstations[]" id="workstations" multiple>
+                                    {% for ws in workstations %}
+                                        <option value="{{ ws.getId() }}">
+                                            {{ ws.getName() }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
                         <div class="row mt-5">
                             <div class="col-6">
                                 <button type="button" class="btn btn-success" id="create_btn">
@@ -122,6 +139,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginInp       = document.getElementById('login');
     let displayNameTouched = false;
     let loginTouched       = false;
+    const workstationsSelect = document.getElementById('workstations');
+
     displayNameInp.addEventListener('input', () => displayNameTouched = true);
     loginInp.addEventListener('input',       () => loginTouched       = true);
     function generateUserDetails() {
@@ -161,6 +180,7 @@ document.addEventListener('DOMContentLoaded', () => {
             lang_code:    document.getElementById('lang_code').value,
             login:        loginInp.value.trim(),
             password:     document.getElementById('password').value,
+            workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value)
         };
         try {
             setBusy(true);

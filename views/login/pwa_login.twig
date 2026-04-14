@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{{ translations.page_title|default('Logowanie') }} – TFBuddy</title>
+    <link rel="preconnect" href="https://fonts.gstatic.com">
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ root }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
+    {% include 'layouts/pwa/pwa_head_meta.twig' %}
+
+    <script>
+        // ── Strażnik trybu PWA ────────────────────────────────────────────────────
+        // Uruchamia się SYNCHRONICZNIE w <head>, przed renderingiem DOM.
+        // Jeśli ten widok jest otwarty w zwykłej przeglądarce (nie jako standalone PWA),
+        // lub użytkownik wymusił tryb desktopowy (prefer_desktop=1),
+        // przełącza cookie na 'panel' i przeładowuje stronę → serwer wyświetli widok desktopowy.
+        (function guardPwaMode() {
+            var preferDesktop = document.cookie.indexOf('prefer_desktop=1') > -1;
+            var isStandalone =
+                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+                window.navigator.standalone === true;
+            if (preferDesktop || !isStandalone) {
+                document.cookie = 'app_mode=panel; path=/; max-age=2592000; samesite=Lax';
+                window.location.reload();
+            }
+        })();
+    </script>
+
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --primary: #0d6efd;
+            --primary-dark: #0a58ca;
+            --bg-top: #0d6efd;
+            --bg-bottom: #f4f6f9;
+            --card-bg: #ffffff;
+            --text: #1a1a2e;
+            --muted: #6c757d;
+            --border: #e9ecef;
+            --input-bg: #f8f9fa;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+        html, body {
+            height: 100%;
+            min-height: 100dvh;
+        }
+        body {
+            font-family: 'Nunito', 'Segoe UI', system-ui, sans-serif;
+            background: linear-gradient(165deg, var(--bg-top) 0%, var(--bg-top) 35%, var(--bg-bottom) 35%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: calc(var(--safe-top) + 3rem);
+            padding-bottom: calc(var(--safe-bottom) + 1.5rem);
+            padding-left: 1.25rem;
+            padding-right: 1.25rem;
+            min-height: 100dvh;
+            -webkit-font-smoothing: antialiased;
+        }
+        /* ── Header z logo ── */
+        .pwa-login-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .pwa-login-logo {
+            width: 76px;
+            height: 76px;
+            border-radius: 20px;
+            background: #fff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.18);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            overflow: hidden;
+        }
+        .pwa-login-logo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        .pwa-login-logo-fallback {
+            font-size: 2.2rem;
+            font-weight: 800;
+            color: var(--primary);
+            line-height: 1;
+        }
+        .pwa-login-app-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.02em;
+        }
+        .pwa-login-app-subtitle {
+            font-size: 0.82rem;
+            color: rgba(255,255,255,0.75);
+            margin-top: 0.2rem;
+        }
+        /* ── Karta logowania ── */
+        .pwa-login-card {
+            background: var(--card-bg);
+            border-radius: 24px;
+            box-shadow: 0 8px 40px rgba(0,0,0,0.12);
+            padding: 2rem 1.75rem;
+            width: 100%;
+            max-width: 400px;
+        }
+        .pwa-login-card h2 {
+            font-size: 1.15rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 0.3rem;
+        }
+        .pwa-login-card .pwa-login-desc {
+            font-size: 0.82rem;
+            color: var(--muted);
+            margin-bottom: 1.75rem;
+        }
+        /* ── Pola formularza ── */
+        .pwa-field {
+            margin-bottom: 1rem;
+        }
+        .pwa-field label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin-bottom: 0.4rem;
+        }
+        .pwa-input-wrap {
+            position: relative;
+        }
+        .pwa-input-wrap i {
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.1rem;
+            color: var(--muted);
+            pointer-events: none;
+        }
+        .pwa-field input {
+            width: 100%;
+            padding: 0.9rem 1rem 0.9rem 2.85rem;
+            background: var(--input-bg);
+            border: 1.5px solid var(--border);
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            outline: none;
+            transition: border-color 0.15s, box-shadow 0.15s;
+            -webkit-appearance: none;
+        }
+        .pwa-field input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.12);
+            background: #fff;
+        }
+        .pwa-field input.is-invalid {
+            border-color: #dc3545;
+        }
+        .pwa-field input.is-invalid:focus {
+            box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
+        }
+        .pwa-error-msg {
+            font-size: 0.78rem;
+            color: #dc3545;
+            margin-top: 0.35rem;
+            display: flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        /* ── Przycisk ── */
+        .pwa-btn-login {
+            width: 100%;
+            padding: 1rem;
+            margin-top: 1.5rem;
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 1rem;
+            font-weight: 800;
+            letter-spacing: 0.02em;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+            transition: background 0.15s, transform 0.1s;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pwa-btn-login:active {
+            background: var(--primary-dark);
+            transform: scale(0.98);
+        }
+        .pwa-btn-login:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        /* ── Link do wersji przeglądarkowej ── */
+        .pwa-desktop-link {
+            text-align: center;
+            margin-top: 1.5rem;
+            font-size: 0.78rem;
+            color: var(--muted);
+        }
+        .pwa-desktop-link a {
+            color: var(--primary);
+            text-decoration: none;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body>
+    {# ── Header z ikoną aplikacji ── #}
+    <div class="pwa-login-header">
+        <div class="pwa-login-logo">
+            <span class="pwa-login-logo-fallback">TF</span>
+        </div>
+        <div class="pwa-login-app-name">TFBuddy</div>
+        <div class="pwa-login-app-subtitle">{{ translations.app_subtitle|default('Panel franczyzobiorcy') }}</div>
+    </div>
+    {# ── Karta logowania ── #}
+    <div class="pwa-login-card">
+        <h2>{{ translations.welcome_back|default('Witaj z powrotem') }}</h2>
+        <p class="pwa-login-desc">{{ translations.sign_in_to_continue|default('Zaloguj się, aby kontynuować') }}</p>
+        <form method="POST" id="pwa-login-form">
+            {# Login #}
+            <div class="pwa-field">
+                <label for="pwa-login">{{ translations.login_label|default('Login') }}</label>
+                <div class="pwa-input-wrap">
+                    <i class="bi bi-person"></i>
+                    <input
+                        type="text"
+                        id="pwa-login"
+                        name="login"
+                        placeholder="{{ translations.login_placeholder|default('Wpisz login') }}"
+                        autocomplete="username"
+                        autocapitalize="none"
+                        autocorrect="off"
+                        spellcheck="false"
+                        class="{{ errors.login is defined and errors.login ? 'is-invalid' : '' }}"
+                    >
+                </div>
+                {% if errors.login is defined and errors.login %}
+                    <div class="pwa-error-msg">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        {{ errors.login }}
+                    </div>
+                {% endif %}
+            </div>
+            {# Hasło #}
+            <div class="pwa-field">
+                <label for="pwa-password">{{ translations.password_label|default('Hasło') }}</label>
+                <div class="pwa-input-wrap">
+                    <i class="bi bi-shield-lock"></i>
+                    <input
+                        type="password"
+                        id="pwa-password"
+                        name="password"
+                        placeholder="{{ translations.password_placeholder|default('Wpisz hasło') }}"
+                        autocomplete="current-password"
+                        class="{{ errors.password is defined and errors.password ? 'is-invalid' : '' }}"
+                    >
+                </div>
+                {% if errors.password is defined and errors.password %}
+                    <div class="pwa-error-msg">
+                        <i class="bi bi-exclamation-circle-fill"></i>
+                        {{ errors.password }}
+                    </div>
+                {% endif %}
+            </div>
+            <button type="submit" class="pwa-btn-login" id="pwa-submit-btn">
+                <i class="bi bi-box-arrow-in-right"></i>
+                {{ translations.login_button|default('Zaloguj się') }}
+            </button>
+        </form>
+        <div class="pwa-desktop-link">
+            {{ translations.prefer_desktop|default('Wolisz wersję pełną?') }}
+            <a href="#" onclick="switchToDesktopLogin(); return false;">
+                {{ translations.open_in_browser|default('Otwórz w przeglądarce') }}
+            </a>
+        </div>
+    </div>
+    <script>
+        // ── Blokuj Enter na polach tekstowych (spójność z resztą aplikacji) ──
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') {
+                e.preventDefault();
+            }
+        }, true);
+        // ── Feedback podczas submit ──
+        document.getElementById('pwa-login-form').addEventListener('submit', function () {
+            const btn = document.getElementById('pwa-submit-btn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> {{ translations.logging_in|default("Logowanie...") }}';
+        });
+        // ── Przełącz na wersję desktopową ──
+        function switchToDesktopLogin() {
+            // Ustaw prefer_desktop=1 aby zapobiec automatycznemu powrotowi do trybu PWA
+            // gdy użytkownik jest w standalone (np. otworzył pełną wersję z poziomu PWA)
+            document.cookie = 'prefer_desktop=1; path=/panel/; max-age=86400; samesite=Lax';
+            document.cookie = 'app_mode=panel; path=/; max-age=2592000; samesite=Lax';
+            window.location.reload();
+        }
+    </script>
+</body>
+</html>

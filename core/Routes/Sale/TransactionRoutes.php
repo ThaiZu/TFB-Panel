@@ -24,4 +24,9 @@ return function (RouteCollector $r) {
         'method' => 'getById'
     ]);
 
+    $r->addRoute('GET', '/ajax/transactions/{id:\d+}/receipt', [
+        'controller' => \App\User\Controllers\Sale\TransactionController::class,
+        'method' => 'getReceiptPdf'
+    ]);
+
 };

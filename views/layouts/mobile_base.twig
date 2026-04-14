@@ -279,6 +279,11 @@
     </div>
     <div class="pwa-topbar-actions d-flex align-items-center gap-2">
         {% block topbar_actions %}{% endblock %}
+        <button onclick="switchToDesktop()"
+                class="btn btn-sm btn-outline-secondary"
+                title="Wersja desktopowa">
+            <i class="bi bi-display"></i>
+        </button>
         <a href="{{ root }}/Auth/logout"
            class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-box-arrow-left"></i>
@@ -309,6 +314,14 @@
         x.style.backgroundColor = (resp === true || resp === 'true') ? '#4cd038' : '#ff6666';
         x.className = 'show';
         setTimeout(() => { x.className = x.className.replace('show', ''); }, 3000);
+    }
+</script>
+
+<script>
+    function switchToDesktop() {
+        // Ustaw cookie prefer_desktop=1 na 24 h — blokuje automatyczne przekierowanie
+        document.cookie = 'prefer_desktop=1; path=/panel/; max-age=86400; samesite=Lax';
+        window.location.href = '/panel/Dashboard';
     }
 </script>
 

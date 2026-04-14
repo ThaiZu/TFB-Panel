@@ -1,9 +1,7 @@
-const CACHE_NAME = 'tfbuddy-panel-v2';
-const OFFLINE_URL = '/panel/pwa';
-
+const CACHE_NAME = 'tfbuddy-panel-v4';
+const OFFLINE_URL = '/panel/offline.html';
 const ASSETS_TO_PRECACHE = [
-    '/panel/pwa',
-    '/panel/manifest.json',
+    '/panel/offline.html',
     '/panel/assets/css/bootstrap.css',
     '/panel/assets/vendors/bootstrap-icons/bootstrap-icons.css',
     '/panel/assets/css/app.css',
@@ -14,7 +12,6 @@ const ASSETS_TO_PRECACHE = [
     '/panel/assets/js/modules.js',
     '/panel/assets/js/modules/api.js'
 ];
-
 // ── Install: precache core assets
 self.addEventListener('install', event => {
     event.waitUntil(
@@ -23,7 +20,6 @@ self.addEventListener('install', event => {
         }).then(() => self.skipWaiting())
     );
 });
-
 // ── Activate: remove old caches
 self.addEventListener('activate', event => {
     event.waitUntil(
@@ -36,13 +32,10 @@ self.addEventListener('activate', event => {
         ).then(() => self.clients.claim())
     );
 });
-
 // ── Fetch
 self.addEventListener('fetch', event => {
     if (event.request.method !== 'GET') return;
-
     const url = new URL(event.request.url);
-
     // Never intercept auth, logout, or API calls
     if (
         url.pathname.startsWith('/panel/Auth') ||
@@ -53,7 +46,6 @@ self.addEventListener('fetch', event => {
     ) {
         return;
     }
-
     // Cache-first for static assets (CSS, JS, fonts, images)
     if (url.pathname.match(/\.(css|js|woff2?|ttf|eot|svg|png|jpg|jpeg|gif|ico)$/)) {
         event.respondWith(
@@ -69,11 +61,10 @@ self.addEventListener('fetch', event => {
         );
         return;
     }
-
-    // Network-first for HTML pages, fall back to offline page
+    // Network-first for HTML pages, fall back to cached version or offline page
     event.respondWith(
         fetch(event.request).catch(() => {
-            return caches.match(event.request) || caches.match(OFFLINE_URL);
+            return caches.match(event.request).then(cached => cached || caches.match(OFFLINE_URL));
         })
     );
 });

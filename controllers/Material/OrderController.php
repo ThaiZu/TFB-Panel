@@ -43,7 +43,7 @@ class OrderController extends Controller
         $data['ordersFromStandard'] = $splittedOrders['standard'];
 
         $data['suppliers'] = $this->supplierService->getAll();
-
+        $data['central_suppliers'] = array_filter($data['suppliers'], fn($s) => $s->isCentral());
         $this->view("order/pending", $data);
     }
 

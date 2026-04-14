@@ -484,6 +484,8 @@
                             if (transactions[i].id_invoice != null) {
                                 row.insertCell(9).innerHTML = `<button class="btn btn-outline-success" onclick="getInvoice(${transactions[i].id_invoice})"><?=$translations['pdf']?></button>`;
 
+                            } else if (transactions[i].deferral_payment !== 1) {
+                                row.insertCell(9).innerHTML = `<button class="btn btn-outline-secondary" onclick="getReceipt(${transactions[i].id})"><?=$translations['receipt_pdf']?></button>`;
                             } else {
                                 row.insertCell(9).innerHTML = "";
                             }
@@ -567,6 +569,15 @@
             async function getInvoice(idInvoice){
                 try {
                     await downloadPdf(`/ajax/invoices/${idInvoice}/pdf`, {}, `invoice_${idInvoice}.pdf`);
+                } catch (err) {
+                    console.error(err);
+                    showSnack(false, err.message || 'Coś poszło nie tak');
+                }
+            }
+
+            async function getReceipt(idTransaction){
+                try {
+                    await downloadPdf(`/ajax/transactions/${idTransaction}/receipt`, {}, `receipt_${idTransaction}.pdf`);
                 } catch (err) {
                     console.error(err);
                     showSnack(false, err.message || 'Coś poszło nie tak');

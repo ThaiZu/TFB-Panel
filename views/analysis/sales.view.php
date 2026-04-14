@@ -35,26 +35,21 @@
                                 </div>
                                 <div class="row mt-5">
                                     <div class="col-12">
-                                        <table class="table table-bordered text-center text-sm">
-                                            <thead style="font-size: 0.9rem">
-                                                <th style="width: 6%"><?=$translations['period']?></th>
+                                        <table class="table table-bordered text-center" style="table-layout: fixed; width: 100%;">
+                                            <thead style="font-size: 0.6rem; line-height: 1.2;">
+                                                <th style="width: 7%"><?=$translations['period']?></th>
                                                 <th style="width: 8%"><?=$translations['clients_count']?></th>
-                                                <th style="width: 8%"><?=$translations['avg']?></th>
-                                                <th style="width: 4%"><></th>
-                                                <th style="width: 6%"><?=$translations['peak']?></th>
-                                                <th style="width: 4%"><></th>
-                                                <th style="width: 7%"><?=$translations['avg_cart']?></th>
-                                                <th style="width: 4%"><></th>
-                                                <th style="width: 8%"><?=$translations['avg_unique_products_per_ticket']?></th>
-                                                <th style="width: 4%"><></th>
-                                                <th style="width: 7%"><?=$translations['income']?></th>
-                                                <th style="width: 4%"><></th>
-                                                <th style="width: 7%"><?=$translations['material_cost']?></th>
-                                                <th style="width: 7%"><?=$translations['shop_cost']?></th>
-                                                <th style="width: 8%"><?=$translations['employee']?></th>
-                                                <th style="width: 8%"><?=$translations['net_income']?></th>
+                                                <th style="width: 7%"><?=$translations['avg']?></th>
+                                                <th style="width: 7%"><?=$translations['peak']?></th>
+                                                <th style="width: 9%"><?=$translations['avg_cart']?></th>
+                                                <th style="width: 9%"><?=$translations['avg_unique_products_per_ticket']?></th>
+                                                <th style="width: 9%"><?=$translations['income']?></th>
+                                                <th style="width: 9%"><?=$translations['material_cost']?></th>
+                                                <th style="width: 9%"><?=$translations['shop_cost']?></th>
+                                                <th style="width: 9%"><?=$translations['employee']?></th>
+                                                <th style="width: 10%"><?=$translations['net_income']?></th>
                                             </thead>
-                                            <tbody id="effectiveness_table" style="font-size: 0.8rem">
+                                            <tbody id="effectiveness_table" style="font-size: 0.6rem;">
                                             </tbody>
                                         </table>
                                     </div>
@@ -131,63 +126,31 @@
 
                             if(item.total_sales == null){
                                 row.insertCell(0).innerHTML = item.period;
-                                row.insertCell(1).innerHTML = "-";
-                                row.insertCell(2).innerHTML = "-";
-                                row.insertCell(3).innerHTML = "-";
-                                row.insertCell(4).innerHTML = "-";
-                                row.insertCell(5).innerHTML = "-";
-                                row.insertCell(6).innerHTML = "-";
-                                row.insertCell(7).innerHTML = "-";
-                                row.insertCell(8).innerHTML = "-";
-                                row.insertCell(9).innerHTML = "-";
-                                row.insertCell(10).innerHTML ="-";
-                                row.insertCell(11).innerHTML ="-";
-                                row.insertCell(12).innerHTML ="-";
-                                row.insertCell(13).innerHTML ="-";
-                                row.insertCell(14).innerHTML ="-";
-                                row.insertCell(15).innerHTML ="-";
+                                for(let i = 1; i <= 10; i++) row.insertCell(i).innerHTML = "-";
                             } else {
                                 row.insertCell(0).innerHTML = item.period;
                                 row.insertCell(1).innerHTML = item.transactions_count;
                                 row.insertCell(2).innerHTML = Number(item.avg_transactions_count).toFixed(0);
-                                row.insertCell(3).innerHTML = ``;
-                                row.insertCell(4).innerHTML = item.peak_clients;
-                                row.insertCell(5).innerHTML = ``;
-                                row.insertCell(6).innerHTML = Number(item.avg_ticket_value).toFixed(2) + internal_data.currency_symbol;
-                                row.insertCell(7).innerHTML = ``;
-                                row.insertCell(8).innerHTML = Number(item.avg_products_per_transaction).toFixed(2);
-                                row.insertCell(9).innerHTML = ``;
+                                row.insertCell(3).innerHTML = item.peak_clients;
+                                row.insertCell(4).innerHTML = Number(item.avg_ticket_value).toFixed(2) + internal_data.currency_symbol;
+                                row.insertCell(5).innerHTML = Number(item.avg_products_per_transaction).toFixed(2);
 
-
-                                let cell_income = row.insertCell(10);
+                                let cell_income = row.insertCell(6);
                                 cell_income.innerHTML = Number(item.total_sales).toFixed(2) + internal_data.currency_symbol;
-                                // cell_income.style.backgroundColor = "#e0f7dc"
                                 cell_income.style.fontWeight = "bold";
 
-                                row.insertCell(11).innerHTML = ``;
-                                let cell_material_cost = row.insertCell(12)
-                                cell_material_cost.innerHTML = `<b>${Number(item.material_cost).toFixed(2)}${internal_data.currency_symbol}</b><br>(${Math.round(Number(item.material_cost_share),0)}%)`;
-                                // cell_material_cost.style.backgroundColor = "#f7dcdc"
-                                // cell_material_cost.style.fontWeight = "bold";
+                                let cell_material_cost = row.insertCell(7);
+                                cell_material_cost.innerHTML = `<b>${Number(item.material_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.material_cost_share),0)}%)</small>`;
 
-                                let cell_shop_cost = row.insertCell(13);
-                                cell_shop_cost.innerHTML = `<b>${Number(item.shop_cost).toFixed(2)}${internal_data.currency_symbol}</b><br>(${Math.round(Number(item.shop_cost_share,0))}%)`;
-                                // cell_shop_cost.style.backgroundColor = "#f7dcdc"
-                                // cell_shop_cost.style.fontWeight = "bold";
+                                let cell_shop_cost = row.insertCell(8);
+                                cell_shop_cost.innerHTML = `<b>${Number(item.shop_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.shop_cost_share,0))}%)</small>`;
 
-                                let cell_employee_cost = row.insertCell(14);
-                                cell_employee_cost.innerHTML = `<b>${Number(item.employee_cost).toFixed(2)}${internal_data.currency_symbol}</b><br>(${Math.round(Number(item.employee_cost_share,0))}%)`;
-                                // cell_employee_cost.style.backgroundColor = "#f7dcdc"
-                                // cell_employee_cost.style.fontWeight = "bold";
+                                let cell_employee_cost = row.insertCell(9);
+                                cell_employee_cost.innerHTML = `<b>${Number(item.employee_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.employee_cost_share,0))}%)</small>`;
 
-
-                                let cell_net_income = row.insertCell(15);
-                                cell_net_income.innerHTML = `<b>${Number(item.net_income).toFixed(2)}${internal_data.currency_symbol}</b><br>(${Math.round(Number(item.profit_margin,0))}%)`;
-                                if(Number(item.net_income) < 0){
-                                    cell_net_income.style.color = "#b04a4a"
-                                } else {
-                                    cell_net_income.style.color = "#56b04a"
-                                }
+                                let cell_net_income = row.insertCell(10);
+                                cell_net_income.innerHTML = `<b>${Number(item.net_income).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.profit_margin,0))}%)</small>`;
+                                cell_net_income.style.color = Number(item.net_income) < 0 ? "#b04a4a" : "#56b04a";
                                 cell_net_income.style.fontWeight = "bold";
                             }
                         })

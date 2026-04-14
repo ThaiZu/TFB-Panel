@@ -142,4 +142,13 @@ class TransactionRepository
         return $response['data'] ? new TransactionModel($response['data']) : null;
     }
 
+    /**
+     * Fetches the receipt PDF binary from the API for a given transaction.
+     * Returns array with keys 'data' (binary PDF), 'filename', 'success', 'code'.
+     */
+    public function getReceiptPdf(int $id): array
+    {
+        return $this->apiClient->get("/transactions/{$id}/receipt", false);
+    }
+
 }

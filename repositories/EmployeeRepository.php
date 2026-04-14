@@ -3,8 +3,7 @@ namespace App\User\Repositories;
 
 use App\User\Models\EmployeeModel;
 use App\User\Core\ApiClient;
-use App\User\Models\EmployeeProductionAreaModel;
-use App\User\Models\EmployeeWorkstationModel;
+use App\User\Models\OperationalFramework\Structure\WorkstationModel;
 
 class EmployeeRepository {
     private $apiClient;
@@ -56,28 +55,16 @@ class EmployeeRepository {
     }
 
     public function getWorkstations() {
-        $response = $this->apiClient->get("/shops/workstations");
+        $response = $this->apiClient->get("/operational-framework/workstations");
         $objects = [];
 
         if(isset($response['data'])){
             foreach ($response['data'] as $obj){
-                $objects[] = new EmployeeWorkstationModel($obj);
+                $objects[] = new WorkstationModel($obj);
             }
         }
 
         return $objects;
     }
 
-    public function getProductionAreas() {
-        $response = $this->apiClient->get("/shops/production-areas");
-        $objects = [];
-
-        if(isset($response['data'])){
-            foreach ($response['data'] as $obj){
-                $objects[] = new EmployeeProductionAreaModel($obj);
-            }
-        }
-
-        return $objects;
-    }
 }

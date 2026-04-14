@@ -130,6 +130,11 @@ class MaterialSupplierModel implements \JsonSerializable{
         $this->delivery_day_numbers = $deliveryDayNumbers;
     }
 
+    public function isCentral()
+    {
+        return strtoupper($this->type) == 'CENTRAL';
+    }
+
     public static function fromArray(array $data) : self
     {
         return new self([

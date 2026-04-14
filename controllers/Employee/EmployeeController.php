@@ -19,8 +19,9 @@ class EmployeeController extends Controller
     #[Route('GET', '/employees')]
     public function overview()
     {
-        $data['employees'] = $this->employeeService->getAll();
-        $data['shop']      = $this->shopService->getCurrent();
+        $data['employees']   = $this->employeeService->getAll();
+        $data['shop']        = $this->shopService->getCurrent();
+        $data['workstations'] = $this->employeeService->getWorkstations();
         $this->view("employee/overview", $data);
     }
 
@@ -28,6 +29,7 @@ class EmployeeController extends Controller
     public function show($id)
     {
         $data['employee'] = $this->employeeService->getById($id, ['positions', 'workstations']);
+
         $data['shop']     = $this->shopService->getCurrent();
         $data['roles']    = $this->employeeRoleService->getAll();
         $this->view("employee/show", $data);
@@ -37,6 +39,8 @@ class EmployeeController extends Controller
     public function create()
     {
         $data['shop'] = $this->shopService->getCurrent();
+        $data['workstations'] = $this->employeeService->getWorkstations();
+
         $this->view("employee/new", $data);
     }
 
@@ -59,6 +63,8 @@ class EmployeeController extends Controller
     {
         $data['employee'] = $this->employeeService->getById($id);
         $data['shop']     = $this->shopService->getCurrent();
+        $data['workstations'] = $this->employeeService->getWorkstations();
+
         $this->view("employee/edit", $data);
     }
 

@@ -3,6 +3,7 @@ namespace App\User\Models;
 
 use App\User\Models\OperationalFramework\Knowledge\CompetencyModel;
 use App\User\Models\OperationalFramework\OrganisationalStructure\AssignedPositionModel;
+use App\User\Models\OperationalFramework\Structure\WorkstationModel;
 
 /**
  * Model dla użytkowników systemu franczyzowego
@@ -54,7 +55,7 @@ class EmployeeModel implements \JsonSerializable{
 
         if(isset($data['workstations']) && !empty($data['workstations'])){
             foreach ($data['workstations'] as $item) {
-                $object = new EmployeeWorkstationModel($item);
+                $object = new WorkstationModel($item);
                 $this->workstations[] = $object;
             }
         }
@@ -186,6 +187,10 @@ class EmployeeModel implements \JsonSerializable{
         return false;
     }
 
+    public function getWorkstations() {
+        return $this->workstations;
+    }
+
     public function getWorkstationString()
     {
         $workstation_string = "";
@@ -241,6 +246,16 @@ class EmployeeModel implements \JsonSerializable{
         }
 
         return $positionIds;
+    }
+
+    public function hasWorkstation($id)
+    {
+        if(!empty($this->workstations)){
+            foreach ($this->workstations as $workstation){
+                if($workstation->getId() == $id) return true;
+            }
+        }
+        return false;
     }
 
     public static function fromArray(array $data) : self

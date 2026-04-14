@@ -1,15 +1,15 @@
 {% extends 'layouts/base.twig' %}
-{% block title %}Nowe zamwienie{% endblock %}
+{% block title %}{{ translations.new_order }}{% endblock %}
 {% block page_heading %}
 <div class="page-heading">
     <nav aria-label="breadcrumb">
         <ol class="breadcrumb">
             <li class="breadcrumb-item"><a href="{{ root }}/Dashboard">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ root }}/material-suppliers/{{ supplier.getId() }}/orders">Zamówienia</a></li>
-            <li class="breadcrumb-item active">Nowe zamówienie</li>
+            <li class="breadcrumb-item"><a href="{{ root }}/material-suppliers/{{ supplier.getId() }}/orders">{{ translations.order }}</a></li>
+            <li class="breadcrumb-item active">{{ translations.new_order }}</li>
         </ol>
     </nav>
-    <h3>Nowe zamówienie
+    <h3>{{ translations.new_order }}
         {% if supplier %}<span class="text-muted fs-5 fw-normal ms-2">— {{ supplier.getName() }}</span>{% endif %}
     </h3>
 </div>
@@ -66,52 +66,52 @@
 .wz-step-err.show{display:flex}
 </style>
 <div class="wz-strip" id="wzStrip">
-    <div class="wz-step active" id="wzTab1" onclick="tabNav(1)"><div class="wz-step-num">1</div><span>Stock minimum</span></div>
-    <div class="wz-step locked" id="wzTab2" onclick="tabNav(2)"><div class="wz-step-num">2</div><span>Logistique</span></div>
-    <div class="wz-step locked" id="wzTab3" onclick="tabNav(3)"><div class="wz-step-num">3</div><span>Commande &amp; split</span></div>
-    <div class="wz-step locked" id="wzTab4" onclick="tabNav(4)"><div class="wz-step-num">4</div><span>Valider &amp; payer</span></div>
+    <div class="wz-step active" id="wzTab1" onclick="tabNav(1)"><div class="wz-step-num">1</div>{{ translations.wizard_step_stock_minimum }}</div>
+    <div class="wz-step locked" id="wzTab2" onclick="tabNav(2)"><div class="wz-step-num">2</div>{{ translations.wizard_step_logistique }}</div>
+    <div class="wz-step locked" id="wzTab3" onclick="tabNav(3)"><div class="wz-step-num">3</div>{{ translations.wizard_step_commande_split }}</div>
+    <div class="wz-step locked" id="wzTab4" onclick="tabNav(4)"><div class="wz-step-num">4</div>{{ translations.wizard_step_valider_payer }}</div>
 </div>
 {# STEP 1 #}
 <div class="wz-panel active" id="wzPanel1">
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0">Parametry zapotrzebowania</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ translations.demand_parameters }}</h5></div>
         <div class="card-body">
             <div class="param-row">
-                <div class="param-field"><label>Data początku okresu</label><input type="date" id="paramDate" value="{{ "now"|date("Y-m-d") }}"></div>
-                <div class="param-field"><label>Okres (dni)</label><input type="number" id="paramDays" value="7" min="1" max="90" style="width:80px"></div>
-                <div class="param-field"><label>Prognoza sprzedaży (%)</label><input type="number" id="paramForecast" value="100" min="50" max="300" step="5" style="width:90px"></div>
-                <div class="param-field"><button class="btn btn-primary btn-sm" onclick="loadStockItems()"><i class="bi bi-arrow-clockwise"></i> Odśwież</button></div>
+                <div class="param-field"><label>{{ translations.period_start_date }}</label><input type="date" id="paramDate" value="{{ "now"|date("Y-m-d") }}"></div>
+                <div class="param-field"><label>{{ translations.period_days }}</label><input type="number" id="paramDays" value="7" min="1" max="90" style="width:80px"></div>
+                <div class="param-field"><label>{{ translations.sales_forecast_pct }}</label><input type="number" id="paramForecast" value="100" min="50" max="300" step="5" style="width:90px"></div>
+                <div class="param-field"><button class="btn btn-primary btn-sm" onclick="loadStockItems()"><i class="bi bi-arrow-clockwise"></i> {{ translations.refresh }}</button></div>
             </div>
         </div>
     </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-                <h5 class="card-title mb-0">Produkty dostawcy — stock minimum</h5>
-                <small class="text-muted">Stock min = max(prognoza, min dzienny x dni) - stan magazynowy + zamwienia klientw, zaokrąglone do paczki.</small>
+                <h5 class="card-title mb-0">{{ translations.supplier_products_stock_minimum }}</h5>
+                <small class="text-muted">{{ translations.stock_min_description }}</small>
             </div>
             <div class="form-check form-switch mb-0">
                 <input class="form-check-input" type="checkbox" id="toggleZeroOrder">
-                <label class="form-check-label" for="toggleZeroOrder" style="font-size:11px;cursor:pointer">Pokaż zerowe</label>
+                <label class="form-check-label" for="toggleZeroOrder" style="font-size:11px;cursor:pointer">{{ translations.show_zero }}</label>
             </div>
         </div>
         <div class="card-body p-0">
-            <div id="step1Loading" class="text-center py-4 text-muted" style="display:none"><div class="spinner-border spinner-border-sm me-2"></div> Ładowanie...</div>
+            <div id="step1Loading" class="text-center py-4 text-muted" style="display:none"><div class="spinner-border spinner-border-sm me-2"></div> {{ translations.loading }}...</div>
             <div style="overflow-x:auto">
                 <table class="table table-sm wz-table mb-0" id="step1Table">
                     <thead><tr>
-                        <th class="text-start" style="min-width:120px">Produkt</th>
-                        <th>SKU</th><th>Jed.</th>
-                        <th class="text-end">Magazyn</th>
-                        <th class="text-end">Prognoza</th>
-                        <th class="text-end">Min.</th>
-                        <th class="text-end">Do zam.</th>
-                        <th class="text-center">Paczka</th>
-                        <th class="text-center" style="color:#435ebe">Min.pak.</th>
-                        <th class="text-center" style="color:#198754;min-width:75px">Valid ✏</th>
-                        <th class="text-end">Cena/jed.</th>
+                        <th class="text-start" style="min-width:120px">{{ translations.product }}</th>
+                        <th>{{ translations.sku }}</th><th>{{ translations.unit }}</th>
+                        <th class="text-end">{{ translations.stock }}</th>
+                        <th class="text-end">{{ translations.forecast }}</th>
+                        <th class="text-end">{{ translations.stock_min }}</th>
+                        <th class="text-end">{{ translations.to_order_short }}</th>
+                        <th class="text-center">{{ translations.pack_short }}</th>
+                        <th class="text-center" style="color:#435ebe">{{ translations.min_packs }}</th>
+                        <th class="text-center" style="color:#198754;min-width:75px">{{ translations.validated }}</th>
+                        <th class="text-end">{{ translations.unit_price }}</th>
                     </tr></thead>
-                    <tbody id="step1Body"><tr><td colspan="11" class="text-center text-muted py-4">Kliknij "Odśwież" aby załadować dane.</td></tr></tbody>
+                    <tbody id="step1Body"><tr><td colspan="11" class="text-center text-muted py-4">{{ translations.click_refresh_to_load }}</td></tr></tbody>
                 </table>
             </div>
         </div>
@@ -121,52 +121,52 @@
         <span id="step1ErrMsg"></span>
     </div>
     <div class="wz-nav" style="justify-content:flex-end">
-        <button class="btn btn-primary" onclick="goStep2()">Logistique &rarr;</button>
+        <button class="btn btn-primary" onclick="goStep2()">{{ translations.wizard_step_logistique }} &rarr;</button>
     </div>
 </div>
 {# STEP 2 #}
 <div class="wz-panel" id="wzPanel2">
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0">Dane dostawcy</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ translations.supplier_data }}</h5></div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">Dostawca</div>
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">{{ translations.supplier }}</div>
                     <div class="fw-bold fs-5">{{ supplier.getName() }}</div>
                 </div>
                 <div class="col-md-4">
-                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">Typ</div>
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">{{ translations.type }}</div>
                     <div>{{ supplier.getType() }}</div>
                 </div>
             </div>
         </div>
     </div>
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0">Tryb dostawy</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ translations.delivery_mode_title }}</h5></div>
         <div class="card-body">
             <div class="d-flex gap-2 flex-wrap">
-                <button class="tier-badge active" id="modeBtn1" onclick="setDelivMode(1)"><span style="font-size:18px">&#x1F69A;</span><div class="tier-label">1 dostawa</div><div style="font-size:12px;font-weight:600">Jedno zamówienie</div></button>
-                <button class="tier-badge" id="modeBtn2" onclick="setDelivMode(2)"><span style="font-size:18px">&#x1F69A;&#x1F69A;</span><div class="tier-label">2 dostawy</div><div style="font-size:12px;font-weight:600">Split zamówienia</div></button>
+                <button class="tier-badge active" id="modeBtn1" onclick="setDelivMode(1)"><span style="font-size:18px">&#x1F69A;</span><div class="tier-label">{{ translations.one_delivery }}</div><div style="font-size:12px;font-weight:600">{{ translations.single_order }}</div></button>
+                <button class="tier-badge " style="display: none" id="modeBtn2" onclick="setDelivMode(2)"><span style="font-size:18px">&#x1F69A;&#x1F69A;</span><div class="tier-label">{{ translations.two_deliveries }}</div><div style="font-size:12px;font-weight:600">{{ translations.split_order }}</div></button>
             </div>
         </div>
     </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
-            <h5 class="card-title mb-0">Data dostawy</h5>
+            <h5 class="card-title mb-0">{{ translations.delivery_date }}</h5>
             <span id="delivTermsBadge" class="d-none" style="font-size:11px;color:#888"></span>
         </div>
         <div class="card-body">
             <div class="row g-3" id="delivDateWrap">
                 <div class="col-md-3">
-                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#435ebe">Dostawa 1</label>
+                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#435ebe">{{ translations.delivery_1 }}</label>
                     <input type="text" class="form-control flatpickr-input" id="delivDate1"
-                           placeholder="Wybierz datę dostawy" readonly>
+                           placeholder="{{ translations.select_delivery_date }}" readonly>
                     <div id="delivDate1Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
                 </div>
                 <div class="col-md-3" id="delivDate2Wrap" style="display:none">
-                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#198754">Dostawa 2</label>
+                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#198754">{{ translations.delivery_2 }}</label>
                     <input type="text" class="form-control flatpickr-input" id="delivDate2"
-                           placeholder="Wybierz datę dostawy" readonly>
+                           placeholder="{{ translations.select_delivery_date }}" readonly>
                     <div id="delivDate2Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
                 </div>
             </div>
@@ -174,14 +174,14 @@
     </div>
     {% if orderConfig and orderConfig.tiers is defined and orderConfig.tiers|length > 0 %}
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0">Progi kosztów dostawy</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ translations.delivery_cost_tiers }}</h5></div>
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2">
                 {% for tier in orderConfig.tiers %}
                 <div class="tier-badge {% if tier.freight_cost == 0 %}free{% endif %}">
                     <div class="tier-label">{{ tier.label ?? ('do ' ~ tier.max_order_value) }}</div>
-                    <div class="tier-price">{{ tier.freight_cost == 0 ? 'Gratis' : tier.freight_cost ~ ' ' ~ (orderConfig.currency_code ?? 'PLN') }}</div>
-                    <div class="tier-sub">koszty portu</div>
+                    <div class="tier-price">{{ tier.freight_cost == 0 ? translations.free : tier.freight_cost ~ ' ' ~ (orderConfig.currency_code ?? 'PLN') }}</div>
+                    <div class="tier-sub">{{ translations.freight_costs }}</div>
                 </div>
                 {% endfor %}
             </div>
@@ -193,15 +193,15 @@
         <span id="step2ErrMsg"></span>
     </div>
     <div class="wz-nav">
-        <button class="btn btn-outline-secondary" onclick="wzNav(1)">&larr; Stock minimum</button>
-        <button class="btn btn-primary" onclick="goStep3()">Commande &amp; split &rarr;</button>
+        <button class="btn btn-outline-secondary" onclick="wzNav(1)">&larr; {{ translations.wizard_step_stock_minimum }}</button>
+        <button class="btn btn-primary" onclick="goStep3()">{{ translations.wizard_step_commande_split }} &rarr;</button>
     </div>
 </div>
 {# STEP 3 #}
 <div class="wz-panel" id="wzPanel3">
     <div class="card mb-3" id="splitPanel" style="display:none">
         <div class="card-header d-flex align-items-center justify-content-between">
-            <h5 class="card-title mb-0">Podział dostaw</h5>
+            <h5 class="card-title mb-0">{{ translations.delivery_split }}</h5>
             <div class="d-flex gap-2"><span class="badge bg-primary" id="bdg1">50%</span><span class="badge bg-success" id="bdg2">50%</span></div>
         </div>
         <div class="card-body">
@@ -211,14 +211,14 @@
                 <span class="mono fw-bold text-success" id="pct2" style="min-width:38px;text-align:right">50%</span>
             </div>
             <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:#888">
-                <span>Dostawa 1</span><span>Dostawa 2</span>
+                <span>{{ translations.delivery_1 }}</span><span>{{ translations.delivery_2 }}</span>
             </div>
         </div>
     </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between">
-            <h5 class="card-title mb-0">Szczegóły zamówienia</h5>
-            <button class="btn btn-outline-secondary btn-sm" onclick="addProductModal()">+ Produkt</button>
+            <h5 class="card-title mb-0">{{ translations.order_details }}</h5>
+            <button class="btn btn-outline-secondary btn-sm" onclick="addProductModal()">{{ translations.add_product_btn }}</button>
         </div>
         <div style="overflow-x:auto">
             <table class="table table-sm wz-table mb-0">
@@ -230,27 +230,27 @@
     </div>
     <div class="row g-3 mb-3" id="sumCards"></div>
     <div class="wz-nav">
-        <button class="btn btn-outline-secondary" onclick="wzNav(2)">&larr; Logistique</button>
-        <button class="btn btn-primary" onclick="wzNav(4)">Valider &amp; payer &rarr;</button>
+        <button class="btn btn-outline-secondary" onclick="wzNav(2)">&larr; {{ translations.wizard_step_logistique }}</button>
+        <button class="btn btn-primary" onclick="wzNav(4)">{{ translations.wizard_step_valider_payer }} &rarr;</button>
     </div>
 </div>
 {# STEP 4 #}
 <div class="wz-panel" id="wzPanel4">
     <div class="card mb-3">
-        <div class="card-header"><h5 class="card-title mb-0">Podsumowanie</h5></div>
+        <div class="card-header"><h5 class="card-title mb-0">{{ translations.summary }}</h5></div>
         <div class="card-body"><div class="row g-3" id="sumGrid"></div></div>
     </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between">
-            <h5 class="card-title mb-0">Bon de commande</h5>
-            <button class="btn btn-outline-secondary btn-sm" onclick="wzNav(3)">&#x270F; Modyfikuj</button>
+            <h5 class="card-title mb-0">{{ translations.bon_de_commande }}</h5>
+            <button class="btn btn-outline-secondary btn-sm" onclick="wzNav(3)">&#x270F; {{ translations.modify }}</button>
         </div>
         <div style="overflow-x:auto">
             <table class="table table-sm wz-table mb-0">
                 <thead><tr>
-                    <th class="text-start" style="min-width:160px">Produkt</th>
-                    <th>SKU</th><th class="text-center">Ilość</th><th class="text-center">Paczek</th>
-                    <th class="text-end">Cena netto</th><th class="text-end">Razem netto</th>
+                    <th class="text-start" style="min-width:160px">{{ translations.product }}</th>
+                    <th>{{ translations.sku }}</th><th class="text-center">{{ translations.quantity }}</th><th class="text-center">{{ translations.pack_quantity }}</th>
+                    <th class="text-end">{{ translations.pack_price_net }}</th><th class="text-end">{{ translations.total_net }}</th>
                 </tr></thead>
                 <tbody id="confBody"></tbody>
                 <tfoot id="confFoot"></tfoot>
@@ -259,31 +259,30 @@
     </div>
     <div class="card mb-3">
         <div class="card-body text-center py-4">
-            <p class="text-muted mb-3">Sprawdź dane i kliknij "Złż zamwienie".</p>
+            <p class="text-muted mb-3">{{ translations.review_and_submit }}</p>
             <button class="btn btn-success btn-lg px-5" id="submitBtn" onclick="submitOrder()">
-                <i class="bi bi-check-circle me-2"></i> Złż zamwienie
+                <i class="bi bi-check-circle me-2"></i> {{ translations.make_order }}
             </button>
         </div>
     </div>
-    <div class="wz-nav"><button class="btn btn-outline-secondary" onclick="wzNav(3)">&larr; Commande</button></div>
+    <div class="wz-nav"><button class="btn btn-outline-secondary" onclick="wzNav(3)">&larr; {{ translations.wizard_step_commande_split }}</button></div>
 </div>
 {# Modal #}
 <div class="modal fade" id="addProdModal" tabindex="-1">
     <div class="modal-dialog"><div class="modal-content">
         <div class="modal-header">
-            <h5 class="modal-title">Dodaj produkt</h5>
+            <h5 class="modal-title">{{ translations.add_product }}</h5>
             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
         </div>
         <div class="modal-body">
-            <div class="mb-3"><label class="form-label fw-bold">Produkt</label><select class="form-select choices" id="modalProdSelect"></select></div>
+            <div class="mb-3"><label class="form-label fw-bold">{{ translations.product }}</label><select class="form-select choices" id="modalProdSelect"></select></div>
             <div class="row g-2">
-                <div class="col-6"><label class="form-label fw-bold">Ilość (szt.)</label><input type="number" class="form-control" id="modalQty" min="0" value="0"></div>
-                <div class="col-6"><label class="form-label fw-bold">Cena netto/jed.</label><input type="number" class="form-control" id="modalPrice" min="0" step="0.01" value="0.00"></div>
+                <div class="col-6"><label class="form-label fw-bold">{{ translations.qty_pcs }}</label><input type="number" class="form-control" id="modalQty" min="0" value="0"></div>
             </div>
         </div>
         <div class="modal-footer">
-            <button class="btn btn-secondary" data-bs-dismiss="modal">Anuluj</button>
-            <button class="btn btn-primary" onclick="saveModal()">Dodaj</button>
+            <button class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.cancel }}</button>
+            <button class="btn btn-primary" onclick="saveModal()">{{ translations.add }}</button>
         </div>
     </div></div>
 </div>
@@ -301,6 +300,52 @@ var delivMode = 1;
 var splitPct = 50;
 var currentStep=1;
 var maxStep=1;
+var orderSubmitting=false;
+/* ── Translations ── */
+var TRANS = {
+    loading:                         '{{ translations.loading|e("js") }}',
+    add_at_least_one_product:        '{{ translations.add_at_least_one_product|e("js") }}',
+    select_delivery_date_1:          '{{ translations.select_delivery_date_1|e("js") }}',
+    select_delivery_date_2_or_single:'{{ translations.select_delivery_date_2_or_single|e("js") }}',
+    delivery_date_2_must_be_later:   '{{ translations.delivery_date_2_must_be_later|e("js") }}',
+    nearest_delivery:                '{{ translations.nearest_delivery|e("js") }}',
+    delivery_days_label:             '{{ translations.delivery_days_label|e("js") }}',
+    lead_time_label:                 '{{ translations.lead_time_label|e("js") }}',
+    no_products_for_supplier:        '{{ translations.no_products_for_supplier|e("js") }}',
+    no_products_to_order_toggle:     '{{ translations.no_products_to_order_toggle|e("js") }}',
+    no_items:                        '{{ translations.no_items|e("js") }}',
+    no_products_load_step1:          '{{ translations.no_products_load_step1|e("js") }}',
+    data_fetch_error:                '{{ translations.data_fetch_error|e("js") }}',
+    connection_error:                '{{ translations.connection_error|e("js") }}',
+    order_success:                   '{{ translations.order_success|e("js") }}',
+    order_send_error:                '{{ translations.order_send_error|e("js") }}',
+    sending:                         '{{ translations.sending|e("js") }}',
+    make_order:                      '{{ translations.make_order|e("js") }}',
+    product_already_in_order:        '{{ translations.product_already_in_order|e("js") }}',
+    date_too_early_error:            '{{ translations.date_too_early_error|e("js") }}',
+    delivery_only_on_days:           '{{ translations.delivery_only_on_days|e("js") }}',
+    port_short:                      '{{ translations.port_short|e("js") }}',
+    pcs_short:                       '{{ translations.pcs_short|e("js") }}',
+    refs_short:                      '{{ translations.refs_short|e("js") }}',
+    total_order:                     '{{ translations.total_order|e("js") }}',
+    total:                           '{{ translations.total|e("js") }}',
+    delivery_1:                      '{{ translations.delivery_1|e("js") }}',
+    delivery_2:                      '{{ translations.delivery_2|e("js") }}',
+    references:                      '{{ translations.references|e("js") }}',
+    quantity:                        '{{ translations.quantity|e("js") }}',
+    to_pay:                          '{{ translations.to_pay|e("js") }}',
+    supplier:                        '{{ translations.supplier|e("js") }}',
+    unit:                            '{{ translations.unit|e("js") }}',
+    min_packs:                       '{{ translations.min_packs|e("js") }}',
+    product:                         '{{ translations.product|e("js") }}',
+    unit_price:                      '{{ translations.unit_price|e("js") }}',
+    pack_price_net:                  '{{ translations.pack_price_net|e("js") }}',
+    free:                            '{{ translations.free|e("js") }}',
+    select_product:                  '{{ translations.select_product|e("js") }}',
+    order:                           '{{ translations.order|e("js") }}',
+    subtotal:                         '{{ translations.subtotal|e("js") }}',
+    stock:                           '{{ translations.stock|e("js") }}',
+};
 function wzNav(step){
     currentStep=step;
     if(step>maxStep) maxStep=step;
@@ -365,17 +410,18 @@ function getNextValidDeliveryDate(){
     }
     return minStr;
 }
-var DAY_NAMES_PL={1:'Pon',2:'Wt',3:'Śr',4:'Czw',5:'Pt',6:'Sob',7:'Nie'};
-var DAY_NAMES_FULL_PL={1:'Poniedziałek',2:'Wtorek',3:'Środa',4:'Czwartek',5:'Piątek',6:'Sobota',7:'Niedziela'};
+// TODO: localize day names
+var DAY_NAMES_PL={1:'Pon',2:'Wt',3:'\u015ar',4:'Czw',5:'Pt',6:'Sob',7:'Nie'};
+var DAY_NAMES_FULL_PL={1:'Poniedzia\u0142ek',2:'Wtorek',3:'\u015aroda',4:'Czwartek',5:'Pi\u0105tek',6:'Sobota',7:'Niedziela'};
 function formatDatePL(dateStr){var p=dateStr.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
 function getDelivDateError(dateStr){
     if(!meetsLeadTime(dateStr)){
         var leadH=getLeadTimeHours(),minStr=calcMinDeliveryDateStr();
-        return 'Data zbyt wczesna — wymagany czas realizacji: '+leadH+'h (najwcześniej '+formatDatePL(minStr)+').';
+        return TRANS.date_too_early_error.replace('{h}',leadH).replace('{date}',formatDatePL(minStr));
     }
     if(!isAllowedDelivDay(dateStr)){
         var allowed=getAllowedIsoWeekdays();
-        return 'Dostawa możliwa tylko w: '+allowed.map(function(d){return DAY_NAMES_FULL_PL[d]||d;}).join(', ')+'.';
+        return TRANS.delivery_only_on_days+' '+allowed.map(function(d){return DAY_NAMES_FULL_PL[d]||d;}).join(', ')+'.';
     }
     return null;
 }
@@ -416,9 +462,9 @@ function initDeliveryDateInputs(){
     var badge=document.getElementById('delivTermsBadge');
     if(badge){
         var parts=[];
-        if(allowed) parts.push('Dni dostawy: <strong>'+allowed.map(function(d){return DAY_NAMES_PL[d]||d;}).join(', ')+'</strong>');
-        if(leadH) parts.push('Realizacja: <strong>'+leadH+'h</strong>');
-        if(parts.length){badge.innerHTML=parts.join(' &nbsp;·&nbsp; ');badge.classList.remove('d-none');}
+        if(allowed) parts.push(TRANS.delivery_days_label+' <strong>'+allowed.map(function(d){return DAY_NAMES_PL[d]||d;}).join(', ')+'</strong>');
+        if(leadH) parts.push(TRANS.lead_time_label+' <strong>'+leadH+'h</strong>');
+        if(parts.length){badge.innerHTML=parts.join(' &nbsp;&nbsp; ');badge.classList.remove('d-none');}
     }
     ['delivDate1','delivDate2'].forEach(function(id){
         var input=document.getElementById(id);
@@ -427,13 +473,13 @@ function initDeliveryDateInputs(){
         FP[id]=flatpickr(input,buildFpConfig(id));
         if(nextValid&&!input.value) FP[id].setDate(nextValid,false);
         var hint=document.getElementById(id+'Hint');
-        if(hint&&nextValid) hint.textContent='Najbliższa dostawa: '+formatDatePL(nextValid);
+        if(hint&&nextValid) hint.textContent=TRANS.nearest_delivery+' '+formatDatePL(nextValid);
     });
 }
 function goStep2(){
     var hasOrder=Object.values(ORDER).some(function(o){return o&&o.qty>0;});
     if(!hasOrder){
-        showStepErr(1,'Dodaj przynajmniej jeden produkt do zamówienia przed przejściem dalej.');
+        showStepErr(1,TRANS.add_at_least_one_product);
         return;
     }
     hideStepErr(1);
@@ -442,25 +488,25 @@ function goStep2(){
 function goStep3(){
     var d1=document.getElementById('delivDate1').value;
     if(!d1){
-        showStepErr(2,'Wybierz datę pierwszej dostawy.');
+        showStepErr(2,TRANS.select_delivery_date_1);
         document.getElementById('delivDate1').classList.add('is-invalid');
         document.getElementById('delivDate1').focus();
         return;
     }
     var err1=getDelivDateError(d1);
-    if(err1){showStepErr(2,'Dostawa 1: '+err1);document.getElementById('delivDate1').classList.add('is-invalid');return;}
+    if(err1){showStepErr(2,TRANS.delivery_1+': '+err1);document.getElementById('delivDate1').classList.add('is-invalid');return;}
     if(delivMode===2){
         var d2=document.getElementById('delivDate2').value;
         if(!d2){
-            showStepErr(2,'Wybierz datę drugiej dostawy lub zmień tryb na jedną dostawę.');
+            showStepErr(2,TRANS.select_delivery_date_2_or_single);
             document.getElementById('delivDate2').classList.add('is-invalid');
             document.getElementById('delivDate2').focus();
             return;
         }
         var err2=getDelivDateError(d2);
-        if(err2){showStepErr(2,'Dostawa 2: '+err2);document.getElementById('delivDate2').classList.add('is-invalid');return;}
+        if(err2){showStepErr(2,TRANS.delivery_2+': '+err2);document.getElementById('delivDate2').classList.add('is-invalid');return;}
         if(d2<=d1){
-            showStepErr(2,'Data drugiej dostawy musi być późniejsza niż pierwsza.');
+            showStepErr(2,TRANS.delivery_date_2_must_be_later);
             document.getElementById('delivDate2').classList.add('is-invalid');
             return;
         }
@@ -486,22 +532,23 @@ function loadStockItems(){
     fetch(url,{headers:{'X-Requested-With':'XMLHttpRequest'}})
         .then(function(r){return r.json();})
         .then(function(resp){
+            console.log(resp);
             document.getElementById('step1Loading').style.display='none';
-            if(!resp.ok){showSnack(false,'Blad pobierania danych.');return;}
+            if(!resp.ok){showSnack(false,TRANS.data_fetch_error);return;}
             ITEMS=resp.data||[];
             renderStep1Table();
             buildOrderFromItems();
         })
         .catch(function(){
             document.getElementById('step1Loading').style.display='none';
-            showSnack(false,'Blad polaczenia z serwerem.');
+            showSnack(false,TRANS.connection_error);
         });
 }
 window.loadStockItems=loadStockItems;
 function renderStep1Table(){
     var tbody=document.getElementById('step1Body');
     var hideZero=!document.getElementById('toggleZeroOrder').checked;
-    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">Brak produktow dla tego dostawcy.</td></tr>';return;}
+    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+TRANS.no_products_for_supplier+'</td></tr>';return;}
     var html='';
     var lastCat='';
     ITEMS.forEach(function(item){
@@ -535,7 +582,7 @@ function renderStep1Table(){
             +'</tr>';
     });
     if(!html){
-        tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+(hideZero?'Brak produktów do zamówienia. Włącz "Pokaż zerowe" aby wyświetlić wszystkie.':'Brak produktów.')+'</td></tr>';
+        tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+(hideZero?TRANS.no_products_to_order_toggle:TRANS.no_items)+'</td></tr>';
         return;
     }
     tbody.innerHTML=html;
@@ -551,7 +598,8 @@ function buildOrderFromItems(){
         var qty=packs*ps;
         if(qty>0){
             if(ORDER[mid]===undefined){
-                ORDER[mid]={qty:qty,price:item.base_unit_price_net||0,pack_size:ps,
+                var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
+                ORDER[mid]={qty:qty,pack_price_net:packPrice,pack_size:ps,
                     supplier_sku:item.supplier_sku||'',material_name:item.material_name||'',
                     id_category:item.id_category,category_name:item.category_name||'',
                     unit_name:item.unit_name||'',catalog_position_id:item.catalog_position_id||null,
@@ -573,42 +621,42 @@ function renderOrderTable(){
     var body=document.getElementById('orderBody');
     if(isSplit){
         head.innerHTML='<tr>'
-            +'<th class="text-start" rowspan="2" style="min-width:150px">Produkt</th>'
-            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">Stock</th>'
-            +'<th colspan="3" style="text-align:center;background:#dbeafe;color:#1d4ed8">Dostawa 1</th>'
-            +'<th colspan="3" style="text-align:center;background:#dcfce7;color:#166534">Dostawa 2</th>'
-            +'<th colspan="2" style="text-align:center;background:#f3f4f6;color:#374151">Razem</th>'
+            +'<th class="text-start" rowspan="2" style="min-width:150px">'+TRANS.product+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">'+TRANS.stock+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.delivery_1+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#dcfce7;color:#166534">'+TRANS.delivery_2+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#f3f4f6;color:#374151">'+TRANS.total+'</th>'
             +'<th rowspan="2" style="width:32px"></th>'
             +'</tr><tr>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Min.paczek</th>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Jed.</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">Ilosc</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">Cena</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">S-total</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">Ilosc</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">Cena</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">S-total</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">Ilosc</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Total</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.subtotal_short+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.subtotal_short+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
             +'</tr>';
     } else {
         head.innerHTML='<tr>'
-            +'<th class="text-start" rowspan="2" style="min-width:150px">Produkt</th>'
-            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">Stock</th>'
-            +'<th colspan="3" style="text-align:center;background:#f3f4f6;color:#374151">Zamowienie</th>'
+            +'<th class="text-start" rowspan="2" style="min-width:150px">'+TRANS.product+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">'+TRANS.stock+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#f3f4f6;color:#374151">'+TRANS.order+'</th>'
             +'<th rowspan="2" style="width:32px"></th>'
             +'</tr><tr>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Min.paczek</th>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">Jed.</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">Ilosc</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Cena</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">Total</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
+            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
             +'</tr>';
     }
     var entries=Object.entries(ORDER).filter(function(e){return e[1]&&e[1].qty>=0;});
     if(!entries.length){
         var cols=isSplit?14:8;
-        body.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted py-4">Brak produktow. Zaladuj dane w Kroku 1.</td></tr>';
+        body.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted py-4">'+TRANS.no_products_load_step1+'</td></tr>';
         renderTotals();return;
     }
     var html='';
@@ -617,6 +665,7 @@ function renderOrderTable(){
         var mid=parseInt(pair[0]);
         var o=pair[1];
         if(!o) return;
+
         if(o.category_name!==lastCat){
             lastCat=o.category_name;
             var cols=isSplit?14:8;
@@ -634,22 +683,25 @@ function renderOrderTable(){
             +(o.supplier_sku?'<div class="wz-meta">SKU '+escH(o.supplier_sku)+'</div>':'')
             +'</td>';
         if(isSplit){
+            var ppu=o.pack_price_net/(o.pack_size||1);
+            var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>';
             html+='<tr data-mid="'+mid+'">'+nm+ctx
                 +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
-                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
-                +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(q1*o.price,2)+'</td>'
+                +priceCell
+                +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
-                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
-                +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(q2*o.price,2)+'</td>'
+                +priceCell
+                +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center mono fw-bold" style="background:#f3f4f6" id="qt_'+mid+'">'+o.qty+'</td>'
-                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.price,2)+'</td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';
         } else {
+            var ppu=o.pack_price_net/(o.pack_size||1);
             html+='<tr data-mid="'+mid+'">'+nm+ctx
                 +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="'+ps+'" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
-                +'<td class="text-end"><input type="number" class="form-control form-control-sm mono text-end px-1 py-0" style="width:70px;display:inline-block" min="0" step="0.01" value="'+fN(o.price,2)+'" onchange="onPC('+mid+',this.value)"></td>'
-                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.price,2)+'</td>'
+                +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';
         }
@@ -667,20 +719,18 @@ function onQC(mid,liv,val){
         o.qty=q1+q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
         var qt=document.getElementById('qt_'+mid),pt=document.getElementById('pt_'+mid);
-        if(s1)s1.textContent=fN(q1*o.price,2);
-        if(s2)s2.textContent=fN(q2*o.price,2);
+        if(s1)s1.textContent=fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2);
+        if(s2)s2.textContent=fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2);
         if(qt)qt.textContent=o.qty;
-        if(pt)pt.textContent=fN(o.qty*o.price,2);
+        if(pt)pt.textContent=fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2);
     } else {
         o.qty=parseInt(val)||0;
         var pt=document.getElementById('pt_'+mid);
-        if(pt)pt.textContent=fN(o.qty*o.price,2);
+        if(pt)pt.textContent=fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2);
     }
     renderTotals();
 }
 window.onQC=onQC;
-function onPC(mid,val){var o=ORDER[mid];if(!o)return;o.price=parseFloat(val)||0;renderOrderTable();}
-window.onPC=onPC;
 function removeItem(mid){delete ORDER[mid];renderOrderTable();}
 window.removeItem=removeItem;
 function onSlider(val){
@@ -696,8 +746,8 @@ function onSlider(val){
         var q1=Math.round(o.qty*splitPct/100),q2=o.qty-q1;
         inputs[0].value=q1;inputs[1].value=q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
-        if(s1)s1.textContent=fN(q1*o.price,2);
-        if(s2)s2.textContent=fN(q2*o.price,2);
+        if(s1)s1.textContent=fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2);
+        if(s2)s2.textContent=fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2);
     });
     renderTotals();
 }
@@ -710,10 +760,12 @@ function calcTotals(){
         var inputs=row?row.querySelectorAll('input[type=number]'):[];
         if(isSplit&&inputs.length>=2){
             var q1=parseInt(inputs[0].value)||0,q2=parseInt(inputs[1].value)||0;
-            st1+=q1*o.price;st2+=q2*o.price;qty+=q1+q2;
+            st1+=Math.round(q1/(o.pack_size||1))*o.pack_price_net;
+            st2+=Math.round(q2/(o.pack_size||1))*o.pack_price_net;
+            qty+=q1+q2;
         } else {
             var q=parseInt(inputs[0]?inputs[0].value:o.qty)||o.qty;
-            st1+=q*o.price;qty+=q;
+            st1+=Math.round(q/(o.pack_size||1))*o.pack_price_net;qty+=q;
         }
     });
     return{st1:st1,st2:st2,qty:qty,refs:refs};
@@ -732,19 +784,19 @@ function renderTotals(){
     var tot1=t.st1+f1,tot2=t.st2+f2,totG=tot1+tot2;
     var sc=document.getElementById('sumCards');
     if(sc){
-        var fl=function(f){return f===0?'<span class="text-success">Franco - port gratis</span>':'<span class="text-warning">+'+fN(f,2)+' port</span>';};
+        var fl=function(f){return f===0?'<span class="text-success">'+TRANS.port_short+'</span>':'<span class="text-warning">+'+fN(f,2)+' '+TRANS.port_short+'</span>';};
         if(isSplit){
-            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #435ebe"><span class="sum-card-label">Dostawa 1</span><div class="sum-card-value" style="color:#435ebe">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
-                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">Dostawa 2</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
-                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">Total</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' szt. '+t.refs+' ref.</small></div></div>';
+            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #435ebe"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:#435ebe">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">'+TRANS.delivery_2+'</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.pcs_short+' '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
         } else {
-            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">Total zamowienie</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' szt. '+t.refs+' ref.</small></div></div></div>';
+            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total_order+'</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' '+TRANS.pcs_short+' '+t.refs+' '+TRANS.refs_short+'</small></div></div></div>';
         }
     }
     var foot=document.getElementById('orderFoot');if(!foot)return;
     if(isSplit){
         foot.innerHTML='<tr style="border-top:1.5px solid #ddd">'
-            +'<td colspan="4" class="text-end fw-bold">Sous-total:</td>'
+            +'<td colspan="4" class="text-end fw-bold">'+TRANS.subtotal+':</td>'
             +'<td colspan="2"></td>'
             +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8">'+fN(t.st1,2)+'</td>'
             +'<td colspan="2"></td>'
@@ -752,15 +804,15 @@ function renderTotals(){
             +'<td style="background:#f3f4f6"></td>'
             +'<td class="text-end mono fw-bold" style="background:#f3f4f6">'+fN(t.st1+t.st2,2)+'</td>'
             +'<td></td></tr>'
-            +'<tr><td colspan="4" class="text-end">Port:</td>'
+            +'<tr><td colspan="4" class="text-end">'+TRANS.port_short+':</td>'
             +'<td colspan="2"></td>'
-            +'<td class="text-end mono" style="background:#f0f6ff;color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):'Gratis')+'</td>'
+            +'<td class="text-end mono" style="background:#f0f6ff;color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):TRANS.free)+'</td>'
             +'<td colspan="2"></td>'
-            +'<td class="text-end mono" style="background:#f0fdf4;color:'+(f2>0?'#b45309':'#166534')+'">'+( f2>0?fN(f2,2):'Gratis')+'</td>'
+            +'<td class="text-end mono" style="background:#f0fdf4;color:'+(f2>0?'#b45309':'#166534')+'">'+( f2>0?fN(f2,2):TRANS.free)+'</td>'
             +'<td style="background:#f3f4f6"></td>'
             +'<td class="text-end mono" style="background:#f3f4f6">'+fN(f1+f2,2)+'</td>'
             +'<td></td></tr>'
-            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td>'
+            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">'+TRANS.total+':</td>'
             +'<td colspan="2"></td>'
             +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8;font-size:14px">'+fN(tot1,2)+'</td>'
             +'<td colspan="2"></td>'
@@ -770,11 +822,11 @@ function renderTotals(){
             +'<td></td></tr>';
     } else {
         foot.innerHTML='<tr style="border-top:1.5px solid #ddd">'
-            +'<td colspan="4" class="text-end">Port:</td>'
+            +'<td colspan="4" class="text-end">'+TRANS.port_short+':</td>'
             +'<td colspan="2"></td>'
-            +'<td class="text-end mono" style="color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):'Gratis')+'</td>'
+            +'<td class="text-end mono" style="color:'+(f1>0?'#b45309':'#166534')+'">'+( f1>0?fN(f1,2):TRANS.free)+'</td>'
             +'<td></td></tr>'
-            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td>'
+            +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">'+TRANS.total+':</td>'
             +'<td colspan="2"></td>'
             +'<td class="text-end mono fw-bold" style="font-size:15px">'+fN(tot1,2)+'</td>'
             +'</tr>';
@@ -782,14 +834,14 @@ function renderTotals(){
 }
 function addProductModal(){
     var sel=document.getElementById('modalProdSelect');
-    sel.innerHTML='<option value="">-- wybierz --</option>';
+    sel.innerHTML='<option value="">'+TRANS.select_product+'</option>';
     ITEMS.forEach(function(item){
         var mid=item.id_material;
         if(ORDER[mid]!==undefined) return;
         var opt=document.createElement('option');
         opt.value=mid;
         opt.textContent=item.material_name+(item.supplier_sku?' ['+item.supplier_sku+']':'');
-        opt.dataset.price=item.base_unit_price_net||0;
+        opt.dataset.packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
         opt.dataset.packSize=item.pack?item.pack.pack_size:1;
         opt.dataset.sku=item.supplier_sku||'';
         opt.dataset.cat=item.id_category;
@@ -800,11 +852,7 @@ function addProductModal(){
         sel.appendChild(opt);
     });
     document.getElementById('modalQty').value=0;
-    document.getElementById('modalPrice').value='0.00';
-    sel.onchange=function(){
-        var opt=this.options[this.selectedIndex];
-        if(opt&&opt.dataset.price) document.getElementById('modalPrice').value=parseFloat(opt.dataset.price).toFixed(2);
-    };
+    sel.onchange=function(){};
     new bootstrap.Modal(document.getElementById('addProdModal')).show();
 }
 window.addProductModal=addProductModal;
@@ -813,13 +861,13 @@ function saveModal(){
     var mid=parseInt(sel.value);
     var opt=sel.options[sel.selectedIndex];
     var qty=parseInt(document.getElementById('modalQty').value)||0;
-    var price=parseFloat(document.getElementById('modalPrice').value)||0;
+    var packPrice=parseFloat(opt.dataset.packPrice)||0;
     if(!mid)return;
     if(ORDER[mid]!==undefined){
-        alert('Ten produkt jest już w zamówieniu. Zmień ilość bezpośrednio w tabeli.');
+        alert(TRANS.product_already_in_order);
         return;
     }
-    ORDER[mid]={qty:qty,price:price,pack_size:parseFloat(opt.dataset.packSize)||1,
+    ORDER[mid]={qty:qty,pack_price_net:packPrice,pack_size:parseFloat(opt.dataset.packSize)||1,
         supplier_sku:opt.dataset.sku||'',material_name:opt.textContent.split(' [')[0],
         id_category:parseInt(opt.dataset.cat)||null,category_name:opt.dataset.catName||'',
         unit_name:opt.dataset.unit||'',catalog_position_id:opt.dataset.catPos?parseInt(opt.dataset.catPos):null,
@@ -835,33 +883,34 @@ function renderConfirmation(){
     var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value||'':'';
     var sg=document.getElementById('sumGrid');
     var si=function(lbl,val){return '<div class="col-md-2 col-sm-4"><div style="background:#f8f9fa;border-radius:6px;padding:10px 13px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:3px">'+lbl+'</div><div class="mono" style="font-size:15px;font-weight:600">'+val+'</div></div></div>';};
-    sg.innerHTML=si('Dostawca','{{ supplier.getName() }}')+si('Dostawa 1',d1||'—')+(isSplit?si('Dostawa 2',d2||'—'):'')+si('Referencje',''+t.refs)+si('Ilosc szt.',''+t.qty)+si('Do zaplaty','<span style="color:#dc3545">'+fN(totG,2)+'</span>');
+    sg.innerHTML=si(TRANS.supplier,'{{ supplier.getName() }}')+si(TRANS.delivery_1,d1||'\u2014')+(isSplit?si(TRANS.delivery_2,d2||'\u2014'):'')+si(TRANS.references,''+t.refs)+si(TRANS.quantity+' '+TRANS.pcs_short,''+t.qty)+si(TRANS.to_pay,'<span style="color:#dc3545">'+fN(totG,2)+'</span>');
     var body=document.getElementById('confBody'),foot=document.getElementById('confFoot');
     body.innerHTML='';var grand=0,lastCat='';
     Object.entries(ORDER).forEach(function(pair){
         var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
         if(o.category_name!==lastCat){lastCat=o.category_name;body.innerHTML+='<tr class="cat-sep"><td colspan="6">'+escH(o.category_name||'')+'</td></tr>';}
-        var total=o.qty*o.price;grand+=total;
-        var packs=o.pack_size>0?Math.ceil(o.qty/o.pack_size):'';
+        var packs=o.pack_size>0?Math.round(o.qty/o.pack_size):0;
+        var total=packs*o.pack_price_net;grand+=total;
         body.innerHTML+='<tr>'
             +'<td class="text-start wz-name">'+escH(o.material_name)+'</td>'
             +'<td class="wz-meta">'+escH(o.supplier_sku||'')+'</td>'
             +'<td class="text-center wz-num fw-bold">'+o.qty+'</td>'
             +'<td class="text-center wz-num" style="color:#888">'+packs+'</td>'
-            +'<td class="text-end wz-num">'+fN(o.price,2)+'</td>'
+            +'<td class="text-end wz-num">'+fN(o.pack_price_net,2)+'</td>'
             +'<td class="text-end wz-num fw-bold">'+fN(total,2)+'</td>'
             +'</tr>';
     });
     var fr=getFreight(grand);
-    foot.innerHTML='<tr style="border-top:1.5px solid #ddd"><td colspan="4" class="text-end fw-bold">Sous-total:</td><td colspan="2" class="text-end mono fw-bold">'+fN(grand,2)+'</td></tr>'
-        +'<tr><td colspan="4" class="text-end" style="color:'+(fr>0?'#b45309':'#166534')+'">Port:</td><td colspan="2" class="text-end mono">'+(fr>0?fN(fr,2):'Gratis')+'</td></tr>'
-        +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">TOTAL:</td><td colspan="2" class="text-end mono fw-bold" style="font-size:16px">'+fN(grand+fr,2)+'</td></tr>';
+    foot.innerHTML='<tr style="border-top:1.5px solid #ddd"><td colspan="4" class="text-end fw-bold">'+TRANS.subtotal+':</td><td colspan="2" class="text-end mono fw-bold">'+fN(grand,2)+'</td></tr>'
+        +'<tr><td colspan="4" class="text-end" style="color:'+(fr>0?'#b45309':'#166534')+'">'+TRANS.port_short+':</td><td colspan="2" class="text-end mono">'+(fr>0?fN(fr,2):TRANS.free)+'</td></tr>'
+        +'<tr style="border-top:2px solid #111"><td colspan="4" class="text-end fw-bold fs-6">'+TRANS.total+':</td><td colspan="2" class="text-end mono fw-bold" style="font-size:16px">'+fN(grand+fr,2)+'</td></tr>';
 }
 function submitOrder(){
+    if(orderSubmitting) return;
     var isSplit=delivMode===2;
     var d1=document.getElementById('delivDate1').value;
     var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value:null;
-    if(!d1){showSnack(false,'Podaj date dostawy.');return;}
+    if(!d1){showSnack(false,TRANS.select_delivery_date_1);return;}
     var items=[];
     Object.entries(ORDER).forEach(function(pair){
         var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
@@ -879,10 +928,10 @@ function submitOrder(){
             qty:q1+q2,
             qty_delivery_1:q1,
             qty_delivery_2:q2,
-            price_net:o.price
+            pack_price_net:o.pack_price_net
         });
     });
-    if(!items.length){showSnack(false,'Brak produktow do zamowienia.');return;}
+    if(!items.length){showSnack(false,TRANS.no_items);return;}
     var payload={
         delivery_mode:delivMode,
         delivery_date:d1,
@@ -895,25 +944,30 @@ function submitOrder(){
             sales_forecast:parseInt(document.getElementById('paramForecast').value)||100
         }
     };
+    orderSubmitting=true;
     var btn=document.getElementById('submitBtn');
     btn.disabled=true;
-    btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span> Wysylanie...';
+    btn.innerHTML='<span class="spinner-border spinner-border-sm me-2"></span> '+TRANS.sending;
     fetch(`{{ root }}/ajax/material-suppliers/${SUPPLIER_ID}/orders/new`,{
         method:'POST',
         headers:{'Content-Type':'application/json','X-Requested-With':'XMLHttpRequest'},
         body:JSON.stringify(payload)
     }).then(function(r){return r.json();})
     .then(function(resp){
-        btn.disabled=false;
-        btn.innerHTML='<i class="bi bi-check-circle me-2"></i> Zloz zamowienie';
         if(resp.ok||resp.code===200||resp.code===201){
-            showSnack(true,'Zamowienie zostalo zlozone!');
+            showSnack(true,TRANS.order_success);
             setTimeout(function(){window.location.href=`{{ root }}/material-orders/pending`;},1500);
-        } else {showSnack(false,resp.message||'Blad wysylania zamowienia.');}
+        } else {
+            orderSubmitting=false;
+            btn.disabled=false;
+            btn.innerHTML='<i class="bi bi-check-circle me-2"></i> '+TRANS.make_order;
+            showSnack(false,resp.message||TRANS.order_send_error);
+        }
     }).catch(function(){
+        orderSubmitting=false;
         btn.disabled=false;
-        btn.innerHTML='<i class="bi bi-check-circle me-2"></i> Zloz zamowienie';
-        showSnack(false,'Blad polaczenia z serwerem.');
+        btn.innerHTML='<i class="bi bi-check-circle me-2"></i> '+TRANS.make_order;
+        showSnack(false,TRANS.connection_error);
     });
 }
 window.submitOrder=submitOrder;

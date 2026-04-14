@@ -57,6 +57,16 @@
             border-radius: 10px;
             padding: .85rem 1rem;
         }
+
+        /* ── Badges stanowisk ── */
+        .ws-badge {
+            font-size: .7rem; font-weight: 500;
+            background: #e0f2fe; color: #0369a1;
+            border: 1px solid #bae6fd;
+            border-radius: 20px;
+            padding: 2px 8px;
+            white-space: nowrap;
+        }
     </style>
 {% endblock %}
 
@@ -89,17 +99,11 @@
                                    placeholder="{{ translations.search_employees ?? 'Imię, nazwisko, login…' }}">
                         </div>
                         <div class="col-6 col-md-2">
-                            <label class="form-label mb-1 small">{{ translations.production_area ?? 'Obszar' }}</label>
-                            <select id="filter_area" class="form-select form-select-sm">
+                            <label class="form-label mb-1 small">{{ translations.workstation ?? 'Stanowisko' }}</label>
+                            <select id="filter_workstation" class="form-select form-select-sm">
                                 <option value="">{{ translations.all ?? 'Wszystkie' }}</option>
-                                {% set areas = [] %}
-                                {% for emp in employees %}
-                                    {% if emp.getProductionAreaName() and emp.getProductionAreaName() not in areas %}
-                                        {% set areas = areas|merge([emp.getProductionAreaName()]) %}
-                                    {% endif %}
-                                {% endfor %}
-                                {% for area in areas %}
-                                    <option value="{{ area }}">{{ area }}</option>
+                                {% for ws in workstations %}
+                                    <option value="{{ ws.getId() }}">{{ ws.getName() }}</option>
                                 {% endfor %}
                             </select>
                         </div>
@@ -162,11 +166,7 @@
                                     {{ translations.full_name ?? 'Imię i nazwisko' }}
                                     <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
                                 </th>
-                                <th class="sort-th" data-col="area">
-                                    {{ translations.production_area ?? 'Obszar' }}
-                                    <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
-                                </th>
-                                <th class="sort-th d-none d-md-table-cell" data-col="workstation">
+                                <th class="sort-th" data-col="workstation">
                                     {{ translations.workstation ?? 'Stanowisko' }}
                                     <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
                                 </th>
@@ -176,6 +176,10 @@
                                 </th>
                                 <th class="sort-th" data-col="status">
                                     {{ translations.status ?? 'Status' }}
+                                    <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
+                                </th>
+                                <th class="sort-th d-none d-lg-table-cell text-end" data-col="salary">
+                                    {{ translations.salary ?? 'Stawka' }}
                                     <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
                                 </th>
                                 <th class="sort-th d-none d-lg-table-cell" data-col="rating">
@@ -192,17 +196,18 @@
                                 data-status="{{ isInactive ? 'inactive' : 'active' }}"
                                 data-name="{{ (employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()))|lower }}"
                                 data-login="{{ employee.getLogin()|lower }}"
-                                data-area="{{ employee.getProductionAreaName()|lower }}"
                                 data-workstation="{{ employee.getWorkstationString()|lower }}"
+                                data-workstation-ids="{% for ws in employee.getWorkstations() %}{{ ws.getId() }}{% if not loop.last %},{% endif %}{% endfor %}"
                                 data-lang="{{ employee.getLangCode()|lower }}"
                                 data-sort-name="{{ employee.getSurname()|lower ~ ' ' ~ employee.getName()|lower }}"
-                                data-sort-area="{{ employee.getProductionAreaName()|lower }}"
                                 data-sort-workstation="{{ employee.getWorkstationString()|lower }}"
                                 data-sort-lang="{{ employee.getLangCode()|lower }}"
                                 data-sort-status="{{ isInactive ? '1' : '0' }}"
                                 data-sort-rating=""
                                 data-avg-rating=""
-                                data-employee-id="{{ employee.getId() }}">
+                                data-employee-id="{{ employee.getId() }}"
+                                data-money-per-hour="{{ employee.getMoneyPerHour() ?? '' }}"
+                                data-sort-salary="{{ employee.getMoneyPerHour() ?? 0 }}">
 
                                 <td class="ps-2 pe-1">
                                     {% if isInactive %}
@@ -231,8 +236,18 @@
                                         <div class="text-muted small">{{ employee.getLogin() }}</div>
                                     {% endif %}
                                 </td>
-                                <td>{{ employee.getProductionAreaName() ?: '-' }}</td>
-                                <td class="d-none d-md-table-cell">{{ employee.getWorkstationString() ?: '-' }}</td>
+                                <td>
+                                    {% set empWorkstations = employee.getWorkstations() %}
+                                    {% if empWorkstations is empty %}
+                                        <span class="text-muted small">—</span>
+                                    {% else %}
+                                        <div class="d-flex flex-wrap gap-1">
+                                            {% for ws in empWorkstations %}
+                                                <span class="badge ws-badge">{{ ws.getName() }}</span>
+                                            {% endfor %}
+                                        </div>
+                                    {% endif %}
+                                </td>
                                 <td class="d-none d-md-table-cell">
                                     {% if employee.getLangCode() %}
                                         <span class="badge bg-light text-dark border">{{ employee.getLangCode()|upper }}</span>
@@ -243,6 +258,14 @@
                                         <span class="badge bg-secondary">{{ translations.inactive ?? 'Nieaktywny' }}</span>
                                     {% else %}
                                         <span class="badge bg-success">{{ translations.active ?? 'Aktywny' }}</span>
+                                    {% endif %}
+                                </td>
+                                {# Kolumna stawki godzinowej #}
+                                <td class="d-none d-lg-table-cell text-end pe-3">
+                                    {% if employee.getMoneyPerHour() > 0 %}
+                                        <span class="text-nowrap fw-semibold">{{ employee.getMoneyPerHour() }} €/h</span>
+                                    {% else %}
+                                        <span class="text-muted small">—</span>
                                     {% endif %}
                                 </td>
                                 {# Kolumna oceny — wypełniana przez JS po załadowaniu summary #}
@@ -269,6 +292,15 @@
                                                     '{{ (employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()))|e('js') }}'
                                                 )">
                                             <i class="bi bi-star"></i>
+                                        </button>
+                                        <button type="button"
+                                                class="btn btn-outline-success btn-sm"
+                                                title="{{ translations.salary ?? 'Stawka godzinowa' }}"
+                                                onclick="openSalaryModal(
+                                                    {{ employee.getId() }},
+                                                    '{{ (employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()))|e('js') }}'
+                                                )">
+                                            <i class="bi bi-cash"></i>
                                         </button>
                                     </div>
                                 </td>
@@ -400,37 +432,77 @@
 </div>
 {# ── END Modal ocen ──────────────────────────────────────────────────── #}
 
+{# ── Modal stawki godzinowej ─────────────────────────────────────────────────────── #}
+<div class="modal fade" id="modalSalary" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-sm modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header border-0 pb-0">
+                <div>
+                    <h5 class="modal-title fw-semibold" id="salaryModalTitle">
+                        <i class="bi bi-cash text-success me-2"></i>
+                        <span id="salaryModalNameText"></span>
+                    </h5>
+                    <div class="text-muted small mt-1">
+                        {{ translations.salary ?? 'Stawka godzinowa' }}
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body pt-2">
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        {{ translations.money_per_hour ?? 'Stawka' }} [&#8364;/h]
+                    </label>
+                    <input type="number" id="salaryInput" class="form-control"
+                           min="0" step="0.01"
+                           placeholder="0.00">
+                </div>
+                <div id="salaryFeedback" class="d-none"></div>
+            </div>
+            <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">
+                    {{ translations.cancel ?? 'Anuluj' }}
+                </button>
+                <button type="button" class="btn btn-success" id="salarySubmitBtn"
+                        onclick="saveSalary()">
+                    <i class="bi bi-check-lg me-1"></i>{{ translations.save ?? 'Zapisz' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{# ── END Modal stawki ─────────────────────────────────────────────────────────────────── #}
 {% endblock %}
 
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-    const tbody        = document.getElementById('emp_tbody');
-    const searchInp    = document.getElementById('emp_search');
-    const filterArea   = document.getElementById('filter_area');
-    const filterStatus = document.getElementById('filter_status');
-    const filterLang   = document.getElementById('filter_lang');
-    const filterRating = document.getElementById('filter_rating');
-    const clearBtn     = document.getElementById('clear_filters');
-    const countEl      = document.getElementById('visible_count');
-    const noResults    = document.getElementById('no_results');
+    const tbody             = document.getElementById('emp_tbody');
+    const searchInp         = document.getElementById('emp_search');
+    const filterWorkstation = document.getElementById('filter_workstation');
+    const filterStatus      = document.getElementById('filter_status');
+    const filterLang        = document.getElementById('filter_lang');
+    const filterRating      = document.getElementById('filter_rating');
+    const clearBtn          = document.getElementById('clear_filters');
+    const countEl           = document.getElementById('visible_count');
+    const noResults         = document.getElementById('no_results');
 
     // ── Filtrowanie ─────────────────────────────────────────────────────────
     function applyFilters() {
-        const q         = (searchInp.value || '').trim().toLowerCase();
-        const area      = (filterArea.value  || '').toLowerCase();
-        const status    = filterStatus.value || '';
-        const lang      = (filterLang.value  || '').toLowerCase();
-        const minRating = filterRating.value ? parseFloat(filterRating.value) : null;
-        let visible     = 0;
+        const q          = (searchInp.value || '').trim().toLowerCase();
+        const wsId       = filterWorkstation.value || '';
+        const status     = filterStatus.value || '';
+        const lang       = (filterLang.value  || '').toLowerCase();
+        const minRating  = filterRating.value ? parseFloat(filterRating.value) : null;
+        let visible      = 0;
 
         tbody.querySelectorAll('tr.emp-row').forEach(row => {
             const matchSearch = !q ||
                 (row.dataset.name  || '').includes(q) ||
                 (row.dataset.login || '').includes(q);
-            const matchArea   = !area   || (row.dataset.area   || '').includes(area);
+            const matchWs     = !wsId || (row.dataset.workstationIds || '').split(',').includes(wsId);
             const matchStatus = !status || row.dataset.status === status;
-            const matchLang   = !lang   || (row.dataset.lang   || '') === lang;
+            const matchLang   = !lang   || (row.dataset.lang || '') === lang;
 
             let matchRating = true;
             if (minRating !== null) {
@@ -438,7 +510,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 matchRating = !isNaN(avg) && avg >= minRating;
             }
 
-            const show = matchSearch && matchArea && matchStatus && matchLang && matchRating;
+            const show = matchSearch && matchWs && matchStatus && matchLang && matchRating;
             row.style.display = show ? '' : 'none';
             if (show) visible++;
         });
@@ -448,17 +520,17 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     searchInp.addEventListener('input', applyFilters);
-    filterArea.addEventListener('change', applyFilters);
+    filterWorkstation.addEventListener('change', applyFilters);
     filterStatus.addEventListener('change', applyFilters);
     filterLang.addEventListener('change', applyFilters);
     filterRating.addEventListener('change', applyFilters);
 
     clearBtn.addEventListener('click', () => {
-        searchInp.value    = '';
-        filterArea.value   = '';
-        filterStatus.value = 'active';
-        filterLang.value   = '';
-        filterRating.value = '';
+        searchInp.value         = '';
+        filterWorkstation.value = '';
+        filterStatus.value      = 'active';
+        filterLang.value        = '';
+        filterRating.value      = '';
         applyFilters();
     });
 
@@ -487,6 +559,11 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (col === 'rating') {
                     av = parseFloat(a.dataset.avgRating) || 0;
                     bv = parseFloat(b.dataset.avgRating) || 0;
+                    return sortDir === 'asc' ? av - bv : bv - av;
+                }
+                if (col === 'salary') {
+                    av = parseFloat(a.dataset.sortSalary) || 0;
+                    bv = parseFloat(b.dataset.sortSalary) || 0;
                     return sortDir === 'asc' ? av - bv : bv - av;
                 }
                 av = (a.dataset['sort' + col.charAt(0).toUpperCase() + col.slice(1)] || '');
@@ -705,6 +782,65 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     };
 
+
+    // ── Modal stawki godzinowej ───────────────────────────────────────────────────────────────────
+    const salaryModal = new bootstrap.Modal(document.getElementById('modalSalary'));
+    let _salaryEmployeeId = null;
+    window.openSalaryModal = function(employeeId, employeeName) {
+        _salaryEmployeeId = employeeId;
+        document.getElementById('salaryModalNameText').textContent = employeeName;
+        // Wczytaj aktualną stawkę z atrybutu data na wierszu
+        const row = document.querySelector(`tr[data-employee-id="${employeeId}"]`);
+        const currentSalary = row ? (row.dataset.moneyPerHour || '') : '';
+        document.getElementById('salaryInput').value = currentSalary;
+        // Reset feedback
+        const fb = document.getElementById('salaryFeedback');
+        fb.className = 'd-none';
+        fb.textContent = '';
+        salaryModal.show();
+    };
+    window.saveSalary = async function() {
+        if (!_salaryEmployeeId) return;
+        const input = document.getElementById('salaryInput');
+        const value = input.value.trim();
+        if (value === '' || isNaN(parseFloat(value)) || parseFloat(value) < 0) {
+            const fb = document.getElementById('salaryFeedback');
+            fb.textContent = '{{ translations.invalid_value ?? "Nieprawidłowa wartość" }}';
+            fb.className = 'alert alert-warning py-2 small';
+            return;
+        }
+        const btn = document.getElementById('salarySubmitBtn');
+        btn.disabled = true;
+        try {
+            const res = await api(`/ajax/employees/${_salaryEmployeeId}`, {
+                method: 'PATCH',
+                data: { money_per_hour: parseFloat(value) }
+            });
+            if (res && (res.success || res.ok)) {
+                // Zaktualizuj atrybut data na wierszu
+                const row = document.querySelector(`tr[data-employee-id="${_salaryEmployeeId}"]`);
+                if (row) row.dataset.moneyPerHour = value;
+                salaryModal.hide();
+                Swal.fire({
+                    icon: 'success',
+                    title: '{{ translations.saved ?? "Zapisano" }}',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+            } else {
+                const fb = document.getElementById('salaryFeedback');
+                fb.textContent = (res && res.message) || '{{ translations.error ?? "Błąd" }}';
+                fb.className = 'alert alert-danger py-2 small';
+            }
+        } catch (e) {
+            const fb = document.getElementById('salaryFeedback');
+            fb.textContent = e.message || '{{ translations.error ?? "Błąd" }}';
+            fb.className = 'alert alert-danger py-2 small';
+            console.error(e);
+        } finally {
+            btn.disabled = false;
+        }
+    };
 });
 </script>
 {% endblock %}

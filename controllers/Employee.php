@@ -29,7 +29,6 @@ class Employee extends Controller
 
         if($action == "new")
         {
-            $data['production_areas'] = $this->employeeService->getProductionAreas();
             $data['workstations'] = $this->shopService->getWorkstations();
 
 
@@ -45,7 +44,6 @@ class Employee extends Controller
         }else if($action == "edit")
         {
             $data['row'] = $this->employeeService->getById($id);
-            $data['production_areas'] = $this->employeeService->getProductionAreas();
             $data['workstations'] = $this->shopService->getWorkstations();
 
             if($_SERVER['REQUEST_METHOD'] == "POST"){

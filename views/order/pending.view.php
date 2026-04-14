@@ -335,7 +335,7 @@
                                     <?= $translations['select_supplier'] ?>
                                 </label>
                                 <select class="form-select" id="modal_supplier_select">
-                                    <?php foreach ($suppliers as $supplier): ?>
+                                    <?php foreach ($central_suppliers as $supplier): ?>
                                         <option value="<?= $supplier->getId() ?>"><?= $supplier->getName() ?></option>
                                     <?php endforeach; ?>
                                 </select>

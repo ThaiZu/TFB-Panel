@@ -1,0 +1,779 @@
+{% extends "layouts/base.twig" %}
+{% block title %}{{ translations.revenue_dashboard_title ?? 'Dashboard przychodów' }}{% endblock %}
+{% block head %}
+<style>
+    /* ── Paleta kolorów ─────────────────────────────────────────── */
+    :root {
+        --rd-green:     #1C3B2E;
+        --rd-green-lt:  #e8f0ec;
+        --rd-red:       #8D1D2C;
+        --rd-red-lt:    #f5e8ea;
+        --rd-gold:      #8B6914;
+        --rd-gold-lt:   #fdf6e3;
+        --rd-gold-bd:   #e8d78a;
+        --rd-bg:        #F6F4F1;
+        --rd-sf:        #ffffff;
+        --rd-sf2:       #F0EDE9;
+        --rd-sf3:       #E5E1DC;
+        --rd-t1:        #0E0E0E;
+        --rd-t2:        #5A5A5A;
+        --rd-t3:        #9A9A9A;
+        --rd-bd:        rgba(0,0,0,0.07);
+        --rd-ok:        #16a34a;  --rd-ok-bg: #f0fdf4;  --rd-ok-bd: #bbf7d0;
+        --rd-wn:        #b45309;  --rd-wn-bg: #fffbeb;  --rd-wn-bd: #fde68a;
+        --rd-dg:        #dc2626;  --rd-dg-bg: #fef2f2;  --rd-dg-bd: #fecaca;
+    }
+    /* ── Karty KPI ──────────────────────────────────────────────── */
+    .rd-kpi-card {
+        border-radius: 14px;
+        border: 0.5px solid var(--rd-bd);
+        background: var(--rd-sf);
+        padding: 18px 20px;
+    }
+    .rd-kpi-label { font-size: 0.72rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--rd-t3); margin-bottom: 6px; }
+    .rd-kpi-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+    .rd-kpi-sub   { font-size: 0.78rem; color: var(--rd-t3); margin-top: 4px; }
+    .rd-kpi-badge {
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 2px 8px; border-radius: 5px; font-size: 0.72rem; font-weight: 600;
+    }
+    .rd-badge-ok { background: var(--rd-ok-bg); color: var(--rd-ok); }
+    .rd-badge-wn { background: var(--rd-wn-bg); color: var(--rd-wn); }
+    .rd-badge-dg { background: var(--rd-dg-bg); color: var(--rd-dg); }
+    /* ── Karta wyceny ─────────────────────────────────────────── */
+    .rd-val-card { border-radius: 14px; border: 0.5px solid var(--rd-bd); background: var(--rd-sf); padding: 20px; }
+    .rd-val-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .rd-va       { background: var(--rd-sf2); border-radius: 9px; padding: 13px 15px; }
+    .rd-va-gold  { background: var(--rd-gold-lt); border: 0.5px solid var(--rd-gold-bd); }
+    .rd-va-lbl   { font-size: 0.72rem; color: var(--rd-t3); font-weight: 500; margin-bottom: 5px; }
+    .rd-va-v     { font-size: 1.3rem; font-weight: 700; letter-spacing: -.03em; line-height: 1; }
+    .rd-va-s     { font-size: 0.72rem; margin-top: 3px; }
+    /* gauge */
+    .rd-gauge-track  { height: 8px; background: var(--rd-sf3); border-radius: 4px; position: relative; overflow: visible; margin-bottom: 6px; }
+    .rd-gauge-fill   { height: 100%; border-radius: 4px; }
+    .rd-gauge-marker { position: absolute; top: -5px; width: 2px; height: 18px; border-radius: 1px; transform: translateX(-50%); }
+    .rd-gauge-needle { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--rd-sf); border-width: 2px; border-style: solid; transform: translate(-50%,-50%); box-shadow: 0 0 0 2px var(--rd-sf); z-index: 2; }
+    .rd-gauge-ticks  { position: relative; height: 18px; font-size: 0.68rem; color: var(--rd-t3); }
+    .rd-gauge-ticks span { position: absolute; white-space: nowrap; }
+    .rd-gauge-note   { font-size: 0.72rem; color: var(--rd-t3); margin-top: 5px; line-height: 1.5; }
+    /* ── Sekcja filtry ─────────────────────────────────────────── */
+    .rd-toggle-btn {
+        padding: 5px 12px; border-radius: 6px; border: 0.5px solid var(--rd-bd);
+        background: var(--rd-sf2); color: var(--rd-t2);
+        font-size: 0.8rem; font-weight: 500; cursor: pointer;
+        transition: background .12s, color .12s;
+    }
+    .rd-toggle-btn:hover { background: var(--rd-sf3); color: var(--rd-t1); }
+    .rd-toggle-btn.active { background: var(--rd-green); color: #fff; border-color: var(--rd-green); font-weight: 600; }
+    /* ── Tabela ────────────────────────────────────────────── */
+    #rd-table { font-size: 0.68rem; table-layout: fixed; width: 100%; }
+    #rd-table thead th {
+        font-size: 0.6rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+        color: var(--rd-t2); background: #f8f8f6;
+        white-space: normal; word-break: break-word;
+        padding: 5px 4px; text-align: center; vertical-align: bottom;
+    }
+    #rd-table td { padding: 4px 5px; vertical-align: middle; white-space: nowrap; }
+    #rd-table tbody tr { transition: background .1s; }
+    #rd-table tbody tr:hover { background: #fafaf8; }
+    #rd-table tbody tr.rd-row-partial { opacity: .55; }
+    #rd-table tbody tr.rd-row-total { background: #f0ede9; font-weight: 700; border-top: 2px solid #ddd; }
+    /* szerokosci kolumn */
+    #rd-table th:nth-child(1)  { width: 7%; }
+    #rd-table th:nth-child(2)  { width: 6%; }
+    #rd-table th:nth-child(3)  { width: 5%; }
+    #rd-table th:nth-child(4)  { width: 12%; }
+    #rd-table th:nth-child(5)  { width: 8%; }
+    #rd-table th:nth-child(6)  { width: 5%; }
+    #rd-table th:nth-child(7)  { width: 12%; }
+    #rd-table th:nth-child(8)  { width: 12%; }
+    #rd-table th:nth-child(9)  { width: 9%; }
+    #rd-table th:nth-child(10) { width: 14%; }
+    #rd-table th:nth-child(11) { width: 10%; }
+    .rd-cost-inline { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
+    .rd-bar { height: 3px; border-radius: 2px; flex-shrink: 0; }
+    .rd-pos { color: var(--rd-ok); font-weight: 600; }
+    .rd-neg { color: var(--rd-dg); font-weight: 600; }
+    .rd-neu { color: var(--rd-t3); }
+    .rd-ptag { display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 0.58rem; background: var(--rd-sf3); color: var(--rd-t3); vertical-align: middle; }
+    .rd-sub { font-size: 0.6rem; color: var(--rd-t3); }
+    /* info tooltip */
+    .rd-info {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 15px; height: 15px; border-radius: 50%;
+        background: var(--rd-sf2); border: 0.5px solid rgba(0,0,0,.15);
+        font-size: 8.5px; font-weight: 700; color: var(--rd-t3);
+        cursor: default; position: relative;
+    }
+    .rd-info-tip {
+        display: none; position: absolute; left: 50%; top: 22px; transform: translateX(-50%);
+        background: #1a1a1a; color: #fff;
+        font-size: 0.7rem; line-height: 1.55; padding: 9px 11px;
+        border-radius: 8px; width: 260px; z-index: 400; text-align: left; font-weight: 400;
+        box-shadow: 0 6px 24px rgba(0,0,0,.28); pointer-events: none;
+    }
+    .rd-info:hover .rd-info-tip { display: block; }
+    /* ── Delta badge ─────────────────────────────────────────── */
+    .rd-delta-pos { color: var(--rd-ok); font-weight: 600; font-size: 0.75rem; }
+    .rd-delta-neg { color: var(--rd-dg); font-weight: 600; font-size: 0.75rem; }
+    .rd-delta-neu { color: var(--rd-t3); font-size: 0.75rem; }
+    /* ── Status badge ─────────────────────────────────────────── */
+    .rd-cbadge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
+    .rd-cb-ok { background: var(--rd-ok-bg); color: var(--rd-ok); }
+    .rd-cb-wn { background: var(--rd-wn-bg); color: var(--rd-wn); }
+    .rd-cb-dg { background: var(--rd-dg-bg); color: var(--rd-dg); }
+    /* ── Chart wrapper ─────────────────────────────────────────── */
+    .rd-chart-wrap { position: relative; height: 230px; }
+    /* ── Sekcja tytułów ─────────────────────────────────────────── */
+    .rd-section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--rd-t3); }
+    /* ── Legenda ─────────────────────────────────────────────── */
+    .rd-legend { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+    .rd-leg    { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--rd-t2); }
+    .rd-leg-sq { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+    /* ── Zakres dat ─────────────────────────────────────────────── */
+    .rd-date-range { display: flex; align-items: center; gap: 8px; }
+    .rd-date-range input { font-size: 0.8rem; }
+</style>
+{% endblock %}
+{% block page_heading %}
+<div class="page-heading">
+    <h3>{{ translations.revenue_dashboard_title ?? 'Dashboard przychodów' }}</h3>
+    <p class="text-subtitle text-muted">{{ translations.revenue_dashboard_subtitle ?? 'Analiza sprzedaży, kosztów i rentowności w wybranym okresie' }}</p>
+</div>
+{% endblock %}
+{% block content %}
+{# ── Filtry zakresu dat ────────────────────────────────────────────── #}
+<div class="card mb-3">
+    <div class="card-body py-3">
+        <div class="d-flex align-items-center gap-3 flex-wrap">
+            <div class="d-flex gap-2 flex-wrap" id="rd-quick-filters">
+                <button class="rd-toggle-btn" data-filter="current_month">{{ translations.current_month ?? 'Bieżący miesiąc' }}</button>
+                <button class="rd-toggle-btn" data-filter="current_quarter">{{ translations.current_quarter ?? 'Bieżący kwartał' }}</button>
+                <button class="rd-toggle-btn active" data-filter="current_year">{{ translations.current_year ?? 'Bieżący rok' }}</button>
+                <button class="rd-toggle-btn" data-filter="last_12m">{{ translations.last_12_months ?? 'Ostatnie 12 mies.' }}</button>
+                <button class="rd-toggle-btn" data-filter="custom">{{ translations.custom ?? 'Własny zakres' }}</button>
+            </div>
+            {# Własny zakres — pokazuje się tylko po kliknięciu "Własny zakres" #}
+            <div class="rd-date-range d-none" id="rd-custom-range">
+                <label class="small mb-0">{{ translations.from ?? 'Od' }}</label>
+                <input type="month" id="rd-date-from" class="form-control form-control-sm" style="width:150px">
+                <label class="small mb-0">{{ translations.to ?? 'Do' }}</label>
+                <input type="month" id="rd-date-to" class="form-control form-control-sm" style="width:150px">
+                <button class="btn btn-sm btn-primary" id="rd-apply-custom">{{ translations.apply ?? 'Zastosuj' }}</button>
+            </div>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <div class="spinner-border spinner-border-sm text-secondary d-none" id="rd-spinner" role="status"></div>
+                <small class="text-muted" id="rd-period-label"></small>
+            </div>
+        </div>
+    </div>
+</div>
+{# ── Wiersz KPI ────────────────────────────────────────────────────── #}
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-3">
+        <div class="rd-kpi-card h-100">
+            <div class="rd-kpi-label">{{ translations.total_revenue ?? 'Przychód brutto' }}</div>
+            <div class="rd-kpi-value" id="kpi-revenue">—</div>
+            <div class="rd-kpi-sub" id="kpi-revenue-sub"></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rd-kpi-card h-100">
+            <div class="rd-kpi-label">{{ translations.net_income ?? 'Wynik netto' }}</div>
+            <div class="rd-kpi-value" id="kpi-net">—</div>
+            <div class="rd-kpi-sub" id="kpi-net-sub"></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rd-kpi-card h-100">
+            <div class="rd-kpi-label">{{ translations.avg_ticket ?? 'Śr. wartość paragonu' }}</div>
+            <div class="rd-kpi-value" id="kpi-ticket">—</div>
+            <div class="rd-kpi-sub" id="kpi-ticket-sub"></div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="rd-kpi-card h-100">
+            <div class="rd-kpi-label">{{ translations.avg_daily_transactions ?? 'Śr. transakcji/dzień' }}</div>
+            <div class="rd-kpi-value" id="kpi-transactions">—</div>
+            <div class="rd-kpi-sub" id="kpi-transactions-sub"></div>
+        </div>
+    </div>
+</div>
+{# ── Wiersz: Wycena + Wykres ────────────────────────────────────────── #}
+<div class="row g-3 mb-3">
+    {# Karta wyceny sklepu #}
+    <div class="col-12 col-xl-4">
+        <div class="rd-val-card h-100">
+            <div class="d-flex align-items-center gap-2 mb-3">
+                <span class="rd-section-title">{{ translations.shop_valuation ?? 'Wycena sklepu' }}</span>
+                <span class="rd-info">i
+                    <span class="rd-info-tip">{{ translations.valuation_tooltip ?? 'Szacunkowa wycena metodą mnożnikową: przychód roczny × marża netto × mnożnik 4,5.' }}</span>
+                </span>
+            </div>
+            <div class="rd-val-row">
+                <div class="rd-va">
+                    <div class="rd-va-lbl">{{ translations.current_valuation ?? 'Wycena bieżąca' }}</div>
+                    <div class="rd-va-v" id="val-current">—</div>
+                    <div class="rd-va-s text-muted" id="val-margin-label"></div>
+                </div>
+                <div class="rd-va rd-va-gold">
+                    <div class="rd-va-lbl" style="color:var(--rd-gold)">{{ translations.target_valuation ?? 'Wycena przy celu 15%' }}</div>
+                    <div class="rd-va-v" style="color:var(--rd-gold)" id="val-target">—</div>
+                    <div class="rd-va-s" style="color:var(--rd-gold);opacity:.7" id="val-target-sub"></div>
+                </div>
+            </div>
+            <div class="rd-gauge-track" id="gauge-track">
+                <div class="rd-gauge-fill" id="gauge-fill" style="width:0%;background:var(--rd-t3)"></div>
+                <div class="rd-gauge-marker" id="gauge-marker-tgt" style="left:66.7%;background:var(--rd-gold)"></div>
+                <div class="rd-gauge-needle" id="gauge-needle" style="left:0%;border-color:var(--rd-t3)"></div>
+            </div>
+            <div class="rd-gauge-ticks" id="gauge-ticks">
+                <span style="left:0">5%</span>
+                <span style="left:66.7%;transform:translateX(-50%);color:var(--rd-gold);font-weight:700">15%</span>
+                <span style="right:0;left:auto">20%</span>
+            </div>
+            <div class="rd-gauge-note" id="gauge-note"></div>
+        </div>
+    </div>
+    {# Wykres przychodów: bieżący rok vs N-1 #}
+    <div class="col-12 col-xl-8">
+        <div class="card h-100">
+            <div class="card-body">
+                <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-2">
+                    <span class="rd-section-title" id="chart-title">{{ translations.revenue_chart_title ?? 'Przychód miesięczny: bieżący rok vs rok poprzedni' }}</span>
+                    <div class="rd-legend">
+                        <div class="rd-leg"><div class="rd-leg-sq" style="background:#1C3B2E"></div><span id="chart-legend-current">{{ current_year }}</span></div>
+                        <div class="rd-leg"><div class="rd-leg-sq" style="background:rgba(28,59,46,.25)"></div><span id="chart-legend-prev">{{ prev_year }}</span></div>
+                    </div>
+                </div>
+                <div class="rd-chart-wrap">
+                    <canvas id="rd-revenue-chart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{# ── Tabela szczegółowa ────────────────────────────────────────────── #}
+<div class="card">
+    <div class="card-body">
+        <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
+            <span class="rd-section-title">{{ translations.period_detail ?? 'Szczegóły per okres' }}</span>
+            <div class="rd-legend">
+                <div class="rd-leg"><span class="rd-cbadge rd-cb-ok">✓</span>&nbsp;{{ translations.costs_ok ?? 'Koszty OK' }}</div>
+                <div class="rd-leg"><span class="rd-cbadge rd-cb-wn">!</span>&nbsp;{{ translations.costs_limit ?? 'Na granicy' }}</div>
+                <div class="rd-leg"><span class="rd-cbadge rd-cb-dg">⚠</span>&nbsp;{{ translations.costs_exceeded ?? 'Przekroczenie' }}</div>
+            </div>
+        </div>
+        <table class="table table-bordered table-sm" id="rd-table">
+                <thead>
+                    <tr>
+                        <th>{{ translations.period ?? 'Okres' }}</th>
+                        <th>{{ translations.transactions_abbr ?? 'Txn' }}</th>
+                        <th>{{ translations.avg_daily_abbr ?? 'Śr/d' }}</th>
+                        <th>{{ translations.income ?? 'Przychód' }}<br><span style="font-weight:400;opacity:.7">{{ translations.delta_mom ?? 'Δ m/m' }}</span></th>
+                        <th>{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</th>
+                        <th>{{ translations.avg_products_abbr ?? 'P/t' }}</th>
+                        <th>{{ translations.food_cost_pct ?? 'Food %' }}</th>
+                        <th>{{ translations.labor_cost_pct ?? 'Labor %' }}</th>
+                        <th>{{ translations.shop_cost_pct ?? 'Shop %' }}</th>
+                        <th>{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
+                        <th>{{ translations.status ?? 'Status' }}</th>
+                    </tr>
+                </thead>
+                <tbody id="rd-tbody">
+                    <tr>
+                        <td colspan="11" class="text-center text-muted py-4">
+                            <div class="spinner-border spinner-border-sm me-2"></div>
+                            {{ translations.loading ?? 'Ładowanie danych&#8230;' }}
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ root }}/assets/vendors/chartjs/Chart.bundle.min.js"></script>
+<script>
+const rdTrans = {
+    vs_previous_year:     '{{ translations.vs_previous_year ?? "vs rok poprzedni" }}',
+    margin_label:         '{{ translations.margin_label ?? "Marża" }}',
+    net_margin_label:     '{{ translations.net_margin_label ?? "Marża netto" }}',
+    valuation_min_months: '{{ translations.valuation_min_months ?? "Potrzeba min. 3 pełnych miesięcy danych." }}',
+    annual_revenue_label: '{{ translations.annual_revenue_label ?? "CA roczny" }}',
+    months_abbr:          '{{ translations.months_abbr ?? "mies." }}',
+    margin_point_value:   '{{ translations.margin_point_value ?? "+1 pkt marży =" }}',
+    vs_target_15:         '{{ translations.vs_target_15 ?? "vs cel 15%" }}',
+    no_data_for_period:   '{{ translations.no_data_for_period ?? "Brak danych dla wybranego okresu." }}',
+    year_prefix:          '{{ translations.year_prefix ?? "Rok" }}',
+    last_12_months:       '{{ translations.last_12_months ?? "Ostatnie 12 mies." }}',
+    valuation_basis:      '{{ translations.valuation_basis ?? "Baza" }}',
+    months_short:         '{{ translations.months_short_csv ?? "Sty,Lut,Mar,Kwi,Maj,Cze,Lip,Sie,Wrz,Paź,Lis,Gru" }}'.split(','),
+};
+/* ═══════════════════════════════════════════════════════════════
+   KONFIGURACJA
+═══════════════════════════════════════════════════════════════ */
+const RD = {
+    root:         '{{ root }}',
+    currency:     '{{ currency_symbol }}',
+    currentYear:  {{ current_year }},
+    prevYear:     {{ prev_year }},
+    // Progi kosztowe (procenty od przychodu)
+    foodThreshold:   40,   // Food cost ≤ 40% = OK
+    labourThreshold: 20,   // Labour cost ≤ 20% = OK
+    // Parametry wyceny
+    valuationMultiplier: 4.5,
+    marginMin: 0.05,
+    marginTarget: 0.15,
+    marginMax: 0.20,
+    // Dane wstępnie załadowane przez kontroler (cały rok bieżący + poprzedni)
+    initialCurrentYear: {{ current_year_data | raw }},
+    initialPrevYear:    {{ prev_year_data | raw }},
+};
+/* ═══════════════════════════════════════════════════════════════
+   STAN APLIKACJI
+═══════════════════════════════════════════════════════════════ */
+let state = {
+    currentData: [],  // dane bieżącego zakresu
+    prevData:    [],  // dane N-1
+    filter:      'current_year',
+};
+let revenueChart = null;
+/* ═══════════════════════════════════════════════════════════════
+   NARZĘDZIA
+═══════════════════════════════════════════════════════════════ */
+const fmt = (n, d = 2) => Number(n ?? 0).toLocaleString('pl-PL', {
+    minimumFractionDigits: d, maximumFractionDigits: d
+}) + ' ' + RD.currency;
+const fmtK = (v, d = 1) => {
+    v = Number(v ?? 0);
+    if (Math.abs(v) >= 1000) return (v / 1000).toFixed(d) + 'k';
+    return v.toFixed(0);
+};
+const fmtPct = (n, d = 1) => Number(n ?? 0).toFixed(d) + '%';
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function gPos(m) {
+    return clamp((m - RD.marginMin) / (RD.marginMax - RD.marginMin) * 100, 0, 100);
+}
+function needleColor(nPos) {
+    if (nPos <= 33) return 'var(--rd-dg)';
+    if (nPos <= 67) return 'var(--rd-wn)';
+    return 'var(--rd-ok)';
+}
+/* ═══════════════════════════════════════════════════════════════
+   AGREGACJA KPI
+═══════════════════════════════════════════════════════════════ */
+function computeKPIs(rows) {
+    const full = rows.filter(r => r.total_sales > 0);
+    if (!full.length) return null;
+    const totalRevenue   = full.reduce((s, r) => s + Number(r.total_sales), 0);
+    const totalNet       = full.reduce((s, r) => s + Number(r.net_income), 0);
+    const totalTxn       = full.reduce((s, r) => s + Number(r.transactions_count), 0);
+    const avgTicket      = totalTxn > 0 ? totalRevenue / totalTxn : 0;
+    const avgDailyTxn    = full.reduce((s, r) => s + Number(r.avg_transactions_count), 0) / full.length;
+    const netMargin      = totalRevenue > 0 ? totalNet / totalRevenue : 0;
+    const annualRevenue  = (totalRevenue / full.length) * 12;
+    // Agregat udziałów kosztów (ważona śr. przez przychód)
+    const avgFoodPct     = totalRevenue > 0
+        ? full.reduce((s, r) => s + Number(r.material_cost), 0) / totalRevenue * 100
+        : 0;
+    const avgLabourPct   = totalRevenue > 0
+        ? full.reduce((s, r) => s + Number(r.employee_cost), 0) / totalRevenue * 100
+        : 0;
+    const avgShopPct     = totalRevenue > 0
+        ? full.reduce((s, r) => s + Number(r.shop_cost), 0) / totalRevenue * 100
+        : 0;
+    return { totalRevenue, totalNet, totalTxn, avgTicket, avgDailyTxn, netMargin, annualRevenue, full: full.length, avgFoodPct, avgLabourPct, avgShopPct };
+}
+/* ═══════════════════════════════════════════════════════════════
+   RENDER KPI CARDS
+═══════════════════════════════════════════════════════════════ */
+function renderKPIs(kpi, kpiPrev) {
+    if (!kpi) {
+        ['kpi-revenue','kpi-net','kpi-ticket','kpi-transactions'].forEach(id => {
+            document.getElementById(id).textContent = '—';
+        });
+        return;
+    }
+    // Przychód
+    document.getElementById('kpi-revenue').textContent = fmt(kpi.totalRevenue);
+    if (kpiPrev) {
+        const delta = kpiPrev.totalRevenue > 0
+            ? (kpi.totalRevenue - kpiPrev.totalRevenue) / kpiPrev.totalRevenue * 100
+            : null;
+        document.getElementById('kpi-revenue-sub').innerHTML = delta !== null
+            ? `<span class="${delta >= 0 ? 'rd-delta-pos' : 'rd-delta-neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}% ${rdTrans.vs_previous_year}</span>`
+            : '';
+    }
+    // Wynik netto
+    const netEl  = document.getElementById('kpi-net');
+    netEl.textContent = fmt(kpi.totalNet);
+    netEl.style.color = kpi.totalNet >= 0 ? 'var(--rd-ok)' : 'var(--rd-dg)';
+    document.getElementById('kpi-net-sub').textContent = `${rdTrans.margin_label}: ${fmtPct(kpi.netMargin * 100)}`;
+    // Śr. paragon
+    document.getElementById('kpi-ticket').textContent = fmt(kpi.avgTicket);
+    if (kpiPrev) {
+        const delta = kpiPrev.avgTicket > 0
+            ? (kpi.avgTicket - kpiPrev.avgTicket) / kpiPrev.avgTicket * 100
+            : null;
+        document.getElementById('kpi-ticket-sub').innerHTML = delta !== null
+            ? `<span class="${delta >= 0 ? 'rd-delta-pos' : 'rd-delta-neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}% ${rdTrans.vs_previous_year}</span>`
+            : '';
+    }
+    // Śr. transakcje/dzień
+    document.getElementById('kpi-transactions').textContent = Math.round(kpi.avgDailyTxn);
+    if (kpiPrev) {
+        const delta = kpiPrev.avgDailyTxn > 0
+            ? (kpi.avgDailyTxn - kpiPrev.avgDailyTxn) / kpiPrev.avgDailyTxn * 100
+            : null;
+        document.getElementById('kpi-transactions-sub').innerHTML = delta !== null
+            ? `<span class="${delta >= 0 ? 'rd-delta-pos' : 'rd-delta-neg'}">${delta >= 0 ? '+' : ''}${delta.toFixed(1)}% ${rdTrans.vs_previous_year}</span>`
+            : '';
+    }
+}
+/* ═══════════════════════════════════════════════════════════════
+   RENDER KARTA WYCENY
+═══════════════════════════════════════════════════════════════ */
+function renderValuation(kpi) {
+    if (!kpi || kpi.full < 3) {
+        document.getElementById('val-current').textContent = '—';
+        document.getElementById('val-target').textContent  = '—';
+        document.getElementById('gauge-note').textContent  = rdTrans.valuation_min_months;
+        return;
+    }
+    const m        = kpi.netMargin;
+    const caAnn    = kpi.annualRevenue;
+    const valNow   = caAnn * m * RD.valuationMultiplier;
+    const valTgt   = caAnn * RD.marginTarget * RD.valuationMultiplier;
+    const nPos     = gPos(m);
+    const tgtPos   = gPos(RD.marginTarget);
+    const nc       = needleColor(nPos);
+    const gap      = m - RD.marginTarget;
+    document.getElementById('val-current').textContent   = fmtK(valNow);
+    document.getElementById('val-current').style.color   = m >= 0 ? 'inherit' : 'var(--rd-dg)';
+    document.getElementById('val-margin-label').textContent = `${rdTrans.net_margin_label}: ${fmtPct(m * 100)}`;
+    document.getElementById('val-target').textContent    = fmtK(valTgt);
+    document.getElementById('val-target-sub').textContent = `${rdTrans.annual_revenue_label} ${fmtK(caAnn)} × 15% × ${RD.valuationMultiplier}`;
+    // Gauge
+    document.getElementById('gauge-fill').style.width        = nPos.toFixed(1) + '%';
+    document.getElementById('gauge-fill').style.background   = nc;
+    document.getElementById('gauge-needle').style.left       = nPos.toFixed(1) + '%';
+    document.getElementById('gauge-needle').style.borderColor= nc;
+    document.getElementById('gauge-marker-tgt').style.left   = tgtPos.toFixed(1) + '%';
+    const gapSign = gap >= 0 ? '+' : '';
+    document.getElementById('gauge-note').innerHTML =
+        `${rdTrans.valuation_basis}: ${kpi.full} ${rdTrans.months_abbr} · ${rdTrans.annual_revenue_label}: ${fmtK(caAnn)} · ${rdTrans.margin_point_value} <strong>+${fmtK(caAnn * 0.01 * RD.valuationMultiplier)}</strong>` +
+        (gap !== 0 ? ` · <span style="color:${gap >= 0 ? 'var(--rd-ok)' : 'var(--rd-dg)'}">${gapSign}${fmtPct(gap * 100)} ${rdTrans.vs_target_15}</span>` : '');
+}
+/* ═══════════════════════════════════════════════════════════════
+   RENDER WYKRES
+═══════════════════════════════════════════════════════════════ */
+function buildChartData(current, prev) {
+    // Budujemy mapę YYYY-MM → wartość
+    const curMap  = Object.fromEntries(current.map(r => [r.period, Number(r.total_sales)]));
+    const prevMap = Object.fromEntries(prev.map(r => [r.period, Number(r.total_sales)]));
+    // Zbieramy wszystkie etykiety (miesiące) z obu zestawów
+    const allPeriods = [...new Set([
+        ...current.map(r => r.period),
+        ...prev.map(r => {
+            // Przesuń datę o +1 rok, żeby wyświetlać na tej samej osi
+            const [y, mo] = r.period.split('-');
+            return `${parseInt(y) + 1}-${mo}`;
+        })
+    ])].sort();
+    const labels    = allPeriods;
+    const curValues = labels.map(p => curMap[p] ?? null);
+    const prevValues = labels.map(p => {
+        const [y, mo] = p.split('-');
+        const prevKey = `${parseInt(y) - 1}-${mo}`;
+        return prevMap[prevKey] ?? null;
+    });
+    return { labels, curValues, prevValues };
+}
+function renderChart(current, prev) {
+    const { labels, curValues, prevValues } = buildChartData(current, prev);
+    const ctx = document.getElementById('rd-revenue-chart').getContext('2d');
+    const shortenLabel = p => {
+        const [y, m] = p.split('-');
+        const names = rdTrans.months_short;
+        return names[parseInt(m) - 1] + " '" + y.slice(2);
+    };
+    if (revenueChart) {
+        revenueChart.data.labels           = labels.map(shortenLabel);
+        revenueChart.data.datasets[0].data = curValues;
+        revenueChart.data.datasets[1].data = prevValues;
+        revenueChart.update();
+        return;
+    }
+    revenueChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: labels.map(shortenLabel),
+            datasets: [
+                {
+                    label: String(RD.currentYear),
+                    data: curValues,
+                    backgroundColor: '#1C3B2E',
+                    borderRadius: 3,
+                    borderSkipped: false,
+                },
+                {
+                    label: String(RD.prevYear),
+                    data: prevValues,
+                    backgroundColor: 'rgba(28,59,46,.22)',
+                    borderRadius: 3,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { display: false },
+                tooltip: {
+                    callbacks: {
+                        label: ctx => ` ${ctx.dataset.label}: ${ctx.raw !== null ? fmt(ctx.raw) : '—'}`
+                    }
+                }
+            },
+            scales: {
+                x: { grid: { display: false }, ticks: { font: { size: 9 } } },
+                y: {
+                    ticks: {
+                        callback: v => Math.round(v / 1000) + 'k',
+                        font: { size: 9 }
+                    },
+                    grid: { color: 'rgba(0,0,0,0.04)' }
+                }
+            }
+        }
+    });
+}
+/* ═══════════════════════════════════════════════════════════════
+   RENDER TABELA
+═══════════════════════════════════════════════════════════════ */
+function costInline(pct, threshold, amtStr) {
+    const over = pct > threshold;
+    const warn = over && pct <= threshold + 4;
+    const c = over ? (warn ? 'var(--rd-wn)' : 'var(--rd-dg)') : 'var(--rd-ok)';
+    const barW = clamp(pct / (threshold * 1.8) * 30, 1, 30);
+    return `<div class="rd-cost-inline">` +
+           `<div class="rd-bar" style="width:${barW}px;background:${c};opacity:.7"></div>` +
+           `<span style="color:${over ? c : 'inherit'};font-weight:${over ? 600 : 400}">${pct.toFixed(1)}%</span>` +
+           `</div><span class="rd-sub" style="display:block;text-align:right">${amtStr}</span>`;
+}
+function statusBadge(foodPct, labourPct) {
+    const fo = foodPct   <= RD.foodThreshold;
+    const lo = labourPct <= RD.labourThreshold;
+    const fw = !fo && foodPct   <= RD.foodThreshold   + 4;
+    const lw = !lo && labourPct <= RD.labourThreshold + 4;
+    if (fo && lo)     return `<span class="rd-cbadge rd-cb-ok">✓ OK</span>`;
+    if (!fo && !lo)   return `<span class="rd-cbadge ${fw && lw ? 'rd-cb-wn' : 'rd-cb-dg'}">${fw && lw ? '! F+L' : '⚠ F+L'}</span>`;
+    if (!fo)          return `<span class="rd-cbadge ${fw ? 'rd-cb-wn' : 'rd-cb-dg'}">${fw ? '! Food' : '⚠ Food'}</span>`;
+    return `<span class="rd-cbadge ${lw ? 'rd-cb-wn' : 'rd-cb-dg'}">${lw ? '! Labor' : '⚠ Labor'}</span>`;
+}
+function deltaTag(curr, prev) {
+    if (prev === null || prev === undefined || !prev) return `<span class="rd-delta-neu">—</span>`;
+    const g = (curr - prev) / Math.abs(prev) * 100;
+    const cls = g > 0 ? 'rd-delta-pos' : (g < 0 ? 'rd-delta-neg' : 'rd-delta-neu');
+    return `<span class="${cls}">${g >= 0 ? '+' : ''}${g.toFixed(1)}%</span>`;
+}
+function renderTable(rows) {
+    const tbody = document.getElementById('rd-tbody');
+    if (!rows || !rows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="text-center text-muted py-4">${rdTrans.no_data_for_period}</td></tr>`;
+        return;
+    }
+    // Sortujemy po okreście
+    const sorted = [...rows].sort((a, b) => a.period.localeCompare(b.period));
+    const html = sorted.map((r, idx) => {
+        const prev      = idx > 0 ? sorted[idx - 1] : null;
+        const noData    = !r.total_sales || Number(r.total_sales) === 0;
+        if (noData) {
+            return `<tr class="rd-row-partial">
+                <td>${r.period}</td>
+                <td colspan="10" class="text-center text-muted">—</td>
+            </tr>`;
+        }
+        const foodPct   = Number(r.material_cost_share ?? 0);
+        const labourPct = Number(r.employee_cost_share ?? 0);
+        const shopPct   = Number(r.shop_cost_share ?? 0);
+        const netVal    = Number(r.net_income ?? 0);
+        const margin    = Number(r.profit_margin ?? 0);
+        const netClass  = netVal >= 0 ? 'rd-pos' : 'rd-neg';
+        const delta = deltaTag(Number(r.total_sales), prev ? Number(prev.total_sales) : null);
+        return `<tr>
+            <td><strong>${r.period}</strong></td>
+            <td class="text-end">${Number(r.transactions_count).toLocaleString('pl-PL')}</td>
+            <td class="text-end">${Math.round(Number(r.avg_transactions_count))}</td>
+            <td class="text-end"><strong>${fmtK(r.total_sales)}</strong><br><span class="rd-sub">${delta}</span></td>
+            <td class="text-end">${fmtK(r.avg_ticket_value)}</td>
+            <td class="text-end">${Number(r.avg_products_per_transaction).toFixed(1)}</td>
+            <td class="text-end">${costInline(foodPct, RD.foodThreshold, fmtK(r.material_cost))}</td>
+            <td class="text-end">${costInline(labourPct, RD.labourThreshold, fmtK(r.employee_cost))}</td>
+            <td class="text-end"><span style="color:var(--rd-t3)">${shopPct.toFixed(1)}%</span><br><span class="rd-sub">${fmtK(r.shop_cost)}</span></td>
+            <td class="text-end"><strong class="${netClass}">${netVal >= 0 ? '+' : ''}${fmtK(netVal)}</strong><br><span class="rd-sub ${netClass}">${margin >= 0 ? '+' : ''}${margin.toFixed(1)}%</span></td>
+            <td class="text-center">${statusBadge(foodPct, labourPct)}</td>
+        </tr>`;
+    });
+    // Wiersz sumaryczny (tylko pełne miesiące)
+    const full = sorted.filter(r => Number(r.total_sales) > 0);
+    if (full.length > 1) {
+        const tRev  = full.reduce((s, r) => s + Number(r.total_sales), 0);
+        const tNet  = full.reduce((s, r) => s + Number(r.net_income), 0);
+        const tTxn  = full.reduce((s, r) => s + Number(r.transactions_count), 0);
+        const tMat  = full.reduce((s, r) => s + Number(r.material_cost), 0);
+        const tEmp  = full.reduce((s, r) => s + Number(r.employee_cost), 0);
+        const tShop = full.reduce((s, r) => s + Number(r.shop_cost), 0);
+        const tNP   = tRev > 0 ? tNet / tRev * 100 : 0;
+        const tFP   = tRev > 0 ? tMat / tRev * 100 : 0;
+        const tLP   = tRev > 0 ? tEmp / tRev * 100 : 0;
+        const tSP   = tRev > 0 ? tShop / tRev * 100 : 0;
+        html.push(`<tr class="rd-row-total">
+            <td>\u03a3 ${full.length} ${rdTrans.months_abbr}</td>
+            <td class="text-end">${tTxn.toLocaleString('pl-PL')}</td>
+            <td class="text-end">&#8212;</td>
+            <td class="text-end"><strong>${fmtK(tRev)}</strong></td>
+            <td class="text-end">&#8212;</td>
+            <td class="text-end">&#8212;</td>
+            <td class="text-end">${costInline(tFP, RD.foodThreshold, fmtK(tMat))}</td>
+            <td class="text-end">${costInline(tLP, RD.labourThreshold, fmtK(tEmp))}</td>
+            <td class="text-end"><span style="color:var(--rd-t3)">${tSP.toFixed(1)}%</span><br><span class="rd-sub">${fmtK(tShop)}</span></td>
+            <td class="text-end"><strong class="${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNet >= 0 ? '+' : ''}${fmtK(tNet)}</strong><br><span class="rd-sub ${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNP >= 0 ? '+' : ''}${tNP.toFixed(1)}%</span></td>
+            <td class="text-center">${statusBadge(tFP, tLP)}</td>
+        </tr>`);
+    }
+    tbody.innerHTML = html.join('');
+}
+/* ═══════════════════════════════════════════════════════════════
+   FILTROWANIE ZAKRESU
+═══════════════════════════════════════════════════════════════ */
+function getDateRange(filter) {
+    const now    = new Date();
+    const y      = now.getFullYear();
+    const m      = now.getMonth() + 1;
+    const pad    = n => String(n).padStart(2, '0');
+    switch (filter) {
+        case 'current_month':
+            return { from: `${y}-${pad(m)}`, to: `${y}-${pad(m)}`, label: `${y}-${pad(m)}` };
+        case 'current_quarter': {
+            const qs = Math.floor((m - 1) / 3) * 3 + 1;
+            const qe = qs + 2;
+            return { from: `${y}-${pad(qs)}`, to: `${y}-${pad(qe)}`, label: `Q${Math.ceil(m / 3)} ${y}` };
+        }
+        case 'current_year':
+            return { from: `${y}-01`, to: `${y}-12`, label: `${rdTrans.year_prefix} ${y}` };
+        case 'last_12m': {
+            const fromD = new Date(now.getFullYear(), now.getMonth() - 11, 1);
+            return {
+                from: `${fromD.getFullYear()}-${pad(fromD.getMonth() + 1)}`,
+                to:   `${y}-${pad(m)}`,
+                label: rdTrans.last_12_months
+            };
+        }
+        default:
+            return null;
+    }
+}
+function filterCurrentData(current, prevRaw, dateFrom, dateTo) {
+    // prevRaw — dane N-1 z API są już odpowiednio przesunięte
+    return { current, prev: prevRaw };
+}
+/* ═══════════════════════════════════════════════════════════════
+   ŁADOWANIE DANYCH (AJAX)
+═══════════════════════════════════════════════════════════════ */
+async function loadData(dateFrom, dateTo) {
+    const spinner = document.getElementById('rd-spinner');
+    spinner.classList.remove('d-none');
+    try {
+        const resp = await fetch(`${RD.root}/ajax/analysis/revenue/monthly-data`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ date_from: dateFrom, date_to: dateTo }),
+        });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        const json = await resp.json();
+        return { current: json.current ?? [], prev: json.previous ?? [] };
+    } catch (e) {
+        console.error('Błąd ładowania danych:', e);
+        return { current: [], prev: [] };
+    } finally {
+        spinner.classList.add('d-none');
+    }
+}
+/* ═══════════════════════════════════════════════════════════════
+   APLIKACJA FILTRA I ODŚWIEŻENIE WIDOKU
+═══════════════════════════════════════════════════════════════ */
+async function applyFilter(filter, customFrom = null, customTo = null) {
+    state.filter = filter;
+    let dateFrom, dateTo, label;
+    if (filter === 'custom') {
+        dateFrom = customFrom;
+        dateTo   = customTo;
+        label    = `${dateFrom} → ${dateTo}`;
+    } else {
+        const range = getDateRange(filter);
+        if (!range) return;
+        dateFrom = range.from;
+        dateTo   = range.to;
+        label    = range.label;
+    }
+    document.getElementById('rd-period-label').textContent = label;
+    // Użyj danych wstępnie załadowanych jeśli zakres to bieżący rok
+    let current, prev;
+    if (filter === 'current_year' && RD.initialCurrentYear && RD.initialCurrentYear.length) {
+        current = RD.initialCurrentYear;
+        prev    = RD.initialPrevYear ?? [];
+    } else {
+        const data = await loadData(dateFrom, dateTo);
+        current = data.current;
+        prev    = data.prev;
+    }
+    state.currentData = current;
+    state.prevData    = prev;
+    const kpi     = computeKPIs(current);
+    const kpiPrev = computeKPIs(prev);
+    renderKPIs(kpi, kpiPrev);
+    renderValuation(kpi);
+    renderChart(current, prev);
+    renderTable(current);
+}
+/* ═══════════════════════════════════════════════════════════════
+   OBSŁUGA PRZYCISKÓW
+═══════════════════════════════════════════════════════════════ */
+document.getElementById('rd-quick-filters').addEventListener('click', e => {
+    const btn = e.target.closest('.rd-toggle-btn');
+    if (!btn) return;
+    document.querySelectorAll('#rd-quick-filters .rd-toggle-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const filter = btn.dataset.filter;
+    const customDiv = document.getElementById('rd-custom-range');
+    if (filter === 'custom') {
+        customDiv.classList.remove('d-none');
+    } else {
+        customDiv.classList.add('d-none');
+        applyFilter(filter);
+    }
+});
+document.getElementById('rd-apply-custom').addEventListener('click', () => {
+    const from = document.getElementById('rd-date-from').value;
+    const to   = document.getElementById('rd-date-to').value;
+    if (!from || !to) { alert('{{ translations.select_date_range ?? "Wybierz zakres dat" }}'); return; }
+    if (from > to)    { alert('{{ translations.invalid_date_range ?? "Nieprawidłowy zakres dat" }}'); return; }
+    applyFilter('custom', from, to);
+});
+/* ═══════════════════════════════════════════════════════════════
+   INICJALIZACJA
+═══════════════════════════════════════════════════════════════ */
+document.addEventListener('DOMContentLoaded', () => {
+    // Ustaw domyślne daty w polach własnego zakresu
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    document.getElementById('rd-date-from').value = `${now.getFullYear()}-01`;
+    document.getElementById('rd-date-to').value   = `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+    // Renderuj od razu z danymi wstępnie załadowanymi
+    applyFilter('current_year');
+});
+</script>
+{% endblock %}

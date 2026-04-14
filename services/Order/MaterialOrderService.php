@@ -130,7 +130,7 @@ class MaterialOrderService {
                 $packSize = 1;
             }
             $packQty      = (int) ceil($qty / $packSize);
-            $packPriceNet = round((float) ($item['price_net'] ?? 0) * $packSize, 4);
+            $packPriceNet = round((float) ($item['pack_price_net'] ?? 0), 4);
 
             $result[] = [
                 'id_material'            => (int) $item['id_material'],

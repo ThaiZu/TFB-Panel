@@ -107,6 +107,14 @@ class TransactionService
         return $this->transactionRepository->getById($id_transaction, $includeProducts);
     }
 
+    /**
+     * Fetches receipt PDF binary for a transaction without an invoice.
+     */
+    public function getReceiptPdf(int $id): array
+    {
+        return $this->transactionRepository->getReceiptPdf($id);
+    }
+
     public function getTotalSalesByShopAndDateGroupedByDevice($date)
     {
         $device_income_objects = [];

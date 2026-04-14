@@ -77,4 +77,34 @@ class TransactionController extends Controller
 
         return $this->json($resp, $resp['code']);
     }
+
+    /**
+     * Streams a PDF receipt for the given transaction.
+     * Only available when no invoice exists for the transaction (enforced by API).
+     */
+    public function getReceiptPdf(int $id): Response
+    {
+        $resp = $this->transactionService->getReceiptPdf($id);
+
+        if (!$resp['success']) {
+            return new Response(
+                json_encode(['success' => false, 'message' => $resp['description'] ?? 'Error']),
+                $resp['code'] ?? 500,
+                ['Content-Type' => 'application/json']
+            );
+        }
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename'] ?? 'receipt.pdf');
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
 }

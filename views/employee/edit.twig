@@ -97,6 +97,23 @@
                             </div>
                         </div>
                         <input type="hidden" id="employee_id" value="{{ employee.getId() }}">
+
+                        <div class="divider mt-4">
+                            <div class="divider-text">{{ translations.workstations ?? 'Stanowiska pracy' }}</div>
+                        </div>
+                        <div class="row g-3">
+                            <div class="col-12 col-xl-6">
+                                <label class="form-label" for="workstations">{{ translations.workstations ?? 'Stanowiska pracy' }}</label>
+                                <select class="form-select choices" name="workstations[]" id="workstations" multiple>
+                                    {% for ws in workstations %}
+                                        <option value="{{ ws.getId() }}" {% if employee.hasWorkstation(ws.getId()) %}selected{% endif %}>
+                                            {{ ws.getName() }}
+                                        </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+
                         <div class="row mt-5">
                             <div class="col-6">
                                 <button type="button" class="btn btn-warning" id="save_btn">
@@ -126,6 +143,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const loginInp       = document.getElementById('login');
     let displayNameTouched = displayNameInp.value.trim().length > 0;
     let loginTouched       = loginInp.value.trim().length > 0;
+    const workstationsSelect = document.getElementById('workstations');
     displayNameInp.addEventListener('input', () => displayNameTouched = true);
     loginInp.addEventListener('input',       () => loginTouched       = true);
     function generateUserDetails() {
@@ -158,7 +176,9 @@ document.addEventListener('DOMContentLoaded', () => {
             phone:        document.getElementById('phone').value.trim(),
             lang_code:    document.getElementById('lang_code').value,
             login:        loginInp.value.trim(),
+            workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value)
         };
+
         const passwordVal = document.getElementById('password').value;
         if (passwordVal && passwordVal.trim().length > 0) {
             payload.password = passwordVal;

@@ -116,6 +116,36 @@
     </style>
 
     <script>
+        // ── Szybkie przekierowanie na mobile ──────────────────────────────────────
+        // Uruchamia się SYNCHRONICZNIE w <head>, przed renderingiem DOM.
+        (function () {
+            function checkAndRedirect() {
+                var preferDesktop = document.cookie.indexOf('prefer_desktop=1') > -1;
+                if (preferDesktop) return;
+
+                var isMobile = window.matchMedia
+                    ? window.matchMedia('(max-width: 767px)').matches
+                    : (screen.width <= 767);
+                var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                    || window.navigator.standalone === true;
+
+                if (isMobile || isStandalone) {
+                    window.location.replace('/panel/pwa');
+                }
+            }
+
+            // 1) Sprawdzenie natychmiastowe przy ładowaniu strony
+            checkAndRedirect();
+
+            // 2) Nasłuchiwanie na zmianę rozmiaru (np. DevTools device emulation)
+            //    — bez tego zmiana viewportu w DevTools nie powoduje przekierowania
+            if (window.matchMedia) {
+                window.matchMedia('(max-width: 767px)').addEventListener('change', checkAndRedirect);
+            }
+        })();
+    </script>
+
+    <script>
         window.addEventListener('keydown', function (e) {
             if (e.key === 'Enter') {
                 if (e.target.nodeName === 'INPUT' && e.target.type === 'text') {
@@ -473,24 +503,20 @@
     }, 60000); // co 60 sekund
 
     (async function () {
-        const isPwa =
-            window.matchMedia('(display-mode: standalone)').matches ||
-            window.navigator.standalone === true;
-
-        const desiredMode = isPwa ? 'pwa' : 'panel';
-
+        // Uwaga: przekierowanie mobile/standalone jest już obsługiwane
+        // przez blokujący skrypt w <head>. Ten IIFE służy wyłącznie
+        // do ustawienia cookie app_mode=panel dla sesji desktopowych.
         const currentMode = document.cookie
             .split('; ')
             .find(row => row.startsWith('app_mode='))
             ?.split('=')[1];
 
-        if (currentMode !== desiredMode) {
-            await api(`/app-context/mode`, {
+        if (currentMode !== 'panel') {
+            await fetch('/panel/app-context/mode', {
                 method: 'POST',
-                body: JSON.stringify({ appMode: desiredMode })
-            }).then(() => {
-                location.reload(); // KLUCZOWE
-            });
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ appMode: 'panel' })
+            }).catch(() => {});
         }
     })();
 </script>
@@ -498,6 +524,38 @@
 
 {% block scripts %}{% endblock %}
 {% include 'layouts/pwa/pwa_sw.twig' %}
+
+{# ── Pływający przycisk "Widok mobilny" ─────────────────────────────────────
+   Widoczny tylko na wąskich ekranach (CSS) gdy prefer_desktop=1 blokuje
+   automatyczne przekierowanie. Pozwala użytkownikowi wrócić do PWA. #}
+<button id="btn-switch-mobile"
+        class="btn btn-primary btn-sm rounded-pill shadow"
+        onclick="switchToMobile()"
+        title="Przełącz na widok mobilny">
+    <i class="bi bi-phone me-1"></i> Widok mobilny
+</button>
+
+<style>
+    #btn-switch-mobile {
+        display: none;
+        position: fixed;
+        bottom: 24px;
+        right: 20px;
+        z-index: 9999;
+        align-items: center;
+    }
+    @media (max-width: 767px) {
+        #btn-switch-mobile { display: flex !important; }
+    }
+</style>
+
+<script>
+    function switchToMobile() {
+        // Usuń cookie prefer_desktop — odblokuj automatyczne przekierowania
+        document.cookie = 'prefer_desktop=; path=/panel/; max-age=0; samesite=Lax';
+        window.location.replace('/panel/pwa');
+    }
+</script>
 
 </body>
 </html>

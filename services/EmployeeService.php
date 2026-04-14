@@ -41,9 +41,6 @@ class EmployeeService {
         return $this->employeeRepository->getWorkstations();
     }
 
-    public function getProductionAreas(){
-        return $this->employeeRepository->getProductionAreas();
-    }
 
 
 }
