@@ -13,6 +13,8 @@
   "change_status": "Cambia Stato",
   "col_date": "Data",
   "col_demandeur": "Richiedente",
+  "col_requester": "Richiedente",
+  "requester": "Richiedente",
   "col_pdv": "POS",
   "col_priority": "Priorità",
   "col_ref": "Rif.",

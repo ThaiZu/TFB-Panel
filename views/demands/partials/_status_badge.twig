@@ -1,18 +1,18 @@
 {% set statusClass = {
-    'NOUVELLE':  'badge-nouvelle',
-    'EN_COURS':  'badge-en_cours',
-    'EN_REVIEW': 'badge-en_review',
-    'APPROUVEE': 'badge-approuvee',
-    'PUBLIEE':   'badge-publiee',
-    'REFUSEE':   'badge-refusee',
+    'NEW':         'badge-new',
+    'IN_PROGRESS': 'badge-in_progress',
+    'IN_REVIEW':   'badge-in_review',
+    'APPROVED':    'badge-approved',
+    'PUBLISHED':   'badge-published',
+    'REJECTED':    'badge-rejected',
 } %}
 {% set statusLabel = {
-    'NOUVELLE':  translations.status_nouvelle  | default('Nouvelle'),
-    'EN_COURS':  translations.status_en_cours  | default('En cours'),
-    'EN_REVIEW': translations.status_en_review | default('En review'),
-    'APPROUVEE': translations.status_approuvee | default('Approuvée'),
-    'PUBLIEE':   translations.status_publiee   | default('Publiée'),
-    'REFUSEE':   translations.status_refusee   | default('Refusée'),
+    'NEW':         translations.status_new         | default('Nowe'),
+    'IN_PROGRESS': translations.status_in_progress | default('W toku'),
+    'IN_REVIEW':   translations.status_in_review   | default('W weryfikacji'),
+    'APPROVED':    translations.status_approved    | default('Zatwierdzone'),
+    'PUBLISHED':   translations.status_published   | default('Opublikowane'),
+    'REJECTED':    translations.status_rejected    | default('Odrzucone'),
 } %}
 <span class="badge rounded-pill px-2 {{ statusClass[status] | default('bg-secondary') }}">
     {{ statusLabel[status] | default(status) }}

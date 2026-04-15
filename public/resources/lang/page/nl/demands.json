@@ -13,6 +13,8 @@
   "change_status": "Status Wijzigen",
   "col_date": "Datum",
   "col_demandeur": "Aanvrager",
+  "col_requester": "Aanvrager",
+  "requester": "Aanvrager",
   "col_pdv": "POS",
   "col_priority": "Prioriteit",
   "col_ref": "Ref.",

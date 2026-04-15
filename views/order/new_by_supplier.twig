@@ -64,6 +64,22 @@
 .wz-step-err{font-size:13px;padding:9px 13px;margin-bottom:10px;border-radius:6px;
   background:#fff3cd;border:1.5px solid #ffc107;color:#856404;display:none;align-items:center;gap:8px}
 .wz-step-err.show{display:flex}
+
+/* ── Okresy dostępności — badge'e filtrowania surowców ── */
+.availability-periods-bar{background:#ffffff;border:1px solid #e5e7eb;border-radius:8px;padding:10px 14px}
+.period-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:8px;border:2px solid #e5e7eb;background:#ffffff;cursor:pointer;transition:all 0.2s ease;font-size:0.75rem}
+.period-badge:hover{border-color:#3b82f6;background:#eff6ff;transform:translateY(-1px);box-shadow:0 3px 5px rgba(0,0,0,0.08)}
+.period-badge.active{border-color:#3b82f6;background:linear-gradient(135deg,#dbeafe 0%,#bfdbfe 100%);box-shadow:0 2px 6px rgba(59,130,246,0.25)}
+.period-badge-current{border-color:#10b981 !important}
+.period-badge-current.active{background:linear-gradient(135deg,#d1fae5 0%,#a7f3d0 100%) !important;box-shadow:0 2px 6px rgba(16,185,129,0.25) !important}
+.period-badge-all{border-color:#6b7280;background:#f3f4f6}
+.period-badge-all.active{border-color:#6b7280;background:linear-gradient(135deg,#e5e7eb 0%,#d1d5db 100%)}
+.period-badge-icon{font-size:1.1rem;line-height:1}
+.period-badge-content{display:flex;flex-direction:column;gap:1px}
+.period-badge-name{font-weight:600;color:#1f2937;font-size:0.75rem;line-height:1.2}
+.period-badge-dates{font-size:0.65rem;color:#6b7280;font-weight:500;line-height:1.2}
+.period-current-indicator{font-size:0.6rem;font-weight:700;color:#10b981;background:#ffffff;padding:1px 4px;border-radius:3px;text-transform:uppercase;letter-spacing:0.3px}
+.period-recurring-icon{font-weight:700;color:#8b5cf6;margin-left:2px;font-size:0.7rem}
 </style>
 <div class="wz-strip" id="wzStrip">
     <div class="wz-step active" id="wzTab1" onclick="tabNav(1)"><div class="wz-step-num">1</div>{{ translations.wizard_step_stock_minimum }}</div>
@@ -84,11 +100,19 @@
             </div>
         </div>
     </div>
+    {# ── Pasek filtrowania po okresach dostępności (Step 1) ── #}
+    <div id="periodBarStep1Wrap" class="availability-periods-bar mb-3" style="display:none;">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="text-muted" style="font-size:.8rem;font-weight:600;">
+                <i class="bi bi-calendar-range me-1"></i>{{ translations.availability_periods }}:
+            </span>
+        </div>
+        <div id="periodBarStep1" class="d-flex gap-2 flex-wrap"></div>
+    </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
-                <h5 class="card-title mb-0">{{ translations.supplier_products_stock_minimum }}</h5>
-                <small class="text-muted">{{ translations.stock_min_description }}</small>
+                <h5 class="card-title mb-0">{{ translations.supplier_products_stock_minimum }}</h5>                <small class="text-muted">{{ translations.stock_min_description }}</small>
             </div>
             <div class="form-check form-switch mb-0">
                 <input class="form-check-input" type="checkbox" id="toggleZeroOrder">
@@ -110,12 +134,17 @@
                         <th class="text-center" style="color:#435ebe">{{ translations.min_packs }}</th>
                         <th class="text-center" style="color:#198754;min-width:75px">{{ translations.validated }}</th>
                         <th class="text-end">{{ translations.unit_price }}</th>
+                        <th class="text-end" style="color:#6366f1;white-space:nowrap;border-left:2px solid #e8e8e8">{{ translations.col_pieces }}</th>
+                        <th class="text-end" style="white-space:nowrap">{{ translations.col_price_per_carton }}</th>
+                        <th class="text-end" style="color:#198754;white-space:nowrap">{{ translations.col_value }}</th>
                     </tr></thead>
-                    <tbody id="step1Body"><tr><td colspan="11" class="text-center text-muted py-4">{{ translations.click_refresh_to_load }}</td></tr></tbody>
+                    <tfoot id="step1Foot"></tfoot>
+                    <tbody id="step1Body"><tr><td colspan="14" class="text-center text-muted py-4">{{ translations.click_refresh_to_load }}</td></tr></tbody>
                 </table>
             </div>
         </div>
     </div>
+    <div id="step1SumCards" class="row g-2 mb-3" style="display:none"></div>
     <div id="step1Err" class="wz-step-err" role="alert">
         <i class="bi bi-exclamation-triangle-fill flex-shrink-0"></i>
         <span id="step1ErrMsg"></span>
@@ -215,6 +244,15 @@
             </div>
         </div>
     </div>
+    {# ── Pasek filtrowania po okresach dostępności (Step 3) ── #}
+    <div id="periodBarStep3Wrap" class="availability-periods-bar mb-3" style="display:none;">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="text-muted" style="font-size:.8rem;font-weight:600;">
+                <i class="bi bi-calendar-range me-1"></i>{{ translations.availability_periods }}:
+            </span>
+        </div>
+        <div id="periodBarStep3" class="d-flex gap-2 flex-wrap"></div>
+    </div>
     <div class="card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">{{ translations.order_details }}</h5>
@@ -277,7 +315,7 @@
         <div class="modal-body">
             <div class="mb-3"><label class="form-label fw-bold">{{ translations.product }}</label><select class="form-select choices" id="modalProdSelect"></select></div>
             <div class="row g-2">
-                <div class="col-6"><label class="form-label fw-bold">{{ translations.qty_pcs }}</label><input type="number" class="form-control" id="modalQty" min="0" value="0"></div>
+                <div class="col-6"><label class="form-label fw-bold">{{ translations.qty_packs }}</label><input type="number" class="form-control" id="modalQty" min="0" value="0" step="1"></div>
             </div>
         </div>
         <div class="modal-footer">
@@ -301,6 +339,9 @@ var splitPct = 50;
 var currentStep=1;
 var maxStep=1;
 var orderSubmitting=false;
+/* ── Filtry okresów dostępności ── */
+var periodFilterStep1 = 'all';
+var periodFilterStep3 = 'all';
 /* ── Translations ── */
 var TRANS = {
     loading:                         '{{ translations.loading|e("js") }}',
@@ -345,6 +386,12 @@ var TRANS = {
     order:                           '{{ translations.order|e("js") }}',
     subtotal:                         '{{ translations.subtotal|e("js") }}',
     stock:                           '{{ translations.stock|e("js") }}',
+    pack_carton:                     '{{ translations.pack_carton|e("js") }}',
+    carton_short:                    '{{ translations.carton_short|e("js") }}',
+    cartons_to_order:                '{{ translations.cartons_to_order|e("js") }}',
+    total_pieces_label:              '{{ translations.total_pieces_label|e("js") }}',
+    order_value:                     '{{ translations.order_value|e("js") }}',
+    cartons:                         '{{ translations.cartons|e("js") }}',
 };
 function wzNav(step){
     currentStep=step;
@@ -358,7 +405,7 @@ function wzNav(step){
         else if(i>maxStep) t.classList.add('locked');
     });
     if(step===2) initDeliveryDateInputs();
-    if(step===3) renderOrderTable();
+    if(step===3){collectAndBuildPeriodBars();renderOrderTable();}
     if(step===4) renderConfirmation();
     window.scrollTo({top:0,behavior:'smooth'});
 }
@@ -525,6 +572,11 @@ function loadStockItems(){
     var fc=document.getElementById('paramForecast').value;
     document.getElementById('step1Loading').style.display='block';
     document.getElementById('step1Body').innerHTML='';
+    /* Ukryj pasek badge'y na czas ładowania — pokaże się dopiero gdy dane są gotowe */
+    var w1=document.getElementById('periodBarStep1Wrap');
+    var w3=document.getElementById('periodBarStep3Wrap');
+    if(w1) w1.style.display='none';
+    if(w3) w3.style.display='none';
     var url=`{{ root }}/ajax/material-suppliers/${SUPPLIER_ID}/orders/new/items`
         +'?beginning_of_period='+encodeURIComponent(date)
         +'&requisition_period_days='+encodeURIComponent(days)
@@ -536,6 +588,9 @@ function loadStockItems(){
             document.getElementById('step1Loading').style.display='none';
             if(!resp.ok){showSnack(false,TRANS.data_fetch_error);return;}
             ITEMS=resp.data||[];
+            periodFilterStep1='all';
+            periodFilterStep3='all';
+            collectAndBuildPeriodBars();
             renderStep1Table();
             buildOrderFromItems();
         })
@@ -548,24 +603,38 @@ window.loadStockItems=loadStockItems;
 function renderStep1Table(){
     var tbody=document.getElementById('step1Body');
     var hideZero=!document.getElementById('toggleZeroOrder').checked;
-    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+TRANS.no_products_for_supplier+'</td></tr>';return;}
+    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="14" class="text-center text-muted py-4">'+TRANS.no_products_for_supplier+'</td></tr>';renderStep1Totals();return;}
+
+    /* Filtruj zgodnie z aktywnym okresem i przełącznikiem "pokaż zerowe" */
+    var visibleItems=ITEMS.filter(function(item){
+        if(hideZero && (item.qty_to_order||0)<=0) return false;
+        if(periodFilterStep1!=='all'){
+            var ids=(item.availability_period_ids||[]).map(String);
+            if(!ids.includes(String(periodFilterStep1))) return false;
+        }
+        return true;
+    });
+
     var html='';
     var lastCat='';
-    ITEMS.forEach(function(item){
-        if(hideZero && (item.qty_to_order||0)<=0) return;
+    visibleItems.forEach(function(item){
         if(item.category_name!==lastCat){
             lastCat=item.category_name;
-            html+='<tr class="cat-sep"><td colspan="11">'+escH(item.category_name||'')+'</td></tr>';
+            html+='<tr class="cat-sep"><td colspan="14">'+escH(item.category_name||'')+'</td></tr>';
         }
         var mid=item.id_material;
         var ps=item.pack?item.pack.pack_size:1;
+        var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
         var cp=item.stock_minimum_packs||0;
         var val=(VALID[mid]!==undefined)?VALID[mid]:cp;
         var stock=item.in_stock_quantity||0;
         var sclass=stock<=0?'text-danger fw-bold':(stock<(item.qty_to_order||0)?'text-warning fw-bold':'text-success');
-        html+='<tr>'
+        var periodIds=(item.availability_period_ids||[]).join(',');
+        var pieces=val*ps;
+        var itemVal=val*packPrice;
+        html+='<tr data-period-ids="'+periodIds+'">'
             +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+'</div>'
-            +(ps>1?'<div style="font-size:9px;color:#888" class="mono">colis '+ps+' '+escH(item.unit_name||'')+'</div>':'')
+            +(ps>1?'<div style="font-size:9px;color:#888" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(item.unit_name||'')+'</div>':'')
             +'</td>'
             +'<td class="mono" style="font-size:10px;color:#888">'+escH(item.supplier_sku||'')+'</td>'
             +'<td class="text-center" style="font-size:10px;color:#888">'+escH(item.unit_name||'')+'</td>'
@@ -579,32 +648,101 @@ function renderStep1Table(){
             +'<input type="number" class="form-control form-control-sm text-center mono px-1 py-0" style="width:62px;display:inline-block;border-color:#198754;font-size:11px" min="0" value="'+val+'" onchange="setValidated('+mid+',this.value)">'
             +'</td>'
             +'<td class="text-end mono" style="font-size:11px">'+fN(item.base_unit_price_net||0,2)+'</td>'
+            +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid #e8e8e8" id="s1p_'+mid+'">'+pieces+'</td>'
+            +'<td class="text-end mono" style="font-size:11px">'+fN(packPrice,2)+'</td>'
+            +'<td class="text-end mono fw-bold" style="color:#198754" id="s1v_'+mid+'">'+fN(itemVal,2)+'</td>'
             +'</tr>';
     });
     if(!html){
-        tbody.innerHTML='<tr><td colspan="11" class="text-center text-muted py-4">'+(hideZero?TRANS.no_products_to_order_toggle:TRANS.no_items)+'</td></tr>';
-        return;
+        tbody.innerHTML='<tr><td colspan="14" class="text-center text-muted py-4">'+(hideZero?TRANS.no_products_to_order_toggle:TRANS.no_items)+'</td></tr>';
+        renderStep1Totals();return;
     }
     tbody.innerHTML=html;
+    renderStep1Totals();
 }
-function setValidated(mid,v){VALID[mid]=parseInt(v)||0;buildOrderFromItems();}
+function setValidated(mid,v){
+    VALID[mid]=parseInt(v)||0;
+    buildOrderFromItems();
+    /* Aktualizuj komórki wiersza bez pełnego re-renderu */
+    var item=ITEMS.find(function(x){return x.id_material===mid;});
+    if(item){
+        var ps=item.pack?item.pack.pack_size:1;
+        var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
+        var krt=VALID[mid];
+        var pEl=document.getElementById('s1p_'+mid);
+        var vEl=document.getElementById('s1v_'+mid);
+        if(pEl) pEl.textContent=krt*ps;
+        if(vEl) vEl.textContent=fN(krt*packPrice,2);
+    }
+    renderStep1Totals();
+}
 window.setValidated=setValidated;
+function renderStep1Totals(){
+    /* Sumuj PO WSZYSTKICH surowcach (nie tylko widocznych) */
+    var totalKrt=0,totalPcs=0,totalVal=0,totalRefs=0;
+    ITEMS.forEach(function(item){
+        var mid=item.id_material;
+        var ps=item.pack?item.pack.pack_size:1;
+        var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
+        var cp=item.stock_minimum_packs||0;
+        var krt=(VALID[mid]!==undefined)?VALID[mid]:cp;
+        if(krt>0){totalKrt+=krt;totalPcs+=krt*ps;totalVal+=krt*packPrice;totalRefs++;}
+    });
+
+    /* tfoot tabeli */
+    var foot=document.getElementById('step1Foot');
+    if(foot){
+        if(totalRefs>0){
+            foot.innerHTML='<tr style="border-top:2px solid #dee2e6;background:#f8f9fa">'
+                +'<td colspan="9" class="text-end fw-bold" style="font-size:11px;color:#555">'+TRANS.total+':</td>'
+                +'<td class="text-center mono fw-bold" style="color:#435ebe">'+totalKrt+' '+TRANS.carton_short+'</td>'
+                +'<td></td>'
+                +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid #e8e8e8">'+totalPcs+'</td>'
+                +'<td></td>'
+                +'<td class="text-end mono fw-bold" style="color:#198754">'+fN(totalVal,2)+'</td>'
+                +'</tr>';
+        } else {
+            foot.innerHTML='';
+        }
+    }
+
+    /* Karty podsumowania */
+    var sc=document.getElementById('step1SumCards');
+    if(!sc) return;
+    if(!totalRefs){sc.style.display='none';return;}
+    sc.style.display='';
+    var si=function(lbl,val,color){
+        return '<div class="col">'
+            +'<div class="sum-card" style="border-top:3px solid '+(color||'#6b7280')+'">'
+            +'<span class="sum-card-label">'+lbl+'</span>'
+            +'<div class="sum-card-value" style="font-size:18px;color:'+(color||'#222')+'">'+val+'</div>'
+            +'</div></div>';
+    };
+    sc.innerHTML=si(TRANS.cartons_to_order,''+totalKrt+' '+TRANS.carton_short,'#435ebe')
+        +si(TRANS.total_pieces_label,''+totalPcs,'#6366f1')
+        +si(TRANS.order_value,fN(totalVal,2)+` {{ CURRENCY_SYMBOL }}`,'#198754');
+}
+window.renderStep1Totals=renderStep1Totals;
 function buildOrderFromItems(){
     ITEMS.forEach(function(item){
         var mid=item.id_material;
         var ps=item.pack?item.pack.pack_size:1;
         var cp=item.stock_minimum_packs||0;
         var packs=(VALID[mid]!==undefined)?VALID[mid]:cp;
-        var qty=packs*ps;
-        if(qty>0){
+        /* ORDER.qty przechowuje liczbę OPAKOWAŃ (kartonów), nie sztuk */
+        if(packs>0){
             if(ORDER[mid]===undefined){
                 var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
-                ORDER[mid]={qty:qty,pack_price_net:packPrice,pack_size:ps,
+                ORDER[mid]={qty:packs,pack_price_net:packPrice,pack_size:ps,
                     supplier_sku:item.supplier_sku||'',material_name:item.material_name||'',
                     id_category:item.id_category,category_name:item.category_name||'',
                     unit_name:item.unit_name||'',catalog_position_id:item.catalog_position_id||null,
-                    id_unit:item.id_unit||null};
-            } else {ORDER[mid].qty=qty;}
+                    id_unit:item.id_unit||null,
+                    availability_period_ids:item.availability_period_ids||[]};
+            } else {ORDER[mid].qty=packs;}
+        } else {
+            /* Gdy ilość = 0, usuń pozycję z ORDER — nie powinna trafiać do Step 3 */
+            delete ORDER[mid];
         }
     });
 }
@@ -630,13 +768,13 @@ function renderOrderTable(){
             +'</tr><tr>'
             +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
             +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.pack_price_net+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.subtotal_short+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.pack_price_net+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.subtotal_short+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
             +'</tr>';
     } else {
@@ -648,12 +786,20 @@ function renderOrderTable(){
             +'</tr><tr>'
             +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
             +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.pack_price_net+'</th>'
             +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
             +'</tr>';
     }
-    var entries=Object.entries(ORDER).filter(function(e){return e[1]&&e[1].qty>=0;});
+    var entries=Object.entries(ORDER).filter(function(e){
+        if(!e[1]||e[1].qty<0) return false;
+        /* Filtr okresu dostępności Step 3 */
+        if(periodFilterStep3!=='all'){
+            var ids=(e[1].availability_period_ids||[]).map(String);
+            if(!ids.includes(String(periodFilterStep3))) return false;
+        }
+        return true;
+    });
     if(!entries.length){
         var cols=isSplit?14:8;
         body.innerHTML='<tr><td colspan="'+cols+'" class="text-center text-muted py-4">'+TRANS.no_products_load_step1+'</td></tr>';
@@ -676,6 +822,7 @@ function renderOrderTable(){
         var ps=o.pack_size||1;
         var q1=Math.round(o.qty*splitPct/100);
         var q2=o.qty-q1;
+        var periodIds=(o.availability_period_ids||[]).join(',');
         var ctx='<td class="text-center wz-num fw-bold" style="color:#435ebe">'+cp+'</td>'
             +'<td class="text-center wz-lbl">'+escH(o.unit_name)+'</td>';
         var nm='<td class="text-start">'
@@ -685,23 +832,23 @@ function renderOrderTable(){
         if(isSplit){
             var ppu=o.pack_price_net/(o.pack_size||1);
             var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>';
-            html+='<tr data-mid="'+mid+'">'+nm+ctx
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
+            html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
                 +priceCell
-                +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="'+ps+'" value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
+                +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(q1*o.pack_price_net,2)+'</td>'
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1" value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
                 +priceCell
-                +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
+                +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(q2*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center mono fw-bold" style="background:#f3f4f6" id="qt_'+mid+'">'+o.qty+'</td>'
-                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';
         } else {
             var ppu=o.pack_price_net/(o.pack_size||1);
-            html+='<tr data-mid="'+mid+'">'+nm+ctx
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="'+ps+'" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
+            html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="1" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
                 +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>'
-                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2)+'</td>'
+                +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';
         }
@@ -719,14 +866,14 @@ function onQC(mid,liv,val){
         o.qty=q1+q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
         var qt=document.getElementById('qt_'+mid),pt=document.getElementById('pt_'+mid);
-        if(s1)s1.textContent=fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2);
-        if(s2)s2.textContent=fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2);
+        if(s1)s1.textContent=fN(q1*o.pack_price_net,2);
+        if(s2)s2.textContent=fN(q2*o.pack_price_net,2);
         if(qt)qt.textContent=o.qty;
-        if(pt)pt.textContent=fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2);
+        if(pt)pt.textContent=fN(o.qty*o.pack_price_net,2);
     } else {
         o.qty=parseInt(val)||0;
         var pt=document.getElementById('pt_'+mid);
-        if(pt)pt.textContent=fN(Math.round(o.qty/(o.pack_size||1))*o.pack_price_net,2);
+        if(pt)pt.textContent=fN(o.qty*o.pack_price_net,2);
     }
     renderTotals();
 }
@@ -746,8 +893,8 @@ function onSlider(val){
         var q1=Math.round(o.qty*splitPct/100),q2=o.qty-q1;
         inputs[0].value=q1;inputs[1].value=q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
-        if(s1)s1.textContent=fN(Math.round(q1/(o.pack_size||1))*o.pack_price_net,2);
-        if(s2)s2.textContent=fN(Math.round(q2/(o.pack_size||1))*o.pack_price_net,2);
+        if(s1)s1.textContent=fN(q1*o.pack_price_net,2);
+        if(s2)s2.textContent=fN(q2*o.pack_price_net,2);
     });
     renderTotals();
 }
@@ -760,12 +907,12 @@ function calcTotals(){
         var inputs=row?row.querySelectorAll('input[type=number]'):[];
         if(isSplit&&inputs.length>=2){
             var q1=parseInt(inputs[0].value)||0,q2=parseInt(inputs[1].value)||0;
-            st1+=Math.round(q1/(o.pack_size||1))*o.pack_price_net;
-            st2+=Math.round(q2/(o.pack_size||1))*o.pack_price_net;
+            st1+=q1*o.pack_price_net;
+            st2+=q2*o.pack_price_net;
             qty+=q1+q2;
         } else {
             var q=parseInt(inputs[0]?inputs[0].value:o.qty)||o.qty;
-            st1+=Math.round(q/(o.pack_size||1))*o.pack_price_net;qty+=q;
+            st1+=q*o.pack_price_net;qty+=q;
         }
     });
     return{st1:st1,st2:st2,qty:qty,refs:refs};
@@ -788,9 +935,9 @@ function renderTotals(){
         if(isSplit){
             sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #435ebe"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:#435ebe">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
                 +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">'+TRANS.delivery_2+'</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
-                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.pcs_short+' '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
+                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
         } else {
-            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total_order+'</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' '+TRANS.pcs_short+' '+t.refs+' '+TRANS.refs_short+'</small></div></div></div>';
+            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total_order+'</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div></div>';
         }
     }
     var foot=document.getElementById('orderFoot');if(!foot)return;
@@ -849,6 +996,7 @@ function addProductModal(){
         opt.dataset.unit=item.unit_name||'';
         opt.dataset.catPos=item.catalog_position_id||'';
         opt.dataset.idUnit=item.id_unit||'';
+        opt.dataset.periodIds=(item.availability_period_ids||[]).join(',');
         sel.appendChild(opt);
     });
     document.getElementById('modalQty').value=0;
@@ -871,7 +1019,8 @@ function saveModal(){
         supplier_sku:opt.dataset.sku||'',material_name:opt.textContent.split(' [')[0],
         id_category:parseInt(opt.dataset.cat)||null,category_name:opt.dataset.catName||'',
         unit_name:opt.dataset.unit||'',catalog_position_id:opt.dataset.catPos?parseInt(opt.dataset.catPos):null,
-        id_unit:opt.dataset.idUnit?parseInt(opt.dataset.idUnit):null};
+        id_unit:opt.dataset.idUnit?parseInt(opt.dataset.idUnit):null,
+        availability_period_ids:opt.dataset.periodIds?opt.dataset.periodIds.split(',').map(Number):[]};
     bootstrap.Modal.getInstance(document.getElementById('addProdModal')).hide();
     renderOrderTable();
 }
@@ -883,18 +1032,19 @@ function renderConfirmation(){
     var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value||'':'';
     var sg=document.getElementById('sumGrid');
     var si=function(lbl,val){return '<div class="col-md-2 col-sm-4"><div style="background:#f8f9fa;border-radius:6px;padding:10px 13px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:3px">'+lbl+'</div><div class="mono" style="font-size:15px;font-weight:600">'+val+'</div></div></div>';};
-    sg.innerHTML=si(TRANS.supplier,'{{ supplier.getName() }}')+si(TRANS.delivery_1,d1||'\u2014')+(isSplit?si(TRANS.delivery_2,d2||'\u2014'):'')+si(TRANS.references,''+t.refs)+si(TRANS.quantity+' '+TRANS.pcs_short,''+t.qty)+si(TRANS.to_pay,'<span style="color:#dc3545">'+fN(totG,2)+'</span>');
+    sg.innerHTML=si(TRANS.supplier,'{{ supplier.getName() }}')+si(TRANS.delivery_1,d1||'\u2014')+(isSplit?si(TRANS.delivery_2,d2||'\u2014'):'')+si(TRANS.references,''+t.refs)+si(TRANS.cartons,''+t.qty+' '+TRANS.carton_short)+si(TRANS.to_pay,'<span style="color:#dc3545">'+fN(totG,2)+'</span>');
     var body=document.getElementById('confBody'),foot=document.getElementById('confFoot');
     body.innerHTML='';var grand=0,lastCat='';
     Object.entries(ORDER).forEach(function(pair){
         var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
         if(o.category_name!==lastCat){lastCat=o.category_name;body.innerHTML+='<tr class="cat-sep"><td colspan="6">'+escH(o.category_name||'')+'</td></tr>';}
-        var packs=o.pack_size>0?Math.round(o.qty/o.pack_size):0;
+        var packs=o.qty;  /* ORDER.qty przechowuje kartony */
+        var pieces=packs*(o.pack_size||1);
         var total=packs*o.pack_price_net;grand+=total;
         body.innerHTML+='<tr>'
             +'<td class="text-start wz-name">'+escH(o.material_name)+'</td>'
             +'<td class="wz-meta">'+escH(o.supplier_sku||'')+'</td>'
-            +'<td class="text-center wz-num fw-bold">'+o.qty+'</td>'
+            +'<td class="text-center wz-num fw-bold">'+pieces+'</td>'
             +'<td class="text-center wz-num" style="color:#888">'+packs+'</td>'
             +'<td class="text-end wz-num">'+fN(o.pack_price_net,2)+'</td>'
             +'<td class="text-end wz-num fw-bold">'+fN(total,2)+'</td>'
@@ -916,18 +1066,21 @@ function submitOrder(){
         var mid=parseInt(pair[0]),o=pair[1];if(!o||o.qty<=0)return;
         var row=document.querySelector('[data-mid="'+mid+'"]');
         var inputs=row?row.querySelectorAll('input[type=number]'):[];
+        /* q1, q2 = liczba kartonów z inputów (lub z ORDER.qty dla trybu single) */
         var q1,q2;
         if(isSplit&&inputs.length>=2){q1=parseInt(inputs[0].value)||0;q2=parseInt(inputs[1].value)||0;}
         else{q1=o.qty;q2=0;}
+        /* Wysyłamy do PHP ilość sztuk = kartony * pack_size; PHP przeliczy z powrotem na kartony */
+        var ps=o.pack_size||1;
         items.push({
             id_material:mid,
             supplier_sku:o.supplier_sku||null,
             material_name:o.material_name||null,
-            pack_size_in_base_unit:o.pack_size||1,
+            pack_size_in_base_unit:ps,
             id_unit:o.id_unit||null,
-            qty:q1+q2,
-            qty_delivery_1:q1,
-            qty_delivery_2:q2,
+            qty:(q1+q2)*ps,
+            qty_delivery_1:q1*ps,
+            qty_delivery_2:q2*ps,
             pack_price_net:o.pack_price_net
         });
     });
@@ -971,10 +1124,89 @@ function submitOrder(){
     });
 }
 window.submitOrder=submitOrder;
+/* ── Okresy dostępności — badge'e filtrowania surowców ── */
+function collectAndBuildPeriodBars(){
+    /* Zbierz unikalne okresy ze wszystkich items */
+    var periodsMap={};
+    ITEMS.forEach(function(item){
+        (item.availability_periods||[]).forEach(function(p){
+            if(!periodsMap[p.id]) periodsMap[p.id]=p;
+        });
+    });
+    var periods=Object.values(periodsMap).sort(function(a,b){return a.name.localeCompare(b.name);});
+
+    ['Step1','Step3'].forEach(function(suffix){
+        var wrap=document.getElementById('periodBar'+suffix+'Wrap');
+        var bar=document.getElementById('periodBar'+suffix);
+        if(!wrap||!bar) return;
+        if(!periods.length){wrap.style.display='none';return;}
+        wrap.style.display='';
+        var filterFn='filterByPeriod'+suffix;
+        var html='<button class="period-badge period-badge-all active" data-period-id="all" onclick="'+filterFn+'(\'all\')">'
+            +'<span class="period-badge-icon">📦</span>'
+            +'<div class="period-badge-content"><div class="period-badge-name">{{ translations.all_products }}</div></div>'
+            +'</button>';
+        var today=new Date().toISOString().split('T')[0];
+        var todayMD=today.slice(5);
+        periods.forEach(function(p){
+            /* Wyznacz czy aktualny */
+            var isCurrent=false;
+            if(p.is_recurring){
+                var sMD=p.start_date?p.start_date.slice(5):'';
+                var eMD=p.end_date?p.end_date.slice(5):'';
+                if(sMD&&eMD){isCurrent=(sMD<=eMD)?(todayMD>=sMD&&todayMD<=eMD):(todayMD>=sMD||todayMD<=eMD);}
+            } else {
+                isCurrent=!!(p.start_date&&p.end_date&&today>=p.start_date&&today<=p.end_date);
+            }
+            /* Wyciągnij emoji z nazwy */
+            var emoji='🗓️', displayName=p.name||'';
+            var emMatch=displayName.match(/^(\p{Emoji_Presentation}|\p{Extended_Pictographic})\s*/u);
+            if(emMatch){emoji=emMatch[0].trim();displayName=displayName.slice(emMatch[0].length).trim();}
+            /* Formatuj daty */
+            var dateStr='';
+            if(p.start_date&&p.end_date){
+                if(p.is_recurring){
+                    dateStr=p.start_date.slice(5).replace('-','.')+' – '+p.end_date.slice(5).replace('-','.');
+                } else {
+                    dateStr=p.start_date+' – '+p.end_date;
+                }
+            }
+            html+='<button class="period-badge'+(isCurrent?' period-badge-current active':'')+'" '
+                +'data-period-id="'+p.id+'" '
+                +'data-is-current="'+(isCurrent?'1':'0')+'" '
+                +'onclick="'+filterFn+'('+p.id+')">'
+                +'<span class="period-badge-icon">'+emoji+'</span>'
+                +'<div class="period-badge-content">'
+                +'<div class="period-badge-name">'+escH(displayName)+'</div>'
+                +(dateStr?'<div class="period-badge-dates">'+escH(dateStr)+(p.is_recurring?' <span class="period-recurring-icon">↻</span>':'')+'</div>':'')
+                +'</div>'
+                +(isCurrent?'<span class="period-current-indicator">{{ translations.current }}</span>':'')
+                +'</button>';
+        });
+        bar.innerHTML=html;
+    });
+}
+function filterByPeriodStep1(periodId){
+    periodFilterStep1=periodId;
+    document.querySelectorAll('#periodBarStep1 .period-badge').forEach(function(b){b.classList.remove('active');});
+    var badge=document.querySelector('#periodBarStep1 .period-badge[data-period-id="'+periodId+'"]');
+    if(badge) badge.classList.add('active');
+    renderStep1Table();
+}
+function filterByPeriodStep3(periodId){
+    periodFilterStep3=periodId;
+    document.querySelectorAll('#periodBarStep3 .period-badge').forEach(function(b){b.classList.remove('active');});
+    var badge=document.querySelector('#periodBarStep3 .period-badge[data-period-id="'+periodId+'"]');
+    if(badge) badge.classList.add('active');
+    renderOrderTable();
+}
+window.filterByPeriodStep1=filterByPeriodStep1;
+window.filterByPeriodStep3=filterByPeriodStep3;
 function fN(n,d){return parseFloat(n||0).toFixed(d!==undefined?d:0);}
 function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 document.addEventListener('DOMContentLoaded',function(){
-    loadStockItems();
+    /* loadStockItems() NIE jest wywoływana automatycznie — użytkownik musi kliknąć "Odśwież",
+       aby załadować surowce i zobaczyć badge'y okresów dostępności. */
     document.getElementById('toggleZeroOrder').addEventListener('change',renderStep1Table);
     initDeliveryDateInputs();
 });

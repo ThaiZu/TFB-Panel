@@ -13,6 +13,8 @@
   "change_status": "Zmień status",
   "col_date": "Data",
   "col_demandeur": "Zgłaszający",
+  "col_requester": "Zgłaszający",
+  "requester": "Zgłaszający",
   "col_pdv": "POS",
   "col_priority": "Priorytet",
   "col_ref": "Ref.",

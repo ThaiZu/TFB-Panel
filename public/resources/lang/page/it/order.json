@@ -180,5 +180,17 @@
   "pack_carton": "conf.",
   "archive": "Archivia",
   "archive_order_confirm": "Sei sicuro di voler archiviare questo ordine?",
-  "select_supplier": "Seleziona fornitore"
+  "select_supplier": "Seleziona fornitore",
+  "availability_periods": "Periodi di disponibilità",
+  "qty_packs": "Cartoni",
+  "all_products": "Tutti i materiali",
+  "current": "Attuale",
+  "col_pieces": "Pezzi",
+  "col_price_per_carton": "Prezzo/cart.",
+  "col_value": "Valore",
+  "carton_short": "cart.",
+  "cartons_to_order": "Cartoni da ordinare",
+  "total_pieces_label": "Quantità totale (pz.)",
+  "order_value": "Valore dell'ordine",
+  "cartons": "Cartoni"
 }

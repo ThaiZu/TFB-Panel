@@ -10,20 +10,20 @@
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card p-3 text-center">
-            <div class="fs-4 fw-bold text-info" id="kpi-new">{{ stats.nouvelle | default('—') }}</div>
-            <div class="text-muted small">{{ translations.status_nouvelle | default('Nouvelles') }}</div>
+            <div class="fs-4 fw-bold text-info" id="kpi-new">{{ stats.by_status.NEW | default('—') }}</div>
+            <div class="text-muted small">{{ translations.kpi_new | default('Nowe') }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card p-3 text-center">
-            <div class="fs-4 fw-bold text-warning" id="kpi-in-progress">{{ stats.en_cours | default('—') }}</div>
-            <div class="text-muted small">{{ translations.status_en_cours | default('En cours') }}</div>
+            <div class="fs-4 fw-bold text-warning" id="kpi-in-progress">{{ stats.by_status.IN_PROGRESS | default('—') }}</div>
+            <div class="text-muted small">{{ translations.kpi_in_progress | default('W toku') }}</div>
         </div>
     </div>
     <div class="col-6 col-md-3">
         <div class="kpi-card p-3 text-center">
-            <div class="fs-4 fw-bold text-success" id="kpi-published">{{ stats.publiee | default('—') }}</div>
-            <div class="text-muted small">{{ translations.status_publiee | default('Publiées') }}</div>
+            <div class="fs-4 fw-bold text-success" id="kpi-published">{{ stats.by_status.PUBLISHED | default('—') }}</div>
+            <div class="text-muted small">{{ translations.kpi_published | default('Opublikowane') }}</div>
         </div>
     </div>
 </div>
@@ -66,7 +66,7 @@
                     <tr>
                         <th>{{ translations.col_ref | default('Réf.') }}</th>
                         <th>{{ translations.col_date | default('Date') }}</th>
-                        <th>{{ translations.col_demandeur | default('Demandeur') }}</th>
+                        <th>{{ translations.col_requester | default('Demandeur') }}</th>
                         <th>{{ translations.col_shop | default('Shop') }}</th>
                         <th>{{ translations.col_subject | default('Sujet') }}</th>
                         <th>{{ translations.col_type | default('Type') }}</th>
@@ -81,10 +81,10 @@
                         <tr>
                             <td class="fw-semibold font-monospace small">{{ d.getRef() }}</td>
                             <td class="text-muted small">{{ d.getCreatedAt() | date('d/m/Y') }}</td>
-                            <td>{{ d.getDemandeur() }}</td>
-                            <td class="text-muted small">{{ d.getShopId() }}</td>
+                            <td>{{ d.getRequesterName() ?? d.getShopName() ?? '—' }}</td>
+                            <td class="text-muted small">{{ d.getShopName() ?? d.getShopId() }}</td>
                             <td>{{ d.getDisplaySubject() | length > 40 ? d.getDisplaySubject() | slice(0, 40) ~ '…' : d.getDisplaySubject() }}</td>
-                            <td><span class="badge bg-light text-dark">{{ d.getTypeLabel() }}</span></td>
+                            <td><span class="badge bg-light text-dark">{{ translations['type_' ~ d.getType() | lower] | default(d.getTypeLabel()) }}</span></td>
                             <td>{% include 'demands/partials/_status_badge.twig' with {status: d.getStatus()} %}</td>
                             <td>
                                 {% if d.getPriority() %}

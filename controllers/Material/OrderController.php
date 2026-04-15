@@ -173,6 +173,11 @@ class OrderController extends Controller
                 ] : null,
                 'stock_minimum_packs'  => $stockMinimumPacks,
                 'stock_minimum_units'  => $stockMinimumUnits,
+                'availability_periods'     => $item->getAvailabilityPeriods(),
+                'availability_period_ids'  => array_map(
+                    fn($p) => (int) $p['id'],
+                    $item->getAvailabilityPeriods()
+                ),
             ];
         }, $items);
 

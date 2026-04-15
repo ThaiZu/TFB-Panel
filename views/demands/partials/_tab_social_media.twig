@@ -11,19 +11,6 @@
                 <form action="{{ root }}/demands/social-media" method="POST" enctype="multipart/form-data" id="formSocialMedia" novalidate>
 
                     <div class="row g-3">
-                        {# Common fields #}
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="demandeur" class="form-control" required
-                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}"
-                                   value="{{ app.request.get('demandeur') | default('') }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
-                            <input type="email" name="email" class="form-control" required
-                                   placeholder="prenom.nom@example.com"
-                                   value="{{ app.request.get('email') | default('') }}">
-                        </div>
                         {# shop_id is auto-populated from user session #}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.subject | default('Sujet') }} <span class="text-danger">*</span></label>

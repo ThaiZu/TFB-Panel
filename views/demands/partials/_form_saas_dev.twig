@@ -11,15 +11,6 @@
                 <form action="{{ root }}/demands/saas-dev" method="POST" enctype="multipart/form-data" id="formSaasDev" novalidate>
 
                     <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.demandeur | default('Demandeur') }} <span class="text-danger">*</span></label>
-                            <input type="text" name="demandeur" class="form-control" required
-                                   placeholder="{{ translations.demandeur_placeholder | default('Votre nom') }}">
-                        </div>
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.email | default('Email') }} <span class="text-danger">*</span></label>
-                            <input type="email" name="email" class="form-control" required placeholder="prenom.nom@example.com">
-                        </div>
                         {# shop_id is auto-populated from user session #}
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.role | default('Rôle') }}</label>

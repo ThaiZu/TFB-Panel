@@ -179,6 +179,18 @@
   "total_label": "TOTAL",
   "pack_carton": "colis",
   "archive": "Archiver",
-  "archive_order_confirm": "Êtes-vous sûr de vouloir archiver cette commande ?",
-  "select_supplier": "Sélectionner le fournisseur"
+  "archive_order_confirm": "Êtes-vous sûr de vouloir archiver cette commande ?",
+  "select_supplier": "Sélectionner le fournisseur",
+  "availability_periods": "Périodes de disponibilité",
+  "qty_packs": "Cartons",
+  "all_products": "Tous les matériaux",
+  "current": "Actuel",
+  "col_pieces": "Pièces",
+  "col_price_per_carton": "Prix/colis",
+  "col_value": "Valeur",
+  "carton_short": "colis",
+  "cartons_to_order": "Cartons à commander",
+  "total_pieces_label": "Quantité totale (pcs.)",
+  "order_value": "Valeur de la commande",
+  "cartons": "Cartons"
 }

@@ -180,5 +180,17 @@
   "pack_carton": "pack.",
   "archive": "Archive",
   "archive_order_confirm": "Are you sure you want to archive this order?",
-  "select_supplier": "Select supplier"
+  "select_supplier": "Select supplier",
+  "availability_periods": "Availability periods",
+  "qty_packs": "Cartons",
+  "all_products": "All materials",
+  "current": "Current",
+  "col_pieces": "Pieces",
+  "col_price_per_carton": "Price/ctn.",
+  "col_value": "Value",
+  "carton_short": "ctn",
+  "cartons_to_order": "Cartons to order",
+  "total_pieces_label": "Total quantity (pcs.)",
+  "order_value": "Order value",
+  "cartons": "Cartons"
 }

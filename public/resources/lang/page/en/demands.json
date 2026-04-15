@@ -13,6 +13,8 @@
   "change_status": "Change Status",
   "col_date": "Date",
   "col_demandeur": "Requester",
+  "col_requester": "Requester",
+  "requester": "Requester",
   "col_pdv": "POS",
   "col_priority": "Priority",
   "col_ref": "Ref.",

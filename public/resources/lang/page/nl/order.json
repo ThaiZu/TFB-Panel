@@ -180,5 +180,17 @@
   "pack_carton": "verp.",
   "archive": "Archiveren",
   "archive_order_confirm": "Weet u zeker dat u deze bestelling wilt archiveren?",
-  "select_supplier": "Selecteer leverancier"
+  "select_supplier": "Selecteer leverancier",
+  "availability_periods": "Beschikbaarheidsperioden",
+  "qty_packs": "Dozen",
+  "all_products": "Alle materialen",
+  "current": "Actueel",
+  "col_pieces": "Stuks",
+  "col_price_per_carton": "Prijs/doos",
+  "col_value": "Waarde",
+  "carton_short": "doos",
+  "cartons_to_order": "Te bestellen dozen",
+  "total_pieces_label": "Totale hoeveelheid (st.)",
+  "order_value": "Bestelwaarde",
+  "cartons": "Dozen"
 }

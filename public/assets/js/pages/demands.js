@@ -32,6 +32,11 @@ function initMainTabs() {
             btn.classList.add('active');
             const target = document.getElementById('tab-' + btn.dataset.tab);
             if (target) target.classList.remove('d-none');
+
+            // Gdy użytkownik otwiera zakładkę CRM — załaduj dane natychmiast
+            if (btn.dataset.tab === 'crm') {
+                loadDemands();
+            }
         });
     });
 }
@@ -148,16 +153,17 @@ function renderTable(rows) {
     }
 
     tbody.innerHTML = rows.map(d => {
-        const date    = d.created_at ? d.created_at.slice(0, 10).split('-').reverse().join('/') : '—';
-        const subject = d.subject ? d.subject.slice(0, 40) + (d.subject.length > 40 ? '…' : '') : '—';
+        const date      = d.created_at ? d.created_at.slice(0, 10).split('-').reverse().join('/') : '—';
+        const subject   = d.subject ? d.subject.slice(0, 40) + (d.subject.length > 40 ? '…' : '') : '—';
+        const typeLabel = (cfg.typeLabels && cfg.typeLabels[d.type]) || d.type_label || d.type || '—';
 
         return `<tr>
             <td class="fw-semibold font-monospace small">${escapeHtml(d.ref)}</td>
             <td class="text-muted small">${date}</td>
-            <td>${escapeHtml(d.demandeur)}</td>
+            <td>${escapeHtml(d.requester_name || '—')}</td>
             <td class="text-muted small">${escapeHtml(d.shop_name || d.shop_id || '—')}</td>
             <td>${escapeHtml(subject)}</td>
-            <td><span class="badge bg-light text-dark">${escapeHtml(d.type_label)}</span></td>
+            <td><span class="badge bg-light text-dark">${escapeHtml(typeLabel)}</span></td>
             <td>${renderStatusBadge(d.status)}</td>
             <td>${renderPriorityBadge(d.priority)}</td>
             <td><a href="${cfg.root}/demands/${d.id}" class="btn btn-sm btn-outline-primary"><i class="bi bi-eye"></i></a></td>
@@ -166,32 +172,33 @@ function renderTable(rows) {
 }
 
 function renderKpis(stats) {
+    const by = stats.by_status || {};
     const set = (id, val) => {
         const el = document.getElementById(id);
         if (el) el.textContent = val ?? '—';
     };
     set('kpi-total',       stats.total);
-    set('kpi-new',         stats.nouvelle);
-    set('kpi-in-progress', stats.en_cours);
-    set('kpi-published',   stats.publiee);
+    set('kpi-new',         by['NEW']         ?? '—');
+    set('kpi-in-progress', by['IN_PROGRESS'] ?? '—');
+    set('kpi-published',   by['PUBLISHED']   ?? '—');
 }
 
 function renderStatusBadge(status) {
     const classes = {
-        NOUVELLE:  'badge-nouvelle',
-        EN_COURS:  'badge-en_cours',
-        EN_REVIEW: 'badge-en_review',
-        APPROUVEE: 'badge-approuvee',
-        PUBLIEE:   'badge-publiee',
-        REFUSEE:   'badge-refusee',
+        NEW:         'badge-new',
+        IN_PROGRESS: 'badge-in_progress',
+        IN_REVIEW:   'badge-in_review',
+        APPROVED:    'badge-approved',
+        PUBLISHED:   'badge-published',
+        REJECTED:    'badge-rejected',
     };
-    const labels = {
-        NOUVELLE:  'Nouvelle',
-        EN_COURS:  'En cours',
-        EN_REVIEW: 'En review',
-        APPROUVEE: 'Approuvée',
-        PUBLIEE:   'Publiée',
-        REFUSEE:   'Refusée',
+    const labels = (cfg.statusLabels) || {
+        NEW:         'New',
+        IN_PROGRESS: 'In Progress',
+        IN_REVIEW:   'In Review',
+        APPROVED:    'Approved',
+        PUBLISHED:   'Published',
+        REJECTED:    'Rejected',
     };
     const cls   = classes[status] || 'bg-secondary';
     const label = labels[status]  || status;

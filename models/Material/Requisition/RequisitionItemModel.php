@@ -32,6 +32,7 @@ class RequisitionItemModel implements \JsonSerializable
     private ?ProductOptionModel $product_option = null;
     private ?int $catalog_position_id = null;
     private ?string $supplier_sku = null;
+    private array $availability_periods = [];
 
     public function __construct(array $data)
     {
@@ -60,6 +61,7 @@ class RequisitionItemModel implements \JsonSerializable
         $this->product_option = $data['product_option'] ?? null;
         $this->catalog_position_id = isset($data['catalog_position_id']) ? (int) $data['catalog_position_id'] : null;
         $this->supplier_sku = $data['supplier_sku'] ?? null;
+        $this->availability_periods = $data['availability_periods'] ?? [];
     }
 
     public function jsonSerialize(): mixed
@@ -87,6 +89,7 @@ class RequisitionItemModel implements \JsonSerializable
             'default_pack' => $this->default_pack,
             'source_type' => $this->source_type,
             'product_option' => $this->product_option,
+            'availability_periods' => $this->availability_periods,
         ];
     }
 
@@ -216,6 +219,11 @@ class RequisitionItemModel implements \JsonSerializable
         return $this->supplier_sku;
     }
 
+    public function getAvailabilityPeriods(): array
+    {
+        return $this->availability_periods;
+    }
+
     public function getProductOption(): ?ProductOptionModel
     {
         return $this->product_option;
@@ -258,6 +266,7 @@ class RequisitionItemModel implements \JsonSerializable
             'product_option' => $productOption,
             'catalog_position_id' => $data['catalog_position_id'] ?? null,
             'supplier_sku' => $data['supplier_sku'] ?? null,
+            'availability_periods' => $data['availability_periods'] ?? [],
         ]);
     }
 }

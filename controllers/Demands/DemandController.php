@@ -84,19 +84,19 @@ class DemandController extends Controller
         $stats   = $this->demandService->stats();
 
         $items = array_map(fn($d) => [
-            'id'         => $d->getId(),
-            'ref'        => $d->getRef(),
-            'created_at' => $d->getCreatedAt(),
-            'demandeur'  => $d->getDemandeur(),
-            'shop_id'    => $d->getShopId(),
-            'shop_name'  => $d->getShopName(),
-            'subject'    => $d->getDisplaySubject(),
-            'type'       => $d->getType(),
-            'type_label' => $d->getTypeLabel(),
-            'platforms'  => $d->getPlatforms(),
-            'deadline'   => $d->getDeadlineDate(),
-            'priority'   => $d->getPriority(),
-            'status'     => $d->getStatus(),
+            'id'             => $d->getId(),
+            'ref'            => $d->getRef(),
+            'created_at'     => $d->getCreatedAt(),
+            'requester_name' => $d->getRequesterName(),
+            'shop_id'        => $d->getShopId(),
+            'shop_name'      => $d->getShopName(),
+            'subject'        => $d->getDisplaySubject(),
+            'type'           => $d->getType(),
+            'type_label'     => $d->getTypeLabel(),
+            'platforms'      => $d->getPlatforms(),
+            'deadline'       => $d->getDeadlineDate(),
+            'priority'       => $d->getPriority(),
+            'status'         => $d->getStatus(),
         ], $demands);
 
         $this->json(['ok' => true, 'data' => $items, 'stats' => $stats])->send();

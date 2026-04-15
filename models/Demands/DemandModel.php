@@ -8,7 +8,8 @@ use App\Employee\app\Models\Attachment\AttachmentMetaModel;
  * DemandModel - Simplified structure matching API
  *
  * API structure:
- * - Common fields: id, ref, type, status, demandeur, email, shop_id
+ * - Common fields: id, ref, type, status, shop_id, created_by_user_id
+ * - Requester identity resolved via JOIN on user_profile (requester_name, requester_email)
  * - Main content: title, description
  * - Type-specific data: meta_json (decoded to meta array)
  */
@@ -19,8 +20,8 @@ class DemandModel
     private ?string $ref;
     private ?string $type;              // SOCIAL_MEDIA | NEW_PRODUCT | SAAS_DEV
     private ?string $status;
-    private ?string $demandeur;
-    private ?string $email;
+    private ?string $requesterName;
+    private ?string $requesterEmail;
     private ?int    $shopId;
     private ?string $shopName;
     private ?int    $createdByUserId;
@@ -43,8 +44,8 @@ class DemandModel
         $this->ref             = $data['ref']               ?? null;
         $this->type            = $data['type']              ?? null;
         $this->status          = $data['status']            ?? 'NEW';
-        $this->demandeur       = $data['demandeur']         ?? null;
-        $this->email           = $data['email']             ?? null;
+        $this->requesterName   = $data['requester_name']    ?? null;
+        $this->requesterEmail  = $data['requester_email']   ?? null;
         $this->shopId          = isset($data['shop_id']) ? (int)$data['shop_id'] : null;
         $this->shopName        = $data['shop_name']      ?? null;
         $this->createdByUserId = isset($data['created_by_user_id']) ? (int)$data['created_by_user_id'] : null;
@@ -60,10 +61,6 @@ class DemandModel
         } elseif (isset($data['meta']) && is_array($data['meta'])) {
             $this->meta = $data['meta'];
         }
-
-        // demandeur i email są przechowywane w meta_json
-        $this->demandeur = $data['demandeur'] ?? $this->meta['demandeur'] ?? null;
-        $this->email     = $data['email']     ?? $this->meta['email']     ?? null;
 
         if (isset($data['attachments']) && !empty($data['attachments'])) {
             foreach ($data['attachments'] as $file) {
@@ -85,17 +82,17 @@ class DemandModel
     }
 
     // Common getters
-    public function getId(): ?int           { return $this->id; }
-    public function getRef(): ?string       { return $this->ref; }
-    public function getType(): ?string      { return $this->type; }
-    public function getStatus(): ?string    { return $this->status; }
-    public function getDemandeur(): ?string { return $this->demandeur; }
-    public function getEmail(): ?string     { return $this->email; }
+    public function getId(): ?int              { return $this->id; }
+    public function getRef(): ?string          { return $this->ref; }
+    public function getType(): ?string         { return $this->type; }
+    public function getStatus(): ?string       { return $this->status; }
+    public function getRequesterName(): ?string  { return $this->requesterName; }
+    public function getRequesterEmail(): ?string { return $this->requesterEmail; }
     public function getShopId(): ?int          { return $this->shopId; }
     public function getShopName(): ?string     { return $this->shopName; }
     public function getCreatedByUserId(): ?int { return $this->createdByUserId; }
-    public function getCreatedAt(): ?string { return $this->createdAt; }
-    public function getUpdatedAt(): ?string { return $this->updatedAt; }
+    public function getCreatedAt(): ?string    { return $this->createdAt; }
+    public function getUpdatedAt(): ?string    { return $this->updatedAt; }
 
     // Content getters
     public function getTitle(): ?string        { return $this->title; }
@@ -121,7 +118,7 @@ class DemandModel
     public function getTypeLabel(): string
     {
         return match ($this->type) {
-            'SOCIAL_MEDIA'      => 'Publication RS',
+            'SOCIAL_MEDIA' => 'Publication RS',
             'NEW_PRODUCT'  => 'Nouveau produit',
             'SAAS_DEV'     => 'Développement SaaS',
             default        => $this->type ?? '',

@@ -110,7 +110,8 @@ class MaterialOrderService {
     }
 
     /**
-     * Przekształca pozycje z formatu wizarda (ilość w jednostkach) na format API (paczki).
+     * Przekształca pozycje z formatu wizarda na format API (paczki).
+     * Wizard wysyła qty w sztukach (kartony * pack_size), stąd przeliczenie ceil(qty / pack_size).
      */
     private function buildOrderItems(array $items, int $delivIndex): array
     {

@@ -180,5 +180,17 @@
     "subtotal": "Suma częściowa",
     "subtotal_short": "S-częściowa",
     "total_label": "RAZEM",
-    "pack_carton": "opak."
+    "pack_carton": "opak.",
+    "availability_periods": "Okresy dostępności",
+    "qty_packs": "Kartony",
+    "all_products": "Wszystkie surowce",
+    "current": "Aktualny",
+    "col_pieces": "Sztuki",
+    "col_price_per_carton": "Cena/krt",
+    "col_value": "Wartość",
+    "carton_short": "krt",
+    "cartons_to_order": "Kartony do zamówienia",
+    "total_pieces_label": "Łączna ilość (szt.)",
+    "order_value": "Wartość zamówienia",
+    "cartons": "Kartony"
 }

@@ -48,12 +48,12 @@
             transition:all .12s;
         }
         .status-chip.active{ background:#0d6efd; color:#fff; border-color:#0d6efd; }
-        .badge-nouvelle  { background:#6ea8fe22; color:#0d6efd; }
-        .badge-en_cours  { background:#ffc10722; color:#b07800; }
-        .badge-en_review { background:#6f42c122; color:#6f42c1; }
-        .badge-approuvee { background:#19875422; color:#198754; }
-        .badge-publiee   { background:#0dcaf022; color:#087990; }
-        .badge-refusee   { background:#dc354522; color:#dc3545; }
+        .badge-new         { background:#6ea8fe22; color:#0d6efd; }
+        .badge-in_progress { background:#ffc10722; color:#b07800; }
+        .badge-in_review   { background:#6f42c122; color:#6f42c1; }
+        .badge-approved    { background:#19875422; color:#198754; }
+        .badge-published   { background:#0dcaf022; color:#087990; }
+        .badge-rejected    { background:#dc354522; color:#dc3545; }
         .kpi-card{ border-radius:16px; background:#fff; border:1px solid rgba(0,0,0,.07); }
         .upload-preview-item{
             display:flex; align-items:center; gap:.5rem; font-size:.82rem;
@@ -115,6 +115,19 @@
         root:     '{{ root }}',
         isAdmin:  {{ isAdmin ? 'true' : 'false' }},
         statuses: {{ statuses | json_encode | raw }},
+        typeLabels: {
+            'SOCIAL_MEDIA': '{{ translations.type_social_media | default("Publication RS") | e('js') }}',
+            'NEW_PRODUCT':  '{{ translations.type_new_product  | default("Nouveau produit") | e('js') }}',
+            'SAAS_DEV':     '{{ translations.type_saas_dev     | default("Développement SaaS") | e('js') }}',
+        },
+        statusLabels: {
+            'NEW':         '{{ translations.status_new         | default("Nowe") | e('js') }}',
+            'IN_PROGRESS': '{{ translations.status_in_progress | default("W toku") | e('js') }}',
+            'IN_REVIEW':   '{{ translations.status_in_review   | default("W weryfikacji") | e('js') }}',
+            'APPROVED':    '{{ translations.status_approved    | default("Zatwierdzone") | e('js') }}',
+            'PUBLISHED':   '{{ translations.status_published   | default("Opublikowane") | e('js') }}',
+            'REJECTED':    '{{ translations.status_rejected    | default("Odrzucone") | e('js') }}',
+        },
         messages: {
             maxFilesExceeded:    '{{ translations.max_files_exceeded | default("Maximum 10 files allowed.") | e('js') }}',
             errorLoadingDemands: '{{ translations.error_loading_demands | default("Error loading demands.") | e('js') }}',

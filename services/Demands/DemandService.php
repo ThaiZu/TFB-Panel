@@ -128,8 +128,6 @@ class DemandService
         // Build API payload with title, description, meta structure
         $payload = [
             'type'        => $type,
-            'demandeur'   => $data['demandeur'] ?? '',
-            'email'       => $data['email'] ?? '',
             'shop_id'     => $shopId,
         ];
 
@@ -221,13 +219,6 @@ class DemandService
     {
         $errors = [];
 
-        if (empty($d['demandeur'])) {
-            $errors[] = 'demandeur is required.';
-        }
-
-        if (empty($d['email']) || !filter_var($d['email'], FILTER_VALIDATE_EMAIL)) {
-            $errors[] = 'A valid email is required.';
-        }
 
         // shop_id is auto-populated from GlobalRegistry, no manual validation needed here
 

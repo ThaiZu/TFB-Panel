@@ -49,15 +49,12 @@
         <div class="card shadow-sm mb-4">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h6 class="mb-0">{{ translations.demand_info | default('Informations') }}</h6>
-                <span class="badge bg-light text-dark">{{ demand.getTypeLabel() }}</span>
+                <span class="badge bg-light text-dark">{{ translations['type_' ~ demand.getType() | lower] | default(demand.getTypeLabel()) }}</span>
             </div>
             <div class="card-body">
                 <dl class="row mb-0">
-                    <dt class="col-sm-4">{{ translations.demandeur | default('Demandeur') }}</dt>
-                    <dd class="col-sm-8">{{ demand.getDemandeur() }}</dd>
-
-                    <dt class="col-sm-4">{{ translations.email | default('Email') }}</dt>
-                    <dd class="col-sm-8">{{ demand.getEmail() }}</dd>
+                    <dt class="col-sm-4">{{ translations.requester | default('Demandeur') }}</dt>
+                    <dd class="col-sm-8">{{ demand.getRequesterName() ?? '—' }}</dd>
 
                     <dt class="col-sm-4">{{ translations.shop | default('Magasin') }}</dt>
                     <dd class="col-sm-8">{{ demand.getShopName() ?? ('ID: ' ~ demand.getShopId()) }}</dd>
@@ -209,7 +206,7 @@
                 <form id="statusForm">
                     <select class="form-select mb-2" id="statusSelect">
                         {% for s in statuses %}
-                            <option value="{{ s }}" {{ demand.getStatus() == s ? 'selected' : '' }}>
+                            <option value="{{ s }}" {{ s == 'NEW' ? 'selected' : '' }}>
                                 {{ translations['status_' ~ s | lower] | default(s) }}
                             </option>
                         {% endfor %}
