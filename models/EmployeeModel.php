@@ -28,6 +28,8 @@ class EmployeeModel implements \JsonSerializable{
     private $id_production_area;
     private $production_area_name;
     private $soft_delete;
+    private $franchise_role;
+    private $employment_type;
     private $workstations = [];
     private $competencies = [];
     private $positions = [];
@@ -52,6 +54,8 @@ class EmployeeModel implements \JsonSerializable{
         $this->id_production_area = $data['id_production_area'] ?? null;
         $this->production_area_name = $data['production_area_name'] ?? null;
         $this->soft_delete = $data['soft_delete'] ?? false;
+        $this->franchise_role = $data['franchise_role'] ?? false;
+        $this->employment_type = $data['employment_type'] ?? 'employment_contract';
 
         if(isset($data['workstations']) && !empty($data['workstations'])){
             foreach ($data['workstations'] as $item) {
@@ -96,6 +100,8 @@ class EmployeeModel implements \JsonSerializable{
             'id_production_area' => $this->id_production_area,
             'production_area_name' => $this->production_area_name,
             'workstations' => $this->workstations,
+            'franchise_role' => $this->franchise_role,
+            'employment_type' => $this->employment_type,
             'soft_delete' => $this->soft_delete,
         ];
     }
@@ -147,6 +153,10 @@ class EmployeeModel implements \JsonSerializable{
     public function getLogin() {
         return $this->login;
     }
+
+    public function getFranchiseRole() { return $this->franchise_role ?? 'employee'; }
+
+    public function getEmploymentType() { return $this->employment_type ?? 'employment_contract'; }
 
     public function getPassword() {
         return $this->password;

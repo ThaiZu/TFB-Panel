@@ -140,5 +140,17 @@
   "last_updated": "Laatste bewerking",
   "edited": "bew.",
   "added": "Toegevoegd",
-  "loading": "Laden…"
+  "loading": "Laden…",
+  "franchise_role": "Medewerkertype",
+  "franchise_role_employee": "Medewerker",
+  "franchise_role_franchisee": "Franchisenemer",
+  "franchise_role_franchise_partner": "Franchisepartner",
+  "employment_type": "Arbeidsverhouding",
+  "employment_type_employment_contract": "Arbeidscontract",
+  "employment_type_civil_law_contract": "Civielrechtelijk contract",
+  "employment_type_b2b": "B2B / Zelfstandige",
+  "employment_type_temporary_work": "Tijdelijk werk",
+  "employment_type_internship": "Stage / Leerling",
+  "employment_type_volunteer": "Vrijwilliger",
+  "employment_type_other": "Overig"
 }

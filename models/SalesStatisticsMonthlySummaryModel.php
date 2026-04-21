@@ -22,6 +22,13 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
     private $material_cost_share;
     private $shop_cost_share;
     private $profit_margin;
+    private $b2b_transactions_count;
+    private $b2b_unique_clients_count;
+    private $b2b_total_sales;
+    private $webshop_pickup_count;
+    private $webshop_pickup_sales;
+    private $webshop_delivery_count;
+    private $webshop_delivery_sales;
 
     public function __construct($data) {
         $this->period = $data['period'] ?? null;
@@ -40,6 +47,13 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
         $this->material_cost_share = $data['material_cost_share'] ?? null;
         $this->shop_cost_share = $data['shop_cost_share'] ?? null;
         $this->profit_margin = $data['profit_margin'] ?? null;
+        $this->b2b_transactions_count = $data['b2b_transactions_count'] ?? 0;
+        $this->b2b_unique_clients_count = $data['b2b_unique_clients_count'] ?? 0;
+        $this->b2b_total_sales = $data['b2b_total_sales'] ?? 0;
+        $this->webshop_pickup_count = $data['webshop_pickup_count'] ?? 0;
+        $this->webshop_pickup_sales = $data['webshop_pickup_sales'] ?? 0;
+        $this->webshop_delivery_count = $data['webshop_delivery_count'] ?? 0;
+        $this->webshop_delivery_sales = $data['webshop_delivery_sales'] ?? 0;
     }
 
     public function jsonSerialize(): array {
@@ -59,7 +73,14 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
             'employee_cost_share' => $this->employee_cost_share,
             'material_cost_share' => $this->material_cost_share,
             'shop_cost_share' => $this->shop_cost_share,
-            'profit_margin' => $this->profit_margin
+            'profit_margin' => $this->profit_margin,
+            'b2b_transactions_count' => $this->b2b_transactions_count,
+            'b2b_unique_clients_count' => $this->b2b_unique_clients_count,
+            'b2b_total_sales' => $this->b2b_total_sales,
+            'webshop_pickup_count' => $this->webshop_pickup_count,
+            'webshop_pickup_sales' => $this->webshop_pickup_sales,
+            'webshop_delivery_count' => $this->webshop_delivery_count,
+            'webshop_delivery_sales' => $this->webshop_delivery_sales
         ];
     }
 

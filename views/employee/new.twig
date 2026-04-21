@@ -71,6 +71,22 @@
                                             </select>
                                             <div class="invalid-feedback">{{ translations.fill_required_fields ?? 'Wypelnij wymagane pola' }}</div>
                                         </div>
+
+
+                                        <div class="col-md-4">
+                                            <label class="form-label" for="employment_type">{{ translations.employment_type ?? 'Forma zatrudnienia' }}</label>
+                                        </div>
+                                        <div class="col-md-8">
+                                            <select class="form-select" name="employment_type" id="employment_type">
+                                                <option value="employment_contract" selected>{{ translations.employment_type_employment_contract ?? 'Umowa o pracę' }}</option>
+                                                <option value="civil_law_contract">{{ translations.employment_type_civil_law_contract ?? 'Umowa cywilnoprawna' }}</option>
+                                                <option value="b2b">{{ translations.employment_type_b2b ?? 'B2B / Samozatrudnienie' }}</option>
+                                                <option value="temporary_work">{{ translations.employment_type_temporary_work ?? 'Praca tymczasowa' }}</option>
+                                                <option value="internship">{{ translations.employment_type_internship ?? 'Staż / Praktyka' }}</option>
+                                                <option value="volunteer">{{ translations.employment_type_volunteer ?? 'Wolontariat' }}</option>
+                                                <option value="other">{{ translations.employment_type_other ?? 'Inne' }}</option>
+                                            </select>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -178,6 +194,7 @@ document.addEventListener('DOMContentLoaded', () => {
             display_name: displayNameInp.value.trim(),
             phone:        document.getElementById('phone').value.trim(),
             lang_code:    document.getElementById('lang_code').value,
+            employment_type: document.getElementById('employment_type').value,
             login:        loginInp.value.trim(),
             password:     document.getElementById('password').value,
             workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value)

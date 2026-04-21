@@ -1,0 +1,468 @@
+<?php $this->view("page_components/header"); ?>
+
+    <div class="page-heading">
+        <h3><?= $translations['materials'] ?></h3>
+    </div>
+    <div class="page-content">
+
+        <div class="section">
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title"><?= $translations['parameters'] ?></h4>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-body px-3 py-4-5">
+                                <?php if (!empty($errors)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-danger text-center"
+                                                 role="alert"><?= implode("<br>", $errors) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="row px-2">
+                                    <div class="col-3">
+                                        <label class="form-label" for="requisition_period_days">
+                                            <?= $translations['requisition_period_days'] ?>
+                                        </label>
+                                        <input type="number" class="form-control" id="requisition_period_days" placeholder="0" value="7" required>
+                                    </div>
+
+                                    <div class="col-2">
+                                        <label class="form-label" for="beginning_of_period">
+                                            <?= $translations['beginning_of_period'] ?>
+                                        </label>
+                                        <input type="date" class="form-control" id="beginning_of_period"
+                                               min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>"/>
+                                    </div>
+
+                                    <div class="col-4">
+                                        <label class="form-label" for="type_of_requisition">
+                                            <?= $translations['type_of_requisition'] ?>
+                                        </label>
+                                        <select class="form-select" id="type_of_requisition">
+                                            <option value="stock_minimum"><?= $translations['fill_stock_minimum'] ?></option>
+                                            <option value="standard"
+                                                    selected><?= $translations['standard_requisition'] ?></option>
+                                        </select>
+                                    </div>
+
+
+
+                                    <div class="col-3">
+                                        <label class="form-label" for="sales_forecast">
+                                            <?= $translations['planning_sales_perc_av'] ?>
+                                        </label>
+                                        <input type="range" class="form-range" id="sales_forecast" min="70" max="150"
+                                               value="100" oninput="updateSalesValue(this.value)">
+                                        <div style="text-align: center; margin-top: 5px; font-weight: bold;">
+                                            <span id="salesValue">100%</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-3">
+                                        <label class="form-label">
+                                            <?= $translations['product_category'] ?>
+                                        </label>
+                                        <div class="form-check form-switch">
+                                            <input
+                                                class="form-check-input"
+                                                type="checkbox"
+                                                role="switch"
+                                                id="materials" name="materials" value="1" checked disabled>
+                                            <label class="form-check-label"
+                                                   for="materials"><?= $translations['materials'] ?></label>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <button class="btn btn-primary float-end" style="height: 4rem" id="generate_requisition"
+                                                onclick="getRequisitionData()"><?= $translations['generate_requisition_list'] ?></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title"><?= $translations['requisition_list'] ?></h4>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-body px-3 py-4">
+                                <?php if (!empty($errors)): ?>
+                                    <div class="row">
+                                        <div class="col-4"></div>
+                                        <div class="col-4">
+                                            <div class="alert alert-danger text-center"
+                                                 role="alert"><?= implode("<br>", $errors) ?></div>
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="row">
+                                    <div class="col-4 ">
+                                        <div class="card border-start border-5 border-dark bg-light-secondary">
+                                            <div class="card-header bg-light-secondary">
+                                                <h4 class="card-title"><?= $translations['total_items'] ?></h4>
+                                            </div>
+                                            <div class="card-body">
+                                                <h3><span id="total_items">-</span></h3>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-4">
+                                        <div class="card border-start border-5 border-dark bg-light-secondary">
+                                            <div class="card-header bg-light-secondary">
+                                                <h4 class="card-title"><?= $translations['estimated_value'] ?></h4>
+                                            </div>
+                                            <div class="card-body">
+                                                <h3><span id="estimated_value">-</span> <?= CURRENCY_SYMBOL ?></h3>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <table class="table" style="font-size: 0.8rem" id="requisition_table">
+                                            <thead>
+                                            <tr>
+                                                <th><?= $translations['product'] ?></th>
+                                                <th><?= $translations['in_stock'] ?></th>
+                                                <th><?= $translations['in_order'] ?></th>
+                                                <th><?= $translations['stock_minimum'] ?></th>
+                                                <th><?= $translations['used'] ?></th>
+                                                <th><?= $translations['client_order'] ?></th>
+                                                <th><?= $translations['plus_forecast'] ?></th>
+                                                <th><?= $translations['to_order'] ?></th>
+                                                <th><?= $translations['unit_price'] ?></th>
+                                                <th><?= $translations['total_price'] ?></th>
+                                                <th></th>
+                                            </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+
+                                    <div class="col-12">
+                                        <button class="btn btn-success float-end" id="save_requisition"
+                                                onclick="saveRequisition()"><?= $translations['save_requisition_list'] ?></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal do edycji ilości zamawianej -->
+    <div class="modal fade" id="editQuantityModal" tabindex="-1" aria-labelledby="editQuantityModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editQuantityModalLabel"><?= $translations['to_order'] ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $translations['close'] ?>"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="editQuantityInput" class="form-label"><?= $translations['to_order'] ?> [<span id="editedQuantityUnit"></span>]</label>
+                    <input type="number" class="form-control" id="editQuantityInput" min="0" step="0.01">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= $translations['close'] ?></button>
+                    <button type="button" class="btn btn-primary" id="saveQuantityBtn" onclick="saveNewQuantity()"><?= $translations['insert'] ?></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script type="text/javascript">
+
+        function updateSalesValue(value) {
+            document.getElementById("salesValue").innerText = value + "%";
+        }
+
+        function getRequisitionData() {
+            const requisitionPeriod = document.getElementById("requisition_period_days").value;
+            const beginningOfPeriod = document.getElementById("beginning_of_period").value;
+            const salesForecast = document.getElementById("sales_forecast").value;
+            const typeOfRequisition = document.getElementById("type_of_requisition").value;
+
+            if (beginningOfPeriod === "") {
+                alert("<?=$translations['beginning_of_period_required']?>");
+                return;
+            }
+
+            api(`/ajax/materials/requisitions/data?requisition_period_days=${requisitionPeriod}&beginning_of_period=${beginningOfPeriod}&sales_forecast=${salesForecast}&type_of_requisition=${typeOfRequisition}`, {
+                method: "GET"
+            })
+                .then(data => {
+                    if (data.ok) {
+                        const requisitionData = aggregateRequisitionData(data.data);
+                        populateRequisitionTable(requisitionData);
+                    } else {
+                        alert(data.message);
+                    }
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+        function populateRequisitionTable(data) {
+            const tbody = document.querySelector("#requisition_table tbody");
+            tbody.innerHTML = ""; // Clear existing rows
+
+            data.sort((a, b) => a.category_name.localeCompare(b.category_name));
+
+            let totalItems = 0;
+            let estimatedValue = 0;
+
+            if (data.length > 0) {
+                let rowIndex = 0;
+                for (let i = 0; i < data.length; i++) {
+                    // Wiersz kategorii
+                    let catRow = tbody.insertRow(tbody.rows.length);
+                    catRow.classList.add("bg-light-info");
+                    catRow.insertCell(0).innerText = data[i].category_name;
+                    for (let c = 1; c < 10; c++) catRow.insertCell(c).innerText = "";
+                    catRow.insertCell(10).innerHTML = `<button class="btn btn-outline-success float-end" onclick="showHideRow('cat_row_${i}')">+</button>`;
+
+                    // Produkty w kategorii
+                    for (let j = 0; j < data[i].products.length; j++) {
+                        let prod = data[i].products[j];
+                        let prodRow = tbody.insertRow(tbody.rows.length);
+                        prodRow.classList.add(`cat_row_${i}`);
+                        prodRow.classList.add("hideRow");
+                        prodRow.classList.add("product-row");
+                        prodRow.insertCell(0).innerHTML = `${prod.material_name} <input type="hidden" value="${prod.id_material}">`;
+                        prodRow.insertCell(1).innerText = prod.in_stock_quantity;
+                        prodRow.insertCell(2).innerText = prod.in_order;
+                        prodRow.insertCell(3).innerHTML = `${prod.minimum_quantity} <input type="hidden" value="${prod.id_unit}">`;
+                        prodRow.insertCell(4).innerText = prod.usage_period;
+                        prodRow.insertCell(5).innerText = prod.order_by_client;
+                        prodRow.insertCell(6).innerText = prod.markup_qty;
+                        prodRow.insertCell(7).innerText = prod.qty_to_order + prod.unit_name;
+                        prodRow.insertCell(8).innerText = Number(prod.base_unit_price_gross).toFixed(5);
+                        prodRow.insertCell(9).innerText = Number(prod.total_price_gross).toFixed(2);
+
+                        prodRow.insertCell(10).innerHTML = `<button class="btn btn-outline-warning" onclick="changeQuantity(this)">+/-</button>`;
+                    }
+                }
+            }
+
+            calculateTotalPriceAndItems();
+        }
+
+        function saveNewQuantity(){
+            const modal = document.getElementById("editQuantityModal");
+            const rowIndex = modal.dataset.rowIndex;
+            const newQty = parseFloat(document.getElementById("editQuantityInput").value.replace(',', '.'));
+            const unit = document.getElementById("editedQuantityUnit").innerText;
+
+            if (isNaN(newQty) || newQty < 0) {
+                alert("<?=$translations['invalid_quantity']?>");
+                return;
+            }
+
+            // Pobierz wiersz produktu do aktualizacji
+            const row = document.querySelector("#requisition_table tbody").rows[rowIndex-1];
+            // Ustaw nową ilość w odpowiedniej komórce (kolumna 6)
+            row.cells[6].innerText = newQty + unit;
+
+            // Zamknij modal
+            const bootstrapModal = bootstrap.Modal.getInstance(modal);
+            bootstrapModal.hide();
+
+            //zaktualizuj cenę całkowitą
+            const priceCell = row.cells[7];
+            const basePrice = parseFloat(priceCell.innerText);
+            const totalPrice = (basePrice * newQty).toFixed(2);
+            row.cells[8].innerText = totalPrice;
+
+            calculateTotalPriceAndItems();
+        }
+
+        function changeQuantity(button) {
+            // Pobierz wiersz produktu, do którego należy przycisk
+            const row = button.closest("tr");
+            // Pobierz ilość do zamówienia z odpowiedniej komórki (kolumna 7)
+            const qtyCell = row.cells[6];
+            // Wyodrębnij liczbę z tekstu (może być z jednostką, np. "5kg")
+            const qtyMatch = qtyCell.innerText.match(/[\d\.,]+/);
+
+            const unit = qtyCell.innerText.replace(/[\d\.,\s]/g, "");
+
+            // Ustaw jednostkę w modalu
+            document.getElementById("editedQuantityUnit").innerText = unit;
+
+            const currentQty = qtyMatch ? parseFloat(qtyMatch[0].replace(',', '.')) : 0;
+            // Ustaw wartość w inpucie modala
+            document.getElementById("editQuantityInput").value = currentQty;
+            // Zapamiętaj wiersz do późniejszej aktualizacji
+            document.getElementById("editQuantityModal").dataset.rowIndex = row.rowIndex;
+            // Otwórz modal (Bootstrap 5)
+            const modal = new bootstrap.Modal(document.getElementById("editQuantityModal"));
+            modal.show();
+        }
+
+
+        function calculateTotalPriceAndItems() {
+            const tbody = document.querySelector("#requisition_table tbody");
+            let totalItems = 0;
+            let estimatedValue = 0;
+
+            for (let i = 0; i < tbody.rows.length; i++) {
+                const row = tbody.rows[i];
+                // Sprawdzamy, czy to wiersz produktu (ma klasę bg-light-secondary)
+                if (row.classList.contains("product-row")) {
+                    const qtyCell = row.cells[7];
+                    const priceCell = row.cells[9];
+                    if (qtyCell && priceCell) {
+                        // Wyciągamy ilość (może być z jednostką, np. "5kg")
+                        const qty = parseFloat(qtyCell.innerText) || 0;
+                        const price = parseFloat(priceCell.innerText) || 0;
+                        estimatedValue += price;
+
+                        if(qty > 0){
+                            totalItems += 1;
+                        }
+                    }
+
+
+                }
+            }
+
+            document.getElementById("total_items").innerText = totalItems;
+            document.getElementById("estimated_value").innerText = estimatedValue.toFixed(2);
+        }
+
+
+        function aggregateRequisitionData(data) {
+            if (!Array.isArray(data)) return [];
+
+            const categoriesMap = {};
+
+            data.forEach(item => {
+                const catId = item.id_category;
+                if (!categoriesMap[catId]) {
+                    categoriesMap[catId] = {
+                        id_category: catId,
+                        category_name: item.category_name,
+                        products: []
+                    };
+                }
+
+                categoriesMap[catId].products.push({
+                    id_material: item.id_material,
+                    material_name: item.material_name,
+                    usage_period: item.usage_period,
+                    forecasted_usage: item.forecasted_usage,
+                    in_stock_quantity: item.in_stock_quantity,
+                    minimum_quantity: item.minimum_quantity,
+                    qty_to_order: item.qty_to_order,
+                    id_unit: item.id_unit,
+                    unit_name: item.unit_name,
+                    markup_qty: item.markup_qty,
+                    base_unit_price_net: item.base_unit_price_net,
+                    vat_rate: item.vat_rate,
+                    base_unit_price_gross: item.base_unit_price_gross,
+                    total_price_gross: (item.base_unit_price_net * item.qty_to_order * (1 + item.vat_rate / 100)).toFixed(2),
+                    in_order: item.in_order,
+                    order_by_client: item.order_by_client
+                });
+            });
+
+
+
+
+            return Object.values(categoriesMap);
+        }
+
+        function saveRequisition(){
+            const tbody = document.querySelector("#requisition_table tbody");
+            const requisitionItems = [];
+
+            if( tbody.rows.length === 0) {
+                alert("<?=$translations['no_items_in_requisition']?>");
+                return;
+            }
+
+            if (!confirm("<?=$translations['confirm_save_requisition']?>")) {
+                return;
+            }
+
+
+
+
+            for (let i = 0; i < tbody.rows.length; i++) {
+                const row = tbody.rows[i];
+                if (row.classList.contains("product-row")) {
+                    const item = {
+                        id_material: row.cells[0].querySelector('input[type="hidden"]').value,
+                        in_stock_quantity: parseFloat(row.cells[1].innerText),
+                        in_order: parseFloat(row.cells[2].innerText),
+                        minimum_quantity: parseFloat(row.cells[3].innerText),
+                        usage_period: parseFloat(row.cells[4].innerText),
+                        order_by_client: parseFloat(row.cells[5].innerText),
+                        markup_qty: parseFloat(row.cells[6].innerText),
+                        qty_to_order: parseFloat(row.cells[7].innerText),
+                        base_unit_price_gross: parseFloat(row.cells[8].innerText),
+                        total_value_gross: parseFloat(row.cells[9].innerText),
+                        id_unit: row.cells[3].querySelector('input[type="hidden"]').value,
+                    };
+                    requisitionItems.push(item);
+                }
+            }
+
+            const data = {
+                requisition_items: requisitionItems,
+                requisition_period_days: document.getElementById("requisition_period_days").value,
+                beginning_of_period: document.getElementById("beginning_of_period").value,
+                sales_forecast: document.getElementById("sales_forecast").value,
+                type_of_requisition: document.getElementById("type_of_requisition").value
+            }
+
+            api("/ajax/materials/requisitions", {
+                method: "POST",
+                data
+            })
+                .then(result => {
+                    if(!result.ok){
+                        showSnack(false, "<?=$translations['error_saving_requisition']?>");
+                        return
+                    }
+
+                    try {
+                        downloadPdf(
+                            `/panel/ajax/materials/requisitions/${result.inserted_id}/document`,
+                            {  },
+                            `requisition.pdf`
+                        );
+
+
+                        showSnack(true);
+                        setTimeout(() => {
+                            location.reload();
+                        }, 1000);
+
+                    } catch (err) {
+                        console.error(err);
+                        showSnack(false, err.message || 'Something went wrong.');
+                        document.getElementById("id_accept_stocktaking_btn").disabled = false;
+
+                    }
+
+                    alert("<?=$translations['requisition_saved']?>");
+
+                })
+                .catch(error => console.error('Error:', error));
+        }
+
+    </script>
+
+<?php $this->view("page_components/footer"); ?>

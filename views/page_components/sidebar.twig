@@ -73,8 +73,15 @@
                                     <a href="{{ root }}/analysis/revenue">{{ translations.sales_effectiveness }}</a>
 {#                                    <a href="{{ root }}/Analysis/sales/effectiveness">{{ translations.sales_effectiveness }}</a>#}
                                 </li>
-                                <li class="submenu-item disabled-sidebar-item">
-                                    <a href="{{ root }}/Statistic/sales">{{ translations.bep }}</a>
+                                <li class="submenu-item ">
+                                    <a href="{{ root }}/analysis/targets">{{ translations.targets }}</a>
+{#                                    <a href="{{ root }}/Analysis/sales/effectiveness">{{ translations.sales_effectiveness }}</a>#}
+                                </li>
+                                <li class="submenu-item">
+                                    <a href="{{ root }}/analysis/b2b">{{ translations.b2b_dashboard ?? 'B2B — Analityka' }}</a>
+                                </li>
+                                <li class="submenu-item">
+                                    <a href="{{ root }}/analysis/insights">{{ translations.network_insight ?? 'Insight — benchmark sieci' }}</a>
                                 </li>
                             </ul>
                         </li>
@@ -238,9 +245,6 @@
                                 <span>{{ translations.evidence }}</span>
                             </a>
                             <ul class="submenu second-submenu">
-                                <li class="submenu-item ">
-                                    <a href="{{ root }}/products/waste">{{ translations.waste }}</a>
-                                </li>
                                 <li class="submenu-item disabled-sidebar-item">
                                     <a href="{{ root }}/product-evidence/waste">{{ translations.stocktaking }}</a>
                                 </li>

@@ -140,5 +140,17 @@
   "last_updated": "Ultima modifica",
   "edited": "modif.",
   "added": "Aggiunto",
-  "loading": "Caricamento…"
+  "loading": "Caricamento…",
+  "franchise_role": "Tipo dipendente",
+  "franchise_role_employee": "Dipendente",
+  "franchise_role_franchisee": "Affiliato",
+  "franchise_role_franchise_partner": "Partner franchising",
+  "employment_type": "Tipo di contratto",
+  "employment_type_employment_contract": "Contratto di lavoro",
+  "employment_type_civil_law_contract": "Contratto di diritto civile",
+  "employment_type_b2b": "B2B / Lavoro autonomo",
+  "employment_type_temporary_work": "Lavoro temporaneo",
+  "employment_type_internship": "Tirocinio / Apprendistato",
+  "employment_type_volunteer": "Volontariato",
+  "employment_type_other": "Altro"
 }

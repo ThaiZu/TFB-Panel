@@ -28,7 +28,9 @@
 .wz-step.locked .wz-step-num{background:#e0e0e0;color:#bbb}
 .wz-panel{display:none}
 .wz-panel.active{display:block}
-.wz-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;color:#666;white-space:nowrap}
+.wz-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;background:#2c3e6b;color:#e8edf8}
+.wz-table thead{position:sticky;top:0;z-index:2;box-shadow:0 2px 3px rgba(0,0,0,.15)}
+.wz-table-wrap{overflow-x:auto;overflow-y:auto;max-height:520px}
 .cat-sep td{background:#f8f8f8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#888;padding:5px 12px;border-top:1.5px solid #e8e8e8}
 .mono{font-family:monospace}
 .wz-nav{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
@@ -121,7 +123,7 @@
         </div>
         <div class="card-body p-0">
             <div id="step1Loading" class="text-center py-4 text-muted" style="display:none"><div class="spinner-border spinner-border-sm me-2"></div> {{ translations.loading }}...</div>
-            <div style="overflow-x:auto">
+            <div class="wz-table-wrap">
                 <table class="table table-sm wz-table mb-0" id="step1Table">
                     <thead><tr>
                         <th class="text-start" style="min-width:120px">{{ translations.product }}</th>
@@ -131,12 +133,12 @@
                         <th class="text-end">{{ translations.stock_min }}</th>
                         <th class="text-end">{{ translations.to_order_short }}</th>
                         <th class="text-center">{{ translations.pack_short }}</th>
-                        <th class="text-center" style="color:#435ebe">{{ translations.min_packs }}</th>
-                        <th class="text-center" style="color:#198754;min-width:75px">{{ translations.validated }}</th>
+                        <th class="text-center" style="color:#93c5fd">{{ translations.min_packs }}</th>
+                        <th class="text-center" style="color:#6ee7b7;min-width:75px">{{ translations.validated }}</th>
                         <th class="text-end">{{ translations.unit_price }}</th>
-                        <th class="text-end" style="color:#6366f1;white-space:nowrap;border-left:2px solid #e8e8e8">{{ translations.col_pieces }}</th>
+                        <th class="text-end" style="color:#a5b4fc;white-space:nowrap;border-left:2px solid #4a5a8a">{{ translations.col_pieces }}</th>
                         <th class="text-end" style="white-space:nowrap">{{ translations.col_price_per_carton }}</th>
-                        <th class="text-end" style="color:#198754;white-space:nowrap">{{ translations.col_value }}</th>
+                        <th class="text-end" style="color:#6ee7b7;white-space:nowrap">{{ translations.col_value }}</th>
                     </tr></thead>
                     <tfoot id="step1Foot"></tfoot>
                     <tbody id="step1Body"><tr><td colspan="14" class="text-center text-muted py-4">{{ translations.click_refresh_to_load }}</td></tr></tbody>
@@ -258,7 +260,7 @@
             <h5 class="card-title mb-0">{{ translations.order_details }}</h5>
             <button class="btn btn-outline-secondary btn-sm" onclick="addProductModal()">{{ translations.add_product_btn }}</button>
         </div>
-        <div style="overflow-x:auto">
+        <div class="wz-table-wrap">
             <table class="table table-sm wz-table mb-0">
                 <thead id="orderHead"></thead>
                 <tbody id="orderBody"></tbody>
@@ -283,7 +285,7 @@
             <h5 class="card-title mb-0">{{ translations.bon_de_commande }}</h5>
             <button class="btn btn-outline-secondary btn-sm" onclick="wzNav(3)">&#x270F; {{ translations.modify }}</button>
         </div>
-        <div style="overflow-x:auto">
+        <div class="wz-table-wrap">
             <table class="table table-sm wz-table mb-0">
                 <thead><tr>
                     <th class="text-start" style="min-width:160px">{{ translations.product }}</th>
@@ -760,35 +762,35 @@ function renderOrderTable(){
     if(isSplit){
         head.innerHTML='<tr>'
             +'<th class="text-start" rowspan="2" style="min-width:150px">'+TRANS.product+'</th>'
-            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">'+TRANS.stock+'</th>'
-            +'<th colspan="3" style="text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.delivery_1+'</th>'
-            +'<th colspan="3" style="text-align:center;background:#dcfce7;color:#166534">'+TRANS.delivery_2+'</th>'
-            +'<th colspan="2" style="text-align:center;background:#f3f4f6;color:#374151">'+TRANS.total+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#1e3a5f;color:#93c5fd">'+TRANS.stock+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#1e3a5f;color:#60a5fa">'+TRANS.delivery_1+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#14532d;color:#6ee7b7">'+TRANS.delivery_2+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#1f2937;color:#d1d5db">'+TRANS.total+'</th>'
             +'<th rowspan="2" style="width:32px"></th>'
             +'</tr><tr>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dbeafe;color:#1d4ed8">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.pack_price_net+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dbeafe;color:#1d4ed8">'+TRANS.subtotal_short+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#dcfce7;color:#166534">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.pack_price_net+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#dcfce7;color:#166534">'+TRANS.subtotal_short+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
+            +'<th style="font-size:9px;background:#1e3a5f;color:#93c5fd">'+TRANS.min_packs+'</th>'
+            +'<th style="font-size:9px;background:#1e3a5f;color:#93c5fd">'+TRANS.unit+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#1e3a5f;color:#60a5fa">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#1e3a5f;color:#60a5fa">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#1e3a5f;color:#60a5fa">'+TRANS.subtotal_short+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#14532d;color:#6ee7b7">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#14532d;color:#6ee7b7">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#14532d;color:#6ee7b7">'+TRANS.subtotal_short+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#1f2937;color:#d1d5db">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#1f2937;color:#d1d5db">'+TRANS.total+'</th>'
             +'</tr>';
     } else {
         head.innerHTML='<tr>'
             +'<th class="text-start" rowspan="2" style="min-width:150px">'+TRANS.product+'</th>'
-            +'<th colspan="2" style="text-align:center;background:#eef2ff;color:#435ebe">'+TRANS.stock+'</th>'
-            +'<th colspan="3" style="text-align:center;background:#f3f4f6;color:#374151">'+TRANS.order+'</th>'
+            +'<th colspan="2" style="text-align:center;background:#1e3a5f;color:#93c5fd">'+TRANS.stock+'</th>'
+            +'<th colspan="3" style="text-align:center;background:#1f2937;color:#d1d5db">'+TRANS.order+'</th>'
             +'<th rowspan="2" style="width:32px"></th>'
             +'</tr><tr>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.min_packs+'</th>'
-            +'<th style="font-size:9px;background:#eef2ff;color:#435ebe">'+TRANS.unit+'</th>'
-            +'<th style="font-size:9px;text-align:center;background:#f3f4f6">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.pack_price_net+'</th>'
-            +'<th style="font-size:9px;text-align:right;background:#f3f4f6">'+TRANS.total+'</th>'
+            +'<th style="font-size:9px;background:#1e3a5f;color:#93c5fd">'+TRANS.min_packs+'</th>'
+            +'<th style="font-size:9px;background:#1e3a5f;color:#93c5fd">'+TRANS.unit+'</th>'
+            +'<th style="font-size:9px;text-align:center;background:#1f2937;color:#d1d5db">'+TRANS.quantity+' ('+TRANS.carton_short+')'+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#1f2937;color:#d1d5db">'+TRANS.pack_price_net+'</th>'
+            +'<th style="font-size:9px;text-align:right;background:#1f2937;color:#d1d5db">'+TRANS.total+'</th>'
             +'</tr>';
     }
     var entries=Object.entries(ORDER).filter(function(e){

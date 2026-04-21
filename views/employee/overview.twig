@@ -174,6 +174,10 @@
                                     {{ translations.lang ?? 'Język' }}
                                     <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
                                 </th>
+                                <th class="sort-th d-none d-md-table-cell" data-col="franchise_role">
+                                    {{ translations.franchise_role ?? 'Typ pracownika' }}
+                                    <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
+                                </th>
                                 <th class="sort-th" data-col="status">
                                     {{ translations.status ?? 'Status' }}
                                     <i class="bi bi-arrow-up"></i><i class="bi bi-arrow-down"></i>
@@ -203,6 +207,7 @@
                                 data-sort-workstation="{{ employee.getWorkstationString()|lower }}"
                                 data-sort-lang="{{ employee.getLangCode()|lower }}"
                                 data-sort-status="{{ isInactive ? '1' : '0' }}"
+                                data-sort-franchise_role="{{ employee.getFranchiseRole()|lower }}"
                                 data-sort-rating=""
                                 data-avg-rating=""
                                 data-employee-id="{{ employee.getId() }}"
@@ -253,6 +258,16 @@
                                         <span class="badge bg-light text-dark border">{{ employee.getLangCode()|upper }}</span>
                                     {% else %}-{% endif %}
                                 </td>
+                                <td class="d-none d-md-table-cell">
+                                    {% set role = employee.getFranchiseRole() %}
+                                    {% if role == 'franchisee' %}
+                                        <span class="badge bg-primary">{{ translations.franchise_role_franchisee ?? 'Franczyzobiorca' }}</span>
+                                    {% elseif role == 'franchise_partner' %}
+                                        <span class="badge bg-warning text-dark">{{ translations.franchise_role_franchise_partner ?? 'Partner franczyzowy' }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ translations.franchise_role_employee ?? 'Pracownik' }}</span>
+                                    {% endif %}
+                                </td>
                                 <td>
                                     {% if isInactive %}
                                         <span class="badge bg-secondary">{{ translations.inactive ?? 'Nieaktywny' }}</span>
@@ -293,6 +308,7 @@
                                                 )">
                                             <i class="bi bi-star"></i>
                                         </button>
+                                        {% if role != 'franchisee' %}
                                         <button type="button"
                                                 class="btn btn-outline-success btn-sm"
                                                 title="{{ translations.salary ?? 'Stawka godzinowa' }}"
@@ -302,6 +318,7 @@
                                                 )">
                                             <i class="bi bi-cash"></i>
                                         </button>
+                                        {% endif %}
                                     </div>
                                 </td>
                             </tr>

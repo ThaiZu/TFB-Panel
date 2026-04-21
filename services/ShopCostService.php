@@ -35,4 +35,10 @@ class ShopCostService {
     {
         return $this->shopCostRepository->delete($id);
     }
+
+    public function copyFromPreviousMonth($targetPeriod)
+    {
+        $id_shop = GlobalRegistry::get('user')->getIdShop();
+        return $this->shopCostRepository->copyFromPreviousMonth($id_shop, $targetPeriod);
+    }
 }

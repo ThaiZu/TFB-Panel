@@ -105,6 +105,38 @@
 
                                 <dt class="col-5 text-muted">{{ translations.lang ?? 'Język' }}</dt>
                                 <dd class="col-7 mb-0">{{ employee.getLangCode() ? employee.getLangCode()|upper : '-' }}</dd>
+
+                                <dt class="col-5 text-muted mt-2">{{ translations.franchise_role ?? 'Typ pracownika' }}</dt>
+                                <dd class="col-7 mb-0 mt-2">
+                                    {% set role = employee.getFranchiseRole() %}
+                                    {% if role == 'franchisee' %}
+                                        <span class="badge bg-primary">{{ translations.franchise_role_franchisee ?? 'Franczyzobiorca' }}</span>
+                                    {% elseif role == 'franchise_partner' %}
+                                        <span class="badge bg-warning text-dark">{{ translations.franchise_role_franchise_partner ?? 'Partner franczyzowy' }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ translations.franchise_role_employee ?? 'Pracownik' }}</span>
+                                    {% endif %}
+                                </dd>
+
+                                <dt class="col-5 text-muted mt-2">{{ translations.employment_type ?? 'Forma zatrudnienia' }}</dt>
+                                <dd class="col-7 mb-0 mt-2">
+                                    {% set et = employee.getEmploymentType() %}
+                                    {% if et == 'civil_law_contract' %}
+                                        <span class="badge bg-info text-dark">{{ translations.employment_type_civil_law_contract ?? 'Umowa cywilnoprawna' }}</span>
+                                    {% elseif et == 'b2b' %}
+                                        <span class="badge bg-dark">{{ translations.employment_type_b2b ?? 'B2B' }}</span>
+                                    {% elseif et == 'temporary_work' %}
+                                        <span class="badge bg-secondary">{{ translations.employment_type_temporary_work ?? 'Praca tymczasowa' }}</span>
+                                    {% elseif et == 'internship' %}
+                                        <span class="badge bg-success">{{ translations.employment_type_internship ?? 'Staż / Praktyka' }}</span>
+                                    {% elseif et == 'volunteer' %}
+                                        <span class="badge bg-warning text-dark">{{ translations.employment_type_volunteer ?? 'Wolontariat' }}</span>
+                                    {% elseif et == 'other' %}
+                                        <span class="badge bg-light text-dark border">{{ translations.employment_type_other ?? 'Inne' }}</span>
+                                    {% else %}
+                                        <span class="badge bg-primary">{{ translations.employment_type_employment_contract ?? 'Umowa o pracę' }}</span>
+                                    {% endif %}
+                                </dd>
                             </dl>
                         </div>
                     </div>
@@ -150,7 +182,7 @@
 
                 {# ── Stanowiska pracy ── #}
                 <div class="divider mt-4">
-                    <div class="divider-text">{{ translations.workstations ?? 'Stanowiska pracy' }}</div>
+                    <div class="divider-`text">{{ translations.workstations ?? 'Stanowiska pracy' }}</div>
                 </div>
 
                 {% set workstations = employee.getWorkstations() ?? [] %}

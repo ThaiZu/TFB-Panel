@@ -21,7 +21,7 @@ class PriceController extends Controller
     public function priceManage(): void
     {
         $dateTo   = $_GET['date'] ?? date('Y-m-d');
-        $dateFrom = date('Y-m-d', strtotime($dateTo . ' -90 days'));
+        $dateFrom = date('Y-m-d', strtotime($dateTo . ' -180 days'));
 
         $data['dateTo']    = $dateTo;
         $data['dateFrom']  = $dateFrom;

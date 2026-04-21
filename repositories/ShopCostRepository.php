@@ -40,4 +40,9 @@ class ShopCostRepository {
         return $this->apiClient->delete("/shops/costs/{$id}");
     }
 
+    public function copyFromPreviousMonth($id_shop, $targetPeriod)
+    {
+        return $this->apiClient->post("/shops/$id_shop/costs/copy", ['target_period' => $targetPeriod]);
+    }
+
 }

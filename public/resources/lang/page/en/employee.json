@@ -140,5 +140,17 @@
   "last_updated": "Last edited",
   "edited": "edited",
   "added": "Added",
-  "loading": "Loading…"
+  "loading": "Loading…",
+  "franchise_role": "Employee type",
+  "franchise_role_employee": "Employee",
+  "franchise_role_franchisee": "Franchisee",
+  "franchise_role_franchise_partner": "Franchise partner",
+  "employment_type": "Employment type",
+  "employment_type_employment_contract": "Employment contract",
+  "employment_type_civil_law_contract": "Civil law contract",
+  "employment_type_b2b": "B2B / Self-employment",
+  "employment_type_temporary_work": "Temporary work",
+  "employment_type_internship": "Internship / Apprenticeship",
+  "employment_type_volunteer": "Volunteer",
+  "employment_type_other": "Other"
 }

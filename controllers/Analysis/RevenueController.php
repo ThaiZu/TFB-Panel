@@ -6,50 +6,57 @@ use Symfony\Component\HttpFoundation\Request;
 class RevenueController extends Controller
 {
     private $salesStatisticsService;
+    private $shopMetricTargetService;
+    private $globalParamService;
     public function __construct(ServiceFactory $serviceFactory)
     {
-        $this->salesStatisticsService = $serviceFactory->createSalesStatisticsService();
+        $this->salesStatisticsService  = $serviceFactory->createSalesStatisticsService();
+        $this->shopMetricTargetService = $serviceFactory->createShopMetricTargetService();
+        $this->globalParamService      = $serviceFactory->createGlobalParamService();
     }
     /**
      * Główny widok dashboardu przychodów.
-     * Ładuje dane bieżącego roku i poprzedniego jako JSON do Twiga,
-     * by wyrenderować dashboard bez dodatkowych wywołań AJAX przy starcie.
      */
     public function dashboard()
     {
-        $currentYear = (int) date('Y');
-        $prevYear    = $currentYear - 1;
-        $currentYearData = $this->salesStatisticsService->getMontlhySummary([
-            'date_from' => "$currentYear-01",
-            'date_to'   => "$currentYear-12",
-        ]);
-        $prevYearData = $this->salesStatisticsService->getMontlhySummary([
-            'date_from' => "$prevYear-01",
-            'date_to'   => "$prevYear-12",
-        ]);
-        $data['current_year']      = $currentYear;
-        $data['prev_year']         = $prevYear;
-        $data['current_year_data'] = json_encode($currentYearData);
-        $data['prev_year_data']    = json_encode($prevYearData);
+        $currentYear  = (int) date('Y');
+        $currentMonth = (int) date('n');
+        $prevYear     = $currentYear - 1;
+
+        // Pobierz ID sklepu z kontekstu zalogowanego użytkownika
+        $user   = \GlobalRegistry::get('user') ?? [];
+        $shopId = (int)($user->getIdShop() ?? 0);
+
+        // Targety dla bieżącego miesiąca (SSR — wstępne dane dla JS)
+        $targets = [];
+        if ($shopId > 0) {
+            $targets = $this->shopMetricTargetService->getTargets($shopId, $currentYear, $currentMonth);
+        }
+
+        $data['current_year']              = $currentYear;
+        $data['prev_year']                 = $prevYear;
+        $data['current_year_data']         = '[]';
+        $data['prev_year_data']            = '[]';
+        $data['targets_json']              = json_encode($targets, JSON_UNESCAPED_UNICODE);
+        $data['targets_month']             = $currentMonth;
+        $data['targets_year']              = $currentYear;
+        $data['shop_id']                   = $shopId;
+        $data['b2b_min_transaction_value'] = $this->globalParamService->getFloat('b2b_min_transaction_value', 0.0);
         $this->view('analysis/revenue_dashboard', $data);
     }
     /**
-     * Endpoint AJAX — zwraca dane miesięczne dla wybranego zakresu dat
-     * oraz dla odpowiadającego okresu rok wcześniej (N-1).
-     *
+     * Endpoint AJAX — dane miesięczne (bieżący zakres + N-1)
      * POST /ajax/analysis/revenue/monthly-data
-     * Body: { date_from: "YYYY-MM", date_to: "YYYY-MM" }
      */
     public function getMonthlyData()
     {
-        $request = Request::createFromGlobals();
-        $body    = $this->getJson($request);
+        $request  = Request::createFromGlobals();
+        $body     = $this->getJson($request);
         $dateFrom = $body['date_from'] ?? null;
         $dateTo   = $body['date_to']   ?? null;
         if (!$dateFrom || !$dateTo) {
             return $this->json(['error' => 'Missing date_from or date_to'], 400);
         }
-        // Oblicz zakres N-1 (rok wcześniej)
         $dateFromPrev = date('Y-m', strtotime("$dateFrom-01 -1 year"));
         $dateToPrev   = date('Y-m', strtotime("$dateTo-01 -1 year"));
         $current  = $this->salesStatisticsService->getMontlhySummary([
@@ -64,5 +71,24 @@ class RevenueController extends Controller
             'current'  => $current,
             'previous' => $previous,
         ]);
+    }
+    /**
+     * Endpoint AJAX — targety roczne dla sklepu zalogowanego użytkownika.
+     * GET /ajax/analysis/revenue/yearly-targets?year={year}
+     */
+    public function getYearlyTargets()
+    {
+        $request = Request::createFromGlobals();
+        $year    = (int)($request->query->get('year') ?? date('Y'));
+
+        $user   = \GlobalRegistry::get('user') ?? [];
+        $shopId = (int)($user->getIdShop() ?? 0);
+
+        if ($shopId <= 0) {
+            return $this->json(['error' => 'No shop assigned'], 400);
+        }
+
+        $targets = $this->shopMetricTargetService->getYearlyTargets($shopId, $year);
+        return $this->json($targets);
     }
 }

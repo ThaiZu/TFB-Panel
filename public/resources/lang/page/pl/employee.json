@@ -140,5 +140,17 @@
   "last_updated": "Ostatnia edycja",
   "edited": "edyt.",
   "added": "Dodano",
-  "loading": "Ładowanie…"
+  "loading": "Ładowanie…",
+  "franchise_role": "Typ pracownika",
+  "franchise_role_employee": "Pracownik",
+  "franchise_role_franchisee": "Franczyzobiorca",
+  "franchise_role_franchise_partner": "Partner franczyzowy",
+  "employment_type": "Forma zatrudnienia",
+  "employment_type_employment_contract": "Umowa o pracę",
+  "employment_type_civil_law_contract": "Umowa cywilnoprawna",
+  "employment_type_b2b": "B2B / Samozatrudnienie",
+  "employment_type_temporary_work": "Praca tymczasowa",
+  "employment_type_internship": "Staż / Praktyka",
+  "employment_type_volunteer": "Wolontariat",
+  "employment_type_other": "Inne"
 }

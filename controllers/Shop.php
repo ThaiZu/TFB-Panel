@@ -66,7 +66,20 @@ class Shop extends Controller
         $response = $this->shopCostService->getCostsForMonthYear($month_year);
         header('Content-Type: application/json');
         echo json_encode($response);
+    }
 
+    public function copyCosts()
+    {
+        $contentType = $_SERVER['CONTENT_TYPE'] ?? '';
+
+        if (stripos($contentType, 'application/json') !== false) {
+            $json = file_get_contents('php://input');
+            $data = json_decode($json, true);
+        }
+
+        $response = $this->shopCostService->copyFromPreviousMonth($data['target_period'] ?? '');
+        header('Content-Type: application/json');
+        echo json_encode($response);
     }
 
 

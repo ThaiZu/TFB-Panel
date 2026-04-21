@@ -12,6 +12,7 @@ use App\User\Repositories\MaterialSupplierContactRepository;
 use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
+use App\User\Repositories\SalesStatisticsRepository;
 use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialPriceService;
 use App\User\Services\MaterialRequisitionService;
@@ -38,7 +39,8 @@ use App\User\Repositories\MaterialSupplierRepository;
 use App\User\Repositories\OfferRepository;
 use App\User\Repositories\ProductRepository;
 use App\User\Repositories\ReportRepository;
-use App\User\Repositories\SalesStatisticsRepository;
+use App\User\Repositories\GlobalParamRepository;
+use App\User\Services\GlobalParamService;
 use App\User\Repositories\ScheduleRepository;
 use App\User\Repositories\ShopCostRepository;
 use App\User\Repositories\ShopRepository;
@@ -72,7 +74,12 @@ use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
 use App\User\Services\ScheduleService;
 use App\User\Services\ShopCostService;
-use App\User\Services\ShopService;
+use App\User\Services\ShopMetricTargetService;
+use App\User\Services\ShopInsightService;
+use App\User\Repositories\ShopMetricTargetRepository;
+use App\User\Repositories\ShopInsightRepository;
+use App\User\Services\B2BDashboardService;
+use App\User\Repositories\B2BDashboardRepository;
 use App\User\Services\TransactionProductService;
 use App\User\Services\TransactionService;
 use App\User\Services\UnitService;
@@ -122,6 +129,21 @@ class ServiceFactory {
     public function createShopService() {
         $shopRepository = new ShopRepository($this->apiClient);
         return new ShopService($shopRepository);
+    }
+
+    public function createShopMetricTargetService() {
+        $repo = new ShopMetricTargetRepository($this->apiClient);
+        return new ShopMetricTargetService($repo);
+    }
+
+    public function createShopInsightService() {
+        $repo = new ShopInsightRepository($this->apiClient);
+        return new ShopInsightService($repo);
+    }
+
+    public function createB2BDashboardService() {
+        $repo = new B2BDashboardRepository($this->apiClient);
+        return new B2BDashboardService($repo);
     }
 
     public function createEmployeeRoleService() {
@@ -313,6 +335,11 @@ class ServiceFactory {
     {
         $priceListRepository = new PriceListRepository($this->apiClient);
         return new PriceListService($priceListRepository);
+    }
+
+    public function createGlobalParamService(): GlobalParamService
+    {
+        return new GlobalParamService(new GlobalParamRepository($this->apiClient));
     }
 
 }

@@ -26,6 +26,7 @@
                             </div>
                             <div class="row mt-5">
                                 <div class="col-12">
+                                    <button class="btn btn-outline-secondary float-end ms-2" id="copy_prev_month_btn" onclick="copyCostsFromPreviousMonth()"><?=$translations['copy_from_previous_month']?></button>
                                     <button class="btn btn-primary float-end" onclick="showNewCostModal()"><?=$translations['add']?></button>
                                 </div>
                             </div>
@@ -317,6 +318,43 @@
                         console.error('Wystąpił błąd:', error);
                     });
 
+            }
+
+            function copyCostsFromPreviousMonth()
+            {
+                var period = document.getElementById('period').value;
+
+                if (!period) {
+                    showSnack(false, "<?=$translations['select_period_first']?>");
+                    return;
+                }
+
+                if (!confirm("<?=$translations['copy_from_previous_month_confirm']?>")) {
+                    return;
+                }
+
+                var btn = document.getElementById('copy_prev_month_btn');
+                btn.disabled = true;
+
+                getJSON('Shop', 'copyCosts', { target_period: period }, 'POST', {
+                    'Content-Type': 'application/json'
+                })
+                    .then(function(res) {
+                        btn.disabled = false;
+                        if (res && res.success) {
+                            showSnack(true, "<?=$translations['costs_copied']?>");
+                            loadCostData(period);
+                        } else if (res && res.description && res.description.indexOf('NO_COSTS_IN_PREVIOUS_MONTH') !== -1) {
+                            showSnack(false, "<?=$translations['no_costs_in_previous_month']?>");
+                        } else {
+                            showSnack(false);
+                        }
+                    })
+                    .catch(function(error) {
+                        btn.disabled = false;
+                        console.error('Błąd kopiowania kosztów:', error);
+                        showSnack(false);
+                    });
             }
 
         </script>
