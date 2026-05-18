@@ -3,6 +3,8 @@
   "availability": "Beschikbaarheid",
   "b2b": "B2B",
   "b2b_clients": "B2B-klanten",
+  "b2b_crm": "B2B — CRM",
+  "b2b_dashboard": "B2B — Analyse",
   "b2c": "B2C",
   "basic_data": "Basisgegevens",
   "benchmark": "Benchmark",
@@ -64,6 +66,7 @@
   "monthly_report": "Maandelijks rapport",
   "my_products": "Mijn producten",
   "my_profile": "Mijn profiel",
+  "network_insight": "Insight — Netwerk Benchmark",
   "new_offer": "Nieuwe offerte",
   "new_order": "Nieuwe bestelling",
   "new_stocktake": "Nieuwe inventarisatie",
@@ -138,5 +141,9 @@
   "unpaid": "Onbetaald",
   "unpicked": "Niet opgehaald",
   "waste": "Verliezen/afval",
-  "work_organization": "Werkorganisatie"
+  "work_organization": "Werkorganisatie",
+  "helpdesk": "Helpdesk",
+  "helpdesk_team": "Consulentengroep",
+  "helpdesk_meetings": "Aankomende vergaderingen",
+  "helpdesk_requests": "Verzoeken / vragen"
 }

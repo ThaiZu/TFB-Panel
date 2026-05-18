@@ -146,87 +146,91 @@ const INS = {
     currency: '{{ currency_symbol }}',
     year:     {{ current_year }},
     month:    {{ current_month }},
-    data:     {{ insight_json | raw }},
+    shopId:   {{ shop_id }},
 };
 
 /* ── Tłumaczenia ───────────────────────────────────────────────── */
 const insTrans = {
-    your_shop:           '{{ translations.insight_your_shop ?? "Twój sklep" }}',
-    network_avg:         '{{ translations.insight_network_avg ?? "Średnia sieci" }}',
-    network_leader:      '{{ translations.insight_network_leader ?? "Lider sieci" }}',
-    rank_label:          '{{ translations.insight_rank_label ?? "Pozycja" }}',
-    vs_avg:              '{{ translations.insight_vs_avg ?? "vs średnia sieci" }}',
-    insufficient_title:  '{{ translations.insight_insufficient_title ?? "Niewystarczające dane do porównania" }}',
-    insufficient_desc:   '{{ translations.insight_insufficient_desc ?? "Dane benchmarkowe są dostępne, gdy w wybranym miesiącu aktywność wykazały co najmniej 3 sklepy sieci." }}',
-    data_for:            '{{ translations.insight_data_for ?? "Dane za:" }}',
-    shops_count:         '{{ translations.insight_shops_count ?? "Liczba sklepów w porównaniu:" }}',
+    your_shop:          '{{ translations.insight_your_shop ?? "Twój sklep" }}',
+    network_avg:        '{{ translations.insight_network_avg ?? "Średnia sieci" }}',
+    network_leader:     '{{ translations.insight_network_leader ?? "Lider sieci" }}',
+    rank_label:         '{{ translations.insight_rank_label ?? "Pozycja" }}',
+    vs_avg:             '{{ translations.insight_vs_avg ?? "vs średnia sieci" }}',
+    insufficient_title: '{{ translations.insight_insufficient_title ?? "Niewystarczające dane do porównania" }}',
+    insufficient_desc:  '{{ translations.insight_insufficient_desc ?? "Dane benchmarkowe są dostępne, gdy w wybranym miesiącu aktywność wykazały co najmniej 3 sklepy sieci." }}',
+    data_for:           '{{ translations.insight_data_for ?? "Dane za:" }}',
+    shops_count:        '{{ translations.insight_shops_count ?? "Liczba sklepów w porównaniu:" }}',
 };
 
 /* ── Formatowanie ──────────────────────────────────────────────── */
 function insFmt(value, unit) {
     if (value === null || value === undefined) return '—';
     const v = Number(value);
-        deltaHtml = `<span class="${cls}">${sign}${insFmt(delta, unit)}${pctStr} ${insTrans.vs_avg}</span>`;
-    if (unit === 'count')  return v.toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    if (unit === 'currency') return v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + INS.currency;
+    if (unit === 'pct')      return v.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    if (unit === 'count')    return v.toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     return String(v);
 }
 
 /* ── Karta metryki ──────────────────────────────────────────────── */
 function buildInsCard(key, metric) {
-    const yourVal   = metric.your_value;
-    const avg       = metric.network_avg;
-    const leader    = metric.leader_value;
-    const rank      = metric.your_rank;
-    const total     = metric.total_count;
-    const delta     = metric.delta;
-    const deltaPct  = metric.delta_pct;
-    const unit      = metric.unit;
-    const ranking   = metric.ranking ?? [];
+    const yourVal  = metric.your_value;
+    const avg      = metric.network_avg;
+    const leader   = metric.leader_value;
+    const rank     = metric.your_rank;
+    const total    = metric.total_count;
+    const delta    = metric.delta;
+    const deltaPct = metric.delta_pct;
+    const unit     = metric.unit;
+    const ranking  = metric.ranking ?? [];
 
     // Delta html
     let deltaHtml = '';
     if (delta !== null && delta !== undefined) {
-        const sign  = delta > 0 ? '+' : '';
-        const cls   = delta > 0 ? 'ins-delta-pos' : (delta < 0 ? 'ins-delta-neg' : 'ins-delta-neu');
+        const sign   = delta > 0 ? '+' : '';
+        const cls    = delta > 0 ? 'ins-delta-pos' : (delta < 0 ? 'ins-delta-neg' : 'ins-delta-neu');
         const pctStr = deltaPct !== null ? ` (${delta > 0 ? '+' : ''}${deltaPct}%)` : '';
-        deltaHtml = `<span class="${cls}">${sign}${insFmt(delta, unit)}${pctStr} vs średnia sieci</span>`;
+        deltaHtml = `<span class="${cls}">${sign}${insFmt(delta, unit)}${pctStr} ${insTrans.vs_avg}</span>`;
     }
 
     // Ranking bar chart
-                    <div class="ins-kpi-label">${insTrans.your_shop}</div>
+    const maxVal = ranking.length > 0 ? Math.max(...ranking.map(r => Number(r.value ?? 0))) : 0;
     const bars = ranking.map(r => {
-        const isCurr  = r.is_current;
-        const barPct  = maxVal > 0 ? (r.value / maxVal * 100).toFixed(1) : 0;
-                    <div class="ins-kpi-label">${insTrans.network_avg}</div>
-        const barCls  = isCurr ? ' is-current' : '';
-        const valCls  = isCurr ? ' is-current' : '';
-                    <div class="ins-kpi-label">${insTrans.network_leader}</div>
-            <div class="ins-bar-label${lblCls}">${r.label}</div>
+        const isCurr = r.is_current;
+        const barPct = maxVal > 0 ? (Number(r.value) / maxVal * 100).toFixed(1) : 0;
+        const barCls = isCurr ? ' is-current' : '';
+        const valCls = isCurr ? ' is-current' : '';
+        const lblCls = isCurr ? ' is-current' : '';
+        return `<div class="ins-bar-row">
+            <div class="ins-bar-label${lblCls}">${r.label ?? '—'}</div>
             <div class="ins-bar-track">
-                <div class="ins-bar-fill${barCls}" style="width:${barPct}%"></div>
-                    <div class="ins-kpi-label">${insTrans.rank_label}</div>
+                <div class="ins-bar-fill${barCls}" style="height:100%;border-radius:4px;width:${barPct}%"></div>
+            </div>
             <div class="ins-bar-val${valCls}">${insFmt(r.value, unit)}</div>
         </div>`;
     }).join('');
+
+    const rankDisplay = (rank && total) ? `${rank}/${total}` : '—';
 
     return `<div class="col-12 col-lg-6">
         <div class="ins-card">
             <div class="ins-metric-title">${metric.label}</div>
             <div class="ins-kpi-row">
                 <div class="ins-kpi ins-kpi-yours">
-                    <div class="ins-kpi-label">Twój sklep</div>
+                    <div class="ins-kpi-label">${insTrans.your_shop}</div>
                     <div class="ins-kpi-val">${insFmt(yourVal, unit)}</div>
                 </div>
                 <div class="ins-kpi">
-                    <div class="ins-kpi-label">Średnia sieci</div>
-            <div class="fw-semibold mb-1">${insTrans.insufficient_title}</div>
-            <div class="text-muted small">${insTrans.insufficient_desc}</div>
-                    <div class="ins-kpi-label">Lider sieci</div>
+                    <div class="ins-kpi-label">${insTrans.network_avg}</div>
+                    <div class="ins-kpi-val">${insFmt(avg, unit)}</div>
+                </div>
+                <div class="ins-kpi">
+                    <div class="ins-kpi-label">${insTrans.network_leader}</div>
                     <div class="ins-kpi-val">${insFmt(leader, unit)}</div>
                 </div>
                 <div class="ins-kpi" style="text-align:center;min-width:60px">
-                    <div class="ins-kpi-label">Pozycja</div>
-    const subtitle = `<div class="col-12"><div class="ins-section-desc" style="margin-bottom:8px">${insTrans.data_for} <strong>${period}</strong> · ${insTrans.shops_count} <strong>${shopCnt}</strong></div></div>`;
+                    <div class="ins-kpi-label">${insTrans.rank_label}</div>
+                    <div class="ins-kpi-val">${rankDisplay}</div>
                 </div>
             </div>
             <div style="margin-bottom:10px">${deltaHtml}</div>
@@ -241,9 +245,11 @@ function renderInsight(data) {
     if (!grid) return;
 
     if (!data || !data.metrics) {
-        grid.innerHTML = `<div class="col-12 ins-insufficient">
-            <div class="fw-semibold mb-1">Niewystarczające dane do porównania</div>
-            <div class="text-muted small">Dane benchmarkowe są dostępne, gdy w wybranym miesiącu aktywność wykazały co najmniej 3 sklepy sieci.</div>
+        grid.innerHTML = `<div class="col-12">
+            <div class="ins-insufficient">
+                <div class="fw-semibold mb-1">${insTrans.insufficient_title}</div>
+                <div class="text-muted small">${insTrans.insufficient_desc}</div>
+            </div>
         </div>`;
         return;
     }
@@ -252,9 +258,9 @@ function renderInsight(data) {
         .map(([key, metric]) => buildInsCard(key, metric))
         .join('');
 
-    const period   = data.period ?? '';
-    const shopCnt  = data.shop_count ?? 0;
-    const subtitle = `<div class="col-12"><div class="ins-section-desc" style="margin-bottom:8px">Dane za: <strong>${period}</strong> · Liczba sklepów w porównaniu: <strong>${shopCnt}</strong></div></div>`;
+    const period  = data.period ?? '';
+    const shopCnt = data.shop_count ?? 0;
+    const subtitle = `<div class="col-12"><div class="ins-section-desc" style="margin-bottom:8px">${insTrans.data_for} <strong>${period}</strong> · ${insTrans.shops_count} <strong>${shopCnt}</strong></div></div>`;
 
     grid.innerHTML = subtitle + cards;
 }
@@ -265,9 +271,7 @@ async function loadInsight(year, month) {
     spinner.classList.remove('d-none');
     try {
         const resp = await fetch(`${INS.root}/ajax/analysis/insights?year=${year}&month=${month}`);
-        if (resp.status === 422) {
-            return null; // INSUFFICIENT_DATA
-        }
+        if (resp.status === 422) return null; // INSUFFICIENT_DATA
         if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
         return await resp.json();
     } catch (e) {
@@ -279,15 +283,14 @@ async function loadInsight(year, month) {
 }
 
 /* ── Inicjalizacja ──────────────────────────────────────────────── */
-// Wywołujemy bezpośrednio (nie przez DOMContentLoaded) —
-// skrypty są ładowane na końcu <body>, więc DOM jest już dostępny.
-(function () {
-    if (INS.data) {
-        renderInsight(INS.data);
-    } else if ({{ insufficient_data ? 'true' : 'false' }}) {
-        renderInsight(null); // pokaże komunikat o braku danych
+// Strona renderuje się natychmiast (skeleton), dane ładowane są asynchronicznie.
+(async function () {
+    if (INS.shopId <= 0) {
+        // Brak przypisanego sklepu — komunikat już renderowany server-side.
+        return;
     }
-    // jeśli shop_id <= 0 — wiadomość już jest w server-side HTML
+    const data = await loadInsight(INS.year, INS.month);
+    renderInsight(data);
 })();
 
 document.getElementById('ins-apply').addEventListener('click', async () => {

@@ -70,18 +70,18 @@
                                                     $rowStyleColor = '';
                                                     $icon = '';
 
-                                                    if ($order->getProformaStatus() == 0): ?>
-                                                        <?php
-                                                        $tooltipText = htmlspecialchars($translations['supplier_has_not_been_notified'] ?? 'supplier_has_not_been_notified', ENT_QUOTES);
-                                                        $icon = '<i class="icon dripicons-warning"
-                                                     data-bs-toggle="tooltip"
-                                                     data-bs-placement="top"
-                                                     data-bs-original-title="' . $tooltipText . '"
-                                                  ></i>';
-
-                                                        $rowStyleColor = 'bg-light-warning';
-                                                        ?>
-                                                    <?php else: ?>
+//                                                    if ($order->getProformaStatus() == 0): ?>
+<!--                                                        --><?php
+//                                                        $tooltipText = htmlspecialchars($translations['supplier_has_not_been_notified'] ?? 'supplier_has_not_been_notified', ENT_QUOTES);
+//                                                        $icon = '<i class="icon dripicons-warning"
+//                                                     data-bs-toggle="tooltip"
+//                                                     data-bs-placement="top"
+//                                                     data-bs-original-title="' . $tooltipText . '"
+//                                                  ></i>';
+//
+//                                                        $rowStyleColor = 'bg-light-warning';
+//                                                        ?>
+<!--                                                    --><?php //else: ?>
 
                                                     <?php if($order->getStatus() == "IN_TRANSIT"){
                                                             $tooltipText = htmlspecialchars($translations['in_transit'] ?? 'in_transit', ENT_QUOTES);
@@ -92,7 +92,7 @@
                                                   ></i>';
                                                         }?>
 
-                                                    <?php endif; ?>
+<!--                                                    --><?php //endif; ?>
 
                                                     <tr class="<?= $rowStyleColor ?? '' ?>">
                                                         <td>

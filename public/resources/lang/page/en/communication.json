@@ -15,6 +15,26 @@
   "supplier": "Supplier",
   "products": "products",
   "confirmed_at": "Confirmed",
-  "status_locked": "Under review"
+  "status_locked": "Under review",
+
+  "meeting_schedule": "Meeting schedule",
+  "meeting_schedule_subtitle": "Your scheduled meetings with the franchisor",
+  "upcoming_meetings": "Upcoming meetings",
+  "past_meetings": "Past meetings",
+  "no_upcoming_meetings": "No upcoming meetings",
+  "status_cancelled": "Cancelled",
+  "type_individual": "Individual",
+  "type_group": "Group",
+  "minutes": "min",
+  "open_link": "Open link",
+  "add_to_google_calendar": "Add to Google Calendar",
+  "no_upcoming_meetings_hint": "Meetings scheduled by the franchisor will be displayed here.",
+  "clear_filter": "clear filter",
+  "no_filter_results": "No meetings match the selected filter.",
+  "all_locations": "All locations",
+  "day_today": "TODAY",
+  "day_tomorrow": "TOMORROW",
+  "in_days_prefix": "in",
+  "in_days_suffix": "days"
 }
 

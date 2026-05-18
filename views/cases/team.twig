@@ -1,0 +1,710 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.cases_team_title }}{% endblock %}
+
+{% block head %}
+    {{ parent() }}
+    <style>
+        /* ──────────────── Sekcja podsumowania (spójna z requests.twig) ──────────────── */
+        .team-section {
+            background: #fff;
+            border-radius: 14px;
+            padding: 22px 28px 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+        }
+        .team-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: #111827;
+            margin-bottom: 18px;
+        }
+        .team-section-title i { color: #1d4ed8; font-size: 1.1rem; }
+
+        /* ── Stats ── */
+        .team-stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+        .team-stat {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .team-stat-icon {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex; align-items: center; justify-content: center;
+            background: #eff6ff; color: #1d4ed8;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+        .team-stat-num   { font-size: 1.35rem; font-weight: 700; color: #111827; line-height: 1; }
+        .team-stat-label { font-size: .72rem; color: #6b7280; text-transform: uppercase; letter-spacing: .04em; margin-top: 4px; }
+
+        /* ── Pasek wyszukiwania + filtry ── */
+        .team-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            padding: 12px 14px;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+        }
+        .team-toolbar .label { font-size: .78rem; color: #6b7280; }
+        .team-pill {
+            padding: 5px 14px;
+            border-radius: 999px;
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            font-size: .78rem;
+            color: #374151;
+            cursor: pointer;
+            transition: all .12s;
+            font-weight: 500;
+        }
+        .team-pill:hover { background: #f3f4f6; }
+        .team-pill.active { background: #1d4ed8; color: #fff; border-color: #1d4ed8; }
+        .team-search {
+            margin-left: auto;
+            padding: 7px 12px 7px 34px;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            font-size: .82rem;
+            background: #fff url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='%239ca3af'><path d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001q.044.06.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1 1 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0'/></svg>") no-repeat 10px center;
+            background-size: 14px;
+            min-width: 240px;
+        }
+        .team-search:focus { outline: none; border-color: #1d4ed8; box-shadow: 0 0 0 3px rgba(29,78,216,.10); }
+
+        /* ──────────────── Karty konsultantów ──────────────── */
+        .consultants-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+            gap: 16px;
+        }
+        .consultant-card {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 14px;
+            padding: 18px 18px 14px;
+            display: flex;
+            flex-direction: column;
+            transition: border-color .15s, box-shadow .15s, transform .15s;
+            cursor: pointer;
+        }
+        .consultant-card:hover {
+            border-color: #c7d2fe;
+            box-shadow: 0 4px 16px rgba(29,78,216,.08);
+            transform: translateY(-2px);
+        }
+        .consultant-card.is-hidden { display: none; }
+
+        /* Avatar — 6 wariantów koloru */
+        .consultant-avatar {
+            width: 52px; height: 52px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+            letter-spacing: .03em;
+            background: linear-gradient(135deg, #1d4ed8, #312e81);
+        }
+        .consultant-avatar.av-0 { background: linear-gradient(135deg, #1d4ed8, #312e81); }
+        .consultant-avatar.av-1 { background: linear-gradient(135deg, #0ea5e9, #0c4a6e); }
+        .consultant-avatar.av-2 { background: linear-gradient(135deg, #16a34a, #14532d); }
+        .consultant-avatar.av-3 { background: linear-gradient(135deg, #d97706, #7c2d12); }
+        .consultant-avatar.av-4 { background: linear-gradient(135deg, #9333ea, #4c1d95); }
+        .consultant-avatar.av-5 { background: linear-gradient(135deg, #db2777, #831843); }
+
+        .consultant-name {
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #111827;
+            line-height: 1.25;
+        }
+        .consultant-position {
+            font-size: .73rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: #1d4ed8;
+            margin-top: 4px;
+        }
+        .consultant-level {
+            display: inline-block;
+            font-size: .68rem;
+            font-weight: 600;
+            padding: 2px 8px;
+            margin-left: 6px;
+            border-radius: 999px;
+            background: #f3f4f6;
+            color: #6b7280;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+            vertical-align: middle;
+        }
+
+        /* Kontakt */
+        .consultant-contact {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px 12px;
+            margin-top: 10px;
+        }
+        .consultant-contact a, .consultant-contact span {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .78rem;
+            color: #6b7280;
+            text-decoration: none;
+            line-height: 1.3;
+        }
+        .consultant-contact a:hover { color: #1d4ed8; }
+        .consultant-contact i { color: #9ca3af; font-size: .85rem; }
+
+        /* Sekcja obszarów w karcie */
+        .card-areas-block {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #f3f4f6;
+        }
+        .card-areas-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .07em;
+            color: #6b7280;
+            margin-bottom: 8px;
+        }
+        .card-areas-count {
+            background: #eef2ff;
+            color: #3730a3;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: .65rem;
+            font-weight: 700;
+            letter-spacing: .03em;
+        }
+        .area-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #eef2ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            border-radius: 999px;
+            padding: 3px 10px;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+        .area-chip.is-empty {
+            background: #f9fafb;
+            color: #6b7280;
+            border-color: #e5e7eb;
+            font-style: italic;
+            font-weight: 500;
+        }
+        .area-chip i { font-size: .6rem; }
+
+        .card-actions {
+            margin-top: 14px;
+            padding-top: 12px;
+            border-top: 1px solid #f3f4f6;
+            display: flex;
+            gap: 8px;
+        }
+        .btn-card {
+            flex: 1;
+            padding: 7px 10px;
+            border-radius: 8px;
+            font-size: .78rem;
+            font-weight: 600;
+            border: 1px solid #e5e7eb;
+            background: #fff;
+            color: #374151;
+            cursor: pointer;
+            transition: all .12s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-card:hover { background: #f9fafb; color: #111827; border-color: #d1d5db; }
+        .btn-card.btn-primary-soft {
+            background: #1d4ed8;
+            border-color: #1d4ed8;
+            color: #fff;
+        }
+        .btn-card.btn-primary-soft:hover { background: #1e40af; border-color: #1e40af; color: #fff; }
+
+        /* ──────────────── Modal szczegółów ──────────────── */
+        .team-modal-header-bar {
+            background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+            padding: 22px 28px 18px;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+        .team-modal-section {
+            padding: 18px 28px;
+            border-bottom: 1px solid #f3f4f6;
+        }
+        .team-modal-section:last-child { border-bottom: none; }
+        .team-modal-label {
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .07em;
+            color: #6b7280;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .team-modal-label i { color: #9ca3af; }
+        .area-detail-block {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 10px;
+        }
+        .area-detail-block:last-child { margin-bottom: 0; }
+        .area-detail-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+        }
+        .area-detail-desc {
+            font-size: .85rem;
+            color: #374151;
+            margin: 0 0 10px;
+            line-height: 1.5;
+        }
+        .duty-list { list-style: none; padding: 0; margin: 0; }
+        .duty-list li {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: .82rem;
+            color: #374151;
+            padding: 5px 0;
+        }
+        .duty-list li i { color: #16a34a; font-size: .8rem; margin-top: 3px; flex-shrink: 0; }
+        .duty-empty {
+            font-size: .8rem;
+            color: #9ca3af;
+            font-style: italic;
+        }
+
+        /* Stan pusty */
+        .team-empty-state {
+            background: #fff;
+            border: 1px dashed #e5e7eb;
+            border-radius: 14px;
+            padding: 60px 24px;
+            text-align: center;
+            color: #9ca3af;
+        }
+        .team-empty-state i { font-size: 2.6rem; color: #d1d5db; display: block; margin-bottom: 12px; }
+        .team-empty-state .title { color: #374151; font-weight: 600; margin-bottom: 4px; }
+        .team-empty-state .hint { font-size: .85rem; }
+
+        .team-no-results {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            color: #9ca3af;
+        }
+        .team-no-results i { font-size: 2rem; color: #d1d5db; display: block; margin-bottom: 8px; }
+    </style>
+{% endblock %}
+
+{% block page_heading %}
+<div class="page-heading">
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div>
+            <h3>{{ translations.cases_team_title }}</h3>
+            <p class="text-subtitle text-muted">
+                {{ translations.cases_team_subtitle }}
+            </p>
+        </div>
+        <div class="d-flex gap-2 flex-wrap">
+            <a href="{{ root }}/cases/requests" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-list-ul me-1"></i>
+                {{ translations.cases_my_requests }}
+            </a>
+            <a href="{{ root }}/cases/new" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i>
+                {{ translations.cases_new_title }}
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+
+{% if team is empty %}
+
+    <div class="team-empty-state">
+        <i class="bi bi-people"></i>
+        <div class="title">{{ translations.cases_team_empty }}</div>
+        <div class="hint">{{ translations.cases_team_empty_hint }}</div>
+    </div>
+
+{% else %}
+
+    {# ── Zbieramy unikalną listę obszarów do filtra ── #}
+    {% set allAreas = [] %}
+    {% set areaKeySet = [] %}
+    {% for c in team %}
+        {% for a in c.getAreas() %}
+            {% set akey = a.area_key ?? a.key ?? a.label %}
+            {% if akey and akey not in areaKeySet %}
+                {% set areaKeySet = areaKeySet|merge([akey]) %}
+                {% set allAreas = allAreas|merge([{ 'key': akey, 'label': a.label ?? akey }]) %}
+            {% endif %}
+        {% endfor %}
+    {% endfor %}
+
+    {# Średnia obszarów na konsultanta #}
+    {% set totalAreas = 0 %}
+    {% for c in team %}{% set totalAreas = totalAreas + c.getAreas()|length %}{% endfor %}
+    {% set avgAreas = team|length > 0 ? (totalAreas / team|length) : 0 %}
+
+    <div class="team-section">
+        <div class="team-section-title">
+            <i class="bi bi-people-fill"></i>
+            {{ translations.cases_team_overview }}
+        </div>
+
+        {# Statystyki #}
+        <div class="team-stats-grid">
+            <div class="team-stat">
+                <div class="team-stat-icon"><i class="bi bi-person-badge"></i></div>
+                <div>
+                    <div class="team-stat-num">{{ team|length }}</div>
+                    <div class="team-stat-label">{{ translations.cases_team_consultants_label }}</div>
+                </div>
+            </div>
+            <div class="team-stat">
+                <div class="team-stat-icon"><i class="bi bi-tags"></i></div>
+                <div>
+                    <div class="team-stat-num">{{ allAreas|length }}</div>
+                    <div class="team-stat-label">{{ translations.cases_team_areas_label }}</div>
+                </div>
+            </div>
+            <div class="team-stat">
+                <div class="team-stat-icon"><i class="bi bi-bar-chart"></i></div>
+                <div>
+                    <div class="team-stat-num">{{ avgAreas|number_format(1, ',', ' ') }}</div>
+                    <div class="team-stat-label">{{ translations.cases_team_avg_areas }}</div>
+                </div>
+            </div>
+        </div>
+
+        {# Toolbar: filtr obszarów + wyszukiwarka #}
+        <div class="team-toolbar">
+            <span class="label">
+                <i class="bi bi-funnel me-1"></i>{{ translations.cases_team_filter_area }}:
+            </span>
+            <button type="button" class="team-pill active" data-area="">
+                {{ translations.cases_team_filter_all }}
+            </button>
+            {% for a in allAreas %}
+                <button type="button" class="team-pill" data-area="{{ a.key }}">{{ a.label }}</button>
+            {% endfor %}
+            <input type="text" id="teamSearch" class="team-search"
+                   placeholder="{{ translations.cases_team_search_placeholder }}" />
+        </div>
+    </div>
+
+    {# ── Siatka konsultantów ── #}
+    <div class="consultants-grid" id="consultantsGrid">
+        {% for consultant in team %}
+            {% set areas = consultant.getAreas() %}
+            {% set areaKeys = [] %}
+            {% for a in areas %}{% set areaKeys = areaKeys|merge([a.area_key ?? a.key ?? a.label]) %}{% endfor %}
+            {% set searchBlob = (consultant.getFullName() ~ ' ' ~ consultant.getEmail() ~ ' ' ~ consultant.getPositionName())|lower %}
+
+            {% set modalPayload = {
+                'name':     consultant.getFullName(),
+                'initials': consultant.getInitials(),
+                'avatar':   loop.index0 % 6,
+                'position': consultant.getPositionName(),
+                'level':    consultant.getLevelName(),
+                'email':    consultant.getEmail(),
+                'phone':    consultant.getPhone(),
+                'areas':    areas
+            } %}
+
+            <div class="consultant-card"
+                 data-name="{{ searchBlob }}"
+                 data-areas="{{ areaKeys|join('|') }}"
+                 data-payload="{{ modalPayload|json_encode|e('html_attr') }}"
+                 onclick="openConsultantModal(this)">
+
+                <div class="d-flex align-items-start gap-3">
+                    <div class="consultant-avatar av-{{ loop.index0 % 6 }}">{{ consultant.getInitials() }}</div>
+                    <div class="flex-grow-1 min-w-0">
+                        <div class="consultant-name">{{ consultant.getFullName() }}</div>
+                        {% if consultant.getPositionName() %}
+                            <div class="consultant-position">
+                                {{ consultant.getPositionName() }}
+                                {% if consultant.getLevelName() %}
+                                    <span class="consultant-level">{{ consultant.getLevelName() }}</span>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+
+                        {% if consultant.getEmail() or consultant.getPhone() %}
+                            <div class="consultant-contact">
+                                {% if consultant.getEmail() %}
+                                    <a href="mailto:{{ consultant.getEmail() }}" onclick="event.stopPropagation();">
+                                        <i class="bi bi-envelope"></i>{{ consultant.getEmail() }}
+                                    </a>
+                                {% endif %}
+                                {% if consultant.getPhone() %}
+                                    <a href="tel:{{ consultant.getPhone() }}" onclick="event.stopPropagation();">
+                                        <i class="bi bi-telephone"></i>{{ consultant.getPhone() }}
+                                    </a>
+                                {% endif %}
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="card-areas-block">
+                    <div class="card-areas-label">
+                        <span>{{ translations.cases_responsibility_areas }}</span>
+                        {% if areas is not empty %}
+                            <span class="card-areas-count">{{ areas|length }}</span>
+                        {% endif %}
+                    </div>
+                    {% if areas is empty %}
+                        <span class="area-chip is-empty">
+                            <i class="bi bi-info-circle"></i>
+                            {{ translations.cases_no_areas }}
+                        </span>
+                    {% else %}
+                        <div class="d-flex flex-wrap gap-2">
+                            {% for area in areas|slice(0, 5) %}
+                                <span class="area-chip">
+                                    <i class="bi bi-tag-fill"></i>
+                                    {{ area.label ?? area.area_key ?? area.key }}
+                                </span>
+                            {% endfor %}
+                            {% if areas|length > 5 %}
+                                <span class="area-chip is-empty">+{{ areas|length - 5 }}</span>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+                </div>
+
+                <div class="card-actions">
+                    <button type="button" class="btn-card btn-primary-soft" onclick="event.stopPropagation(); openConsultantModal(this.closest('.consultant-card'));">
+                        <i class="bi bi-eye"></i>
+                        {{ translations.cases_team_show_details }}
+                    </button>
+                </div>
+            </div>
+        {% endfor %}
+
+        <div class="team-no-results" id="teamNoResults" style="display:none">
+            <i class="bi bi-search"></i>
+            <div>{{ translations.cases_team_no_results }}</div>
+        </div>
+    </div>
+
+    {# ── Modal szczegółów konsultanta ── #}
+    <div class="modal fade" id="consultantModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
+            <div class="modal-content">
+                <div class="modal-header py-2 px-3">
+                    <h6 class="modal-title">
+                        <i class="bi bi-person-vcard me-1"></i>
+                        {{ translations.cases_team_modal_title }}
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-0" id="consultantModalBody">
+                    {# wypełniane przez JS #}
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endif %}
+
+<script>
+(function () {
+    'use strict';
+
+    const T = {
+        contact:        {{ translations.cases_team_contact|json_encode|raw }},
+        areas:          {{ translations.cases_responsibility_areas|json_encode|raw }},
+        noDuties:       {{ translations.cases_team_no_duties|json_encode|raw }},
+        noAreas:        {{ translations.cases_no_areas|json_encode|raw }},
+        sendRequest:    {{ translations.cases_team_send_request|json_encode|raw }}
+    };
+    const ROOT = {{ ('' ~ root)|json_encode|raw }};
+
+    /* ────────── Filtrowanie ────────── */
+    const state = { area: '', q: '' };
+    const grid = document.getElementById('consultantsGrid');
+    const noResults = document.getElementById('teamNoResults');
+
+    function applyFilters() {
+        if (!grid) return;
+        let visible = 0;
+        grid.querySelectorAll('.consultant-card').forEach(card => {
+            const areasAttr = card.dataset.areas || '';
+            const nameAttr  = card.dataset.name  || '';
+            const matchArea = !state.area || areasAttr.split('|').indexOf(state.area) !== -1;
+            const matchQ    = !state.q    || nameAttr.indexOf(state.q) !== -1;
+            const ok = matchArea && matchQ;
+            card.classList.toggle('is-hidden', !ok);
+            if (ok) visible++;
+        });
+        if (noResults) noResults.style.display = (visible === 0) ? 'block' : 'none';
+    }
+
+    document.querySelectorAll('.team-pill[data-area]').forEach(pill => {
+        pill.addEventListener('click', function () {
+            document.querySelectorAll('.team-pill[data-area]').forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            state.area = pill.dataset.area || '';
+            applyFilters();
+        });
+    });
+
+    const searchEl = document.getElementById('teamSearch');
+    if (searchEl) {
+        let t = null;
+        searchEl.addEventListener('input', function (e) {
+            clearTimeout(t);
+            const v = e.target.value.trim().toLowerCase();
+            t = setTimeout(() => { state.q = v; applyFilters(); }, 200);
+        });
+    }
+
+    /* ────────── Helpers ────────── */
+    function escHtml(s) {
+        return String(s == null ? '' : s)
+            .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderArea(area) {
+        const label = area.label || area.area_key || area.key || '—';
+        const key   = area.area_key || area.key || label;
+        const desc  = area.description || '';
+        const duties = Array.isArray(area.duties) ? area.duties : [];
+
+        let dutiesHtml;
+        if (duties.length === 0) {
+            dutiesHtml = '<div class="duty-empty">' + escHtml(T.noDuties) + '</div>';
+        } else {
+            dutiesHtml = '<ul class="duty-list">'
+                + duties.map(d => '<li><i class="bi bi-check2-circle"></i><span>' + escHtml(d) + '</span></li>').join('')
+                + '</ul>';
+        }
+
+        return ''
+            + '<div class="area-detail-block">'
+            +   '<div class="area-detail-head">'
+            +     '<span class="area-chip"><i class="bi bi-tag-fill"></i>' + escHtml(label) + '</span>'
+            +     '<a href="' + ROOT + '/cases/new?area=' + encodeURIComponent(key) + '" class="btn-card btn-primary-soft" style="flex:0 0 auto;padding:5px 10px;font-size:.72rem">'
+            +       '<i class="bi bi-send"></i>' + escHtml(T.sendRequest)
+            +     '</a>'
+            +   '</div>'
+            +   (desc ? '<p class="area-detail-desc">' + escHtml(desc) + '</p>' : '')
+            +   dutiesHtml
+            + '</div>';
+    }
+
+    window.openConsultantModal = function (cardEl) {
+        if (!cardEl) return;
+        let payload;
+        try { payload = JSON.parse(cardEl.dataset.payload || '{}'); }
+        catch (e) { return; }
+
+        const av = (typeof payload.avatar === 'number') ? payload.avatar : 0;
+        const areas = Array.isArray(payload.areas) ? payload.areas : [];
+
+        let head = ''
+            + '<div class="team-modal-header-bar">'
+            +   '<div class="consultant-avatar av-' + av + '" style="width:64px;height:64px;font-size:1.25rem">' + escHtml(payload.initials || '') + '</div>'
+            +   '<div class="flex-grow-1 min-w-0">'
+            +     '<div class="consultant-name" style="font-size:1.15rem">' + escHtml(payload.name || '') + '</div>'
+            +     (payload.position
+                    ? '<div class="consultant-position">' + escHtml(payload.position)
+                      + (payload.level ? '<span class="consultant-level">' + escHtml(payload.level) + '</span>' : '')
+                      + '</div>'
+                    : '')
+            +   '</div>'
+            + '</div>';
+
+        let contact = '';
+        if (payload.email || payload.phone) {
+            contact = '<div class="team-modal-section">'
+                + '<div class="team-modal-label"><i class="bi bi-person-lines-fill"></i>' + escHtml(T.contact) + '</div>'
+                + '<div class="consultant-contact" style="gap:8px 16px">'
+                + (payload.email
+                    ? '<a href="mailto:' + escHtml(payload.email) + '"><i class="bi bi-envelope"></i>' + escHtml(payload.email) + '</a>'
+                    : '')
+                + (payload.phone
+                    ? '<a href="tel:' + escHtml(payload.phone) + '"><i class="bi bi-telephone"></i>' + escHtml(payload.phone) + '</a>'
+                    : '')
+                + '</div>'
+                + '</div>';
+        }
+
+        let areasSection;
+        if (areas.length === 0) {
+            areasSection = '<div class="team-modal-section">'
+                + '<div class="team-modal-label"><i class="bi bi-tags"></i>' + escHtml(T.areas) + '</div>'
+                + '<div class="duty-empty">' + escHtml(T.noAreas) + '</div>'
+                + '</div>';
+        } else {
+            areasSection = '<div class="team-modal-section">'
+                + '<div class="team-modal-label"><i class="bi bi-tags"></i>' + escHtml(T.areas) + ' (' + areas.length + ')</div>'
+                + areas.map(renderArea).join('')
+                + '</div>';
+        }
+
+        document.getElementById('consultantModalBody').innerHTML = head + contact + areasSection;
+
+        const modalEl = document.getElementById('consultantModal');
+        const modal = (bootstrap.Modal.getInstance ? bootstrap.Modal.getInstance(modalEl) : null)
+                      || new bootstrap.Modal(modalEl);
+        modal.show();
+    };
+}());
+</script>
+
+{% endblock %}
+

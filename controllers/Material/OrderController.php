@@ -165,6 +165,7 @@ class OrderController extends Controller
                 'base_unit_price_gross'=> $item->getBaseUnitPriceGross(),
                 'catalog_position_id'  => $item->getCatalogPositionId(),
                 'supplier_sku'         => $item->getSupplierSku(),
+                'supplier_product_active' => $item->getSupplierProductActive(),
                 'pack'                 => $pack ? [
                     'id'        => $pack->getId(),
                     'pack_size' => $packSize,

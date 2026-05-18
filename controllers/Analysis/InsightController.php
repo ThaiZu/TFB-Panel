@@ -21,6 +21,7 @@ class InsightController extends Controller
     /**
      * Widok główny.
      * GET /analysis/insights
+     * Dane ładowane asynchronicznie przez AJAX — kontroler przekazuje tylko konfigurację.
      */
     public function index()
     {
@@ -30,23 +31,9 @@ class InsightController extends Controller
         $user   = \GlobalRegistry::get('user') ?? [];
         $shopId = (int)($user->getIdShop() ?? 0);
 
-        $insightJson    = 'null';
-        $insufficientData = false;
-
-        if ($shopId > 0) {
-            $data = $this->insightService->getInsight($shopId, $currentYear, $currentMonth);
-            if ($data === null) {
-                $insufficientData = true;
-            } else {
-                $insightJson = json_encode($data, JSON_UNESCAPED_UNICODE);
-            }
-        }
-
-        $viewData['current_year']      = $currentYear;
-        $viewData['current_month']     = $currentMonth;
-        $viewData['shop_id']           = $shopId;
-        $viewData['insight_json']      = $insightJson;
-        $viewData['insufficient_data'] = $insufficientData;
+        $viewData['current_year']  = $currentYear;
+        $viewData['current_month'] = $currentMonth;
+        $viewData['shop_id']       = $shopId;
         $this->view('analysis/insight', $viewData);
     }
 

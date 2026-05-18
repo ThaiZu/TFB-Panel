@@ -72,6 +72,7 @@ class ComplaintController extends Controller
             return strtotime($b->getCreatedAt()) - strtotime($a->getCreatedAt());
         });
         $data['complaint_reasons'] = $this->complaintService->getAllReasons();
+        $data['filterStatus'] = $_GET['status'] ?? 'all';
 
         $this->view("order/complaint/overview", $data);
     }

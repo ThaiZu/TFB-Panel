@@ -18,6 +18,14 @@ class ComplaintModel
     private $created_at;
     private $updated_at;
     private $reason_name;
+    private $complaint_key;
+    private $qty;
+    private $unit_name;
+    private $production_response;
+    private $supplier_sku;
+    private $requested_action;
+    private $accepted_qty;
+    private $compensation_method;
     private $files = [];
     private $attachments = [];
 
@@ -35,6 +43,14 @@ class ComplaintModel
         $this->material_name = $data['material_name'] ?? null;
         $this->order_key = $data['order_key'] ?? null;
         $this->reason_name = $data['reason_name'] ?? null;
+        $this->complaint_key = $data['complaint_key'] ?? null;
+        $this->qty = $data['qty'] ?? null;
+        $this->unit_name = $data['unit_name'] ?? null;
+        $this->production_response = $data['production_response'] ?? null;
+        $this->supplier_sku = $data['supplier_sku'] ?? null;
+        $this->requested_action = $data['requested_action'] ?? null;
+        $this->accepted_qty = isset($data['accepted_qty']) ? $data['accepted_qty'] : null;
+        $this->compensation_method = $data['compensation_method'] ?? null;
 
         if (isset($data['attachments']) && !empty($data['attachments'])) {
             foreach ($data['attachments'] as $file) {
@@ -123,6 +139,46 @@ class ComplaintModel
     public function getOrderKey()
     {
         return $this->order_key;
+    }
+
+    public function getComplaintKey()
+    {
+        return $this->complaint_key;
+    }
+
+    public function getQty()
+    {
+        return $this->qty;
+    }
+
+    public function getUnitName()
+    {
+        return $this->unit_name;
+    }
+
+    public function getProductionResponse()
+    {
+        return $this->production_response;
+    }
+
+    public function getSupplierSku()
+    {
+        return $this->supplier_sku;
+    }
+
+    public function getRequestedAction()
+    {
+        return $this->requested_action;
+    }
+
+    public function getAcceptedQty()
+    {
+        return $this->accepted_qty;
+    }
+
+    public function getCompensationMethod()
+    {
+        return $this->compensation_method;
     }
 
     public function getFiles()

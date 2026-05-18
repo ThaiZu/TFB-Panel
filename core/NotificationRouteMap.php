@@ -30,6 +30,10 @@ class NotificationRouteMap
         'price_change_batch'        => '/price-change-batches/{id}',
         'price_change_batch_details'=> '/price-change-batches/{id}',
 
+        // Reklamacje
+        'complaints_list'           => '/material-complaints',
+        'complaint_reviewed'        => '/material-complaints',
+
         // Inne
         'dashboard'                 => '/Dashboard',
         'settings'                  => '/Settings',

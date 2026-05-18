@@ -27,6 +27,8 @@ if($_SERVER['SERVER_NAME'] == 'localhost')
 
     define('ROOT', $scheme . $host . '/panel');
     define('ROOT_ADMIN', $scheme . $host . '/admin');
+    define('ROOT_SUPPLIER', $scheme . $host . '/supplier');
+    define('ROOT_CONSULTANT', $scheme . $host . '/consultant');
     define('API_BASE_URL', $scheme . $host . '/api/v1');
     define('SHARED_FILES_URL', $scheme . $host . '/shared-assets');
 

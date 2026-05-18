@@ -122,7 +122,11 @@
         background: #e8f0ec !important;
         transition: background .15s;
     }
-    #rd-table th.rd-col-hl {
+    #rd-table thead th[data-col] {
+        cursor: default;
+    }
+    #rd-table thead th[data-col]:hover {
+        background: #e8f0ec !important;
         color: var(--rd-green);
     }
     .rd-legend-item {
@@ -131,7 +135,8 @@
         padding: 3px 5px;
         transition: background .15s;
     }
-    .rd-legend-item:hover {
+    .rd-legend-item:hover,
+    .rd-legend-item.rd-leg-hl {
         background: var(--rd-green-lt);
     }
     .rd-leg    { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--rd-t2); }
@@ -392,23 +397,23 @@
                         </th>
                     </tr>
                     <tr>
-                        <th>{{ translations.period ?? 'Okres' }}</th>
-                        <th>{{ translations.transactions_abbr ?? 'Txn' }}</th>
-                        <th>{{ translations.avg_daily_abbr ?? 'Śr/d' }}</th>
-                        <th title="{{ translations.retail_sales_col_title ?? 'Sprzedaż detaliczna (bez transakcji B2B)' }}">{{ translations.retail_abbr ?? 'Retail' }}<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
-                        <th title="{{ translations.b2b_revenue_col_title ?? 'Przychód brutto z transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
-                        <th>{{ translations.income ?? 'Przychód' }}<br><span style="font-weight:400;opacity:.7">{{ translations.delta_mom ?? 'Δ m/m' }}</span></th>
-                        <th>{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</th>
-                        <th>{{ translations.avg_products_abbr ?? 'P/t' }}</th>
-                        <th>{{ translations.food_cost_pct ?? 'Food %' }}</th>
-                        <th>{{ translations.labor_cost_pct ?? 'Labor %' }}</th>
-                        <th>{{ translations.shop_cost_pct ?? 'Shop %' }}</th>
-                        <th>{{ translations.waste_pct ?? 'Waste %' }}</th>
-                        <th>{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
-                        <th>{{ translations.status ?? 'Status' }}</th>
-                        <th title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">txn</span></th>
-                        <th title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">pickup</span></th>
-                        <th title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">delivery</span></th>
+                        <th data-col="1">{{ translations.period ?? 'Okres' }}</th>
+                        <th data-col="2">{{ translations.transactions_abbr ?? 'Txn' }}</th>
+                        <th data-col="3">{{ translations.avg_daily_abbr ?? 'Śr/d' }}</th>
+                        <th data-col="4" title="{{ translations.retail_sales_col_title ?? 'Sprzedaż detaliczna (bez transakcji B2B)' }}">{{ translations.retail_abbr ?? 'Retail' }}<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
+                        <th data-col="5" title="{{ translations.b2b_revenue_col_title ?? 'Przychód brutto z transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
+                        <th data-col="6">{{ translations.income ?? 'Przychód' }}<br><span style="font-weight:400;opacity:.7">{{ translations.delta_mom ?? 'Δ m/m' }}</span></th>
+                        <th data-col="7">{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</th>
+                        <th data-col="8">{{ translations.avg_products_abbr ?? 'P/t' }}</th>
+                        <th data-col="9">{{ translations.food_cost_pct ?? 'Food %' }}</th>
+                        <th data-col="10">{{ translations.labor_cost_pct ?? 'Labor %' }}</th>
+                        <th data-col="11">{{ translations.shop_cost_pct ?? 'Shop %' }}</th>
+                        <th data-col="12">{{ translations.waste_pct ?? 'Waste %' }}</th>
+                        <th data-col="13">{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
+                        <th data-col="14">{{ translations.status ?? 'Status' }}</th>
+                        <th data-col="15" title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">txn</span></th>
+                        <th data-col="16" title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">pickup</span></th>
+                        <th data-col="17" title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">delivery</span></th>
                     </tr>
                 </thead>
                 <tbody id="rd-tbody">
@@ -505,7 +510,11 @@
                 <div class="col-12 col-md-6 col-xl-4">
                     <div class="d-flex gap-2 rd-legend-item" data-col="14">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.status ?? 'Status' }}</span>
-                        <span><span style="color:var(--rd-ok);font-weight:700">✓ OK</span> — food i labor w normie. <span style="color:var(--rd-wn);font-weight:700">!</span> — jeden lub oba na granicy progu. <span style="color:var(--rd-dg);font-weight:700">⚠</span> — przekroczenie progu.</span>
+                        <span>
+                            <span style="color:var(--rd-ok);font-weight:700">✓ OK</span> — {{ translations.col_desc_status_ok ?? 'food i labor w normie.' }}
+                            <span style="color:var(--rd-wn);font-weight:700">!</span> — {{ translations.col_desc_status_warn ?? 'jeden lub oba na granicy progu.' }}
+                            <span style="color:var(--rd-dg);font-weight:700">⚠</span> — {{ translations.col_desc_status_bad ?? 'przekroczenie progu.' }}
+                        </span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
@@ -1555,6 +1564,13 @@ document.addEventListener('DOMContentLoaded', () => {
             cell.classList.toggle('rd-col-hl', on);
         });
     }
+
+    function highlightLegend(n, on) {
+        const item = document.querySelector(`.rd-legend-item[data-col="${n}"]`);
+        if (item) item.classList.toggle('rd-leg-hl', on);
+    }
+
+    // hover na pozycji legendy → podświetl kolumnę w tabeli
     document.addEventListener('mouseover', e => {
         const item = e.target.closest('.rd-legend-item[data-col]');
         if (!item) return;
@@ -1564,6 +1580,20 @@ document.addEventListener('DOMContentLoaded', () => {
         const item = e.target.closest('.rd-legend-item[data-col]');
         if (!item) return;
         highlightCol(item.dataset.col, false);
+    });
+
+    // hover na nagłówku kolumny tabeli → podświetl kolumnę w tabeli + opis w legendzie
+    document.addEventListener('mouseover', e => {
+        const th = e.target.closest('#rd-table thead th[data-col]');
+        if (!th) return;
+        highlightCol(th.dataset.col, true);
+        highlightLegend(th.dataset.col, true);
+    });
+    document.addEventListener('mouseout', e => {
+        const th = e.target.closest('#rd-table thead th[data-col]');
+        if (!th) return;
+        highlightCol(th.dataset.col, false);
+        highlightLegend(th.dataset.col, false);
     });
 }());
 </script>

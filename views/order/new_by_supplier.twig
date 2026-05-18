@@ -394,6 +394,7 @@ var TRANS = {
     total_pieces_label:              '{{ translations.total_pieces_label|e("js") }}',
     order_value:                     '{{ translations.order_value|e("js") }}',
     cartons:                         '{{ translations.cartons|e("js") }}',
+    supplier_product_inactive_warning: '{{ translations.supplier_product_inactive_warning|e("js") }}',
 };
 function wzNav(step){
     currentStep=step;
@@ -634,8 +635,10 @@ function renderStep1Table(){
         var periodIds=(item.availability_period_ids||[]).join(',');
         var pieces=val*ps;
         var itemVal=val*packPrice;
+        var isInactive=(item.supplier_product_active===false||item.supplier_product_active===0||item.supplier_product_active===null);
+        var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
         html+='<tr data-period-ids="'+periodIds+'">'
-            +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+'</div>'
+            +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+inactiveIcon+'</div>'
             +(ps>1?'<div style="font-size:9px;color:#888" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(item.unit_name||'')+'</div>':'')
             +'</td>'
             +'<td class="mono" style="font-size:10px;color:#888">'+escH(item.supplier_sku||'')+'</td>'
@@ -740,6 +743,7 @@ function buildOrderFromItems(){
                     id_category:item.id_category,category_name:item.category_name||'',
                     unit_name:item.unit_name||'',catalog_position_id:item.catalog_position_id||null,
                     id_unit:item.id_unit||null,
+                    supplier_product_active:item.supplier_product_active!==false&&item.supplier_product_active!==0&&item.supplier_product_active!==null,
                     availability_period_ids:item.availability_period_ids||[]};
             } else {ORDER[mid].qty=packs;}
         } else {
@@ -825,10 +829,12 @@ function renderOrderTable(){
         var q1=Math.round(o.qty*splitPct/100);
         var q2=o.qty-q1;
         var periodIds=(o.availability_period_ids||[]).join(',');
+        var isInactive=(item&&(item.supplier_product_active===false||item.supplier_product_active===0||item.supplier_product_active===null));
+        var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
         var ctx='<td class="text-center wz-num fw-bold" style="color:#435ebe">'+cp+'</td>'
             +'<td class="text-center wz-lbl">'+escH(o.unit_name)+'</td>';
         var nm='<td class="text-start">'
-            +'<div class="wz-name">'+escH(o.material_name)+'</div>'
+            +'<div class="wz-name">'+escH(o.material_name)+inactiveIcon+'</div>'
             +(o.supplier_sku?'<div class="wz-meta">SKU '+escH(o.supplier_sku)+'</div>':'')
             +'</td>';
         if(isSplit){

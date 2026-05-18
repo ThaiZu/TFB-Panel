@@ -30,7 +30,20 @@ $builder->addDefinitions([
             $c->get(UserHeaderProvider::class)
         );
     },
-    ServiceFactory::class => \DI\create()
+    ServiceFactory::class => \DI\create(),
+
+    // Meetings (Communication)
+    \App\User\Repositories\Communication\MeetingRepository::class => \DI\autowire(),
+    \App\User\Services\Communication\MeetingService::class        => \DI\autowire(),
+    \App\User\Controllers\Communication\MeetingController::class  => \DI\autowire(),
+
+    // Cases — zgłoszenia
+    \App\User\Repositories\Cases\CaseRequestRepository::class   => \DI\autowire(),
+
+    // Cases — widok startowy (iteracja 1)
+    \App\User\Repositories\Consultant\ConsultantRepository::class => \DI\autowire(),
+    \App\User\Services\Cases\CasesService::class                  => \DI\autowire(),
+    \App\User\Controllers\Cases\CasesController::class            => \DI\autowire(),
 ]);
 
 //$builder->addDefinitions([

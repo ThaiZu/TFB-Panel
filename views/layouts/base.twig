@@ -209,7 +209,8 @@
                         {% block error_only %}
                             <div class="row mt-4">
                                 <div class="col-12 text-center">
-                                    <a href="{{ error_back_url|default(root ~ '/Dashboard') }}"
+                                    <a href="{{ error_back_url|default(root ~ '/Statistic/sales
+') }}"
                                        class="btn btn-secondary">
                                         ← {{ translations.back|default('back') }}
                                     </a>
@@ -522,6 +523,7 @@
 </script>
 
 
+{% block modals %}{% endblock %}
 {% block scripts %}{% endblock %}
 {% include 'layouts/pwa/pwa_sw.twig' %}
 

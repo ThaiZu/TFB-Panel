@@ -15,6 +15,26 @@
   "supplier": "Leverancier",
   "products": "producten",
   "confirmed_at": "Bevestigd",
-  "status_locked": "In behandeling"
+  "status_locked": "In behandeling",
+
+  "meeting_schedule": "Vergaderschema",
+  "meeting_schedule_subtitle": "Uw geplande vergaderingen met de franchisegever",
+  "upcoming_meetings": "Aankomende vergaderingen",
+  "past_meetings": "Vergadergeschiedenis",
+  "no_upcoming_meetings": "Geen aankomende vergaderingen",
+  "status_cancelled": "Geannuleerd",
+  "type_individual": "Individueel",
+  "type_group": "Groep",
+  "minutes": "min",
+  "open_link": "Link openen",
+  "add_to_google_calendar": "Toevoegen aan Google Agenda",
+  "no_upcoming_meetings_hint": "Vergaderingen gepland door de franchisegever worden hier weergegeven.",
+  "clear_filter": "filter wissen",
+  "no_filter_results": "Geen vergaderingen komen overeen met het geselecteerde filter.",
+  "all_locations": "Alle locaties",
+  "day_today": "VANDAAG",
+  "day_tomorrow": "MORGEN",
+  "in_days_prefix": "over",
+  "in_days_suffix": "dagen"
 }
 

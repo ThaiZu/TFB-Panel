@@ -15,6 +15,26 @@
   "supplier": "Dostawca",
   "products": "produktów",
   "confirmed_at": "Zatwierdzone",
-  "status_locked": "Przeglądane"
+  "status_locked": "Przeglądane",
+
+  "meeting_schedule": "Harmonogram spotkań",
+  "meeting_schedule_subtitle": "Twoje zaplanowane spotkania z franczyzodawcą",
+  "upcoming_meetings": "Nadchodzące spotkania",
+  "past_meetings": "Historia spotkań",
+  "no_upcoming_meetings": "Brak nadchodzących spotkań",
+  "status_cancelled": "Anulowane",
+  "type_individual": "Indywidualne",
+  "type_group": "Grupowe",
+  "minutes": "min",
+  "open_link": "Otwórz link",
+  "add_to_google_calendar": "Dodaj do Google Calendar",
+  "no_upcoming_meetings_hint": "Spotkania zaplanowane przez franczyzodawcę będą wyświetlane tutaj.",
+  "clear_filter": "wyczyść filtr",
+  "no_filter_results": "Brak spotkań pasujących do wybranego filtra.",
+  "all_locations": "Wszystkie lokale",
+  "day_today": "DZISIAJ",
+  "day_tomorrow": "JUTRO",
+  "in_days_prefix": "za",
+  "in_days_suffix": "dni"
 }
 

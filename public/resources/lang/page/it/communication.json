@@ -15,6 +15,26 @@
   "supplier": "Fornitore",
   "products": "prodotti",
   "confirmed_at": "Confermato",
-  "status_locked": "In esame"
+  "status_locked": "In esame",
+
+  "meeting_schedule": "Calendario riunioni",
+  "meeting_schedule_subtitle": "Le tue riunioni programmate con il franchisor",
+  "upcoming_meetings": "Prossime riunioni",
+  "past_meetings": "Riunioni passate",
+  "no_upcoming_meetings": "Nessuna riunione in programma",
+  "status_cancelled": "Annullato",
+  "type_individual": "Individuale",
+  "type_group": "Gruppo",
+  "minutes": "min",
+  "open_link": "Apri il link",
+  "add_to_google_calendar": "Aggiungi a Google Calendar",
+  "no_upcoming_meetings_hint": "Le riunioni pianificate dal franchisor appariranno qui.",
+  "clear_filter": "rimuovi filtro",
+  "no_filter_results": "Nessuna riunione corrisponde al filtro selezionato.",
+  "all_locations": "Tutti i locali",
+  "day_today": "OGGI",
+  "day_tomorrow": "DOMANI",
+  "in_days_prefix": "tra",
+  "in_days_suffix": "giorni"
 }
 

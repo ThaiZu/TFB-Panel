@@ -80,6 +80,8 @@ use App\User\Repositories\ShopMetricTargetRepository;
 use App\User\Repositories\ShopInsightRepository;
 use App\User\Services\B2BDashboardService;
 use App\User\Repositories\B2BDashboardRepository;
+use App\User\Services\B2B\B2BClientService;
+use App\User\Repositories\B2B\B2BClientRepository;
 use App\User\Services\TransactionProductService;
 use App\User\Services\TransactionService;
 use App\User\Services\UnitService;
@@ -144,6 +146,12 @@ class ServiceFactory {
     public function createB2BDashboardService() {
         $repo = new B2BDashboardRepository($this->apiClient);
         return new B2BDashboardService($repo);
+    }
+
+    public function createB2BClientService(): B2BClientService
+    {
+        $repo = new B2BClientRepository($this->apiClient);
+        return new B2BClientService($repo);
     }
 
     public function createEmployeeRoleService() {

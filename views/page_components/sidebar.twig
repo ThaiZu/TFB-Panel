@@ -78,10 +78,10 @@
 {#                                    <a href="{{ root }}/Analysis/sales/effectiveness">{{ translations.sales_effectiveness }}</a>#}
                                 </li>
                                 <li class="submenu-item">
-                                    <a href="{{ root }}/analysis/b2b">{{ translations.b2b_dashboard ?? 'B2B — Analityka' }}</a>
+                                    <a href="{{ root }}/analysis/b2b">{{ translations.b2b_dashboard }}</a>
                                 </li>
                                 <li class="submenu-item">
-                                    <a href="{{ root }}/analysis/insights">{{ translations.network_insight ?? 'Insight — benchmark sieci' }}</a>
+                                    <a href="{{ root }}/analysis/insights">{{ translations.network_insight }}</a>
                                 </li>
                             </ul>
                         </li>
@@ -245,6 +245,9 @@
                                 <span>{{ translations.evidence }}</span>
                             </a>
                             <ul class="submenu second-submenu">
+                                <li class="submenu-item ">
+                                    <a href="{{ root }}/products/waste">{{ translations.waste }}</a>
+                                </li>
                                 <li class="submenu-item disabled-sidebar-item">
                                     <a href="{{ root }}/product-evidence/waste">{{ translations.stocktaking }}</a>
                                 </li>
@@ -351,8 +354,11 @@
                                 <span>{{ translations.client }}</span>
                             </a>
                             <ul class="submenu ">
-                                <li class="submenu-item ">
-                                    <a href="{{ root }}/Client/b2b">{{ translations.b2b }}</a>
+{#                                <li class="submenu-item ">#}
+{#                                    <a href="{{ root }}/Client/b2b">{{ translations.b2b }}</a>#}
+{#                                </li>#}
+                                <li class="submenu-item">
+                                    <a href="{{ root }}/b2b/clients">{{ translations.b2b_crm }}</a>
                                 </li>
                                 <li class="submenu-item ">
                                     <a href="{{ root }}/Client/b2c">{{ translations.b2c }}</a>
@@ -431,19 +437,7 @@
                 </li>
 
                 <li class="sidebar-item has-sub">
-                    <a href="#" class='sidebar-link border-bottom border-end border-primary'>
-                        <i class="icon dripicons-to-do"></i>
-                        <span class="head-section-title-span">{{ translations.knowledge_base }}</span>
-                    </a>
-                    <ul class="submenu first-submenu">
-                        <a href="{{ root }}/knowledge-base/resources" class='sidebar-link'>
-                            <span>{{ translations.overview }}</span>
-                        </a>
-                    </ul>
-                </li>
-
-                <li class="sidebar-item has-sub disabled-sidebar-item">
-                    <a href="#" class='sidebar-link border-bottom border-end border-primary '>
+                    <a href="#" class='sidebar-link border-bottom border-end border-primary' disabled>
                         <i class="icon dripicons-graduation"></i>
                         <span class="head-section-title-span">{{ translations.training }}</span>
                     </a>
@@ -536,11 +530,26 @@
                 </li>
 
 
-                <li class="sidebar-item">
-                    <a href="{{ root }}/demands" class='sidebar-link border-bottom border-end border-primary'>
-                        <i class="icon dripicons-inbox"></i>
-                        <span class="head-section-title-span">{{ translations.demands }}</span>
+                {# ── Helpdesk ──────────────────────────────────────── #}
+                <li class="sidebar-item has-sub">
+                    <a href="#" class='sidebar-link border-bottom border-end border-primary'>
+                        <i class="icon bi bi-headset"></i>
+                        <span class="head-section-title-span">{{ translations.helpdesk }}</span>
                     </a>
+                    <ul class="submenu first-submenu">
+                        <li class="submenu-item">
+                            <a href="{{ root }}/cases/team">{{ translations.helpdesk_team }}</a>
+                        </li>
+                        <li class="submenu-item">
+                            <a href="{{ root }}/meetings/schedule">{{ translations.helpdesk_meetings }}</a>
+                        </li>
+                        <li class="submenu-item">
+                            <a href="{{ root }}/cases/new">{{ translations.helpdesk_requests }}</a>
+                        </li>
+                        <li class="submenu-item">
+                            <a href="{{ root }}/knowledge-base/resources">{{ translations.knowledge_base }}</a>
+                        </li>
+                    </ul>
                 </li>
 
                 <li class="sidebar-item has-sub">
@@ -550,7 +559,7 @@
                     </a>
                     <ul class="submenu first-submenu">
                         <li class="submenu-item">
-                            <a href="{{ root }}/notifications/history">{{ translations.notification_history|default('Historia powiadomień') }}</a>
+                            <a href="{{ root }}/notifications/history">{{ translations.notification_history }}</a>
                         </li>
                     </ul>
                 </li>
@@ -635,6 +644,7 @@
                     </ul>
                 </li>
 
+                {% if isPwa %}
                 <li class="sidebar-item has-sub">
                     <a href="#" class='sidebar-link border-bottom border-end border-primary'>
                         <i class="icon dripicons-to-do"></i>
@@ -646,6 +656,7 @@
                         </li>
                     </ul>
                 </li>
+                {% endif %}
 
             </ul>
 

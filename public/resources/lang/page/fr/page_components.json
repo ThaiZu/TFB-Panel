@@ -3,6 +3,8 @@
   "availability": "Disponibilité",
   "b2b": "B2B",
   "b2b_clients": "Clients B2B",
+  "b2b_crm": "B2B — Gestion",
+  "b2b_dashboard": "B2B — Analytique",
   "b2c": "B2C",
   "basic_data": "Données de base",
   "benchmark": "Benchmark",
@@ -64,6 +66,7 @@
   "monthly_report": "Rapport mensuel",
   "my_products": "Mes produits",
   "my_profile": "Mon profil",
+  "network_insight": "Insight — Benchmark réseau",
   "new_offer": "Nouvelle offre",
   "new_order": "Nouvelle commande",
   "new_stocktake": "Nouvel inventaire",
@@ -138,5 +141,9 @@
   "unpaid": "Impayé",
   "unpicked": "Non récupéré",
   "waste": "Pertes/déchets",
-  "work_organization": "Organisation du travail"
+  "work_organization": "Organisation du travail",
+  "helpdesk": "Helpdesk",
+  "helpdesk_team": "Équipe de consultants",
+  "helpdesk_meetings": "Réunions à venir",
+  "helpdesk_requests": "Demandes / requêtes"
 }

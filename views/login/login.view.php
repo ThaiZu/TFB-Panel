@@ -111,7 +111,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             </div>
         </div>
         <div class="col-12 text-center my-4">
-            <a href="<?= ROOT ?>">Franchisee panel</a> | <a href="<?= ROOT_ADMIN ?>">Admin panel</a>
+            <a href="<?= ROOT ?>">Franchisee</a> | <a href="<?= ROOT_ADMIN ?>">Admin</a> | <a href="<?= ROOT_SUPPLIER ?>">Supplier</a>  | <a href="<?= ROOT_CONSULTANT ?>">Consultant</a>
         </div>
     </div>
 </div>
