@@ -1,10 +1,10 @@
 <?php
 
 require_once 'vendor/autoload.php';
-use Dotenv\Dotenv;
-// Załaduj .env
-$dotenv = Dotenv::createImmutable(__DIR__ . '/../../', null, false);
-$dotenv->load();
+//use Dotenv\Dotenv;
+//// Załaduj .env
+//$dotenv = Dotenv::createImmutable(__DIR__ . '/../../', null, false);
+//$dotenv->load();
 
 if($_SERVER['SERVER_NAME'] == 'localhost')
 {

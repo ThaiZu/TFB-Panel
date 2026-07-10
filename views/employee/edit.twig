@@ -112,6 +112,12 @@
                                 <div class="form-text">{{ translations.password_hint ?? 'Pozostaw puste, aby nie zmieniac hasla.' }}</div>
                             </div>
                         </div>
+                        <div class="row mt-3 g-3">
+                            <div class="col-3">
+                                <label class="form-label" for="pin">{{ translations.pin ?? 'Pin' }}</label>
+                                <input type="number" id="pin" class="form-control" name="pin" value="{{ employee.getPin() }}" autocomplete="off">
+                            </div>
+                        </div>
                         <input type="hidden" id="employee_id" value="{{ employee.getId() }}">
 
                         <div class="divider mt-4">
@@ -160,6 +166,22 @@ document.addEventListener('DOMContentLoaded', () => {
     let displayNameTouched = displayNameInp.value.trim().length > 0;
     let loginTouched       = loginInp.value.trim().length > 0;
     const workstationsSelect = document.getElementById('workstations');
+    const pinInp       = document.getElementById('pin');
+
+    pinInp.addEventListener('keyup', () => {
+        const val = pinInp.value.trim();
+        if (val.length > 0 && !/^\d+$/.test(val)) {
+            Swal.fire({ icon:'error', title:'{{ translations.error ?? "Blad" }}',
+                text:'{{ translations.pin_must_be_numeric ?? "Pin musi byc liczba" }}' });
+            pinInp.value = '';
+        } else if(val.length > 4) {
+            Swal.fire({ icon:'error', title:'{{ translations.error ?? "Blad" }}',
+                text:'{{ translations.pin_must_be_max_4_digits ?? "Pin musi byc maksymalnie 4 cyfry" }}' });
+
+            pinInp.value = val.slice(0, 4);
+        }
+    });
+
     displayNameInp.addEventListener('input', () => displayNameTouched = true);
     loginInp.addEventListener('input',       () => loginTouched       = true);
     function generateUserDetails() {
@@ -193,7 +215,8 @@ document.addEventListener('DOMContentLoaded', () => {
             lang_code:    document.getElementById('lang_code').value,
             employment_type: document.getElementById('employment_type').value,
             login:        loginInp.value.trim(),
-            workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value)
+            workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value),
+            pin:     pinInp.value
         };
 
         const passwordVal = document.getElementById('password').value;

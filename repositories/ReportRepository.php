@@ -24,6 +24,11 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily?date=$date", false);
     }
 
+    public function getSalesDailyReportPDFNew($date, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily/new?date=$date", false);
+    }
+
     public function getSalesDailyReportDocumentCSV($date, $id_shop)
     {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/daily/csv?date=$date", false);
@@ -39,6 +44,11 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/cash-flow/csv?date_from=$dateFrom&date_to=$dateTo", false);
     }
 
+    public function getRangeCashFlowCSVSplitted($dateFrom, $dateTo, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/cash-flow/splitted/csv?date_from=$dateFrom&date_to=$dateTo", false);
+    }
+
     public function getSalesMargeReportPDF($dateFrom, $dateTo, $idShop)
     {
         return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge?date_from=$dateFrom&date_to=$dateTo", false);
@@ -49,9 +59,26 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly?month_year={$year}-{$month}", false);
     }
 
+
+    public function getSalesMonthYearReportPDFNew($year, $month, $id_shop)
+    {
+        return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly/new?month_year={$year}-{$month}", false);
+    }
+
     public function getSalesMonthYearReportCSV($year, $month, $id_shop)
     {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly/csv?month_year={$year}-{$month}", false);
+    }
+
+    public function getProductionPlanningProductsPdf($dateFrom, $dateTo, array $weekDays, $idShop)
+    {
+        $query = http_build_query([
+            "date_from" => $dateFrom,
+            "date_to" => $dateTo,
+            "week_days" => implode(",", $weekDays),
+        ]);
+
+        return $this->apiClient->get("/shops/{$idShop}/reports/sales/production-planning/products/pdf?{$query}", false);
     }
 
 }

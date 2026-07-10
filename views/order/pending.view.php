@@ -121,7 +121,7 @@
                                                         </td>
                                                         <td>
                                                             <button class="btn btn-outline-info btn-sm" type="button"
-                                                                    onclick="getPDF(<?= $order->getId() ?>)">
+                                                                    onclick="getDocument(<?= $order->getId() ?>)">
                                                                 <?= $translations['pdf'] ?? "order_summary_pdf" ?>
                                                             </button>
                                                         </td>
@@ -147,6 +147,68 @@
                 </div>
             </div>
 
+
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4 class="card-title"><?= $translations['supplement_orders_from_integrated'] ?></h4>
+                        </div>
+                        <div class="card-content">
+                            <div class="card-body px-3 py-4-5">
+                                <div class="col-12 mt-3">
+                                    <table class="table table-hover text-sm">
+                                        <thead>
+                                            <tr>
+                                                <th><?= $translations['supplier_name'] ?></th>
+                                                <th><?= $translations['reference_number'] ?></th>
+                                                <th><?= $translations['order_date'] ?></th>
+                                                <th><?= $translations['expected_delivery_date'] ?></th>
+                                                <th><?= $translations['products_count'] ?></th>
+                                                <th></th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        <?php if (!empty($supplementOrders)): ?>
+                                            <?php foreach ($supplementOrders as $supp): ?>
+                                                <?php $products = $supp['products'] ?? (json_decode($supp['products_json'] ?? '[]', true) ?: []); ?>
+                                                <tr id="supplement-row-<?= (int)$supp['id'] ?>">
+                                                    <td>
+                                                        <?= htmlspecialchars($supp['supplier_name'] ?? '') ?>
+                                                        <span class="badge bg-warning text-dark ms-1"><?= $translations['supplement_badge'] ?></span>
+                                                    </td>
+                                                    <td><?= htmlspecialchars($supp['reference'] ?? '') ?></td>
+                                                    <td><?= !empty($supp['order_date']) ? date("d-m-Y", strtotime($supp['order_date'])) : '' ?></td>
+                                                    <td><?= !empty($supp['expected_date']) ? date("d-m-Y", strtotime($supp['expected_date'])) : '—' ?></td>
+                                                    <td><?= count($products) ?></td>
+                                                    <td>
+                                                        <button class="btn btn-outline-info btn-sm" type="button"
+                                                                onclick="getSupplementPDF(<?= (int)$supp['id'] ?>)">
+                                                            <?= $translations['pdf'] ?>
+                                                        </button>
+                                                    </td>
+                                                    <td>
+                                                        <button class="btn btn-outline-danger btn-sm" type="button"
+                                                                onclick="archiveSupplementOrder(<?= (int)$supp['id'] ?>, this)">
+                                                            <?= $translations['archive'] ?>
+                                                        </button>
+                                                    </td>
+                                                </tr>
+                                            <?php endforeach; ?>
+                                        <?php else: ?>
+                                            <tr>
+                                                <td colspan="7" class="text-center text-muted py-3"><?= $translations['no_supplement_orders'] ?></td>
+                                            </tr>
+                                        <?php endif; ?>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div class="row">
                 <div class="col-12">
                     <div class="card">
@@ -256,7 +318,7 @@
                                                         </td>
                                                         <td>
                                                             <button class="btn btn-outline-info" type="button"
-                                                                    onclick="getPDF(<?= $order->getId() ?>)">
+                                                                    onclick="getDocument(<?= $order->getId() ?>)">
                                                                 <?= $translations['pdf'] ?? "pdf" ?>
                                                             </button>
                                                         </td>
@@ -361,7 +423,10 @@
 
         window.translations = <?= json_encode([
             'email_sent' => $translations['email_sent'] ?? 'email_sent',
-            'send_email' => $translations['send_email'] ?? 'send_email'
+            'send_email' => $translations['send_email'] ?? 'send_email',
+            'archive_supplement_order_confirm' => $translations['archive_supplement_order_confirm'] ?? 'archive_supplement_order_confirm',
+            'pdf_download_error' => $translations['pdf_download_error'] ?? 'pdf_download_error',
+            'archive_error' => $translations['archive_error'] ?? 'archive_error',
         ]) ?>;
 
         async function runContactModal(idSupplier, btn) {
@@ -443,11 +508,8 @@
         function getProforma(idOrder, btn)
         {
             btn.disabled = true;
-            btn.innerHTML = `
-                    <div class="spinner-border" style="width: 1rem; height: 1rem;" role="status">
-                                                    <span class="visually-hidden"><?=$translations['loading']?></span>
-                                                </div>`;
-            
+            btn.innerHTML = '<div class="spinner-border" style="width: 1rem; height: 1rem;" role="status"><span class="visually-hidden"><?=$translations['loading']?></span></div>';
+
             
             return api(`/ajax/material-orders/${idOrder}/proforma/presigned-url`, {
                 method: 'GET'
@@ -468,7 +530,7 @@
                     }
 
                     btn.disabled = false;
-                    btn.innerHTML = `<?=$translations['get_proforma'] ?? 'get_proforma'?>`;
+                    btn.innerHTML = '<?=$translations['get_proforma'] ?? 'get_proforma'?>';
 
                 })
                 .catch(err => {
@@ -573,7 +635,41 @@
             location.reload();
         });
 
-        async function getPDF(idOrder) {
+        async function getSupplementPDF(idOrder) {
+            try {
+                await downloadPdf(
+                    `/ajax/supplement-orders/${idOrder}/document`,
+                    {},
+                    `supplement_order_${idOrder}.pdf`
+                );
+            } catch (err) {
+                console.error(err);
+                showSnack(false, err.message || (translations['pdf_download_error'] ?? 'Failed to download PDF'));
+            }
+        }
+
+        async function archiveSupplementOrder(idOrder, btn) {
+            if (!confirm(translations['archive_supplement_order_confirm'] ?? 'Are you sure you want to archive this reorder?')) return;
+            btn.disabled = true;
+            try {
+                const resp = await api(`/ajax/supplement-orders/${idOrder}/archive`, {
+                    method: 'PATCH',
+                });
+                if (resp.success) {
+                    document.getElementById(`supplement-row-${idOrder}`)?.remove();
+                    showSnack(true);
+                } else {
+                    showSnack(false, json.message || (translations['archive_error'] ?? 'Archive error'));
+                    btn.disabled = false;
+                }
+            } catch (err) {
+                console.error(err);
+                showSnack(false, err.message || (translations['archive_error'] ?? 'Archive error'));
+                btn.disabled = false;
+            }
+        }
+
+        async function getDocument(idOrder) {
             try {
                 await downloadPdf(
                     `/ajax/material-orders/${idOrder}/document`,

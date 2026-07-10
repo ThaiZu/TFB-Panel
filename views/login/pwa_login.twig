@@ -9,23 +9,7 @@
     <link rel="stylesheet" href="{{ root }}/assets/vendors/bootstrap-icons/bootstrap-icons.css">
     {% include 'layouts/pwa/pwa_head_meta.twig' %}
 
-    <script>
-        // ── Strażnik trybu PWA ────────────────────────────────────────────────────
-        // Uruchamia się SYNCHRONICZNIE w <head>, przed renderingiem DOM.
-        // Jeśli ten widok jest otwarty w zwykłej przeglądarce (nie jako standalone PWA),
-        // lub użytkownik wymusił tryb desktopowy (prefer_desktop=1),
-        // przełącza cookie na 'panel' i przeładowuje stronę → serwer wyświetli widok desktopowy.
-        (function guardPwaMode() {
-            var preferDesktop = document.cookie.indexOf('prefer_desktop=1') > -1;
-            var isStandalone =
-                (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-                window.navigator.standalone === true;
-            if (preferDesktop || !isStandalone) {
-                document.cookie = 'app_mode=panel; path=/; max-age=2592000; samesite=Lax';
-                window.location.reload();
-            }
-        })();
-    </script>
+
 
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -208,6 +192,46 @@
             opacity: 0.65;
             cursor: not-allowed;
         }
+
+        /* ── Baner instalacji PWA ── */
+        .pwa-install-banner {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: #fff;
+            border-top: 1px solid var(--border);
+            box-shadow: 0 -4px 24px rgba(0,0,0,0.10);
+            padding: 1rem 1.25rem calc(1rem + env(safe-area-inset-bottom, 0px));
+            display: none;
+            align-items: center;
+            gap: 1rem;
+            z-index: 1000;
+        }
+        .pwa-install-banner.visible { display: flex; }
+        .pwa-install-banner-icon {
+            width: 48px; height: 48px;
+            background: var(--primary);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+            color: #fff; font-size: 1.4rem; font-weight: 800;
+        }
+        .pwa-install-banner-text { flex: 1; }
+        .pwa-install-banner-text strong { display: block; font-size: 0.9rem; font-weight: 800; color: var(--text); }
+        .pwa-install-banner-text span { font-size: 0.78rem; color: var(--muted); }
+        .pwa-install-btn {
+            background: var(--primary); color: #fff;
+            border: none; border-radius: 10px;
+            padding: 0.6rem 1.1rem;
+            font-family: inherit; font-size: 0.85rem; font-weight: 700;
+            cursor: pointer; white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .pwa-install-close {
+            background: none; border: none;
+            color: var(--muted); font-size: 1.2rem;
+            cursor: pointer; padding: 0.25rem;
+            flex-shrink: 0;
+        }
         /* ── Link do wersji przeglądarkowej ── */
         .pwa-desktop-link {
             text-align: center;
@@ -293,7 +317,28 @@
             </a>
         </div>
     </div>
+    {# ── Baner instalacji PWA (widoczny tylko w przegladarce, nie w standalone) ── #}
+    <div class="pwa-install-banner" id="pwa-install-banner" role="complementary" aria-label="Zainstaluj aplikację">
+        <div class="pwa-install-banner-icon">TF</div>
+        <div class="pwa-install-banner-text">
+            <strong>Zainstaluj aplikację</strong>
+            <span>Szybszy dostęp, działa offline</span>
+        </div>
+        <button class="pwa-install-btn" id="pwa-install-btn" type="button">Zainstaluj</button>
+        <button class="pwa-install-close" id="pwa-install-close" type="button" aria-label="Zamknij">
+            <i class="bi bi-x-lg"></i>
+        </button>
+    </div>
     <script>
+        // ── Rejestracja Service Workera (wymagana do spełnienia kryterium instalowalności PWA) ──
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function () {
+                navigator.serviceWorker.register('/panel/sw.js', { scope: '/panel/' })
+                    .catch(function (err) {
+                        console.warn('SW registration failed:', err);
+                    });
+            });
+        }
         // ── Blokuj Enter na polach tekstowych (spójność z resztą aplikacji) ──
         document.addEventListener('keydown', function (e) {
             if (e.key === 'Enter' && e.target.tagName === 'INPUT' && e.target.type === 'text') {
@@ -306,13 +351,59 @@
             btn.disabled = true;
             btn.innerHTML = '<i class="bi bi-arrow-repeat"></i> {{ translations.logging_in|default("Logowanie...") }}';
         });
-        // ── Przełącz na wersję desktopową ──
+        // ── Baner instalacji PWA ──
+        // Baner jest widoczny domyślnie – NIE czeka na beforeinstallprompt.
+        // Chrome throttluje to zdarzenie i po pierwszych odwiedzinach może je nie wysyłać
+        // przez nawet 3 miesiące. Baner pokazujemy bezwarunkowo (poza trybem standalone
+        // i po świadomym odrzuceniu przez usera zapisanym w localStorage).
+        let _deferredInstallPrompt = null;
+        const _banner = document.getElementById('pwa-install-banner');
+        const _installBtn = document.getElementById('pwa-install-btn');
+        const _closeBtn = document.getElementById('pwa-install-close');
+        const _dismissed = localStorage.getItem('pwa-banner-dismissed');
+        const _isStandalone = window.matchMedia('(display-mode: standalone)').matches
+            || window.navigator.standalone === true;
+        // Pokaż baner natychmiast, jeśli nie standalone i nie odrzucony
+        if (!_isStandalone && !_dismissed) {
+            _banner.classList.add('visible');
+            // Schowaj przycisk "Zainstaluj" — aktywuje się dopiero po otrzymaniu prompta
+            if (_installBtn) _installBtn.style.display = 'none';
+        }
+        // Gdy przeglądarka dostarczy prompt instalacji – aktywuj przycisk
+        window.addEventListener('beforeinstallprompt', function (e) {
+            e.preventDefault();
+            _deferredInstallPrompt = e;
+            if (!_isStandalone && !_dismissed) {
+                _banner.classList.add('visible');
+                if (_installBtn) _installBtn.style.display = '';
+            }
+        });
+        if (_installBtn) {
+            _installBtn.addEventListener('click', async function () {
+                if (!_deferredInstallPrompt) return;
+                _banner.classList.remove('visible');
+                _deferredInstallPrompt.prompt();
+                const { outcome } = await _deferredInstallPrompt.userChoice;
+                _deferredInstallPrompt = null;
+                if (outcome === 'accepted') {
+                    localStorage.setItem('pwa-banner-dismissed', '1');
+                }
+            });
+        }
+        if (_closeBtn) {
+            _closeBtn.addEventListener('click', function () {
+                _banner.classList.remove('visible');
+                localStorage.setItem('pwa-banner-dismissed', '1');
+            });
+        }
+        window.addEventListener('appinstalled', function () {
+            _banner.classList.remove('visible');
+            _deferredInstallPrompt = null;
+            localStorage.setItem('pwa-banner-dismissed', '1');
+        });
         function switchToDesktopLogin() {
-            // Ustaw prefer_desktop=1 aby zapobiec automatycznemu powrotowi do trybu PWA
-            // gdy użytkownik jest w standalone (np. otworzył pełną wersję z poziomu PWA)
-            document.cookie = 'prefer_desktop=1; path=/panel/; max-age=86400; samesite=Lax';
             document.cookie = 'app_mode=panel; path=/; max-age=2592000; samesite=Lax';
-            window.location.reload();
+            window.location.replace('/panel/Auth');
         }
     </script>
 </body>

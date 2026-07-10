@@ -44,6 +44,8 @@ class OrderController extends Controller
 
         $data['suppliers'] = $this->supplierService->getAll();
         $data['central_suppliers'] = array_filter($data['suppliers'], fn($s) => $s->isCentral());
+        $data['supplementOrders'] = $this->safeFetch([$this->materialOrderService, 'getSupplementOrders'], $this->warnings, []);
+
         $this->view("order/pending", $data);
     }
 
@@ -316,5 +318,30 @@ class OrderController extends Controller
                 'Content-Length'      => strlen($pdfData),
             ]
         );
+    }
+
+    public function getSupplementDocument(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplementPDFData($idOrder);
+        if (!$resp['success']) {
+            return $this->json($resp, $resp['code']);
+        }
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function ajaxArchiveSupplementOrder(int $idOrder)
+    {
+        $resp = $this->materialOrderService->archiveSupplementOrder($idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
     }
 }

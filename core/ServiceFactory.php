@@ -13,6 +13,7 @@ use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
 use App\User\Repositories\SalesStatisticsRepository;
+use App\User\Repositories\ProductionPlanningRepository;
 use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialPriceService;
 use App\User\Services\MaterialRequisitionService;
@@ -72,6 +73,7 @@ use App\User\Services\RabbitMQProducerService;
 use App\User\Services\RecipeService;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
+use App\User\Services\ProductionPlanningService;
 use App\User\Services\ScheduleService;
 use App\User\Services\ShopCostService;
 use App\User\Services\ShopMetricTargetService;
@@ -116,6 +118,11 @@ class ServiceFactory {
 
     public function getCookieManager() {
         return $this->cookieManager;
+    }
+
+    public function getApiClient(): ApiClient
+    {
+        return $this->apiClient;
     }
 
     public function createScheduleService() {
@@ -224,6 +231,11 @@ class ServiceFactory {
     public function createSalesStatisticsService() {
         $salesStatisticsRepository = new SalesStatisticsRepository($this->apiClient);
         return new SalesStatisticsService($salesStatisticsRepository);
+    }
+
+    public function createProductionPlanningService() {
+        $productionPlanningRepository = new ProductionPlanningRepository($this->apiClient);
+        return new ProductionPlanningService($productionPlanningRepository);
     }
 
     public function createReportService() {

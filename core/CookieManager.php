@@ -12,7 +12,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_access) return false;
@@ -22,7 +22,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_expiry) return false;
@@ -37,7 +37,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_access) return false;
@@ -47,7 +47,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_expiry) return false;
@@ -62,7 +62,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_refresh_token_expiry', '', [
@@ -70,7 +70,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_access_token', '', [
@@ -78,7 +78,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_access_token_expiry', '', [
@@ -86,7 +86,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',]);
+            'samesite' => 'Lax',]);
     }
 
 

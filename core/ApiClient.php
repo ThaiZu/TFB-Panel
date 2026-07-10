@@ -3,6 +3,7 @@ namespace App\User\Core;
 
 
 use CURLFile;
+use GlobalRegistry;
 
 class ApiClient
 {
@@ -32,6 +33,18 @@ class ApiClient
         return $headers;
     }
 
+    private function appendShopIdQueryParam(string $endpoint): string
+    {
+        $user = GlobalRegistry::get('user');
+        $shopId = is_object($user) && method_exists($user, 'getIdShop') ? (int)$user->getIdShop() : 0;
+
+        if ($shopId <= 0 || str_contains($endpoint, 'shop_id=')) {
+            return $endpoint;
+        }
+
+        $separator = str_contains($endpoint, '?') ? '&' : '?';
+        return $endpoint . $separator . http_build_query(['shop_id' => $shopId]);
+    }
 
     public function where($endpoint, $params, $decode_json = true) {
         $queryString = http_build_query($params);
@@ -41,10 +54,14 @@ class ApiClient
     }
 
     public function get($endpoint, $decode_json = true) {
+        $endpoint = $this->appendShopIdQueryParam($endpoint);
+
         $url = $this->baseUrl . $endpoint;
 
         $headers = $this->getHeaders();
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
@@ -89,6 +106,8 @@ class ApiClient
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -129,6 +148,8 @@ class ApiClient
         $headers = $this->getHeaders();
 
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -145,6 +166,8 @@ class ApiClient
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -152,9 +175,8 @@ class ApiClient
 
         $result = curl_exec($ch);
 
+        $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-
-        $response_code = curl_getinfo($ch)['http_code'];
         $response['message'] = "";
         $response['inserted_id'] = -1;
         $response['success'] = false;
@@ -186,6 +208,8 @@ class ApiClient
 
 
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "DELETE");
@@ -210,6 +234,8 @@ class ApiClient
         $headers = $this->getHeaders();
 
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -244,6 +270,8 @@ class ApiClient
         $headers = $this->getHeaders();
 
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
@@ -330,6 +358,8 @@ class ApiClient
         }
 
         $ch = curl_init($url);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
@@ -368,5 +398,4 @@ class ApiClient
         return $response;
     }
 }
-
 

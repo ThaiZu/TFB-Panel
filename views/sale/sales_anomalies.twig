@@ -1,0 +1,597 @@
+{% extends "layouts/base.twig" %}
+
+{% block title %}{{ translations.sales_anomalies|default("Anomalie sprzedaży") }}{% endblock %}
+
+{% block head %}
+    <style>
+        .sales-anomaly-match-cell {
+            min-width: 250px;
+        }
+
+        .sales-anomaly-meta-badge {
+            background: #f4f5f7;
+            color: #111827;
+            border: 1px solid #d9dee7;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .sales-anomaly-transaction-link {
+            font-weight: 700;
+            text-decoration: none;
+        }
+
+        .sales-anomaly-transaction-link:hover {
+            text-decoration: underline;
+        }
+
+        .sales-anomaly-actions {
+            width: 1%;
+            white-space: nowrap;
+        }
+
+        .sales-anomaly-action-stack {
+            min-width: 0;
+        }
+
+        .transaction-preview-summary td:first-child {
+            width: 42%;
+            color: #6c757d;
+            font-weight: 600;
+        }
+
+        .transaction-preview-remark {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 0.75rem;
+            padding: 1rem;
+            white-space: pre-wrap;
+        }
+    </style>
+{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.sales_anomalies|default("Anomalie sprzedaży") }}</h3>
+        <p class="text-subtitle text-muted mb-0">
+            {{ translations.sales_anomalies_subtitle|default("Wykryte podobne paragony w krótkim oknie czasowym dla bieżącego sklepu.") }}
+        </p>
+    </div>
+{% endblock %}
+
+{% block content %}
+    <div class="alert alert-warning">
+        <i class="bi bi-shield-exclamation me-2"></i>
+        {{ translations.sales_anomalies_warning|default("Alerty sprzedażowe wskazują transakcje wymagające weryfikacji. Nie oznaczają automatycznie potwierdzonego nadużycia.") }}
+    </div>
+
+    <div id="scan-result" class="d-none"></div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="card-title mb-0">{{ translations.sales_anomalies_scan_title|default("Skanuj okres") }}</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted small mb-3">
+                {{ translations.sales_anomalies_scan_hint|default("Uruchom detekcję dla wybranego zakresu bez wyboru sklepu. Kontekst sklepu wynika z zalogowanego użytkownika.") }}
+            </p>
+
+            <form id="scan-form" class="row g-3 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_date_from|default("Data od") }}</label>
+                    <input type="date" class="form-control" name="date_from" value="{{ scanDefaults.date_from }}">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_date_to|default("Data do") }}</label>
+                    <input type="date" class="form-control" name="date_to" value="{{ scanDefaults.date_to }}">
+                </div>
+                <div class="col-12 col-md-2">
+                    <label class="form-label">{{ translations.sales_anomalies_window_minutes|default("Okno (min)") }}</label>
+                    <input type="number" min="1" class="form-control" name="window_minutes" value="{{ scanDefaults.window_minutes }}">
+                </div>
+                <div class="col-12 col-md-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary" id="scan-submit">
+                        <span class="scan-label">{{ translations.sales_anomalies_scan|default("Skanuj okres") }}</span>
+                        <span class="spinner-border spinner-border-sm ms-2 d-none" id="scan-spinner" role="status" aria-hidden="true"></span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4 class="card-title mb-0">{{ translations.sales_anomalies_filters_title|default("Filtry") }}</h4>
+        </div>
+        <div class="card-body">
+            <form method="get" action="{{ root }}/sales-anomalies" class="row g-3 align-items-end">
+                <div class="col-12 col-md-2">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_date_from|default("Data od") }}</label>
+                    <input type="date" class="form-control" name="date_from" value="{{ filters.date_from }}">
+                </div>
+                <div class="col-12 col-md-2">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_date_to|default("Data do") }}</label>
+                    <input type="date" class="form-control" name="date_to" value="{{ filters.date_to }}">
+                </div>
+                <div class="col-12 col-md-2">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_status|default("Status") }}</label>
+                    <select class="form-select" name="status">
+                        <option value="">{{ translations.sales_anomalies_all_statuses|default("Wszystkie statusy") }}</option>
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_status_" ~ status|lower)|default(status) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_match_type|default("Typ dopasowania") }}</label>
+                    <select class="form-select" name="match_type">
+                        <option value="">{{ translations.sales_anomalies_all_match_types|default("Wszystkie typy") }}</option>
+                        {% for matchType in matchTypes %}
+                            <option value="{{ matchType }}" {% if filters.match_type == matchType %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_match_type_" ~ matchType|lower)|default(matchType) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_employee|default("Pracownik") }}</label>
+                    <input
+                        type="text"
+                        class="form-control"
+                        id="employee-name-filter"
+                        value=""
+                        placeholder="{{ translations.sales_anomalies_filter_employee_placeholder|default("Filtruj po nazwie pracownika") }}"
+                    >
+                </div>
+                <div class="col-12 d-flex flex-wrap gap-2">
+                    <button type="submit" class="btn btn-outline-primary">{{ translations.sales_anomalies_apply_filters|default("Filtruj") }}</button>
+                    <a href="{{ root }}/sales-anomalies" class="btn btn-outline-secondary">{{ translations.sales_anomalies_clear_filters|default("Wyczyść") }}</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">
+            <h4 class="card-title mb-0">{{ translations.sales_anomalies_list_title|default("Lista alertów") }}</h4>
+        </div>
+        <div class="card-body">
+            {% if alerts is empty %}
+                <div class="text-center py-5">
+                    <i class="bi bi-inboxes fs-1 text-muted d-block mb-3"></i>
+                    <div class="fw-semibold">{{ translations.sales_anomalies_empty|default("Brak alertów dla wybranych filtrów.") }}</div>
+                </div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle">
+                        <thead>
+                        <tr>
+                            <th>{{ translations.sales_anomalies_match_type|default("Typ dopasowania") }}</th>
+                            <th>{{ translations.sales_anomalies_transaction_1|default("Transakcja 1") }}</th>
+                            <th>{{ translations.sales_anomalies_transaction_2|default("Transakcja 2") }}</th>
+                            <th>{{ translations.sales_anomalies_time_difference|default("Różnica czasu") }}</th>
+                            <th>{{ translations.sales_anomalies_employee|default("Pracownik") }}</th>
+                            <th>{{ translations.sales_anomalies_device|default("Urządzenie") }}</th>
+                            <th class="sales-anomaly-actions">{{ translations.sales_anomalies_actions|default("Akcje") }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for alert in alerts %}
+                            <tr data-employee-name="{{ (alert.employee_display_name ?: "")|lower }}">
+                                <td class="sales-anomaly-match-cell">
+                                    <div class="fw-semibold mb-2">
+                                        {{ attribute(translations, "sales_anomaly_match_type_" ~ alert.match_type|lower)|default(alert.match_type) }}
+                                    </div>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <span class="badge sales-anomaly-meta-badge">{{ alert.business_date ?: "-" }}</span>
+                                        <span class="badge sales-anomaly-meta-badge">{{ attribute(translations, "sales_anomaly_status_" ~ alert.status|lower)|default(alert.status) }}</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <a href="#" class="sales-anomaly-transaction-link" onclick="openTransactionPreview(event, {{ alert.transaction_id_1 }})">
+                                        #{{ alert.transaction_id_1 }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <a href="#" class="sales-anomaly-transaction-link" onclick="openTransactionPreview(event, {{ alert.transaction_id_2 }})">
+                                        #{{ alert.transaction_id_2 }}
+                                    </a>
+                                </td>
+                                <td>{{ alert.explanation.time_difference_seconds|default("-") }} s</td>
+                                <td>{{ alert.employee_display_name ?: "-" }}</td>
+                                <td>{{ alert.device_name ?: "-" }}</td>
+                                <td class="sales-anomaly-actions">
+                                    <div class="d-flex flex-column gap-2 sales-anomaly-action-stack">
+                                        <a href="{{ root }}/sales-anomalies/{{ alert.id }}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye me-1"></i>{{ translations.sales_anomalies_open|default("Otwórz") }}
+                                        </a>
+                                        <div class="d-flex gap-2">
+                                            <select class="form-select form-select-sm anomaly-status-select" data-alert-id="{{ alert.id }}">
+                                                {% for status in statuses %}
+                                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_status_" ~ status|lower)|default(status) }}</option>
+                                                {% endfor %}
+                                            </select>
+                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="updateAlertStatus({{ alert.id }}, this)">
+                                                {{ translations.save|default("Zapisz") }}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="modal fade" id="transaction-preview-modal" tabindex="-1" aria-labelledby="transaction-preview-title" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="transaction-preview-title">{{ translations.transaction_details|default("Szczegóły transakcji") }}</h5>
+                        <div class="text-muted small" id="transaction-preview-subtitle"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close|default('Zamknij') }}"></button>
+                </div>
+                <div class="modal-body" id="transaction-preview-body">
+                    <div class="text-muted">{{ translations.loading|default("Ładowanie...") }}</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close|default("Zamknij") }}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        const anomalyTranslations = {
+            largeRangeConfirm: {{ translations.sales_anomalies_large_range_confirm|default("Wybrano większy zakres dat. Czy na pewno uruchomić skan?")|json_encode|raw }},
+            detectError: {{ translations.sales_anomalies_detect_error|default("Nie udało się uruchomić skanowania.")|json_encode|raw }},
+            statusError: {{ translations.sales_anomalies_status_error|default("Nie udało się zaktualizować statusu.")|json_encode|raw }},
+            statusUpdated: {{ translations.sales_anomalies_status_updated|default("Status alertu został zaktualizowany.")|json_encode|raw }},
+            scanResultTitle: {{ translations.sales_anomalies_scan_result|default("Wynik skanowania")|json_encode|raw }},
+            scanSummary: {{ translations.sales_anomalies_scan_summary|default("Znaleziono %detected% alertów, zapisano %created%, pominięto duplikatów %duplicates%, sprawdzono %pairs% par.")|json_encode|raw }},
+            loading: {{ translations.loading|default("Ładowanie...")|json_encode|raw }},
+            transactionDetails: {{ translations.transaction_details|default("Szczegóły transakcji")|json_encode|raw }},
+            transactionLoadError: {{ translations.sales_anomalies_transaction_load_error|default("Nie udało się pobrać szczegółów transakcji.")|json_encode|raw }},
+            noItems: {{ translations.transaction_products_empty|default("Brak pozycji na transakcji.")|json_encode|raw }},
+            noRemark: {{ translations.no_data|default("-")|json_encode|raw }},
+            unassigned: {{ translations.unassigned|default("Nieprzypisany")|json_encode|raw }},
+            noAssignment: {{ translations.no_data|default("-")|json_encode|raw }},
+            yes: {{ translations.yes|default("Tak")|json_encode|raw }},
+            no: {{ translations.no|default("Nie")|json_encode|raw }},
+            paymentPaid: {{ translations.paid|default("Opłacono")|json_encode|raw }},
+            paymentDeferred: {{ translations.deferred_payment|default("Płatność odroczona")|json_encode|raw }},
+            summaryLabel: {{ translations.summary|default("Podsumowanie")|json_encode|raw }},
+            remarkLabel: {{ translations.note|default("Uwagi")|json_encode|raw }},
+            itemsLabel: {{ translations.products|default("Pozycje transakcji")|json_encode|raw }},
+            labelPayment: {{ translations.payment|default("Płatność")|json_encode|raw }},
+            labelTicket: {{ translations.receipt_number|default("Numer paragonu")|json_encode|raw }},
+            labelAmount: {{ translations.amount|default("Kwota")|json_encode|raw }},
+            labelSaleTime: {{ translations.sales_time|default("Czas sprzedaży")|json_encode|raw }},
+            labelClientType: {{ translations.client_type|default("Typ klienta")|json_encode|raw }},
+            labelClient: {{ translations.client|default("Klient")|json_encode|raw }},
+            labelInvoiceReminder: {{ translations.will_be_invoice|default("Ma być faktura")|json_encode|raw }},
+            labelInvoice: {{ translations.invoice_number|default("Numer faktury")|json_encode|raw }},
+            labelProduct: {{ translations.product|default("Produkt")|json_encode|raw }},
+            labelUnitPrice: {{ translations.unit_price|default("Cena jedn.")|json_encode|raw }},
+            labelQuantity: {{ translations.quantity|default("Ilość")|json_encode|raw }},
+            labelDiscount: {{ translations.discount|default("Rabat")|json_encode|raw }},
+            labelAmountShort: {{ translations.value|default("Wartość")|json_encode|raw }},
+            labelTotal: {{ translations.total|default("Razem")|json_encode|raw }},
+            clientIndividual: {{ translations.individual_client|default("Klient indywidualny")|json_encode|raw }},
+            clientBusiness: {{ translations.b2b_client|default("Klient B2B")|json_encode|raw }},
+            currency: {{ currency_symbol|default("zł")|json_encode|raw }}
+        };
+
+        let transactionPreviewModalInstance = null;
+
+        function diffInDays(fromDate, toDate) {
+            const from = new Date(fromDate + "T00:00:00");
+            const to = new Date(toDate + "T00:00:00");
+            return Math.round((to - from) / 86400000);
+        }
+
+        function renderScanSummary(summary) {
+            return anomalyTranslations.scanSummary
+                .replace("%detected%", summary.detected ?? 0)
+                .replace("%created%", summary.created ?? 0)
+                .replace("%duplicates%", summary.duplicates_skipped ?? 0)
+                .replace("%pairs%", summary.pairs_evaluated ?? 0);
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replaceAll("&", "&amp;")
+                .replaceAll("<", "&lt;")
+                .replaceAll(">", "&gt;")
+                .replaceAll('"', "&quot;")
+                .replaceAll("'", "&#039;");
+        }
+
+        function formatMoney(value) {
+            const numericValue = Number(value ?? 0);
+            return numericValue.toFixed(2) + " " + anomalyTranslations.currency;
+        }
+
+        function formatDateTime(value) {
+            if (!value) {
+                return anomalyTranslations.noAssignment;
+            }
+
+            return escapeHtml(value);
+        }
+
+        function getPaymentLabel(transaction) {
+            return transaction?.deferral_payment ? anomalyTranslations.paymentDeferred : anomalyTranslations.paymentPaid;
+        }
+
+        function getPaymentBadgeClass(transaction) {
+            return transaction?.deferral_payment ? "bg-warning text-dark" : "bg-success";
+        }
+
+        function renderTransactionSummaryRows(transaction) {
+            const clientTypeLabel = transaction?.is_client_b2b
+                ? anomalyTranslations.clientBusiness
+                : anomalyTranslations.clientIndividual;
+            const clientTypeClass = transaction?.is_client_b2b ? "bg-primary" : "bg-info text-dark";
+
+            return `
+                <table class="table table-sm mb-0 transaction-preview-summary">
+                    <tbody>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelPayment)}</td>
+                            <td><span class="badge ${getPaymentBadgeClass(transaction)}">${escapeHtml(getPaymentLabel(transaction))}</span></td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelTicket)}</td>
+                            <td>${escapeHtml(transaction?.ticket_key || anomalyTranslations.noAssignment)}</td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelAmount)}</td>
+                            <td>${escapeHtml(formatMoney(transaction?.total_gross_amount_after_discount))}</td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelSaleTime)}</td>
+                            <td>${formatDateTime(transaction?.insert_time || transaction?.insert_timestamp)}</td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelClientType)}</td>
+                            <td><span class="badge ${clientTypeClass}">${escapeHtml(clientTypeLabel)}</span></td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelClient)}</td>
+                            <td>${escapeHtml(transaction?.client_name || anomalyTranslations.unassigned)}</td>
+                        </tr>
+                        <tr>
+                            <td>${escapeHtml(anomalyTranslations.labelInvoiceReminder)}</td>
+                            <td>${escapeHtml(transaction?.will_be_invoiced ? anomalyTranslations.yes : anomalyTranslations.no)}</td>
+                        </tr>
+                        ${transaction?.id_invoice ? `
+                            <tr>
+                                <td>${escapeHtml(anomalyTranslations.labelInvoice)}</td>
+                                <td>${escapeHtml(transaction.id_invoice)}</td>
+                            </tr>
+                        ` : ""}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        function renderTransactionProducts(transaction) {
+            const items = Array.isArray(transaction?.products) ? transaction.products : [];
+
+            if (!items.length) {
+                return `<div class="text-muted">${escapeHtml(anomalyTranslations.noItems)}</div>`;
+            }
+
+            const rows = items.map((item) => `
+                <tr>
+                    <td>${escapeHtml(item.product_name || anomalyTranslations.noAssignment)}</td>
+                    <td>${escapeHtml(formatMoney(item.unit_gross_price))}</td>
+                    <td>${escapeHtml(item.quantity ?? 0)}</td>
+                    <td>${escapeHtml(formatMoney(item.item_discount_value))}</td>
+                    <td>${escapeHtml(formatMoney(item.total_gross_value_after_discount))}</td>
+                </tr>
+            `).join("");
+
+            return `
+                <div class="table-responsive">
+                    <table class="table table-striped mb-0">
+                        <thead>
+                            <tr>
+                                <th>${escapeHtml(anomalyTranslations.labelProduct)}</th>
+                                <th>${escapeHtml(anomalyTranslations.labelUnitPrice)}</th>
+                                <th>${escapeHtml(anomalyTranslations.labelQuantity)}</th>
+                                <th>${escapeHtml(anomalyTranslations.labelDiscount)}</th>
+                                <th>${escapeHtml(anomalyTranslations.labelAmountShort)}</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                        <tfoot>
+                            <tr>
+                                <th colspan="4" class="text-end">${escapeHtml(anomalyTranslations.labelTotal)}</th>
+                                <th>${escapeHtml(formatMoney(transaction?.total_gross_amount_after_discount))}</th>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            `;
+        }
+
+        function renderTransactionPreview(transaction) {
+            const titleNode = document.getElementById("transaction-preview-title");
+            const subtitleNode = document.getElementById("transaction-preview-subtitle");
+            const bodyNode = document.getElementById("transaction-preview-body");
+
+            titleNode.textContent = anomalyTranslations.transactionDetails;
+            subtitleNode.textContent = transaction?.ticket_key ? "#" + transaction.ticket_key : "#" + (transaction?.id ?? "");
+            bodyNode.innerHTML = `
+                <div class="card border-0 bg-light-subtle mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.summaryLabel)}</h6>
+                        ${renderTransactionSummaryRows(transaction)}
+                    </div>
+                </div>
+                <div class="card mb-3">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.remarkLabel)}</h6>
+                        <div class="transaction-preview-remark">${escapeHtml(transaction?.remark || anomalyTranslations.noRemark)}</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-body">
+                        <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.itemsLabel)}</h6>
+                        ${renderTransactionProducts(transaction)}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderTransactionPreviewLoading(transactionId) {
+            document.getElementById("transaction-preview-title").textContent = anomalyTranslations.transactionDetails;
+            document.getElementById("transaction-preview-subtitle").textContent = "#" + transactionId;
+            document.getElementById("transaction-preview-body").innerHTML = `
+                <div class="d-flex align-items-center gap-2 text-muted">
+                    <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+                    <span>${escapeHtml(anomalyTranslations.loading)}</span>
+                </div>
+            `;
+        }
+
+        function renderTransactionPreviewError(message) {
+            document.getElementById("transaction-preview-body").innerHTML = `
+                <div class="alert alert-danger mb-0">${escapeHtml(message)}</div>
+            `;
+        }
+
+        async function openTransactionPreview(event, transactionId) {
+            event.preventDefault();
+
+            const modalElement = document.getElementById("transaction-preview-modal");
+            if (!modalElement) {
+                return;
+            }
+
+            if (!transactionPreviewModalInstance) {
+                transactionPreviewModalInstance = new bootstrap.Modal(modalElement);
+            }
+
+            renderTransactionPreviewLoading(transactionId);
+            transactionPreviewModalInstance.show();
+
+            try {
+                const response = await api("/ajax/transactions/" + transactionId + "?include=products");
+                const transaction = response?.data?.data ?? response?.data ?? null;
+
+                if (!response?.ok || !transaction) {
+                    renderTransactionPreviewError(response?.description || anomalyTranslations.transactionLoadError);
+                    return;
+                }
+
+                renderTransactionPreview(transaction);
+            } catch (error) {
+                renderTransactionPreviewError(anomalyTranslations.transactionLoadError);
+            }
+        }
+
+        async function updateAlertStatus(alertId, button) {
+            const select = document.querySelector(".anomaly-status-select[data-alert-id=\"" + alertId + "\"]");
+            if (!select) {
+                return;
+            }
+
+            button.disabled = true;
+            select.disabled = true;
+
+            try {
+                const response = await api("/ajax/sales-anomalies/" + alertId + "/status", {
+                    method: "PATCH",
+                    data: { status: select.value }
+                });
+
+                if (!response.ok || !response.success) {
+                    showSnack(false, response.description || anomalyTranslations.statusError);
+                    return;
+                }
+
+                showSnack(true, anomalyTranslations.statusUpdated);
+                window.setTimeout(() => window.location.reload(), 500);
+            } catch (error) {
+                showSnack(false, anomalyTranslations.statusError);
+            } finally {
+                button.disabled = false;
+                select.disabled = false;
+            }
+        }
+
+        document.getElementById("scan-form")?.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            const form = event.currentTarget;
+            const submit = document.getElementById("scan-submit");
+            const spinner = document.getElementById("scan-spinner");
+            const resultBox = document.getElementById("scan-result");
+            const formData = new FormData(form);
+            const payload = Object.fromEntries(formData.entries());
+
+            if (payload.date_from && payload.date_to && diffInDays(payload.date_from, payload.date_to) > 7) {
+                if (!window.confirm(anomalyTranslations.largeRangeConfirm)) {
+                    return;
+                }
+            }
+
+            submit.disabled = true;
+            spinner.classList.remove("d-none");
+
+            try {
+                const response = await api("/ajax/sales-anomalies/detect", {
+                    method: "POST",
+                    data: {
+                        date_from: payload.date_from,
+                        date_to: payload.date_to,
+                        window_minutes: Number(payload.window_minutes || 3)
+                    }
+                });
+
+                if (!response.ok || !response.success) {
+                    showSnack(false, response.description || anomalyTranslations.detectError);
+                    return;
+                }
+
+                const responsePayload = response.data?.data ?? response.data ?? {};
+                const summary = responsePayload.summary ?? {};
+                resultBox.className = "alert alert-success";
+                resultBox.innerHTML = "<strong>" + anomalyTranslations.scanResultTitle + ":</strong> " + renderScanSummary(summary);
+                showSnack(true);
+                window.setTimeout(() => window.location.reload(), 1200);
+            } catch (error) {
+                showSnack(false, anomalyTranslations.detectError);
+            } finally {
+                submit.disabled = false;
+                spinner.classList.add("d-none");
+            }
+        });
+
+        function applyEmployeeNameFilter() {
+            const input = document.getElementById("employee-name-filter");
+            if (!input) {
+                return;
+            }
+
+            const query = input.value.trim().toLowerCase();
+            const rows = document.querySelectorAll("tbody tr[data-employee-name]");
+
+            rows.forEach((row) => {
+                const employeeName = row.dataset.employeeName || "";
+                row.style.display = query === "" || employeeName.includes(query) ? "" : "none";
+            });
+        }
+
+        document.getElementById("employee-name-filter")?.addEventListener("input", applyEmployeeNameFilter);
+        applyEmployeeNameFilter();
+    </script>
+{% endblock %}

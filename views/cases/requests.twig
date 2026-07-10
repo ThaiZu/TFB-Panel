@@ -268,6 +268,17 @@
             cursor: pointer;
         }
         .img-lightbox-close:hover { background: rgba(255,255,255,.3); }
+        .admin-reply-block {
+            background: #f0fdf4;
+            border-left: 3px solid #22c55e;
+            padding: 10px 14px;
+            border-radius: 6px;
+            white-space: pre-wrap;
+            word-break: break-word;
+            font-size: .85rem;
+            line-height: 1.5;
+        }
+        .admin-reply-meta { font-size: .76rem; color: #6b7280; margin-top: 4px; }
     </style>
 {% endblock %}
 {% block page_heading %}
@@ -328,7 +339,10 @@ window.CASES_REQUESTS_CFG = {
         field_ref:           {{ translations.cases_field_ref|json_encode|raw }},
         field_status:        {{ translations.cases_field_status|json_encode|raw }},
         field_created_at:    {{ translations.cases_field_created_at|json_encode|raw }},
-        field_updated_at:    {{ translations.cases_field_updated_at|json_encode|raw }}
+        field_updated_at:    {{ translations.cases_field_updated_at|json_encode|raw }},
+        section_admin_reply: {{ translations.cases_section_admin_reply|default('Odpowiedź administratora')|json_encode|raw }},
+        admin_reply_saved_at: {{ translations.cases_admin_reply_saved_at|default('Odpowiedź dodana')|json_encode|raw }},
+        has_reply_tooltip:   {{ translations.cases_has_reply_tooltip|default('Administrator dodał odpowiedź')|json_encode|raw }}
     }
 };
 </script>
@@ -511,7 +525,7 @@ window.CASES_REQUESTS_CFG = {
                 : '<span class="cell-empty">' + escHtml(T.unassigned) + '</span>';
             return ''
                 + '<tr data-id="' + item.id + '">'
-                +   '<td class="cell-ref">' + escHtml(item.ref) + '</td>'
+                +   '<td class="cell-ref">' + escHtml(item.ref) + (item.admin_reply ? ' <span style="color:#22c55e;font-size:.78rem" title="' + escHtml(T.has_reply_tooltip) + '"><i class="bi bi-reply-fill"></i></span>' : '') + '</td>'
                 +   '<td class="cell-date">' + fmtDate(item.created_at) + '</td>'
                 +   '<td>' + escHtml(item.requester_name || '—') + '</td>'
                 +   '<td class="cell-subject">' + escHtml(item.title) + '</td>'
@@ -621,6 +635,17 @@ window.CASES_REQUESTS_CFG = {
                   + '</div>'
                   + '</div>';
         }
+        // Sekcja: odpowiedź administratora (podgląd — tylko jeśli istnieje)
+        if (d.admin_reply) {
+            html += '<div class="modal-section">'
+                  + '<div class="modal-section-label"><i class="bi bi-reply-fill" style="color:#22c55e"></i>' + escHtml(T.section_admin_reply) + '</div>'
+                  + '<div class="admin-reply-block">' + escHtml(d.admin_reply) + '</div>'
+                  + (d.admin_reply_at
+                      ? '<div class="admin-reply-meta"><i class="bi bi-clock me-1"></i>' + escHtml(T.admin_reply_saved_at) + ': ' + fmtDate(d.admin_reply_at) + '</div>'
+                      : '')
+                  + '</div>';
+        }
+
         // Sekcja: meta-dane systemowe
         html += '<div class="modal-section">'
               + '<div class="modal-section-label"><i class="bi bi-gear"></i>' + escHtml(T.section_system_info) + '</div>'

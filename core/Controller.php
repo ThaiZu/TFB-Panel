@@ -55,6 +55,7 @@ class Controller
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
+        $data['lang_code'] = $langCode;
 
         $data['root'] = ROOT;
         $data['shared_files_url'] = SHARED_FILES_URL;

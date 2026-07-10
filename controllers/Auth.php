@@ -24,6 +24,12 @@ class Auth extends Controller
                 if ($isPwa) {
                     redirect("pwa");
                 } else {
+                    // Redirect back to the page the user was on before being sent to login
+                    $next = $_GET['next'] ?? null;
+                    if ($next && str_starts_with($next, '/') && !str_contains($next, '//') && !str_contains($next, 'javascript:')) {
+                        header('Location: ' . ROOT . $next);
+                        die;
+                    }
                     redirect("Statistic/sales");
                 }
             }
@@ -33,6 +39,11 @@ class Auth extends Controller
     }
     public function logout() {
         $this->authService->logout();
-        redirect('Auth');
+        $appMode = GlobalRegistry::get("appMode");
+        if ($appMode === "pwa") {
+            redirect('pwa/login');
+        } else {
+            redirect('Auth');
+        }
     }
 }

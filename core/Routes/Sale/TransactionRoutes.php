@@ -9,6 +9,11 @@ return function (RouteCollector $r) {
         'method' => 'manage'
     ]);
 
+    $r->addRoute('GET', '/transactions/{id:\d+}', [
+        'controller' => \App\User\Controllers\Sale\TransactionController::class,
+        'method' => 'details'
+    ]);
+
     $r->addRoute('GET', '/ajax/transactions', [
         'controller' => \App\User\Controllers\Sale\TransactionController::class,
         'method' => 'getTransactions'

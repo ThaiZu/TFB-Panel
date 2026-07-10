@@ -112,4 +112,20 @@ class MaterialOrderRepository {
     {
         return $this->apiClient->get("/material-orders/{$idOrder}/proforma/presigned-url");
     }
+
+    public function getSupplementOrders(int $idShop): array
+    {
+        $response = $this->apiClient->get("/shops/{$idShop}/supplement-orders");
+        return $response['data'] ?? [];
+    }
+
+    public function getSupplementPDFData(int $idOrder, int $idShop): array
+    {
+        return $this->apiClient->get("/supplement-orders/{$idOrder}/document?id_shop={$idShop}", false);
+    }
+
+    public function archiveSupplementOrder(int $idOrder, int $idShop): array
+    {
+        return $this->apiClient->patch("/supplement-orders/{$idOrder}/archive?id_shop={$idShop}", []);
+    }
 }

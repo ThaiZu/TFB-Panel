@@ -1156,7 +1156,7 @@
                 });
         }
 
-        function searchViesByTaxNumber() {
+        async function searchViesByTaxNumber() {
             const taxInput  = document.getElementById('edit_consignee_tax_number');
             const btn       = document.getElementById('vies_search_btn');
             const icon      = document.getElementById('vies_search_icon');
@@ -1175,9 +1175,14 @@
             spinner.classList.remove('d-none');
             statusMsg.textContent = '';
 
-            getJSON('Client', 'getClientByVatId/' + taxNumber, {}, 'GET', { 'Content-Type': 'application/json' })
+            await api('/ajax/b2b/clients/vies-fetch', {
+                method: 'POST',
+                data: { vat_number: taxNumber },
+            })
+            // getJSON('Client', 'getClientByVatId/' + taxNumber, {}, 'GET', { 'Content-Type': 'application/json' })
                 .then(function (res) {
                     if (res) {
+                        res = res.data || res; // obsługa obu formatów odpowiedzi z API
                         document.getElementById('edit_consignee_name').value      = res.company_name    ?? '';
                         document.getElementById('edit_consignee_address_1').value = res.street && res.street_number
                             ? `${res.street} ${res.street_number}`.trim()

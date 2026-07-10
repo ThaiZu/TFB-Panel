@@ -1,0 +1,328 @@
+{% extends "layouts/mobile_base.twig" %}
+{% block title %}{{ translations.network_insight|default('Benchmark sieci') }} · TFBuddy{% endblock %}
+{% block topbar_title %}{{ translations.network_insight|default('Benchmark sieci') }}{% endblock %}
+{% block topbar_subtitle %}{{ shop.getName() ?? '' }}{% endblock %}
+
+{% block head %}
+<style>
+    :root {
+        --ins-green:   #1C3B2E;
+        --ins-ok:      #16a34a;
+        --ins-dg:      #dc2626;
+        --ins-na:      #6b7280;
+        --ins-t1:      #0E0E0E; --ins-t2: #5A5A5A; --ins-t3: #9A9A9A;
+        --ins-bd:      rgba(0,0,0,0.07);
+        --ins-sf2:     #F0EDE9; --ins-sf3: #E5E1DC;
+        --ins-curr:    #1C3B2E;
+    }
+
+    /* ── Filtr miesięcy ── */
+    .ins-filter-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 1px 6px rgba(0,0,0,.06);
+        padding: .9rem 1rem;
+        margin-bottom: .85rem;
+        display: flex;
+        align-items: center;
+        gap: .6rem;
+        flex-wrap: wrap;
+    }
+    .ins-filter-card select {
+        font-size: .8rem;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 1.5px solid #e5e7eb;
+        padding: .35rem .6rem;
+        background: #f9fafb;
+        color: #111827;
+        -webkit-appearance: none;
+        cursor: pointer;
+    }
+    .ins-filter-card select:focus { outline: none; border-color: #0d6efd; }
+    .ins-apply-btn {
+        background: #0d6efd; color: #fff; border: none;
+        border-radius: 10px; padding: .38rem .85rem;
+        font-size: .8rem; font-weight: 700; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .ins-apply-btn:active { background: #0a58ca; }
+
+    /* ── Karta metryki ── */
+    .ins-metric-card {
+        background: #fff;
+        border-radius: 16px;
+        box-shadow: 0 1px 6px rgba(0,0,0,.06);
+        padding: 1rem 1.1rem;
+        margin-bottom: .85rem;
+    }
+    .ins-metric-title {
+        font-size: .68rem; font-weight: 700; letter-spacing: .07em;
+        text-transform: uppercase; color: var(--ins-t2);
+        margin-bottom: .7rem;
+    }
+
+    /* ── KPI pills ── */
+    .ins-kpi-row { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .75rem; }
+    .ins-kpi {
+        background: var(--ins-sf2); border-radius: 10px;
+        padding: .55rem .7rem; border: 0.5px solid var(--ins-bd);
+    }
+    .ins-kpi-label { font-size: .6rem; color: var(--ins-t3); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
+    .ins-kpi-val   { font-size: 1rem; font-weight: 800; color: var(--ins-t1); line-height: 1.2; margin-top: 1px; }
+    .ins-kpi-yours { background: var(--ins-green); border-color: var(--ins-green); }
+    .ins-kpi-yours .ins-kpi-label,
+    .ins-kpi-yours .ins-kpi-val { color: #fff; }
+
+    /* ── Delta ── */
+    .ins-delta { font-size: .75rem; font-weight: 700; margin-bottom: .65rem; }
+    .ins-delta-pos { color: #16a34a; }
+    .ins-delta-neg { color: #dc2626; }
+    .ins-delta-neu { color: #6b7280; }
+
+    /* ── Bar chart ── */
+    .ins-bar-wrap { margin-top: .5rem; }
+    .ins-bar-row {
+        display: flex; align-items: center; gap: .5rem;
+        margin-bottom: 5px; font-size: .68rem;
+    }
+    .ins-bar-label {
+        width: 80px; flex-shrink: 0; color: var(--ins-t2);
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .ins-bar-label.is-current { font-weight: 800; color: var(--ins-curr); }
+    .ins-bar-track { flex: 1; height: 7px; background: var(--ins-sf3); border-radius: 4px; }
+    .ins-bar-fill  { height: 100%; border-radius: 4px; background: #c8c1bb; }
+    .ins-bar-fill.is-current { background: var(--ins-green); }
+    .ins-bar-val   { width: 68px; flex-shrink: 0; text-align: right; color: var(--ins-t2); font-variant-numeric: tabular-nums; }
+    .ins-bar-val.is-current { font-weight: 800; color: var(--ins-curr); }
+
+    /* ── Hero stat row ── */
+    .ins-hero {
+        background: linear-gradient(135deg, var(--ins-green), #2d5a40);
+        border-radius: 18px; color: #fff;
+        padding: 1.1rem 1.2rem; margin-bottom: .85rem;
+        display: flex; align-items: center; justify-content: space-between;
+    }
+    .ins-hero-left .ins-hero-label { font-size: .7rem; opacity: .75; font-weight: 600; }
+    .ins-hero-left .ins-hero-rank  { font-size: 1.8rem; font-weight: 800; line-height: 1; }
+    .ins-hero-left .ins-hero-sub   { font-size: .72rem; opacity: .7; margin-top: 3px; }
+    .ins-hero-right { text-align: right; }
+    .ins-hero-right .ins-hero-period { font-size: .7rem; opacity: .75; font-weight: 600; }
+    .ins-hero-right .ins-hero-shops  { font-size: .85rem; font-weight: 700; margin-top: 2px; }
+
+    /* ── Insufficient ── */
+    .ins-empty {
+        text-align: center; padding: 2.5rem 1rem; color: #9ca3af;
+    }
+    .ins-empty i { font-size: 2.5rem; display: block; margin-bottom: .65rem; }
+    .ins-empty p { font-size: .85rem; margin: 0; }
+
+    /* ── Skeleton ── */
+    .ins-sk { border-radius: 12px; margin-bottom: .85rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Filtr okresu ── #}
+<div class="ins-filter-card">
+    <label style="font-size:.72rem;font-weight:700;color:#6c757d;margin:0;">
+        {{ translations.month_label|default('Miesiąc') }}
+    </label>
+    <select id="ins-month">
+        {% set months = (translations.months_long_csv ?? 'Styczeń,Luty,Marzec,Kwiecień,Maj,Czerwiec,Lipiec,Sierpień,Wrzesień,Październik,Listopad,Grudzień')|split(',') %}
+        {% for m in 1..12 %}
+            <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ months[m-1] }}</option>
+        {% endfor %}
+    </select>
+    <select id="ins-year">
+        {% for y in (current_year - 2)..(current_year) %}
+            <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
+        {% endfor %}
+    </select>
+    <button class="ins-apply-btn" id="ins-apply">
+        {{ translations.apply|default('Zastosuj') }}
+    </button>
+    <div class="ms-auto">
+        <div class="spinner-border spinner-border-sm text-secondary d-none" id="ins-spinner" style="width:1.1rem;height:1.1rem;"></div>
+    </div>
+</div>
+
+{# ── Główna treść (skeleton → dane) ── #}
+<div id="ins-content">
+    {% if shop_id <= 0 %}
+        <div class="ins-empty">
+            <i class="bi bi-shop text-secondary"></i>
+            <p>{{ translations.no_shop_assigned|default('Brak przypisanego sklepu.') }}</p>
+        </div>
+    {% else %}
+        <div class="skeleton-card ins-sk" style="height:88px;"></div>
+        <div class="skeleton-card ins-sk" style="height:160px;"></div>
+        <div class="skeleton-card ins-sk" style="height:160px;"></div>
+        <div class="skeleton-card ins-sk" style="height:160px;"></div>
+    {% endif %}
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const ROOT     = '{{ root }}';
+    const CURRENCY = '{{ currency_symbol }}';
+    const SHOP_ID  = {{ shop_id }};
+    const T        = {{ translations | json_encode | raw }};
+
+    let currentYear  = {{ current_year }};
+    let currentMonth = {{ current_month }};
+
+    if (SHOP_ID <= 0) return;
+
+    /* ── Formatowanie ── */
+    function fmt(value, unit) {
+        if (value === null || value === undefined) return '—';
+        const v = Number(value);
+        if (unit === 'currency') return v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + CURRENCY;
+        if (unit === 'pct')      return v.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+        if (unit === 'count')    return v.toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        return String(v);
+    }
+
+    /* ── Hero (podsumowanie okresu) ── */
+    function buildHero(data) {
+        const period   = data.period ?? '';
+        const shopsCnt = data.shop_count ?? 0;
+        const metrics  = data.metrics ?? {};
+        const firstKey = Object.keys(metrics)[0];
+        const myRank   = firstKey ? (metrics[firstKey].your_rank ?? '—') : '—';
+        const total    = firstKey ? (metrics[firstKey].total_count ?? '—') : '—';
+        return `<div class="ins-hero">
+            <div class="ins-hero-left">
+                <div class="ins-hero-label">${T.insight_rank_label ?? 'Twoja pozycja'}</div>
+                <div class="ins-hero-rank">${myRank}<span style="font-size:1rem;opacity:.6;">/${total}</span></div>
+                <div class="ins-hero-sub">${T.insight_your_shop ?? 'Twój sklep'}</div>
+            </div>
+            <div class="ins-hero-right">
+                <div class="ins-hero-period">${T.insight_data_for ?? 'Dane za:'} <strong>${period}</strong></div>
+                <div class="ins-hero-shops"><i class="bi bi-shop me-1"></i>${shopsCnt} ${T.insight_shops_count ?? 'sklepów'}</div>
+            </div>
+        </div>`;
+    }
+
+    /* ── Karta metryki ── */
+    function buildCard(key, metric) {
+        const unit     = metric.unit;
+        const ranking  = metric.ranking ?? [];
+        const delta    = metric.delta;
+        const deltaPct = metric.delta_pct;
+
+        let deltaHtml = '';
+        if (delta !== null && delta !== undefined) {
+            const sign = delta > 0 ? '+' : '';
+            const cls  = delta > 0 ? 'ins-delta-pos' : (delta < 0 ? 'ins-delta-neg' : 'ins-delta-neu');
+            const pct  = deltaPct !== null ? ` (${sign}${deltaPct}%)` : '';
+            deltaHtml  = `<div class="ins-delta ${cls}">${sign}${fmt(delta, unit)}${pct} ${T.insight_vs_avg ?? 'vs średnia sieci'}</div>`;
+        }
+
+        const maxVal = ranking.length > 0 ? Math.max(...ranking.map(r => Number(r.value ?? 0))) : 0;
+        const bars = ranking.map(r => {
+            const isCurr  = r.is_current;
+            const barPct  = maxVal > 0 ? (Number(r.value) / maxVal * 100).toFixed(1) : 0;
+            const suffix  = isCurr ? ' is-current' : '';
+            return `<div class="ins-bar-row">
+                <div class="ins-bar-label${suffix}">${r.label ?? '—'}</div>
+                <div class="ins-bar-track"><div class="ins-bar-fill${suffix}" style="width:${barPct}%"></div></div>
+                <div class="ins-bar-val${suffix}">${fmt(r.value, unit)}</div>
+            </div>`;
+        }).join('');
+
+        return `<div class="ins-metric-card">
+            <div class="ins-metric-title">${metric.label}</div>
+            <div class="ins-kpi-row">
+                <div class="ins-kpi ins-kpi-yours">
+                    <div class="ins-kpi-label">${T.insight_your_shop ?? 'Twój sklep'}</div>
+                    <div class="ins-kpi-val">${fmt(metric.your_value, unit)}</div>
+                </div>
+                <div class="ins-kpi">
+                    <div class="ins-kpi-label">${T.insight_network_avg ?? 'Śr. sieci'}</div>
+                    <div class="ins-kpi-val">${fmt(metric.network_avg, unit)}</div>
+                </div>
+                <div class="ins-kpi">
+                    <div class="ins-kpi-label">${T.insight_network_leader ?? 'Lider'}</div>
+                    <div class="ins-kpi-val">${fmt(metric.leader_value, unit)}</div>
+                </div>
+                <div class="ins-kpi" style="text-align:center;">
+                    <div class="ins-kpi-label">${T.insight_rank_label ?? 'Poz.'}</div>
+                    <div class="ins-kpi-val">${metric.your_rank ?? '—'}/${metric.total_count ?? '—'}</div>
+                </div>
+            </div>
+            ${deltaHtml}
+            <div class="ins-bar-wrap">${bars}</div>
+        </div>`;
+    }
+
+    /* ── Render ── */
+    function render(data) {
+        const el = document.getElementById('ins-content');
+        if (!el) return;
+
+        if (!data || !data.metrics || Object.keys(data.metrics).length === 0) {
+            el.innerHTML = `<div class="ins-empty">
+                <i class="bi bi-bar-chart text-secondary"></i>
+                <p>${T.insight_insufficient_title ?? 'Niewystarczające dane do porównania'}</p>
+                <p style="font-size:.78rem;margin-top:.4rem;">${T.insight_insufficient_desc ?? 'Dane benchmarkowe są dostępne, gdy aktywność wykazały co najmniej 3 sklepy sieci.'}</p>
+            </div>`;
+            return;
+        }
+
+        const hero  = buildHero(data);
+        const cards = Object.entries(data.metrics).map(([k, m]) => buildCard(k, m)).join('');
+        el.innerHTML = hero + cards;
+    }
+
+    /* ── Skeleton ── */
+    function showSkeleton() {
+        const el = document.getElementById('ins-content');
+        if (!el) return;
+        el.innerHTML = [
+            '<div class="skeleton-card ins-sk" style="height:88px;"></div>',
+            '<div class="skeleton-card ins-sk" style="height:160px;"></div>',
+            '<div class="skeleton-card ins-sk" style="height:160px;"></div>',
+            '<div class="skeleton-card ins-sk" style="height:160px;"></div>',
+        ].join('');
+    }
+
+    /* ── AJAX ── */
+    async function load(year, month) {
+        document.getElementById('ins-spinner').classList.remove('d-none');
+        try {
+            const resp = await fetch(`${ROOT}/ajax/analysis/insights?year=${year}&month=${month}`, { credentials: 'include' });
+            if (resp.status === 422) return null;
+            if (!resp.ok) throw new Error('HTTP ' + resp.status);
+            return await resp.json();
+        } catch (e) {
+            console.error('Insight load error:', e);
+            return undefined;
+        } finally {
+            document.getElementById('ins-spinner').classList.add('d-none');
+        }
+    }
+
+    /* ── Sterowanie ── */
+    document.getElementById('ins-apply').addEventListener('click', async function () {
+        currentYear  = parseInt(document.getElementById('ins-year').value);
+        currentMonth = parseInt(document.getElementById('ins-month').value);
+        showSkeleton();
+        const data = await load(currentYear, currentMonth);
+        render(data);
+    });
+
+    /* ── Init ── */
+    (async function () {
+        const data = await load(currentYear, currentMonth);
+        render(data);
+    })();
+})();
+</script>
+{% endblock %}

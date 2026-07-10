@@ -37,6 +37,13 @@ class NotificationRouteMap
         // Inne
         'dashboard'                 => '/Dashboard',
         'settings'                  => '/Settings',
+
+        // Zgloszenia
+        'case_requests'             => '/cases/requests',
+
+        // Royalties
+        'royalty_invoice_details'   => '/royalties/invoices/{id}',
+        'royalties_list'            => '/royalties',
     ];
 
     /**
@@ -64,4 +71,3 @@ class NotificationRouteMap
         return self::$map;
     }
 }
-

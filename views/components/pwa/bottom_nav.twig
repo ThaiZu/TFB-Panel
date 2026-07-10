@@ -6,7 +6,7 @@
     </a>
     <a href="{{ root }}/pwa/schedule"
        class="pwa-nav-item {% if active == 'schedule' %}active{% endif %}">
-        <i class="bi bi-calendar3"></i>
+        <i class="bi bi-calendar-week"></i>
         <span>{{ translations.nav_schedule|default('Grafik') }}</span>
     </a>
     <a href="{{ root }}/pwa/tasks"
@@ -14,14 +14,18 @@
         <i class="bi bi-check2-square"></i>
         <span>{{ translations.nav_tasks|default('Zadania') }}</span>
     </a>
-    <a href="{{ root }}/pwa/shop"
-       class="pwa-nav-item {% if active == 'shop' %}active{% endif %}">
-        <i class="bi bi-shop"></i>
-        <span>{{ translations.nav_shop|default('Sklep') }}</span>
+    <a href="{{ root }}/pwa/employees"
+       class="pwa-nav-item {% if active == 'employees' %}active{% endif %}">
+        <i class="bi bi-people-fill"></i>
+        <span>{{ translations.nav_employees|default('Zespół') }}</span>
     </a>
     <a href="{{ root }}/pwa/me"
        class="pwa-nav-item {% if active == 'me' %}active{% endif %}">
-        <i class="bi bi-person-fill"></i>
+        <i class="bi bi-person-circle"></i>
         <span>{{ translations.nav_me|default('Profil') }}</span>
     </a>
-</nav>
+    <a href="{{ root }}/pwa/insight"
+       class="pwa-nav-item {% if active == 'insight' %}active{% endif %}">
+        <i class="bi bi-trophy"></i>
+        <span>{{ translations.nav_insight|default('Sieć') }}</span>
+    </a></nav>

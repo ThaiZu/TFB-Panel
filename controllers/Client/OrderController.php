@@ -22,6 +22,8 @@ class OrderController extends Controller
 
     public function manage()
     {
+        $productOptions = ['period' => date('Y-m-d')];
+
         // Ustaw domyślne wartości
         $filters = [
             'date_from' => date('Y-m-d'),
@@ -65,15 +67,17 @@ class OrderController extends Controller
 
         $data['clientsWithOrders'] = $this->safeFetch([$this->clientOrderService, 'getClientsWithOrder'], $this->warnings);
 
-        $data['products'] = $this->safeFetch([$this->productService, 'getAvailableToSale'], $this->warnings);
+        $data['products'] = $this->safeFetch([$this->productService, 'getAvailableToSale'], $this->warnings, [$productOptions]);
         $this->view("client/order/orders", $data);
     }
 
     public function newOrder()
     {
+        $productOptions = ['period' => date('Y-m-d')];
+
         $data['b2b_clients'] = $this->safeFetch([$this->clientService, 'getB2BClients'], $this->warnings);
         $data['b2c_clients'] = $this->safeFetch([$this->clientService, 'getB2CClients'], $this->warnings);
-        $data['products'] = $this->safeFetch([$this->productService, 'getAvailableToSale'], $this->warnings);
+        $data['products'] = $this->safeFetch([$this->productService, 'getAvailableToSale'], $this->warnings, [$productOptions]);
 
         $this->view("client/order/new", $data);
     }

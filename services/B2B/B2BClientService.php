@@ -27,6 +27,19 @@ class B2BClientService
     }
 
     /**
+     * Zwraca klienta B2B dla sklepu z opcjonalnymi filtrami.
+     *
+     * @param int   $shopId
+     * @param int   $id
+     * @param array $filters  score, service_mode, client_type, search, limit, offset
+     * @return \App\User\Models\ClientModel[]
+     */
+    public function getById(int $shopId, int $id, array $filters = []): array
+    {
+        return $this->repository->getById($shopId, $id, $filters);
+    }
+
+    /**
      * Zwraca profil klienta w kontekście sklepu.
      */
     public function getProfile(int $shopId, int $clientId): ?ClientShopProfileModel

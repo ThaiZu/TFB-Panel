@@ -230,7 +230,7 @@
                 data
             }).then(response => {
                 if (response.ok) {
-                    window.location.href = '/client-orders';
+                    window.location.href =  `/panel/client-orders`;
                 } else {
                     return response.json().then(error => {
                         console.error('Error:', error);

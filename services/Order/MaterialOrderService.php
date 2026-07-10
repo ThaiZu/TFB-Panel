@@ -258,4 +258,22 @@ class MaterialOrderService {
     {
         return $this->materialOrderRepository->getOrderProformaPresignedURL($idOrder);
     }
+
+    public function getSupplementOrders(): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplementOrders($idShop);
+    }
+
+    public function getSupplementPDFData(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplementPDFData($idOrder, $idShop);
+    }
+
+    public function archiveSupplementOrder(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->archiveSupplementOrder($idOrder, $idShop);
+    }
 }

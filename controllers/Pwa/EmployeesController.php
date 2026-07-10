@@ -19,7 +19,7 @@ class EmployeesController extends Controller
     public function index(): void
     {
         $data['employees']      = $this->safeFetch([$this->employeeService, 'getAll'], $this->errors, null, []);
-        $data['pwa_active_nav'] = 'me';
+        $data['pwa_active_nav'] = 'employees';
 
         $this->view('pwa/employees/index', $data);
     }
@@ -38,7 +38,7 @@ class EmployeesController extends Controller
             $data['sections'],
             $this->safeFetch([$this->categoryService, 'getAll'], $this->errors, [['subcategories']], [])
         );
-        $data['pwa_active_nav']   = 'me';
+        $data['pwa_active_nav']   = 'employees';
 
         $this->view('pwa/employees/competencies', $data);
     }

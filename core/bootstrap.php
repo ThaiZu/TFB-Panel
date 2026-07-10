@@ -44,6 +44,15 @@ $builder->addDefinitions([
     \App\User\Repositories\Consultant\ConsultantRepository::class => \DI\autowire(),
     \App\User\Services\Cases\CasesService::class                  => \DI\autowire(),
     \App\User\Controllers\Cases\CasesController::class            => \DI\autowire(),
+
+    // Billing — subskrypcja
+    \App\User\Repositories\Billing\BillingRepository::class => \DI\autowire(),
+    \App\User\Controllers\Billing\BillingController::class  => \DI\autowire(),
+
+    // Royalties
+    \App\User\Repositories\Royalty\RoyaltyRepository::class => \DI\autowire(),
+    \App\User\Controllers\Royalty\RoyaltyController::class  => \DI\autowire(),
+    \App\User\Controllers\Royalty\RoyaltyStatusController::class => \DI\autowire(),
 ]);
 
 //$builder->addDefinitions([

@@ -1,5 +1,6 @@
 <?php
 $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";
+$langCode = GlobalRegistry::get('lang_code') ?? 'en';
 
 if (file_exists($themeConfigPath)) {
     $themeConfig = json_decode(file_get_contents($themeConfigPath), true);
@@ -8,12 +9,12 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 ?>
 
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<?= htmlspecialchars($langCode, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><?= isset($pageTitle) ? $pageTitle : "Default Title"?></title>
+    <title><?= isset($pageTitle) ? $pageTitle : ($translations['default_title'] ?? 'Default Title')?></title>
     <link rel="icon" href="<?=SHARED_FILES_URL?>/tfb-images/favicon.ico" sizes="any"> <!-- fallback -->
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -114,6 +115,51 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             color: inherit;
             text-decoration: none;
         }
+
+        .navbar-status-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .navbar-status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 28px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .navbar-status-pill:hover {
+            text-decoration: none;
+            opacity: 0.92;
+        }
+
+        .navbar-status-ok {
+            background: #e7f6ec;
+            color: #1c6b37;
+        }
+
+        .navbar-status-warning {
+            background: #fff3cd;
+            color: #7a5b00;
+        }
+
+        .navbar-status-danger {
+            background: #fde2e2;
+            color: #9f1d2d;
+        }
+
+        .navbar-status-muted {
+            background: #eef1f4;
+            color: #5c6670;
+        }
     </style>
     
     <!-- DISABLE ENTER ON EVERY PAGE -->
@@ -134,6 +180,13 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         const NOTIF_CACHE_KEY = 'notifications_cache_' + _NOTIF_SHOP_ID;
         const NOTIF_CACHE_TTL = 60 * 1000; // 60 sekund
         const NOTIF_READ_KEY = 'notifications_read_' + _NOTIF_SHOP_ID;
+        const NOTIF_TEXTS = {
+            empty: <?= json_encode($translations['no_notifications'] ?? 'Brak nowych powiadomień') ?>,
+            goTo: <?= json_encode($translations['go_to'] ?? 'Przejdź') ?>,
+            close: <?= json_encode($translations['close'] ?? 'Close') ?>,
+            fetchError: <?= json_encode($translations['notifications_fetch_error'] ?? 'Błąd pobierania powiadomień:') ?>,
+            markReadError: <?= json_encode($translations['notifications_mark_read_error'] ?? 'Nie udało się oznaczyć powiadomienia jako przeczytane na serwerze:') ?>
+        };
 
         // Usuń klucze powiadomień innych sklepów i stare klucze bez sufiksu
         // przy każdym załadowaniu strony (np. po zalogowaniu innego użytkownika).
@@ -195,7 +248,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 
                 return data;
             } catch (e) {
-                console.error('Błąd pobierania powiadomień:', e);
+                console.error(NOTIF_TEXTS.fetchError, e);
                 // fallback na cache jeśli jest
                 const raw = localStorage.getItem(NOTIF_CACHE_KEY);
                 if (raw) {
@@ -234,7 +287,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                 if (unread.length === 0) {
                     const empty = document.createElement('li');
                     empty.className = 'dropdown-item text-muted text-center small py-2';
-                    empty.textContent = 'Brak nowych powiadomień';
+                    empty.textContent = NOTIF_TEXTS.empty;
                     dropdown.appendChild(empty);
                 }
 
@@ -291,7 +344,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                         const actionBtn = document.createElement('a');
                         actionBtn.href = actionUrl;
                         actionBtn.className = 'notification-action-btn mt-1';
-                        actionBtn.textContent = n.action_label || 'Przejdź';
+                        actionBtn.textContent = n.action_label || NOTIF_TEXTS.goTo;
                         actionBtn.addEventListener('click', function (e) {
                             handleNotificationClick(n.id, actionUrl, e);
                         });
@@ -302,7 +355,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                     closeBtn.type = 'button';
                     closeBtn.className = 'btn-close';
                     closeBtn.setAttribute('data-bs-dismiss', 'alert');
-                    closeBtn.setAttribute('aria-label', 'Close');
+                    closeBtn.setAttribute('aria-label', NOTIF_TEXTS.close);
                     closeBtn.addEventListener('click', function (e) {
                         handleNotificationClick(n.id, null, e);
                     });
@@ -343,7 +396,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             try {
                 await api(`/ajax/notifications/${id}/read`, { method: "POST" });
             } catch (e) {
-                console.warn("Nie udało się oznaczyć powiadomienia jako przeczytane na serwerze:", e);
+                console.warn(NOTIF_TEXTS.markReadError, e);
             }
         }
 
@@ -369,6 +422,157 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             renderNotifications(notifications);
         }, 60000); // co 60 sekund
 
+        function formatDateFromUnix(ts) {
+            if (!ts) return null;
+            return new Date(ts * 1000).toLocaleDateString(dateLocale);
+        }
+
+        function formatIsoDate(dateString) {
+            if (!dateString) return null;
+            return new Date(dateString + 'T00:00:00').toLocaleDateString(dateLocale);
+        }
+
+        function applyNavbarStatus(elementId, text, className) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            el.textContent = text;
+            el.classList.remove('navbar-status-ok', 'navbar-status-warning', 'navbar-status-danger', 'navbar-status-muted');
+            el.classList.add(className);
+        }
+
+        const dateLocale = (() => {
+            switch (<?= json_encode($langCode) ?>) {
+                case 'pl':
+                    return 'pl-PL';
+                case 'fr':
+                    return 'fr-FR';
+                case 'it':
+                    return 'it-IT';
+                case 'nl':
+                    return 'nl-NL';
+                default:
+                    return 'en-US';
+            }
+        })();
+
+        const LICENSE_TEXTS = {
+            activeUntil: <?= json_encode($translations['navbar_license_active_until'] ?? 'License: active until %s') ?>,
+            active: <?= json_encode($translations['navbar_license_active'] ?? 'License: active') ?>,
+            trialUntil: <?= json_encode($translations['navbar_license_trial_until'] ?? 'License: trial until %s') ?>,
+            trial: <?= json_encode($translations['navbar_license_trial'] ?? 'License: trial') ?>,
+            paymentFailed: <?= json_encode($translations['navbar_license_payment_failed'] ?? 'License: payment failed') ?>,
+            requiresAction: <?= json_encode($translations['navbar_license_requires_action'] ?? 'License: action required') ?>,
+            noData: <?= json_encode($translations['navbar_license_no_data'] ?? 'License: no data') ?>,
+            manageSubscription: <?= json_encode($translations['license_banner_manage_subscription'] ?? 'Manage subscription') ?>,
+            activateSubscription: <?= json_encode($translations['license_banner_activate_subscription'] ?? 'Activate subscription') ?>,
+            updatePayment: <?= json_encode($translations['license_banner_update_payment'] ?? 'Update payment') ?>,
+            renewSubscription: <?= json_encode($translations['license_banner_renew_subscription'] ?? 'Renew subscription') ?>,
+            details: <?= json_encode($translations['license_banner_details'] ?? 'Details') ?>,
+            trialMessage: <?= json_encode($translations['license_banner_trial_message'] ?? 'You are using a trial period%s. Activate your subscription to keep access.') ?>,
+            paymentFailedMessage: <?= json_encode($translations['license_banner_payment_failed_message'] ?? 'Subscription payment failed. Update your payment details to avoid losing access.') ?>,
+            expiredMessage: <?= json_encode($translations['license_banner_expired_message'] ?? 'Your subscription has expired. Renew it to regain full access.') ?>,
+            blockedMessage: <?= json_encode($translations['license_banner_blocked_message'] ?? 'Access to the application has been blocked. Contact support or renew your subscription.') ?>,
+            close: <?= json_encode($translations['close'] ?? 'Close') ?>
+        };
+
+        const ROYALTY_TEXTS = {
+            overdueFrom: <?= json_encode($translations['navbar_royalties_overdue_from'] ?? 'Royalties: overdue since %s') ?>,
+            overdue: <?= json_encode($translations['navbar_royalties_overdue'] ?? 'Royalties: overdue') ?>,
+            duePending: <?= json_encode($translations['navbar_royalties_due_pending'] ?? 'Royalties: due pending') ?>,
+            dueInDays: <?= json_encode($translations['navbar_royalties_due_in_days'] ?? 'Royalties: due in %s days') ?>,
+            dueOn: <?= json_encode($translations['navbar_royalties_due_on'] ?? 'Royalties: due on %s') ?>,
+            allPaid: <?= json_encode($translations['navbar_royalties_all_paid'] ?? 'Royalties: all paid') ?>,
+            noData: <?= json_encode($translations['navbar_royalties_no_data'] ?? 'Royalties: no data') ?>
+        };
+
+        function formatTemplate(template, value) {
+            return template.replace('%s', value);
+        }
+
+        function updateLicenseNavbar(status, validUntil, trialEnd) {
+            const dateLabel = formatDateFromUnix(validUntil || trialEnd);
+
+            if (status === 'active') {
+                applyNavbarStatus('navbar-license-status', dateLabel ? formatTemplate(LICENSE_TEXTS.activeUntil, dateLabel) : LICENSE_TEXTS.active, 'navbar-status-ok');
+                return;
+            }
+
+            if (status === 'trialing') {
+                applyNavbarStatus('navbar-license-status', dateLabel ? formatTemplate(LICENSE_TEXTS.trialUntil, dateLabel) : LICENSE_TEXTS.trial, 'navbar-status-warning');
+                return;
+            }
+
+            if (status === 'past_due') {
+                applyNavbarStatus('navbar-license-status', LICENSE_TEXTS.paymentFailed, 'navbar-status-warning');
+                return;
+            }
+
+            if (status === 'canceled' || status === 'expired' || status === 'blocked') {
+                applyNavbarStatus('navbar-license-status', LICENSE_TEXTS.requiresAction, 'navbar-status-danger');
+                return;
+            }
+
+            applyNavbarStatus('navbar-license-status', LICENSE_TEXTS.noData, 'navbar-status-muted');
+        }
+
+        function updateRoyaltyNavbar(data) {
+            const state = data.payment_state || 'clear';
+
+            if (state === 'overdue' || data.is_blocked) {
+                const overdueDate = formatIsoDate(data.oldest_due_date);
+                const overdueText = overdueDate
+                    ? formatTemplate(ROYALTY_TEXTS.overdueFrom, overdueDate)
+                    : ROYALTY_TEXTS.overdue;
+                applyNavbarStatus('navbar-royalty-status', overdueText, 'navbar-status-danger');
+                return;
+            }
+
+            if (state === 'upcoming') {
+                const dueDate = formatIsoDate(data.upcoming_due_date);
+                const days = data.days_until_due;
+                let upcomingText = ROYALTY_TEXTS.duePending;
+                if (typeof days === 'number' && days >= 0) {
+                    upcomingText = formatTemplate(ROYALTY_TEXTS.dueInDays, days);
+                } else if (dueDate) {
+                    upcomingText = formatTemplate(ROYALTY_TEXTS.dueOn, dueDate);
+                }
+                applyNavbarStatus('navbar-royalty-status', upcomingText, 'navbar-status-warning');
+                return;
+            }
+
+            applyNavbarStatus('navbar-royalty-status', ROYALTY_TEXTS.allPaid, 'navbar-status-ok');
+        }
+
+        function loadLicenseNavbarStatus() {
+            return fetch(`<?=ROOT?>/ajax/billing/status`, { credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data) {
+                        applyNavbarStatus('navbar-license-status', LICENSE_TEXTS.noData, 'navbar-status-muted');
+                        return;
+                    }
+                    updateLicenseNavbar(data.license_status, data.valid_until, data.trial_end);
+                })
+                .catch(() => {
+                    applyNavbarStatus('navbar-license-status', LICENSE_TEXTS.noData, 'navbar-status-muted');
+                });
+        }
+
+        function loadRoyaltyNavbarStatus() {
+            return fetch(`<?=ROOT?>/ajax/royalties/status`, { credentials: 'same-origin' })
+                .then(r => r.ok ? r.json() : null)
+                .then(data => {
+                    if (!data) {
+                        applyNavbarStatus('navbar-royalty-status', ROYALTY_TEXTS.noData, 'navbar-status-muted');
+                        return;
+                    }
+                    updateRoyaltyNavbar(data);
+                })
+                .catch(() => {
+                    applyNavbarStatus('navbar-royalty-status', ROYALTY_TEXTS.noData, 'navbar-status-muted');
+                });
+        }
+
 
     </script>
 
@@ -387,6 +591,10 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                 document.addEventListener('DOMContentLoaded', async () => {
                     const notifications = await fetchNotifications();
                     renderNotifications(notifications);
+                    loadLicenseNavbarStatus();
+                    loadRoyaltyNavbarStatus();
+                    setInterval(loadLicenseNavbarStatus, 60000);
+                    setInterval(loadRoyaltyNavbarStatus, 60000);
                 });
             </script>
         </header>

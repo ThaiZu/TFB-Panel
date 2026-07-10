@@ -12,11 +12,13 @@ class OfferController extends Controller
     private $clientOfferService;
     private $productService;
     private $clientService;
+    private $emailService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->clientOfferService = $serviceFactory->createClientOfferService();
         $this->productService = $serviceFactory->createProductService();
         $this->clientService = $serviceFactory->createClientService();
+        $this->emailService = $serviceFactory->createEmailService();
     }
 
     public function index()
@@ -30,6 +32,22 @@ class OfferController extends Controller
         $data['clients'] = $this->clientService->getB2BClients();
 
         $this->view("client/offer/new", $data);
+    }
+
+    public function details($idOffer)
+    {
+        $data['offer'] = $this->safeFetch(
+            [$this->clientOfferService, 'getById'],
+            $this->errors,
+            [$idOffer, true, true],
+            null
+        );
+
+        if (!$data['offer']) {
+            $this->errors[] = 'Nie znaleziono oferty.';
+        }
+
+        $this->view("client/offer/details", $data);
     }
 
 
@@ -53,6 +71,12 @@ class OfferController extends Controller
                 'Content-Length'      => strlen($pdfData),
             ]
         );
+    }
+
+    public function sendOfferByEmail($idOffer)
+    {
+        $resp = $this->emailService->sendOffer($idOffer);
+        return $this->json($resp, $resp['code']);
     }
 
     public function insertOffer()

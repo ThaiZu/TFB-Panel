@@ -2,6 +2,7 @@
 namespace App\User\Controllers\B2B;
 
 use App\User\Controllers\Controller;
+use App\User\Services\B2B\B2BClientAttributesService;
 use App\User\Services\B2B\B2BClientService;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\Request;
@@ -22,7 +23,10 @@ use Symfony\Component\HttpFoundation\Request;
  */
 class ClientController extends Controller
 {
-    public function __construct(private B2BClientService $b2bClientService) {}
+    public function __construct(
+        private B2BClientService $b2bClientService,
+        private B2BClientAttributesService $b2bClientAttributesService
+    ) {}
 
     /**
      * Widok listy klientów B2B — strona HTML (szkielet, dane ładowane przez AJAX).
@@ -30,6 +34,78 @@ class ClientController extends Controller
     public function index(): void
     {
         $this->view('b2b/clients/index', []);
+    }
+
+    /**
+     * Widok szczegółów klienta B2B.
+     */
+    public function details(int $clientId): void
+    {
+        $shopId = $this->getShopId();
+        if (!$shopId) {
+            $this->errors[] = 'Brak identyfikatora sklepu.';
+            $this->view('b2b/clients/details', [
+                'clientId'      => $clientId,
+                'client'        => [],
+                'profile'       => [],
+                'attributes'    => [],
+                'dictionaries'  => [],
+                'ordersHistory' => [],
+            ]);
+            return;
+        }
+
+        $client = $this->safeFetch(
+            [$this->b2bClientService, 'getById'],
+            $this->errors,
+            [$shopId, $clientId],
+            []
+        );
+
+        if (empty($client)) {
+            $this->errors[] = 'Nie znaleziono klienta.';
+        }
+
+        $profileModel = $this->safeFetch(
+            [$this->b2bClientService, 'getProfile'],
+            $this->warnings,
+            [$shopId, $clientId],
+            null
+        );
+
+        $profile = is_object($profileModel) && method_exists($profileModel, 'jsonSerialize')
+            ? $profileModel->jsonSerialize()
+            : [];
+
+        $attributes = $this->safeFetch(
+            [$this->b2bClientAttributesService, 'getAttributes'],
+            $this->warnings,
+            [$shopId, $clientId],
+            []
+        );
+
+        $dictionaries = $this->safeFetch(
+            [$this->b2bClientAttributesService, 'getDictionaries'],
+            $this->warnings,
+            [$shopId],
+            []
+        );
+
+        $ordersHistory = $this->safeFetch(
+            [$this->b2bClientService, 'getOrderHistory'],
+            $this->warnings,
+            [$shopId, $clientId],
+            []
+        );
+
+        $this->view('b2b/clients/details', [
+            'clientId'      => $clientId,
+            'client'        => $client,
+            'profile'       => $profile,
+            'attributes'    => $attributes,
+            'dictionaries'  => $dictionaries,
+            'ordersHistory' => $ordersHistory ?? [],
+        ]);
     }
 
     /**
@@ -62,6 +138,39 @@ class ClientController extends Controller
         $this->json([
             'success' => true,
             'data'    => $clients,  // już surowe tablice z API (z orders_12m, ca_12m, recurrence, credit, profile)
+        ])->send();
+    }
+
+    /**
+     * AJAX: klient B2B dla sklepu zalogowanego użytkownika.
+     */
+    public function getById(int $clientId): void
+    {
+        $shopId = $this->getShopId();
+        if (!$shopId) {
+            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            return;
+        }
+
+        $filters = array_filter([
+            'score'        => $_GET['score'] ?? null,
+            'service_mode' => $_GET['service_mode'] ?? null,
+            'client_type'  => $_GET['client_type'] ?? null,
+            'search'       => $_GET['search'] ?? null,
+            'limit'        => isset($_GET['limit']) ? (int)$_GET['limit'] : null,
+            'offset'       => isset($_GET['offset']) ? (int)$_GET['offset'] : null,
+        ], fn($v) => $v !== null && $v !== '');
+
+        $client = $this->safeFetch(
+            [$this->b2bClientService, 'getById'],
+            $this->warnings,
+            [$shopId, $clientId, $filters],
+            []
+        );
+
+        $this->json([
+            'success' => true,
+            'data'    => $client,  // już surowe tablice z API (z orders_12m, ca_12m, recurrence, credit, profile)
         ])->send();
     }
 

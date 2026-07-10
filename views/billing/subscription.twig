@@ -1,0 +1,398 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.page_title }}{% endblock %}
+
+{% block head %}
+    {{ parent() }}
+    <style>
+        .billing-page { max-width: 960px; margin: 0 auto; padding: 0 0 3rem; }
+
+        /* Banner - access suspended */
+        .billing-banner {
+            background: #FBEAEC;
+            border-left: 3px solid #8D1D2C;
+            border-radius: 10px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: .85rem;
+        }
+        .billing-banner svg { flex-shrink: 0; color: #8D1D2C; }
+        .billing-banner p { margin: 0; font-size: 14px; color: #5a1219; line-height: 1.45; }
+
+        /* Top bar */
+        .billing-topbar {
+            background: #fff;
+            border-radius: 14px;
+            padding: 1.4rem 1.85rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,.04);
+        }
+        .billing-topbar h2 { margin: 0; font-size: 19px; font-weight: 600; }
+        .billing-topbar p  { margin: 4px 0 0; font-size: 13px; color: #7a7a7a; }
+
+        /* Tiles */
+        .billing-tiles {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        .billing-tile {
+            position: relative;
+            background: #fff;
+            border: 1.5px solid transparent;
+            border-radius: 14px;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 12px rgba(0,0,0,.04);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .billing-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.06); }
+        .billing-tile.is-overdue { border-color: #8D1D2C; }
+
+        .billing-badge {
+            position: absolute;
+            top: 16px; right: 16px;
+            font-size: 10.5px;
+            font-weight: 500;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 5px;
+        }
+        .billing-badge.active   { background: #E4EFE4; color: #2d6a4f; }
+        .billing-badge.trialing { background: #E0EAF8; color: #1d4ed8; }
+        .billing-badge.past_due { background: #F2C9A0; color: #5C2410; }
+        .billing-badge.inactive { background: #8D1D2C; color: #fff; }
+
+        .billing-tile-icon {
+            width: 44px; height: 44px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            margin-bottom: 1rem;
+            background: #F2C9A0;
+        }
+        .billing-tile h3 { margin: 0; font-size: 18px; font-weight: 600; }
+        .billing-tile .sub { margin: .35rem 0 1.1rem; font-size: 13px; color: #7a7a7a; line-height: 1.5; }
+
+        .billing-amount { font-size: 28px; font-weight: 700; margin: 0; line-height: 1; }
+        .billing-amount small { font-size: 13px; color: #7a7a7a; margin-left: 5px; font-weight: 400; }
+        .billing-due { margin: .5rem 0 1.25rem; font-size: 12.5px; }
+        .billing-due.ok   { color: #2d6a4f; }
+        .billing-due.late { color: #8D1D2C; font-weight: 500; }
+        .billing-due.info { color: #7a7a7a; }
+
+        .billing-btn {
+            margin-top: auto;
+            color: #fff;
+            border: none;
+            padding: 12px 14px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+            transition: background .15s ease;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .billing-btn.subscribe { background: #1a1a1a; }
+        .billing-btn.subscribe:hover { background: #000; }
+        .billing-btn.manage    { background: #1d4ed8; }
+        .billing-btn.manage:hover    { background: #1e40af; }
+        .billing-btn.urgent    { background: #8D1D2C; }
+        .billing-btn.urgent:hover    { background: #6e1622; }
+        .billing-btn:disabled  { background: #bdbdbd; cursor: not-allowed; }
+
+        .billing-btn .btn-spinner {
+            display: none;
+            width: 14px; height: 14px;
+            border: 2px solid rgba(255,255,255,.4);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: billing-spin .7s linear infinite;
+        }
+        .billing-btn.loading .btn-spinner { display: inline-block; }
+        .billing-btn.loading .btn-label   { opacity: .7; }
+        @keyframes billing-spin { to { transform: rotate(360deg); } }
+
+        .billing-pill {
+            margin-top: auto;
+            background: #f1f5f1;
+            color: #2d6a4f;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 500;
+            text-align: center;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+
+        /* Invoices table */
+        .billing-invoices {
+            background: #fff;
+            border-radius: 14px;
+            padding: 1.4rem 1.85rem;
+            box-shadow: 0 2px 12px rgba(0,0,0,.04);
+            margin-top: 1.5rem;
+        }
+        .billing-invoices h4 { margin: 0 0 1rem; font-size: 16px; font-weight: 600; }
+        .billing-invoices table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .billing-invoices th, .billing-invoices td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #f0f0f0; }
+        .billing-invoices th { color: #7a7a7a; font-weight: 500; }
+        .billing-invoices a  { color: #1d4ed8; text-decoration: none; }
+        .billing-invoices a:hover { text-decoration: underline; }
+
+        /* Toast */
+        .billing-toast {
+            position: fixed;
+            bottom: 24px; left: 50%;
+            transform: translateX(-50%);
+            background: #8D1D2C;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            box-shadow: 0 4px 20px rgba(141,29,44,.3);
+            opacity: 0;
+            transition: opacity .2s ease;
+            pointer-events: none;
+            z-index: 1000;
+        }
+        .billing-toast.show { opacity: 1; }
+        .billing-valid-until { font-size: 12px; color: #666; margin: 4px 0 8px; }
+        .billing-valid-until strong { color: #333; }
+    </style>
+{% endblock %}
+
+{% block content %}
+<div class="billing-page">
+    {% set renewedFlag = (query.renewed ?? null) %}
+    {% set errorFlag   = (query.error   ?? null) %}
+    {% if renewedFlag %}
+    <div class="billing-banner" data-billing-toast="success" style="background:#E8F6EE;border-left-color:#1F7A3A;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#1F7A3A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+            <path d="M20 6L9 17l-5-5"/>
+        </svg>
+        <p style="color:#1F7A3A;"><strong>{{ translations.renewed_title }}</strong> {{ translations.renewed_body }}</p>
+    </div>
+    {% endif %}
+    {% if errorFlag %}
+    <div class="billing-banner" data-billing-toast="error">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+            <path d="M12 9v4M12 17h.01M10.3 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <p><strong>{{ translations.payment_confirmation_failed_title }}</strong> {{ errorFlag }}</p>
+    </div>
+    {% endif %}
+
+
+    {% set licenseStatus = status.data.license_status ?? status.license_status ?? 'unknown' %}
+    {% set isBlocking = licenseStatus not in ['active', 'trialing'] %}
+
+    {% if isBlocking %}
+    <div class="billing-banner">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20">
+            <path d="M12 9v4M12 17h.01M10.3 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+        </svg>
+        <p><strong>{{ translations.access_suspended_title }}</strong> {{ translations.access_suspended_body }}</p>
+    </div>
+    {% endif %}
+
+    <div class="billing-topbar">
+        <div>
+            <h2>{{ translations.heading }}</h2>
+            <p>{{ translations.heading_subtitle }}</p>
+        </div>
+        <i class="icon dripicons-cloud-upload" style="font-size:28px;color:#1d4ed8"></i>
+    </div>
+
+    <div class="billing-tiles">
+
+        <!-- Tile: subscription status -->
+        {% if licenseStatus == 'active' %}
+            {% set badgeClass = 'active' %}
+            {% set badgeLabel = translations.badge_active %}
+            {% set dueClass = 'ok' %}
+            {% set dueText  = translations.due_active %}
+        {% elseif licenseStatus == 'trialing' %}
+            {% set badgeClass = 'trialing' %}
+            {% set badgeLabel = translations.badge_trialing %}
+            {% set dueClass = 'info' %}
+            {% set dueText  = translations.due_trialing %}
+        {% elseif licenseStatus == 'past_due' %}
+            {% set badgeClass = 'past_due' %}
+            {% set badgeLabel = translations.badge_past_due %}
+            {% set dueClass = 'late' %}
+            {% set dueText  = translations.due_past_due %}
+        {% else %}
+            {% set badgeClass = 'inactive' %}
+            {% set badgeLabel = translations.badge_inactive %}
+            {% set dueClass = 'late' %}
+            {% set dueText  = translations.due_inactive %}
+        {% endif %}
+
+        <div class="billing-tile {% if licenseStatus not in ['active', 'trialing'] %}is-overdue{% endif %}">
+            <span class="billing-badge {{ badgeClass }}">{{ badgeLabel }}</span>
+            <div class="billing-tile-icon" style="{% if licenseStatus == 'active' %}background:#E4EFE4{% elseif licenseStatus == 'trialing' %}background:#E0EAF8{% else %}background:#F2C9A0{% endif %}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="{% if licenseStatus == 'active' %}#2d6a4f{% elseif licenseStatus == 'trialing' %}#1d4ed8{% else %}#5C2410{% endif %}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="22" height="22">
+                    <path d="M17.5 19a4.5 4.5 0 100-9 5.5 5.5 0 00-10.7-1.5A4 4 0 006.5 19h11z"/>
+                </svg>
+            </div>
+            <h3>{{ translations.product_name }}</h3>
+            <p class="sub">{{ translations.product_description }}</p>
+            <p class="billing-due {{ dueClass }}">{{ dueText }}</p>
+            {% set displayUntil = status.data.valid_until ?? status.data.trial_end ?? null %}
+            {% if displayUntil %}
+                <p class="billing-valid-until">
+                    {% if licenseStatus == 'trialing' %}{{ translations.trial_until }}{% else %}{{ translations.valid_until }}{% endif %}
+                    <strong>{{ displayUntil|date('d.m.Y') }}</strong>
+                </p>
+            {% endif %}
+
+            {% if licenseStatus in ['active', 'trialing'] %}
+                <button class="billing-btn manage" id="btn-portal" onclick="openPortal(this)">
+                    <span class="btn-spinner"></span>
+                    <span class="btn-label">{{ translations.btn_manage }}</span>
+                </button>
+            {% elseif licenseStatus == 'past_due' %}
+                <button class="billing-btn urgent" id="btn-portal" onclick="openPortal(this)">
+                    <span class="btn-spinner"></span>
+                    <span class="btn-label">{{ translations.btn_pay_due }}</span>
+                </button>
+            {% elseif licenseStatus in ['expired', 'canceled', 'blocked'] %}
+                <button class="billing-btn urgent" id="btn-checkout" onclick="startCheckout(this)">
+                    <span class="btn-spinner"></span>
+                    <span class="btn-label">{{ translations.btn_renew }}</span>
+                </button>
+            {% else %}
+                <button class="billing-btn subscribe" id="btn-checkout" onclick="startCheckout(this)">
+                    <span class="btn-spinner"></span>
+                    <span class="btn-label">{{ translations.btn_subscribe }}</span>
+                </button>
+            {% endif %}
+        </div>
+
+    </div>
+
+    <!-- Invoices -->
+    {% if invoices is not empty %}
+    {% set invoiceList = invoices.data ?? invoices %}
+    {% if invoiceList is not empty %}
+    <div class="billing-invoices">
+        <h4>{{ translations.invoices_heading }}</h4>
+        <table>
+            <thead>
+                <tr>
+                    <th>{{ translations.col_number }}</th>
+                    <th>{{ translations.col_date }}</th>
+                    <th>{{ translations.col_amount }}</th>
+                    <th>{{ translations.col_status }}</th>
+                    <th>{{ translations.col_download }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in invoiceList %}
+                <tr>
+                    <td>{{ inv.stripe_invoice_id ? inv.stripe_invoice_id|slice(-8)|upper : '—' }}</td>
+                    <td>{{ inv.created_at ? inv.created_at|date('d.m.Y') : '—' }}</td>
+                    <td>{{ inv.amount_due is defined ? inv.amount_due|number_format(2, ',', ' ') ~ ' ' ~ (inv.currency ?? 'PLN')|upper : '—' }}</td>
+                    <td>{{ inv.status ?? '—' }}</td>
+                    <td>
+                        {% if inv.invoice_pdf_url is defined and inv.invoice_pdf_url %}
+                            <a href="{{ inv.invoice_pdf_url }}" target="_blank" rel="noopener">PDF</a>
+                        {% elseif inv.hosted_invoice_url is defined and inv.hosted_invoice_url %}
+                            <a href="{{ inv.hosted_invoice_url }}" target="_blank" rel="noopener">{{ translations.invoice_preview_link }}</a>
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+    {% endif %}
+
+</div>
+
+<div class="billing-toast" id="billing-toast"></div>
+
+<script>
+(function () {
+    const ROOT = '{{ root }}';
+
+    // Handle Stripe return params
+    (function () {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('success') === '1') {
+            const t = document.getElementById('billing-toast');
+            if (t) {
+                t.style.background = '#2d6a4f';
+                t.textContent = '{{ translations.payment_success_toast|e('js') }}';
+                t.classList.add('show');
+                setTimeout(() => t.classList.remove('show'), 6000);
+            }
+            history.replaceState(null, '', window.location.pathname);
+        } else if (params.get('cancelled') === '1') {
+            showToast('{{ translations.payment_cancelled_toast|e('js') }}');
+            history.replaceState(null, '', window.location.pathname);
+        }
+    })();
+
+    function setLoading(btn, on) {
+        if (on) { btn.classList.add('loading'); btn.disabled = true; }
+        else     { btn.classList.remove('loading'); btn.disabled = false; }
+    }
+
+    function showToast(msg) {
+        const t = document.getElementById('billing-toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 4000);
+    }
+
+    window.startCheckout = async function(btn) {
+        if (btn.classList.contains('loading')) return;
+        setLoading(btn, true);
+        try {
+            const res = await fetch(ROOT + '/ajax/billing/checkout-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            if (data.url) { window.location.href = data.url; return; }
+            throw new Error(data.error || '{{ translations.checkout_error|e('js') }}');
+        } catch (err) {
+            showToast(err.message);
+            setLoading(btn, false);
+        }
+    };
+
+    window.openPortal = async function(btn) {
+        if (btn.classList.contains('loading')) return;
+        setLoading(btn, true);
+        try {
+            const res = await fetch(ROOT + '/ajax/billing/portal-session', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({})
+            });
+            const data = await res.json();
+            if (data.url) { window.location.href = data.url; return; }
+            throw new Error(data.error || '{{ translations.portal_error|e('js') }}');
+        } catch (err) {
+            showToast(err.message);
+            setLoading(btn, false);
+        }
+    };
+}());
+</script>
+{% endblock %}

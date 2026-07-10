@@ -32,7 +32,7 @@
         <div class="sidebar-header">
             <div class="d-flex justify-content-center">
                 <div class="logo">
-                    <a href="{{ root }}/Statistic/sales" ><img class="mx-auto" style="width: 180px;" src="{{ shared_files_url }}/franchise-images/sidebar-logo.jpg" alt="Logo" srcset=""></a>
+                    <a href="{{ root }}/Statistic/sales" ><img class="mx-auto" style="width: 180px;" src="{{ shared_files_url }}/franchise-images/sidebar-logo.jpg" alt="{{ translations.logo_alt }}" srcset=""></a>
                 </div>
             </div>
         </div>
@@ -227,15 +227,15 @@
                                 </li>
                             </ul>
                         </li>
-                        <li class="sidebar-item  has-sub disabled-sidebar-item">
+                        <li class="sidebar-item  has-sub">
                             <a href="#" class='sidebar-link'>
                                 <span>{{ translations.production }}</span>
                             </a>
                             <ul class="submenu second-submenu">
                                 <li class="submenu-item ">
-                                    <a href="{{ root }}/Product/pricing">{{ translations.production_planning }}</a>
+                                    <a href="{{ root }}/analysis/production-planning">{{ translations.production_planning }}</a>
                                 </li>
-                                <li class="submenu-item ">
+                                <li class="submenu-item disabled-sidebar-item">
                                     <a href="{{ root }}/ClientOrder/orders/unpicked">{{ translations.raw_material_consumption }}</a>
                                 </li>
                             </ul>
@@ -348,6 +348,9 @@
                     <ul class="submenu first-submenu">
                         <li class="submenu-item ">
                             <a href="{{ root }}/transactions">{{ translations.transactions }}</a>
+                        </li>
+                        <li class="submenu-item ">
+                            <a href="{{ root }}/sales-anomalies">{{ translations.sales_anomalies_menu|default("Kontrola paragonów") }}</a>
                         </li>
                         <li class="sidebar-item  has-sub">
                             <a href="#" class='sidebar-link'>
@@ -657,6 +660,18 @@
                     </ul>
                 </li>
                 {% endif %}
+                <li class="sidebar-item">
+                    <a href="{{ root }}/billing" class="sidebar-link border-bottom border-end border-primary">
+                        <i class="icon dripicons-cloud-upload"></i>
+                        <span class="head-section-title-span">{{ translations.subscription }}</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="{{ root }}/royalties" class="sidebar-link border-bottom border-end border-primary">
+                        <i class="icon dripicons-document-list"></i>
+                        <span class="head-section-title-span">{{ translations.royalties }}</span>
+                    </a>
+                </li>
 
             </ul>
 

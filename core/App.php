@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Core;
 use App\User\Controllers\Auth;
+use App\User\Controllers\Pwa\PwaAuthController;
 use App\User\Core\ServiceFactory;
 use App\User\Middleware\AuthMiddleware;
 use FastRoute\Dispatcher;
@@ -64,7 +65,7 @@ class App {
 
 //                $controller     = new $controllerFQCN($serviceFactory);
                 // jeżeli potrzebujesz middleware:
-                if ($controllerFQCN !== Auth::class) {
+                if (!in_array($controllerFQCN, [Auth::class, PwaAuthController::class])) {
                     $this->middleware->handle();
                 }
                 // wywołaj z parametrami z {shopId}, {supplierId}

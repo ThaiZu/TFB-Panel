@@ -51,6 +51,40 @@ class B2BClientRepository
         // Zwracamy surowe tablice — api dostarcza pełne dane agregatowe
         return $response['data'];
     }
+    /**
+     * Zwraca listę klientów B2B dla danego sklepu z opcjonalnymi filtrami.
+     * Zwraca surowe tablice z API — zawierają pełne dane agregatowe,
+     * profil per-sklep, recurrence i credit info.
+     *
+     * @param int   $shopId
+     * @param array $filters  Obsługiwane klucze: score, service_mode, client_type, search, limit, offset
+     * @return array[]
+     */
+    public function getById(int $shopId, int $id, array $filters = []): array
+    {
+        $params = array_filter([
+            'type'         => 'b2b',
+            'with_profile' => 1,
+            'score'        => $filters['score'] ?? null,
+            'service_mode' => $filters['service_mode'] ?? null,
+            'client_type'  => $filters['client_type'] ?? null,
+            'search'       => $filters['search'] ?? null,
+            'limit'        => $filters['limit'] ?? null,
+            'offset'       => $filters['offset'] ?? null,
+        ], fn($v) => $v !== null && $v !== '');
+
+        $response = $this->apiClient->where(
+            "/panel/shops/$shopId/b2b/clients/$id",
+            $params
+        );
+
+        if (!($response['success'] ?? false) || empty($response['data'])) {
+            return [];
+        }
+
+        // Zwracamy surowe tablice — api dostarcza pełne dane agregatowe
+        return $response['data'];
+    }
 
     /**
      * Zwraca profil klienta B2B w kontekście konkretnego sklepu.

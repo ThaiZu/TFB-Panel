@@ -19,6 +19,16 @@ return function(RouteCollector $r) {
         'method'     => 'insertOrder'
     ]);
 
+    $r->addRoute('GET', '/ajax/supplement-orders/{idOrder:\d+}/document', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getSupplementDocument'
+    ]);
+
+    $r->addRoute('PATCH', '/ajax/supplement-orders/{idOrder:\d+}/archive', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxArchiveSupplementOrder'
+    ]);
+
     $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/document', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method'     => 'getOrderDocument'

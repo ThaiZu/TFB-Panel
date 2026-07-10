@@ -1,11 +1,15 @@
 <?php
-
 use FastRoute\RouteCollector;
 
 return function (RouteCollector $r) {
 
-    // ── PWA page views ─────────────────────────────────────────────────────────
+    // ── PWA auth ─────────────────────────────────────────────────────────────
+    $r->addRoute(['GET', 'POST'], '/pwa/login', [
+        'controller' => \App\User\Controllers\Pwa\PwaAuthController::class,
+        'method'     => 'index',
+    ]);
 
+    // ── PWA page views ────────────────────────────────────────────────────────
     $r->addRoute('GET', '/pwa', [
         'controller' => \App\User\Controllers\Pwa\DashboardController::class,
         'method'     => 'index',
@@ -36,16 +40,40 @@ return function (RouteCollector $r) {
         'method'     => 'index',
     ]);
 
-    $r->addRoute('GET', '/pwa/employees/{id:\d+}/competencies', [
+    $r->addRoute('GET', '/pwa/employees/{id:\\d+}/competencies', [
         'controller' => \App\User\Controllers\Pwa\EmployeesController::class,
         'method'     => 'competencies',
     ]);
 
-    // ── PWA AJAX endpoints ─────────────────────────────────────────────────────
+    $r->addRoute('GET', '/pwa/notifications', [
+        'controller' => \App\User\Controllers\Pwa\NotificationsController::class,
+        'method'     => 'index',
+    ]);
 
-    $r->addRoute('GET', '/ajax/pwa/employees/{id:\d+}/competencies', [
+    // ── PWA AJAX endpoints ────────────────────────────────────────────────────
+    $r->addRoute('GET', '/ajax/pwa/dashboard/summary', [
+        'controller' => \App\User\Controllers\Pwa\DashboardController::class,
+        'method'     => 'ajaxSummary',
+    ]);
+
+    $r->addRoute('GET', '/ajax/pwa/dashboard/alerts', [
+        'controller' => \App\User\Controllers\Pwa\DashboardController::class,
+        'method'     => 'ajaxAlerts',
+    ]);
+
+    $r->addRoute('GET', '/ajax/pwa/tasks', [
+        'controller' => \App\User\Controllers\Pwa\TasksController::class,
+        'method'     => 'ajaxTasks',
+    ]);
+
+    $r->addRoute('GET', '/ajax/pwa/employees/{id:\\d+}/competencies', [
         'controller' => \App\User\Controllers\Pwa\EmployeesController::class,
         'method'     => 'ajaxCompetencies',
     ]);
 
+
+    $r->addRoute('GET', '/pwa/insight', [
+        'controller' => \App\User\Controllers\Pwa\InsightController::class,
+        'method'     => 'index',
+    ]);
 };

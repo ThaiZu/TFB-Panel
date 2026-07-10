@@ -60,6 +60,12 @@
                                                 <span class="visually-hidden"><?= $translations['loading'] ?></span>
                                             </div>
                                         </button>
+                                        <button class="btn btn-outline-success" onclick="getReportNew(this)"><span id="btn_string_content_new"><?=$translations['generate']?>[NEW]</span>
+                                            <div class="spinner-border" style="display: none"
+                                                 role="status" id="loading_spinner_new">
+                                                <span class="visually-hidden"><?= $translations['loading'] ?></span>
+                                            </div>
+                                        </button>
 
                                         <button class="btn btn-info" onclick="getCashFlowCSV(this)"><span id="btn_string_content_cash_flow"><?=$translations['generate_cash_flow']?> [CSV]</span>
                                             <div class="spinner-border" style="display: none"
@@ -105,6 +111,29 @@
                 } finally {
                     document.getElementById('btn_string_content').style.display = "block";
                     document.getElementById('loading_spinner').style.display = "none";
+                    btn.disabled = false;
+                }
+            }
+
+            async function getReportNew(btn){
+                const date = document.getElementById('report_date').value;
+                document.getElementById('btn_string_content_new').style.display = "none";
+                document.getElementById('loading_spinner_new').style.display = "block";
+                btn.disabled = true;
+
+                try {
+                    await downloadPdf(
+                        '/ajax/reports/sales/daily/new',
+                        { date },
+                        `daily_report_${date}.pdf`
+                    );
+
+                } catch (err) {
+                    console.error(err);
+                    showSnack(false, err.message || 'Something went wrong.');
+                } finally {
+                    document.getElementById('btn_string_content_new').style.display = "block";
+                    document.getElementById('loading_spinner_new').style.display = "none";
                     btn.disabled = false;
                 }
             }

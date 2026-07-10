@@ -74,6 +74,13 @@
                                             </div>
                                         </button>
 
+                                        <button class="btn btn-outline-info" onclick="getCashFlowCSVSplitted(this)"><span id="btn_string_content_cash_flow_splitted"><?=$translations['generate_cash_flow']?> splitted [CSV]</span>
+                                            <div class="spinner-border" style="display: none"
+                                                 role="status" id="loading_spinner_cash_flow_splitted">
+                                                <span class="visually-hidden"><?= $translations['loading'] ?></span>
+                                            </div>
+                                        </button>
+
 <!--                                        <button class="btn btn-primary float-end" onclick="getReportCSV(this)"><span id="btn_string_content_csv">--><?php //=$translations['generate']?><!-- [CSV]</span>-->
 <!--                                            <div class="spinner-border" style="display: none"-->
 <!--                                                 role="status" id="loading_spinner_csv">-->
@@ -158,6 +165,30 @@
                 } finally {
                     document.getElementById('btn_string_content_cash_flow').style.display = "block";
                     document.getElementById('loading_spinner_cash_flow').style.display = "none";
+                    btn.disabled = false;
+                }
+            }
+
+            async function getCashFlowCSVSplitted(btn){
+                const dateFrom = document.getElementById('report_date_from').value;
+                const dateTo = document.getElementById('report_date_to').value;
+                document.getElementById('btn_string_content_cash_flow_splitted').style.display = "none";
+                document.getElementById('loading_spinner_cash_flow_splitted').style.display = "block";
+                btn.disabled = true;
+
+                try {
+                    await downloadCsv(
+                        '/ajax/reports/sales/cash-flow/splitted/csv',
+                        { date_from: dateFrom, date_to: dateTo },
+                        `cash_flow_splitted_${dateFrom}-${dateTo}.csv`
+                    );
+
+                } catch (err) {
+                    console.error(err);
+                    showSnack(false, err.message || 'Something went wrong.');
+                } finally {
+                    document.getElementById('btn_string_content_cash_flow_splitted').style.display = "block";
+                    document.getElementById('loading_spinner_cash_flow_splitted').style.display = "none";
                     btn.disabled = false;
                 }
             }

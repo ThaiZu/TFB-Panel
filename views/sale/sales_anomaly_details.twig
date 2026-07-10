@@ -1,0 +1,294 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.sales_anomalies_details_title|default('Szczegóły alertu') }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3>{{ translations.sales_anomalies_details_title|default('Szczegóły alertu') }}</h3>
+                {% if alert %}
+                    <p class="text-subtitle text-muted mb-0">#{{ alert.id }} • {{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</p>
+                {% endif %}
+            </div>
+            <a href="{{ root }}/sales-anomalies" class="btn btn-secondary">
+                <i class="bi bi-arrow-left me-1"></i>{{ translations.sales_anomalies_back_to_alerts|default('Wróć do alertów') }}
+            </a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% if alert %}
+        {% set severity = alert.severity_score|default(0) %}
+        {% set severityClass = severity >= 90 ? 'bg-danger' : (severity >= 70 ? 'bg-warning text-dark' : 'bg-secondary') %}
+        {% set payment = alert.explanation.payment|default({}) %}
+
+        <div class="alert alert-warning">
+            <i class="bi bi-shield-exclamation me-2"></i>
+            {{ translations.sales_anomalies_warning|default('Alerty sprzedażowe wskazują transakcje wymagające weryfikacji. Nie oznaczają automatycznie potwierdzonego nadużycia.') }}
+        </div>
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-4">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.summary|default('Podsumowanie') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex flex-wrap gap-2 mb-3">
+                            <span class="badge {{ severityClass }}">{{ translations.sales_anomalies_severity|default('Severity') }}: {{ severity }}</span>
+                            <span class="badge bg-light text-dark border">{{ attribute(translations, 'sales_anomaly_status_' ~ alert.status|lower)|default(alert.status) }}</span>
+                        </div>
+
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_anomaly_type|default('Typ anomalii') }}</td>
+                                <td>{{ translations.sales_anomalies_anomaly_similar_receipts|default('Podobne paragony w krótkim oknie') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_match_type|default('Typ dopasowania') }}</td>
+                                <td>{{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_business_date|default('Data biznesowa') }}</td>
+                                <td>{{ alert.business_date ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_detected_at|default('Data wykrycia') }}</td>
+                                <td>{{ alert.detected_at ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_transaction_1|default('Transakcja 1') }}</td>
+                                <td>#{{ alert.transaction_id_1 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_transaction_2|default('Transakcja 2') }}</td>
+                                <td>#{{ alert.transaction_id_2 }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_time_difference|default('Różnica czasu') }}</td>
+                                <td>{{ alert.explanation.time_difference_seconds|default('-') }} s</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_employee|default('Pracownik') }}</td>
+                                <td>{{ alert.id_employee ?: '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_device|default('Urządzenie') }}</td>
+                                <td>{{ alert.id_device ?: '-' }}</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.sales_anomalies_status|default('Status') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted small">{{ translations.sales_anomalies_status_help|default('Zmień status po ręcznej weryfikacji alertu.') }}</p>
+                        <div class="d-flex gap-2">
+                            <select id="detail-status-select" class="form-select">
+                                {% for status in statuses %}
+                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, 'sales_anomaly_status_' ~ status|lower)|default(status) }}</option>
+                                {% endfor %}
+                            </select>
+                            <button type="button" class="btn btn-primary" id="detail-status-button" onclick="updateAlertStatusDetail({{ alert.id }})">
+                                {{ translations.save|default('Zapisz') }}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.sales_anomalies_payment|default('Płatność') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_payment_method_1|default('Metoda płatności 1') }}</td>
+                                <td>{{ attribute(translations, 'sales_anomaly_payment_' ~ (payment.transaction_1 ?? 'unknown'))|default(payment.transaction_1 ?: '-') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_payment_method_2|default('Metoda płatności 2') }}</td>
+                                <td>{{ attribute(translations, 'sales_anomaly_payment_' ~ (payment.transaction_2 ?? 'unknown'))|default(payment.transaction_2 ?: '-') }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_anomalies_both_cash|default('Obie gotówkowe') }}</td>
+                                <td>{{ (payment.both_cash ?? false) ? translations.yes|default('Tak') : translations.no|default('Nie') }}</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-8">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.sales_anomalies_explanation|default('Wyjaśnienie alertu') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="mb-2">{{ alert.explanation.summary|default('-') }}</p>
+                        <div class="text-muted small">{{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</div>
+                    </div>
+                </div>
+
+                <div class="row g-4 mt-0">
+                    <div class="col-12 col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h4 class="card-title mb-0">{{ translations.sales_anomalies_transaction_1|default('Transakcja 1') }} #{{ alert.transaction_id_1 }}</h4>
+                            </div>
+                            <div class="card-body">
+                                {% if transactionOneProducts is empty %}
+                                    <div class="alert alert-light mb-0">{{ translations.sales_anomalies_transaction_products_empty|default('Brak pozycji do wyświetlenia.') }}</div>
+                                {% else %}
+                                    <ul class="list-group list-group-flush">
+                                        {% for product in transactionOneProducts %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                <span>{{ product.product_name }}</span>
+                                                <span class="badge bg-light text-dark border">{{ product.quantity }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h4 class="card-title mb-0">{{ translations.sales_anomalies_transaction_2|default('Transakcja 2') }} #{{ alert.transaction_id_2 }}</h4>
+                            </div>
+                            <div class="card-body">
+                                {% if transactionTwoProducts is empty %}
+                                    <div class="alert alert-light mb-0">{{ translations.sales_anomalies_transaction_products_empty|default('Brak pozycji do wyświetlenia.') }}</div>
+                                {% else %}
+                                    <ul class="list-group list-group-flush">
+                                        {% for product in transactionTwoProducts %}
+                                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                                <span>{{ product.product_name }}</span>
+                                                <span class="badge bg-light text-dark border">{{ product.quantity }}</span>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.sales_anomalies_product_comparison|default('Porównanie produktów') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle">
+                                <thead>
+                                <tr>
+                                    <th>{{ translations.product|default('Produkt') }}</th>
+                                    <th>{{ translations.sales_anomalies_difference_type|default('Typ różnicy') }}</th>
+                                    <th class="text-end">{{ translations.sales_anomalies_quantity_transaction_1|default('Ilość w transakcji 1') }}</th>
+                                    <th class="text-end">{{ translations.sales_anomalies_quantity_transaction_2|default('Ilość w transakcji 2') }}</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for row in comparisonRows %}
+                                    {% set diffLabel = attribute(translations, 'sales_anomaly_difference_' ~ row.difference_type|lower)|default(row.difference_type) %}
+                                    {% set diffClass = row.difference_type == 'QUANTITY_DIFFERENT' ? 'bg-warning text-dark' : (row.difference_type == 'ADDED' ? 'bg-success' : (row.difference_type == 'MISSING' ? 'bg-danger' : 'bg-secondary')) %}
+                                    <tr>
+                                        <td>{{ row.product_name }}</td>
+                                        <td><span class="badge {{ diffClass }}">{{ diffLabel }}</span></td>
+                                        <td class="text-end">{{ row.transaction_1_quantity }}</td>
+                                        <td class="text-end">{{ row.transaction_2_quantity }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">{{ translations.sales_anomalies_scoring|default('Scoring') }}</h4>
+                    </div>
+                    <div class="card-body">
+                        {% if scoreBreakdown is empty %}
+                            <div class="alert alert-light mb-0">{{ translations.sales_anomalies_no_data|default('Brak danych.') }}</div>
+                        {% else %}
+                            <div class="table-responsive">
+                                <table class="table table-sm">
+                                    <thead>
+                                    <tr>
+                                        <th>{{ translations.sales_anomalies_scoring_component|default('Składnik') }}</th>
+                                        <th class="text-end">{{ translations.sales_anomalies_scoring_value|default('Wartość') }}</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% for key, value in scoreBreakdown %}
+                                        <tr>
+                                            <td>{{ key }}</td>
+                                            <td class="text-end">{{ value }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                        {% endif %}
+
+                        {% if skippedScoringComponents is not empty %}
+                            <div class="mt-3">
+                                <h5 class="fs-6">{{ translations.sales_anomalies_skipped_components|default('Pominięte składniki') }}</h5>
+                                <ul class="mb-0">
+                                    {% for key, value in skippedScoringComponents %}
+                                        <li><span class="fw-semibold">{{ key }}:</span> {{ value }}</li>
+                                    {% endfor %}
+                                </ul>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        async function updateAlertStatusDetail(alertId) {
+            const button = document.getElementById('detail-status-button');
+            const select = document.getElementById('detail-status-select');
+
+            button.disabled = true;
+            select.disabled = true;
+
+            try {
+                const response = await api('/ajax/sales-anomalies/' + alertId + '/status', {
+                    method: 'PATCH',
+                    data: { status: select.value }
+                });
+
+                if (!response.ok || !response.success) {
+                    showSnack(false, response.description || '{{ translations.sales_anomalies_status_error|default("Nie udało się zaktualizować statusu.") }}');
+                    return;
+                }
+
+                showSnack(true, '{{ translations.sales_anomalies_status_updated|default("Status alertu został zaktualizowany.") }}');
+                window.setTimeout(() => window.location.reload(), 500);
+            } catch (error) {
+                showSnack(false, '{{ translations.sales_anomalies_status_error|default("Nie udało się zaktualizować statusu.") }}');
+            } finally {
+                button.disabled = false;
+                select.disabled = false;
+            }
+        }
+    </script>
+{% endblock %}

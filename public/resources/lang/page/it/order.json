@@ -214,5 +214,15 @@
   "compensation_method_credit_note": "Nota di credito",
   "compensation_method_refund": "Rimborso",
   "not_specified": "Non specificato",
-  "resolution_summary": "Riepilogo risoluzione"
+  "resolution_summary": "Riepilogo risoluzione",
+  "supplement_orders_from_integrated": "Riordini dai fornitori integrati",
+  "reference_number": "N. di riferimento",
+  "products_count": "Numero di prodotti",
+  "supplement_badge": "RIORDINO",
+  "no_supplement_orders": "Nessun riordino",
+  "archive_supplement_order_confirm": "Sei sicuro di voler archiviare questo riordino?",
+  "pdf_download_error": "Errore durante il download del PDF",
+  "archive_error": "Errore di archiviazione",
+  "split_badge": "Split",
+  "split_order_part": "Consegna"
 }
