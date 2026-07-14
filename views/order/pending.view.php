@@ -1,4 +1,23 @@
 <?php $this->view("page_components/header", ['pageTitle' => $translations['pending_orders']]); ?>
+<?php
+$supplierFulfillmentBadge = function (?string $status) use ($translations): string {
+    if (empty($status)) {
+        return '<span class="text-muted">' . htmlspecialchars($translations['not_specified'] ?? 'Nieokreslono') . '</span>';
+    }
+
+    $classes = [
+        'NEW' => 'bg-secondary',
+        'ACCEPTED' => 'bg-info',
+        'FINALIZED' => 'bg-success',
+        'REJECTED' => 'bg-danger',
+        'CANCELLED' => 'bg-dark',
+    ];
+    $labelKey = 'supplier_fulfillment_status_' . strtolower($status);
+    $label = $translations[$labelKey] ?? $status;
+
+    return '<span class="badge ' . ($classes[$status] ?? 'bg-secondary') . '">' . htmlspecialchars($label) . '</span>';
+};
+?>
 
 
     <div class="page-heading">
@@ -57,6 +76,8 @@
                                             <th><?= $translations['supplier_name'] ?></th>
                                             <th><?= $translations['order_date'] ?></th>
                                             <th><?= $translations['expected_delivery_date'] ?></th>
+                                            <th><?= $translations['supplier_fulfillment_status'] ?? 'Status dostawcy' ?></th>
+                                            <th><?= $translations['planned_delivery_date'] ?? 'Planowana dostawa' ?></th>
                                             <th><?= $translations['approximate_value'] ?></th>
                                             <th></th>
                                             <th></th>
@@ -110,6 +131,13 @@
                                                         </td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
+                                                        <td>
+                                                            <?= $supplierFulfillmentBadge($order->getSupplierFulfillmentStatus()) ?>
+                                                            <?php if ($order->hasSupplierFulfillmentChanges()): ?>
+                                                                <span class="badge bg-warning text-dark ms-1"><?= $translations['supplier_fulfillment_changed'] ?? 'Zmiany' ?></span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td><?= htmlspecialchars($order->getPlannedDeliveryDate() ?? '—') ?></td>
                                                         <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
                                                         <td>
                                                             <?php if ($order->integratedSupplier() && !is_null($order->getProformaReceivedAt())): ?>
@@ -118,6 +146,12 @@
                                                                     <span style="font-size: 0.7rem"><?= $translations['proforma'] ?? "proforma" ?></span>
                                                                 </button>
                                                             <?php endif; ?>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-outline-primary btn-sm" type="button"
+                                                                    onclick="openSupplierFulfillment(<?= $order->getId() ?>)">
+                                                                <?= $translations['supplier_fulfillment_details'] ?? 'Szczegoly realizacji' ?>
+                                                            </button>
                                                         </td>
                                                         <td>
                                                             <button class="btn btn-outline-info btn-sm" type="button"
@@ -257,6 +291,8 @@
                                             <th><?= $translations['supplier_name'] ?></th>
                                             <th><?= $translations['order_date'] ?></th>
                                             <th><?= $translations['expected_delivery_date'] ?></th>
+                                            <th><?= $translations['supplier_fulfillment_status'] ?? 'Status dostawcy' ?></th>
+                                            <th><?= $translations['planned_delivery_date'] ?? 'Planowana dostawa' ?></th>
                                             <th><?= $translations['approximate_value'] ?></th>
                                             <th></th>
                                             <th></th>
@@ -299,6 +335,13 @@
                                                         </td>
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
+                                                        <td>
+                                                            <?= $supplierFulfillmentBadge($order->getSupplierFulfillmentStatus()) ?>
+                                                            <?php if ($order->hasSupplierFulfillmentChanges()): ?>
+                                                                <span class="badge bg-warning text-dark ms-1"><?= $translations['supplier_fulfillment_changed'] ?? 'Zmiany' ?></span>
+                                                            <?php endif; ?>
+                                                        </td>
+                                                        <td><?= htmlspecialchars($order->getPlannedDeliveryDate() ?? '—') ?></td>
                                                         <td><?= $order->getApproximateValueNet() . APP_CURRENCY_SYMBOL ?></td>
 <!--                                                        <td>-->
 <!--                                                            --><?php //if($order->integratedSupplier()): ?>
@@ -314,6 +357,12 @@
                                                                     data-supplier-name="<?= $order->getSupplierName() ?>"
                                                                     onclick="runContactModal(<?= $order->getIdSupplier() ?>, this)">
                                                                 <?= $translations['email'] ?? "email" ?>
+                                                            </button>
+                                                        </td>
+                                                        <td>
+                                                            <button class="btn btn-outline-primary" type="button"
+                                                                    onclick="openSupplierFulfillment(<?= $order->getId() ?>)">
+                                                                <?= $translations['supplier_fulfillment_details'] ?? 'Szczegoly realizacji' ?>
                                                             </button>
                                                         </td>
                                                         <td>
@@ -338,6 +387,59 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    <div class="modal fade" id="supplierFulfillmentModal" tabindex="-1" aria-labelledby="supplierFulfillmentModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="supplierFulfillmentModalLabel"><?= $translations['supplier_fulfillment_details'] ?? 'Szczegoly realizacji' ?></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="supplierFulfillmentAlert"></div>
+                    <div id="supplierFulfillmentLoading" class="text-center py-5 d-none">
+                        <div class="spinner-border" role="status"><span class="visually-hidden"><?= $translations['loading'] ?? 'Loading' ?></span></div>
+                    </div>
+                    <div id="supplierFulfillmentEmpty" class="text-center text-muted py-5 d-none">
+                        <?= $translations['supplier_fulfillment_empty'] ?? 'Brak danych realizacji.' ?>
+                    </div>
+                    <div id="supplierFulfillmentContent" class="d-none">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <h6><?= $translations['status'] ?? 'Status' ?></h6>
+                                <dl class="row mb-0" id="supplierFulfillmentStatusList"></dl>
+                            </div>
+                            <div class="col-md-4">
+                                <h6><?= $translations['dates'] ?? 'Daty' ?></h6>
+                                <dl class="row mb-0" id="supplierFulfillmentDatesList"></dl>
+                            </div>
+                            <div class="col-md-4">
+                                <h6><?= $translations['transport'] ?? 'Transport' ?></h6>
+                                <dl class="row mb-0" id="supplierFulfillmentTransportList"></dl>
+                            </div>
+                        </div>
+                        <div id="supplierFulfillmentReasonWrap" class="alert alert-warning mt-3 d-none"></div>
+                        <div class="mt-4">
+                            <h6><?= $translations['comparison'] ?? 'Porownanie' ?></h6>
+                            <div id="supplierFulfillmentComparison"></div>
+                        </div>
+                        <div class="mt-4">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="mb-0"><?= $translations['documents'] ?? 'Dokumenty' ?></h6>
+                                <button class="btn btn-outline-secondary btn-sm" type="button" onclick="refreshSupplierFulfillment()">
+                                    <i class="bi bi-arrow-clockwise"></i> <?= $translations['refresh'] ?? 'Odswiez' ?>
+                                </button>
+                            </div>
+                            <div id="supplierFulfillmentDocuments"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal"><?= $translations['close'] ?></button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -427,7 +529,231 @@
             'archive_supplement_order_confirm' => $translations['archive_supplement_order_confirm'] ?? 'archive_supplement_order_confirm',
             'pdf_download_error' => $translations['pdf_download_error'] ?? 'pdf_download_error',
             'archive_error' => $translations['archive_error'] ?? 'archive_error',
+            'supplier_fulfillment_load_error' => $translations['supplier_fulfillment_load_error'] ?? 'Nie udalo sie pobrac realizacji dostawcy.',
+            'supplier_fulfillment_no_comparison' => $translations['supplier_fulfillment_no_comparison'] ?? 'Brak porownania udostepnionego przez API.',
+            'supplier_fulfillment_no_documents' => $translations['supplier_fulfillment_no_documents'] ?? 'Brak dokumentow widocznych dla sklepu.',
+            'download' => $translations['download'] ?? 'Pobierz',
+            'not_specified' => $translations['not_specified'] ?? 'Nieokreslono',
+            'reason' => $translations['reason'] ?? 'Powod',
+            'supplier_fulfillment_status' => $translations['supplier_fulfillment_status'] ?? 'Status dostawcy',
+            'logistics_status' => $translations['logistics_status'] ?? 'Status logistyczny',
+            'planned_delivery_date' => $translations['planned_delivery_date'] ?? 'Planowana dostawa',
+            'accepted_at' => $translations['accepted_at'] ?? 'Zaakceptowano',
+            'rejected_at' => $translations['rejected_at'] ?? 'Odrzucono',
+            'cancelled_at' => $translations['cancelled_at'] ?? 'Anulowano',
+            'finalized_at' => $translations['finalized_at'] ?? 'Sfinalizowano',
+            'mode' => $translations['mode'] ?? 'Tryb',
+            'transport_type' => $translations['transport_type'] ?? 'Typ transportu',
+            'carrier' => $translations['carrier'] ?? 'Przewoznik',
+            'places' => $translations['places'] ?? 'Miejsca',
+            'countries' => $translations['countries'] ?? 'Kraje',
+            'sku' => $translations['sku'] ?? 'SKU',
+            'product' => $translations['product'] ?? 'Produkt',
+            'ordered_quantity' => $translations['ordered_quantity'] ?? 'Ilosc zamowiona',
+            'final_quantity' => $translations['final_quantity'] ?? 'Ilosc finalna',
+            'difference' => $translations['difference'] ?? 'Roznica',
+            'change_type' => $translations['change_type'] ?? 'Typ zmiany',
+            'document_type' => $translations['document_type'] ?? 'Typ dokumentu',
+            'document_number' => $translations['document_number'] ?? 'Numer dokumentu',
+            'created_at' => $translations['created_at'] ?? 'Utworzono',
+            'version' => $translations['version'] ?? 'Wersja',
+            'unavailable' => $translations['unavailable'] ?? 'Niedostepne',
         ]) ?>;
+
+        let currentSupplierFulfillmentOrderId = null;
+
+        const supplierFulfillmentStatusLabels = {
+            NEW: '<?= $translations['supplier_fulfillment_status_new'] ?? 'NEW' ?>',
+            ACCEPTED: '<?= $translations['supplier_fulfillment_status_accepted'] ?? 'ACCEPTED' ?>',
+            FINALIZED: '<?= $translations['supplier_fulfillment_status_finalized'] ?? 'FINALIZED' ?>',
+            REJECTED: '<?= $translations['supplier_fulfillment_status_rejected'] ?? 'REJECTED' ?>',
+            CANCELLED: '<?= $translations['supplier_fulfillment_status_cancelled'] ?? 'CANCELLED' ?>',
+        };
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, char => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            }[char]));
+        }
+
+        function valueOrDash(value) {
+            if (value === null || value === undefined || value === '') return '—';
+            if (Array.isArray(value)) return value.filter(Boolean).map(escapeHtml).join(', ') || '—';
+            return escapeHtml(value);
+        }
+
+        function renderDefinitionList(el, rows) {
+            el.innerHTML = rows.map(([label, value]) => `
+                <dt class="col-5 text-muted fw-normal">${escapeHtml(label)}</dt>
+                <dd class="col-7">${valueOrDash(value)}</dd>
+            `).join('');
+        }
+
+        async function openSupplierFulfillment(idOrder) {
+            currentSupplierFulfillmentOrderId = idOrder;
+            const modal = new bootstrap.Modal(document.getElementById('supplierFulfillmentModal'));
+            modal.show();
+            await loadSupplierFulfillment(idOrder);
+        }
+
+        async function refreshSupplierFulfillment() {
+            if (currentSupplierFulfillmentOrderId) {
+                await loadSupplierFulfillment(currentSupplierFulfillmentOrderId);
+            }
+        }
+
+        async function loadSupplierFulfillment(idOrder) {
+            const loading = document.getElementById('supplierFulfillmentLoading');
+            const content = document.getElementById('supplierFulfillmentContent');
+            const empty = document.getElementById('supplierFulfillmentEmpty');
+            const alert = document.getElementById('supplierFulfillmentAlert');
+
+            loading.classList.remove('d-none');
+            content.classList.add('d-none');
+            empty.classList.add('d-none');
+            alert.innerHTML = '';
+
+            try {
+                const result = await api(`/ajax/material-orders/${idOrder}/supplier-fulfillment`, { method: 'GET' });
+                if (!result.ok || !result.success) {
+                    renderSupplierFulfillmentError(result.status, result.description);
+                    return;
+                }
+
+                const data = result.data || {};
+                if (!Object.keys(data).length) {
+                    empty.classList.remove('d-none');
+                    return;
+                }
+
+                renderSupplierFulfillment(data, idOrder);
+                content.classList.remove('d-none');
+            } catch (err) {
+                console.error(err);
+                renderSupplierFulfillmentError(500, err.message);
+            } finally {
+                loading.classList.add('d-none');
+            }
+        }
+
+        function renderSupplierFulfillmentError(status, message) {
+            const alert = document.getElementById('supplierFulfillmentAlert');
+            const labels = {403: 'FORBIDDEN', 404: 'NOT_FOUND'};
+            alert.innerHTML = `<div class="alert alert-danger">${escapeHtml(labels[status] || message || translations.supplier_fulfillment_load_error)}</div>`;
+        }
+
+        function renderSupplierFulfillment(data, idOrder) {
+            const status = data.supplier_fulfillment_status || data.status || null;
+            renderDefinitionList(document.getElementById('supplierFulfillmentStatusList'), [
+                [translations.supplier_fulfillment_status, supplierFulfillmentStatusLabels[status] || status],
+                [translations.logistics_status, data.logistics_status],
+                [translations.version, data.version],
+            ]);
+
+            const dates = data.dates || {};
+            renderDefinitionList(document.getElementById('supplierFulfillmentDatesList'), [
+                [translations.accepted_at, dates.accepted_at],
+                [translations.rejected_at, dates.rejected_at],
+                [translations.cancelled_at, dates.cancelled_at],
+                [translations.finalized_at, dates.finalized_at],
+                [translations.planned_delivery_date, data.planned_delivery_date],
+            ]);
+
+            const transport = data.transport || {};
+            renderDefinitionList(document.getElementById('supplierFulfillmentTransportList'), [
+                [translations.mode, transport.mode],
+                [translations.transport_type, transport.transport_type],
+                [translations.carrier, transport.carrier || transport.carrier_name],
+                [translations.places, transport.places || [transport.loading_place, transport.delivery_place].filter(Boolean)],
+                [translations.countries, transport.countries || [transport.loading_country, transport.delivery_country].filter(Boolean)],
+                [translations.planned_delivery_date, transport.planned_delivery_date || data.planned_delivery_date],
+            ]);
+
+            const reasonWrap = document.getElementById('supplierFulfillmentReasonWrap');
+            if ((status === 'REJECTED' || status === 'CANCELLED') && data.reason) {
+                reasonWrap.classList.remove('d-none');
+                reasonWrap.innerHTML = `<strong>${escapeHtml(translations.reason)}:</strong> ${escapeHtml(data.reason)}`;
+            } else {
+                reasonWrap.classList.add('d-none');
+                reasonWrap.innerHTML = '';
+            }
+
+            renderSupplierFulfillmentComparison(data.comparison);
+            renderSupplierFulfillmentDocuments(data.documents || [], idOrder);
+        }
+
+        function renderSupplierFulfillmentComparison(comparison) {
+            const el = document.getElementById('supplierFulfillmentComparison');
+            const rows = Array.isArray(comparison) ? comparison : (comparison?.items || comparison?.rows || []);
+            if (!rows.length) {
+                el.innerHTML = `<div class="text-muted">${escapeHtml(translations.supplier_fulfillment_no_comparison)}</div>`;
+                return;
+            }
+
+            el.innerHTML = `<div class="table-responsive"><table class="table table-sm table-hover">
+                <thead><tr>
+                    <th>${escapeHtml(translations.sku)}</th>
+                    <th>${escapeHtml(translations.product)}</th>
+                    <th>${escapeHtml(translations.ordered_quantity)}</th>
+                    <th>${escapeHtml(translations.final_quantity)}</th>
+                    <th>${escapeHtml(translations.difference)}</th>
+                    <th>${escapeHtml(translations.change_type)}</th>
+                    <th>${escapeHtml(translations.reason)}</th>
+                </tr></thead>
+                <tbody>${rows.map(row => `
+                    <tr>
+                        <td>${valueOrDash(row.sku || row.supplier_sku)}</td>
+                        <td>${valueOrDash(row.product || row.product_name || row.material_name)}</td>
+                        <td>${valueOrDash(row.ordered_quantity)}</td>
+                        <td>${valueOrDash(row.final_quantity)}</td>
+                        <td>${valueOrDash(row.difference)}</td>
+                        <td>${valueOrDash(row.change_type)}</td>
+                        <td>${valueOrDash(row.reason)}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table></div>`;
+        }
+
+        function renderSupplierFulfillmentDocuments(documents, idOrder) {
+            const el = document.getElementById('supplierFulfillmentDocuments');
+            if (!documents.length) {
+                el.innerHTML = `<div class="text-muted">${escapeHtml(translations.supplier_fulfillment_no_documents)}</div>`;
+                return;
+            }
+
+            el.innerHTML = `<div class="table-responsive"><table class="table table-sm table-hover">
+                <thead><tr>
+                    <th>${escapeHtml(translations.document_type)}</th>
+                    <th>${escapeHtml(translations.document_number)}</th>
+                    <th>${escapeHtml(translations.status)}</th>
+                    <th>${escapeHtml(translations.version)}</th>
+                    <th>${escapeHtml(translations.created_at)}</th>
+                    <th></th>
+                </tr></thead>
+                <tbody>${documents.map(doc => `
+                    <tr>
+                        <td>${valueOrDash(doc.document_type)}</td>
+                        <td>${valueOrDash(doc.document_number)}</td>
+                        <td>${valueOrDash(doc.status)}</td>
+                        <td>${valueOrDash(doc.data_version)}</td>
+                        <td>${valueOrDash(doc.created_at)}</td>
+                        <td>${doc.download_available ? `<button class="btn btn-outline-info btn-sm" type="button" onclick="downloadSupplierFulfillmentDocument(${idOrder}, ${Number(doc.id)})">${escapeHtml(translations.download)}</button>` : `<span class="text-muted">${escapeHtml(translations.unavailable)}</span>`}</td>
+                    </tr>
+                `).join('')}</tbody>
+            </table></div>`;
+        }
+
+        async function downloadSupplierFulfillmentDocument(idOrder, documentId) {
+            await downloadPdf(
+                `/ajax/material-orders/${idOrder}/supplier-fulfillment/documents/${documentId}`,
+                {},
+                `material_order_${idOrder}_document_${documentId}.pdf`
+            );
+        }
 
         async function runContactModal(idSupplier, btn) {
             const modal = new bootstrap.Modal(document.getElementById('contactModal'));

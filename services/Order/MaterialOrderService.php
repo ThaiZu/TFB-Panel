@@ -276,4 +276,59 @@ class MaterialOrderService {
         $idShop = \GlobalRegistry::get('user')->getIdShop();
         return $this->materialOrderRepository->archiveSupplementOrder($idOrder, $idShop);
     }
+
+    public function getSupplierFulfillment(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillment($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    public function getSupplierFulfillmentDocuments(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillmentDocuments($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    public function getSupplierFulfillmentDocument(int $idOrder, int $documentId): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplierFulfillmentDocument($idShop, $idOrder, $documentId);
+    }
+
+    public function getSupplierFulfillmentCmrStatus(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillmentCmrStatus($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    private function unwrapApiData(array $response): array
+    {
+        if (!($response['success'] ?? false)) {
+            return [
+                'success' => false,
+                'ok' => false,
+                'code' => $response['code'] ?? 500,
+                'description' => $response['description'] ?? null,
+                'data' => [],
+            ];
+        }
+
+        $data = $response['data'] ?? [];
+        if (is_array($data) && array_key_exists('data', $data)) {
+            $data = $data['data'];
+        }
+
+        return [
+            'success' => true,
+            'ok' => true,
+            'code' => $response['code'] ?? 200,
+            'data' => $data ?? [],
+        ];
+    }
 }

@@ -34,6 +34,26 @@ return function(RouteCollector $r) {
         'method'     => 'getOrderDocument'
     ]);
 
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillment'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillmentDocuments'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents/cmr/status', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillmentCmrStatus'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents/{documentId:\d+}', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getSupplierFulfillmentDocument'
+    ]);
+
     $r->addRoute('GET', '/material-orders/pending', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method' => 'pending'

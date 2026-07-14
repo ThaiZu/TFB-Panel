@@ -344,4 +344,43 @@ class OrderController extends Controller
         $resp = $this->materialOrderService->archiveSupplementOrder($idOrder);
         return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
     }
+
+    public function ajaxGetSupplierFulfillment(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillment((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function ajaxGetSupplierFulfillmentDocuments(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentDocuments((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function ajaxGetSupplierFulfillmentCmrStatus(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentCmrStatus((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function getSupplierFulfillmentDocument(int $idOrder, int $documentId)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentDocument((int) $idOrder, (int) $documentId);
+        if (!$resp['success']) {
+            return $this->json($resp, $resp['code'] ?? 500);
+        }
+
+        $pdfData = $resp['data'];
+        $filename = htmlspecialchars($resp['filename'] ?: "material_order_{$idOrder}_document_{$documentId}.pdf");
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length' => strlen($pdfData),
+            ]
+        );
+    }
 }

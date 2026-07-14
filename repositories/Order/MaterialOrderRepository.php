@@ -128,4 +128,27 @@ class MaterialOrderRepository {
     {
         return $this->apiClient->patch("/supplement-orders/{$idOrder}/archive?id_shop={$idShop}", []);
     }
+
+    public function getSupplierFulfillment(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment");
+    }
+
+    public function getSupplierFulfillmentDocuments(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents");
+    }
+
+    public function getSupplierFulfillmentDocument(int $idShop, int $idOrder, int $documentId): array
+    {
+        return $this->apiClient->get(
+            "/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents/{$documentId}",
+            false
+        );
+    }
+
+    public function getSupplierFulfillmentCmrStatus(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents/cmr/status");
+    }
 }
