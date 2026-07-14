@@ -29,6 +29,16 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
     private $webshop_pickup_sales;
     private $webshop_delivery_count;
     private $webshop_delivery_sales;
+    private $sales_before_corrections;
+    private $corrections_created;
+    private $corrections_cancelled_reversals;
+    private $corrections_net_effect;
+    private $sales_after_corrections;
+    private $corrections_count_created;
+    private $corrections_count_cancelled;
+    private $corrections_by_refund_payment_type;
+    private $correction_financials;
+    private $margin_correction_note;
 
     public function __construct($data) {
         $this->period = $data['period'] ?? null;
@@ -54,6 +64,16 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
         $this->webshop_pickup_sales = $data['webshop_pickup_sales'] ?? 0;
         $this->webshop_delivery_count = $data['webshop_delivery_count'] ?? 0;
         $this->webshop_delivery_sales = $data['webshop_delivery_sales'] ?? 0;
+        $this->sales_before_corrections = $data['sales_before_corrections'] ?? null;
+        $this->corrections_created = $data['corrections_created'] ?? null;
+        $this->corrections_cancelled_reversals = $data['corrections_cancelled_reversals'] ?? null;
+        $this->corrections_net_effect = $data['corrections_net_effect'] ?? null;
+        $this->sales_after_corrections = $data['sales_after_corrections'] ?? null;
+        $this->corrections_count_created = $data['corrections_count_created'] ?? 0;
+        $this->corrections_count_cancelled = $data['corrections_count_cancelled'] ?? 0;
+        $this->corrections_by_refund_payment_type = $data['corrections_by_refund_payment_type'] ?? [];
+        $this->correction_financials = $data['correction_financials'] ?? [];
+        $this->margin_correction_note = $data['margin_correction_note'] ?? null;
     }
 
     public function jsonSerialize(): array {
@@ -80,7 +100,17 @@ class SalesStatisticsMonthlySummaryModel implements \JsonSerializable {
             'webshop_pickup_count' => $this->webshop_pickup_count,
             'webshop_pickup_sales' => $this->webshop_pickup_sales,
             'webshop_delivery_count' => $this->webshop_delivery_count,
-            'webshop_delivery_sales' => $this->webshop_delivery_sales
+            'webshop_delivery_sales' => $this->webshop_delivery_sales,
+            'sales_before_corrections' => $this->sales_before_corrections,
+            'corrections_created' => $this->corrections_created,
+            'corrections_cancelled_reversals' => $this->corrections_cancelled_reversals,
+            'corrections_net_effect' => $this->corrections_net_effect,
+            'sales_after_corrections' => $this->sales_after_corrections,
+            'corrections_count_created' => $this->corrections_count_created,
+            'corrections_count_cancelled' => $this->corrections_count_cancelled,
+            'corrections_by_refund_payment_type' => $this->corrections_by_refund_payment_type,
+            'correction_financials' => $this->correction_financials,
+            'margin_correction_note' => $this->margin_correction_note
         ];
     }
 

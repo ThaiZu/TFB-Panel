@@ -86,6 +86,11 @@ class ReportService {
         return $this->reportRepository->getSalesMonthYearReportCSV($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
     }
 
+    public function getOriginalPeriodLaterCorrections($dateFrom, $dateTo): array
+    {
+        return $this->reportRepository->getOriginalPeriodLaterCorrections($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function getProductionPlanningProductsPdfDocument($dateFrom, $dateTo, array $weekDays = [])
     {
         if ($dateFrom > $dateTo) {

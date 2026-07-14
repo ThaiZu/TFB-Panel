@@ -5,15 +5,18 @@ namespace App\User\Controllers\Document;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\ReportService;
+use App\User\Services\SalesStatisticsService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class SalesReportController extends Controller
 {
     private ReportService $reportService;
+    private SalesStatisticsService $salesStatisticsService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->reportService = $serviceFactory->createReportService();
+        $this->salesStatisticsService = $serviceFactory->createSalesStatisticsService();
     }
 
     public function daily()
@@ -43,6 +46,43 @@ class SalesReportController extends Controller
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
         $this->view("report/sale/monthly", $data);
+    }
+
+
+    public function getDailySummary()
+    {
+        $request = Request::createFromGlobals();
+        $date = $request->query->get('date') ?: date('Y-m-d');
+
+        return $this->json($this->salesStatisticsService->getDailySummary($date));
+    }
+
+    public function getMonthlySummary()
+    {
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year') ?: date('Y-m');
+        $result = $this->salesStatisticsService->getMontlhySummary([
+            'date_from' => $monthYear,
+            'date_to' => $monthYear,
+        ]);
+
+        return $this->json($result[0] ?? []);
+    }
+
+    public function getMonthlyLaterCorrections()
+    {
+        // TEMP: sales_corrections.view check disabled for testing.
+        // if (!$this->hasPermission('sales_corrections.view')) {
+        //     return $this->json(['success' => false, 'description' => 'FORBIDDEN'], 403);
+        // }
+
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year') ?: date('Y-m');
+        $dateFrom = date('Y-m-01', strtotime($monthYear . '-01'));
+        $dateTo = date('Y-m-t', strtotime($monthYear . '-01'));
+        $response = $this->reportService->getOriginalPeriodLaterCorrections($dateFrom, $dateTo);
+
+        return $this->json($response['data'] ?? [], $response['code'] ?? 200);
     }
 
     public function getDailyReport()

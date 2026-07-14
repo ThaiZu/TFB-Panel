@@ -28,6 +28,8 @@ class TransactionModel implements \JsonSerializable {
     private $order_transaction;
     private $id_order;
     private $products = [];
+    private $correction_flags = [];
+    private $correction_summary = [];
 
     public function __construct($data) {
         $this->id = $data['id'] ?? null;
@@ -52,6 +54,15 @@ class TransactionModel implements \JsonSerializable {
         $this->order_transaction = $data['order_transaction'] ?? null;
         $this->po_hash = $data['po_hash'] ?? null;
         $this->id_order = $data['id_order'] ?? null;
+
+        $this->correction_flags = [
+            'has_corrections' => (bool)($data['has_corrections'] ?? false),
+            'is_fully_corrected' => (bool)($data['is_fully_corrected'] ?? false),
+        ];
+        $this->correction_summary = [
+            'corrections_count' => (int)($data['corrections_count'] ?? 0),
+            'active_corrections_count' => (int)($data['active_corrections_count'] ?? 0),
+        ];
 
         if(isset($data['products']) && !empty($data['products'])){
             foreach ($data['products'] as $productData) {
@@ -86,6 +97,8 @@ class TransactionModel implements \JsonSerializable {
             'order_transaction' => $this->order_transaction,
             'po_hash' => $this->po_hash,
             'id_order' => $this->id_order,
+            'correction_flags' => $this->correction_flags,
+            'correction_summary' => $this->correction_summary,
         ];
     }
 

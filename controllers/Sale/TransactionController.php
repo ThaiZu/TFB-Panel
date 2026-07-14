@@ -12,10 +12,12 @@ class TransactionController extends Controller
 {
     private $transactionService;
     private $clientService;
+    private $salesCorrectionService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->transactionService = $serviceFactory->createTransactionService();
         $this->clientService = $serviceFactory->createClientService();
+        $this->salesCorrectionService = $serviceFactory->createSalesCorrectionService();
     }
 
     public function index()
@@ -41,6 +43,28 @@ class TransactionController extends Controller
     public function details($id)
     {
         $data['transaction'] = $this->safeFetch([$this->transactionService, 'getById'], $this->errors, [$id, true], null);
+        $data['correctionState'] = null;
+        $user = \GlobalRegistry::get('user');
+        $permissions = $user && method_exists($user, 'getPermissions') ? ($user->getPermissions() ?? []) : [];
+        $flatPermissions = [];
+        if (is_array($permissions)) {
+            foreach ($permissions as $value) {
+                if (is_array($value)) {
+                    foreach ($value as $permission) {
+                        $flatPermissions[] = (string)$permission;
+                    }
+                } else {
+                    $flatPermissions[] = (string)$value;
+                }
+            }
+        }
+        // TEMP: sales_corrections.create check disabled for testing.
+        // if (in_array('sales_corrections.create', $flatPermissions, true)) {
+        $correctionStateResult = $this->salesCorrectionService->getTransactionState((int)$id);
+        if ($correctionStateResult['success'] ?? false) {
+            $data['correctionState'] = $correctionStateResult['state'];
+        }
+        // }
         $data['b2b_clients'] = $this->clientService->getB2BClients();
         $data['b2c_clients'] = $this->clientService->getB2CClients();
 

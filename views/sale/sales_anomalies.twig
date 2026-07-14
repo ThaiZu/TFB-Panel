@@ -60,6 +60,19 @@
 {% endblock %}
 
 {% block content %}
+    {% set anomalyStatusTranslationKeys = {
+        'NEW': 'sales_anomaly_status_new',
+        'REVIEWED': 'sales_anomaly_status_reviewed',
+        'REVIEVED': 'sales_anomaly_status_reviewed',
+        'FALSE_POSITIVE': 'sales_anomaly_status_false_positive',
+        'CONFIRMED': 'sales_anomaly_status_confirmed',
+        'IGNORED': 'sales_anomaly_status_ignored'
+    } %}
+    {% set anomalyMatchTypeTranslationKeys = {
+        'EXACT_PRODUCTS_AND_QUANTITIES': 'sales_anomaly_match_type_exact_products_and_quantities',
+        'SAME_PRODUCTS_DIFFERENT_QUANTITIES': 'sales_anomaly_match_type_same_products_different_quantities',
+        'ONE_PRODUCT_DIFFERENCE': 'sales_anomaly_match_type_one_product_difference'
+    } %}
     <div class="alert alert-warning">
         <i class="bi bi-shield-exclamation me-2"></i>
         {{ translations.sales_anomalies_warning|default("Alerty sprzedażowe wskazują transakcje wymagające weryfikacji. Nie oznaczają automatycznie potwierdzonego nadużycia.") }}
@@ -118,7 +131,7 @@
                     <select class="form-select" name="status">
                         <option value="">{{ translations.sales_anomalies_all_statuses|default("Wszystkie statusy") }}</option>
                         {% for status in statuses %}
-                            <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_status_" ~ status|lower)|default(status) }}</option>
+                            <option value="{{ status }}" {% if filters.status == status %}selected{% endif %}>{{ attribute(translations, anomalyStatusTranslationKeys[status] ?? ("sales_anomaly_status_" ~ status|lower))|default(status) }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -127,7 +140,7 @@
                     <select class="form-select" name="match_type">
                         <option value="">{{ translations.sales_anomalies_all_match_types|default("Wszystkie typy") }}</option>
                         {% for matchType in matchTypes %}
-                            <option value="{{ matchType }}" {% if filters.match_type == matchType %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_match_type_" ~ matchType|lower)|default(matchType) }}</option>
+                            <option value="{{ matchType }}" {% if filters.match_type == matchType %}selected{% endif %}>{{ attribute(translations, anomalyMatchTypeTranslationKeys[matchType] ?? ("sales_anomaly_match_type_" ~ matchType|lower))|default(matchType) }}</option>
                         {% endfor %}
                     </select>
                 </div>
@@ -178,11 +191,11 @@
                             <tr data-employee-name="{{ (alert.employee_display_name ?: "")|lower }}">
                                 <td class="sales-anomaly-match-cell">
                                     <div class="fw-semibold mb-2">
-                                        {{ attribute(translations, "sales_anomaly_match_type_" ~ alert.match_type|lower)|default(alert.match_type) }}
+                                        {{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ("sales_anomaly_match_type_" ~ alert.match_type|lower))|default(alert.match_type) }}
                                     </div>
                                     <div class="d-flex flex-wrap gap-2">
                                         <span class="badge sales-anomaly-meta-badge">{{ alert.business_date ?: "-" }}</span>
-                                        <span class="badge sales-anomaly-meta-badge">{{ attribute(translations, "sales_anomaly_status_" ~ alert.status|lower)|default(alert.status) }}</span>
+                                        <span class="badge sales-anomaly-meta-badge">{{ attribute(translations, anomalyStatusTranslationKeys[alert.status] ?? ("sales_anomaly_status_" ~ alert.status|lower))|default(alert.status) }}</span>
                                     </div>
                                 </td>
                                 <td>
@@ -206,7 +219,7 @@
                                         <div class="d-flex gap-2">
                                             <select class="form-select form-select-sm anomaly-status-select" data-alert-id="{{ alert.id }}">
                                                 {% for status in statuses %}
-                                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, "sales_anomaly_status_" ~ status|lower)|default(status) }}</option>
+                                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, anomalyStatusTranslationKeys[status] ?? ("sales_anomaly_status_" ~ status|lower))|default(status) }}</option>
                                                 {% endfor %}
                                             </select>
                                             <button type="button" class="btn btn-sm btn-outline-success" onclick="updateAlertStatus({{ alert.id }}, this)">

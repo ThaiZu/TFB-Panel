@@ -12,6 +12,7 @@ use Exception;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Twig\Environment;
 use Twig\Loader\FilesystemLoader;
 
@@ -69,6 +70,7 @@ class Controller
             'role' => $user ? $user->getRole() : null,
             'idShop' => $user ? $user->getIdShop() : null,
         ];
+        $data['permissions'] = $this->getCurrentUserPermissions();
 
         $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";
         $themeConfig = [];
@@ -153,6 +155,36 @@ class Controller
         ]);
     }
 
+
+    protected function getCurrentUserPermissions(): array
+    {
+        $user = GlobalRegistry::get('user');
+        $permissions = $user && method_exists($user, 'getPermissions') ? ($user->getPermissions() ?? []) : [];
+        $flatPermissions = [];
+        if (is_array($permissions)) {
+            foreach ($permissions as $value) {
+                if (is_array($value)) {
+                    foreach ($value as $permission) {
+                        $flatPermissions[] = (string)$permission;
+                    }
+                } else {
+                    $flatPermissions[] = (string)$value;
+                }
+            }
+        }
+
+        return array_values(array_unique($flatPermissions));
+    }
+
+    protected function hasPermission(string $permission): bool
+    {
+        return in_array($permission, $this->getCurrentUserPermissions(), true);
+    }
+
+    protected function forbiddenResponse(): Response
+    {
+        return new Response('Forbidden', 403);
+    }
 
     protected function getJson(Request $request): array
     {

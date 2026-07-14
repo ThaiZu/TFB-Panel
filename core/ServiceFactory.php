@@ -13,6 +13,7 @@ use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
 use App\User\Repositories\SalesStatisticsRepository;
+use App\User\Repositories\Sale\SalesCorrectionRepository;
 use App\User\Repositories\ProductionPlanningRepository;
 use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialPriceService;
@@ -73,6 +74,7 @@ use App\User\Services\RabbitMQProducerService;
 use App\User\Services\RecipeService;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
+use App\User\Services\Sale\SalesCorrectionService;
 use App\User\Services\ProductionPlanningService;
 use App\User\Services\ScheduleService;
 use App\User\Services\ShopCostService;
@@ -181,6 +183,13 @@ class ServiceFactory {
         $deviceService = $this->createDeviceService();
 
         return new TransactionService($transactionRepository, $deviceService);
+    }
+
+    public function createSalesCorrectionService(): SalesCorrectionService
+    {
+        $salesCorrectionRepository = new SalesCorrectionRepository($this->apiClient);
+
+        return new SalesCorrectionService($salesCorrectionRepository);
     }
 
     public function createTransactionProductService() {

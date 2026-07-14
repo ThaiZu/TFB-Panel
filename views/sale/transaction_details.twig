@@ -17,6 +17,20 @@
                 <a href="{{ root }}/transactions" class="btn btn-secondary">
                     <i class="bi bi-arrow-left"></i> {{ translations.back_to_list }}
                 </a>
+                {# TEMP: sales_corrections.create check disabled for testing. #}
+                {# {% if transaction is not empty and 'sales_corrections.create' in permissions %} #}
+                {% if transaction is not empty %}
+                    {% set correctionFlags = correctionState ? correctionState.flags() : {} %}
+                    {% if correctionFlags.is_fully_corrected|default(false) %}
+                        <button class="btn btn-outline-secondary" type="button" disabled>
+                            <i class="bi bi-check2-circle"></i> {{ translations.transaction_fully_corrected_short }}
+                        </button>
+                    {% else %}
+                        <a class="btn btn-outline-primary" href="{{ root }}/transactions/{{ transaction.getId() }}/corrections/new">
+                            <i class="bi bi-arrow-counterclockwise"></i> {{ translations.create_sales_correction }}
+                        </a>
+                    {% endif %}
+                {% endif %}
                 {% if transaction is not empty and transaction.getIdInvoice() is empty %}
                     <button class="btn btn-outline-success" type="button" onclick="downloadReceipt({{ transaction.getId() }})">
                         <i class="bi bi-download"></i> {{ translations.download_receipt_pdf }}

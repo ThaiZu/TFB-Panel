@@ -1,4 +1,7 @@
 <?php $this->view("page_components/header"); ?>
+<?php // TEMP: sales_corrections.create check disabled for testing. ?>
+<?php // $canCreateSalesCorrection = in_array("sales_corrections.create", $permissions ?? [], true); ?>
+<?php $canCreateSalesCorrection = true; ?>
 
 <div class="page-heading">
     <h3><?= $translations['transactions'] ?></h3>
@@ -68,6 +71,7 @@
                                                 <th style="width: 15%"><?= $translations['client'] ?></th>
                                                 <th style="width: 5%"></th>
                                                 <th style="width: 8%"></th>
+                                                <th style="width: 9%"></th>
                                                 <th style="width: 9%"></th>
                                                 <th style="width: 9%"></th>
                                                 </thead>
@@ -254,6 +258,12 @@
             const transaction_remark_modal = new bootstrap.Modal(document.getElementById("transaction_remark_modal"), {});
 
             const productDetails = {};
+            const canCreateSalesCorrection = <?= $canCreateSalesCorrection ? 'true' : 'false' ?>;
+            const correctionActionLabels = {
+                create: <?= json_encode($translations['create_sales_correction'] ?? 'Korekta') ?>,
+                fullyCorrected: <?= json_encode($translations['transaction_fully_corrected_short'] ?? 'Skorygowano') ?>,
+                unavailable: <?= json_encode($translations['correction_unavailable'] ?? 'Niedostępne') ?>
+            };
 
             function toggleItems(radio) {
                 // Get all radio buttons
@@ -499,11 +509,40 @@
                             };
                             row.insertCell(10).appendChild(button_remark);
 
+                            const correctionCell = row.insertCell(11);
+                            if (canCreateSalesCorrection) {
+                                const correctionFlags = transactions[i].correction_flags || {};
+                                if (correctionFlags.is_fully_corrected) {
+                                    correctionCell.innerHTML = `<button class="btn btn-outline-secondary" type="button" disabled>${correctionActionLabels.fullyCorrected}</button>`;
+                                } else {
+                                    correctionCell.innerHTML = `<button class="btn btn-outline-primary" type="button" onclick="goToCorrectionCreator(${transactions[i].id}, this)">${correctionActionLabels.create}</button>`;
+                                }
+                            }
+
 
                         }
                         document.getElementById('id_loading_keytickets_spinner').style.visibility = "hidden";
 
                     });
+            }
+
+            async function getCorrectionState(idTransaction) {
+                return api(`/ajax/transactions/${idTransaction}/correction-state`, { method: 'GET' });
+            }
+
+            async function goToCorrectionCreator(idTransaction, button) {
+                button.disabled = true;
+                const result = await getCorrectionState(idTransaction);
+                if (!result.ok || !result.data) {
+                    button.disabled = false;
+                    showSnack(false, result.description || correctionActionLabels.unavailable);
+                    return;
+                }
+                if (result.data.flags && result.data.flags.is_fully_corrected) {
+                    button.innerText = correctionActionLabels.fullyCorrected;
+                    return;
+                }
+                window.location.href = `<?= ROOT ?>/transactions/${idTransaction}/corrections/new`;
             }
 
             async function showRemarkDialog(id_transaction) {

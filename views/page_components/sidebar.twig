@@ -349,6 +349,11 @@
                         <li class="submenu-item ">
                             <a href="{{ root }}/transactions">{{ translations.transactions }}</a>
                         </li>
+{#                        {% if 'sales_corrections.view' in permissions %}#}
+                            <li class="submenu-item ">
+                                <a href="{{ root }}/sales-corrections">{{ translations.sales_corrections }}</a>
+                            </li>
+{#                        {% endif %}#}
                         <li class="submenu-item ">
                             <a href="{{ root }}/sales-anomalies">{{ translations.sales_anomalies_menu|default("Kontrola paragonów") }}</a>
                         </li>

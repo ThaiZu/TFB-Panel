@@ -70,6 +70,16 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly/csv?month_year={$year}-{$month}", false);
     }
 
+    public function getOriginalPeriodLaterCorrections($dateFrom, $dateTo, $idShop)
+    {
+        $query = http_build_query([
+            'date_from' => $dateFrom,
+            'date_to' => $dateTo,
+        ]);
+
+        return $this->apiClient->get("/shops/{$idShop}/reports/sales/original-period-later-corrections?{$query}");
+    }
+
     public function getProductionPlanningProductsPdf($dateFrom, $dateTo, array $weekDays, $idShop)
     {
         $query = http_build_query([

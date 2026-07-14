@@ -20,6 +20,21 @@ return function (RouteCollector $r) {
     ]);
 
 
+    $r->addRoute('GET', '/ajax/reports/sales/daily/summary', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getDailySummary'
+    ]);
+
+    $r->addRoute('GET', '/ajax/reports/sales/monthly/summary', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getMonthlySummary'
+    ]);
+
+    $r->addRoute('GET', '/ajax/reports/sales/monthly/later-corrections', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getMonthlyLaterCorrections'
+    ]);
+
     $r->addRoute('GET', '/ajax/reports/sales/daily', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,
         'method' => 'getDailyReport'

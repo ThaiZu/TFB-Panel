@@ -8,7 +8,7 @@
             <div>
                 <h3>{{ translations.sales_anomalies_details_title|default('Szczegóły alertu') }}</h3>
                 {% if alert %}
-                    <p class="text-subtitle text-muted mb-0">#{{ alert.id }} • {{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</p>
+                    <p class="text-subtitle text-muted mb-0">#{{ alert.id }} • {{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ('sales_anomaly_match_type_' ~ alert.match_type|lower))|default(alert.match_type) }}</p>
                 {% endif %}
             </div>
             <a href="{{ root }}/sales-anomalies" class="btn btn-secondary">
@@ -19,6 +19,19 @@
 {% endblock %}
 
 {% block content %}
+    {% set anomalyStatusTranslationKeys = {
+        'NEW': 'sales_anomaly_status_new',
+        'REVIEWED': 'sales_anomaly_status_reviewed',
+        'REVIEVED': 'sales_anomaly_status_reviewed',
+        'FALSE_POSITIVE': 'sales_anomaly_status_false_positive',
+        'CONFIRMED': 'sales_anomaly_status_confirmed',
+        'IGNORED': 'sales_anomaly_status_ignored'
+    } %}
+    {% set anomalyMatchTypeTranslationKeys = {
+        'EXACT_PRODUCTS_AND_QUANTITIES': 'sales_anomaly_match_type_exact_products_and_quantities',
+        'SAME_PRODUCTS_DIFFERENT_QUANTITIES': 'sales_anomaly_match_type_same_products_different_quantities',
+        'ONE_PRODUCT_DIFFERENCE': 'sales_anomaly_match_type_one_product_difference'
+    } %}
     {% if alert %}
         {% set severity = alert.severity_score|default(0) %}
         {% set severityClass = severity >= 90 ? 'bg-danger' : (severity >= 70 ? 'bg-warning text-dark' : 'bg-secondary') %}
@@ -38,7 +51,7 @@
                     <div class="card-body">
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <span class="badge {{ severityClass }}">{{ translations.sales_anomalies_severity|default('Severity') }}: {{ severity }}</span>
-                            <span class="badge bg-light text-dark border">{{ attribute(translations, 'sales_anomaly_status_' ~ alert.status|lower)|default(alert.status) }}</span>
+                            <span class="badge bg-light text-dark border">{{ attribute(translations, anomalyStatusTranslationKeys[alert.status] ?? ('sales_anomaly_status_' ~ alert.status|lower))|default(alert.status) }}</span>
                         </div>
 
                         <table class="table mb-0">
@@ -49,7 +62,7 @@
                             </tr>
                             <tr>
                                 <td class="fw-bold">{{ translations.sales_anomalies_match_type|default('Typ dopasowania') }}</td>
-                                <td>{{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</td>
+                                <td>{{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ('sales_anomaly_match_type_' ~ alert.match_type|lower))|default(alert.match_type) }}</td>
                             </tr>
                             <tr>
                                 <td class="fw-bold">{{ translations.sales_anomalies_business_date|default('Data biznesowa') }}</td>
@@ -93,7 +106,7 @@
                         <div class="d-flex gap-2">
                             <select id="detail-status-select" class="form-select">
                                 {% for status in statuses %}
-                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, 'sales_anomaly_status_' ~ status|lower)|default(status) }}</option>
+                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, anomalyStatusTranslationKeys[status] ?? ('sales_anomaly_status_' ~ status|lower))|default(status) }}</option>
                                 {% endfor %}
                             </select>
                             <button type="button" class="btn btn-primary" id="detail-status-button" onclick="updateAlertStatusDetail({{ alert.id }})">
@@ -135,7 +148,7 @@
                     </div>
                     <div class="card-body">
                         <p class="mb-2">{{ alert.explanation.summary|default('-') }}</p>
-                        <div class="text-muted small">{{ attribute(translations, 'sales_anomaly_match_type_' ~ alert.match_type|lower)|default(alert.match_type) }}</div>
+                        <div class="text-muted small">{{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ('sales_anomaly_match_type_' ~ alert.match_type|lower))|default(alert.match_type) }}</div>
                     </div>
                 </div>
 

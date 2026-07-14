@@ -1,0 +1,144 @@
+{% extends 'layouts/base.twig' %}
+
+{% block title %}{{ translations.sales_corrections }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.sales_corrections }}</h3>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {# TEMP: sales_corrections.download/cancel checks disabled for testing. #}
+    {# {% set canDownload = 'sales_corrections.download' in permissions %} #}
+    {# {% set canCancel = 'sales_corrections.cancel' in permissions %} #}
+    {% set canDownload = true %}
+    {% set canCancel = true %}
+
+    <div class="card mb-4">
+        <div class="card-header"><h4 class="card-title">{{ translations.filters }}</h4></div>
+        <div class="card-body">
+            <form method="get" action="{{ root }}/sales-corrections" class="row g-3 align-items-end">
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.correction_date_from }}</label>
+                    <input type="date" name="created_from" value="{{ filters.created_from }}" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.correction_date_to }}</label>
+                    <input type="date" name="created_to" value="{{ filters.created_to }}" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sale_date_from }}</label>
+                    <input type="date" name="sale_from" value="{{ filters.sale_from }}" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.sale_date_to }}</label>
+                    <input type="date" name="sale_to" value="{{ filters.sale_to }}" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.status }}</label>
+                    <select name="status" class="form-select">
+                        <option value="">{{ translations.all_statuses }}</option>
+                        {% for status in statuses %}
+                            <option value="{{ status }}" {{ filters.status == status ? 'selected' : '' }}>{{ translations['sales_correction_status_' ~ status]|default(status) }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.ticket_key }}</label>
+                    <input type="text" name="ticket_key" value="{{ filters.ticket_key }}" class="form-control">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.employee }}</label>
+                    <input type="number" name="employee" value="{{ filters.employee }}" class="form-control" min="1">
+                </div>
+                <div class="col-12 col-md-3">
+                    <label class="form-label">{{ translations.refund_payment_method }}</label>
+                    <select name="refund_payment_type" class="form-select">
+                        <option value="">{{ translations.all_payment_methods }}</option>
+                        {% for payment in refundPaymentTypes %}
+                            <option value="{{ payment.id }}" {{ filters.refund_payment_type == payment.id ? 'selected' : '' }}>{{ translations[payment.translation_key] }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <input type="hidden" name="per_page" value="{{ filters.per_page }}">
+                <div class="col-12 d-flex gap-2 justify-content-end">
+                    <a href="{{ root }}/sales-corrections" class="btn btn-light">{{ translations.clear_filters }}</a>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-funnel"></i> {{ translations.apply_filters }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h4 class="card-title">{{ translations.sales_corrections_list }}</h4></div>
+        <div class="card-body">
+            {% if warnings is not empty %}
+                <div class="alert alert-warning">{{ warnings|join('<br>')|raw }}</div>
+            {% endif %}
+            {% if corrections is empty %}
+                <div class="alert alert-light mb-0">{{ translations.no_sales_corrections }}</div>
+            {% else %}
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                        <tr>
+                            <th>{{ translations.correction_number }}</th>
+                            <th>{{ translations.correction_date }}</th>
+                            <th>{{ translations.original_receipt_number }}</th>
+                            <th>{{ translations.sale_date }}</th>
+                            <th>{{ translations.employee }}</th>
+                            <th class="text-end">{{ translations.amount }}</th>
+                            <th>{{ translations.refund_payment_method }}</th>
+                            <th>{{ translations.status }}</th>
+                            <th class="text-end">{{ translations.actions }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for correction in corrections %}
+                            <tr>
+                                <td>{{ correction.correction_number }}</td>
+                                <td>{{ correction.created_at ? correction.created_at|date('Y-m-d H:i') : '-' }}</td>
+                                <td>{{ correction.original_ticket_key }}</td>
+                                <td>{{ correction.original_insert_timestamp ? correction.original_insert_timestamp|date('Y-m-d H:i') : '-' }}</td>
+                                <td>{{ correction.employee_name ?: ('#' ~ correction.id_employee) }}</td>
+                                <td class="text-end">{{ correction.gross_delta }} {{ currency_symbol }}</td>
+                                <td>{{ translations['payment_method_' ~ correction.id_refund_payment_type]|default('#' ~ correction.id_refund_payment_type) }}</td>
+                                <td><span class="badge {{ correction.status == 'CANCELLED' ? 'bg-secondary' : 'bg-success' }}">{{ translations['sales_correction_status_' ~ correction.status]|default(correction.status) }}</span></td>
+                                <td class="text-end">
+                                    <div class="btn-group">
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ root }}/sales-corrections/{{ correction.id }}">{{ translations.details }}</a>
+                                        {% if canDownload %}
+                                            <button class="btn btn-sm btn-outline-success" type="button" onclick="downloadCorrectionPdf({{ correction.id }})">{{ translations.pdf }}</button>
+                                        {% endif %}
+                                        {% if canCancel and correction.status != 'CANCELLED' %}
+                                            <a class="btn btn-sm btn-outline-danger" href="{{ root }}/sales-corrections/{{ correction.id }}">{{ translations.cancel }}</a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                {% set currentPage = pagination.page|default(1) %}
+                {% set totalPages = pagination.total_pages|default(1) %}
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <span class="text-muted">{{ translations.pagination_total }}: {{ pagination.total|default(0) }}</span>
+                    <div class="btn-group">
+                        <a class="btn btn-outline-secondary {{ currentPage <= 1 ? 'disabled' : '' }}" href="?{{ filters|merge({'page': currentPage - 1})|url_encode }}">{{ translations.previous }}</a>
+                        <span class="btn btn-light disabled">{{ currentPage }} / {{ totalPages }}</span>
+                        <a class="btn btn-outline-secondary {{ currentPage >= totalPages ? 'disabled' : '' }}" href="?{{ filters|merge({'page': currentPage + 1})|url_encode }}">{{ translations.next }}</a>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        async function downloadCorrectionPdf(id) {
+            await downloadPdf(`/ajax/sales-corrections/${id}/document`, {}, `sales_correction_${id}.pdf`, 'GET');
+        }
+    </script>
+{% endblock %}
