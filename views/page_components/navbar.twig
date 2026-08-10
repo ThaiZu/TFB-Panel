@@ -699,7 +699,7 @@
                 '<div class="card border-0 shadow-lg overflow-hidden">' +
                     '<div class="p-4 text-center text-danger">' +
                         '<i class="bi bi-exclamation-triangle me-2"></i>' +
-                        'Nie udało się pobrać wyników' +
+                        {{ translations.navbar_search_fetch_error|json_encode|raw }} +
                     '</div>' +
                 '</div>'
             );

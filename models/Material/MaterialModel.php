@@ -21,6 +21,7 @@ class MaterialModel implements \JsonSerializable{
     private $suggested_base_unit_price_gross;
     private $vat_rate;
     private $integrated_supplier = false;
+    private $source_type;
 
 
     private $allergens = [];
@@ -47,6 +48,7 @@ class MaterialModel implements \JsonSerializable{
         $this->suggested_base_unit_price_gross = $data['suggested_base_unit_price_gross'] ?? null;
         $this->vat_rate = $data['vat_rate'] ?? null;
         $this->integrated_supplier = $data['integrated_supplier'] ?? false;
+        $this->source_type = $data['source_type'] ?? null;
 
         if(isset($data['allergens']) && !empty($data['allergens'])){
             foreach ($data['allergens'] as $item) {
@@ -74,7 +76,8 @@ class MaterialModel implements \JsonSerializable{
             'base_unit_price_gross' => $this->base_unit_price_gross,
             'suggested_base_unit_price_gross' => $this->suggested_base_unit_price_gross,
             'vat_rate' => $this->vat_rate,
-            'centrally_supplied' => $this->centrally_supplied,
+            'source_type' => $this->source_type,
+            'centrally_supplied' => $this->integrated_supplier,
         ];
     }
 
@@ -172,6 +175,8 @@ class MaterialModel implements \JsonSerializable{
     public function isCentrallySupplied() {
         return $this->integrated_supplier;
     }
+
+    public function getSourceType() { return $this->source_type; }
 
 
     public function isAllergenAssigned($id_material)

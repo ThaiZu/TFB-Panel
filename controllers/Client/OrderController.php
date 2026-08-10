@@ -82,6 +82,17 @@ class OrderController extends Controller
         $this->view("client/order/new", $data);
     }
 
+    public function getById($idOrder)
+    {
+        $order = $this->clientOrderService->getById($idOrder);
+
+        if (!$order) {
+            return $this->json(['ok' => false, 'message' => 'ORDER_NOT_FOUND'], 404);
+        }
+
+        return $this->json(['ok' => true, 'data' => $order]);
+    }
+
 
     public function update($idOrder)
     {

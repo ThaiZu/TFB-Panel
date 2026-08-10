@@ -245,5 +245,10 @@
     "cancel_reason_required": "Voer een annuleringsreden in.",
     "cancel_sales_correction_failed": "Correctie annuleren is mislukt.",
     "correction_cancelled": "Correctie is geannuleerd.",
-    "correction_unavailable": "Correctie is niet beschikbaar."
+    "correction_unavailable": "Correctie is niet beschikbaar.",
+  "sales_anomalies_all_payment_methods": "Alle betaalmethoden",
+  "sales_anomalies_download_pdf_report": "PDF-rapport downloaden",
+  "sales_anomalies_filter_payment_mismatch": "Betaalmethode",
+  "sales_anomalies_same_products_quantities_different_payment": "Dezelfde producten en aantallen, andere betaalmethode",
+  "sales_anomalies_same_products_quantities_same_payment": "Dezelfde producten en aantallen, dezelfde betaalmethode"
 }

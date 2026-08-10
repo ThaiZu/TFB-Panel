@@ -78,7 +78,7 @@
                                     {% set available = item.quantity_available + 0 %}
                                     <tr data-item-id="{{ item.id_transaction_product }}" data-available="{{ item.quantity_available }}" data-gross-available="{{ item.gross_available }}">
                                         <td><input class="form-check-input item-enabled" type="checkbox" {{ available <= 0 ? 'disabled' : '' }}></td>
-                                        <td>{{ item.product_name_snapshot }}</td>
+                                        <td>{{ item.product_name_snapshot }}{% if item.product_portion_label is defined and item.product_portion_label and item.product_name_snapshot is not same as(null) and item.product_portion_label not in item.product_name_snapshot %} - {{ item.product_portion_label }}{% endif %}</td>
                                         <td class="text-end">{{ item.unit_gross_price_snapshot }} {{ currency_symbol }}</td>
                                         <td class="text-end">{{ item.item_tax_perc_snapshot }}%</td>
                                         <td class="text-end">{{ item.quantity_sold }}</td>

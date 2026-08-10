@@ -154,5 +154,18 @@
   "unpicked_order": "Niet opgehaalde bestelling",
   "unpicked_orders": "Niet opgehaald",
   "yes": "Ja",
-  "zip": "Postcode"
+  "zip": "Postcode",
+  "delete": "Verwijderen",
+  "create_offer_subtitle": "Maak een gepersonaliseerde offerte voor uw klant.",
+  "products": "Producten",
+  "edit_client_details": "Klantgegevens bewerken",
+  "invalid_quantity_or_price": "Voer een geldige hoeveelheid en prijs in.",
+  "order_editing": "Bestelling bewerken",
+  "order_preview": "Bestelvoorbeeld",
+  "product_name": "Productnaam",
+  "po_number": "PO-nummer",
+  "po_number_placeholder": "Voer het PO-nummer in",
+  "po_number_hint": "Laat leeg om het PO-nummer te verwijderen.",
+  "po_saved": "Het PO-nummer is opgeslagen.",
+  "po_save_error": "Het PO-nummer kon niet worden opgeslagen."
 }

@@ -34,6 +34,11 @@ class MaterialOrderRepository {
         return $this->apiClient->post("/orders/{$idOrder}/delivery", $data);
     }
 
+    public function createManualOpenDelivery(int $idShop, array $data)
+    {
+        return $this->apiClient->post("/shops/{$idShop}/manual-open-deliveries", $data);
+    }
+
 
 
     public function patch($idOrder, $data)

@@ -110,8 +110,10 @@
   "requisition_history": "Aanvraaggeschiedenis",
   "requisition_list": "Aanvraaglijst",
   "sales": "Verkoop",
+  "sales_anomalies_menu": "Controle van kassabonnen",
   "sales_analysis": "Verkoopanalyse",
   "sales_and_margin": "Verkoop en marge",
+  "sales_corrections": "Verkoopcorrecties",
   "sales_effectiveness": "Verkoopeffectiviteit",
   "sales_reports": "Verkooprapporten",
   "scanner_stocktaking": "Inventarisatie [scanner]",
@@ -205,5 +207,6 @@
   "navbar_search_id_label": "ID:",
   "navbar_search_url_label": "URL:",
   "subscription": "Abonnement",
-  "royalties": "Royalty's"
+  "royalties": "Royalty's",
+  "navbar_search_fetch_error": "Zoekresultaten konden niet worden opgehaald"
 }

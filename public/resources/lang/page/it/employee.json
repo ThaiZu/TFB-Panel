@@ -152,5 +152,13 @@
   "employment_type_temporary_work": "Lavoro temporaneo",
   "employment_type_internship": "Tirocinio / Apprendistato",
   "employment_type_volunteer": "Volontariato",
-  "employment_type_other": "Altro"
+  "employment_type_other": "Altro",
+  "pin": "PIN",
+  "pin_must_be_max_4_digits": "Il PIN può contenere al massimo 4 cifre.",
+  "pin_must_be_numeric": "Il PIN deve contenere solo cifre.",
+  "workstations": "Postazioni di lavoro",
+  "invalid_value": "Valore non valido",
+  "salary": "Stipendio",
+  "saved": "Salvato",
+  "no_workstations_assigned": "Nessuna postazione di lavoro assegnata."
 }

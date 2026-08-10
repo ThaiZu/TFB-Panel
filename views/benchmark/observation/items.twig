@@ -406,7 +406,7 @@
                         <div class="col-12 col-lg-5">
                             <label class="form-label">{{ translations.competitor_product_name ?? 'Competitor product name' }}</label>
                             <input class="form-control input-soft" id="name_raw" type="text"
-                                   placeholder="e.g. Baguette jambon-fromage" required>
+                                   placeholder="{{ translations.item_name_placeholder }}" required>
                             <div class="muted-mini mt-1">{{ translations.name_raw_hint ?? 'Use the competitor naming (menu / shelf label).' }}</div>
                         </div>
 
@@ -435,7 +435,7 @@
 
                         <div class="col-12 col-lg-2">
                             <label class="form-label">{{ translations.unit_size ?? 'Unit size' }}</label>
-                            <input class="form-control input-soft mono" id="unit_size" type="text" placeholder="e.g. 250g / 0.33 / 1">
+                            <input class="form-control input-soft mono" id="unit_size" type="text" placeholder="{{ translations.unit_size_placeholder }}">
                             <div class="muted-mini mt-1">{{ translations.unit_size_hint ?? 'Optional: size/weight/volume.' }}</div>
                         </div>
 

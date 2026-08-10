@@ -1,1 +1,18 @@
-{}
+{
+  "install_app": "Installer l'application",
+  "install_app_subtitle": "Accès plus rapide, fonctionne hors ligne",
+  "install": "Installer",
+  "add_to_home_screen": "Ajouter à l'écran d'accueil",
+  "page_title": "Connexion",
+  "app_subtitle": "Espace franchisé",
+  "welcome_back": "Bienvenue",
+  "sign_in_to_continue": "Connectez-vous pour continuer",
+  "login_label": "Identifiant",
+  "login_placeholder": "Saisissez votre identifiant",
+  "password_label": "Mot de passe",
+  "password_placeholder": "Saisissez votre mot de passe",
+  "login_button": "Se connecter",
+  "prefer_desktop": "Vous préférez la version complète ?",
+  "open_in_browser": "Ouvrir dans le navigateur",
+  "logging_in": "Connexion..."
+}

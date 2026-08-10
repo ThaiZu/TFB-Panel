@@ -154,5 +154,18 @@
   "unpicked_order": "Zamówienie nieodebrane",
   "unpicked_orders": "Nieodebrane",
   "yes": "Tak",
-  "zip": "Kod pocztowy"
+  "zip": "Kod pocztowy",
+  "delete": "Usuń",
+  "create_offer_subtitle": "Utwórz spersonalizowaną ofertę dla klienta.",
+  "products": "Produkty",
+  "edit_client_details": "Edytuj dane klienta",
+  "invalid_quantity_or_price": "Wprowadź prawidłową ilość i cenę.",
+  "order_editing": "Edycja zamówienia",
+  "order_preview": "Podgląd zamówienia",
+  "product_name": "Nazwa produktu",
+  "po_number": "Numer PO",
+  "po_number_placeholder": "Wprowadź numer PO",
+  "po_number_hint": "Pozostaw puste, aby usunąć numer PO.",
+  "po_saved": "Numer PO został zapisany.",
+  "po_save_error": "Błąd podczas zapisywania numeru PO."
 }

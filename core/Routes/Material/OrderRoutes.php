@@ -59,6 +59,26 @@ return function(RouteCollector $r) {
         'method' => 'pending'
     ]);
 
+    $r->addRoute('GET', '/material-orders/manual-open-delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'manualOpenDelivery'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'saveManualOpenDelivery'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-suppliers/vies', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'lookupManualOpenSupplierVies'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-suppliers', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'createManualOpenSupplier'
+    ]);
+
 
     $r->addRoute('GET', '/material-orders/new', [
         'controller' => \App\User\Controllers\Material\OrderController::class,

@@ -245,5 +245,10 @@
     "cancel_reason_required": "Saisissez un motif d’annulation.",
     "cancel_sales_correction_failed": "Impossible d’annuler la correction.",
     "correction_cancelled": "La correction a été annulée.",
-    "correction_unavailable": "La correction est indisponible."
+    "correction_unavailable": "La correction est indisponible.",
+  "sales_anomalies_all_payment_methods": "Tous les modes de paiement",
+  "sales_anomalies_download_pdf_report": "Télécharger le rapport PDF",
+  "sales_anomalies_filter_payment_mismatch": "Mode de paiement",
+  "sales_anomalies_same_products_quantities_different_payment": "Mêmes produits et quantités, mode de paiement différent",
+  "sales_anomalies_same_products_quantities_same_payment": "Mêmes produits et quantités, même mode de paiement"
 }

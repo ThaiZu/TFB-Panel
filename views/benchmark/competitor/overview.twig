@@ -277,23 +277,23 @@
                         <div class="col-12 col-md-6">
                             <label class="form-label">{{ translations.name ?? 'Name' }}</label>
                             <input class="form-control" id="competitor_name" type="text"
-                                   placeholder="e.g. Bakery Royal" required>
+                                   placeholder="{{ translations.competitor_name_placeholder }}" required>
                         </div>
 
                         <div class="col-12 col-md-6">
                             <label class="form-label">{{ translations.type ?? 'Type' }}</label>
                             <select class="form-select" id="competitor_type">
                                 <option value="">{{ translations.select ?? 'Select' }}</option>
-                                <option value="bakery">Bakery / Piekarnia</option>
-                                <option value="confectionery">Confectionery / Cukiernia</option>
-                                <option value="market">Market</option>
-                                <option value="other">Other</option>
+                                <option value="bakery">{{ translations.type_bakery }}</option>
+                                <option value="confectionery">{{ translations.type_confectionery }}</option>
+                                <option value="market">{{ translations.type_market }}</option>
+                                <option value="other">{{ translations.type_other }}</option>
                             </select>
                         </div>
 
                         <div class="col-12 col-md-4">
                             <label class="form-label">{{ translations.city ?? 'City' }}</label>
-                            <input class="form-control" id="competitor_city" type="text" placeholder="e.g. Nysa">
+                            <input class="form-control" id="competitor_city" type="text" placeholder="{{ translations.competitor_city_placeholder }}">
                         </div>
 
                         <div class="col-12 col-md-4">

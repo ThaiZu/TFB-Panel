@@ -24,6 +24,9 @@
     /* === Wiersz produktu === */
     .hideRow { display: none; }
     .highlight-zero { background-color: #fef3f2 !important; }
+    .portion-row td { background: #fbfdff; font-size: .82rem; }
+    .portion-row td:first-child { padding-left: 32px; border-left: 3px solid #bfdbfe; }
+    .portion-price-hint { font-size: .7rem; color: #d97706; }
     /* === Ostrzeżenie kategoria === */
     .category-warning { color: #eab308; font-weight: bold; margin-left: 6px; line-height: 1; }
     /* === Cena konkurencji — płaski układ === */
@@ -104,7 +107,7 @@
     .table-pricing thead th {
         position: sticky;
         top: 0;
-        z-index: 10;
+        z-index: 2;
         background-color: #f0f3ff;
         border-bottom: 2px solid #cdd4e0;
         box-shadow: 0 2px 4px rgba(0, 0, 0, .08);
@@ -398,7 +401,7 @@
                                         {# Produkty poniżej oczekiwanej marży #}
                                         {% if catStats.below_expected > 0 %}
                                             <span class="cat-comp-badge cat-marge-negative"
-                                                  title="{{ catStats.below_expected }} produktów poniżej oczekiwanej marży">
+                                                  title="{{ catStats.below_expected }} {{ translations.below_expected_margin_title }}">
                                                 <i class="bi bi-exclamation-triangle me-1"></i>{{ catStats.below_expected }}
                                             </span>
                                         {% endif %}
@@ -411,7 +414,7 @@
                                         {# Badge z danymi konkurencji #}
                                         {% if catStats.with_data > 0 %}
                                             <span class="cat-comp-badge cat-comp-badge-has"
-                                                  title="{{ catStats.with_data }}/{{ catStats.total }} produktów z danymi konkurencji">
+                                                  title="{{ catStats.with_data }}/{{ catStats.total }} {{ translations.competitor_data_title }}">
                                                 <i class="bi bi-graph-up me-1"></i>{{ catStats.with_data }}/{{ catStats.total }}
                                             </span>
                                         {% else %}
@@ -582,6 +585,60 @@
                                 </div>
                             </td>
                         </tr>
+
+                        {% for portion in product.getPortions() %}
+                            {% if portion.is_active %}
+                                {% set portionPrice = portion.shop_price_gross|default(portion.shop_price|default(null)) %}
+                                {% set portionCost = portion.calculated_cost.gross|default(portion.calculated_cost.net|default(0)) %}
+                                {% set portionMargin = portion.margin.percent|default(null) %}
+                                <tr class="cat{{ product.idCategory }} hideRow portion-row"
+                                    data-product-id="{{ product.id }}"
+                                    data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}"
+                                    data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
+                                    <td>
+                                        <div class="fw-semibold">{{ product.name }} - {{ portion.portion_label|default(portion.label|default(portion.portion_type)) }}</div>
+                                        <div class="text-muted small">{{ translations.product_portion|default('Porcja produktu') }}</div>
+                                    </td>
+                                    <td class="text-center">{{ portionCost|number_format(2, '.', '') }}</td>
+                                    <td class="text-center">{{ product.taxValPerc }}%</td>
+                                    <td>
+                                        <div class="input-group input-group-sm input-group-price mx-auto"
+                                             data-product-id="{{ product.id }}"
+                                             data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}">
+                                            <input type="number" class="form-control text-end" name="portion_shop_price"
+                                                   value="{{ portionPrice is not null ? portionPrice : '' }}" step="0.01" min="0" disabled
+                                                   placeholder="{{ translations.no_price|default('Brak ceny') }}"
+                                                   aria-label="{{ translations.product_portion_price|default('Cena porcji') }}">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-success btn-sm d-none" onclick="saveEdit(this)">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </div>
+                                        {% if not portion.has_shop_price %}
+                                            <div class="portion-price-hint text-center">{{ translations.price_must_be_set_explicitly|default('Cena musi zostać ustawiona jawnie') }}</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">-</td>
+                                    <td class="text-center">
+                                        {% if portionMargin is not null %}
+                                            <span class="marge-real {% if portionMargin > 0 %}marge-positive{% elseif portionMargin == 0 %}marge-zero{% else %}marge-negative{% endif %}">{{ portionMargin|number_format(0) }}%</span>
+                                        {% else %}
+                                            <span class="marge-real marge-zero">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center" colspan="2">
+                                        {% if portion.is_ready_for_sale %}
+                                            <span class="badge bg-success">{{ translations.ready_for_sale|default('Gotowa do sprzedaży') }}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark">{{ translations.not_ready_for_sale|default('Niegotowa do sprzedaży') }}</span>
+                                        {% endif %}
+                                        <div class="text-muted small mt-1">{{ translations.product_portion_cost_explanation|default('Koszt porcji jest szacowany proporcjonalnie na podstawie kosztu produkcji całego produktu dla wybranego sklepu.') }}</div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
                         {% set last_id_category = product.idCategory %}
                     {% endfor %}
                 {% else %}
@@ -912,7 +969,9 @@ function saveEdit(btn) {
     const input     = group.querySelector('input');
     const idProduct = group.dataset.productId;
     let p;
-    if (input.name === 'portion_price') {
+    if (input.name === 'portion_shop_price') {
+        p = updatePortionPrice(group.dataset.portionId, input);
+    } else if (input.name === 'portion_price') {
         const maxPrice = parseFloat(group.dataset.maxPrice || 0);
         if (maxPrice > 0 && parseFloat(input.value) > maxPrice) {
             input.value = maxPrice;
@@ -936,6 +995,26 @@ function updatePrice(idProduct, control) {
     .then(res => { showSnack(res.ok, res.ok ? null : res.description); return res; })
     .catch(err => err);
 }
+function updatePortionPrice(idProductPortion, control) {
+    const rawValue = control.value.trim();
+    const newValue = rawValue === '' ? null : parseFloat(rawValue);
+    if (rawValue === '' || newValue === null || Number.isNaN(newValue) || newValue < 0) {
+        showSnack(false, '{{ translations.invalid_portion_price|default('Cena porcji nie może być ujemna i musi mieć maksymalnie 2 miejsca po przecinku.') }}');
+        return Promise.resolve({ok: false});
+    }
+
+    return api('/ajax/product-portions/' + idProductPortion + '/price', {
+        method: 'PATCH',
+        data: { price: newValue.toFixed(2) }
+    })
+    .then(res => {
+        showSnack(res.ok, res.ok ? null : res.description);
+        if (res.ok) window.location.reload();
+        return res;
+    })
+    .catch(err => err);
+}
+
 function updateInventory(idProduct, control) {
     return api('/ajax/products/' + idProduct + '/inventory', {
         method: 'PATCH',
@@ -948,7 +1027,7 @@ function updateInventory(idProduct, control) {
 function calcMarge(row) {
     const cells = row.cells;
     if (!cells || cells.length < 7) return;
-    const priceInput   = cells[3].querySelector('input[name="portion_price"]');
+    const priceInput   = cells[3].querySelector('input[name="portion_price"], input[name="portion_shop_price"]');
     const portionPrice = Number(priceInput ? priceInput.value : 0) || 0;
     const cost         = Number(cells[1].innerText) || 0;
     const margeCell    = cells[5];

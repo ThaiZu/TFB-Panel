@@ -27,6 +27,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
         <div class="section">
 
             <div class="row">
+                <div class="col-12 mb-3"><div class="card border-primary"><div class="card-body d-flex justify-content-between align-items-center"><div><h5 class="mb-1"><?= $translations['manual_open_delivery'] ?></h5><p class="mb-0 text-muted"><?= $translations['manual_open_delivery_card_description'] ?></p></div><a class="btn btn-primary" href="<?= ROOT ?>/material-orders/manual-open-delivery"><?= $translations['manual_open_delivery_open'] ?></a></div></div></div>
                 <div class="col-12">
                     <div class="card">
                         <div class="card-header">
@@ -545,6 +546,8 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
             'mode' => $translations['mode'] ?? 'Tryb',
             'transport_type' => $translations['transport_type'] ?? 'Typ transportu',
             'carrier' => $translations['carrier'] ?? 'Przewoznik',
+            'carrier_driver' => $translations['carrier_driver'] ?? 'Kierowca',
+            'vehicle_registration_number' => $translations['vehicle_registration_number'] ?? 'Nr rejestracyjny pojazdu',
             'places' => $translations['places'] ?? 'Miejsca',
             'countries' => $translations['countries'] ?? 'Kraje',
             'sku' => $translations['sku'] ?? 'SKU',
@@ -667,7 +670,9 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
             renderDefinitionList(document.getElementById('supplierFulfillmentTransportList'), [
                 [translations.mode, transport.mode],
                 [translations.transport_type, transport.transport_type],
-                [translations.carrier, transport.carrier || transport.carrier_name],
+                [translations.carrier, carrierDisplay(transport)],
+                [translations.carrier_driver, transport.carrier_driver_name || transport.driver_name],
+                [translations.vehicle_registration_number, transport.vehicle_registration_number],
                 [translations.places, transport.places || [transport.loading_place, transport.delivery_place].filter(Boolean)],
                 [translations.countries, transport.countries || [transport.loading_country, transport.delivery_country].filter(Boolean)],
                 [translations.planned_delivery_date, transport.planned_delivery_date || data.planned_delivery_date],
@@ -684,6 +689,19 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
             renderSupplierFulfillmentComparison(data.comparison);
             renderSupplierFulfillmentDocuments(data.documents || [], idOrder);
+        }
+
+        function firstDefined(...values) {
+            return values.find(value => value !== undefined && value !== null && value !== '');
+        }
+
+        function carrierDisplay(transport) {
+            if (!transport || typeof transport !== 'object') return null;
+            if (typeof transport.carrier === 'string') return transport.carrier;
+            if (transport.carrier && typeof transport.carrier === 'object') {
+                return firstDefined(transport.carrier.name, transport.carrier.label);
+            }
+            return firstDefined(transport.carrier_name, transport.name);
         }
 
         function renderSupplierFulfillmentComparison(comparison) {
@@ -706,13 +724,13 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                 </tr></thead>
                 <tbody>${rows.map(row => `
                     <tr>
-                        <td>${valueOrDash(row.sku || row.supplier_sku)}</td>
-                        <td>${valueOrDash(row.product || row.product_name || row.material_name)}</td>
-                        <td>${valueOrDash(row.ordered_quantity)}</td>
-                        <td>${valueOrDash(row.final_quantity)}</td>
+                        <td>${valueOrDash(firstDefined(row.sku, row.supplier_sku))}</td>
+                        <td>${valueOrDash(firstDefined(row.name, row.product, row.product_name, row.material_name, row.label))}</td>
+                        <td>${valueOrDash(firstDefined(row.ordered_pack_quantity, row.ordered_quantity, row.ordered))}</td>
+                        <td>${valueOrDash(firstDefined(row.final_pack_quantity, row.final_quantity, row.final))}</td>
                         <td>${valueOrDash(row.difference)}</td>
                         <td>${valueOrDash(row.change_type)}</td>
-                        <td>${valueOrDash(row.reason)}</td>
+                        <td>${valueOrDash(firstDefined(row.reason, row.change_reason))}</td>
                     </tr>
                 `).join('')}</tbody>
             </table></div>`;

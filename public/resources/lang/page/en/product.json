@@ -247,5 +247,21 @@
   "wasted": "Wasted",
   "within_competitor_range": "Within range",
   "yes": "Yes",
-  "yield_quantity": "Yield quantity"
+  "yield_quantity": "Yield quantity",
+  "product_portion": "Product portion",
+  "product_portion_price": "Portion price",
+  "product_portion_cost_explanation": "Portion cost is estimated proportionally from the full product production cost for the selected shop.",
+  "proportional_cost": "Proportional cost",
+  "margin": "Margin",
+  "no_price": "No price",
+  "price_must_be_set_explicitly": "Price must be set explicitly",
+  "invalid_portion_price": "Portion price cannot be negative and may have up to 2 decimal places.",
+  "ready_for_sale": "Ready for sale",
+  "not_ready_for_sale": "Not ready for sale",
+  "full_product_equivalent": "Full product equivalent",
+  "sold_portions": "Sold portions",
+  "waste_filter_all": "All",
+  "unexpected_error": "Something went wrong",
+  "below_expected_margin_title": "products below the expected margin",
+  "competitor_data_title": "products with competitor data"
 }

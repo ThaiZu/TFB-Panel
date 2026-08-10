@@ -136,5 +136,18 @@
   "view_all_employees": "Browse all staff",
   "wednesday": "Wednesday",
   "week_schedule": "Week schedule",
-  "zip": "Zip code"
+  "zip": "Zip code",
+  "install_app": "Install the app",
+  "install_app_subtitle": "Faster access, works offline",
+  "install": "Install",
+  "add_to_home_screen": "Add to home screen",
+  "desktop_version": "Desktop version",
+  "date": "Date",
+  "from": "From",
+  "to": "To",
+  "delete": "Delete",
+  "save_error": "Save error",
+  "delete_error": "Delete error",
+  "share_button": "Share",
+  "click_share_instruction": "Tap the Share icon in the browser toolbar"
 }

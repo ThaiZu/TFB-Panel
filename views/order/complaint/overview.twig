@@ -184,7 +184,7 @@
                         <i class="bi bi-clipboard2-x me-2"></i>{{ translations.complaint_details }}
                         <code class="ms-2 text-primary fw-semibold" id="modalComplaintKey" style="font-size:.85rem;"></code>
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
@@ -523,7 +523,7 @@
                         document.body.removeChild(link);
                         showSnack(true, result.description);
                     } else {
-                        showSnack(false, result.description || `Błąd pobierania pliku`);
+                        showSnack(false, result.description || `{{ translations.download_error|default('File download failed')|e('js') }}`);
                     }
                 })
                 .catch(err => {

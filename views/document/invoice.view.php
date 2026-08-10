@@ -77,10 +77,35 @@
                                 <div class="col-lg-2 d-flex align-items-end">
                                     <button class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2"
                                             type="button"
+                                            id="generate_invoice_b2b_btn"
                                             onclick="genInvoice(this, 'not_generated_ticket_invoice_b2b', 'b2b_client', 'established_date_b2b')">
                                         <i class="icon dripicons-document-new"></i>
                                         <span><?= $translations['generate'] ?></span>
                                     </button>
+                                </div>
+                            </div>
+
+                            <div id="invoice_month_warning_b2b" class="alert alert-warning d-none" role="alert">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="icon dripicons-warning mt-1"></i>
+                                    <div class="w-100">
+                                        <div class="fw-semibold mb-1">Wybrano transakcje spoza bieżącego miesiąca.</div>
+                                        <div class="small mb-3">
+                                            Próbujesz wystawić fakturę dla niewłaściwego miesiąca. Zaznaczone transakcje mają datę z innego miesiąca niż bieżący. Czy na pewno chcesz kontynuować?
+                                        </div>
+                                        <div id="invoice_month_warning_details_b2b" class="small mb-3"></div>
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="checkbox" id="confirm_invoice_month_warning_b2b"
+                                                   onchange="toggleInvoiceMonthConfirmButton()">
+                                            <label class="form-check-label" for="confirm_invoice_month_warning_b2b">
+                                                Potwierdzam, że chcę wystawić fakturę dla zaznaczonych transakcji.
+                                            </label>
+                                        </div>
+                                        <button class="btn btn-warning" type="button" id="confirm_generate_invoice_b2b_btn"
+                                                disabled onclick="confirmPendingInvoiceGeneration()">
+                                            Potwierdzam i wygeneruj
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -123,6 +148,7 @@
 
                 function toggleSelectAll(chck, tbody_id) {
                     const rows = document.getElementById(tbody_id).rows;
+                    hideInvoiceMonthWarning();
 
                     for (let i = 0; i < rows.length; i++) {
                         let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
@@ -132,30 +158,67 @@
 
                 function uncheckSelectAll(chck, main_chck_id) {
                     const selectAllChck = document.getElementById(main_chck_id);
+                    hideInvoiceMonthWarning();
                     if (!chck.checked) {
                         selectAllChck.checked = false;
                     }
                 }
 
+                let pendingInvoiceGeneration = null;
+
                 function genInvoice(btn, tbody_name, select_name, date_input) {
+                    hideInvoiceMonthWarning();
+
+                    const selectedClient = document.getElementById(select_name).value;
                     const checked = document.getElementById(tbody_name).querySelectorAll('input[type="checkbox"]:checked');
                     let elements = [];
                     for (let i = 0; i < checked.length; i++) {
                         elements.push(checked[i].value);
                     }
 
-                    if (document.getElementById(select_name).value === -1) alert("<?=$translations['select_client']?>");
+                    if (selectedClient === "-1") {
+                        alert("<?=$translations['select_client']?>");
+                        return;
+                    }
+
                     if (elements.length == 0) {
                         alert("<?=$translations['select_ticket_keys']?>");
                         btn.disabled = false;
-
+                        return;
                     }
 
                     const data = {
-                        id_client: document.getElementById(select_name).value,
+                        id_client: selectedClient,
                         transactions: elements,
                         invoiced_date: document.getElementById(date_input).value
                     }
+
+                    const invalidMonthTransactions = getTransactionsOutsideInvoiceMonth(checked, date_input);
+                    if (invalidMonthTransactions.length > 0) {
+                        pendingInvoiceGeneration = {
+                            btn: btn,
+                            data: data
+                        };
+                        showInvoiceMonthWarning(invalidMonthTransactions);
+                        return;
+                    }
+
+                    sendInvoiceGenerationRequest(btn, data);
+                }
+
+                function confirmPendingInvoiceGeneration() {
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+                    if (!pendingInvoiceGeneration || !confirmationCheckbox.checked) {
+                        return;
+                    }
+
+                    const generation = pendingInvoiceGeneration;
+                    pendingInvoiceGeneration = null;
+                    hideInvoiceMonthWarning();
+                    sendInvoiceGenerationRequest(generation.btn, generation.data);
+                }
+
+                function sendInvoiceGenerationRequest(btn, data) {
                     btn.disabled = true;
 
                     getJSON('Document', 'generateInvoiceFromTicket', data, 'POST', {
@@ -177,9 +240,79 @@
                         .catch();
                 }
 
+                function getTransactionsOutsideInvoiceMonth(checked, invoiceDateInputId) {
+                    const invoiceYearMonth = getTransactionYearMonth(document.getElementById(invoiceDateInputId).value);
+                    const invalidTransactions = [];
+
+                    if (!invoiceYearMonth) {
+                        return invalidTransactions;
+                    }
+
+                    for (let i = 0; i < checked.length; i++) {
+                        const checkbox = checked[i];
+                        const transactionYearMonth = getTransactionYearMonth(checkbox.dataset.transactionDate);
+
+                        if (transactionYearMonth && transactionYearMonth !== invoiceYearMonth) {
+                            const row = checkbox.closest('tr');
+                            invalidTransactions.push({
+                                ticketKey: row ? row.cells[1].innerText : checkbox.value,
+                                date: checkbox.dataset.transactionDate,
+                                yearMonth: transactionYearMonth,
+                                invoiceYearMonth: invoiceYearMonth
+                            });
+                        }
+                    }
+
+                    return invalidTransactions;
+                }
+
+                function getTransactionYearMonth(transactionDate) {
+                    const match = (transactionDate || '').match(/^(\d{4})-(\d{2})/);
+                    return match ? `${match[1]}-${match[2]}` : null;
+                }
+
+                function showInvoiceMonthWarning(invalidTransactions) {
+                    const warning = document.getElementById('invoice_month_warning_b2b');
+                    const details = document.getElementById('invoice_month_warning_details_b2b');
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+
+                    confirmationCheckbox.checked = false;
+                    toggleInvoiceMonthConfirmButton();
+
+                    const uniqueMonths = [...new Set(invalidTransactions.map(transaction => transaction.yearMonth))].join(', ');
+                    const invoiceYearMonth = invalidTransactions[0].invoiceYearMonth;
+                    details.innerHTML = `Miesiąc daty wystawienia: <strong>${invoiceYearMonth}</strong>. Miesiące w zaznaczonych transakcjach spoza tego okresu: <strong>${uniqueMonths}</strong>.`;
+                    warning.classList.remove('d-none');
+                    warning.scrollIntoView({behavior: 'smooth', block: 'center'});
+                }
+
+                function hideInvoiceMonthWarning() {
+                    const warning = document.getElementById('invoice_month_warning_b2b');
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+
+                    pendingInvoiceGeneration = null;
+                    if (warning) {
+                        warning.classList.add('d-none');
+                    }
+                    if (confirmationCheckbox) {
+                        confirmationCheckbox.checked = false;
+                    }
+                    toggleInvoiceMonthConfirmButton();
+                }
+
+                function toggleInvoiceMonthConfirmButton() {
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+                    const confirmButton = document.getElementById('confirm_generate_invoice_b2b_btn');
+
+                    if (confirmButton) {
+                        confirmButton.disabled = !confirmationCheckbox || !confirmationCheckbox.checked;
+                    }
+                }
+
                 function loadKeyticketsB2B(client_id) {
                     const tbody = document.getElementById('not_generated_ticket_invoice_b2b');
                     const inputDate = document.getElementById('established_date_b2b');
+                    hideInvoiceMonthWarning();
 
                     let url = "getNonGeneratedInvoiceTicketByClient/" + client_id;
 
@@ -191,7 +324,7 @@
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
+                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" data-transaction-date="${res[i].insert_timestamp}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
                                 row.insertCell(1).innerText = res[i].ticket_key;
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
                                 row.insertCell(3).innerText = res[i].insert_timestamp;

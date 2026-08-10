@@ -48,7 +48,7 @@
                                       placeholder="{{ translations.context_motivation_placeholder | default('Pourquoi ce produit ? Quel besoin client ?') }}"></textarea>
                         </div>
                         <div class="col-12">
-                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10)</small></label>
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">{{ translations.attachment_limit_10 }}</small></label>
                             <input type="file" name="attachments[]" class="form-control demand-file-input"
                                    multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf" data-max="10">
                             <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewNewProduct"></div>

@@ -1,1 +1,18 @@
-{}
+{
+  "install_app": "Install the app",
+  "install_app_subtitle": "Faster access, works offline",
+  "install": "Install",
+  "add_to_home_screen": "Add to home screen",
+  "page_title": "Sign in",
+  "app_subtitle": "Franchisee panel",
+  "welcome_back": "Welcome back",
+  "sign_in_to_continue": "Sign in to continue",
+  "login_label": "Login",
+  "login_placeholder": "Enter your login",
+  "password_label": "Password",
+  "password_placeholder": "Enter your password",
+  "login_button": "Sign in",
+  "prefer_desktop": "Prefer the full version?",
+  "open_in_browser": "Open in browser",
+  "logging_in": "Signing in..."
+}

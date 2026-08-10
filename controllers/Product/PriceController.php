@@ -28,7 +28,7 @@ class PriceController extends Controller
 
         $breakdown = $this->analysisService->getBreakdownByCompetitorAndProduct($dateFrom, $dateTo);
         $data['breakdown']            = $breakdown;
-        $data['products']             = $this->productService->getAvailableToSale(['date' => $dateTo, 'include' => ['availability_periods', 'current_period']]);
+        $data['products']             = $this->productService->getAvailableToSale(['date' => $dateTo, 'include' => ['availability_periods', 'current_period', 'portions']]);
 //        $data['categories']           = $this->productService->getUniqueCategories($data['products']);
         $data['categories']           = $this->categoryService->getUsed();
         $data['periods']              = $this->availabilityPeriodService->getAll();
@@ -179,6 +179,17 @@ class PriceController extends Controller
         $resp = $this->productService->updateSalesPrice($idProduct, $data);
         return $this->json($resp, $resp['code']);
     }
+    public function ajaxUpdatePortionPrice(int $idProductPortion): Response
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+        if (empty($data)) {
+            return $this->json([], 404);
+        }
+        $resp = $this->productService->updatePortionSalesPrice($idProductPortion, $data);
+        return $this->json($resp, $resp['code']);
+    }
+
     public function ajaxGeneratePriceListDocument(): Response
     {
         $request = Request::createFromGlobals();

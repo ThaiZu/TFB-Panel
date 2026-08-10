@@ -7,6 +7,10 @@ class CreditNoteLineModel implements JsonSerializable
 {
     private $group_key;
     private $id_product;
+    private $id_product_portion;
+    private $product_portion_id;
+    private $product_portion_type;
+    private $product_portion_label;
     private $product_name;
 
     private $vat_rate;
@@ -37,6 +41,15 @@ class CreditNoteLineModel implements JsonSerializable
     public function getIdProduct() { return $this->id_product; }
 
     public function getProductName() { return $this->product_name; }
+
+    public function getDisplayProductName()
+    {
+        if ($this->product_portion_label && !str_contains((string)$this->product_name, (string)$this->product_portion_label)) {
+            return trim((string)$this->product_name . ' - ' . $this->product_portion_label);
+        }
+
+        return $this->product_name;
+    }
 
     public function getVatRate() { return $this->vat_rate; }
     public function getItemTaxPerc() { return $this->vat_rate; } // alias

@@ -136,5 +136,18 @@
   "view_all_employees": "Przejrzyj cały personel",
   "wednesday": "Środa",
   "week_schedule": "Grafik tygodnia",
-  "zip": "Kod pocztowy"
+  "zip": "Kod pocztowy",
+  "install_app": "Zainstaluj aplikację",
+  "install_app_subtitle": "Szybszy dostęp, działa offline",
+  "install": "Zainstaluj",
+  "add_to_home_screen": "Dodaj do ekranu głównego",
+  "desktop_version": "Wersja desktopowa",
+  "date": "Data",
+  "from": "Od",
+  "to": "Do",
+  "delete": "Usuń",
+  "save_error": "Błąd zapisu",
+  "delete_error": "Błąd usuwania",
+  "share_button": "Udostępnij",
+  "click_share_instruction": "Kliknij ikonę Udostępnij na pasku przeglądarki"
 }

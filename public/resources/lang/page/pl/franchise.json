@@ -46,5 +46,6 @@
   "saving": "Zapisywanie…",
   "delete_evaluation": "Usuń ocenę",
   "delete_evaluation_confirm": "Czy na pewno chcesz usunąć tę ocenę?",
-  "yes_delete": "Tak, usuń"
+  "yes_delete": "Tak, usuń",
+  "information": "Informacja"
 }

@@ -21,14 +21,15 @@
                             </div>
                         <?php endif; ?>
                         <div class="row mt-4">
+                            <div class="col-md-3 mb-2"><select id="material_source_filter" class="form-select"><option value=""><?= $translations['all_sources'] ?></option><option value="OPEN"><?= $translations['any_supplier'] ?></option><option value="CENTRAL"><?= $translations['central_supplier'] ?></option></select></div>
                             <div class="col-12">
                                 <table class="table table-hover text-sm" id="materials_table">
                                     <thead>
                                         <th style="width: 30%"><?= $translations['name'] ?></th>
                                         <th style="width: 20%"><?= $translations['suggested_purchase_price_net'] ?></th>
                                         <th style="width: 20%"><?= $translations['real_purchase_price_net'] ?></th>
-                                        <th style="width: 10%"></th>
-                                        <th style="width: 10%"></th>
+                                        <th style="width: 10%"><?= $translations['source'] ?></th>
+                                        <th style="width: 10%"><?= $translations['price_history'] ?></th>
                                     </thead>
                                     <tbody>
 
@@ -45,16 +46,12 @@
 
                                         <?php ($material->isCentrallySupplied()) ? $rowColor = "#fff2f2" : $rowColor = "#f2fff4"; ?>
 
-                                            <tr style="background-color: <?=$rowColor?>">
+                                            <tr data-material-name="<?= htmlspecialchars(mb_strtolower($material->getName()), ENT_QUOTES) ?>" data-source-type="<?= htmlspecialchars($material->getSourceType() ?? '', ENT_QUOTES) ?>" style="background-color: <?=$rowColor?>">
                                                 <td><?= $material->getName() ?></td>
                                                 <td><?= $material->getBaseUnitPriceNetFormatted(2) ?> / 1<?=$material->getUnitName()?> <p class="text-sm" style="font-size: 0.7rem"><?=$conversionBaseUnitPriceString?></p></td>
                                                 <td><?= $material->getSuggestedBaseUnitPriceNetFormatted(2) ?> / 1<?=$material->getUnitName()?> <p class="text-sm" style="font-size: 0.7rem"><?=$conversionSuggestedBaseUnitPriceString?></p></td>
-                                                <td><button class="btn btn-primary" type="button" onclick="showPackModal(<?=$material->getId()?>, this)"><?= $translations['packs'] ?></button> </td>
-                                                <td>
-                                                    <?php if(!$material->isCentrallySupplied()): ?>
-                                                    <button class="btn btn-success float-end" type="button" onclick="showInsertModal(<?=$material->getId()?>, '<?=$material->getName()?>', <?=$material->getIdUnit()?>, '<?=$material->getUnitName()?>')"><?=$translations['add_pack']?></button>
-                                                    <?php endif; ?>
-                                                </td>
+                                                <td><?= $material->getSourceType() === 'OPEN' ? $translations['any_supplier'] : $translations['central_supplier'] ?></td>
+                                                <td><a class="btn btn-outline-secondary btn-sm" href="<?= ROOT ?>/materials/<?= $material->getId() ?>/price-history"><?= $translations['price_history'] ?></a></td>
                                             </tr>
                                         <?php endforeach; ?>
                                     <?php endif; ?>
@@ -263,6 +260,14 @@
             info: "<?=$translations['showing']?> {start} - {end} <?=$translations['of']?> {rows} <?=$translations['entries']?>",
         },
     });
+
+    const applyMaterialFilters = () => {
+        const source = document.getElementById('material_source_filter').value;
+        document.querySelectorAll('#materials_table tbody tr').forEach(row => {
+            row.style.display = (!source || row.dataset.sourceType === source) ? '' : 'none';
+        });
+    };
+    document.getElementById('material_source_filter').addEventListener('change', applyMaterialFilters);
 
     function reloadAvgPrice(){
         api(`/ajax/materials/avg-price`, {

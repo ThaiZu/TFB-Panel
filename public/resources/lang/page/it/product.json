@@ -247,5 +247,21 @@
   "wasted": "Sprecato",
   "within_competitor_range": "Nell'intervallo",
   "yes": "Sì",
-  "yield_quantity": "Quantità di resa"
+  "yield_quantity": "Quantità di resa",
+  "product_portion": "Porzione prodotto",
+  "product_portion_price": "Prezzo porzione",
+  "product_portion_cost_explanation": "Il costo della porzione è stimato proporzionalmente dal costo di produzione del prodotto intero per il negozio selezionato.",
+  "proportional_cost": "Costo proporzionale",
+  "margin": "Margine",
+  "no_price": "Nessun prezzo",
+  "price_must_be_set_explicitly": "Il prezzo deve essere impostato esplicitamente",
+  "invalid_portion_price": "Il prezzo della porzione non può essere negativo e può avere al massimo 2 decimali.",
+  "ready_for_sale": "Pronta alla vendita",
+  "not_ready_for_sale": "Non pronta alla vendita",
+  "full_product_equivalent": "Equivalente prodotto intero",
+  "sold_portions": "Porzioni vendute",
+  "waste_filter_all": "Tutti",
+  "unexpected_error": "Qualcosa è andato storto",
+  "below_expected_margin_title": "prodotti sotto il margine previsto",
+  "competitor_data_title": "prodotti con dati dei concorrenti"
 }

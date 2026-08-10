@@ -95,6 +95,7 @@ class SalesReportController extends Controller
 
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            $resp['message'] = $resp['description'] ?? 'REPORT_DOWNLOAD_ERROR';
             return $this->json($resp, $resp['code']);
         }
 
@@ -122,6 +123,7 @@ class SalesReportController extends Controller
 
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            $resp['message'] = $resp['description'] ?? 'REPORT_DOWNLOAD_ERROR';
             return $this->json($resp, $resp['code']);
         }
 

@@ -13,6 +13,11 @@ return function(RouteCollector $r) {
         'method'     => 'newOrder'
     ]);
 
+    $r->addRoute('GET', '/ajax/client-orders/{idOrder:\d+}', [
+        'controller' => \App\User\Controllers\Client\OrderController::class,
+        'method'     => 'getById'
+    ]);
+
     $r->addRoute('PATCH', '/ajax/client-orders/{idOrder:\d+}', [
         'controller' => \App\User\Controllers\Client\OrderController::class,
         'method'     => 'update'

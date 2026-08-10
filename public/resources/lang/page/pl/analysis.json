@@ -233,5 +233,8 @@
   "group_total": "Łączna sprzedaż w grupie",
   "category_total": "Suma kategorii",
   "waste_quantity_hint": "Wartość obejmuje produkty oznaczone jako waste w wybranym okresie.",
-  "download_products_pdf": "Pobierz raport PDF"
+  "download_products_pdf": "Pobierz raport PDF",
+  "download_raw_planogram": "Pobierz raw planogram CSV",
+  "full_product_equivalent": "Ekwiwalent pełnego produktu",
+  "full_product_equivalent_sold": "Sprzedany ekwiwalent pełnego produktu"
 }

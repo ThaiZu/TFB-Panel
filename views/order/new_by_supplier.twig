@@ -2,9 +2,9 @@
 {% block title %}{{ translations.new_order }}{% endblock %}
 {% block page_heading %}
 <div class="page-heading">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ translations.breadcrumb }}">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ root }}/Dashboard">Dashboard</a></li>
+            <li class="breadcrumb-item"><a href="{{ root }}/Dashboard">{{ translations.dashboard }}</a></li>
             <li class="breadcrumb-item"><a href="{{ root }}/material-suppliers/{{ supplier.getId() }}/orders">{{ translations.order }}</a></li>
             <li class="breadcrumb-item active">{{ translations.new_order }}</li>
         </ol>
@@ -382,6 +382,7 @@ var TRANS = {
     min_packs:                       '{{ translations.min_packs|e("js") }}',
     product:                         '{{ translations.product|e("js") }}',
     unit_price:                      '{{ translations.unit_price|e("js") }}',
+    price_per_unit_short:             '{{ translations.price_per_unit_short|e("js") }}',
     pack_price_net:                  '{{ translations.pack_price_net|e("js") }}',
     free:                            '{{ translations.free|e("js") }}',
     select_product:                  '{{ translations.select_product|e("js") }}',
@@ -461,8 +462,8 @@ function getNextValidDeliveryDate(){
     return minStr;
 }
 // TODO: localize day names
-var DAY_NAMES_PL={1:'Pon',2:'Wt',3:'\u015ar',4:'Czw',5:'Pt',6:'Sob',7:'Nie'};
-var DAY_NAMES_FULL_PL={1:'Poniedzia\u0142ek',2:'Wtorek',3:'\u015aroda',4:'Czwartek',5:'Pi\u0105tek',6:'Sobota',7:'Niedziela'};
+var DAY_NAMES_PL=Object.fromEntries('{{ translations.weekdays_short_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
+var DAY_NAMES_FULL_PL=Object.fromEntries('{{ translations.weekdays_long_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
 function formatDatePL(dateStr){var p=dateStr.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
 function getDelivDateError(dateStr){
     if(!meetsLeadTime(dateStr)){
@@ -839,7 +840,7 @@ function renderOrderTable(){
             +'</td>';
         if(isSplit){
             var ppu=o.pack_price_net/(o.pack_size||1);
-            var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>';
+            var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">'+TRANS.price_per_unit_short+': '+fN(ppu,2)+'</div></td>';
             html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
                 +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
                 +priceCell
@@ -855,7 +856,7 @@ function renderOrderTable(){
             var ppu=o.pack_price_net/(o.pack_size||1);
             html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
                 +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="1" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
-                +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>'
+                +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">'+TRANS.price_per_unit_short+': '+fN(ppu,2)+'</div></td>'
                 +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';

@@ -54,7 +54,8 @@
                                         <th style="width: 15%"><?= $translations['group'] ?></th>
                                         <th style="width: 15%"><?= $translations['category'] ?></th>
                                         <th style="width: 20%"><?= $translations['product'] ?></th>
-                                        <th style="width: 10%"><?= $translations['sold_qty'] ?></th>
+                                        <th style="width: 10%"><?= $translations['sold_portions'] ?? $translations['sold_qty'] ?></th>
+                                        <th style="width: 10%"><?= $translations['full_product_equivalent'] ?? 'Ekwiwalent pełnego produktu' ?></th>
                                         <th style="width: 10%"><?= $translations['amount'] ?></th>
                                         <th style="width: 10%"><?= $translations['cost'] ?></th>
                                         <th style="width: 5%"></th>
@@ -470,7 +471,7 @@
 
         function loadProductGroupSalesStats(date) {
 
-            getJSON('Statistic', 'getProductGroupSalesStats/' + date, {}, 'GET', {
+            getJSON('Statistic', 'getProductGroupSalesStats/' + date + '?grouping=portion', {}, 'GET', {
                 'Content-Type': 'application/json'
             })
                 .then(function (res) {
@@ -487,9 +488,10 @@
                             group_row.insertCell(2).innerText = ``;
                             group_row.insertCell(3).innerText = ``;
                             group_row.insertCell(4).innerText = res[i].sold_qty;
-                            group_row.insertCell(5).innerText = Number(res[i].total_earning).toFixed(2) + internal_data.currency_symbol;
-                            group_row.insertCell(6).innerText = Number(res[i].total_cost).toFixed(2) + internal_data.currency_symbol;
-                            group_row.insertCell(7).innerText = ``;
+                            group_row.insertCell(5).innerText = res[i].full_product_equivalent ?? res[i].sold_qty;
+                            group_row.insertCell(6).innerText = Number(res[i].total_earning).toFixed(2) + internal_data.currency_symbol;
+                            group_row.insertCell(7).innerText = Number(res[i].total_cost).toFixed(2) + internal_data.currency_symbol;
+                            group_row.insertCell(8).innerText = ``;
 
 
                             for (let j = 0; j < res[i].elements.length; j++) {
@@ -502,9 +504,10 @@
                                 category_row.insertCell(2).innerText = res[i].elements[j].category_name;
                                 category_row.insertCell(3).innerText = ``;
                                 category_row.insertCell(4).innerText = res[i].elements[j].sold_qty;
-                                category_row.insertCell(5).innerText = Number(res[i].elements[j].total_earning).toFixed(2) + internal_data.currency_symbol;
-                                category_row.insertCell(6).innerText = Number(res[i].elements[j].total_cost).toFixed(2) + internal_data.currency_symbol;
-                                category_row.insertCell(7).innerText = ``;
+                                category_row.insertCell(5).innerText = res[i].elements[j].full_product_equivalent ?? res[i].elements[j].sold_qty;
+                                category_row.insertCell(6).innerText = Number(res[i].elements[j].total_earning).toFixed(2) + internal_data.currency_symbol;
+                                category_row.insertCell(7).innerText = Number(res[i].elements[j].total_cost).toFixed(2) + internal_data.currency_symbol;
+                                category_row.insertCell(8).innerText = ``;
 
                                 for (let k = 0; k < res[i].elements[j].elements.length; k++) {
                                     let product_row = tbody.insertRow(tbody.rows.length);
@@ -514,9 +517,10 @@
                                     product_row.insertCell(1).innerText = ``;
                                     product_row.insertCell(2).innerText = ``;
                                     product_row.insertCell(3).innerText = res[i].elements[j].elements[k].product_name;
-                                    product_row.insertCell(4).innerText = res[i].elements[j].elements[k].sold_qty;
-                                    product_row.insertCell(5).innerText = Number(res[i].elements[j].elements[k].total_earning).toFixed(2) + internal_data.currency_symbol;
-                                    product_row.insertCell(6).innerText = Number(res[i].elements[j].elements[k].total_cost).toFixed(2) + internal_data.currency_symbol;
+                                    product_row.insertCell(4).innerText = res[i].elements[j].elements[k].sold_portion_quantity ?? res[i].elements[j].elements[k].sold_qty;
+                                    product_row.insertCell(5).innerText = res[i].elements[j].elements[k].full_product_equivalent ?? res[i].elements[j].elements[k].sold_qty;
+                                    product_row.insertCell(6).innerText = Number(res[i].elements[j].elements[k].total_earning).toFixed(2) + internal_data.currency_symbol;
+                                    product_row.insertCell(7).innerText = Number(res[i].elements[j].elements[k].total_cost).toFixed(2) + internal_data.currency_symbol;
 
                                     let cost_share = 0;
                                     if (res[i].elements[j].elements[k].total_earning != 0) {
@@ -524,7 +528,7 @@
                                     }
 
                                     cost_share = cost_share.toFixed(0);
-                                    let cost_share_row = product_row.insertCell(7);
+                                    let cost_share_row = product_row.insertCell(8);
                                     cost_share_row.innerText = `${cost_share}%`;
                                     if (cost_share > 100) {
                                         cost_share_row.style.color = "red";

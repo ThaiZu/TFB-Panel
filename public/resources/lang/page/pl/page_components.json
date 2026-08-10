@@ -113,6 +113,7 @@
   "sales_anomalies_menu": "Kontrola paragonów",
   "sales_analysis": "Analiza sprzedaży",
   "sales_and_margin": "Sprzedaż i marża",
+  "sales_corrections": "Korekty sprzedaży",
   "sales_effectiveness": "Efektywność sprzedaży",
   "sales_reports": "Raporty sprzedaży",
   "scanner_stocktaking": "Inwentaryzacja [skaner]",
@@ -206,5 +207,6 @@
   "navbar_search_id_label": "ID:",
   "navbar_search_url_label": "URL:",
   "subscription": "Subskrypcja",
-  "royalties": "Royalties"
+  "royalties": "Royalties",
+  "navbar_search_fetch_error": "Nie udało się pobrać wyników wyszukiwania"
 }

@@ -17,8 +17,8 @@ class SalesStatisticsRepository {
         $this->apiClient = $apiClient;
     }
 
-    public function getByProductGroups($id_shop, $date_from, $date_to) {
-        $response = $this->apiClient->get("/shops/$id_shop/statistics/sales/product-category-groups?date_from=$date_from&date_to=$date_to");
+    public function getByProductGroups($id_shop, $date_from, $date_to, string $grouping = "product") {
+        $response = $this->apiClient->get("/shops/$id_shop/statistics/sales/product-category-groups?date_from=$date_from&date_to=$date_to&grouping=$grouping");
         $objects = [];
 
         if(isset($response['data'])){

@@ -154,5 +154,18 @@
   "unpicked_order": "Unpicked order",
   "unpicked_orders": "Unpicked",
   "yes": "Yes",
-  "zip": "ZIP code"
+  "zip": "ZIP code",
+  "delete": "Delete",
+  "create_offer_subtitle": "Create a personalized offer for your client.",
+  "products": "Products",
+  "edit_client_details": "Edit client details",
+  "invalid_quantity_or_price": "Enter a valid quantity and price.",
+  "order_editing": "Order editing",
+  "order_preview": "Order preview",
+  "product_name": "Product name",
+  "po_number": "PO number",
+  "po_number_placeholder": "Enter the PO number",
+  "po_number_hint": "Leave blank to remove the PO number.",
+  "po_saved": "The PO number has been saved.",
+  "po_save_error": "The PO number could not be saved."
 }

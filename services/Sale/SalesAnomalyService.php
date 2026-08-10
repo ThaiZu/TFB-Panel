@@ -41,6 +41,7 @@ class SalesAnomalyService
             'date_to' => trim((string)($input['date_to'] ?? '')),
             'status' => $this->normalizeCsvValue($input['status'] ?? ''),
             'match_type' => $this->normalizeCsvValue($input['match_type'] ?? ''),
+            'payment_mismatch' => trim((string)($input['payment_mismatch'] ?? '')),
             'id_employee' => trim((string)($input['id_employee'] ?? '')),
             'min_severity_score' => trim((string)($input['min_severity_score'] ?? '')),
         ];
@@ -80,6 +81,11 @@ class SalesAnomalyService
             'description' => $response['description'] ?? null,
             'code' => $response['code'] ?? 500,
         ];
+    }
+
+    public function downloadReportPdf(array $filters): array
+    {
+        return $this->salesAnomalyRepository->downloadReportPdf($this->stripEmptyFilters($filters));
     }
 
     public function detect(array $payload): array

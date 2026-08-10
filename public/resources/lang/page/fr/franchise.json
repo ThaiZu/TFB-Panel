@@ -46,5 +46,6 @@
   "saving": "Enregistrement…",
   "delete_evaluation": "Supprimer l'évaluation",
   "delete_evaluation_confirm": "Êtes-vous sûr de vouloir supprimer cette évaluation ?",
-  "yes_delete": "Oui, supprimer"
+  "yes_delete": "Oui, supprimer",
+  "information": "Information"
 }

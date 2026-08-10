@@ -24,6 +24,13 @@ class SalesAnomalyRepository
         return $this->mapGetResponse($this->apiClient->get("/panel/sales-anomalies/{$id}"));
     }
 
+    public function downloadReportPdf(array $filters): array
+    {
+        return empty($filters)
+            ? $this->apiClient->get('/panel/sales-anomalies/report.pdf', false)
+            : $this->apiClient->where('/panel/sales-anomalies/report.pdf', $filters, false);
+    }
+
     public function detect(array $payload): array
     {
         return $this->apiClient->post('/panel/sales-anomalies/detect', $payload);

@@ -331,5 +331,21 @@
   "split_date_2_must_be_later": "Delivery date 2 must be later than delivery date 1.",
   "split_submitting": "Submitting (delivery",
   "split_submit_error_first": "Failed to submit the first order.",
-  "split_submit_success": "Both orders were placed successfully."
+  "split_submit_success": "Both orders were placed successfully.",
+  "confirmed_at": "Confirmed at",
+  "status_locked": "Locked",
+  "price_schedule_title": "Price schedule",
+  "price_schedule_subtitle": "Manage current and scheduled material prices.",
+  "currency": "Currency",
+  "stock_system_short": "stock",
+  "stock_system_title": "Quantity registered in the system",
+  "stock_manual_short": "manual",
+  "stock_manual_title": "Added manually",
+  "unit_hint": "ml / g / pcs",
+  "source": "Source",
+  "all_sources": "All sources",
+  "any_supplier": "Any supplier",
+  "central_supplier": "Central supplier",
+  "price_history": "Price history",
+  "price_history_unavailable": "Price history will be available in a future iteration. Current price data is already updated by delivery registration."
 }

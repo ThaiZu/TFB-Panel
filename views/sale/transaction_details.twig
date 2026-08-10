@@ -169,7 +169,7 @@
                                     {% for product in transaction.getProducts() %}
                                         {% set totalGross = totalGross + product.getTotalGrossValueAfterDiscount() %}
                                         <tr>
-                                            <td>{{ product.getProductName() }}</td>
+                                            <td>{{ product.getDisplayProductName() }}</td>
                                             <td class="text-end">{{ product.getUnitGrossPrice() }}</td>
                                             <td class="text-end">{{ product.getQuantity() }}</td>
                                             <td class="text-end">{{ product.getItemDiscountValue() }}</td>

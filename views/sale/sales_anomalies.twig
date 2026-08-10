@@ -25,6 +25,14 @@
             text-decoration: underline;
         }
 
+        .sales-anomaly-status-cell {
+            min-width: 210px;
+        }
+
+        .sales-anomaly-status-actions {
+            min-height: 31px;
+        }
+
         .sales-anomaly-actions {
             width: 1%;
             white-space: nowrap;
@@ -117,7 +125,7 @@
             <h4 class="card-title mb-0">{{ translations.sales_anomalies_filters_title|default("Filtry") }}</h4>
         </div>
         <div class="card-body">
-            <form method="get" action="{{ root }}/sales-anomalies" class="row g-3 align-items-end">
+            <form method="get" action="{{ root }}/sales-anomalies" class="row g-3 align-items-end" id="sales-anomalies-filter-form">
                 <div class="col-12 col-md-2">
                     <label class="form-label">{{ translations.sales_anomalies_filter_date_from|default("Data od") }}</label>
                     <input type="date" class="form-control" name="date_from" value="{{ filters.date_from }}">
@@ -135,7 +143,7 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-2">
                     <label class="form-label">{{ translations.sales_anomalies_filter_match_type|default("Typ dopasowania") }}</label>
                     <select class="form-select" name="match_type">
                         <option value="">{{ translations.sales_anomalies_all_match_types|default("Wszystkie typy") }}</option>
@@ -144,7 +152,19 @@
                         {% endfor %}
                     </select>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-2">
+                    <label class="form-label">{{ translations.sales_anomalies_filter_payment_mismatch|default("Metoda płatności") }}</label>
+                    <select class="form-select" name="payment_mismatch">
+                        <option value="">{{ translations.sales_anomalies_all_payment_methods|default("Wszystkie") }}</option>
+                        <option value="same_products_quantities_different_payment" {% if filters.payment_mismatch == "same_products_quantities_different_payment" %}selected{% endif %}>
+                            {{ translations.sales_anomalies_same_products_quantities_different_payment|default("Te same produkty i ilości, różna płatność") }}
+                        </option>
+                        <option value="same_products_quantities_same_payment" {% if filters.payment_mismatch == "same_products_quantities_same_payment" %}selected{% endif %}>
+                            {{ translations.sales_anomalies_same_products_quantities_same_payment|default("Te same produkty i ilości, ta sama płatność") }}
+                        </option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-2">
                     <label class="form-label">{{ translations.sales_anomalies_filter_employee|default("Pracownik") }}</label>
                     <input
                         type="text"
@@ -156,6 +176,13 @@
                 </div>
                 <div class="col-12 d-flex flex-wrap gap-2">
                     <button type="submit" class="btn btn-outline-primary">{{ translations.sales_anomalies_apply_filters|default("Filtruj") }}</button>
+                    <button
+                        type="button"
+                        class="btn btn-outline-success"
+                        id="download-sales-anomalies-report"
+                    >
+                        <i class="bi bi-file-earmark-pdf me-1"></i>{{ translations.sales_anomalies_download_pdf_report|default("Pobierz raport PDF") }}
+                    </button>
                     <a href="{{ root }}/sales-anomalies" class="btn btn-outline-secondary">{{ translations.sales_anomalies_clear_filters|default("Wyczyść") }}</a>
                 </div>
             </form>
@@ -183,49 +210,59 @@
                             <th>{{ translations.sales_anomalies_time_difference|default("Różnica czasu") }}</th>
                             <th>{{ translations.sales_anomalies_employee|default("Pracownik") }}</th>
                             <th>{{ translations.sales_anomalies_device|default("Urządzenie") }}</th>
+                            <th class="sales-anomaly-status-cell">{{ translations.sales_anomalies_filter_status|default("Status") }}</th>
                             <th class="sales-anomaly-actions">{{ translations.sales_anomalies_actions|default("Akcje") }}</th>
                         </tr>
                         </thead>
                         <tbody>
                         {% for alert in alerts %}
-                            <tr data-employee-name="{{ (alert.employee_display_name ?: "")|lower }}">
+                            <tr data-employee-name="{{ (alert.employee_display_name ?: "")|lower }}" data-status="{{ alert.status }}">
                                 <td class="sales-anomaly-match-cell">
                                     <div class="fw-semibold mb-2">
                                         {{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ("sales_anomaly_match_type_" ~ alert.match_type|lower))|default(alert.match_type) }}
                                     </div>
                                     <div class="d-flex flex-wrap gap-2">
                                         <span class="badge sales-anomaly-meta-badge">{{ alert.business_date ?: "-" }}</span>
-                                        <span class="badge sales-anomaly-meta-badge">{{ attribute(translations, anomalyStatusTranslationKeys[alert.status] ?? ("sales_anomaly_status_" ~ alert.status|lower))|default(alert.status) }}</span>
                                     </div>
                                 </td>
                                 <td>
+                                    {% set transactionOnePayment = alert.transaction_1_payment_name ?: (alert.transaction_1_payment_code ?: (alert.transaction_1_payment_type_id is not null ? ("ID " ~ alert.transaction_1_payment_type_id) : "-")) %}
                                     <a href="#" class="sales-anomaly-transaction-link" onclick="openTransactionPreview(event, {{ alert.transaction_id_1 }})">
                                         #{{ alert.transaction_id_1 }}
                                     </a>
+                                    <div class="mt-1">
+                                        <span class="badge sales-anomaly-meta-badge">{{ translations.payment|default("Płatność") }}: {{ transactionOnePayment }}</span>
+                                    </div>
                                 </td>
                                 <td>
+                                    {% set transactionTwoPayment = alert.transaction_2_payment_name ?: (alert.transaction_2_payment_code ?: (alert.transaction_2_payment_type_id is not null ? ("ID " ~ alert.transaction_2_payment_type_id) : "-")) %}
                                     <a href="#" class="sales-anomaly-transaction-link" onclick="openTransactionPreview(event, {{ alert.transaction_id_2 }})">
                                         #{{ alert.transaction_id_2 }}
                                     </a>
+                                    <div class="mt-1">
+                                        <span class="badge sales-anomaly-meta-badge">{{ translations.payment|default("Płatność") }}: {{ transactionTwoPayment }}</span>
+                                    </div>
                                 </td>
                                 <td>{{ alert.explanation.time_difference_seconds|default("-") }} s</td>
                                 <td>{{ alert.employee_display_name ?: "-" }}</td>
                                 <td>{{ alert.device_name ?: "-" }}</td>
+                                <td class="sales-anomaly-status-cell">
+                                    <select class="form-select form-select-sm anomaly-status-select" data-alert-id="{{ alert.id }}" data-current-status="{{ alert.status }}">
+                                        {% for status in statuses %}
+                                            <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, anomalyStatusTranslationKeys[status] ?? ("sales_anomaly_status_" ~ status|lower))|default(status) }}</option>
+                                        {% endfor %}
+                                    </select>
+                                    <div class="sales-anomaly-status-actions mt-2">
+                                        <button type="button" class="btn btn-sm btn-outline-success d-none anomaly-status-save" data-alert-id="{{ alert.id }}" onclick="updateAlertStatus({{ alert.id }}, this)">
+                                            {{ translations.save|default("Zapisz") }}
+                                        </button>
+                                    </div>
+                                </td>
                                 <td class="sales-anomaly-actions">
                                     <div class="d-flex flex-column gap-2 sales-anomaly-action-stack">
                                         <a href="{{ root }}/sales-anomalies/{{ alert.id }}" class="btn btn-sm btn-outline-primary">
                                             <i class="bi bi-eye me-1"></i>{{ translations.sales_anomalies_open|default("Otwórz") }}
                                         </a>
-                                        <div class="d-flex gap-2">
-                                            <select class="form-select form-select-sm anomaly-status-select" data-alert-id="{{ alert.id }}">
-                                                {% for status in statuses %}
-                                                    <option value="{{ status }}" {% if alert.status == status %}selected{% endif %}>{{ attribute(translations, anomalyStatusTranslationKeys[status] ?? ("sales_anomaly_status_" ~ status|lower))|default(status) }}</option>
-                                                {% endfor %}
-                                            </select>
-                                            <button type="button" class="btn btn-sm btn-outline-success" onclick="updateAlertStatus({{ alert.id }}, this)">
-                                                {{ translations.save|default("Zapisz") }}
-                                            </button>
-                                        </div>
                                     </div>
                                 </td>
                             </tr>
@@ -531,8 +568,17 @@
                     return;
                 }
 
+                select.dataset.currentStatus = select.value;
+                const row = select.closest("tr");
+                row?.setAttribute("data-status", select.value);
+                button.classList.add("d-none");
                 showSnack(true, anomalyTranslations.statusUpdated);
-                window.setTimeout(() => window.location.reload(), 500);
+
+                const activeStatusFilter = document.querySelector('#sales-anomalies-filter-form [name="status"]')?.value || "";
+                const allowedStatuses = activeStatusFilter.split(",").map((status) => status.trim()).filter(Boolean);
+                if (allowedStatuses.length > 0 && !allowedStatuses.includes(select.value)) {
+                    row?.classList.add("d-none");
+                }
             } catch (error) {
                 showSnack(false, anomalyTranslations.statusError);
             } finally {
@@ -540,6 +586,19 @@
                 select.disabled = false;
             }
         }
+
+        document.querySelectorAll(".anomaly-status-select").forEach((select) => {
+            select.addEventListener("change", function () {
+                const alertId = this.dataset.alertId;
+                const button = document.querySelector(`.anomaly-status-save[data-alert-id="${alertId}"]`);
+
+                if (!button) {
+                    return;
+                }
+
+                button.classList.toggle("d-none", this.value === this.dataset.currentStatus);
+            });
+        });
 
         document.getElementById("scan-form")?.addEventListener("submit", async function (event) {
             event.preventDefault();
@@ -603,6 +662,31 @@
                 row.style.display = query === "" || employeeName.includes(query) ? "" : "none";
             });
         }
+
+        async function downloadSalesAnomaliesReport(button) {
+            const form = document.getElementById("sales-anomalies-filter-form");
+            if (!form) {
+                return;
+            }
+
+            const payload = Object.fromEntries(new FormData(form).entries());
+            button.disabled = true;
+
+            try {
+                await downloadPdf(
+                    "/ajax/sales-anomalies/report.pdf",
+                    payload,
+                    "sales_anomalies_report.pdf",
+                    "GET"
+                );
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        document.getElementById("download-sales-anomalies-report")?.addEventListener("click", function () {
+            downloadSalesAnomaliesReport(this);
+        });
 
         document.getElementById("employee-name-filter")?.addEventListener("input", applyEmployeeNameFilter);
         applyEmployeeNameFilter();

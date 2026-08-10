@@ -706,20 +706,20 @@
         <div class="modal-dialog modal-sm">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title"><i class="bi bi-tag me-2"></i>Numer PO#</h5>
+                    <h5 class="modal-title"><i class="bi bi-tag me-2"></i>{{ translations.po_number }}</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <label class="form-label fw-semibold">PO#</label>
+                    <label class="form-label fw-semibold">{{ translations.po_number }}</label>
                     <input type="text"
                            class="form-control"
                            id="poHashInput"
-                           placeholder="Wprowadź numer PO#"
+                           placeholder="{{ translations.po_number_placeholder }}"
                            maxlength="100">
-                    <small class="text-muted mt-1 d-block">Pozostaw puste, aby usunąć wartość PO#.</small>
+                    <small class="text-muted mt-1 d-block">{{ translations.po_number_hint }}</small>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Anuluj</button>
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ translations.cancel }}</button>
                     <button type="button" class="btn btn-primary" id="savePoHashBtn">
                         <i class="bi bi-check-lg"></i> Zapisz
                     </button>
@@ -1300,16 +1300,16 @@
             })
                 .then(result => {
                     if (result.ok) {
-                        showSnack(true, 'PO# został zapisany.');
+                        showSnack(true, '{{ translations.po_saved|e("js") }}');
                         bootstrap.Modal.getInstance(document.getElementById('editPoHashModal')).hide();
                         location.reload();
                     } else {
-                        alert(result.message || 'Błąd podczas zapisywania PO#.');
+                        alert(result.message || '{{ translations.po_save_error|e("js") }}');
                     }
                 })
                 .catch(error => {
                     console.error('Error:', error);
-                    showSnack(false, 'Błąd podczas zapisywania PO#.');
+                    showSnack(false, '{{ translations.po_save_error|e("js") }}');
                 });
         });
 

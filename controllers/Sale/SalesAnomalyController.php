@@ -6,6 +6,7 @@ use App\User\Controllers\Controller;
 use App\User\Routing\Route;
 use App\User\Services\Sale\SalesAnomalyService;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class SalesAnomalyController extends Controller
 {
@@ -33,6 +34,31 @@ class SalesAnomalyController extends Controller
         }
 
         $this->view('sale/sales_anomalies', $data);
+    }
+
+    #[Route('GET', '/ajax/sales-anomalies/report.pdf')]
+    public function downloadReportPdf(): Response
+    {
+        $request = Request::createFromGlobals();
+        $filters = $this->salesAnomalyService->normalizeFilters($request->query->all());
+        $resp = $this->salesAnomalyService->downloadReportPdf($filters);
+
+        if (!($resp['success'] ?? false)) {
+            return $this->json($resp, $resp['code'] ?? 500);
+        }
+
+        $pdfData = $resp['data'] ?? '';
+        $filename = htmlspecialchars($resp['filename'] ?: 'sales_anomalies_report.pdf');
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length' => strlen($pdfData),
+            ]
+        );
     }
 
     #[Route('GET', '/sales-anomalies/{id:\d+}')]

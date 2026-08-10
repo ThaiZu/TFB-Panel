@@ -55,4 +55,9 @@ class ProductionPlanningService
 
         return array_values($normalized);
     }
+
+    public function getRawPlanogramCSV($dateFrom, $dateTo)
+    {
+        return $this->productionPlanningRepository->getRawPlanogramCSV(\GlobalRegistry::get("user")->getIdShop(), $dateFrom, $dateTo);
+    }
 }

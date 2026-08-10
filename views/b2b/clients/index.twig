@@ -1,5 +1,5 @@
 {% extends "layouts/base.twig" %}
-{% block title %}{{ translations.b2b_clients_title ?? 'Clients B2B' }}{% endblock %}
+{% block title %}{{ translations.b2b_clients_title }}{% endblock %}
 
 {% block head %}
 <style>
@@ -356,6 +356,19 @@
         background: #f0fdf4; color: #15803d; border-color: #bbf7d0;
     }
     .cl-action-btn-profile:hover { background: #dcfce7; border-color: #86efac; }
+    .cl-row-actions { display: flex; gap: 5px; align-items: center; justify-content: flex-end; flex-wrap: nowrap; }
+    .cl-row-action-primary {
+        display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+        padding-inline: 9px; font-weight: 600;
+    }
+    .cl-row-action-icon {
+        width: 30px; height: 30px; padding: 0; border-radius: 6px;
+        display: inline-flex; align-items: center; justify-content: center;
+        color: var(--cl-t3); background: transparent; border: 1px solid transparent;
+    }
+    .cl-row-action-icon:hover {
+        color: var(--cl-t2); background: var(--cl-sf2); border-color: var(--cl-bd);
+    }
     .cl-kpi-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .cl-form-feedback {
         font-size: 0.75rem; padding: 5px 8px; border-radius: 6px; margin-top: 2px;
@@ -650,9 +663,9 @@
 {% block page_heading %}
 <div class="page-heading d-flex align-items-center gap-3">
     <div>
-        <h3>{{ translations.b2b_clients_title ?? 'Clients B2B' }}</h3>
+        <h3>{{ translations.b2b_clients_title }}</h3>
         <p class="text-subtitle text-muted mb-0">
-            {{ translations.b2b_clients_subtitle ?? 'Gestion et évaluation des clients B2B — données propres à votre magasin' }}
+            {{ translations.b2b_clients_subtitle }}
         </p>
     </div>
     <div class="ms-auto d-flex align-items-center gap-2">
@@ -661,7 +674,7 @@
         <button class="btn btn-sm btn-primary d-flex align-items-center gap-1"
                 data-bs-toggle="modal" data-bs-target="#modalAddB2BClient">
             <i class="bi bi-plus-lg"></i>
-            {{ translations.b2b_add_client ?? 'Dodaj klienta' }}
+            {{ translations.b2b_add_client }}
         </button>
     </div>
 </div>
@@ -675,7 +688,7 @@
             <div class="modal-header">
                 <h5 class="modal-title">
                     <i class="bi bi-building-add me-2"></i>
-                    {{ translations.b2b_add_client_title ?? 'Dodaj klienta B2B' }}
+                    {{ translations.b2b_add_client_title }}
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
@@ -683,16 +696,16 @@
                 {# Krok 1: Wpisz VAT #}
                 <div id="addB2B-step-vat">
                     <label class="form-label fw-semibold mb-1">
-                        {{ translations.b2b_vat_label ?? 'Numer VAT' }}
+                        {{ translations.b2b_vat_label }}
                     </label>
                     <div class="input-group">
                         <input type="text" class="form-control" id="addB2B-vat-input"
-                               placeholder="{{ translations.b2b_vat_placeholder ?? 'np. PL1234567890' }}"
+                               placeholder="{{ translations.b2b_vat_placeholder }}"
                                maxlength="20" autocomplete="off">
                         <button class="btn btn-outline-secondary" type="button" id="addB2B-check-btn">
                             <span id="addB2B-check-spinner" class="spinner-border spinner-border-sm d-none me-1"></span>
                             <i class="bi bi-search" id="addB2B-check-icon"></i>
-                            {{ translations.b2b_check_vat ?? 'Sprawdź' }}
+                            {{ translations.b2b_check_vat }}
                         </button>
                     </div>
                     <div id="addB2B-vat-error" class="text-danger small mt-1 d-none"></div>
@@ -701,7 +714,7 @@
                 <div id="addB2B-step-result" class="d-none mt-3">
                     <div id="addB2B-already-added-alert" class="alert alert-warning d-none py-2">
                         <i class="bi bi-exclamation-triangle me-1"></i>
-                        {{ translations.b2b_already_exists ?? 'Ten klient już istnieje w systemie.' }}
+                        {{ translations.b2b_already_exists }}
                     </div>
                     <div class="border rounded p-3 bg-light" id="addB2B-company-card">
                         <div class="fw-semibold" id="addB2B-company-name"></div>
@@ -713,12 +726,12 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">
-                    {{ translations.cancel ?? 'Anuluj' }}
+                    {{ translations.cancel }}
                 </button>
                 <button type="button" class="btn btn-primary btn-sm d-none" id="addB2B-create-btn">
                     <span id="addB2B-create-spinner" class="spinner-border spinner-border-sm d-none me-1"></span>
                     <i class="bi bi-person-plus-fill me-1"></i>
-                    {{ translations.b2b_create_client ?? 'Utwórz klienta' }}
+                    {{ translations.b2b_create_client }}
                 </button>
             </div>
         </div>
@@ -735,12 +748,12 @@
         {# Wiersz 1: Wyszukiwanie + Reset #}
         <div class="cl-filter-search-row">
             <i class="bi bi-search cl-filter-search-icon-standalone" style="color:var(--cl-t3);font-size:.9rem;flex-shrink:0"></i>
-            <span class="cl-filter-search-label">{{ translations.search ?? 'Recherche' }}</span>
+            <span class="cl-filter-search-label">{{ translations.search }}</span>
             <input type="text" id="cl-search"
-                placeholder="{{ translations.search_placeholder ?? 'Nom, NIP, tél…' }}"
+                placeholder="{{ translations.search_placeholder }}"
                 autocomplete="off">
             <button class="btn btn-sm btn-light ms-auto" id="cl-reset" style="font-size:.78rem;flex-shrink:0">
-                <i class="bi bi-x-circle me-1"></i>{{ translations.reset ?? 'Réinitialiser' }}
+                <i class="bi bi-x-circle me-1"></i>{{ translations.reset }}
             </button>
         </div>
 
@@ -749,9 +762,9 @@
 
             {# Score #}
             <div class="cl-filter-group">
-                <div class="cl-filter-label">{{ translations.score_label ?? 'Scoring' }}</div>
+                <div class="cl-filter-label">{{ translations.score_label }}</div>
                 <div class="cl-pills" id="pills-score">
-                    <span class="cl-pill active" data-score="">{{ translations.all ?? 'Tous' }}</span>
+                    <span class="cl-pill active" data-score="">{{ translations.all }}</span>
                     <span class="cl-pill" data-score="A">A</span>
                     <span class="cl-pill" data-score="B">B</span>
                     <span class="cl-pill" data-score="C">C</span>
@@ -761,9 +774,9 @@
 
             {# CA 12M #}
             <div class="cl-filter-group">
-                <div class="cl-filter-label">{{ translations.ca_12m_label ?? 'CA 12M' }}</div>
+                <div class="cl-filter-label">{{ translations.ca_12m_label }}</div>
                 <div class="cl-pills" id="pills-ca">
-                    <span class="cl-pill active" data-ca="">{{ translations.all ?? 'Tous' }}</span>
+                    <span class="cl-pill active" data-ca="">{{ translations.all }}</span>
                     <span class="cl-pill" data-ca="lt1k">&lt; 1k</span>
                     <span class="cl-pill" data-ca="1-2.5k">1 – 2,5k</span>
                     <span class="cl-pill" data-ca="2.5-5k">2,5 – 5k</span>
@@ -775,9 +788,9 @@
 
             {# Fréquence #}
             <div class="cl-filter-group">
-                <div class="cl-filter-label">{{ translations.freq_label ?? 'Fréquence (12M)' }}</div>
+                <div class="cl-filter-label">{{ translations.freq_label }}</div>
                 <div class="cl-pills" id="pills-freq">
-                    <span class="cl-pill active" data-freq="">{{ translations.all ?? 'Tous' }}</span>
+                    <span class="cl-pill active" data-freq="">{{ translations.all }}</span>
                     <span class="cl-pill" data-freq="1-5">1 – 5</span>
                     <span class="cl-pill" data-freq="6-10">6 – 10</span>
                     <span class="cl-pill" data-freq="11-19">11 – 19</span>
@@ -793,10 +806,10 @@
         <i class="bi bi-exclamation-triangle-fill"></i>
         <div class="cl-banner-text">
             <strong id="cl-incomplete-count"></strong>
-            {{ translations.incomplete_banner_text ?? ' klientów wymaga uzupełnienia danych.' }}
+            {{ translations.incomplete_banner_text }}
         </div>
         <button class="cl-banner-filter-btn" id="cl-incomplete-filter-btn" onclick="toggleIncompleteFilter()">
-            <i class="bi bi-funnel me-1"></i>{{ translations.incomplete_show ?? 'Pokaż' }}
+            <i class="bi bi-funnel me-1"></i>{{ translations.incomplete_show }}
         </button>
     </div>
 
@@ -805,7 +818,7 @@
         <div class="cl-count-bar">
             <span id="cl-count-label" class="text-muted small"></span>
             <span style="font-size:.7rem;color:var(--cl-t3)">
-                {{ translations.shop_data_only ?? 'Données propres à votre magasin uniquement' }}
+                {{ translations.shop_data_only }}
             </span>
         </div>
         <div style="overflow-x:auto">
@@ -813,16 +826,16 @@
                 <thead>
                     <tr>
                         <th style="width:28px"></th>
-                        <th class="cl-sortable" data-sort="company_name">{{ translations.company ?? 'Société' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-sortable cl-hide-sm" data-sort="tax_number">{{ translations.vat ?? 'NIP / TVA' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-hide-sm">{{ translations.phone ?? 'Tél.' }}</th>
-                        <th class="cl-sortable" data-sort="score">{{ translations.score_label ?? 'Score' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-sortable" data-sort="client_type">{{ translations.client_type ?? 'Type' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-sortable" data-sort="service_mode">{{ translations.service_mode ?? 'Mode' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-sortable" data-sort="orders_12m">{{ translations.freq_label ?? 'Fréq.' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
-                        <th class="cl-sortable" data-sort="ca_12m">{{ translations.ca_12m_label ?? 'CA 12M' }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable" data-sort="company_name">{{ translations.company }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable cl-hide-sm" data-sort="tax_number">{{ translations.vat }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-hide-sm">{{ translations.phone }}</th>
+                        <th class="cl-sortable" data-sort="score">{{ translations.score_label }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable" data-sort="client_type">{{ translations.client_type }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable" data-sort="service_mode">{{ translations.service_mode }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable" data-sort="orders_12m">{{ translations.freq_label }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
+                        <th class="cl-sortable" data-sort="ca_12m">{{ translations.ca_12m_label }} <i class="bi bi-chevron-expand cl-sort-icon"></i></th>
                         <th>
-                            {{ translations.credit ?? 'Crédit' }}
+                            {{ translations.credit }}
                             <i class="bi bi-info-circle cl-credit-info-icon" id="cl-credit-info-icon"></i>
                         </th>
                         <th style="width:28px"></th>
@@ -856,39 +869,39 @@
 
 {# ── Side slider — dane podstawowe klienta B2B ─────────────────────── #}
 <div id="cl-info-overlay" onclick="closeInfoSlider()"></div>
-<div id="cl-info-slider" role="dialog" aria-modal="true" aria-label="Dane klienta">
+<div id="cl-info-slider" role="dialog" aria-modal="true" aria-label="{{ translations.details }}">
     <div class="cl-slider-head">
         <div>
-            <div class="cl-slider-title" id="cl-info-slider-name">{{ translations.info_slider_title ?? 'Dane podstawowe' }}</div>
-            <div class="cl-slider-subtitle" id="cl-info-slider-subtitle">{{ translations.info_slider_subtitle ?? 'Dane identyfikacyjne i kontaktowe klienta' }}</div>
+            <div class="cl-slider-title" id="cl-info-slider-name">{{ translations.info_slider_title }}</div>
+            <div class="cl-slider-subtitle" id="cl-info-slider-subtitle">{{ translations.info_slider_subtitle }}</div>
         </div>
-        <button class="cl-slider-close" onclick="closeInfoSlider()" title="{{ translations.cancel ?? 'Zamknij' }}">
+        <button class="cl-slider-close" onclick="closeInfoSlider()" title="{{ translations.cancel }}">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>
     <div class="cl-slider-body" id="cl-info-slider-body"></div>
     <div class="cl-slider-footer" id="cl-info-slider-footer">
         <button class="cl-btn-save d-none" id="cl-info-save-btn">
-            <i class="bi bi-check-lg"></i> {{ translations.save ?? 'Zapisz' }}
+            <i class="bi bi-check-lg"></i> {{ translations.save }}
         </button>
-        <button class="cl-btn-cancel d-none" id="cl-info-edit-cancel-btn">{{ translations.cancel ?? 'Anuluj' }}</button>
+        <button class="cl-btn-cancel d-none" id="cl-info-edit-cancel-btn">{{ translations.cancel }}</button>
         <button class="cl-btn-edit" id="cl-info-edit-btn" onclick="openInfoEdit(allClients.find(c=>c.id===infoSliderId))">
-            <i class="bi bi-pencil"></i> {{ translations.edit ?? 'Edytuj' }}
+            <i class="bi bi-pencil"></i> {{ translations.edit }}
         </button>
-        <button class="cl-btn-cancel" id="cl-info-close-btn" onclick="closeInfoSlider()">{{ translations.cancel ?? 'Zamknij' }}</button>
+        <button class="cl-btn-cancel" id="cl-info-close-btn" onclick="closeInfoSlider()">{{ translations.cancel }}</button>
         <span id="cl-info-feedback" style="font-size:.75rem;align-self:center;color:var(--cl-t3)"></span>
     </div>
 </div>
 
 {# ── Side slider — atrybuty opisowe klienta B2B ───────────────────── #}
 <div id="cl-attr-overlay" onclick="closeAttrSlider()"></div>
-<div id="cl-attr-slider" role="dialog" aria-modal="true" aria-label="{{ translations.commercial_profile_slider_title ?? 'Profil handlowy' }}">
+<div id="cl-attr-slider" role="dialog" aria-modal="true" aria-label="{{ translations.commercial_profile_slider_title }}">
     <div class="cl-slider-head">
         <div>
-            <div class="cl-slider-title" id="cl-slider-client-name">{{ translations.commercial_profile_slider_title ?? 'Profil handlowy' }}</div>
-            <div class="cl-slider-subtitle">{{ translations.commercial_profile_slider_subtitle ?? 'Typ klienta, preferencje i dane handlowe — widoczne tylko w tym sklepie' }}</div>
+            <div class="cl-slider-title" id="cl-slider-client-name">{{ translations.commercial_profile_slider_title }}</div>
+            <div class="cl-slider-subtitle">{{ translations.commercial_profile_slider_subtitle }}</div>
         </div>
-        <button class="cl-slider-close" onclick="closeAttrSlider()" title="{{ translations.cancel ?? 'Annuler' }}">
+        <button class="cl-slider-close" onclick="closeAttrSlider()" title="{{ translations.cancel }}">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>
@@ -904,9 +917,9 @@
     </div>
     <div class="cl-slider-footer">
         <button class="cl-btn-save" id="cl-slider-save-btn" onclick="saveAttrSlider()">
-            <i class="bi bi-check-lg"></i> {{ translations.save ?? 'Enregistrer' }}
+            <i class="bi bi-check-lg"></i> {{ translations.save }}
         </button>
-        <button class="cl-btn-cancel" onclick="closeAttrSlider()">{{ translations.cancel ?? 'Annuler' }}</button>
+        <button class="cl-btn-cancel" onclick="closeAttrSlider()">{{ translations.cancel }}</button>
         <span id="cl-slider-feedback" style="font-size:.75rem;align-self:center;color:var(--cl-t3)"></span>
     </div>
 </div>
@@ -923,139 +936,141 @@ const CL = {
 
 /* ── Traductions ───────────────────────────────────────────── */
 const T = {
-    no_credit:    '{{ translations.no_credit ?? "Pas de crédit" }}',
-    inactif:      '{{ translations.inactif ?? "Inactif" }}',
-    inactif_help_title:        '{{ translations.inactif_help_title ?? "Pourquoi « Inactif » ?" }}',
-    inactif_reason_no_recent:  '{{ translations.inactif_reason_no_recent ?? "Aucune commande depuis plus de %threshold% jours (dernière il y a %days% j)." }}',
-    inactif_reason_too_few:    '{{ translations.inactif_reason_too_few ?? "Moins de %min% commandes sur 12 mois (actuellement : %orders%)." }}',
-    inactif_reason_unknown:    '{{ translations.inactif_reason_unknown ?? "Pas assez de données pour évaluer la fréquence." }}',
-    freq_active_tooltip:       '{{ translations.freq_active_tooltip ?? "%orders% commandes sur 12 mois — environ une tous les %median% jours. Dernière il y a %days% j." }}',
+    no_credit:    '{{ translations.no_credit }}',
+    inactif:      '{{ translations.inactif }}',
+    inactif_help_title:        '{{ translations.inactif_help_title }}',
+    inactif_reason_no_recent:  '{{ translations.inactif_reason_no_recent }}',
+    inactif_reason_too_few:    '{{ translations.inactif_reason_too_few }}',
+    inactif_reason_unknown:    '{{ translations.inactif_reason_unknown }}',
+    freq_active_tooltip:       '{{ translations.freq_active_tooltip }}',
     score_none:   '—',
-    type_standard:   '{{ translations.type_standard ?? "Standard" }}',
-    type_vip:        '{{ translations.type_vip ?? "VIP" }}',
-    type_wholesale:  '{{ translations.type_wholesale ?? "Gros" }}',
-    type_restaurant: '{{ translations.type_restaurant ?? "Restaurant" }}',
-    type_hotel:      '{{ translations.type_hotel ?? "Hôtel" }}',
-    type_other:      '{{ translations.type_other ?? "Autre" }}',
-    mode_pickup:     '{{ translations.mode_pickup ?? "Magasin" }}',
-    mode_delivery:   '{{ translations.mode_delivery ?? "Livraison" }}',
-    mode_both:       '{{ translations.mode_both ?? "Les deux" }}',
-    no_results:      '{{ translations.no_results ?? "Aucun client ne correspond aux filtres." }}',
-    showing:         '{{ translations.showing ?? "Affichage de" }}',
-    of:              '{{ translations.of ?? "sur" }}',
-    clients:         '{{ translations.clients_label ?? "clients" }}',
+    type_standard:   '{{ translations.type_standard }}',
+    type_vip:        '{{ translations.type_vip }}',
+    type_wholesale:  '{{ translations.type_wholesale }}',
+    type_restaurant: '{{ translations.type_restaurant }}',
+    type_hotel:      '{{ translations.type_hotel }}',
+    type_other:      '{{ translations.type_other }}',
+    mode_pickup:     '{{ translations.mode_pickup }}',
+    mode_delivery:   '{{ translations.mode_delivery }}',
+    mode_both:       '{{ translations.mode_both }}',
+    no_results:      '{{ translations.no_results }}',
+    showing:         '{{ translations.showing }}',
+    of:              '{{ translations.of }}',
+    clients:         '{{ translations.clients_label }}',
     // KPI panel
-    kpi_profile_title:  '{{ translations.kpi_profile_title ?? "Profil client" }}',
-    kpi_score:          '{{ translations.kpi_score ?? "Score" }}',
-    kpi_client_type:    '{{ translations.kpi_client_type ?? "Type de client" }}',
-    kpi_service_mode:   '{{ translations.kpi_service_mode ?? "Mode de service" }}',
-    kpi_orders_12m:     '{{ translations.kpi_orders_12m ?? "Commandes 12M" }}',
-    kpi_purchase_cycle: '{{ translations.kpi_purchase_cycle ?? "Cycle d\'achat" }}',
-    kpi_ca_12m:         '{{ translations.kpi_ca_12m ?? "CA 12M" }}',
-    kpi_credit_limit:   '{{ translations.kpi_credit_limit ?? "Limite de crédit" }}',
-    kpi_credit_used:    '{{ translations.kpi_credit_used ?? "Utilisé" }}',
-    days_abbr:          '{{ translations.days_abbr ?? "j" }}',
-    edit:               '{{ translations.edit ?? "Modifier" }}',
-    action_basic_data:           '{{ translations.action_basic_data ?? "Dane podstawowe" }}',
-    action_basic_data_hint:      '{{ translations.action_basic_data_hint ?? "Edytuj dane identyfikacyjne i kontaktowe klienta" }}',
-    action_commercial_profile:   '{{ translations.action_commercial_profile ?? "Profil handlowy" }}',
-    action_commercial_profile_hint: '{{ translations.action_commercial_profile_hint ?? "Edytuj typ klienta, tryb obsługi, scoring i atrybuty handlowe" }}',
+    kpi_profile_title:  '{{ translations.kpi_profile_title }}',
+    kpi_score:          '{{ translations.kpi_score }}',
+    kpi_client_type:    '{{ translations.kpi_client_type }}',
+    kpi_service_mode:   '{{ translations.kpi_service_mode }}',
+    kpi_orders_12m:     '{{ translations.kpi_orders_12m }}',
+    kpi_purchase_cycle: '{{ translations.kpi_purchase_cycle }}',
+    kpi_ca_12m:         '{{ translations.kpi_ca_12m }}',
+    kpi_credit_limit:   '{{ translations.kpi_credit_limit }}',
+    kpi_credit_used:    '{{ translations.kpi_credit_used }}',
+    days_abbr:          '{{ translations.days_abbr }}',
+    edit:               '{{ translations.edit }}',
+    action_basic_data:           '{{ translations.action_basic_data }}',
+    action_basic_data_hint:      '{{ translations.action_basic_data_hint }}',
+    action_commercial_profile:   '{{ translations.action_commercial_profile }}',
+    action_commercial_profile_hint: '{{ translations.action_commercial_profile_hint }}',
 
     // ── Slider danych podstawowych — etykiety pól ──
-    info_field_company_name:   '{{ translations.info_field_company_name ?? "Nazwa firmy" }}',
-    info_field_vat:            '{{ translations.info_field_vat ?? "NIP" }}',
-    info_field_address:        '{{ translations.info_field_address ?? "Adres" }}',
-    info_field_email:          '{{ translations.info_field_email ?? "E-mail" }}',
-    info_field_phone:          '{{ translations.info_field_phone ?? "Telefon" }}',
-    info_field_discount:       '{{ translations.info_field_discount ?? "Rabat indywidualny" }}',
-    info_field_payment_terms:  '{{ translations.info_field_payment_terms ?? "Warunki płatności" }}',
-    info_field_can_deferral:   '{{ translations.info_field_can_deferral ?? "Odroczenie płatności" }}',
-    info_field_created_at:     '{{ translations.info_field_created_at ?? "Data rejestracji" }}',
-    info_unit_days:            '{{ translations.info_unit_days ?? "dni" }}',
-    info_yes:                  '{{ translations.info_yes ?? "Tak" }}',
-    info_no:                   '{{ translations.info_no ?? "Nie" }}',
+    info_field_company_name:   '{{ translations.info_field_company_name }}',
+    info_field_vat:            '{{ translations.info_field_vat }}',
+    info_field_address:        '{{ translations.info_field_address }}',
+    info_field_email:          '{{ translations.info_field_email }}',
+    info_field_phone:          '{{ translations.info_field_phone }}',
+    info_field_discount:       '{{ translations.info_field_discount }}',
+    info_field_payment_terms:  '{{ translations.info_field_payment_terms }}',
+    info_field_can_deferral:   '{{ translations.info_field_can_deferral }}',
+    info_field_created_at:     '{{ translations.info_field_created_at }}',
+    info_unit_days:            '{{ translations.info_unit_days }}',
+    info_yes:                  '{{ translations.info_yes }}',
+    info_no:                   '{{ translations.info_no }}',
 
     // ── Slider edycji — sekcje, pola, podpowiedzi ──
-    info_edit_vies_section:    '{{ translations.info_edit_vies_section ?? "Dane z VIES (tylko do odczytu)" }}',
-    info_edit_contact_section: '{{ translations.info_edit_contact_section ?? "Dane kontaktowe (edytowalne)" }}',
-    info_edit_vat_label:       '{{ translations.info_edit_vat_label ?? "NIP / VAT" }}',
-    info_edit_vies_fetch:      '{{ translations.info_edit_vies_fetch ?? "Pobierz z VIES" }}',
-    info_edit_vies_hint:       '{{ translations.info_edit_vies_hint ?? "Uzupełniane automatycznie z VIES" }}',
-    info_edit_street:          '{{ translations.info_edit_street ?? "Ulica i numer" }}',
-    info_edit_zip:             '{{ translations.info_edit_zip ?? "Kod pocztowy" }}',
-    info_edit_city:            '{{ translations.info_edit_city ?? "Miasto" }}',
-    info_edit_email_placeholder: '{{ translations.info_edit_email_placeholder ?? "adres@email.com" }}',
-    info_edit_phone_placeholder: '{{ translations.info_edit_phone_placeholder ?? "+48 000 000 000" }}',
+    info_edit_vies_section:    '{{ translations.info_edit_vies_section }}',
+    info_edit_contact_section: '{{ translations.info_edit_contact_section }}',
+    info_edit_vat_label:       '{{ translations.info_edit_vat_label }}',
+    info_edit_vies_fetch:      '{{ translations.info_edit_vies_fetch }}',
+    info_edit_vies_hint:       '{{ translations.info_edit_vies_hint }}',
+    info_edit_street:          '{{ translations.info_edit_street }}',
+    info_edit_zip:             '{{ translations.info_edit_zip }}',
+    info_edit_city:            '{{ translations.info_edit_city }}',
+    info_edit_email_placeholder: '{{ translations.info_edit_email_placeholder }}',
+    info_edit_phone_placeholder: '{{ translations.info_edit_phone_placeholder }}',
 
     // ── Komunikaty VIES ──
-    vies_status_no_vat:        '{{ translations.vies_status_no_vat ?? "Podaj numer VAT." }}',
-    vies_status_loading:       '{{ translations.vies_status_loading ?? "Pobieranie danych z VIES…" }}',
-    vies_status_not_found:     '{{ translations.vies_status_not_found ?? "Nie znaleziono w VIES. Sprawdź numer VAT." }}',
-    vies_status_ok:            '{{ translations.vies_status_ok ?? "Dane pobrane pomyślnie." }}',
-    vies_status_error:         '{{ translations.vies_status_error ?? "Błąd połączenia z VIES." }}',
-    saved_short:               '{{ translations.saved_short ?? "Zapisano." }}',
+    vies_status_no_vat:        '{{ translations.vies_status_no_vat }}',
+    vies_status_loading:       '{{ translations.vies_status_loading }}',
+    vies_status_not_found:     '{{ translations.vies_status_not_found }}',
+    vies_status_ok:            '{{ translations.vies_status_ok }}',
+    vies_status_error:         '{{ translations.vies_status_error }}',
+    saved_short:               '{{ translations.saved_short }}',
 
     // ── Modal dodawania klienta ──
-    b2b_vat_invalid_format:    '{{ translations.b2b_vat_invalid_format ?? "Niepoprawny format (np. PL1234567890)." }}',
-    b2b_vat_not_found_vies:    '{{ translations.b2b_vat_not_found_vies ?? "Nie znaleziono firmy w rejestrze VIES dla podanego numeru." }}',
-    b2b_vat_check_error:       '{{ translations.b2b_vat_check_error ?? "Błąd weryfikacji VAT." }}',
-    b2b_already_exists_blocked:'{{ translations.b2b_already_exists_blocked ?? "Ten klient już istnieje w systemie i nie może zostać dodany ponownie." }}',
-    b2b_add_client_error:      '{{ translations.b2b_add_client_error ?? "Nie udało się dodać klienta." }}',
+    b2b_vat_invalid_format:    '{{ translations.b2b_vat_invalid_format }}',
+    b2b_vat_not_found_vies:    '{{ translations.b2b_vat_not_found_vies }}',
+    b2b_vat_check_error:       '{{ translations.b2b_vat_check_error }}',
+    b2b_already_exists_blocked:'{{ translations.b2b_already_exists_blocked }}',
+    b2b_add_client_error:      '{{ translations.b2b_add_client_error }}',
     // Alerty kredytowe
-    credit_alert_danger:  '{{ translations.credit_alert_danger ?? "Limite de crédit dépassée ou épuisée !" }}',
-    credit_alert_warning: '{{ translations.credit_alert_warning ?? "Attention : utilisation élevée de la limite." }}',
-    credit_alert_medium:  '{{ translations.credit_alert_medium ?? "Limite de crédit à moitié utilisée." }}',
+    credit_alert_danger:  '{{ translations.credit_alert_danger }}',
+    credit_alert_warning: '{{ translations.credit_alert_warning }}',
+    credit_alert_medium:  '{{ translations.credit_alert_medium }}',
     // Credit explainer
-    credit_explainer_title: '{{ translations.credit_explainer_title ?? "Comment fonctionne le solde de crédit ?" }}',
-    credit_explainer_body:  '{{ translations.credit_explainer_body ?? "Le solde représente la valeur totale des commandes sans facture émise. Une commande est considérée payée uniquement après émission d\'une facture." }}',
-    credit_tooltip_point1: '{{ translations.credit_tooltip_point1 ?? "Affiche la valeur totale des commandes pour lesquelles le client n\'a pas encore pay\u00e9 \u2014 c\'est-\u00e0-dire celles sans facture \u00e9mise." }}',
-    credit_tooltip_point2: '{{ translations.credit_tooltip_point2 ?? "Une commande est consid\u00e9r\u00e9e comme pay\u00e9e uniquement apr\u00e8s l\'\u00e9mission d\'une facture." }}',
-    credit_tooltip_risk:   '{{ translations.credit_tooltip_risk ?? "Plus le taux d\'utilisation de la limite est \u00e9lev\u00e9, plus le risque de cr\u00e9dit est important." }}',
+    credit_explainer_title: '{{ translations.credit_explainer_title }}',
+    credit_explainer_body:  '{{ translations.credit_explainer_body }}',
+    credit_tooltip_point1: '{{ translations.credit_tooltip_point1 }}',
+    credit_tooltip_point2: '{{ translations.credit_tooltip_point2 }}',
+    credit_tooltip_risk:   '{{ translations.credit_tooltip_risk }}',
     // Expand panel
-    orders_history_title: '{{ translations.orders_history_title ?? "Historique des commandes (12M)" }}',
+    orders_history_title: '{{ translations.orders_history_title }}',
     // Orders
-    orders_none:             '{{ translations.orders_none ?? "Aucune commande au cours des 12 derniers mois." }}',
-    orders_load_error:       '{{ translations.orders_load_error ?? "Erreur de chargement de l\'historique." }}',
-    orders_more:             '{{ translations.orders_more ?? "+ {n} commandes supplémentaires" }}',
-    order_status_new:        '{{ translations.order_status_new ?? "Nowe" }}',
-    order_status_completed:  '{{ translations.order_status_completed ?? "Zrealizowane" }}',
-    order_status_picked_up:  '{{ translations.order_status_picked_up ?? "Odebrane" }}',
-    order_status_unpicked:   '{{ translations.order_status_unpicked ?? "Nieodebrane" }}',
-    col_order_id:            '{{ translations.col_order_id ?? "N° commande" }}',
-    col_date:                '{{ translations.col_date ?? "Date" }}',
-    col_amount:              '{{ translations.col_amount ?? "Montant" }}',
-    col_status:              '{{ translations.col_status ?? "Statut" }}',
+    orders_none:             '{{ translations.orders_none }}',
+    orders_load_error:       '{{ translations.orders_load_error }}',
+    orders_more:             '{{ translations.orders_more }}',
+    order_status_new:        '{{ translations.order_status_new }}',
+    order_status_completed:  '{{ translations.order_status_completed }}',
+    order_status_picked_up:  '{{ translations.order_status_picked_up }}',
+    order_status_unpicked:   '{{ translations.order_status_unpicked }}',
+    col_order_id:            '{{ translations.col_order_id }}',
+    col_date:                '{{ translations.col_date }}',
+    col_amount:              '{{ translations.col_amount }}',
+    col_status:              '{{ translations.col_status }}',
     // Pagination
-    pagination_show:     '{{ translations.pagination_show ?? "Afficher" }}',
-    pagination_per_page: '{{ translations.pagination_per_page ?? "clients / page" }}',
-    pagination_page_of:  '{{ translations.pagination_page_of ?? "Page {p} sur {total}" }}',
+    pagination_show:     '{{ translations.pagination_show }}',
+    pagination_per_page: '{{ translations.pagination_per_page }}',
+    pagination_page_of:  '{{ translations.pagination_page_of }}',
     // Slider
-    slider_score_section:        '{{ translations.slider_score_section ?? "Score" }}',
-    slider_client_type_section:  '{{ translations.slider_client_type_section ?? "Type de client" }}',
-    slider_service_mode_section: '{{ translations.slider_service_mode_section ?? "Mode de service" }}',
-    slider_credit_section:       '{{ translations.slider_credit_section ?? "Limite de crédit" }}',
-    slider_b2b_type_section:     '{{ translations.slider_b2b_type_section ?? "Type B2B" }}',
-    slider_sector_section:       '{{ translations.slider_sector_section ?? "Secteur commercial" }}',
-    slider_interests_section:    '{{ translations.slider_interests_section ?? "Intérêts produits" }}',
-    slider_departments_section:  '{{ translations.slider_departments_section ?? "Départements du client" }}',
+    slider_score_section:        '{{ translations.slider_score_section }}',
+    slider_client_type_section:  '{{ translations.slider_client_type_section }}',
+    slider_service_mode_section: '{{ translations.slider_service_mode_section }}',
+    slider_credit_section:       '{{ translations.slider_credit_section }}',
+    slider_b2b_type_section:     '{{ translations.slider_b2b_type_section }}',
+    slider_sector_section:       '{{ translations.slider_sector_section }}',
+    slider_interests_section:    '{{ translations.slider_interests_section }}',
+    slider_departments_section:  '{{ translations.slider_departments_section }}',
     // Opcje słownikowe slidera
-    type_none:      '{{ translations.type_none ?? "— aucun —" }}',
-    no_assignment:  '{{ translations.no_assignment ?? "Aucune attribution" }}',
-    credit_active:  '{{ translations.credit_active ?? "Limite de crédit active" }}',
-    credit_limit_label:       '{{ translations.credit_limit_label ?? "Limite (PLN)" }}',
-    credit_limit_placeholder: '{{ translations.credit_limit_placeholder ?? "ex. 5000" }}',
-    mode_none:          '{{ translations.type_none ?? "— aucun —" }}',
+    type_none:      '{{ translations.type_none }}',
+    no_assignment:  '{{ translations.no_assignment }}',
+    credit_active:  '{{ translations.credit_active }}',
+    credit_limit_label:       '{{ translations.credit_limit_label }}',
+    credit_limit_placeholder: '{{ translations.credit_limit_placeholder }}',
+    mode_none:          '{{ translations.type_none }}',
     // Komunikaty
-    client_prefix:        '{{ translations.client_prefix ?? "Client #" }}',
-    load_data_error:      '{{ translations.load_data_error ?? "Erreur de chargement des données." }}',
-    invalid_credit_limit: '{{ translations.invalid_credit_limit ?? "Veuillez saisir une limite de crédit valide." }}',
-    saved_success:        '{{ translations.saved_success ?? "Les données du client ont été enregistrées." }}',
-    save_error:           '{{ translations.save_error ?? "Erreur lors de l\'enregistrement." }}',
-    connection_error:     '{{ translations.connection_error ?? "Erreur de connexion au serveur." }}',
-    saving:               '{{ translations.saving ?? "Enregistrement…" }}',
-    save:                 '{{ translations.save ?? "Enregistrer" }}',
-    no_options:           '{{ translations.no_options ?? "Aucune option disponible — configurez le dictionnaire dans le panel admin." }}',
-    prepare_offer:        '{{ translations.prepare_offer ?? "Przygotuj ofertę" }}',
+    client_prefix:        '{{ translations.client_prefix }}',
+    load_data_error:      '{{ translations.load_data_error }}',
+    invalid_credit_limit: '{{ translations.invalid_credit_limit }}',
+    saved_success:        '{{ translations.saved_success }}',
+    save_error:           '{{ translations.save_error }}',
+    connection_error:     '{{ translations.connection_error }}',
+    saving:               '{{ translations.saving }}',
+    save:                 '{{ translations.save }}',
+    no_options:           '{{ translations.no_options }}',
+    client_details:       '{{ translations.details }}',
+    prepare_offer:        '{{ translations.prepare_offer }}',
+    b2b_add_client_success: '{{ translations.b2b_add_client_success }}',
 };
 
 const TYPE_L = {
@@ -1170,7 +1185,7 @@ function buildRow(c) {
     const missing  = getMissingFields(c);
     const warnIcon = missing.length > 0
         ? `<i class="bi bi-exclamation-triangle-fill cl-warn-icon"
-               title="{{ translations.missing_fields_prefix ?? "Brakuje:" }} ${missing.join(', ')}"
+               title="{{ translations.missing_fields_prefix }} ${missing.join(', ')}"
                onclick="event.stopPropagation();openInfoSlider(${c.id},true)"></i>`
         : '';
 
@@ -1185,7 +1200,16 @@ function buildRow(c) {
         <td>${freqHtml(c)}</td>
         <td style="font-weight:600;font-size:.83rem">${fmtAmtShort(c.ca_12m)} ${ca12mFmt !== '—' ? '<span style="font-size:.67rem;color:var(--cl-t3)">' + CL.currency + '</span>' : ''}</td>
         <td>${creditHtml(c.credit)}</td>
-        <td><a href="${CL.root}/Offer/manage/new/${c.id}" class="btn btn-info btn-sm" onclick="event.stopPropagation()">${escHtml(T.prepare_offer)}</a></td>
+        <td>
+            <div class="cl-row-actions">
+                <a href="${CL.root}/Offer/manage/new/${c.id}" class="btn btn-info btn-sm cl-row-action-primary" onclick="event.stopPropagation()">
+                    <i class="bi bi-file-earmark-plus"></i> ${escHtml(T.prepare_offer)}
+                </a>
+                <a href="${CL.root}/clients/${c.id}" class="cl-row-action-icon" onclick="event.stopPropagation()" title="${escHtml(T.client_details)}" aria-label="${escHtml(T.client_details)}">
+                    <i class="bi bi-eye"></i>
+                </a>
+            </div>
+        </td>
         <td><i class="bi bi-chevron-right cl-expand-icon"></i></td>
     </tr>`;
 }
@@ -1232,10 +1256,10 @@ function matchSearch(c) {
 /* ── Niekompletność danych ──────────────────────────────────── */
 function getMissingFields(c) {
     const missing = [];
-    if (!(c.company_name || c.absolute_name)) missing.push('{{ translations.missing_field_name ?? "nazwa firmy" }}');
-    if (!(c.street && c.city))                missing.push('{{ translations.missing_field_address ?? "adres" }}');
-    if (!c.tax_number)                        missing.push('{{ translations.missing_field_vat ?? "NIP / VAT" }}');
-    if (!(c.email || c.phone))                missing.push('{{ translations.missing_field_contact ?? "e-mail lub telefon" }}');
+    if (!(c.company_name || c.absolute_name)) missing.push('{{ translations.missing_field_name }}');
+    if (!(c.street && c.city))                missing.push('{{ translations.missing_field_address }}');
+    if (!c.tax_number)                        missing.push('{{ translations.missing_field_vat }}');
+    if (!(c.email || c.phone))                missing.push('{{ translations.missing_field_contact }}');
     return missing;
 }
 
@@ -1405,7 +1429,7 @@ async function loadClients() {
         document.getElementById('cl-tbody').innerHTML = `<tr><td colspan="12">
             <div class="cl-empty">
                 <div class="cl-empty-icon">⚠️</div>
-                {{ translations.load_error ?? "Erreur de chargement des données." }}
+                {{ translations.load_error }}
             </div>
         </td></tr>`;
     } finally {
@@ -1771,7 +1795,7 @@ function updateIncompleteBanner() {
         filters.incomplete = false;
         document.getElementById('cl-incomplete-filter-btn').classList.remove('active');
         document.getElementById('cl-incomplete-filter-btn').innerHTML =
-            '<i class="bi bi-funnel me-1"></i>Pokaż';
+            '<i class="bi bi-funnel me-1"></i>' + T.incomplete_show;
     }
 }
 
@@ -1780,10 +1804,10 @@ function toggleIncompleteFilter() {
     const btn = document.getElementById('cl-incomplete-filter-btn');
     if (filters.incomplete) {
         btn.classList.add('active');
-        btn.innerHTML = '<i class="bi bi-funnel-fill me-1"></i>Wyczyść filtr';
+        btn.innerHTML = '<i class="bi bi-funnel-fill me-1"></i>' + T.incomplete_clear_filter;
     } else {
         btn.classList.remove('active');
-        btn.innerHTML = '<i class="bi bi-funnel me-1"></i>Pokaż';
+        btn.innerHTML = '<i class="bi bi-funnel me-1"></i>' + T.incomplete_show;
     }
     pageState.page = 1;
     renderTable();
@@ -1847,11 +1871,11 @@ function renderInfoView(client) {
         ? `<div class="cl-info-incomplete-alert">
                <i class="bi bi-exclamation-triangle-fill" style="color:#d97706;flex-shrink:0;margin-top:2px"></i>
                <div>
-                   <div style="font-weight:600;margin-bottom:4px">{{ translations.incomplete_alert_title ?? "Niekompletne dane klienta" }}</div>
+                   <div style="font-weight:600;margin-bottom:4px">{{ translations.incomplete_alert_title }}</div>
                    <div style="display:flex;flex-wrap:wrap;gap:4px">
                        ${missingFields.map(f => `<span style="background:#fef3c7;border:1px solid #fde68a;border-radius:5px;padding:1px 7px;font-size:.72rem;font-weight:600;color:#92400e">${f}</span>`).join('')}
                    </div>
-                   <div style="margin-top:5px;font-size:.75rem;color:#a16207">{{ translations.incomplete_alert_hint ?? "Uzupełnij brakujące dane klikając Edytuj." }}</div>
+                   <div style="margin-top:5px;font-size:.75rem;color:#a16207">{{ translations.incomplete_alert_hint }}</div>
                </div>
            </div>`
         : '';
@@ -2533,7 +2557,7 @@ async function saveAttrSlider() {
             stepResult.classList.remove('d-none');
             createBtn.classList.remove('d-none');
         } catch (e) {
-            vatError.textContent = 'Błąd połączenia z serwerem.';
+            vatError.textContent = T.connection_error;
             vatError.classList.remove('d-none');
         } finally {
             checkSpinner.classList.add('d-none');
@@ -2562,11 +2586,11 @@ async function saveAttrSlider() {
             // Sukces
             const bsModal = bootstrap.Modal.getInstance(modalEl);
             if (bsModal) bsModal.hide();
-            showToast('Klient B2B został dodany.', 'success');
+            showToast(T.b2b_add_client_success, 'success');
             // Odśwież listę
             if (typeof loadClients === 'function') { loadClients(); }
         } catch (e) {
-            resultError.textContent = 'Błąd połączenia z serwerem.';
+            resultError.textContent = T.connection_error;
             resultError.classList.remove('d-none');
         } finally {
             createSpinner.classList.add('d-none');

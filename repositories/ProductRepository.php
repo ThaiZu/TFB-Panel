@@ -43,6 +43,10 @@ class ProductRepository {
         return $this->apiClient->patch("/shops/{$id_shop}/products/{$id_product}/price", $data);
     }
 
+    public function updatePortionSalesPrice($id_shop, $id_product_portion, $data) {
+        return $this->apiClient->patch("/shops/{$id_shop}/product-portions/{$id_product_portion}/price", $data);
+    }
+
     public function updateInventory($id_shop, $id_product, $data) {
         return $this->apiClient->patch("/shops/{$id_shop}/products/{$id_product}/inventory", $data);
     }

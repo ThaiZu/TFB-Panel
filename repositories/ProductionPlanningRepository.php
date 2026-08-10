@@ -24,4 +24,10 @@ class ProductionPlanningRepository
 
         return $response["data"] ?? [];
     }
+
+    public function getRawPlanogramCSV($shopId, $dateFrom, $dateTo): array
+    {
+
+        return $this->apiClient->get("/shops/{$shopId}/production/raw-planogram/csv?date_from={$dateFrom}&date_to={$dateTo}", false);
+    }
 }

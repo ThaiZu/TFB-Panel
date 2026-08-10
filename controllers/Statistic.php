@@ -30,7 +30,8 @@ class Statistic extends Controller
 
     public function getProductGroupSalesStats($date)
     {
-        $response = $this->salesStatisticsService->getByProductGroupsSplitted($date);
+        $grouping = ($_GET['grouping'] ?? 'product') === 'portion' ? 'portion' : 'product';
+        $response = $this->salesStatisticsService->getByProductGroupsSplitted($date, $grouping);
 
         header('Content-Type: application/json');
         echo json_encode($response);

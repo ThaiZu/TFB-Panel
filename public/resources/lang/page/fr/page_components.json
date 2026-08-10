@@ -110,8 +110,10 @@
   "requisition_history": "Historique des demandes",
   "requisition_list": "Liste des besoins",
   "sales": "Ventes",
+  "sales_anomalies_menu": "Contrôle des reçus",
   "sales_analysis": "Analyse des ventes",
   "sales_and_margin": "Ventes et marge",
+  "sales_corrections": "Corrections de vente",
   "sales_effectiveness": "Efficacité des ventes",
   "sales_reports": "Rapports de ventes",
   "scanner_stocktaking": "Inventaire [scanner]",
@@ -205,5 +207,6 @@
   "navbar_search_id_label": "ID :",
   "navbar_search_url_label": "URL :",
   "subscription": "Abonnement",
-  "royalties": "Redevances"
+  "royalties": "Redevances",
+  "navbar_search_fetch_error": "Impossible de récupérer les résultats de recherche"
 }

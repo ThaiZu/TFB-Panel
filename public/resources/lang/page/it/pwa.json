@@ -136,5 +136,18 @@
   "view_all_employees": "Visualizza tutto il personale",
   "wednesday": "Mercoledì",
   "week_schedule": "Programma settimanale",
-  "zip": "Codice postale"
+  "zip": "Codice postale",
+  "install_app": "Installa l'app",
+  "install_app_subtitle": "Accesso più rapido, funziona offline",
+  "install": "Installa",
+  "add_to_home_screen": "Aggiungi alla schermata Home",
+  "desktop_version": "Versione desktop",
+  "date": "Data",
+  "from": "Da",
+  "to": "A",
+  "delete": "Elimina",
+  "save_error": "Errore di salvataggio",
+  "delete_error": "Errore di eliminazione",
+  "share_button": "Condividi",
+  "click_share_instruction": "Tocca l'icona Condividi nella barra degli strumenti del browser"
 }

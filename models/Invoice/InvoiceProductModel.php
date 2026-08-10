@@ -11,6 +11,10 @@ class InvoiceProductModel implements JsonSerializable {
     private $id_transaction;
     private $ticket_key;
     private $id_product;
+    private $id_product_portion;
+    private $product_portion_id;
+    private $product_portion_type;
+    private $product_portion_label;
     private $product_name;
     private $unit_gross_price;
     private $quantity;
@@ -47,6 +51,19 @@ class InvoiceProductModel implements JsonSerializable {
     public function getIdProduct() { return $this->id_product; }
 
     public function getProductName() { return $this->product_name; }
+
+    public function getDisplayProductName()
+    {
+        if ($this->product_portion_label && !str_contains((string)$this->product_name, (string)$this->product_portion_label)) {
+            return trim((string)$this->product_name . ' - ' . $this->product_portion_label);
+        }
+
+        return $this->product_name;
+    }
+
+    public function getIdProductPortion() { return $this->id_product_portion; }
+
+    public function getProductPortionLabel() { return $this->product_portion_label; }
 
     public function getUnitGrossPrice() { return $this->unit_gross_price; }
 

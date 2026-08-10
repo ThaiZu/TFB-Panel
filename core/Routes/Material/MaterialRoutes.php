@@ -13,6 +13,11 @@ return function(RouteCollector $r) {
         'method'     => 'manage'
     ]);
 
+    $r->addRoute('GET', '/materials/{idMaterial:\d+}/price-history', [
+        'controller' => \App\User\Controllers\Material\MaterialController::class,
+        'method'     => 'priceHistory'
+    ]);
+
     $r->addRoute('GET', '/ajax/materials/{idMaterial:\d+}/packs', [
         'controller' => \App\User\Controllers\Material\PackController::class,
         'method'     => 'getPacksPossibleToSaleInShopByMaterial'

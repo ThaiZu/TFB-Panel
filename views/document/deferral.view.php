@@ -132,7 +132,7 @@
                                 <i class="icon dripicons-calendar me-1"></i><?= $translations['established_date'] ?>
                             </label>
                             <input type="date" class="form-control form-control-lg" name="date" id="established_date"
-                                   value="<?php echo date('Y-m-d'); ?>">
+                                   value="<?php echo date('Y-m-d'); ?>" onchange="hideDeferralInvoiceMonthWarning()">
                         </div>
                         <div class="col-lg-2">
                             <label class="form-label fw-semibold text-uppercase small text-muted" for="term_payment">
@@ -152,9 +152,32 @@
                         </div>
                     </div>
 
+                    <div id="deferral_invoice_month_warning" class="alert alert-warning d-none" role="alert">
+                        <div class="d-flex align-items-start gap-2">
+                            <i class="icon dripicons-warning mt-1"></i>
+                            <div class="w-100">
+                                <div class="fw-semibold mb-1"><?= $translations['invoice_month_mismatch_title'] ?></div>
+                                <div class="small mb-3">
+                                    <?= $translations['invoice_month_mismatch_message'] ?>
+                                </div>
+                                <div id="deferral_invoice_month_warning_details" class="small mb-3"></div>
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="confirm_deferral_invoice_month_warning"
+                                           onchange="toggleDeferralInvoiceMonthConfirmButton()">
+                                    <label class="form-check-label" for="confirm_deferral_invoice_month_warning">
+                                        <?= $translations['invoice_month_mismatch_confirm'] ?>
+                                    </label>
+                                </div>
+                                <button class="btn btn-warning" type="button" id="confirm_generate_deferral_invoice_btn"
+                                        disabled onclick="confirmPendingDeferralInvoiceGeneration()">
+                                    <?= $translations['confirm_and_generate'] ?>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
                     <!-- Alert PO# -->
-                    <div id="po_hash_info_alert" class="alert alert-info d-flex align-items-center gap-2 mb-3"
-                         style="display: none;">
+                    <div id="po_hash_info_alert" class="alert alert-info d-none align-items-center gap-2 mb-3">
                         <i class="icon dripicons-information flex-shrink-0"></i>
                         <span id="po_hash_info_text"></span>
                     </div>
@@ -828,8 +851,10 @@
 
                 // Śledzenie wybranego PO# dla walidacji
                 let selectedPoHash = null;
+                let pendingDeferralInvoiceGeneration = null;
 
                 function toggleSelectAll(chck, tbody_id) {
+                    hideDeferralInvoiceMonthWarning();
 
                     const rows = document.getElementById(tbody_id).rows;
 
@@ -866,6 +891,7 @@
 
                 function resetPoHashSelection() {
                     selectedPoHash = null;
+                    hidePoHashInfoAlert();
 
                     // Odblokuj wszystkie checkboxy
                     const tbody = document.getElementById(`deferral_ticket_invoice_b2b`);
@@ -903,10 +929,28 @@
 
                     // Pokaż alert informacyjny
                     if (selectedPoHash !== null) {
-                        alertText.textContent = `<?= $translations['po_hash_selected_info'] ?? 'Wybrano transakcje z PO#' ?>: ${selectedPoHash}. <?= $translations['only_same_po_allowed'] ?? 'Można zaznaczyć tylko transakcje z tym samym numerem PO#' ?>.`;
-                        alert.style.display = `block`;
+                        if (selectedPoHash) {
+                            alertText.textContent = `<?= $translations['po_hash_selected_info'] ?? 'Wybrano transakcje z PO#' ?>: ${selectedPoHash}. <?= $translations['only_same_po_allowed'] ?? 'Można zaznaczyć tylko transakcje z tym samym numerem PO#' ?>.`;
+                        } else {
+                            alertText.textContent = `<?= $translations['transactions_without_po_selected_info'] ?>. <?= $translations['only_transactions_without_po_allowed'] ?>.`;
+                        }
+                        alert.classList.remove(`d-none`);
+                        alert.classList.add(`d-flex`);
                     } else {
-                        alert.style.display = `none`;
+                        hidePoHashInfoAlert();
+                    }
+                }
+
+                function hidePoHashInfoAlert() {
+                    const alert = document.getElementById(`po_hash_info_alert`);
+                    const alertText = document.getElementById(`po_hash_info_text`);
+
+                    if (alertText) {
+                        alertText.textContent = ``;
+                    }
+                    if (alert) {
+                        alert.classList.add(`d-none`);
+                        alert.classList.remove(`d-flex`);
                     }
                 }
 
@@ -1006,6 +1050,7 @@
                 }
 
                 function uncheckSelectAll(chck, main_chck_id) {
+                    hideDeferralInvoiceMonthWarning();
                     handleCheckboxChange(chck);
 
                     const selectAllChck = document.getElementById(main_chck_id);
@@ -1018,6 +1063,7 @@
                 async function genInvoice(btn) {
 
                     try {
+                        hideDeferralInvoiceMonthWarning();
 
                         const checked = document.getElementById(`deferral_ticket_invoice_b2b`).querySelectorAll(`input[type="checkbox"]:checked`);
                         const date_input = document.getElementById(`established_date`);
@@ -1068,6 +1114,41 @@
                             data.po_hash = Array.from(poHashes)[0];
                         }
 
+                        const invalidMonthTransactions = getTransactionsOutsideInvoiceMonth(checked, `established_date`);
+                        if (invalidMonthTransactions.length > 0) {
+                            pendingDeferralInvoiceGeneration = {
+                                btn: btn,
+                                data: data
+                            };
+                            showDeferralInvoiceMonthWarning(invalidMonthTransactions);
+                            return;
+                        }
+
+                        await submitDeferralInvoice(btn, data);
+
+                    } catch (err) {
+                        console.error(err);
+                        showSnack(false, err.message || `<?= $translations['something_went_wrong'] ?>`);
+                        btn.disabled = false;
+                        btn.innerHTML = `<i class="icon dripicons-document-new me-1"></i><?= $translations['generate'] ?>`;
+                    }
+                }
+
+
+                async function confirmPendingDeferralInvoiceGeneration() {
+                    const confirmationCheckbox = document.getElementById(`confirm_deferral_invoice_month_warning`);
+                    if (!pendingDeferralInvoiceGeneration || !confirmationCheckbox.checked) {
+                        return;
+                    }
+
+                    const generation = pendingDeferralInvoiceGeneration;
+                    pendingDeferralInvoiceGeneration = null;
+                    hideDeferralInvoiceMonthWarning();
+                    await submitDeferralInvoice(generation.btn, generation.data);
+                }
+
+                async function submitDeferralInvoice(btn, data) {
+                    try {
                         btn.disabled = true;
                         btn.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status"></span><?= $translations['generating'] ?? 'Generowanie...' ?>`;
 
@@ -1090,15 +1171,82 @@
                         setTimeout(() => {
                             window.location.reload();
                         }, 500);
-
                     } catch (err) {
                         console.error(err);
-                        showSnack(false, err.message || `Coś poszło nie tak`);
+                        showSnack(false, err.message || `<?= $translations['something_went_wrong'] ?>`);
                         btn.disabled = false;
                         btn.innerHTML = `<i class="icon dripicons-document-new me-1"></i><?= $translations['generate'] ?>`;
                     }
                 }
 
+                function getTransactionsOutsideInvoiceMonth(checked, invoiceDateInputId) {
+                    const invoiceYearMonth = getTransactionYearMonth(document.getElementById(invoiceDateInputId).value);
+                    const invalidTransactions = [];
+
+                    if (!invoiceYearMonth) {
+                        return invalidTransactions;
+                    }
+
+                    for (let i = 0; i < checked.length; i++) {
+                        const checkbox = checked[i];
+                        const transactionYearMonth = getTransactionYearMonth(checkbox.dataset.transactionDate);
+
+                        if (transactionYearMonth && transactionYearMonth !== invoiceYearMonth) {
+                            const row = checkbox.closest(`tr`);
+                            invalidTransactions.push({
+                                ticketKey: row ? row.cells[1].innerText : checkbox.value,
+                                date: checkbox.dataset.transactionDate,
+                                yearMonth: transactionYearMonth,
+                                invoiceYearMonth: invoiceYearMonth
+                            });
+                        }
+                    }
+
+                    return invalidTransactions;
+                }
+
+                function getTransactionYearMonth(transactionDate) {
+                    const match = (transactionDate || ``).match(/^(\d{4})-(\d{2})/);
+                    return match ? `${match[1]}-${match[2]}` : null;
+                }
+
+                function showDeferralInvoiceMonthWarning(invalidTransactions) {
+                    const warning = document.getElementById(`deferral_invoice_month_warning`);
+                    const details = document.getElementById(`deferral_invoice_month_warning_details`);
+                    const confirmationCheckbox = document.getElementById(`confirm_deferral_invoice_month_warning`);
+
+                    confirmationCheckbox.checked = false;
+                    toggleDeferralInvoiceMonthConfirmButton();
+
+                    const uniqueMonths = [...new Set(invalidTransactions.map(transaction => transaction.yearMonth))].join(`, `);
+                    const invoiceYearMonth = invalidTransactions[0].invoiceYearMonth;
+                    details.innerHTML = `<?= $translations['invoice_issue_month_label'] ?>: <strong>${invoiceYearMonth}</strong>. <?= $translations['invoice_transaction_months_outside_period_label'] ?>: <strong>${uniqueMonths}</strong>.`;
+                    warning.classList.remove(`d-none`);
+                    warning.scrollIntoView({behavior: `smooth`, block: `center`});
+                }
+
+                function hideDeferralInvoiceMonthWarning() {
+                    const warning = document.getElementById(`deferral_invoice_month_warning`);
+                    const confirmationCheckbox = document.getElementById(`confirm_deferral_invoice_month_warning`);
+
+                    pendingDeferralInvoiceGeneration = null;
+                    if (warning) {
+                        warning.classList.add(`d-none`);
+                    }
+                    if (confirmationCheckbox) {
+                        confirmationCheckbox.checked = false;
+                    }
+                    toggleDeferralInvoiceMonthConfirmButton();
+                }
+
+                function toggleDeferralInvoiceMonthConfirmButton() {
+                    const confirmationCheckbox = document.getElementById(`confirm_deferral_invoice_month_warning`);
+                    const confirmButton = document.getElementById(`confirm_generate_deferral_invoice_btn`);
+
+                    if (confirmButton) {
+                        confirmButton.disabled = !confirmationCheckbox || !confirmationCheckbox.checked;
+                    }
+                }
 
                 function updateDiscount(id_transaction, id_product, btn) {
 
@@ -1192,6 +1340,8 @@
                 }
 
                 function loadKeytickets(client_id) {
+                    hideDeferralInvoiceMonthWarning();
+
                     const tbody = document.getElementById(`deferral_ticket_invoice_b2b`);
                     const spinner = document.getElementById(`loading_spinner`);
                     spinner.style.display = `inline-block`;
@@ -1269,6 +1419,7 @@
                                     data-amount="${amount}"
                                     data-is-order="${isOrderTransaction ? `1` : `0`}"
                                     data-po-hash="${escapeHtml(poHash)}"
+                                    data-transaction-date="${res[i].insert_timestamp}"
                                     onclick="uncheckSelectAll(this, 'selectAll'); updateSelectionStats();">`;
 
                                 // Ticket key z badge zamówienia
@@ -1409,7 +1560,7 @@
                         if (footerCount) footerCount.textContent = count + ` <?= $translations['items'] ?? 'pozycji' ?>`;
                         if (footerTotal) footerTotal.textContent = total.toFixed(2) + `€`;
                         if (clearBtn) clearBtn.style.display = `inline-flex`;
-                        if (selSummary) selSummary.textContent = count + ` <?= $translations['selected'] ?? 'zaznaczonych' ?> · ` + total.toFixed(2) + `€`;
+                        if (selSummary) selSummary.textContent = count + ` <?= $translations['selected_count_suffix'] ?> · ` + total.toFixed(2) + `€`;
                     } else {
                         if (footer) footer.style.display = `none`;
                         if (clearBtn) clearBtn.style.display = `none`;
@@ -1422,6 +1573,8 @@
                 }
 
                 function clearSelection() {
+                    hideDeferralInvoiceMonthWarning();
+
                     const tbody = document.getElementById(`deferral_ticket_invoice_b2b`);
                     if (!tbody) return;
                     const all = tbody.querySelectorAll(`input[type=checkbox]`);

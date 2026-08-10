@@ -331,5 +331,21 @@
   "split_date_2_must_be_later": "Leverdatum 2 moet later zijn dan leverdatum 1.",
   "split_submitting": "Verzenden (levering",
   "split_submit_error_first": "Het plaatsen van de eerste bestelling is mislukt.",
-  "split_submit_success": "Beide bestellingen zijn succesvol geplaatst."
+  "split_submit_success": "Beide bestellingen zijn succesvol geplaatst.",
+  "confirmed_at": "Bevestigd op",
+  "status_locked": "Vergrendeld",
+  "price_schedule_title": "Prijsplanning",
+  "price_schedule_subtitle": "Beheer huidige en geplande materiaalprijzen.",
+  "currency": "Valuta",
+  "stock_system_short": "voorraad",
+  "stock_system_title": "Hoeveelheid geregistreerd in het systeem",
+  "stock_manual_short": "handmatig",
+  "stock_manual_title": "Handmatig toegevoegd",
+  "unit_hint": "ml / g / st.",
+  "source": "Bron",
+  "all_sources": "Alle bronnen",
+  "any_supplier": "Vrije leverancier",
+  "central_supplier": "Centrale leverancier",
+  "price_history": "Prijsgeschiedenis",
+  "price_history_unavailable": "Prijsgeschiedenis is beschikbaar in een volgende iteratie. De huidige prijsgegevens worden al bijgewerkt bij het registreren van leveringen."
 }

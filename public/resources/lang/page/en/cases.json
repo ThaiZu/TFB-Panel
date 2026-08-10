@@ -118,5 +118,6 @@
   "topic": "Topic",
   "total": "All",
   "type_group": "Group",
-  "type_individual": "Individual"
+  "type_individual": "Individual",
+  "months_short_csv": "JAN,FEB,MAR,APR,MAY,JUN,JUL,AUG,SEP,OCT,NOV,DEC"
 }

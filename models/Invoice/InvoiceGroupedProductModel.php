@@ -6,6 +6,10 @@ use JsonSerializable;
 class InvoiceGroupedProductModel implements JsonSerializable {
 
     private $id_product;
+    private $id_product_portion;
+    private $product_portion_id;
+    private $product_portion_type;
+    private $product_portion_label;
     private $group_key;
     private $product_name;
     private $unit_gross_price;
@@ -40,6 +44,15 @@ class InvoiceGroupedProductModel implements JsonSerializable {
     public function getIdProduct() { return $this->id_product; }
 
     public function getProductName() { return $this->product_name; }
+
+    public function getDisplayProductName()
+    {
+        if ($this->product_portion_label && !str_contains((string)$this->product_name, (string)$this->product_portion_label)) {
+            return trim((string)$this->product_name . ' - ' . $this->product_portion_label);
+        }
+
+        return $this->product_name;
+    }
 
     public function getUnitGrossPrice() { return $this->unit_gross_price; }
 

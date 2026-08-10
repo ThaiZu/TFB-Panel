@@ -136,5 +136,18 @@
   "view_all_employees": "Bekijk al het personeel",
   "wednesday": "Woensdag",
   "week_schedule": "Weekrooster",
-  "zip": "Postcode"
+  "zip": "Postcode",
+  "install_app": "App installeren",
+  "install_app_subtitle": "Snellere toegang, werkt offline",
+  "install": "Installeren",
+  "add_to_home_screen": "Toevoegen aan startscherm",
+  "desktop_version": "Desktopversie",
+  "date": "Datum",
+  "from": "Van",
+  "to": "Tot",
+  "delete": "Verwijderen",
+  "save_error": "Opslagfout",
+  "delete_error": "Verwijderfout",
+  "share_button": "Delen",
+  "click_share_instruction": "Tik op het pictogram Delen in de browserwerkbalk"
 }

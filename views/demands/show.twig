@@ -282,7 +282,7 @@
 
                     showSnack(true, result.description);
                 } else {
-                    showSnack(false, result.description || `Błąd pobierania pliku`);
+                    showSnack(false, result.description || `{{ translations.download_error|e('js') }}`);
                 }
             })
             .catch(err => {

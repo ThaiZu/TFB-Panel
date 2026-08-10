@@ -231,5 +231,8 @@
   "group_total": "Total sold in group",
   "category_total": "Category total",
   "waste_quantity_hint": "This value includes products marked as waste in the selected period.",
-  "download_products_pdf": "Download PDF report"
+  "download_products_pdf": "Download PDF report",
+  "download_raw_planogram": "Download raw planogram",
+  "full_product_equivalent": "Full product equivalent",
+  "full_product_equivalent_sold": "Full product equivalent sold"
 }

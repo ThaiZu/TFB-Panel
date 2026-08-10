@@ -274,32 +274,32 @@
         <div class="shift-modal-handle"></div>
         <div class="shift-modal-header">
             <span class="shift-modal-title" id="shift-modal-title"></span>
-            <button id="shift-modal-close" style="background:none;border:none;color:#9ca3af;font-size:1.25rem;cursor:pointer;padding:.25rem;line-height:1;" aria-label="Zamknij">&#x2715;</button>
+            <button id="shift-modal-close" style="background:none;border:none;color:#9ca3af;font-size:1.25rem;cursor:pointer;padding:.25rem;line-height:1;" aria-label="{{ translations.close }}">&#x2715;</button>
         </div>
         <div class="shift-modal-body">
             <div class="shift-form-group">
-                <label class="shift-form-label" for="shift-emp-sel">Pracownik</label>
+                <label class="shift-form-label" for="shift-emp-sel">{{ translations.employee }}</label>
                 <select id="shift-emp-sel" class="shift-form-control"></select>
             </div>
             <div class="shift-form-group">
-                <label class="shift-form-label" for="shift-date-inp">Data</label>
+                <label class="shift-form-label" for="shift-date-inp">{{ translations.date }}</label>
                 <input type="date" id="shift-date-inp" class="shift-form-control">
             </div>
             <div class="shift-time-row">
                 <div class="shift-form-group">
-                    <label class="shift-form-label" for="shift-start-inp">Od</label>
+                    <label class="shift-form-label" for="shift-start-inp">{{ translations.from }}</label>
                     <input type="time" id="shift-start-inp" class="shift-form-control" value="08:00">
                 </div>
                 <div class="shift-form-group">
-                    <label class="shift-form-label" for="shift-end-inp">Do</label>
+                    <label class="shift-form-label" for="shift-end-inp">{{ translations.to }}</label>
                     <input type="time" id="shift-end-inp" class="shift-form-control" value="16:00">
                 </div>
             </div>
         </div>
         <div class="shift-modal-footer">
-            <button id="shift-btn-delete" class="btn-shift-delete" style="display:none;"><i class="bi bi-trash3 me-1"></i><span id="delete-label">Usuń</span></button>
-            <button id="shift-btn-cancel" class="btn-shift-cancel">Anuluj</button>
-            <button id="shift-btn-save"   class="btn-shift-save"><i class="bi bi-check2 me-1"></i><span id="save-label">Zapisz</span></button>
+            <button id="shift-btn-delete" class="btn-shift-delete" style="display:none;"><i class="bi bi-trash3 me-1"></i><span id="delete-label">{{ translations.delete }}</span></button>
+            <button id="shift-btn-cancel" class="btn-shift-cancel">{{ translations.cancel }}</button>
+            <button id="shift-btn-save"   class="btn-shift-save"><i class="bi bi-check2 me-1"></i><span id="save-label">{{ translations.save }}</span></button>
         </div>
     </div>
 </div>
@@ -640,7 +640,7 @@
             closeModal();
             showSnackbar(T.shift_saved ?? 'Zmiana zapisana');
             loadWeek(currentWeek);
-        } catch (e) { showSnackbar('Błąd zapisu'); }
+        } catch (e) { showSnackbar(T.save_error); }
     }
 
     async function deleteShift(id) {
@@ -651,7 +651,7 @@
             closeModal();
             showSnackbar(T.shift_deleted ?? 'Zmiana usunięta');
             loadWeek(currentWeek);
-        } catch (e) { showSnackbar('Błąd usuwania'); }
+        } catch (e) { showSnackbar(T.delete_error); }
     }
 
     function showSnackbar(msg) {

@@ -113,6 +113,7 @@
   "sales_anomalies_menu": "Receipt control",
   "sales_analysis": "Sales analysis",
   "sales_and_margin": "Sales and margin",
+  "sales_corrections": "Sales corrections",
   "sales_effectiveness": "Sales effectiveness",
   "sales_reports": "Sales reports",
   "scanner_stocktaking": "Stocktaking [scanner]",
@@ -206,5 +207,6 @@
   "navbar_search_id_label": "ID:",
   "navbar_search_url_label": "URL:",
   "subscription": "Subscription",
-  "royalties": "Royalties"
+  "royalties": "Royalties",
+  "navbar_search_fetch_error": "Could not fetch search results"
 }

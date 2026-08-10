@@ -42,6 +42,7 @@ class ProductModel implements \JsonSerializable{
     private $expected_margin;
     private $required_competences = [];
     private $availability_periods = [];
+    private $portions = [];
     /**
      * Konstruktor klasy ProductModel
      *
@@ -78,6 +79,7 @@ class ProductModel implements \JsonSerializable{
         $this->id_package = $data['id_package'] ?? null;
         $this->expected_margin = $data['expected_margin'] ?? null;
         $this->shelf_life_minutes = $data['shelf_life_minutes'] ?? null;
+        $this->portions = is_array($data['portions'] ?? null) ? $data['portions'] : [];
 
 
         if(isset($data['required_competences']) && !empty($data['required_competences'])){
@@ -128,6 +130,7 @@ class ProductModel implements \JsonSerializable{
             'id_package' => $this->id_package,
             'shelf_life_minutes' => $this->shelf_life_minutes,
             'availability_periods' => $this->availability_periods,
+            'portions' => $this->portions,
             'expected_margin' => $this->expected_margin,
         ];
     }
@@ -295,6 +298,11 @@ class ProductModel implements \JsonSerializable{
     public function getAvailabilityPeriods()
     {
         return $this->availability_periods ?? [];
+    }
+
+    public function getPortions(): array
+    {
+        return $this->portions;
     }
 
     public function isCompetenceAssigned($id_competence)

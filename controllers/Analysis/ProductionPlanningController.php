@@ -4,6 +4,7 @@ namespace App\User\Controllers\Analysis;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class ProductionPlanningController extends Controller
@@ -84,6 +85,29 @@ class ProductionPlanningController extends Controller
                 "Content-Type" => "application/pdf",
                 "Content-Disposition" => "attachment; filename={$filename}",
                 "Content-Length" => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getRawPlanogramCSV()
+    {
+        $request = Request::createFromGlobals();
+        $dateFrom = $request->query->get('date_from');
+        $dateTo = $request->query->get('date_to');
+
+
+        $resp = $this->productionPlanningService->getRawPlanogramCSV($dateFrom, $dateTo);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
             ]
         );
     }

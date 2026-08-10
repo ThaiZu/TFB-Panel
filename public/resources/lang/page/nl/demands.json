@@ -132,5 +132,10 @@
   "type_saas_dev": "SaaS Ontwikkeling",
   "type_social_media": "Sociale Media",
   "visual_notes": "Visuele Opmerkingen",
-  "visual_notes_placeholder": "Richtlijnen voor de ontwerper (kleuren, stijl, moodboard...)"
+  "visual_notes_placeholder": "Richtlijnen voor de ontwerper (kleuren, stijl, moodboard...)",
+  "shop_name_placeholder": "Naam van het verkooppunt",
+  "attachment_limit_10": "Maximaal 10 bestanden",
+  "attachment_limit_media_pdf": "Maximaal 10 bestanden: JPG, PNG, MP4 of PDF",
+  "attachment_limit_images_pdf": "Maximaal 10 bestanden: afbeeldingen of PDF",
+  "download_error": "Downloaden van bestand mislukt"
 }

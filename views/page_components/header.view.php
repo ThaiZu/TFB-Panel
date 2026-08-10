@@ -45,25 +45,6 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             background-color: var(--background-color) !important;
         }
 
-        .alert-info {
-            background-color: #e7f3fe;
-            border-left: 5px solid #0dcaf0;
-            color: black;
-        }
-
-        .alert-warning {
-            background-color: #fff9e6;
-            border-left: 5px solid #ffc107;
-            color: black;
-        }
-
-        .alert-urgent,
-        .alert-danger {
-            background-color: #fde2e2;
-            border-left: 5px solid #dc3545;
-            color: black;
-        }
-
         .badge-notification {
             position: absolute;
             right: 20px;
@@ -71,10 +52,43 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         }
 
         #notification-banner-container {
-            position: sticky;
-            top: 0;
-            z-index: 1200; /* wyżej niż navbar */
+            display: grid;
+            gap: .75rem;
+            margin: 0 2rem 1rem;
         }
+
+        .navbar-notification {
+            --notification-accent: #0d6efd;
+            --notification-surface: #eef5ff;
+            --notification-text: #173b6d;
+            position: relative;
+            display: grid;
+            grid-template-columns: 2.25rem minmax(0, 1fr);
+            column-gap: .75rem;
+            align-items: start;
+            margin: 0;
+            padding: 1rem 3.25rem 1rem 1rem;
+            border: 1px solid color-mix(in srgb, var(--notification-accent) 28%, white);
+            border-left: 4px solid var(--notification-accent);
+            border-radius: .75rem;
+            background: var(--notification-surface);
+            color: var(--notification-text);
+            box-shadow: 0 .5rem 1.25rem rgba(31, 53, 92, .08);
+        }
+
+        .navbar-notification::before { content: "!"; display: grid; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--notification-accent) 14%, white); color: var(--notification-accent); font-weight: 800; font-size: 1.05rem; }
+        .navbar-notification.alert-warning { --notification-accent: #b77900; --notification-surface: #fff8e6; --notification-text: #6a4700; }
+        .navbar-notification.alert-urgent, .navbar-notification.alert-danger { --notification-accent: #c93645; --notification-surface: #fff1f2; --notification-text: #7f1d2a; }
+        .navbar-notification.alert-success { --notification-accent: #23804d; --notification-surface: #edf9f1; --notification-text: #155a35; }
+        .navbar-notification strong, .navbar-notification > div { grid-column: 2; min-width: 0; }
+        .navbar-notification strong { margin-bottom: .15rem; font-size: .95rem; line-height: 1.35; }
+        .navbar-notification > div { font-size: .875rem; line-height: 1.45; }
+        .navbar-notification .notification-action-btn { grid-column: 2; justify-self: start; background: var(--notification-accent); color: #fff; }
+        .navbar-notification .notification-action-btn:hover { background: var(--notification-text); color: #fff; }
+        .navbar-notification .btn-close { position: absolute; top: .75rem; right: .75rem; width: 2rem; height: 2rem; padding: .5rem; border-radius: .375rem; opacity: .55; }
+        .navbar-notification .btn-close:hover, .navbar-notification .btn-close:focus-visible { background-color: rgba(0, 0, 0, .06); opacity: .9; }
+        @media (max-width: 1199px) { #notification-banner-container { margin-inline: 1rem; } }
+        @media (max-width: 575px) { #notification-banner-container { margin-inline: .75rem; } .navbar-notification { grid-template-columns: 1.9rem minmax(0, 1fr); padding: .875rem 3rem .875rem .875rem; } .navbar-notification::before { width: 1.9rem; height: 1.9rem; } }
 
         header .dropdown-menu {
             position: absolute;
@@ -329,8 +343,9 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                 unread.forEach(n => {
                     const actionUrl = n.action_url ? `${n.action_url}` : null;
                     const div = document.createElement('div');
-                    div.className = `alert alert-${n.priority || 'info'} alert-dismissible fade show mb-0`;
+                    div.className = `alert navbar-notification alert-${n.priority || 'info'} alert-dismissible fade show`;
                     div.dataset.id = n.id;
+                    div.setAttribute('role', 'alert');
 
                     const strong = document.createElement('strong');
                     strong.textContent = n.title;

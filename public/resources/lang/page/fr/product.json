@@ -247,5 +247,21 @@
   "wasted": "Gaspillé",
   "within_competitor_range": "Dans l’intervalle",
   "yes": "Oui",
-  "yield_quantity": "Quantité de rendement"
+  "yield_quantity": "Quantité de rendement",
+  "product_portion": "Portion du produit",
+  "product_portion_price": "Prix de la portion",
+  "product_portion_cost_explanation": "Le coût de la portion est estimé proportionnellement à partir du coût de production du produit entier pour le magasin sélectionné.",
+  "proportional_cost": "Coût proportionnel",
+  "margin": "Marge",
+  "no_price": "Aucun prix",
+  "price_must_be_set_explicitly": "Le prix doit être défini explicitement",
+  "invalid_portion_price": "Le prix de la portion ne peut pas être négatif et peut avoir au maximum 2 décimales.",
+  "ready_for_sale": "Prête à la vente",
+  "not_ready_for_sale": "Non prête à la vente",
+  "full_product_equivalent": "Équivalent produit complet",
+  "sold_portions": "Portions vendues",
+  "waste_filter_all": "Tous",
+  "unexpected_error": "Une erreur s'est produite",
+  "below_expected_margin_title": "produits sous la marge attendue",
+  "competitor_data_title": "produits avec données concurrentes"
 }

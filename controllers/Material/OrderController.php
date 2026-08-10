@@ -49,6 +49,43 @@ class OrderController extends Controller
         $this->view("order/pending", $data);
     }
 
+    public function manualOpenDelivery()
+    {
+        $data['materials'] = array_values(array_filter(
+            $this->safeFetch([$this->materialService, 'getByShop'], $this->errors, []),
+            fn($material) => $material->getSourceType() === 'OPEN'
+        ));
+        $data['suppliers'] = array_values(array_filter(
+            $this->safeFetch([$this->supplierService, 'getAll'], $this->errors, []),
+            fn($supplier) => $supplier->getType() === 'OPEN'
+        ));
+        $data['units'] = (new ServiceFactory())->createUnitService()->getAll();
+        $data['errors'] = $this->errors;
+        $this->view('order/manual_open_delivery', $data);
+    }
+
+    public function saveManualOpenDelivery()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        if (empty($data)) return $this->json([], 400);
+        $resp = $this->materialOrderService->createManualOpenDelivery($data);
+        return $this->json($resp, $resp['code'] ?? 500);
+    }
+
+    public function lookupManualOpenSupplierVies()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        $resp = $this->supplierService->lookupVies((string) ($data['vat_number'] ?? ''));
+        return $this->json($resp, $resp['code'] ?? 500);
+    }
+
+    public function createManualOpenSupplier()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        $resp = $this->supplierService->createOpenForCurrentShop($data);
+        return $this->json($resp, $resp['code'] ?? 500);
+    }
+
 
     public function realised()
     {

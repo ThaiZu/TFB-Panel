@@ -331,5 +331,21 @@
   "split_date_2_must_be_later": "Data dostawy 2 musi być późniejsza niż data dostawy 1.",
   "split_submitting": "Wysyłanie (dostawa",
   "split_submit_error_first": "Nie udało się złożyć pierwszego zamówienia.",
-  "split_submit_success": "Oba zamówienia zostały złożone pomyślnie."
+  "split_submit_success": "Oba zamówienia zostały złożone pomyślnie.",
+  "confirmed_at": "Potwierdzono",
+  "status_locked": "Zablokowane",
+  "price_schedule_title": "Harmonogram cen",
+  "price_schedule_subtitle": "Zarządzaj bieżącymi i zaplanowanymi cenami surowców.",
+  "currency": "Waluta",
+  "stock_system_short": "mag.",
+  "stock_system_title": "Ilość zarejestrowana w systemie",
+  "stock_manual_short": "ręcz.",
+  "stock_manual_title": "Dodany ręcznie",
+  "unit_hint": "ml / g / szt.",
+  "source": "Źródło",
+  "all_sources": "Wszystkie źródła",
+  "any_supplier": "Dowolny dostawca",
+  "central_supplier": "Dostawca centralny",
+  "price_history": "Historia cen",
+  "price_history_unavailable": "Historia cen będzie dostępna w kolejnej iteracji. Dane ceny bieżącej są już aktualizowane przez rejestr dostaw."
 }

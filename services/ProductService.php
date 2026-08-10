@@ -30,6 +30,10 @@ class ProductService {
         return $this->productRepository->updateSalesPrice(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
     }
 
+    public function updatePortionSalesPrice($id_product_portion, $data) {
+        return $this->productRepository->updatePortionSalesPrice(\GlobalRegistry::get('user')->getIdShop(), $id_product_portion, $data);
+    }
+
     public function updateQuantity($id_product, $data) {
         return $this->productRepository->updateInventory(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
     }

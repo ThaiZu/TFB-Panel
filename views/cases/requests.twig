@@ -411,7 +411,7 @@ window.CASES_REQUESTS_CFG = {
                     <i class="bi bi-file-earmark-text me-1"></i>
                     {{ translations.cases_details_title }}
                 </h6>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
             </div>
             <div class="modal-body case-modal-body" id="caseModalContent">
                 <div class="p-4 text-center text-muted">
@@ -461,7 +461,7 @@ window.CASES_REQUESTS_CFG = {
         if (!iso) return { day: '', mon: '' };
         const d = new Date(iso);
         if (isNaN(d.getTime())) return { day: '', mon: '' };
-        const months = ['STY','LUT','MAR','KWI','MAJ','CZE','LIP','SIE','WRZ','PAŹ','LIS','GRU'];
+        const months = {{ translations.months_short_csv|json_encode|raw }}.split(',');
         return { day: String(d.getDate()).padStart(2,'0'), mon: months[d.getMonth()] };
     }
     function statusBadge(code) {

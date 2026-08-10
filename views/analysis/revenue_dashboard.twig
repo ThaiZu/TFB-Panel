@@ -558,6 +558,11 @@ const rdTrans = {
     last_12_months:       '{{ translations.last_12_months ?? "Ostatnie 12 mies." }}',
     valuation_basis:      '{{ translations.valuation_basis ?? "Baza" }}',
     months_short:         '{{ translations.months_short_csv ?? "Sty,Lut,Mar,Kwi,Maj,Cze,Lip,Sie,Wrz,Paź,Lis,Gru" }}'.split(','),
+    months_long:          '{{ translations.months_long_csv }}'.split(','),
+    level_good:           '{{ translations.level_good }}',
+    level_medium:         '{{ translations.level_medium }}',
+    level_medium_bad:     '{{ translations.level_medium_bad }}',
+    level_bad:            '{{ translations.level_bad }}',
     // Iteracja 3+4 — atrybucja źródła targetu
     source_admin:              '{{ translations.source_admin ?? "wg Admin" }}',
     source_consultant:         '{{ translations.source_consultant ?? "wg Konsultant" }}',
@@ -769,8 +774,7 @@ function findReferenceMonth(dateFrom, dateTo) {
 function formatMonthLabel(period) {
     const [y, m] = period.split('-').map(Number);
     const names = rdTrans.months_short;
-    const monthFull = ['Styczeń','Luty','Marzec','Kwiecień','Maj','Czerwiec',
-                       'Lipiec','Sierpień','Wrzesień','Październik','Listopad','Grudzień'];
+    const monthFull = rdTrans.months_long;
     return `${monthFull[m - 1]} ${y}`;
 }
 
@@ -785,10 +789,10 @@ const LEVEL_COLORS = {
     bad:        '#dc2626',
 };
 const LEVEL_LABELS = {
-    good:       'Dobry',
-    medium:     'Średni',
-    medium_bad: 'Średnio zły',
-    bad:        'Zły',
+    good:       rdTrans.level_good,
+    medium:     rdTrans.level_medium,
+    medium_bad: rdTrans.level_medium_bad,
+    bad:        rdTrans.level_bad,
 };
 
 /**

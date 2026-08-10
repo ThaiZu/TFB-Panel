@@ -25,6 +25,22 @@
         background: lightgrey;
         cursor: not-allowed;
     }
+
+    /* Keep the opened sidebar above sticky tables and navbar dropdowns. */
+    #sidebar.active {
+        position: relative;
+        z-index: 1040;
+    }
+
+    #sidebar.active .sidebar-wrapper {
+        z-index: 1040;
+    }
+
+    @media screen and (max-width: 1199px) {
+        #sidebar.active .sidebar-wrapper {
+            position: fixed;
+        }
+    }
 </style>
 
 <div id="sidebar" class="active">
@@ -355,7 +371,7 @@
                             </li>
 {#                        {% endif %}#}
                         <li class="submenu-item ">
-                            <a href="{{ root }}/sales-anomalies">{{ translations.sales_anomalies_menu|default("Kontrola paragonów") }}</a>
+                            <a href="{{ root }}/sales-anomalies">{{ translations.sales_anomalies_menu }}</a>
                         </li>
                         <li class="sidebar-item  has-sub">
                             <a href="#" class='sidebar-link'>

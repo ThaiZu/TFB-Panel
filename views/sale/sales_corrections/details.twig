@@ -121,7 +121,7 @@
                         <tbody>
                         {% for item in data.items %}
                             <tr>
-                                <td>{{ item.product_name_snapshot }}</td>
+                                <td>{{ item.product_name_snapshot }}{% if item.product_portion_label is defined and item.product_portion_label and item.product_name_snapshot is not same as(null) and item.product_portion_label not in item.product_name_snapshot %} - {{ item.product_portion_label }}{% endif %}</td>
                                 <td class="text-end">{{ item.unit_gross_price_snapshot }} {{ currency_symbol }}</td>
                                 <td class="text-end">{{ item.item_tax_perc_snapshot }}%</td>
                                 <td class="text-end">{{ item.original_quantity }}</td>

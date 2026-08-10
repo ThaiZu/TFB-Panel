@@ -33,21 +33,26 @@
                         <h5 class="mb-0">{{ translations.filters }}</h5>
                     </div>
                     <div class="card-body">
-                        <form method="get" action="{{ root }}/analysis/production-planning" id="production-planning-form">
+                        <form method="get" action="{{ root }}/analysis/production-planning"
+                              id="production-planning-form">
                             <input type="hidden" name="week_days_initialized" value="1">
                             <div class="row g-3 align-items-end">
                                 <div class="col-md-3">
                                     <label for="date_from" class="form-label">{{ translations.date_from }}</label>
-                                    <input type="date" id="date_from" name="date_from" class="form-control" value="{{ date_from }}" max="{{ "now"|date("Y-m-d") }}">
+                                    <input type="date" id="date_from" name="date_from" class="form-control"
+                                           value="{{ date_from }}" max="{{ "now"|date("Y-m-d") }}">
                                 </div>
                                 <div class="col-md-3">
                                     <label for="date_to" class="form-label">{{ translations.date_to }}</label>
-                                    <input type="date" id="date_to" name="date_to" class="form-control" value="{{ date_to }}" max="{{ "now"|date("Y-m-d") }}">
+                                    <input type="date" id="date_to" name="date_to" class="form-control"
+                                           value="{{ date_to }}" max="{{ "now"|date("Y-m-d") }}">
                                 </div>
                                 <div class="col-md-6">
                                     <div class="form-check mb-3">
-                                        <input class="form-check-input" type="checkbox" id="use_dayparts" name="use_dayparts" value="1" {% if use_dayparts %}checked{% endif %}>
-                                        <label class="form-check-label" for="use_dayparts">{{ translations.use_dayparts_filter }}</label>
+                                        <input class="form-check-input" type="checkbox" id="use_dayparts"
+                                               name="use_dayparts" value="1" {% if use_dayparts %}checked{% endif %}>
+                                        <label class="form-check-label"
+                                               for="use_dayparts">{{ translations.use_dayparts_filter }}</label>
                                     </div>
                                     <label class="form-label d-block">{{ translations.selected_days_of_week }}</label>
                                     <div class="row g-2">
@@ -55,14 +60,15 @@
                                             <div class="col-sm-6 col-lg-4">
                                                 <div class="form-check border rounded px-3 py-2 production-planning-weekday d-flex align-items-center">
                                                     <input
-                                                        class="form-check-input me-2"
-                                                        type="checkbox"
-                                                        id="week_day_{{ week_day.getId() }}"
-                                                        name="week_days[]"
-                                                        value="{{ week_day.getId() }}"
-                                                        {% if week_day.getId() in selected_week_days %}checked{% endif %}
+                                                            class="form-check-input me-2"
+                                                            type="checkbox"
+                                                            id="week_day_{{ week_day.getId() }}"
+                                                            name="week_days[]"
+                                                            value="{{ week_day.getId() }}"
+                                                            {% if week_day.getId() in selected_week_days %}checked{% endif %}
                                                     >
-                                                    <label class="form-check-label" for="week_day_{{ week_day.getId() }}">{{ week_day.getName() }}</label>
+                                                    <label class="form-check-label"
+                                                           for="week_day_{{ week_day.getId() }}">{{ week_day.getName() }}</label>
                                                 </div>
                                             </div>
                                         {% endfor %}
@@ -71,17 +77,39 @@
                                 </div>
                                 <div class="col-md-3">
                                     <div class="d-grid gap-2">
-                                        <button class="btn btn-primary w-100" id="production-planning-submit">{{ translations.apply_filters }}</button>
+                                        <button class="btn btn-primary w-100"
+                                                id="production-planning-submit">{{ translations.apply_filters }}</button>
                                         <button
-                                            id="production-planning-pdf-button"
-                                            class="btn btn-outline-primary w-100"
-                                            type="button"
-                                            onclick="getProductsPdf(this)"
-                                        >
+                                                id="production-planning-pdf-button"
+                                                class="btn btn-outline-primary w-100"
+                                                type="button"
+                                                onclick="getProductsPdf(this)">
                                             <span id="production-planning-pdf-label">{{ translations.download_products_pdf }}</span>
-                                            <div class="spinner-border spinner-border-sm ms-2 d-none" role="status" id="production-planning-pdf-spinner">
+                                            <div class="spinner-border spinner-border-sm ms-2 d-none" role="status"
+                                                 id="production-planning-pdf-spinner">
                                                 <span class="visually-hidden">{{ translations.loading }}</span>
                                             </div>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="d-grid gap-2">
+                                        <button
+                                                id="production-planogram-raw-csv-button"
+                                                class="btn btn-outline-primary w-100"
+                                                type="button"
+                                                onclick="getRawPlanogramCSV(this)">
+                                        <span id="production-planogram-raw-csv-label">
+                                            {{ translations.download_raw_planogram ?? "raw_planogram" }}
+                                        </span>
+                                            <span
+                                                    id="production-planogram-raw-csv-spinner"
+                                                    class="spinner-border spinner-border-sm d-none"
+                                                    role="status"
+                                                    aria-hidden="true"></span>
+                                            <span
+                                                    id="production-planogram-raw-csv-loading-label"
+                                                    class="d-none ms-2">{{ translations.loading }}</span>
                                         </button>
                                     </div>
                                 </div>
@@ -113,7 +141,8 @@
                             <div class="col-md-4">
                                 <div class="p-3 border rounded h-100">
                                     <div class="text-muted small">{{ translations.report_scope }}</div>
-                                    <div class="fw-bold mt-2">{{ overview.summary.date_from }} - {{ overview.summary.date_to }}</div>
+                                    <div class="fw-bold mt-2">{{ overview.summary.date_from }}
+                                        - {{ overview.summary.date_to }}</div>
                                     <div class="small mt-2 text-muted">
                                         {% if selected_week_days is empty %}
                                             {{ translations.all_days }}
@@ -129,9 +158,10 @@
                             </div>
                             <div class="col-md-4">
                                 <div class="p-3 border rounded h-100">
-                                    <div class="text-muted small">{{ translations.total_products_sold }}</div>
+                                    <div class="text-muted small">{{ translations.full_product_equivalent_sold ?? "Ekwiwalent pełnego produktu" }}</div>
                                     <div class="fw-bold fs-4 mt-2">{{ overview.summary.total_products_sold|number_format(2, ".", " ") }}</div>
-                                    <div class="small text-muted mt-2">{{ translations.distribution_mode_label }}: {{ overview.summary.distribution_mode == "dayparts" ? translations.dayparts : translations.whole_day }}</div>
+                                    <div class="small text-muted mt-2">{{ translations.distribution_mode_label }}
+                                        : {{ overview.summary.distribution_mode == "dayparts" ? translations.dayparts : translations.whole_day }}</div>
                                 </div>
                             </div>
                             <div class="col-md-4">
@@ -159,7 +189,7 @@
                                 <thead>
                                 <tr>
                                     <th>{{ translations.daypart_or_range }}</th>
-                                    <th class="text-end">{{ translations.quantity }}</th>
+                                    <th class="text-end">{{ translations.full_product_equivalent ?? "Ekwiwalent pełnego produktu" }}</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -167,13 +197,15 @@
                                     <tr>
                                         <td>
                                             <div class="fw-semibold">{{ item.code == "WHOLE_DAY" ? translations.whole_day : item.label }}</div>
-                                            <div class="small text-muted">{{ item.time_from|slice(0, 5) }} - {{ item.time_to|slice(0, 5) }}</div>
+                                            <div class="small text-muted">{{ item.time_from|slice(0, 5) }}
+                                                - {{ item.time_to|slice(0, 5) }}</div>
                                         </td>
                                         <td class="text-end fw-semibold">{{ item.sold_quantity|number_format(2, ".", " ") }}</td>
                                     </tr>
                                 {% else %}
                                     <tr>
-                                        <td colspan="2" class="text-center text-muted">{{ translations.no_distribution_data }}</td>
+                                        <td colspan="2"
+                                            class="text-center text-muted">{{ translations.no_distribution_data }}</td>
                                     </tr>
                                 {% endfor %}
                                 </tbody>
@@ -206,14 +238,15 @@
                                                 <div class="border rounded mb-3">
                                                     <div class="d-flex justify-content-between align-items-center px-3 py-2 bg-light">
                                                         <div class="fw-semibold">{{ category.category_name }}</div>
-                                                        <div class="small text-muted">{{ translations.category_total }}: {{ category.total_quantity|number_format(2, ".", " ") }}</div>
+                                                        <div class="small text-muted">{{ translations.category_total }}
+                                                            : {{ category.total_quantity|number_format(2, ".", " ") }}</div>
                                                     </div>
                                                     <div class="table-responsive">
                                                         <table class="table table-hover align-middle mb-0">
                                                             <thead>
                                                             <tr>
                                                                 <th>{{ translations.product }}</th>
-                                                                <th class="text-end">{{ translations.quantity }}</th>
+                                                                <th class="text-end">{{ translations.full_product_equivalent ?? "Ekwiwalent pełnego produktu" }}</th>
                                                             </tr>
                                                             </thead>
                                                             <tbody>
@@ -299,6 +332,55 @@
                 btn.removeAttribute("disabled");
                 pdfLabel.classList.remove("d-none");
                 pdfSpinner.classList.add("d-none");
+            }
+        }
+
+
+        async function getRawPlanogramCSV(btn) {
+            const dateFrom = document.getElementById('date_from').value;
+            const dateTo = document.getElementById('date_to').value;
+
+            const label = document.getElementById(
+                'production-planogram-raw-csv-label'
+            );
+
+            const spinner = document.getElementById(
+                'production-planogram-raw-csv-spinner'
+            );
+
+            const loadingLabel = document.getElementById(
+                'production-planogram-raw-csv-loading-label'
+            );
+
+            const filename = `raw_planogram_${dateFrom}_to_${dateTo}`;
+
+            btn.disabled = true;
+
+            label.classList.add('d-none');
+            spinner.classList.remove('d-none');
+            loadingLabel.classList.remove('d-none');
+
+            try {
+                await downloadCsv(
+                    '/ajax/production/planogram/raw/csv',
+                    {
+                        date_from: dateFrom,
+                        date_to: dateTo
+                    },
+                    `${filename}.csv`
+                );
+            } catch (err) {
+                console.error(err);
+                showSnack(
+                    false,
+                    err.message || 'Something went wrong.'
+                );
+            } finally {
+                btn.disabled = false;
+
+                label.classList.remove('d-none');
+                spinner.classList.add('d-none');
+                loadingLabel.classList.add('d-none');
             }
         }
     </script>

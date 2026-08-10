@@ -1,1 +1,18 @@
-{}
+{
+  "install_app": "App installeren",
+  "install_app_subtitle": "Snellere toegang, werkt offline",
+  "install": "Installeren",
+  "add_to_home_screen": "Toevoegen aan startscherm",
+  "page_title": "Inloggen",
+  "app_subtitle": "Franchisenemerspaneel",
+  "welcome_back": "Welkom terug",
+  "sign_in_to_continue": "Log in om door te gaan",
+  "login_label": "Gebruikersnaam",
+  "login_placeholder": "Voer uw gebruikersnaam in",
+  "password_label": "Wachtwoord",
+  "password_placeholder": "Voer uw wachtwoord in",
+  "login_button": "Inloggen",
+  "prefer_desktop": "Liever de volledige versie?",
+  "open_in_browser": "Openen in browser",
+  "logging_in": "Bezig met inloggen..."
+}

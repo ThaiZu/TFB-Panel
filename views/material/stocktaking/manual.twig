@@ -115,7 +115,7 @@
                                         <span title="{{ translations.column_in_system }}">{{ translations.column_in_system }}</span>
                                     </th>
                                     <th style="width:34%;cursor:pointer;" onclick="sortBy('remaining_qty')" class="text-center text-nowrap user-select-none">
-                                        {{ translations.remaining_qty }} <small class="text-muted d-block">(ml / g / szt)</small>
+                                        {{ translations.remaining_qty }} <small class="text-muted d-block">{{ translations.unit_hint }}</small>
                                         <span id="sort_icon_remaining_qty" class="text-muted ms-1">⇅</span>
                                     </th>
                                 </tr>
@@ -541,11 +541,11 @@
                 : rawName;
 
             const statusBadge = m._source === 'inventory'
-                ? `<span class="badge bg-success-subtle text-success border border-success-subtle" title="W magazynie">mag.</span>`
-                : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="Dodany ręcznie">ręcz.</span>`;
+                ? `<span class="badge bg-success-subtle text-success border border-success-subtle" title="{{ translations.stock_system_title }}">{{ translations.stock_system_short }}</span>`
+                : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="{{ translations.stock_manual_title }}">{{ translations.stock_manual_short }}</span>`;
 
             const sysQty = (m._source === 'inventory' && m.current_qty !== null && m.current_qty !== undefined)
-                ? `<span class="text-muted" title="Ilość zarejestrowana w systemie">${m.current_qty}${m.unit ? ' ' + escapeHtml(m.unit) : ''}</span>`
+                ? `<span class="text-muted" title="{{ translations.stock_system_title }}">${m.current_qty}${m.unit ? ' ' + escapeHtml(m.unit) : ''}</span>`
                 : `<span class="text-muted">—</span>`;
 
             const packs = packIndex.get(m.id_material) || [];
@@ -732,8 +732,8 @@
                 if (m.remaining_qty > 0) tr.classList.add('table-info');
 
                 const statusBadge = m._source === 'inventory'
-                    ? `<span class="badge bg-success-subtle text-success border border-success-subtle">mag.</span>`
-                    : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">ręcz.</span>`;
+                    ? `<span class="badge bg-success-subtle text-success border border-success-subtle">{{ translations.stock_system_short }}</span>`
+                    : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">{{ translations.stock_manual_short }}</span>`;
 
                 const rawName     = escapeHtml(m.name);
                 const displayName = q

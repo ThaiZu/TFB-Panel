@@ -35,6 +35,8 @@
   "day_today": "VANDAAG",
   "day_tomorrow": "MORGEN",
   "in_days_prefix": "over",
-  "in_days_suffix": "dagen"
+  "in_days_suffix": "dagen",
+  "show_all_upcoming": "Alle komende tonen",
+  "filter_group_meetings": "Filter: groepsvergaderingen",
+  "filter_individual_meetings": "Filter: individuele vergaderingen"
 }
-

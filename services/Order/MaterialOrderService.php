@@ -22,6 +22,12 @@ class MaterialOrderService {
         return $this->materialOrderRepository->insert($idShop, $idSupplier, $data);
     }
 
+    public function createManualOpenDelivery(array $data): array
+    {
+        $data['id_employee'] = \GlobalRegistry::get('user')->getId();
+        return $this->materialOrderRepository->createManualOpenDelivery(\GlobalRegistry::get('user')->getIdShop(), $data);
+    }
+
     /**
      * Przetwarza dane z wizarda nowego zamówienia i wysyła do API.
      * Obsługuje tryb jedno-dostawny (delivery_mode=1) i split (delivery_mode=2).

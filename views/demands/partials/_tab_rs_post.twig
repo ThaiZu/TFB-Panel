@@ -4,7 +4,7 @@
             <div class="card-header bg-white py-3">
                 <h5 class="mb-0">
                     <i class="bi bi-megaphone me-2 text-primary"></i>
-                    {{ translations.rs_post_form_title | default('Nouvelle demande de publication RS') }}
+                    {{ translations.social_media_form_title | default('Nouvelle demande de publication RS') }}
                 </h5>
             </div>
             <div class="card-body">
@@ -25,9 +25,9 @@
                                    value="{{ app.request.get('email') | default('') }}">
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.pdv | default('Point de vente') }} <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">{{ translations.shop | default('Point de vente') }} <span class="text-danger">*</span></label>
                             <input type="text" name="pdv_name" class="form-control" required
-                                   placeholder="{{ translations.pdv_placeholder | default('Nom du PDV') }}">
+                                   placeholder="{{ translations.shop_name_placeholder | default('Nom du PDV') }}">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold">{{ translations.subject | default('Sujet') }} <span class="text-danger">*</span></label>
@@ -36,14 +36,14 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold">{{ translations.type_contenu | default('Type de contenu') }} <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">{{ translations.content_type | default('Type de contenu') }} <span class="text-danger">*</span></label>
                             <select name="type_contenu" class="form-select" required>
                                 <option value="">{{ translations.select | default('Sélectionner') }}</option>
-                                <option value="photo">{{ translations.contenu_photo | default('Photo') }}</option>
-                                <option value="video">{{ translations.contenu_video | default('Vidéo') }}</option>
-                                <option value="carousel">{{ translations.contenu_carousel | default('Carrousel') }}</option>
-                                <option value="story">{{ translations.contenu_story | default('Story') }}</option>
-                                <option value="reel">{{ translations.contenu_reel | default('Reel') }}</option>
+                                <option value="photo">{{ translations.content_photo | default('Photo') }}</option>
+                                <option value="video">{{ translations.content_video | default('Vidéo') }}</option>
+                                <option value="carousel">{{ translations.content_carousel | default('Carrousel') }}</option>
+                                <option value="story">{{ translations.content_story | default('Story') }}</option>
+                                <option value="reel">{{ translations.content_reel | default('Reel') }}</option>
                             </select>
                         </div>
 
@@ -78,7 +78,7 @@
                         </div>
 
                         <div class="col-12">
-                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">(max 10, jpg/png/mp4/pdf)</small></label>
+                            <label class="form-label fw-semibold">{{ translations.attachments | default('Pièces jointes') }} <small class="text-muted">{{ translations.attachment_limit_media_pdf }}</small></label>
                             <input type="file" name="attachments[]" class="form-control demand-file-input"
                                    multiple accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.pdf" data-max="10">
                             <div class="upload-preview mt-2 d-flex flex-wrap gap-1" id="previewRsPost"></div>

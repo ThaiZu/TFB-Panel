@@ -427,5 +427,17 @@
   "observations": "obs.",
   "real": "realna",
   "expected": "oczekiwana",
-  "expected_margin": "Oczekiwana marża"
+  "expected_margin": "Oczekiwana marża",
+  "product_portion": "Porcja produktu",
+  "product_portion_price": "Cena porcji",
+  "product_portion_cost_explanation": "Koszt porcji jest szacowany proporcjonalnie na podstawie kosztu produkcji całego produktu dla wybranego sklepu.",
+  "proportional_cost": "Koszt proporcjonalny",
+  "margin": "Marża",
+  "no_price": "Brak ceny",
+  "price_must_be_set_explicitly": "Cena musi zostać ustawiona jawnie",
+  "invalid_portion_price": "Cena porcji nie może być ujemna i musi mieć maksymalnie 2 miejsca po przecinku.",
+  "ready_for_sale": "Gotowa do sprzedaży",
+  "not_ready_for_sale": "Niegotowa do sprzedaży",
+  "full_product_equivalent": "Ekwiwalent pełnego produktu",
+  "sold_portions": "Sprzedane porcje"
 }

@@ -146,6 +146,51 @@
             </div>
         </div>
 
+        <div class="row mt-4" id="invoice_period_transfers_card">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <h4 class="card-title mb-0">Przeniesienia faktur</h4>
+                        <div class="d-flex flex-wrap gap-2">
+                            <button class="btn btn-sm btn-outline-danger" id="invoice_transfer_out_pdf" onclick="downloadInvoicePeriodTransferDocument('out')" disabled>PDF - ubylo</button>
+                            <button class="btn btn-sm btn-outline-success" id="invoice_transfer_in_pdf" onclick="downloadInvoicePeriodTransferDocument('in')" disabled>PDF - przybylo</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">Dokumenty przeniesien sa dodatkowymi zalacznikami do miesiaca. Nie zmieniaja raportu kasowego ani CSV.</div>
+                        <div id="invoice_transfer_loading" class="text-muted"><?=$translations['loading']?></div>
+                        <div id="invoice_transfer_error" class="alert alert-warning" style="display:none"></div>
+                        <div id="invoice_transfer_content" style="display:none">
+                            <div class="row g-3 mb-3">
+                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small">Ubylo z miesiaca - faktury wystawione pozniej</div><div class="fs-5 fw-bold text-danger" data-transfer-field="out_gross">0.00</div><div class="small text-muted"><span data-transfer-field="out_invoices">0</span> faktur, <span data-transfer-field="out_transactions">0</span> transakcji</div></div></div>
+                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small">Przybylo do miesiaca - faktury z transakcji historycznych</div><div class="fs-5 fw-bold text-success" data-transfer-field="in_gross">0.00</div><div class="small text-muted"><span data-transfer-field="in_invoices">0</span> faktur, <span data-transfer-field="in_transactions">0</span> transakcji</div></div></div>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-12 col-xl-6">
+                                    <h6>Ubylo</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped align-middle mb-0">
+                                            <thead><tr><th>Faktura</th><th>Klient</th><th>Z miesiaca</th><th>Do miesiaca</th><th class="text-end">Brutto</th></tr></thead>
+                                            <tbody id="invoice_transfer_out_rows"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-xl-6">
+                                    <h6>Przybylo</h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-sm table-striped align-middle mb-0">
+                                            <thead><tr><th>Faktura</th><th>Klient</th><th>Z miesiaca</th><th>Do miesiaca</th><th class="text-end">Brutto</th></tr></thead>
+                                            <tbody id="invoice_transfer_in_rows"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <script type="text/javascript">
 
             const correctionReportTranslations = {
@@ -198,6 +243,70 @@
                     return;
                 }
                 tbody.innerHTML = rows.map(row => `<tr><td>${row.name || row.code || ('#' + row.id_refund_payment_type)}</td><td class="text-end">${money(row.corrections_created)}</td><td class="text-end">${money(row.corrections_cancelled_reversals)}</td><td class="text-end">${money(row.corrections_net_effect)}</td></tr>`).join('');
+            }
+
+
+            function setTransferField(name, value, asMoney = true) {
+                document.querySelectorAll(`[data-transfer-field="${name}"]`).forEach(el => {
+                    el.innerText = asMoney ? money(value) : (value ?? 0);
+                });
+            }
+
+            function renderInvoiceTransferRows(rows, tbodyId) {
+                const tbody = document.getElementById(tbodyId);
+                if (!rows.length) {
+                    tbody.innerHTML = `<tr><td colspan="5" class="text-muted text-center">${correctionReportTranslations.noData}</td></tr>`;
+                    return;
+                }
+                tbody.innerHTML = rows.map(row => {
+                    const invoice = row.invoice_number || row.document_number || ('#' + row.id_invoice);
+                    return `<tr><td>${invoice}</td><td>${row.client_name || ''}</td><td>${row.source_month || ''}</td><td>${row.target_month || ''}</td><td class="text-end">${money(row.gross_value)}</td></tr>`;
+                }).join('');
+            }
+
+            async function loadInvoicePeriodTransfers() {
+                const month_year = document.getElementById('report_month_year').value;
+                document.getElementById('invoice_transfer_loading').style.display = 'block';
+                document.getElementById('invoice_transfer_error').style.display = 'none';
+                document.getElementById('invoice_transfer_content').style.display = 'none';
+
+                const result = await api('/ajax/reports/sales/monthly/invoice-period-transfers', { method: 'GET', data: { month_year } });
+                document.getElementById('invoice_transfer_loading').style.display = 'none';
+                if (!result.ok || !result.data) {
+                    const error = document.getElementById('invoice_transfer_error');
+                    error.innerText = result.description || correctionReportTranslations.error;
+                    error.style.display = 'block';
+                    return;
+                }
+
+                const data = result.data;
+                const outgoing = data.outgoing || { items: [], summary: {} };
+                const incoming = data.incoming || { items: [], summary: {} };
+                setTransferField('out_gross', outgoing.summary?.gross_value);
+                setTransferField('out_invoices', outgoing.summary?.invoices_count, false);
+                setTransferField('out_transactions', outgoing.summary?.transactions_count, false);
+                setTransferField('in_gross', incoming.summary?.gross_value);
+                setTransferField('in_invoices', incoming.summary?.invoices_count, false);
+                setTransferField('in_transactions', incoming.summary?.transactions_count, false);
+                renderInvoiceTransferRows(outgoing.items || [], 'invoice_transfer_out_rows');
+                renderInvoiceTransferRows(incoming.items || [], 'invoice_transfer_in_rows');
+                document.getElementById('invoice_transfer_out_pdf').disabled = !(outgoing.items || []).length;
+                document.getElementById('invoice_transfer_in_pdf').disabled = !(incoming.items || []).length;
+                document.getElementById('invoice_transfer_content').style.display = 'block';
+            }
+
+            async function downloadInvoicePeriodTransferDocument(direction) {
+                const month_year = document.getElementById('report_month_year').value;
+                try {
+                    await downloadPdf(
+                        '/ajax/reports/sales/monthly/invoice-period-transfers/document',
+                        { month_year, direction },
+                        `invoice_period_transfers_${direction}_${month_year}.pdf`
+                    );
+                } catch (err) {
+                    console.error(err);
+                    showSnack(false, err.message || 'Something went wrong.');
+                }
             }
 
             async function loadMonthlyCorrectionSummary() {
@@ -255,6 +364,7 @@
             function loadMonthlyCorrectionReports() {
                 loadMonthlyCorrectionSummary();
                 loadLaterCorrections();
+                loadInvoicePeriodTransfers();
             }
 
             document.addEventListener('DOMContentLoaded', () => {

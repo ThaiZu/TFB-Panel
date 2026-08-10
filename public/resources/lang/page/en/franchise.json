@@ -46,5 +46,6 @@
   "saving": "Saving…",
   "delete_evaluation": "Delete evaluation",
   "delete_evaluation_confirm": "Are you sure you want to delete this evaluation?",
-  "yes_delete": "Yes, delete"
+  "yes_delete": "Yes, delete",
+  "information": "Information"
 }

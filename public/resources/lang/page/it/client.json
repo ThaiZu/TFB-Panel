@@ -154,5 +154,18 @@
   "unpicked_order": "Ordine non ritirato",
   "unpicked_orders": "Non ritirati",
   "yes": "Sì",
-  "zip": "CAP"
+  "zip": "CAP",
+  "delete": "Elimina",
+  "create_offer_subtitle": "Crea un'offerta personalizzata per il cliente.",
+  "products": "Prodotti",
+  "edit_client_details": "Modifica i dati del cliente",
+  "invalid_quantity_or_price": "Inserisci una quantità e un prezzo validi.",
+  "order_editing": "Modifica dell'ordine",
+  "order_preview": "Anteprima dell'ordine",
+  "product_name": "Nome del prodotto",
+  "po_number": "Numero PO",
+  "po_number_placeholder": "Inserisci il numero PO",
+  "po_number_hint": "Lascia vuoto per rimuovere il numero PO.",
+  "po_saved": "Il numero PO è stato salvato.",
+  "po_save_error": "Impossibile salvare il numero PO."
 }

@@ -13,8 +13,8 @@ class SalesStatisticsService {
         $this->salesStatisticsRepository = $salesStatisticsRepository;
     }
     
-    public function getProductGroupsByDate($date){
-        return $this->salesStatisticsRepository->getByProductGroups(\GlobalRegistry::get('user')->getIdShop(), $date, $date);
+    public function getProductGroupsByDate($date, string $grouping = 'product'){
+        return $this->salesStatisticsRepository->getByProductGroups(\GlobalRegistry::get('user')->getIdShop(), $date, $date, $grouping);
     }
 
     public function getMontlhySummary($dateRange)
@@ -22,9 +22,9 @@ class SalesStatisticsService {
         return $this->salesStatisticsRepository->getMonthlySummary(\GlobalRegistry::get('user')->getIdShop(), $dateRange['date_from'], $dateRange['date_to']);
     }
 
-    public function getByProductGroupsSplitted($date)
+    public function getByProductGroupsSplitted($date, string $grouping = 'product')
     {
-        $elements = $this->getProductGroupsByDate($date);
+        $elements = $this->getProductGroupsByDate($date, $grouping);
 
         if(!$elements || count($elements) == 0){
             return [];
@@ -36,7 +36,12 @@ class SalesStatisticsService {
             $groupName = $element->getGroupName();
             $categoryName = $element->getCategoryName();
             $productName = $element->getProductName();
+            if ($element->getProductPortionLabel()) {
+                $productName .= ' - ' . $element->getProductPortionLabel();
+            }
             $soldQty = $element->getSoldQty();
+            $soldPortionQuantity = $element->getSoldPortionQuantity();
+            $fullProductEquivalent = $element->getFullProductEquivalent();
             $totalEarning = $element->getTotalEarning();
             $totalCost = $element->getTotalCost();
 
@@ -47,7 +52,8 @@ class SalesStatisticsService {
                     'elements' => [],
                     'sold_qty' => 0,
                     'total_earning' => 0,
-                    'total_cost' => 0
+                    'total_cost' => 0,
+                    'full_product_equivalent' => 0
                 ];
             }
 
@@ -58,7 +64,8 @@ class SalesStatisticsService {
                     'elements' => [],
                     'sold_qty' => 0,
                     'total_earning' => 0,
-                    'total_cost' => 0
+                    'total_cost' => 0,
+                    'full_product_equivalent' => 0
                 ];
             }
 
@@ -66,6 +73,8 @@ class SalesStatisticsService {
             $result[$groupName]['elements'][$categoryName]['elements'][] = [
                 'product_name' => $productName,
                 'sold_qty' => round($soldQty, 2),
+                'sold_portion_quantity' => round($soldPortionQuantity, 2),
+                'full_product_equivalent' => round($fullProductEquivalent, 2),
                 'total_earning' => round($totalEarning, 2),
                 'total_cost' => round($totalCost, 2)
             ];
@@ -74,11 +83,13 @@ class SalesStatisticsService {
             $result[$groupName]['elements'][$categoryName]['sold_qty'] = round($result[$groupName]['elements'][$categoryName]['sold_qty'] + $soldQty, 2);
             $result[$groupName]['elements'][$categoryName]['total_earning'] = round($result[$groupName]['elements'][$categoryName]['total_earning'] + $totalEarning, 2);
             $result[$groupName]['elements'][$categoryName]['total_cost'] = round($result[$groupName]['elements'][$categoryName]['total_cost'] + $totalCost, 2);
+            $result[$groupName]['elements'][$categoryName]['full_product_equivalent'] = round($result[$groupName]['elements'][$categoryName]['full_product_equivalent'] + $fullProductEquivalent, 2);
 
             // Accumulate total sold quantity and earnings for the group
             $result[$groupName]['sold_qty'] = round($result[$groupName]['sold_qty'] + $soldQty, 2);
             $result[$groupName]['total_earning'] = round($result[$groupName]['total_earning'] + $totalEarning, 2);
             $result[$groupName]['total_cost'] = round($result[$groupName]['total_cost'] + $totalCost, 2);
+            $result[$groupName]['full_product_equivalent'] = round($result[$groupName]['full_product_equivalent'] + $fullProductEquivalent, 2);
         }
 
         // Convert associative arrays to indexed arrays to match desired JSON structure

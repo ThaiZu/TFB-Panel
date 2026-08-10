@@ -318,14 +318,14 @@
         </div>
     </div>
     {# ── Baner instalacji PWA (widoczny tylko w przegladarce, nie w standalone) ── #}
-    <div class="pwa-install-banner" id="pwa-install-banner" role="complementary" aria-label="Zainstaluj aplikację">
+    <div class="pwa-install-banner" id="pwa-install-banner" role="complementary" aria-label="{{ translations.install_app }}">
         <div class="pwa-install-banner-icon">TF</div>
         <div class="pwa-install-banner-text">
-            <strong>Zainstaluj aplikację</strong>
-            <span>Szybszy dostęp, działa offline</span>
+            <strong>{{ translations.install_app }}</strong>
+            <span>{{ translations.install_app_subtitle }}</span>
         </div>
-        <button class="pwa-install-btn" id="pwa-install-btn" type="button">Zainstaluj</button>
-        <button class="pwa-install-close" id="pwa-install-close" type="button" aria-label="Zamknij">
+        <button class="pwa-install-btn" id="pwa-install-btn" type="button">{{ translations.install }}</button>
+        <button class="pwa-install-close" id="pwa-install-close" type="button" aria-label="{{ translations.close|default("Close") }}">
             <i class="bi bi-x-lg"></i>
         </button>
     </div>

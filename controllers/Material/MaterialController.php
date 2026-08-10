@@ -39,5 +39,12 @@ class MaterialController extends Controller
         $this->view("material/stocktaking/scanner", []);
     }
 
+    public function priceHistory($idMaterial)
+    {
+        $data['material'] = $this->safeFetch([$this->materialService, 'getById'], $this->errors, $idMaterial);
+        $data['errors'] = $this->errors;
+        $this->view('material/material/price_history_placeholder', $data);
+    }
+
 
 }

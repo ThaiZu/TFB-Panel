@@ -132,5 +132,10 @@
   "type_saas_dev": "Sviluppo SaaS",
   "type_social_media": "Social Media",
   "visual_notes": "Note Visive",
-  "visual_notes_placeholder": "Linee guida per il designer (colori, stile, moodboard...)"
+  "visual_notes_placeholder": "Linee guida per il designer (colori, stile, moodboard...)",
+  "shop_name_placeholder": "Nome del punto vendita",
+  "attachment_limit_10": "Massimo 10 file",
+  "attachment_limit_media_pdf": "Massimo 10 file: JPG, PNG, MP4 o PDF",
+  "attachment_limit_images_pdf": "Massimo 10 file: immagini o PDF",
+  "download_error": "Download del file non riuscito"
 }

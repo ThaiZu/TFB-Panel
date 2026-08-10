@@ -331,5 +331,21 @@
   "split_date_2_must_be_later": "La data di consegna 2 deve essere successiva alla data di consegna 1.",
   "split_submitting": "Invio in corso (consegna",
   "split_submit_error_first": "Invio del primo ordine non riuscito.",
-  "split_submit_success": "Entrambi gli ordini sono stati inviati con successo."
+  "split_submit_success": "Entrambi gli ordini sono stati inviati con successo.",
+  "confirmed_at": "Confermato il",
+  "status_locked": "Bloccato",
+  "price_schedule_title": "Pianificazione dei prezzi",
+  "price_schedule_subtitle": "Gestisci i prezzi attuali e pianificati dei materiali.",
+  "currency": "Valuta",
+  "stock_system_short": "mag.",
+  "stock_system_title": "Quantità registrata nel sistema",
+  "stock_manual_short": "manuale",
+  "stock_manual_title": "Aggiunto manualmente",
+  "unit_hint": "ml / g / pz",
+  "source": "Origine",
+  "all_sources": "Tutte le origini",
+  "any_supplier": "Qualsiasi fornitore",
+  "central_supplier": "Fornitore centrale",
+  "price_history": "Cronologia prezzi",
+  "price_history_unavailable": "La cronologia dei prezzi sarà disponibile in una prossima iterazione. I prezzi correnti sono già aggiornati durante la registrazione delle consegne."
 }

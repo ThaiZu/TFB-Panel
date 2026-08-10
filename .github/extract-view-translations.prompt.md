@@ -52,8 +52,6 @@ Najpierw przedstaw:
 2. docelowy plik tłumaczeń,
 3. proponowane klucze tłumaczeń,
 4. informację, czy odpowiednie wpisy już istnieją.
-
-Dopiero po akceptacji:
 5. przygotuj finalne zmiany w plikach tłumaczeń i ewentualną aktualizację widoku tak, aby korzystał z kluczy tłumaczeń zamiast literalnych stringów.
 
 ## Uwagi

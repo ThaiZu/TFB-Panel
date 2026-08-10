@@ -110,8 +110,10 @@
   "requisition_history": "Storico richieste",
   "requisition_list": "Lista richieste",
   "sales": "Vendite",
+  "sales_anomalies_menu": "Controllo degli scontrini",
   "sales_analysis": "Analisi delle vendite",
   "sales_and_margin": "Vendite e margine",
+  "sales_corrections": "Correzioni vendite",
   "sales_effectiveness": "Efficacia delle vendite",
   "sales_reports": "Report di vendita",
   "scanner_stocktaking": "Inventario [scanner]",
@@ -205,5 +207,6 @@
   "navbar_search_id_label": "ID:",
   "navbar_search_url_label": "URL:",
   "subscription": "Abbonamento",
-  "royalties": "Diritti d'autore"
+  "royalties": "Diritti d'autore",
+  "navbar_search_fetch_error": "Impossibile recuperare i risultati della ricerca"
 }

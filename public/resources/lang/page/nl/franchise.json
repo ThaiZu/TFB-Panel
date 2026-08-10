@@ -46,5 +46,6 @@
   "saving": "Opslaan…",
   "delete_evaluation": "Evaluatie verwijderen",
   "delete_evaluation_confirm": "Weet u zeker dat u deze evaluatie wilt verwijderen?",
-  "yes_delete": "Ja, verwijderen"
+  "yes_delete": "Ja, verwijderen",
+  "information": "Informatie"
 }

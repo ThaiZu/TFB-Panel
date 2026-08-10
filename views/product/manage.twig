@@ -108,7 +108,7 @@
             }
             catch (err) {
                 console.error(err);
-                showSnack(false, err.message || 'Coś poszło nie tak');
+                showSnack(false, err.message || '{{ translations.unexpected_error|e("js") }}');
             }
         }
 

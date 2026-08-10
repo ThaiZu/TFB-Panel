@@ -136,5 +136,18 @@
   "view_all_employees": "Voir tout le personnel",
   "wednesday": "Mercredi",
   "week_schedule": "Planning de la semaine",
-  "zip": "Code postal"
+  "zip": "Code postal",
+  "install_app": "Installer l'application",
+  "install_app_subtitle": "Accès plus rapide, fonctionne hors ligne",
+  "install": "Installer",
+  "add_to_home_screen": "Ajouter à l'écran d'accueil",
+  "desktop_version": "Version ordinateur",
+  "date": "Date",
+  "from": "De",
+  "to": "À",
+  "delete": "Supprimer",
+  "save_error": "Erreur d'enregistrement",
+  "delete_error": "Erreur de suppression",
+  "share_button": "Partager",
+  "click_share_instruction": "Touchez l'icône Partager dans la barre d'outils du navigateur"
 }

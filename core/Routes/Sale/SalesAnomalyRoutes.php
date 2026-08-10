@@ -8,6 +8,11 @@ return function (RouteCollector $r) {
         'method' => 'index',
     ]);
 
+    $r->addRoute('GET', '/ajax/sales-anomalies/report.pdf', [
+        'controller' => \App\User\Controllers\Sale\SalesAnomalyController::class,
+        'method' => 'downloadReportPdf',
+    ]);
+
     $r->addRoute('GET', '/sales-anomalies/{id:\d+}', [
         'controller' => \App\User\Controllers\Sale\SalesAnomalyController::class,
         'method' => 'details',

@@ -231,6 +231,8 @@
   "group_total": "Vendite totali del gruppo",
   "category_total": "Totale categoria",
   "waste_quantity_hint": "Questo valore include i prodotti contrassegnati come scarto nel periodo selezionato.",
-  "download_products_pdf": "Scarica il report PDF"
+  "download_products_pdf": "Scarica il report PDF",
+  "download_raw_planogram": "Scarica il planogramma grezzo",
+  "full_product_equivalent": "Equivalente del prodotto intero",
+  "full_product_equivalent_sold": "Equivalente del prodotto intero venduto"
 }
-

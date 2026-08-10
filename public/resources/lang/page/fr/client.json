@@ -154,5 +154,18 @@
   "unpicked_order": "Commande non retirée",
   "unpicked_orders": "Non retirées",
   "yes": "Oui",
-  "zip": "Code postal"
+  "zip": "Code postal",
+  "delete": "Supprimer",
+  "create_offer_subtitle": "Créez une offre personnalisée pour votre client.",
+  "products": "Produits",
+  "edit_client_details": "Modifier les données du client",
+  "invalid_quantity_or_price": "Saisissez une quantité et un prix valides.",
+  "order_editing": "Modification de la commande",
+  "order_preview": "Aperçu de la commande",
+  "product_name": "Nom du produit",
+  "po_number": "Numéro PO",
+  "po_number_placeholder": "Saisissez le numéro PO",
+  "po_number_hint": "Laissez vide pour supprimer le numéro PO.",
+  "po_saved": "Le numéro PO a été enregistré.",
+  "po_save_error": "Impossible d'enregistrer le numéro PO."
 }

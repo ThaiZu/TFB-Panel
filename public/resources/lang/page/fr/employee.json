@@ -152,5 +152,13 @@
   "employment_type_temporary_work": "Travail temporaire",
   "employment_type_internship": "Stage / Apprentissage",
   "employment_type_volunteer": "Bénévolat",
-  "employment_type_other": "Autre"
+  "employment_type_other": "Autre",
+  "pin": "Code PIN",
+  "pin_must_be_max_4_digits": "Le code PIN peut contenir au maximum 4 chiffres.",
+  "pin_must_be_numeric": "Le code PIN doit contenir uniquement des chiffres.",
+  "workstations": "Postes de travail",
+  "invalid_value": "Valeur invalide",
+  "salary": "Salaire",
+  "saved": "Enregistré",
+  "no_workstations_assigned": "Aucun poste de travail attribué."
 }
