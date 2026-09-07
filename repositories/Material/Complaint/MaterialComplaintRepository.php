@@ -30,6 +30,16 @@ class MaterialComplaintRepository
         return $objects;
     }
 
+    public function getNonProductReasons()
+    {
+        $objects = [];
+        $res = $this->apiClient->get('/material-non-product-complaint-reasons');
+        foreach (($res['data'] ?? []) as $item) {
+            $objects[] = new \App\User\Models\Materials\Complaint\ComplaintReasonModel($item);
+        }
+        return $objects;
+    }
+
     public function getAll($idShop)
     {
         $objects = [];
@@ -58,30 +68,75 @@ class MaterialComplaintRepository
 
         if (!empty($files) && isset($files['attachments']) && !empty($files['attachments']['name'][0])) {
 
-            // Odfiltruj błędne pliki zanim wyślesz
-            $cleanFiles = $files['attachments'];
-
-            $validIndices = array_keys(array_filter($cleanFiles['error'], fn($err) => $err === UPLOAD_ERR_OK));
-
-            if (empty($validIndices)) {
-                return ['complaint' => $resInsertComplaint, 'attachments' => ['success' => false, 'message' => 'No valid files to upload']];
-            }
-
-            // przebuduj $files dla tylko poprawnych plików
-            foreach ($cleanFiles as $key => $values) {
-                $cleanFiles[$key] = array_values(array_intersect_key($values, array_flip($validIndices)));
-            }
-
             $response = $this->apiClient->postMultipart(
                 "/material-complaints/{$resInsertComplaint['inserted_id']}/attachments",
                 [],
-                ['attachments' => $cleanFiles]
+                ['attachments' => $files['attachments']]
             );
 
             return ['complaint' => $resInsertComplaint, 'attachments' => $response];
         }
 
         return ['complaint' => $resInsertComplaint, 'attachments' => false];
+    }
+
+    public function insertNonProduct($data, $files)
+    {
+        $data['contains_attachments'] = !empty($files['attachments']['name'][0]) ? 1 : 0;
+        $complaint = $this->apiClient->post('/material-complaints/non-product', $data);
+        if (!$complaint['success']) return ['complaint' => $complaint, 'attachments' => null];
+
+        $complaintId = (int) $complaint['inserted_id'];
+        if (empty($files['attachments']['name'][0])) {
+            return [
+                'complaint' => $complaint,
+                'attachments' => false,
+                'finalization' => $this->finalizeNonProductExport($complaintId),
+            ];
+        }
+
+        $response = $this->apiClient->postMultipart('/material-complaints/' . $complaint['inserted_id'] . '/attachments', [], ['attachments' => $files['attachments']]);
+        if (!$response['success']) {
+            return ['complaint' => $complaint, 'attachments' => $response, 'finalization' => null];
+        }
+
+        return [
+            'complaint' => $complaint,
+            'attachments' => $response,
+            'finalization' => $this->finalizeNonProductExport($complaintId),
+        ];
+    }
+
+    public function retryNonProduct(int $complaintId, array $files): array
+    {
+        $complaint = ['success' => true, 'inserted_id' => $complaintId];
+        if (empty($files['attachments']['name'][0])) {
+            return [
+                'complaint' => $complaint,
+                'attachments' => false,
+                'finalization' => $this->finalizeNonProductExport($complaintId),
+            ];
+        }
+
+        $response = $this->apiClient->postMultipart(
+            '/material-complaints/' . $complaintId . '/attachments',
+            [],
+            ['attachments' => $files['attachments']]
+        );
+        if (!$response['success']) {
+            return ['complaint' => $complaint, 'attachments' => $response, 'finalization' => null];
+        }
+
+        return [
+            'complaint' => $complaint,
+            'attachments' => $response,
+            'finalization' => $this->finalizeNonProductExport($complaintId),
+        ];
+    }
+
+    private function finalizeNonProductExport(int $complaintId): array
+    {
+        return $this->apiClient->post('/material-complaints/' . $complaintId . '/finalize-export', []);
     }
 
     public function getPresignedUrl($uuid)

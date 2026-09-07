@@ -14,6 +14,11 @@ class PositionService
         return $this->positionRepository->getAll($include);
     }
 
+    public function getByAppType(string $appType, array $include = []): array
+    {
+        return $this->positionRepository->getByAppType($appType, $include);
+    }
+
     public function getById(int $id, array $include = [])
     {
         return $this->positionRepository->getById($id, $include);

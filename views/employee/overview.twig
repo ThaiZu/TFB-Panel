@@ -67,6 +67,17 @@
             padding: 2px 8px;
             white-space: nowrap;
         }
+
+        .position-badge {
+            font-size: .7rem; font-weight: 500;
+            background: #eef2ff; color: #4338ca;
+            border: 1px solid #c7d2fe;
+            border-radius: 20px;
+            padding: 2px 8px;
+            white-space: nowrap;
+        }
+
+        .swal2-container { z-index: 2000; }
     </style>
 {% endblock %}
 
@@ -240,6 +251,15 @@
                                     {% if employee.getLogin() %}
                                         <div class="text-muted small">{{ employee.getLogin() }}</div>
                                     {% endif %}
+                                    {% set employeePositions = employee.getPositions() %}
+                                    <div class="employee-position-badges d-flex flex-wrap gap-1 mt-1{% if employeePositions is empty %} d-none{% endif %}">
+                                        {% for position in employeePositions %}
+                                            <span class="badge position-badge"
+                                                  title="{{ translations.position ?? 'Stanowisko' }}: {{ position.getName() }}{% if position.getLevelName() %} · {{ translations.level ?? 'Poziom' }}: {{ position.getLevelName() }}{% endif %}">
+                                                <i class="bi bi-briefcase me-1"></i>{{ position.getName() }}{% if position.getLevelName() %} · {{ position.getLevelName() }}{% endif %}
+                                            </span>
+                                        {% endfor %}
+                                    </div>
                                 </td>
                                 <td>
                                     {% set empWorkstations = employee.getWorkstations() %}
@@ -289,6 +309,13 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-flex gap-1 justify-content-end">
+                                        <button type="button"
+                                                class="btn btn-outline-primary btn-sm employee-position-levels-btn"
+                                                data-employee-id="{{ employee.getId() }}"
+                                                data-employee-name="{{ (employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()))|e('html_attr') }}"
+                                                title="{{ translations.assign_position ?? 'Stanowiska pracownika' }}">
+                                            <i class="bi bi-briefcase"></i>
+                                        </button>
                                         <a href="{{ root }}/employees/{{ employee.getId() }}"
                                            class="btn btn-outline-secondary btn-sm"
                                            title="{{ translations.view ?? 'Podgląd' }}">
@@ -489,6 +516,8 @@
     </div>
 </div>
 {# ── END Modal stawki ─────────────────────────────────────────────────────────────────── #}
+
+{% include "employee/modals/position_levels.twig" %}
 {% endblock %}
 
 {% block scripts %}
@@ -651,6 +680,192 @@ document.addEventListener('DOMContentLoaded', () => {
             applyFilters();
         })
         .catch(err => console.warn('Nie udało się załadować podsumowania ocen:', err));
+
+    // ── Przypisywanie stanowiska i poziomu ──────────────────────────────────
+    const employeePositionLevelsModal = new bootstrap.Modal(
+        document.getElementById('employeePositionLevelsModal')
+    );
+    const employeePositionLevelsContent = document.getElementById('employee_position_levels_content');
+    const employeePositionLevelsEmployeeName = document.getElementById('employee_position_levels_employee_name');
+    let currentEmployeePositionLevels = {
+        employeeId: null,
+        positions: [],
+        assignedLevelIdsByPosition: {}
+    };
+
+    function escapeEmployeePositionHtml(value) {
+        const element = document.createElement('div');
+        element.textContent = value ?? '';
+        return element.innerHTML;
+    }
+
+    function renderEmployeePositionLevels(positions) {
+        if (!positions.length) {
+            employeePositionLevelsContent.innerHTML =
+                '<p class="text-muted mb-0">{{ translations.no_positions ?? 'Brak zdefiniowanych stanowisk.' }}</p>';
+            return;
+        }
+
+        employeePositionLevelsContent.innerHTML = positions.map(position => {
+            const levels = position.levels ?? [];
+            const assignedLevelId = currentEmployeePositionLevels.assignedLevelIdsByPosition[position.id];
+            const levelsHtml = levels.length
+                ? levels.map(level => `
+                    <div class="d-flex justify-content-between align-items-center py-2 border-top gap-3">
+                        <div>
+                            <div class="fw-semibold">${escapeEmployeePositionHtml(level.name)}</div>
+                            ${level.description ? `<div class="small text-muted">${escapeEmployeePositionHtml(level.description)}</div>` : ''}
+                        </div>
+                        <div class="form-check form-switch mb-0 flex-shrink-0">
+                            <input class="form-check-input employee-position-level-toggle" type="checkbox" role="switch"
+                                   data-position-id="${position.id}"
+                                   data-level-id="${level.id}"
+                                   ${String(assignedLevelId) === String(level.id) ? 'checked' : ''}>
+                        </div>
+                    </div>`).join('')
+                : '<p class="small text-muted mb-0">{{ translations.position_has_no_levels ?? 'Stanowisko nie ma zdefiniowanych poziomów.' }}</p>';
+
+            return `
+                <section class="border rounded p-3 mb-3">
+                    <h6 class="mb-3">${escapeEmployeePositionHtml(position.name)}</h6>
+                    ${levelsHtml}
+                </section>`;
+        }).join('');
+    }
+
+    function updateEmployeePositionBadges() {
+        const employeeRow = document.querySelector(
+            `tr[data-employee-id="${currentEmployeePositionLevels.employeeId}"]`
+        );
+        const badgesContainer = employeeRow?.querySelector('.employee-position-badges');
+        if (!badgesContainer) {
+            return;
+        }
+
+        const badges = currentEmployeePositionLevels.positions
+            .map(position => {
+                const assignedLevelId = currentEmployeePositionLevels.assignedLevelIdsByPosition[position.id];
+                if (!assignedLevelId) {
+                    return '';
+                }
+
+                const level = (position.levels ?? []).find(item =>
+                    String(item.id) === String(assignedLevelId)
+                );
+                const positionName = escapeEmployeePositionHtml(position.name);
+                const levelName = escapeEmployeePositionHtml(level?.name ?? '');
+                const title = '{{ translations.position ?? 'Stanowisko' }}: ' + positionName +
+                    (levelName ? ' · {{ translations.level ?? 'Poziom' }}: ' + levelName : '');
+
+                return `<span class="badge position-badge" title="${title}">
+                    <i class="bi bi-briefcase me-1"></i>${positionName}${levelName ? ` · ${levelName}` : ''}
+                </span>`;
+            })
+            .filter(Boolean);
+
+        badgesContainer.innerHTML = badges.join('');
+        badgesContainer.classList.toggle('d-none', !badges.length);
+    }
+
+    function showEmployeePositionLevelsError() {
+        Swal.fire({
+            icon: 'error',
+            title: '{{ translations.error ?? 'Błąd' }}',
+            text: '{{ translations.no_api_connection ?? 'Brak połączenia z API' }}'
+        });
+    }
+
+    function showEmployeePositionLevelsSuccess() {
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            icon: 'success',
+            title: '{{ translations.operation_successful ?? 'Operacja zakończona pomyślnie' }}',
+            showConfirmButton: false,
+            timer: 1500,
+            timerProgressBar: true
+        });
+    }
+
+    document.querySelectorAll('.employee-position-levels-btn').forEach(button => {
+        button.addEventListener('click', function () {
+            currentEmployeePositionLevels = {
+                employeeId: Number(this.dataset.employeeId),
+                positions: [],
+                assignedLevelIdsByPosition: {}
+            };
+            employeePositionLevelsEmployeeName.textContent = this.dataset.employeeName;
+            employeePositionLevelsContent.innerHTML = `
+                <div class="text-center text-muted py-4">
+                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                    {{ translations.loading ?? 'Ładowanie…' }}
+                </div>`;
+            employeePositionLevelsModal.show();
+
+            api(`/ajax/employees/${currentEmployeePositionLevels.employeeId}/position-levels`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('POSITION_LEVELS_LOAD_FAILED');
+                    }
+
+                    currentEmployeePositionLevels.assignedLevelIdsByPosition =
+                        response.assigned_level_ids_by_position ?? {};
+                    currentEmployeePositionLevels.positions = response.positions ?? [];
+                    renderEmployeePositionLevels(currentEmployeePositionLevels.positions);
+                })
+                .catch(showEmployeePositionLevelsError);
+        });
+    });
+
+    employeePositionLevelsContent.addEventListener('change', function (event) {
+        const toggle = event.target.closest('.employee-position-level-toggle');
+        if (!toggle || !currentEmployeePositionLevels.employeeId) {
+            return;
+        }
+
+        const employeeId = currentEmployeePositionLevels.employeeId;
+        const positionId = toggle.dataset.positionId;
+        const levelId = toggle.dataset.levelId;
+        const assigned = toggle.checked;
+        const togglesForPosition = employeePositionLevelsContent.querySelectorAll(
+            `.employee-position-level-toggle[data-position-id="${positionId}"]`
+        );
+        togglesForPosition.forEach(item => item.disabled = true);
+
+        const request = assigned
+            ? api(`/ajax/employees/${employeeId}/positions`, {
+                method: 'PUT',
+                data: {
+                    position_id: Number(positionId),
+                    level_id: Number(levelId)
+                }
+            })
+            : api(`/ajax/employees/${employeeId}/positions/${positionId}`, {
+                method: 'DELETE'
+            });
+
+        request
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('POSITION_LEVEL_UPDATE_FAILED');
+                }
+
+                if (assigned) {
+                    currentEmployeePositionLevels.assignedLevelIdsByPosition[positionId] = Number(levelId);
+                } else {
+                    delete currentEmployeePositionLevels.assignedLevelIdsByPosition[positionId];
+                }
+
+                renderEmployeePositionLevels(currentEmployeePositionLevels.positions);
+                updateEmployeePositionBadges();
+                showEmployeePositionLevelsSuccess();
+            })
+            .catch(() => {
+                toggle.checked = !assigned;
+                togglesForPosition.forEach(item => item.disabled = false);
+                showEmployeePositionLevelsError();
+            });
+    });
 
     // ── Dezaktywacja / aktywacja ─────────────────────────────────────────────
     window.toggleActive = function(employeeId, deactivate) {

@@ -39,5 +39,20 @@
   "correction_date": "Data korekty",
   "cancellation_date": "Data anulowania",
   "created_effect": "Efekt utworzenia",
-  "cancelled_reversal": "Odwrócenie anulowania"
+  "cancelled_reversal": "Odwrócenie anulowania",
+  "invoice_period_transfers_title": "Przeniesienia faktur",
+  "invoice_period_transfers_out_pdf": "PDF – ubyło",
+  "invoice_period_transfers_in_pdf": "PDF – przybyło",
+  "invoice_period_transfers_notice": "Dokumenty przeniesień są dodatkowymi załącznikami do miesiąca. Nie zmieniają raportu kasowego ani CSV.",
+  "invoice_period_transfers_out_description": "Ubyło z miesiąca – faktury wystawione później",
+  "invoice_period_transfers_in_description": "Przybyło do miesiąca – faktury z transakcji historycznych",
+  "invoice_period_transfers_invoices": "faktur",
+  "invoice_period_transfers_transactions": "transakcji",
+  "invoice_period_transfers_out": "Ubyło",
+  "invoice_period_transfers_in": "Przybyło",
+  "invoice_period_transfers_invoice": "Faktura",
+  "invoice_period_transfers_customer": "Klient",
+  "invoice_period_transfers_from_month": "Z miesiąca",
+  "invoice_period_transfers_to_month": "Do miesiąca",
+  "invoice_period_transfers_generic_error": "Coś poszło nie tak."
 }

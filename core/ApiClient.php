@@ -146,7 +146,6 @@ class ApiClient
     public function login($endpoint, $data) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
-
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
@@ -279,7 +278,9 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
         $result = curl_exec($ch);
-
+show($url);
+show($data);
+show($result); exit();
         $response_code = curl_getinfo($ch)['http_code'];
         $response['message'] = "";
         $response['inserted_id'] = -1;

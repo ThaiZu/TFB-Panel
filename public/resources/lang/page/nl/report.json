@@ -39,5 +39,20 @@
   "correction_date": "Correctiedatum",
   "cancellation_date": "Annuleringsdatum",
   "created_effect": "Effect bij aanmaak",
-  "cancelled_reversal": "Annuleringsomkering"
+  "cancelled_reversal": "Annuleringsomkering",
+  "invoice_period_transfers_title": "Factuurperiode-overboekingen",
+  "invoice_period_transfers_out_pdf": "PDF – uitgaand",
+  "invoice_period_transfers_in_pdf": "PDF – inkomend",
+  "invoice_period_transfers_notice": "Overboekingsdocumenten zijn aanvullende bijlagen voor de maand. Ze wijzigen het kasrapport of de CSV niet.",
+  "invoice_period_transfers_out_description": "Verwijderd uit de maand – later uitgegeven facturen",
+  "invoice_period_transfers_in_description": "Toegevoegd aan de maand – facturen uit historische transacties",
+  "invoice_period_transfers_invoices": "facturen",
+  "invoice_period_transfers_transactions": "transacties",
+  "invoice_period_transfers_out": "Uitgaand",
+  "invoice_period_transfers_in": "Inkomend",
+  "invoice_period_transfers_invoice": "Factuur",
+  "invoice_period_transfers_customer": "Klant",
+  "invoice_period_transfers_from_month": "Van maand",
+  "invoice_period_transfers_to_month": "Naar maand",
+  "invoice_period_transfers_generic_error": "Er is iets misgegaan."
 }

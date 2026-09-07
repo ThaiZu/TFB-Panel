@@ -12,6 +12,7 @@ use App\User\Repositories\MaterialSupplierContactRepository;
 use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
+use App\User\Repositories\Product\SubrecipeRepository;
 use App\User\Repositories\SalesStatisticsRepository;
 use App\User\Repositories\Sale\SalesCorrectionRepository;
 use App\User\Repositories\ProductionPlanningRepository;
@@ -72,6 +73,7 @@ use App\User\Services\Product\ProductPackageService;
 use App\User\Services\ProductService;
 use App\User\Services\RabbitMQProducerService;
 use App\User\Services\RecipeService;
+use App\User\Services\Product\SubrecipeService;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
 use App\User\Services\Sale\SalesCorrectionService;
@@ -275,6 +277,11 @@ class ServiceFactory {
     public function createRecipeService() {
         $recipeRepository = new RecipeRepository($this->apiClient);
         return new RecipeService($recipeRepository);
+    }
+
+    public function createSubrecipeService() {
+        $subrecipeRepository = new SubrecipeRepository($this->apiClient);
+        return new SubrecipeService($subrecipeRepository);
     }
 
     public function createDailyShiftService() {

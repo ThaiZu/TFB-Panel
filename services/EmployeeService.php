@@ -12,8 +12,8 @@ class EmployeeService {
         $this->employeeRepository = $employeeRepository;
     }
 
-    public function getAll(){
-        return $this->employeeRepository->getAll(\GlobalRegistry::get('user')->getIdShop());
+    public function getAll(array $include = []){
+        return $this->employeeRepository->getAll(\GlobalRegistry::get('user')->getIdShop(), $include);
     }
 
     public function insert($data) {

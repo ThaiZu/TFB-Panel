@@ -193,6 +193,9 @@
                                     <a href="<?=ROOT?>/recipes"><?=$translations['recipe']?></a>
                                 </li>
                                 <li class="submenu-item ">
+                                    <a href="<?=ROOT?>/subrecipes"><?=$translations['subrecipes']?></a>
+                                </li>
+                                <li class="submenu-item ">
                                     <a href="<?=ROOT?>/products"><?=$translations['manage']?></a>
                                 </li>
                             </ul>

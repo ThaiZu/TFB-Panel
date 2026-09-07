@@ -26,6 +26,25 @@ class PositionController extends Controller
         $this->view("employee/position/overview", $data);
     }
 
+    #[Route('GET', '/ajax/employees/{id:\d+}/position-levels')]
+    public function ajaxGetPositionLevels($id)
+    {
+        $positions = $this->positionService->getByAppType('EMPLOYEE', ['levels']);
+        $employee = $this->employeeService->getById($id, ['positions']);
+        $assignedLevelIdsByPosition = [];
+
+        if ($employee) {
+            foreach ($employee->getPositions() as $position) {
+                $assignedLevelIdsByPosition[$position->getId()] = $position->getLevelId();
+            }
+        }
+
+        return $this->json([
+            'positions' => $positions,
+            'assigned_level_ids_by_position' => $assignedLevelIdsByPosition,
+        ]);
+    }
+
     #[Route('PUT', '/ajax/employees/{id:\d+}/positions')]
     public function ajaxAssign($id)
     {

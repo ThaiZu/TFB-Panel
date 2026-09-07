@@ -39,5 +39,20 @@
   "correction_date": "Correction date",
   "cancellation_date": "Cancellation date",
   "created_effect": "Created effect",
-  "cancelled_reversal": "Cancellation reversal"
+  "cancelled_reversal": "Cancellation reversal",
+  "invoice_period_transfers_title": "Invoice period transfers",
+  "invoice_period_transfers_out_pdf": "PDF – outgoing",
+  "invoice_period_transfers_in_pdf": "PDF – incoming",
+  "invoice_period_transfers_notice": "Transfer documents are supplementary attachments for the month. They do not change the cash report or CSV.",
+  "invoice_period_transfers_out_description": "Removed from the month – invoices issued later",
+  "invoice_period_transfers_in_description": "Added to the month – invoices from historical transactions",
+  "invoice_period_transfers_invoices": "invoices",
+  "invoice_period_transfers_transactions": "transactions",
+  "invoice_period_transfers_out": "Outgoing",
+  "invoice_period_transfers_in": "Incoming",
+  "invoice_period_transfers_invoice": "Invoice",
+  "invoice_period_transfers_customer": "Customer",
+  "invoice_period_transfers_from_month": "From month",
+  "invoice_period_transfers_to_month": "To month",
+  "invoice_period_transfers_generic_error": "Something went wrong."
 }

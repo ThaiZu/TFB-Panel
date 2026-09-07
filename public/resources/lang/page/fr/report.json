@@ -39,5 +39,20 @@
   "correction_date": "Date de correction",
   "cancellation_date": "Date d’annulation",
   "created_effect": "Effet de création",
-  "cancelled_reversal": "Extourne d’annulation"
+  "cancelled_reversal": "Extourne d’annulation",
+  "invoice_period_transfers_title": "Transferts de période des factures",
+  "invoice_period_transfers_out_pdf": "PDF – sortants",
+  "invoice_period_transfers_in_pdf": "PDF – entrants",
+  "invoice_period_transfers_notice": "Les documents de transfert sont des pièces jointes complémentaires du mois. Ils ne modifient ni le rapport de caisse ni le CSV.",
+  "invoice_period_transfers_out_description": "Retiré du mois – factures émises ultérieurement",
+  "invoice_period_transfers_in_description": "Ajouté au mois – factures issues de transactions historiques",
+  "invoice_period_transfers_invoices": "factures",
+  "invoice_period_transfers_transactions": "transactions",
+  "invoice_period_transfers_out": "Sortants",
+  "invoice_period_transfers_in": "Entrants",
+  "invoice_period_transfers_invoice": "Facture",
+  "invoice_period_transfers_customer": "Client",
+  "invoice_period_transfers_from_month": "Du mois",
+  "invoice_period_transfers_to_month": "Au mois",
+  "invoice_period_transfers_generic_error": "Une erreur s’est produite."
 }

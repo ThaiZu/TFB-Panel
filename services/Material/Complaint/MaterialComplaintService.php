@@ -22,9 +22,24 @@ class MaterialComplaintService
         return $this->materialComplaintRepository->getAllReasons();
     }
 
+    public function getNonProductReasons()
+    {
+        return $this->materialComplaintRepository->getNonProductReasons();
+    }
+
     public function insert($data, $files)
     {
         return $this->materialComplaintRepository->insert($data, $files);
+    }
+
+    public function insertNonProduct($data, $files)
+    {
+        return $this->materialComplaintRepository->insertNonProduct($data, $files);
+    }
+
+    public function retryNonProduct(int $complaintId, array $files)
+    {
+        return $this->materialComplaintRepository->retryNonProduct($complaintId, $files);
     }
 
     public function getAll()

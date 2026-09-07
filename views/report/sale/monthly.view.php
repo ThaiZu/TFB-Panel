@@ -150,36 +150,36 @@
             <div class="col-12">
                 <div class="card">
                     <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-                        <h4 class="card-title mb-0">Przeniesienia faktur</h4>
+                        <h4 class="card-title mb-0"><?=$translations['invoice_period_transfers_title']?></h4>
                         <div class="d-flex flex-wrap gap-2">
-                            <button class="btn btn-sm btn-outline-danger" id="invoice_transfer_out_pdf" onclick="downloadInvoicePeriodTransferDocument('out')" disabled>PDF - ubylo</button>
-                            <button class="btn btn-sm btn-outline-success" id="invoice_transfer_in_pdf" onclick="downloadInvoicePeriodTransferDocument('in')" disabled>PDF - przybylo</button>
+                            <button class="btn btn-sm btn-outline-danger" id="invoice_transfer_out_pdf" onclick="downloadInvoicePeriodTransferDocument('out')" disabled><?=$translations['invoice_period_transfers_out_pdf']?></button>
+                            <button class="btn btn-sm btn-outline-success" id="invoice_transfer_in_pdf" onclick="downloadInvoicePeriodTransferDocument('in')" disabled><?=$translations['invoice_period_transfers_in_pdf']?></button>
                         </div>
                     </div>
                     <div class="card-body">
-                        <div class="alert alert-info">Dokumenty przeniesien sa dodatkowymi zalacznikami do miesiaca. Nie zmieniaja raportu kasowego ani CSV.</div>
+                        <div class="alert alert-info"><?=$translations['invoice_period_transfers_notice']?></div>
                         <div id="invoice_transfer_loading" class="text-muted"><?=$translations['loading']?></div>
                         <div id="invoice_transfer_error" class="alert alert-warning" style="display:none"></div>
                         <div id="invoice_transfer_content" style="display:none">
                             <div class="row g-3 mb-3">
-                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small">Ubylo z miesiaca - faktury wystawione pozniej</div><div class="fs-5 fw-bold text-danger" data-transfer-field="out_gross">0.00</div><div class="small text-muted"><span data-transfer-field="out_invoices">0</span> faktur, <span data-transfer-field="out_transactions">0</span> transakcji</div></div></div>
-                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small">Przybylo do miesiaca - faktury z transakcji historycznych</div><div class="fs-5 fw-bold text-success" data-transfer-field="in_gross">0.00</div><div class="small text-muted"><span data-transfer-field="in_invoices">0</span> faktur, <span data-transfer-field="in_transactions">0</span> transakcji</div></div></div>
+                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small"><?=$translations['invoice_period_transfers_out_description']?></div><div class="fs-5 fw-bold text-danger" data-transfer-field="out_gross">0.00</div><div class="small text-muted"><span data-transfer-field="out_invoices">0</span> <?=$translations['invoice_period_transfers_invoices']?>, <span data-transfer-field="out_transactions">0</span> <?=$translations['invoice_period_transfers_transactions']?></div></div></div>
+                                <div class="col-12 col-md-6"><div class="border rounded p-3 h-100"><div class="text-muted small"><?=$translations['invoice_period_transfers_in_description']?></div><div class="fs-5 fw-bold text-success" data-transfer-field="in_gross">0.00</div><div class="small text-muted"><span data-transfer-field="in_invoices">0</span> <?=$translations['invoice_period_transfers_invoices']?>, <span data-transfer-field="in_transactions">0</span> <?=$translations['invoice_period_transfers_transactions']?></div></div></div>
                             </div>
                             <div class="row g-3">
                                 <div class="col-12 col-xl-6">
-                                    <h6>Ubylo</h6>
+                                    <h6><?=$translations['invoice_period_transfers_out']?></h6>
                                     <div class="table-responsive">
                                         <table class="table table-sm table-striped align-middle mb-0">
-                                            <thead><tr><th>Faktura</th><th>Klient</th><th>Z miesiaca</th><th>Do miesiaca</th><th class="text-end">Brutto</th></tr></thead>
+                                            <thead><tr><th><?=$translations['invoice_period_transfers_invoice']?></th><th><?=$translations['invoice_period_transfers_customer']?></th><th><?=$translations['invoice_period_transfers_from_month']?></th><th><?=$translations['invoice_period_transfers_to_month']?></th><th class="text-end"><?=$translations['gross']?></th></tr></thead>
                                             <tbody id="invoice_transfer_out_rows"></tbody>
                                         </table>
                                     </div>
                                 </div>
                                 <div class="col-12 col-xl-6">
-                                    <h6>Przybylo</h6>
+                                    <h6><?=$translations['invoice_period_transfers_in']?></h6>
                                     <div class="table-responsive">
                                         <table class="table table-sm table-striped align-middle mb-0">
-                                            <thead><tr><th>Faktura</th><th>Klient</th><th>Z miesiaca</th><th>Do miesiaca</th><th class="text-end">Brutto</th></tr></thead>
+                                            <thead><tr><th><?=$translations['invoice_period_transfers_invoice']?></th><th><?=$translations['invoice_period_transfers_customer']?></th><th><?=$translations['invoice_period_transfers_from_month']?></th><th><?=$translations['invoice_period_transfers_to_month']?></th><th class="text-end"><?=$translations['gross']?></th></tr></thead>
                                             <tbody id="invoice_transfer_in_rows"></tbody>
                                         </table>
                                     </div>
@@ -200,7 +200,8 @@
                 created: <?=json_encode($translations['corrections_created'])?>,
                 cancelled: <?=json_encode($translations['corrections_cancelled_reversals'])?>,
                 netEffect: <?=json_encode($translations['corrections_net_effect'])?>,
-                after: <?=json_encode($translations['sales_after_corrections'])?>
+                after: <?=json_encode($translations['sales_after_corrections'])?>,
+                genericError: <?=json_encode($translations['invoice_period_transfers_generic_error'])?>
             };
             const reportCurrency = <?=json_encode(APP_CURRENCY_SYMBOL)?>;
 
@@ -305,7 +306,7 @@
                     );
                 } catch (err) {
                     console.error(err);
-                    showSnack(false, err.message || 'Something went wrong.');
+                    showSnack(false, err.message || correctionReportTranslations.genericError);
                 }
             }
 

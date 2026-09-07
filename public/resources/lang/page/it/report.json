@@ -39,5 +39,20 @@
   "correction_date": "Data correzione",
   "cancellation_date": "Data annullamento",
   "created_effect": "Effetto creazione",
-  "cancelled_reversal": "Storno annullamento"
+  "cancelled_reversal": "Storno annullamento",
+  "invoice_period_transfers_title": "Trasferimenti di periodo delle fatture",
+  "invoice_period_transfers_out_pdf": "PDF – in uscita",
+  "invoice_period_transfers_in_pdf": "PDF – in entrata",
+  "invoice_period_transfers_notice": "I documenti di trasferimento sono allegati aggiuntivi del mese. Non modificano il report di cassa né il CSV.",
+  "invoice_period_transfers_out_description": "Rimosse dal mese – fatture emesse successivamente",
+  "invoice_period_transfers_in_description": "Aggiunte al mese – fatture da transazioni storiche",
+  "invoice_period_transfers_invoices": "fatture",
+  "invoice_period_transfers_transactions": "transazioni",
+  "invoice_period_transfers_out": "In uscita",
+  "invoice_period_transfers_in": "In entrata",
+  "invoice_period_transfers_invoice": "Fattura",
+  "invoice_period_transfers_customer": "Cliente",
+  "invoice_period_transfers_from_month": "Dal mese",
+  "invoice_period_transfers_to_month": "Al mese",
+  "invoice_period_transfers_generic_error": "Qualcosa è andato storto."
 }
