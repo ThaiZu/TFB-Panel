@@ -198,6 +198,7 @@ class ProductionRepository
     {
         if (($response['success'] ?? false) !== true) {
             $status = $response['code'] ?? 0;
+            if ($status===422) throw new ProductionValidationException(self::validationErrors($response['errors'] ?? []));
             $code = $response['data']['description'] ?? $response['description'] ?? 'upstream';
             throw new RuntimeException(is_string($code) && preg_match('/^[A-Z][A-Z0-9_]{0,95}$/D',$code) ? $code : 'upstream', in_array($status,[401,403,404,409,413,422,500,503],true) ? $status : 502);
         }

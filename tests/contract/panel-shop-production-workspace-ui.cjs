@@ -25,6 +25,7 @@ const root=path.resolve(__dirname,'../..');
                 const raw=request.postData(), body=JSON.parse(raw); run.writes.push({path:url.pathname,raw,body,csrf:request.headers()['x-csrf-token']});
                 if(request.headers()['x-csrf-token']!=='fixture-csrf')return route.fulfill({status:403,json:{success:false,reason:'access'}});
                 if(/^\d+$/.test(run.mode))return route.fulfill({status:Number(run.mode),json:{success:false,reason:'invalid',code:'PRODUCTION_REVISION_CONFLICT'}});
+                if(run.mode==='validation')return route.fulfill({status:422,json:{success:false,reason:'invalid',validation:{expected_resources_revision:'Invalid or missing value'}}});
                 if(run.mode==='malformed')return route.fulfill({json:{success:true,data:{replayed:false}}});
                 if(run.commits.has(body.request_id))return route.fulfill({json:{success:true,data:{...run.commits.get(body.request_id),replayed:true}}});
                 let result;
@@ -138,7 +139,8 @@ const root=path.resolve(__dirname,'../..');
             check(await qty.inputValue()==='17.0000','Explicit conflict review preserves entered quantities');
             run.mode='commit-lost';const before=run.writes.length;
             await form.evaluate(f=>{f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));f.dispatchEvent(new Event('submit',{cancelable:true,bubbles:true}));});
-            await message(form).filter({hasText:t.uncertain}).waitFor();const raw=run.writes.at(-1).raw;
+            const connectionError=t.operation_connection_error || 'The server could not be reached. The operation may still have been saved. Retry the original request to check the outcome.';
+            await message(form).filter({hasText:connectionError}).waitFor();const raw=run.writes.at(-1).raw;
             check(run.writes.length===before+1 && await qty.isDisabled(),'One request for double click, uncertain outcome locks editor');
             check(await form.locator('[data-discard]').isDisabled(),'Cannot discard an uncertain command');
             check(run.writes.at(-1).body.expected_revision===9 && run.writes.at(-1).body.cycles[0].lines[0].planned_quantity==='17.0000','Reviewed revision and untouched draft transported');
@@ -236,6 +238,51 @@ const root=path.resolve(__dirname,'../..');
             check(await recalculate.locator('.sp-operation-result').count()===0 && await regenerate.locator('.sp-operation-result').count()===0 && run.writes.some(write=>write.path.endsWith('/regenerate')),'Plan redistribution and confirmed forecast regeneration do not expose technical JSON to the operator');await finish(run);
         }
         {
+            const run=await open('plan'),{page,seed}=run,recalculate=page.locator('[data-command=recalculate]'),action=page.locator('[data-recalculate-plan-action]');
+            run.mode='commit-lost'; await action.click();
+            const connectionError=seed.translations.operation_connection_error || 'The server could not be reached. The operation may still have been saved. Retry the original request to check the outcome.';
+            await message(recalculate).filter({hasText:connectionError}).waitFor();
+            const raw=run.writes.at(-1).raw;
+            check(await recalculate.locator('[data-retry]').isVisible() && await action.isDisabled(),'An interrupted recalculation keeps one immutable request and exposes its retry action');
+            page.once('dialog',dialog=>dialog.accept()); await page.reload();
+            const recoveryAction=page.locator('[data-recalculate-recovery-action]');
+            const pending=page.locator('.sp-plan-recalculate-pending');
+            check(await recoveryAction.isVisible() && !await recoveryAction.isDisabled() && await pending.isVisible() && await action.isHidden(),'After a reload, a pending recalculation is shown as a clear recovery action instead of a disabled loading button');
+            run.mode='success'; await recoveryAction.click(); await message(recalculate).filter({hasText:seed.translations.replayed}).waitFor();
+            check(run.writes.at(-1).raw===raw,'Recalculation retry transports the byte-identical original request'); await finish(run);
+        }
+        {
+            const run=await open('plan'),{page,seed}=run,recalculate=page.locator('[data-command=recalculate]'),action=page.locator('[data-recalculate-plan-action]');
+            run.mode='validation'; await action.click();
+            const field=seed.translations.validation_expected_resources_revision || 'production resources version';
+            await message(recalculate).filter({hasText:field}).waitFor();
+            check(await message(recalculate).textContent().then(text=>text.includes(field)&&!text.includes('PRODUCTION_INPUT_INVALID')),'Recalculation displays the user-facing validation field instead of an opaque API code');
+            await finish(run);
+        }
+        {
+            const run=await open('plan'),{page,seed}=run,action=page.locator('[data-recalculate-plan-action]');
+            const staleKey=`shop-production:v2:${seed.draftScope}:${run.data.settings.shop_id}:${run.data.date}:recalculate`;
+            await page.evaluate(([key])=>sessionStorage.setItem(key,JSON.stringify({body:{request_id:'obsolete'},raw:{},pending:null,dirty:true,conflict:false,completed:false,endpoint:'plans/9007199254740993/recalculate',operation:'recalculate',uncertain:false})),[staleKey]);
+            await page.reload();
+            check(!await action.isDisabled(),'A rejected old recalculation draft is discarded on reload instead of disabling the current action');
+            await action.click();
+            const body=run.writes.at(-1).body;
+            check(Number.isInteger(body.expected_revision)&&Number.isInteger(body.expected_settings_revision)&&Number.isInteger(body.expected_resources_revision),'Fresh recalculation after a rejected recovery uses all current revision preconditions');
+            await finish(run);
+        }
+        {
+            const run=await open('plan'),{page,seed}=run,recalculate=page.locator('[data-command=recalculate]'),action=page.locator('[data-recalculate-plan-action]');
+            run.mode='commit-lost'; await action.click();
+            await message(recalculate).filter({hasText:seed.translations.operation_connection_error || 'The server could not be reached.'}).waitFor();
+            page.once('dialog',dialog=>dialog.accept()); await page.reload();
+            const recoveryAction=page.locator('[data-recalculate-recovery-action]');
+            run.mode='validation'; await recoveryAction.click();
+            const field=seed.translations.validation_expected_resources_revision || 'production resources version';
+            await message(recalculate).filter({hasText:field}).waitFor();
+            check(await action.isVisible() && !await action.isDisabled() && await recoveryAction.isHidden(),'A rejected old recovery discards only that stale request and restores a fresh recalculation action');
+            await finish(run);
+        }
+        {
             const run=await open('plan','en',390,w=>{
                 w.settings.config.cycles=[
                     {...w.settings.config.cycles[0],share_pct:'50.0000'},
@@ -259,9 +306,11 @@ const root=path.resolve(__dirname,'../..');
             check(await quantity.inputValue()==='3.0000' && await form.locator('[data-input=received_local_date]').count()===1 && await form.locator('[data-input=received_local_hour]').count()===1 && await form.locator('[data-input=received_local_minute]').count()===1,'Cycle receipt uses simple local date and time controls and preserves drafts after 401');
             run.mode='403';await form.locator('[data-submit]').click();await message(form).filter({hasText:t.access}).waitFor();
             check(await quantity.inputValue()==='3.0000','403 retains a cycle-receipt draft');
-            run.mode='500';await form.locator('[data-submit]').click();await message(form).filter({hasText:t.uncertain}).waitFor();const raw=run.writes.at(-1).raw;
-            run.mode='503';await form.locator('[data-retry]').click();await message(form).filter({hasText:t.uncertain}).waitFor();check(run.writes.at(-1).raw===raw,'503 retains original cycle-receipt command');
-            run.mode='malformed';await form.locator('[data-retry]').click();await message(form).filter({hasText:t.uncertain}).waitFor();check(await quantity.isDisabled(),'Malformed cycle receipt success is not accepted');
+            const serverUnavailable=t.operation_server_unavailable || 'The server did not confirm the operation result. Retry the original request to check the outcome.';
+            const invalidResponse=t.operation_response_invalid || 'The server returned an invalid response. Retry the original request to check the outcome.';
+            run.mode='500';await form.locator('[data-submit]').click();await message(form).filter({hasText:serverUnavailable}).waitFor();const raw=run.writes.at(-1).raw;
+            run.mode='503';await form.locator('[data-retry]').click();await message(form).filter({hasText:serverUnavailable}).waitFor();check(run.writes.at(-1).raw===raw,'503 retains original cycle-receipt command');
+            run.mode='malformed';await form.locator('[data-retry]').click();await message(form).filter({hasText:invalidResponse}).waitFor();check(await quantity.isDisabled(),'Malformed cycle receipt success is not accepted');
             run.mode='success';await form.locator('[data-retry]').click();await page.waitForTimeout(25);
             const body=run.writes.at(-1).body;check(body.id_plan==='9007199254740993' && body.id_cycle==='9007199254741000' && body.lines[0].id_cycle_line==='9007199254740994' && body.lines[0].expected_last_movement_id==='9007199254740996' && body.received_local_date==='2026-10-05' && body.received_local_time==='08:00' && !('received_at' in body),'Cycle receipt preserves BIGINTs and sends a shop-local date/time instead of a browser-calculated offset');
             check(body.lines.length===1 && body.lines[0].expected_stock==='2.1250' && body.lines[0].quantity==='3.0000','Cycle receipt carries a physical-stock precondition for every unconfirmed line');

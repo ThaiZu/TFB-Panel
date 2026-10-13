@@ -105,6 +105,7 @@ class ProductionController extends Controller
     {
         $status=self::status($error); http_response_code($status);
         $body=['success'=>false,'reason'=>self::errorKey($status)];
+        if ($status===422 && $error instanceof ProductionValidationException && $error->validationErrors!==[]) $body['validation']=$error->validationErrors;
         if (preg_match('/^[A-Z][A-Z0-9_]{0,95}$/D',$error->getMessage())) $body['code']=$error->getMessage();
         $this->sendJson($body);
     }
