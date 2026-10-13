@@ -19,14 +19,64 @@ return function(RouteCollector $r) {
         'method'     => 'insertOrder'
     ]);
 
+    $r->addRoute('GET', '/ajax/supplement-orders/{idOrder:\d+}/document', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getSupplementDocument'
+    ]);
+
+    $r->addRoute('PATCH', '/ajax/supplement-orders/{idOrder:\d+}/archive', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxArchiveSupplementOrder'
+    ]);
+
     $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/document', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method'     => 'getOrderDocument'
     ]);
 
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillment'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillmentDocuments'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents/cmr/status', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'ajaxGetSupplierFulfillmentCmrStatus'
+    ]);
+
+    $r->addRoute('GET', '/ajax/material-orders/{idOrder:\d+}/supplier-fulfillment/documents/{documentId:\d+}', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method'     => 'getSupplierFulfillmentDocument'
+    ]);
+
     $r->addRoute('GET', '/material-orders/pending', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method' => 'pending'
+    ]);
+
+    $r->addRoute('GET', '/material-orders/manual-open-delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'manualOpenDelivery'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-delivery', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'saveManualOpenDelivery'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-suppliers/vies', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'lookupManualOpenSupplierVies'
+    ]);
+
+    $r->addRoute('POST', '/ajax/material-orders/manual-open-suppliers', [
+        'controller' => \App\User\Controllers\Material\OrderController::class,
+        'method' => 'createManualOpenSupplier'
     ]);
 
 

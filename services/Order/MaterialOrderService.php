@@ -22,6 +22,12 @@ class MaterialOrderService {
         return $this->materialOrderRepository->insert($idShop, $idSupplier, $data);
     }
 
+    public function createManualOpenDelivery(array $data): array
+    {
+        $data['id_employee'] = \GlobalRegistry::get('user')->getId();
+        return $this->materialOrderRepository->createManualOpenDelivery(\GlobalRegistry::get('user')->getIdShop(), $data);
+    }
+
     /**
      * Przetwarza dane z wizarda nowego zamówienia i wysyła do API.
      * Obsługuje tryb jedno-dostawny (delivery_mode=1) i split (delivery_mode=2).
@@ -55,15 +61,6 @@ class MaterialOrderService {
                 'batch_index'     => 1,
                 'items'           => $items1,
             ];
-            $resp1 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload1);
-            if (!($resp1['success'] ?? false)) {
-                return [
-                    'ok'      => false,
-                    'code'    => $resp1['code'] ?? 500,
-                    'message' => $resp1['description'] ?? 'Błąd tworzenia zamówienia (dostawa 1).',
-                ];
-            }
-
             $payload2 = [
                 'id_employee'     => $idEmployee,
                 'expected_date'   => $data['delivery_date2'],
@@ -71,12 +68,16 @@ class MaterialOrderService {
                 'batch_index'     => 2,
                 'items'           => $items2,
             ];
-            $resp2 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload2);
-            if (!($resp2['success'] ?? false)) {
+            $response = $this->materialOrderRepository->insertDirectBatch(
+                $idShop,
+                $idSupplier,
+                [$payload1, $payload2]
+            );
+            if (!($response['success'] ?? false)) {
                 return [
                     'ok'      => false,
-                    'code'    => $resp2['code'] ?? 500,
-                    'message' => $resp2['description'] ?? 'Błąd tworzenia zamówienia (dostawa 2).',
+                    'code'    => $response['code'] ?? 500,
+                    'message' => $response['description'] ?? 'Błąd tworzenia podzielonego zamówienia.',
                 ];
             }
 
@@ -136,6 +137,7 @@ class MaterialOrderService {
             $result[] = [
                 'id_material'            => (int) $item['id_material'],
                 'supplier_sku'           => $item['supplier_sku'] ?? null,
+                'catalog_product_id'     => isset($item['catalog_position_id']) ? (int) $item['catalog_position_id'] : null,
                 'material_name'          => $item['material_name'] ?? null,
                 'pack_quantity'          => $packQty,
                 'pack_size_in_base_unit' => $packSize,
@@ -257,5 +259,78 @@ class MaterialOrderService {
     public function getOrderProformaPresignedURL($idOrder)
     {
         return $this->materialOrderRepository->getOrderProformaPresignedURL($idOrder);
+    }
+
+    public function getSupplementOrders(): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplementOrders($idShop);
+    }
+
+    public function getSupplementPDFData(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplementPDFData($idOrder, $idShop);
+    }
+
+    public function archiveSupplementOrder(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->archiveSupplementOrder($idOrder, $idShop);
+    }
+
+    public function getSupplierFulfillment(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillment($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    public function getSupplierFulfillmentDocuments(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillmentDocuments($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    public function getSupplierFulfillmentDocument(int $idOrder, int $documentId): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        return $this->materialOrderRepository->getSupplierFulfillmentDocument($idShop, $idOrder, $documentId);
+    }
+
+    public function getSupplierFulfillmentCmrStatus(int $idOrder): array
+    {
+        $idShop = \GlobalRegistry::get('user')->getIdShop();
+        $response = $this->materialOrderRepository->getSupplierFulfillmentCmrStatus($idShop, $idOrder);
+
+        return $this->unwrapApiData($response);
+    }
+
+    private function unwrapApiData(array $response): array
+    {
+        if (!($response['success'] ?? false)) {
+            return [
+                'success' => false,
+                'ok' => false,
+                'code' => $response['code'] ?? 500,
+                'description' => $response['description'] ?? null,
+                'data' => [],
+            ];
+        }
+
+        $data = $response['data'] ?? [];
+        if (is_array($data) && array_key_exists('data', $data)) {
+            $data = $data['data'];
+        }
+
+        return [
+            'success' => true,
+            'ok' => true,
+            'code' => $response['code'] ?? 200,
+            'data' => $data ?? [],
+        ];
     }
 }

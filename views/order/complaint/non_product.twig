@@ -1,0 +1,33 @@
+{% extends 'layouts/operations.twig' %}
+
+{% block title %}{{ translations.non_product_complaint }}{% endblock %}
+{% block page_heading %}<div class="page-heading"><h3>{{ translations.non_product_complaint }}</h3></div>{% endblock %}
+{% block content %}
+    {% if errors is not empty %}<div class="alert alert-danger">{{ errors|join('<br>')|raw }}</div>{% endif %}
+    <div class="card fb-card"><div class="card-header"><h4 class="card-title">{{ translations.report_complaint }}</h4></div><div class="card-body">
+        <form method="POST" enctype="multipart/form-data">
+            {% if retryComplaintId %}
+                <input type="hidden" name="retry_complaint_id" value="{{ retryComplaintId }}">
+                <input type="hidden" name="retry_upload_required" value="{{ retryUploadRequired ? '1' : '0' }}">
+                <div class="alert alert-warning">{{ translations.retry_complaint_attachments }}</div>
+            {% endif %}
+            <div class="row g-3">
+                <div class="col-md-6"><label class="form-label" for="id_supplier">{{ translations.supplier }}</label>
+                    <select class="form-select" name="id_supplier" id="id_supplier" required><option value="">{{ translations.select_supplier }}</option>{% for supplier in suppliers %}<option value="{{ supplier.getId() }}">{{ supplier.getName() }}</option>{% endfor %}</select></div>
+                <div class="col-md-6"><label class="form-label" for="id_order">{{ translations.related_order }}</label>
+                    <select class="form-select" name="id_order" id="id_order"><option value="">{{ translations.no_related_order }}</option>{% for order in orders %}<option value="{{ order.getId() }}" data-supplier="{{ order.getIdSupplier() }}">{{ order.getOrderKey() }}</option>{% endfor %}</select></div>
+                <div class="col-md-6"><label class="form-label" for="complaint_reason_code">{{ translations.complaint_reason }}</label>
+                    <select class="form-select" name="complaint_reason_code" id="complaint_reason_code" required>{% for reason in complaint_reasons %}<option value="{{ reason.getCode() }}">{{ reason.getName() }}</option>{% endfor %}</select></div>
+                <div class="col-md-6"><label class="form-label" for="description">{{ translations.description }}</label><textarea class="form-control" name="description" id="description" rows="3"></textarea></div>
+                <div class="col-md-6"><label class="form-label" for="attachments_1">{{ translations.attachment }} 1</label><input class="form-control" type="file" id="attachments_1" name="attachments[]" accept="image/jpeg,image/png"{% if retryUploadRequired %} required{% endif %}></div>
+                <div class="col-md-6"><label class="form-label" for="attachments_2">{{ translations.attachment }} 2</label><input class="form-control" type="file" id="attachments_2" name="attachments[]" accept="image/jpeg,image/png"></div>
+                <div class="col-12"><button type="submit" class="btn btn-primary">{{ translations.submit_complaint }}</button><a href="{{ root }}/material-complaints" class="btn btn-secondary float-end">{{ translations.back }}</a></div>
+            </div>
+        </form>
+    </div></div>
+{% endblock %}
+{% block scripts %}<script>
+const supplier = document.getElementById('id_supplier'), order = document.getElementById('id_order');
+function filterOrders() { for (const option of order.options) { option.hidden = !!option.dataset.supplier && option.dataset.supplier !== supplier.value; } if (order.selectedOptions[0] && order.selectedOptions[0].hidden) order.value = ''; }
+supplier.addEventListener('change', filterOrders); filterOrders();
+</script>{% endblock %}

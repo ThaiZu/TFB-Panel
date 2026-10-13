@@ -19,6 +19,7 @@ class ComplaintModel
     private $updated_at;
     private $reason_name;
     private $complaint_key;
+    private $complaint_type;
     private $qty;
     private $unit_name;
     private $production_response;
@@ -44,6 +45,7 @@ class ComplaintModel
         $this->order_key = $data['order_key'] ?? null;
         $this->reason_name = $data['reason_name'] ?? null;
         $this->complaint_key = $data['complaint_key'] ?? null;
+        $this->complaint_type = $data['complaint_type'] ?? 'PRODUCT';
         $this->qty = $data['qty'] ?? null;
         $this->unit_name = $data['unit_name'] ?? null;
         $this->production_response = $data['production_response'] ?? null;
@@ -144,6 +146,11 @@ class ComplaintModel
     public function getComplaintKey()
     {
         return $this->complaint_key;
+    }
+
+    public function getComplaintType()
+    {
+        return $this->complaint_type;
     }
 
     public function getQty()

@@ -12,7 +12,10 @@ use App\User\Repositories\MaterialSupplierContactRepository;
 use App\User\Repositories\Product\AvailabilityPeriodRepository;
 use App\User\Repositories\Product\Package\ProductPackageRepository;
 use App\User\Repositories\RecipeRepository;
+use App\User\Repositories\Product\SubrecipeRepository;
 use App\User\Repositories\SalesStatisticsRepository;
+use App\User\Repositories\Sale\SalesCorrectionRepository;
+use App\User\Repositories\ProductionPlanningRepository;
 use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialPriceService;
 use App\User\Services\MaterialRequisitionService;
@@ -70,8 +73,11 @@ use App\User\Services\Product\ProductPackageService;
 use App\User\Services\ProductService;
 use App\User\Services\RabbitMQProducerService;
 use App\User\Services\RecipeService;
+use App\User\Services\Product\SubrecipeService;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
+use App\User\Services\Sale\SalesCorrectionService;
+use App\User\Services\ProductionPlanningService;
 use App\User\Services\ScheduleService;
 use App\User\Services\ShopCostService;
 use App\User\Services\ShopMetricTargetService;
@@ -116,6 +122,11 @@ class ServiceFactory {
 
     public function getCookieManager() {
         return $this->cookieManager;
+    }
+
+    public function getApiClient(): ApiClient
+    {
+        return $this->apiClient;
     }
 
     public function createScheduleService() {
@@ -176,6 +187,13 @@ class ServiceFactory {
         return new TransactionService($transactionRepository, $deviceService);
     }
 
+    public function createSalesCorrectionService(): SalesCorrectionService
+    {
+        $salesCorrectionRepository = new SalesCorrectionRepository($this->apiClient);
+
+        return new SalesCorrectionService($salesCorrectionRepository);
+    }
+
     public function createTransactionProductService() {
         $transactionProductRepository = new TransactionProductRepository($this->apiClient);
         return new TransactionProductService($transactionProductRepository);
@@ -226,6 +244,11 @@ class ServiceFactory {
         return new SalesStatisticsService($salesStatisticsRepository);
     }
 
+    public function createProductionPlanningService() {
+        $productionPlanningRepository = new ProductionPlanningRepository($this->apiClient);
+        return new ProductionPlanningService($productionPlanningRepository);
+    }
+
     public function createReportService() {
         $reportRepository = new ReportRepository($this->apiClient);
         return new ReportService($reportRepository);
@@ -254,6 +277,11 @@ class ServiceFactory {
     public function createRecipeService() {
         $recipeRepository = new RecipeRepository($this->apiClient);
         return new RecipeService($recipeRepository);
+    }
+
+    public function createSubrecipeService() {
+        $subrecipeRepository = new SubrecipeRepository($this->apiClient);
+        return new SubrecipeService($subrecipeRepository);
     }
 
     public function createDailyShiftService() {

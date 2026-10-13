@@ -40,7 +40,7 @@ class ProductController extends Controller
 
     public function details($id)
     {
-        $data['product_data'] = $this->safeFetch([$this->productService, 'getById'], $this->errors, $id);
+        $data['product_data'] = $this->safeFetch([$this->productService, 'getById'], $this->errors, [$id,true]);
 
         $data['recipe_calculation'] = null;
         $data['recipe_data'] = null;

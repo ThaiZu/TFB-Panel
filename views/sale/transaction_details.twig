@@ -1,0 +1,348 @@
+{# views/sale/transaction_details.twig #}
+{% extends "layouts/clients.twig" %}
+
+{% block title %}{{ translations.transaction_details }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3>{{ translations.transaction_details }}</h3>
+                {% if transaction is not empty %}
+                    <p class="text-subtitle text-muted mb-0">{{ translations.transaction_number }}{{ transaction.getId() }}</p>
+                {% endif %}
+            </div>
+
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ root }}/transactions" class="btn btn-secondary">
+                    <i class="bi bi-arrow-left"></i> {{ translations.back_to_list }}
+                </a>
+                {# TEMP: sales_corrections.create check disabled for testing. #}
+                {# {% if transaction is not empty and 'sales_corrections.create' in permissions %} #}
+                {% if transaction is not empty %}
+                    {% set correctionFlags = correctionState ? correctionState.flags() : {} %}
+                    {% if correctionFlags.is_fully_corrected|default(false) %}
+                        <button class="btn btn-outline-secondary" type="button" disabled>
+                            <i class="bi bi-check2-circle"></i> {{ translations.transaction_fully_corrected_short }}
+                        </button>
+                    {% else %}
+                        <a class="btn btn-outline-primary" href="{{ root }}/transactions/{{ transaction.getId() }}/corrections/new">
+                            <i class="bi bi-arrow-counterclockwise"></i> {{ translations.create_sales_correction }}
+                        </a>
+                    {% endif %}
+                {% endif %}
+                {% if transaction is not empty and transaction.getIdInvoice() is empty %}
+                    <button class="btn btn-outline-success" type="button" onclick="downloadReceipt({{ transaction.getId() }})">
+                        <i class="bi bi-download"></i> {{ translations.download_receipt_pdf }}
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if errors is not empty %}
+            <div class="row mt-3">
+                <div class="col-12 col-md-6 offset-md-3">
+                    <div class="alert alert-danger text-center" role="alert">{{ errors|join('<br>')|raw }}</div>
+                </div>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% if transaction is not empty %}
+        {% set paymentType = transaction.getIdPaymentType() %}
+        {% set paymentLabel = paymentType == 0 ? translations.payment_unpaid : (paymentType == 1 ? translations.payment_cash : (paymentType == 2 ? translations.payment_card : (paymentType == 15 ? translations.payment_webshop : translations.payment_type_unknown ~ paymentType))) %}
+        {% set paymentBadge = paymentType == 0 ? 'bg-danger' : 'bg-success' %}
+        {% set clientIsAssigned = transaction.getIdClient() is not null %}
+        {% set clientTypeLabel = transaction.getIsClientB2B() == 1 ? translations.b2b_client : translations.b2c_client %}
+        {% set salesTime = transaction.getInsertTimestamp() %}
+
+        <div class="row g-4">
+            <div class="col-12 col-lg-4">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header">
+                        <h4 class="card-title">{{ translations.summary }}</h4>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr>
+                                <td class="fw-bold">{{ translations.payment_status }}</td>
+                                <td>
+                                    <span class="badge {{ paymentBadge }}">{{ paymentLabel }}</span>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.ticket_key }}</td>
+                                <td>{{ transaction.getTicketKey() }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.amount }}</td>
+                                <td>{{ transaction.getTotalGrossAmountAfterDiscount() }} {{ currency_symbol }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.sales_time }}</td>
+                                <td>{{ salesTime ? salesTime|date('Y-m-d H:i') : '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.type }}</td>
+                                <td>
+                                    {% if clientIsAssigned %}
+                                        <span class="badge bg-info">{{ clientTypeLabel }}</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ translations.unassigned }}</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.client }}</td>
+                                <td>
+                                    {% if clientIsAssigned %}
+                                        {{ transaction.getClientName() }}
+                                    {% else %}
+                                        {{ translations.no_assignment }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.notes }}</td>
+                                <td>{{ transaction.getRemark() ? transaction.getRemark() : '-' }}</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold">{{ translations.invoice_reminder }}</td>
+                                <td>
+                                    {% if transaction.getWillBeInvoice() == 1 %}
+                                        {{ translations.yes }}
+                                    {% else %}
+                                        {{ translations.no }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% if transaction.getIdInvoice() is not empty %}
+                                <tr>
+                                    <td class="fw-bold">{{ translations.invoice }}</td>
+                                    <td>#{{ transaction.getIdInvoice() }}</td>
+                                </tr>
+                            {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
+                        <h4 class="card-title">{{ translations.transaction_remark }}</h4>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <input type="hidden" id="transaction_id" value="{{ transaction.getId() }}">
+                        <textarea class="form-control" rows="5" id="transaction_remark">{{ transaction.getRemark() }}</textarea>
+                        <button class="btn btn-primary mt-3 float-end" type="button" onclick="saveRemark({{ transaction.getId() }})">
+                            {{ translations.save_notes }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-lg-8">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
+                        <h4 class="card-title">{{ translations.transaction_items }}</h4>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        {% if transaction.getProducts() is empty %}
+                            <div class="alert alert-light mb-0">{{ translations.no_items_in_transaction }}</div>
+                        {% else %}
+                            <div class="table-responsive">
+                                <table class="table table-striped align-middle">
+                                    <thead>
+                                    <tr>
+                                        <th>{{ translations.product }}</th>
+                                        <th class="text-end">{{ translations.unit_price }}</th>
+                                        <th class="text-end">{{ translations.quantity }}</th>
+                                        <th class="text-end">{{ translations.discount }}</th>
+                                        <th class="text-end">{{ translations.amount }}</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody>
+                                    {% set totalGross = 0 %}
+                                    {% for product in transaction.getProducts() %}
+                                        {% set totalGross = totalGross + product.getTotalGrossValueAfterDiscount() %}
+                                        <tr>
+                                            <td>{{ product.getDisplayProductName() }}</td>
+                                            <td class="text-end">{{ product.getUnitGrossPrice() }}</td>
+                                            <td class="text-end">{{ product.getQuantity() }}</td>
+                                            <td class="text-end">{{ product.getItemDiscountValue() }}</td>
+                                            <td class="text-end">{{ product.getTotalGrossValueAfterDiscount() }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                    </tbody>
+                                    <tfoot>
+                                    <tr>
+                                        <th colspan="4" class="text-end">{{ translations.total }}</th>
+                                        <th class="text-end">{{ totalGross }} {{ currency_symbol }}</th>
+                                    </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                {% if not clientIsAssigned %}
+                    <div class="card fb-card mt-4">
+                        <div class="card-header fb-card-header">
+                            <h4 class="card-title">{{ translations.assign_client }}</h4>
+                        </div>
+                        <div class="card-body fb-card-body">
+                            <div class="form-check form-switch mb-4">
+                                <input class="form-check-input" type="checkbox" role="switch" id="enable_client_assignment" onchange="toggleClientAssignment()">
+                                <label class="form-check-label" for="enable_client_assignment">
+                                    {{ translations.enable_client_assignment }}
+                                </label>
+                            </div>
+
+                            <div class="row g-3 align-items-end">
+                                <div class="col-12 col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="client_type" id="client_type_b2b" value="b2b" checked disabled onclick="toggleClientType()">
+                                        <label class="form-check-label" for="client_type_b2b">{{ translations.b2b_client }}</label>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-9">
+                                    <select class="form-select" id="select_b2b_client" disabled>
+                                        {% for client in b2b_clients %}
+                                            <option value="{{ client.getId() }}">{{ client.getCompanyName() }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="col-12 col-md-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="client_type" id="client_type_b2c" value="b2c" disabled onclick="toggleClientType()">
+                                        <label class="form-check-label" for="client_type_b2c">{{ translations.b2c_client }}</label>
+                                    </div>
+                                </div>
+                                <div class="col-12 col-md-9">
+                                    <select class="form-select" id="select_b2c_client" disabled>
+                                        {% for client in b2c_clients %}
+                                            <option value="{{ client.getId() }}">{{ client.getName() }} {{ client.getSurname() }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-end mt-3">
+                                <button class="btn btn-success" type="button" id="assign_client_button" disabled onclick="assignClient({{ transaction.getId() }})">
+                                    {{ translations.assign_client }}
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <script>
+            function toggleClientAssignment() {
+                const enabled = document.getElementById('enable_client_assignment');
+                const b2bRadio = document.getElementById('client_type_b2b');
+                const b2cRadio = document.getElementById('client_type_b2c');
+                const b2bSelect = document.getElementById('select_b2b_client');
+                const b2cSelect = document.getElementById('select_b2c_client');
+                const button = document.getElementById('assign_client_button');
+
+                if (!enabled || !b2bRadio || !b2cRadio || !b2bSelect || !b2cSelect || !button) {
+                    return;
+                }
+
+                const isEnabled = enabled.checked;
+                b2bRadio.disabled = !isEnabled;
+                b2cRadio.disabled = !isEnabled;
+                b2bSelect.disabled = !isEnabled || !b2bRadio.checked;
+                b2cSelect.disabled = !isEnabled || !b2cRadio.checked;
+                button.disabled = !isEnabled;
+
+                if (!isEnabled) {
+                    return;
+                }
+
+                toggleClientType();
+            }
+
+            function toggleClientType() {
+                const enabled = document.getElementById('enable_client_assignment');
+                const selected = document.querySelector('input[name="client_type"]:checked');
+                const b2bSelect = document.getElementById('select_b2b_client');
+                const b2cSelect = document.getElementById('select_b2c_client');
+
+                if (!enabled || !enabled.checked || !selected || !b2bSelect || !b2cSelect) {
+                    return;
+                }
+
+                b2bSelect.disabled = selected.value !== 'b2b';
+                b2cSelect.disabled = selected.value !== 'b2c';
+            }
+
+            async function assignClient(transactionId) {
+                const selected = document.querySelector('input[name="client_type"]:checked');
+                if (!selected) {
+                    showSnack(false, {{ translations.choose_client_type|json_encode|raw }});
+                    return;
+                }
+
+                const selectId = selected.value === 'b2b' ? 'select_b2b_client' : 'select_b2c_client';
+                const select = document.getElementById(selectId);
+
+                if (!select || !select.value) {
+                    showSnack(false, {{ translations.choose_client|json_encode|raw }});
+                    return;
+                }
+
+                const result = await api(`/ajax/transactions/${transactionId}`, {
+                    method: 'PATCH',
+                    data: {
+                        id: transactionId,
+                        id_client: select.value
+                    }
+                });
+
+                if (!result.ok) {
+                    showSnack(false, result.description || {{ translations.failed_assign_client|json_encode|raw }});
+                    return;
+                }
+
+                showSnack(true);
+                window.location.reload();
+            }
+
+            async function saveRemark(transactionId) {
+                const remarkInput = document.getElementById('transaction_remark');
+
+                const result = await api(`/ajax/transactions/${transactionId}`, {
+                    method: 'PATCH',
+                    data: {
+                        id: transactionId,
+                        remark: remarkInput ? remarkInput.value : ''
+                    }
+                });
+
+                if (!result.ok) {
+                    showSnack(false, result.description || {{ translations.failed_save_notes|json_encode|raw }});
+                    return;
+                }
+
+                showSnack(true);
+                window.location.reload();
+            }
+
+            async function downloadReceipt(transactionId) {
+                await downloadPdf(`/ajax/transactions/${transactionId}/receipt`, {}, 'receipt.pdf', 'GET');
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                toggleClientAssignment();
+            });
+        </script>
+    {% endif %}
+{% endblock %}

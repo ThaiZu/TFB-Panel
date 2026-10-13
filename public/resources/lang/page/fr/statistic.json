@@ -6,6 +6,7 @@
   "category": "Catégorie",
   "client_qty": "Nombre de clients",
   "cost": "Coût",
+  "cost_gross": "Coût TVAC",
   "customer_distribution_hour": "Distribution des clients / heure",
   "data_not_found": "Données non trouvées",
   "date": "Date",

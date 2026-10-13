@@ -1,0 +1,158 @@
+/* Navigation only: no API requests or business-state storage. */
+(() => {
+    'use strict';
+    const sidebar = document.getElementById('sidebar');
+    if (!sidebar) return;
+    const mobile = window.matchMedia('(max-width:1199px)');
+    const toggles = [...document.querySelectorAll('.fb-menu-toggle, .burger-btn')];
+    const close = sidebar.querySelector('.fb-nav-close');
+    let opener = null;
+    function setOpen(open, restore = false) {
+        sidebar.classList.toggle('active', open);
+        document.body.classList.toggle('fb-nav-open', open && mobile.matches);
+        toggles.forEach(button => button.setAttribute('aria-expanded', String(open)));
+        sidebar.inert = !open;
+        if (restore && opener) opener.focus();
+    }
+    toggles.forEach(button => button.addEventListener('click', event => {
+        event.preventDefault();
+        opener = button;
+        const open = !sidebar.classList.contains('active');
+        setOpen(open);
+        if (open && mobile.matches) close?.focus();
+    }));
+    close?.addEventListener('click', () => setOpen(false, true));
+    document.querySelector('.fb-nav-backdrop')?.addEventListener('click', () => setOpen(false, true));
+    mobile.addEventListener('change', () => setOpen(!mobile.matches));
+    setOpen(!mobile.matches);
+    document.addEventListener('keydown', event => {
+        if (!mobile.matches || !sidebar.classList.contains('active')) return;
+        if (event.key === 'Escape') { setOpen(false, true); return; }
+        if (event.key !== 'Tab') return;
+        const items = [...sidebar.querySelectorAll('a[href],button,input')].filter(el => !el.disabled && el.getClientRects().length);
+        const first = items[0], last = items[items.length - 1];
+        if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    });
+    const groups = [...sidebar.querySelectorAll('.has-sub')];
+    const topLevelGroups = groups.filter(group => group.parentElement?.classList.contains('menu'));
+    let searching = false;
+    let groupsBeforeSearch = null;
+    const storageKey = 'tfb.panel.sidebar.openSection';
+
+    function setGroupOpen(group, open, remember = true) {
+        const trigger = group.querySelector(':scope > .sidebar-link');
+        const submenu = group.querySelector(':scope > .submenu');
+        if (!trigger || !submenu) return;
+        submenu.style.display = open ? 'block' : 'none';
+        trigger.setAttribute('aria-expanded', String(open));
+        group.classList.toggle('active', open);
+        if (open && remember && !searching && topLevelGroups.includes(group)) {
+            try { localStorage.setItem(storageKey, trigger.textContent.trim()); } catch (error) {}
+        }
+    }
+
+    function closeOtherTopLevelGroups(openGroup) {
+        topLevelGroups.forEach(group => {
+            if (group !== openGroup) setGroupOpen(group, false, false);
+        });
+    }
+
+    groups.forEach((group, index) => {
+        const trigger = group.querySelector(':scope > .sidebar-link');
+        const submenu = group.querySelector(':scope > .submenu');
+        if (!trigger || !submenu) return;
+        submenu.id ||= 'fb-nav-group-' + index;
+        trigger.setAttribute('aria-controls', submenu.id);
+        trigger.setAttribute('aria-expanded', 'false');
+        submenu.style.display = 'none';
+        trigger.addEventListener('click', event => {
+            const href = trigger.getAttribute('href') || '#';
+            if (href !== '#') return;
+            event.preventDefault();
+            const open = trigger.getAttribute('aria-expanded') !== 'true';
+            if (open && !searching && topLevelGroups.includes(group)) closeOtherTopLevelGroups(group);
+            setGroupOpen(group, open);
+        });
+    });
+
+    const leaves = [...sidebar.querySelectorAll('.menu a[href]')].filter(link => !link.getAttribute('href').startsWith('#'));
+    const path = window.location.pathname.replace(/\/$/, '');
+    let best = null;
+    leaves.forEach(link => {
+        const href = new URL(link.href).pathname.replace(/\/$/, '');
+        if ((href === path || (href && path.startsWith(href + '/'))) && (!best || href.length > new URL(best.href).pathname.replace(/\/$/, '').length)) best = link;
+    });
+    if (best) {
+        best.setAttribute('aria-current', 'page');
+        best.closest('li')?.classList.add('active');
+        let parent = best.parentElement;
+        while (parent && parent !== sidebar) {
+            if (parent.classList.contains('submenu')) {
+                const group = parent.parentElement;
+                if (topLevelGroups.includes(group)) closeOtherTopLevelGroups(group);
+                setGroupOpen(group, true);
+            }
+            parent = parent.parentElement;
+        }
+    } else {
+        try {
+            const last = localStorage.getItem(storageKey);
+            const group = topLevelGroups.find(item => item.querySelector(':scope > .sidebar-link')?.textContent.trim() === last);
+            if (group) setGroupOpen(group, true, false);
+        } catch (error) {}
+    }
+
+    const search = sidebar.querySelector('[data-fb-nav-search]');
+    const empty = sidebar.querySelector('[data-fb-nav-empty]');
+    const menu = sidebar.querySelector('.menu');
+    const normalize = value => value.toLocaleLowerCase().normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').trim();
+
+    function filterNavigation() {
+        const words = normalize(search.value).split(/\s+/).filter(Boolean);
+        if (words.length && !searching) {
+            groupsBeforeSearch = new Map(groups.map(group => [group,
+                group.querySelector(':scope > .sidebar-link')?.getAttribute('aria-expanded') === 'true']));
+        }
+        searching = words.length > 0;
+        function filterItem(item, parentLabel = '') {
+            const link = item.querySelector(':scope > .sidebar-link');
+            if (!link) return false;
+            const label = parentLabel + ' ' + normalize(link.textContent);
+            const children = [...(item.querySelector(':scope > .submenu')?.children || [])];
+            let visible;
+            if (children.length) {
+                // Visit every child, even after finding the first match.
+                const matches = children.map(child => filterItem(child, label));
+                visible = matches.some(Boolean);
+                if (searching) setGroupOpen(item, visible, false);
+            } else {
+                visible = !searching || words.every(word => label.includes(word));
+            }
+            item.hidden = !visible;
+            return visible;
+        }
+        const matches = [...menu.children].map(item => filterItem(item));
+        if (empty) empty.hidden = !searching || matches.some(Boolean);
+        if (!searching && groupsBeforeSearch) {
+            groupsBeforeSearch.forEach((open, group) => setGroupOpen(group, open, false));
+            groupsBeforeSearch = null;
+        }
+    }
+    if (search && menu) {
+        search.addEventListener('input', filterNavigation);
+        search.addEventListener('search', filterNavigation);
+        filterNavigation();
+    }
+
+
+    // Associate legacy sibling labels in migrated forms without altering payloads.
+    document.querySelectorAll('.fb-ui .page-content input:not([type=hidden]), .fb-ui .page-content select, .fb-ui .page-content textarea').forEach((field, index) => {
+        if (field.labels?.length || field.hasAttribute('aria-label')) return;
+        const label = field.previousElementSibling;
+        if (label?.tagName !== 'LABEL') return;
+        field.id ||= 'fb-field-' + index;
+        label.htmlFor = field.id;
+    });
+})();

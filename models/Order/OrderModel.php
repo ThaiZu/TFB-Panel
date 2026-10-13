@@ -27,6 +27,11 @@ class OrderModel implements \JsonSerializable
     private $proforma_status;
     private $proforma_uuid;
     private $proforma_received_at;
+    private $supplier_fulfillment_status;
+    private $logistics_status;
+    private $planned_delivery_date;
+    private $supplier_fulfillment_version;
+    private $supplier_fulfillment_changed;
 
     protected $products = [];
 
@@ -58,6 +63,11 @@ class OrderModel implements \JsonSerializable
         $this->proforma_status = $data['proforma_status'] ?? null;
         $this->proforma_uuid = $data['proforma_uuid'] ?? null;
         $this->proforma_received_at = $data['proforma_received_at'] ?? null;
+        $this->supplier_fulfillment_status = $data['supplier_fulfillment_status'] ?? null;
+        $this->logistics_status = $data['logistics_status'] ?? ($data['status'] ?? null);
+        $this->planned_delivery_date = $data['planned_delivery_date'] ?? null;
+        $this->supplier_fulfillment_version = $data['supplier_fulfillment_version'] ?? ($data['version'] ?? null);
+        $this->supplier_fulfillment_changed = $data['supplier_fulfillment_changed'] ?? ($data['has_supplier_changes'] ?? null);
 
 
         if (isset($data['products']) && !empty($data['products'])) {
@@ -96,6 +106,11 @@ class OrderModel implements \JsonSerializable
             'proforma_status' => $this->proforma_status,
             'proforma_uuid' => $this->proforma_uuid,
             'proforma_received_at' => $this->proforma_received_at,
+            'supplier_fulfillment_status' => $this->supplier_fulfillment_status,
+            'logistics_status' => $this->logistics_status,
+            'planned_delivery_date' => $this->planned_delivery_date,
+            'supplier_fulfillment_version' => $this->supplier_fulfillment_version,
+            'supplier_fulfillment_changed' => $this->supplier_fulfillment_changed,
             'products' => $this->products
         ];
     }
@@ -212,6 +227,31 @@ class OrderModel implements \JsonSerializable
     public function getProformaReceivedAt()
     {
         return $this->proforma_received_at;
+    }
+
+    public function getSupplierFulfillmentStatus(): ?string
+    {
+        return $this->supplier_fulfillment_status;
+    }
+
+    public function getLogisticsStatus(): ?string
+    {
+        return $this->logistics_status;
+    }
+
+    public function getPlannedDeliveryDate(): ?string
+    {
+        return $this->planned_delivery_date;
+    }
+
+    public function getSupplierFulfillmentVersion(): ?int
+    {
+        return $this->supplier_fulfillment_version !== null ? (int) $this->supplier_fulfillment_version : null;
+    }
+
+    public function hasSupplierFulfillmentChanges(): bool
+    {
+        return (bool) $this->supplier_fulfillment_changed;
     }
 
     public function getProducts()

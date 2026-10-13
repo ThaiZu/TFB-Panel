@@ -1,1 +1,18 @@
-{}
+{
+  "install_app": "Zainstaluj aplikację",
+  "install_app_subtitle": "Szybszy dostęp, działa offline",
+  "install": "Zainstaluj",
+  "add_to_home_screen": "Dodaj do ekranu głównego",
+  "page_title": "Logowanie",
+  "app_subtitle": "Panel franczyzobiorcy",
+  "welcome_back": "Witaj z powrotem",
+  "sign_in_to_continue": "Zaloguj się, aby kontynuować",
+  "login_label": "Login",
+  "login_placeholder": "Wpisz login",
+  "password_label": "Hasło",
+  "password_placeholder": "Wpisz hasło",
+  "login_button": "Zaloguj się",
+  "prefer_desktop": "Wolisz wersję pełną?",
+  "open_in_browser": "Otwórz w przeglądarce",
+  "logging_in": "Logowanie..."
+}

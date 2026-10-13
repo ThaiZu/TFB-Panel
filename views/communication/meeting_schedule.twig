@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/communication.twig' %}
 
 {% block title %}{{ translations.meeting_schedule }}{% endblock %}
 
@@ -22,7 +22,7 @@
 
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100 stat-filter-card"
-             data-filter="all" role="button" title="Pokaż wszystkie nadchodzące"
+             data-filter="all" role="button" title="{{ translations.show_all_upcoming }}"
              style="cursor:pointer; transition:box-shadow .15s, transform .15s">
             <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -39,7 +39,7 @@
 
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100 stat-filter-card"
-             data-filter="group" role="button" title="Filtruj: spotkania grupowe"
+             data-filter="group" role="button" title="{{ translations.filter_group_meetings }}"
              style="cursor:pointer; transition:box-shadow .15s, transform .15s">
             <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"
@@ -58,7 +58,7 @@
 
     <div class="col-6 col-md-3">
         <div class="card border-0 shadow-sm h-100 stat-filter-card"
-             data-filter="individual" role="button" title="Filtruj: spotkania indywidualne"
+             data-filter="individual" role="button" title="{{ translations.filter_individual_meetings }}"
              style="cursor:pointer; transition:box-shadow .15s, transform .15s">
             <div class="card-body d-flex align-items-center gap-3 py-3">
                 <div class="rounded-circle bg-info bg-opacity-10 d-flex align-items-center justify-content-center flex-shrink-0"

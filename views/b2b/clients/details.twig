@@ -1,0 +1,1193 @@
+{% extends "layouts/clients.twig" %}
+
+{% set client = client|default({}) %}
+{% set profile = profile|default({}) %}
+{% set profile = profile|default(client.profile|default({})) %}
+{% set attributes = attributes|default({}) %}
+{% set dictionaries = dictionaries|default({}) %}
+{% set ordersHistory = ordersHistory|default({}) %}
+{% set recentOrders = ordersHistory.recent|default([]) %}
+{% set credit = client.credit|default({}) %}
+{% set recurrence = client.recurrence|default({}) %}
+{% set clientName = client.company_name|default(client.absolute_name|default(translations.client_prefix ~ clientId)) %}
+
+{% set scoreLabels = {
+    '': translations.type_none,
+    'A': 'A',
+    'B': 'B',
+    'C': 'C',
+    'D': 'D'
+} %}
+
+{% set clientTypeLabels = {
+    '': translations.type_none,
+    'standard': translations.type_standard,
+    'vip': translations.type_vip,
+    'wholesale': translations.type_wholesale,
+    'restaurant': translations.type_restaurant,
+    'hotel': translations.type_hotel,
+    'other': translations.type_other
+} %}
+
+{% set serviceModeLabels = {
+    '': translations.type_none,
+    'pickup': translations.mode_pickup,
+    'delivery': translations.mode_delivery,
+    'both': translations.mode_both
+} %}
+
+{% set missingFields = [] %}
+{% if client.company_name is not defined or client.company_name is empty %}
+    {% set missingFields = missingFields|merge([translations.missing_field_name]) %}
+{% endif %}
+{% if client.tax_number is not defined or client.tax_number is empty %}
+    {% set missingFields = missingFields|merge([translations.missing_field_vat]) %}
+{% endif %}
+{% if (client.street is not defined or client.street is empty) or (client.city is not defined or client.city is empty) %}
+    {% set missingFields = missingFields|merge([translations.missing_field_address]) %}
+{% endif %}
+{% if (client.email is not defined or client.email is empty) and (client.phone is not defined or client.phone is empty) %}
+    {% set missingFields = missingFields|merge([translations.missing_field_contact]) %}
+{% endif %}
+
+{% block title %}{{ clientName }}{% endblock %}
+
+{% block head %}
+    <style>
+        .client-details-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .client-details-hero {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 20px;
+            color: #fff;
+            box-shadow: 0 12px 28px rgba(18, 31, 25, 0.08);
+        }
+
+        .client-details-hero h3 {
+            margin: 0;
+            font-size: 1.35rem;
+            font-weight: 800;
+        }
+
+        .client-details-hero .subtitle {
+            margin-top: 4px;
+            color: #000000;
+            font-size: 0.88rem;
+        }
+
+        .detail-card {
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            border-radius: 16px;
+            box-shadow: 0 10px 24px rgba(17, 24, 39, 0.04);
+        }
+
+        .detail-card .card-header {
+            background: #fff;
+            border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+            padding: 14px 16px;
+        }
+
+        .detail-card .card-body {
+            padding: 16px;
+        }
+
+        .detail-section-title {
+            font-size: 0.72rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #6b7280;
+            margin-bottom: 10px;
+        }
+
+        .detail-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px;
+        }
+
+        .meta-chip {
+            padding: 10px 12px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            background: #fafafa;
+        }
+
+        .meta-chip .label {
+            font-size: 0.66rem;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #6b7280;
+            font-weight: 700;
+            margin-bottom: 2px;
+        }
+
+        .meta-chip .value {
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #111827;
+            word-break: break-word;
+        }
+
+        .badge-soft {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+            white-space: nowrap;
+        }
+
+        .badge-soft-green { background: #f0fdf4; color: #166534; border-color: #bbf7d0; }
+        .badge-soft-blue { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
+        .badge-soft-amber { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+        .badge-soft-red { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+        .badge-soft-slate { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+
+        .metric-list {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            align-items: baseline;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 8px;
+        }
+
+        .metric-row:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .metric-row .label {
+            color: #6b7280;
+            font-size: 0.82rem;
+        }
+
+        .metric-row .value {
+            font-weight: 700;
+            color: #111827;
+            text-align: right;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .form-grid .span-2 {
+            grid-column: span 2;
+        }
+
+        .form-label-small {
+            font-size: 0.68rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #6b7280;
+            margin-bottom: 4px;
+        }
+
+        .choices-box {
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            background: #fafafa;
+            padding: 10px;
+            max-height: 230px;
+            overflow: auto;
+        }
+
+        .choice-group {
+            display: grid;
+            gap: 8px;
+        }
+
+        .choice-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.86rem;
+            color: #111827;
+        }
+
+        .choice-item input {
+            accent-color: #1c3b2e;
+        }
+
+        .order-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.84rem;
+        }
+
+        .order-table th {
+            font-size: 0.64rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            color: #6b7280;
+            padding: 8px 6px;
+            border-bottom: 1px solid #e5e7eb;
+            text-align: left;
+            white-space: nowrap;
+        }
+
+        .order-table td {
+            padding: 8px 6px;
+            border-bottom: 1px solid #f1f5f9;
+            vertical-align: middle;
+        }
+
+        .order-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .order-transaction-link {
+            border: 0;
+            background: transparent;
+            color: #0f766e;
+            font-weight: 700;
+            padding: 0;
+            text-decoration: underline;
+            text-underline-offset: 2px;
+        }
+
+        .order-transaction-link:hover {
+            color: #115e59;
+        }
+
+        .summary-progress {
+            height: 8px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        .summary-progress-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+
+        .feedback-line {
+            font-size: 0.84rem;
+            min-height: 20px;
+            margin-top: 8px;
+        }
+
+        .feedback-line.ok { color: #15803d; }
+        .feedback-line.err { color: #dc2626; }
+
+        .sticky-top-card {
+            position: sticky;
+            top: 16px;
+        }
+
+        @media (max-width: 1199px) {
+            .sticky-top-card {
+                position: static;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .detail-meta,
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-grid .span-2 {
+                grid-column: auto;
+            }
+        }
+    </style>
+{% endblock %}
+
+{% block page_heading %}
+    <div class="client-details-hero">
+        <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3">
+            <div>
+                <h3>{{ clientName }}</h3>
+                <div class="subtitle">
+                    {{ translations.b2b_clients_subtitle }}
+                </div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ root }}/b2b/clients" class="btn btn-light">
+                    <i class="bi bi-arrow-left"></i> {{ translations.back }}
+                </a>
+                <a href="#basic-data-card" class="btn btn-outline-dark">
+                    <i class="bi bi-pencil-square"></i> {{ translations.action_basic_data }}
+                </a>
+                <a href="#profile-card" class="btn btn-outline-dark">
+                    <i class="bi bi-briefcase"></i> {{ translations.action_commercial_profile }}
+                </a>
+            </div>
+        </div>
+    </div>
+
+    {% if errors is not empty %}
+        <div class="row mt-3">
+            <div class="col-12">
+                <div class="alert alert-danger mb-0">
+                    {{ errors|join('<br>')|raw }}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="client-details-wrap">
+        {% if missingFields is not empty %}
+            <div class="alert alert-warning mb-0">
+                <strong>{{ translations.incomplete_alert_title }}</strong>
+                <div class="mt-1">
+                    {{ translations.missing_fields_prefix }}
+                    {{ missingFields|join(', ') }}
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="row g-3">
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card detail-card sticky-top-card h-100">
+                    <div class="card-header fb-card-header">
+                        <div class="detail-section-title mb-0">{{ translations.overview }}</div>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <div class="detail-meta mb-3">
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_company_name }}</div>
+                                <div class="value" id="summary-company-name">{{ client.company_name|default(client.absolute_name|default('—')) }}</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_vat }}</div>
+                                <div class="value" id="summary-vat">{{ client.tax_number|default('—') }}</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_email }}</div>
+                                <div class="value" id="summary-email">{{ client.email|default('—') }}</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_phone }}</div>
+                                <div class="value" id="summary-phone">{{ client.phone|default('—') }}</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_address }}</div>
+                                <div class="value" id="summary-address">
+                                    {% set streetLine = '' %}
+                                    {% if client.street|default('') is not empty %}
+                                        {% set streetLine = client.street|default('') %}
+                                    {% endif %}
+                                    {% if client.street_number|default('') is not empty %}
+                                        {% set streetLine = streetLine ? streetLine ~ ' ' ~ client.street_number|default('') : client.street_number|default('') %}
+                                    {% endif %}
+                                    {% set cityLine = '' %}
+                                    {% if client.zip|default('') is not empty %}
+                                        {% set cityLine = client.zip|default('') %}
+                                    {% endif %}
+                                    {% if client.city|default('') is not empty %}
+                                        {% set cityLine = cityLine ? cityLine ~ ' ' ~ client.city|default('') : client.city|default('') %}
+                                    {% endif %}
+                                    {% if streetLine or cityLine %}
+                                        {{ streetLine }}{% if streetLine and cityLine %}, {% endif %}{{ cityLine }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.info_field_can_deferral }}</div>
+                                <div class="value" id="summary-deferral">
+                                    {% if client.can_deferral %}
+                                        <span class="badge-soft badge-soft-green">{{ translations.info_yes }}</span>
+                                    {% else %}
+                                        <span class="badge-soft badge-soft-slate">{{ translations.info_no }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="detail-section-title">{{ translations.kpi_profile_title }}</div>
+                        <div class="metric-list">
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_score }}</div>
+                                <div class="value" id="summary-score">{{ scoreLabels[profile.score|default('')] }}</div>
+                            </div>
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_client_type }}</div>
+                                <div class="value" id="summary-client-type">{{ clientTypeLabels[profile.client_type|default('')] }}</div>
+                            </div>
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_service_mode }}</div>
+                                <div class="value" id="summary-service-mode">{{ serviceModeLabels[profile.service_mode|default('')] }}</div>
+                            </div>
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_orders_12m }}</div>
+                                <div class="value" id="summary-orders-12m">{{ client.orders_12m|default(0) }}</div>
+                            </div>
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_ca_12m }}</div>
+                                <div class="value" id="summary-ca-12m">{{ client.ca_12m|default(0)|number_format(2, ',', ' ') }} {{ currency_symbol }}</div>
+                            </div>
+                            <div class="metric-row">
+                                <div class="label">{{ translations.kpi_purchase_cycle }}</div>
+                                <div class="value" id="summary-cycle">
+                                    {% if recurrence.median_days is defined and recurrence.median_days %}
+                                        ~{{ recurrence.median_days }} {{ translations.days_abbr }}
+                                    {% else %}
+                                        —
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if credit.enabled|default(false) %}
+                            {% set creditPercent = credit.percent_used|default(0) %}
+                            {% set creditAlert = credit.alert|default('safe') %}
+                            <div class="mt-4">
+                                <div class="detail-section-title">{{ translations.credit }}</div>
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="badge-soft {{ creditAlert == 'danger' ? 'badge-soft-red' : (creditAlert == 'warning' ? 'badge-soft-amber' : 'badge-soft-green') }}" id="summary-credit-alert">
+                                        {{ creditPercent|round(0, 'common') }}%
+                                    </span>
+                                    <span class="small text-muted" id="summary-credit-value">
+                                        {{ credit.used|default(0)|number_format(2, ',', ' ') }} / {{ credit.limit|default(0)|number_format(2, ',', ' ') }} {{ currency_symbol }}
+                                    </span>
+                                </div>
+                                <div class="summary-progress">
+                                    <div class="summary-progress-fill" id="summary-credit-fill"
+                                         style="width: {{ creditPercent > 100 ? 100 : creditPercent }}%;
+                                         background: {{ creditAlert == 'danger' ? '#dc2626' : (creditAlert == 'warning' ? '#d97706' : '#16a34a') }};"></div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        {% if profile.notes is defined and profile.notes is not empty %}
+                            <div class="mt-4">
+                                <div class="detail-section-title">{{ translations.notes }}</div>
+                                <div class="p-3 rounded-3 bg-light border text-muted small">
+                                    {{ profile.notes }}
+                                </div>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card detail-card" id="basic-data-card">
+                    <div class="card-header fb-card-header">
+                        <div class="detail-section-title mb-0">{{ translations.action_basic_data }}</div>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <form id="basic-data-form">
+                            <div class="form-grid">
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.info_field_company_name }}</div>
+                                    <input type="text" class="form-control" id="basic-company-name" value="{{ client.company_name|default('') }}" autocomplete="off">
+                                </div>
+                                <div>
+                                    <div class="form-label-small">{{ translations.info_field_vat }}</div>
+                                    <input type="text" class="form-control" id="basic-tax-number" value="{{ client.tax_number|default('') }}" autocomplete="off">
+                                </div>
+                                <div>
+                                    <div class="form-label-small">{{ translations.info_field_email }}</div>
+                                    <input type="email" class="form-control" id="basic-email" value="{{ client.email|default('') }}" autocomplete="off">
+                                </div>
+                                <div>
+                                    <div class="form-label-small">{{ translations.info_field_phone }}</div>
+                                    <input type="text" class="form-control" id="basic-phone" value="{{ client.phone|default('') }}" autocomplete="off">
+                                </div>
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.info_field_address }}</div>
+                                    <input type="text" class="form-control mb-2" id="basic-street" value="{{ client.street|default('') }}" placeholder="{{ translations.info_edit_street }}" autocomplete="off">
+                                    <div class="row g-2">
+                                        <div class="col-12 col-md-6">
+                                            <input type="text" class="form-control" id="basic-street-number" value="{{ client.street_number|default('') }}" placeholder="{{ translations.info_edit_street }}" autocomplete="off">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <input type="text" class="form-control" id="basic-zip" value="{{ client.zip|default('') }}" placeholder="{{ translations.info_edit_zip }}" autocomplete="off">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <input type="text" class="form-control" id="basic-city" value="{{ client.city|default('') }}" placeholder="{{ translations.info_edit_city }}" autocomplete="off">
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="span-2">
+                                    <label class="form-check form-switch m-0">
+                                        <input class="form-check-input" type="checkbox" id="basic-can-deferral" {{ client.can_deferral ? 'checked' : '' }}>
+                                        <span class="form-check-label">{{ translations.info_field_can_deferral }}</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="submit" class="btn btn-success" id="basic-save-btn">
+                                    <i class="bi bi-check2"></i> {{ translations.save }}
+                                </button>
+                            </div>
+                            <div class="feedback-line" id="basic-feedback"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card fb-card detail-card mt-3" id="profile-card">
+                    <div class="card-header fb-card-header">
+                        <div class="detail-section-title mb-0">{{ translations.action_commercial_profile }}</div>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <form id="profile-form">
+                            <div class="form-grid">
+                                <div>
+                                    <div class="form-label-small">{{ translations.kpi_score }}</div>
+                                    <select class="form-select" id="profile-score">
+                                        {% for key, label in scoreLabels %}
+                                            <option value="{{ key }}" {{ profile.score|default('') == key ? 'selected' : '' }}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="form-label-small">{{ translations.kpi_client_type }}</div>
+                                    <select class="form-select" id="profile-client-type">
+                                        {% for key, label in clientTypeLabels %}
+                                            <option value="{{ key }}" {{ profile.client_type|default('') == key ? 'selected' : '' }}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.kpi_service_mode }}</div>
+                                    <select class="form-select" id="profile-service-mode">
+                                        {% for key, label in serviceModeLabels %}
+                                            <option value="{{ key }}" {{ profile.service_mode|default('') == key ? 'selected' : '' }}>{{ label }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.credit }}</div>
+                                    <div class="form-check form-switch">
+                                        <input class="form-check-input" type="checkbox" id="profile-credit-enabled" {{ credit.enabled|default(false) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="profile-credit-enabled">
+                                            {{ translations.credit_active }}
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="span-2" id="profile-credit-limit-wrap">
+                                    <div class="form-label-small">{{ translations.credit_limit_label }}</div>
+                                    <input type="number" step="0.01" min="0" class="form-control" id="profile-credit-limit" value="{{ credit.limit|default('') }}">
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="submit" class="btn btn-success" id="profile-save-btn">
+                                    <i class="bi bi-check2"></i> {{ translations.save }}
+                                </button>
+                            </div>
+                            <div class="feedback-line" id="profile-feedback"></div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card detail-card">
+                    <div class="card-header fb-card-header">
+                        <div class="detail-section-title mb-0">{{ translations.slider_title }}</div>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        <form id="attributes-form">
+                            <div class="form-grid">
+                                <div>
+                                    <div class="form-label-small">{{ translations.slider_b2b_type_section }}</div>
+                                    <select class="form-select" id="attributes-type">
+                                        <option value="">{{ translations.no_assignment }}</option>
+                                        {% for item in dictionaries.types|default([]) %}
+                                            <option value="{{ item.id }}" {{ attributes.id_b2b_client_type|default('') == item.id ? 'selected' : '' }}>
+                                                {{ item.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="form-label-small">{{ translations.slider_sector_section }}</div>
+                                    <select class="form-select" id="attributes-sector">
+                                        <option value="">{{ translations.no_assignment }}</option>
+                                        {% for item in dictionaries.sectors|default([]) %}
+                                            <option value="{{ item.id }}" {{ attributes.id_b2b_client_sector|default('') == item.id ? 'selected' : '' }}>
+                                                {{ item.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.slider_interests_section }}</div>
+                                    <div class="choices-box">
+                                        {% if dictionaries.interests|default([]) is empty %}
+                                            <div class="text-muted small">{{ translations.no_options }}</div>
+                                        {% else %}
+                                            <div class="choice-group">
+                                                {% for item in dictionaries.interests|default([]) %}
+                                                    <label class="choice-item">
+                                                        <input type="checkbox" name="interest_ids[]" value="{{ item.id }}" {{ item.id in attributes.interest_ids|default([]) ? 'checked' : '' }}>
+                                                        <span>{{ item.name }}</span>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                <div class="span-2">
+                                    <div class="form-label-small">{{ translations.slider_departments_section }}</div>
+                                    <div class="choices-box">
+                                        {% if dictionaries.departments|default([]) is empty %}
+                                            <div class="text-muted small">{{ translations.no_options }}</div>
+                                        {% else %}
+                                            <div class="choice-group">
+                                                {% for item in dictionaries.departments|default([]) %}
+                                                    <label class="choice-item">
+                                                        <input type="checkbox" name="department_ids[]" value="{{ item.id }}" {{ item.id in attributes.department_ids|default([]) ? 'checked' : '' }}>
+                                                        <span>{{ item.name }}</span>
+                                                    </label>
+                                                {% endfor %}
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="submit" class="btn btn-success" id="attributes-save-btn">
+                                    <i class="bi bi-check2"></i> {{ translations.save }}
+                                </button>
+                            </div>
+                            <div class="feedback-line" id="attributes-feedback"></div>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="card fb-card detail-card mt-3">
+                    <div class="card-header fb-card-header">
+                        <div class="detail-section-title mb-0">{{ translations.orders_history_title }}</div>
+                    </div>
+                    <div class="card-body fb-card-body">
+                        {% if recentOrders is empty %}
+                            <div class="text-muted fst-italic">{{ translations.orders_none }}</div>
+                        {% else %}
+                            <div class="table-responsive">
+                                <table class="order-table">
+                                    <thead>
+                                        <tr>
+                                            <th>{{ translations.col_order_id }}</th>
+                                            <th>{{ translations.col_date }}</th>
+                                            <th>{{ translations.ticket_key }}</th>
+                                            <th>{{ translations.col_amount }}</th>
+                                            <th>{{ translations.col_status }}</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {% set statusLabels = {
+                                            1: translations.order_status_new,
+                                            2: translations.order_status_completed,
+                                            3: translations.order_status_picked_up,
+                                            4: translations.order_status_unpicked
+                                        } %}
+                                        {% for order in recentOrders|slice(0, 10) %}
+                                            <tr>
+                                                <td>
+                                                    {% if order.id|default(null) %}
+                                                        <button
+                                                            type="button"
+                                                            class="order-transaction-link"
+                                                            onclick="showB2BOrderDetails({{ order.id }})"
+                                                        >
+                                                            #{{ order.id }}
+                                                        </button>
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if order.date is defined and order.date %}
+                                                        {{ order.date|date('d.m.Y') }}
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if order.id_transaction|default(null) and order.ticket_key|default('') %}
+                                                        <button
+                                                            type="button"
+                                                            class="order-transaction-link"
+                                                            onclick="showB2BTransactionDetails({{ order.id_transaction }}, {{ order.ticket_key|json_encode|raw }})"
+                                                        >
+                                                            {{ order.ticket_key }}
+                                                        </button>
+                                                    {% else %}
+                                                        —
+                                                    {% endif %}
+                                                </td>
+                                                <td>{{ order.amount|default(0)|number_format(2, ',', ' ') }} {{ currency_symbol }}</td>
+                                                <td>
+                                                    {% set statusId = order.id_order_status|default(null) %}
+                                                    <span class="badge-soft {{ statusId == 2 ? 'badge-soft-green' : (statusId == 4 ? 'badge-soft-red' : (statusId == 3 ? 'badge-soft-blue' : 'badge-soft-amber')) }}">
+                                                        {% if statusId in [1, 2, 3, 4] %}
+                                                            {{ statusLabels[statusId] }}
+                                                        {% else %}
+                                                            —
+                                                        {% endif %}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% if recentOrders|length > 10 %}
+                                <div class="text-muted small mt-2">
+                                    {{ translations.orders_more|replace({'{n}': recentOrders|length - 10}) }}
+                                </div>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="b2bOrderDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        {{ translations.order_preview }}
+                        <span class="text-muted" id="b2b-order-number"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="b2b-order-loading" class="text-center py-4 d-none">
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                        {{ translations.loading }}
+                    </div>
+                    <div id="b2b-order-content">
+                        <div class="detail-meta mb-3">
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.client_name }}</div>
+                                <div class="value" id="b2b-order-client">—</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.phone }}</div>
+                                <div class="value" id="b2b-order-phone">—</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.pick_up_datetime }}</div>
+                                <div class="value" id="b2b-order-pickup">—</div>
+                            </div>
+                            <div class="meta-chip">
+                                <div class="label">{{ translations.order_value }}</div>
+                                <div class="value" id="b2b-order-total">—</div>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <div class="form-label-small">{{ translations.comment }}</div>
+                            <div class="text-muted" id="b2b-order-comment">—</div>
+                        </div>
+                        <div class="table-responsive" id="b2b-order-products-wrap">
+                            <table class="table table-striped mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>{{ translations.product_name }}</th>
+                                        <th>{{ translations.quantity }}</th>
+                                        <th>{{ translations.unit_price_short }}</th>
+                                        <th>{{ translations.total_price_short }}</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="b2b-order-products"></tbody>
+                            </table>
+                        </div>
+                        <div id="b2b-order-empty" class="text-muted fst-italic d-none">
+                            {{ translations.items_not_found }}
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        {{ translations.close }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="b2bTransactionDetailsModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        {{ translations.transaction_details }}
+                        <span class="text-muted" id="b2b-transaction-ticket"></span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <div id="b2b-transaction-loading" class="text-center py-4 d-none">
+                        <span class="spinner-border spinner-border-sm me-2"></span>
+                        {{ translations.loading }}
+                    </div>
+                    <div class="table-responsive" id="b2b-transaction-products-wrap">
+                        <table class="table table-striped mb-0">
+                            <thead>
+                                <tr>
+                                    <th>{{ translations.product }}</th>
+                                    <th>{{ translations.unit_price }}</th>
+                                    <th>{{ translations.quantity }}</th>
+                                    <th>{{ translations.discount }}</th>
+                                    <th>{{ translations.amount }}</th>
+                                </tr>
+                            </thead>
+                            <tbody id="b2b-transaction-products"></tbody>
+                        </table>
+                    </div>
+                    <div id="b2b-transaction-empty" class="text-muted fst-italic d-none">
+                        {{ translations.items_not_found }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        {{ translations.close }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const CLIENT_ID = {{ clientId|json_encode|raw }};
+        const CURRENCY_SYMBOL = {{ currency_symbol|json_encode|raw }};
+        let b2bTransactionDetailsModal = null;
+        let b2bOrderDetailsModal = null;
+
+        function setFeedback(el, message, ok) {
+            if (!el) return;
+            el.textContent = message || '';
+            el.className = 'feedback-line ' + (ok ? 'ok' : 'err');
+        }
+
+        function setButtonState(button, loading, label) {
+            if (!button) return;
+            button.disabled = loading;
+            button.innerHTML = loading
+                ? '<span class="spinner-border spinner-border-sm me-1"></span> {{ translations.saving }}'
+                : label;
+        }
+        function reloadAfterSuccess() {
+            setTimeout(function () {
+                window.location.reload();
+            }, 650);
+        }
+
+        function getB2BTransactionDetailsModal() {
+            if (!b2bTransactionDetailsModal) {
+                b2bTransactionDetailsModal = new bootstrap.Modal(document.getElementById('b2bTransactionDetailsModal'), {});
+            }
+
+            return b2bTransactionDetailsModal;
+        }
+
+        function getB2BOrderDetailsModal() {
+            if (!b2bOrderDetailsModal) {
+                b2bOrderDetailsModal = new bootstrap.Modal(document.getElementById('b2bOrderDetailsModal'), {});
+            }
+
+            return b2bOrderDetailsModal;
+        }
+
+        function formatTransactionMoney(value) {
+            const number = Number(value || 0);
+            return number.toFixed(2) + ' ' + CURRENCY_SYMBOL;
+        }
+
+        function renderTransactionProducts(products) {
+            const tbody = document.getElementById('b2b-transaction-products');
+            const empty = document.getElementById('b2b-transaction-empty');
+            const wrap = document.getElementById('b2b-transaction-products-wrap');
+            tbody.innerHTML = '';
+
+            if (!Array.isArray(products) || products.length === 0) {
+                wrap.classList.add('d-none');
+                empty.classList.remove('d-none');
+                return;
+            }
+
+            wrap.classList.remove('d-none');
+            empty.classList.add('d-none');
+
+            products.forEach(function (product) {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerText = product.product_name || '—';
+                row.insertCell(1).innerText = formatTransactionMoney(product.unit_gross_price);
+                row.insertCell(2).innerText = product.quantity || 0;
+                row.insertCell(3).innerText = formatTransactionMoney(product.item_discount_value);
+                row.insertCell(4).innerText = formatTransactionMoney(product.total_gross_value_after_discount);
+            });
+        }
+
+        async function showB2BTransactionDetails(transactionId, ticketKey) {
+            const loading = document.getElementById('b2b-transaction-loading');
+            const ticket = document.getElementById('b2b-transaction-ticket');
+
+            ticket.textContent = ticketKey ? '#' + ticketKey : '';
+            renderTransactionProducts([]);
+            loading.classList.remove('d-none');
+            getB2BTransactionDetailsModal().show();
+
+            try {
+                const result = await api(`/ajax/transactions/${transactionId}?include=products`, { method: 'GET' });
+                if (!result.ok) {
+                    showSnack(false, result.description || '{{ translations.connection_error }}');
+                    getB2BTransactionDetailsModal().hide();
+                    return;
+                }
+
+                const transaction = result.data || {};
+                renderTransactionProducts(transaction.products || []);
+            } catch (error) {
+                showSnack(false, '{{ translations.connection_error }}');
+                getB2BTransactionDetailsModal().hide();
+            } finally {
+                loading.classList.add('d-none');
+            }
+        }
+
+        function renderOrderProducts(products) {
+            const tbody = document.getElementById('b2b-order-products');
+            const empty = document.getElementById('b2b-order-empty');
+            const wrap = document.getElementById('b2b-order-products-wrap');
+            tbody.innerHTML = '';
+
+            if (!Array.isArray(products) || products.length === 0) {
+                wrap.classList.add('d-none');
+                empty.classList.remove('d-none');
+                return;
+            }
+
+            wrap.classList.remove('d-none');
+            empty.classList.add('d-none');
+
+            products.forEach(function (product) {
+                const row = tbody.insertRow();
+                row.insertCell(0).innerText = product.product_name || product.name || '—';
+                row.insertCell(1).innerText = product.quantity || 0;
+                row.insertCell(2).innerText = formatTransactionMoney(product.unit_gross_price);
+                row.insertCell(3).innerText = formatTransactionMoney(product.total_gross_value_after_discount);
+            });
+        }
+
+        function formatOrderDate(value) {
+            if (!value) return '—';
+            const date = new Date(String(value).replace(' ', 'T'));
+            if (Number.isNaN(date.getTime())) return value;
+            return date.toLocaleString('pl-PL');
+        }
+
+        function renderOrderDetails(order) {
+            const client = order.client || {};
+            document.getElementById('b2b-order-number').textContent = order.id ? '#' + order.id : '';
+            document.getElementById('b2b-order-client').textContent = client.absolute_name || client.company_name || [client.name, client.surname].filter(Boolean).join(' ') || '—';
+            document.getElementById('b2b-order-phone').textContent = client.phone || '—';
+            document.getElementById('b2b-order-pickup').textContent = formatOrderDate(order.pick_up_datetime);
+            document.getElementById('b2b-order-total').textContent = formatTransactionMoney(order.total_order_value);
+            document.getElementById('b2b-order-comment').textContent = order.comment || '—';
+            renderOrderProducts(order.products || []);
+        }
+
+        async function showB2BOrderDetails(orderId) {
+            const loading = document.getElementById('b2b-order-loading');
+            const content = document.getElementById('b2b-order-content');
+
+            renderOrderDetails({ id: orderId, products: [] });
+            content.classList.add('d-none');
+            loading.classList.remove('d-none');
+            getB2BOrderDetailsModal().show();
+
+            try {
+                const result = await api(`/ajax/client-orders/${orderId}`, { method: 'GET' });
+                if (!result.ok) {
+                    showSnack(false, result.message || '{{ translations.connection_error }}');
+                    getB2BOrderDetailsModal().hide();
+                    return;
+                }
+
+                renderOrderDetails(result.data || {});
+                content.classList.remove('d-none');
+            } catch (error) {
+                showSnack(false, '{{ translations.connection_error }}');
+                getB2BOrderDetailsModal().hide();
+            } finally {
+                loading.classList.add('d-none');
+            }
+        }
+
+        function syncCreditVisibility() {
+            const enabled = document.getElementById('profile-credit-enabled');
+            const wrap = document.getElementById('profile-credit-limit-wrap');
+            if (!enabled || !wrap) return;
+            wrap.style.display = enabled.checked ? '' : 'none';
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            syncCreditVisibility();
+            const creditToggle = document.getElementById('profile-credit-enabled');
+            if (creditToggle) {
+                creditToggle.addEventListener('change', syncCreditVisibility);
+            }
+        });
+
+        document.getElementById('basic-data-form').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const btn = document.getElementById('basic-save-btn');
+            const feedback = document.getElementById('basic-feedback');
+            const originalLabel = btn.innerHTML;
+            setFeedback(feedback, '', true);
+            setButtonState(btn, true, originalLabel);
+
+            const payload = {
+                company_name: document.getElementById('basic-company-name').value.trim(),
+                tax_number: document.getElementById('basic-tax-number').value.trim(),
+                street: document.getElementById('basic-street').value.trim(),
+                street_number: document.getElementById('basic-street-number').value.trim(),
+                city: document.getElementById('basic-city').value.trim(),
+                zip: document.getElementById('basic-zip').value.trim(),
+                email: document.getElementById('basic-email').value.trim(),
+                phone: document.getElementById('basic-phone').value.trim(),
+                can_deferral: document.getElementById('basic-can-deferral').checked ? 1 : 0
+            };
+
+            try {
+                const resp = await api(`/ajax/b2b/clients/${CLIENT_ID}`, {
+                    method: 'PATCH',
+                    data: payload,
+                });
+
+                if (!resp.success) {
+                    setFeedback(feedback, resp.message || '{{ translations.save_error }}', false);
+                    return;
+                }
+
+                setFeedback(feedback, '{{ translations.saved_short }}', true);
+                reloadAfterSuccess();
+            } catch (error) {
+                setFeedback(feedback, '{{ translations.connection_error }}', false);
+            } finally {
+                setButtonState(btn, false, originalLabel);
+            }
+        });
+
+        document.getElementById('profile-form').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const btn = document.getElementById('profile-save-btn');
+            const feedback = document.getElementById('profile-feedback');
+            const originalLabel = btn.innerHTML;
+            setFeedback(feedback, '', true);
+            setButtonState(btn, true, originalLabel);
+
+            const limitInput = document.getElementById('profile-credit-limit');
+            const enabled = document.getElementById('profile-credit-enabled').checked;
+            const limitValue = limitInput.value.trim();
+
+            if (enabled && (limitValue === '' || Number.isNaN(Number(limitValue)) || Number(limitValue) < 0)) {
+                setFeedback(feedback, '{{ translations.invalid_credit_limit }}', false);
+                setButtonState(btn, false, originalLabel);
+                return;
+            }
+
+            const payload = {
+                score: document.getElementById('profile-score').value || null,
+                client_type: document.getElementById('profile-client-type').value || null,
+                service_mode: document.getElementById('profile-service-mode').value || null,
+                credit_enabled: enabled,
+                credit_limit: enabled ? (limitValue === '' ? null : Number(limitValue)) : null,
+            };
+
+            try {
+                const resp = await api(`/ajax/b2b/clients/${CLIENT_ID}/profile`, {
+                    method: 'POST',
+                    data: payload,
+                });
+
+                if (!resp.success) {
+                    setFeedback(feedback, resp.message || '{{ translations.save_error }}', false);
+                    return;
+                }
+
+                setFeedback(feedback, '{{ translations.saved_short }}', true);
+                reloadAfterSuccess();
+            } catch (error) {
+                setFeedback(feedback, '{{ translations.connection_error }}', false);
+            } finally {
+                setButtonState(btn, false, originalLabel);
+            }
+        });
+
+        document.getElementById('attributes-form').addEventListener('submit', async function (event) {
+            event.preventDefault();
+
+            const btn = document.getElementById('attributes-save-btn');
+            const feedback = document.getElementById('attributes-feedback');
+            const originalLabel = btn.innerHTML;
+            setFeedback(feedback, '', true);
+            setButtonState(btn, true, originalLabel);
+
+            const interestIds = Array.from(document.querySelectorAll('input[name="interest_ids[]"]:checked'))
+                .map(function (input) { return parseInt(input.value, 10); })
+                .filter(function (value) { return !Number.isNaN(value); });
+
+            const departmentIds = Array.from(document.querySelectorAll('input[name="department_ids[]"]:checked'))
+                .map(function (input) { return parseInt(input.value, 10); })
+                .filter(function (value) { return !Number.isNaN(value); });
+
+            const payload = {
+                id_b2b_client_type: document.getElementById('attributes-type').value ? parseInt(document.getElementById('attributes-type').value, 10) : null,
+                id_b2b_client_sector: document.getElementById('attributes-sector').value ? parseInt(document.getElementById('attributes-sector').value, 10) : null,
+                interest_ids: interestIds,
+                department_ids: departmentIds,
+            };
+
+            try {
+                const resp = await api(`/ajax/b2b/clients/${CLIENT_ID}/attributes`, {
+                    method: 'POST',
+                    data: payload,
+                });
+
+                if (!resp.success) {
+                    setFeedback(feedback, resp.message || '{{ translations.save_error }}', false);
+                    return;
+                }
+
+                setFeedback(feedback, '{{ translations.saved_short }}', true);
+                reloadAfterSuccess();
+            } catch (error) {
+                setFeedback(feedback, '{{ translations.connection_error }}', false);
+            } finally {
+                setButtonState(btn, false, originalLabel);
+            }
+        });
+    </script>
+{% endblock %}

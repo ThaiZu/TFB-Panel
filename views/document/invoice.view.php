@@ -1,4 +1,4 @@
-<?php $this->view("page_components/header"); ?>
+
 
 <div class="page-heading">
     <h3><?= $translations['invoice'] ?></h3>
@@ -22,8 +22,8 @@
             <?php endif; ?>
 
             <!-- Główna karta -->
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+            <div class="card fb-card border-0">
+                <div class="card-header fb-card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
                         <h5 class="mb-0 fw-semibold"><?= $translations['not_generated_invoices'] ?></h5>
@@ -35,7 +35,7 @@
                         </a>
                     </div>
                 </div>
-                <div class="card-body p-4">
+                <div class="card-body fb-card-body p-4">
 
                     <!-- Taby B2B / B2C -->
                     <ul class="nav nav-tabs mb-4" id="myTab" role="tablist">
@@ -77,10 +77,35 @@
                                 <div class="col-lg-2 d-flex align-items-end">
                                     <button class="btn btn-success btn-lg w-100 d-flex align-items-center justify-content-center gap-2"
                                             type="button"
+                                            id="generate_invoice_b2b_btn"
                                             onclick="genInvoice(this, 'not_generated_ticket_invoice_b2b', 'b2b_client', 'established_date_b2b')">
                                         <i class="icon dripicons-document-new"></i>
                                         <span><?= $translations['generate'] ?></span>
                                     </button>
+                                </div>
+                            </div>
+
+                            <div id="invoice_month_warning_b2b" class="alert alert-warning d-none" role="alert">
+                                <div class="d-flex align-items-start gap-2">
+                                    <i class="icon dripicons-warning mt-1"></i>
+                                    <div class="w-100">
+                                        <div class="fw-semibold mb-1">Wybrano transakcje spoza bieżącego miesiąca.</div>
+                                        <div class="small mb-3">
+                                            Próbujesz wystawić fakturę dla niewłaściwego miesiąca. Zaznaczone transakcje mają datę z innego miesiąca niż bieżący. Czy na pewno chcesz kontynuować?
+                                        </div>
+                                        <div id="invoice_month_warning_details_b2b" class="small mb-3"></div>
+                                        <div class="form-check mb-3">
+                                            <input class="form-check-input" type="checkbox" id="confirm_invoice_month_warning_b2b"
+                                                   onchange="toggleInvoiceMonthConfirmButton()">
+                                            <label class="form-check-label" for="confirm_invoice_month_warning_b2b">
+                                                Potwierdzam, że chcę wystawić fakturę dla zaznaczonych transakcji.
+                                            </label>
+                                        </div>
+                                        <button class="btn btn-warning" type="button" id="confirm_generate_invoice_b2b_btn"
+                                                disabled onclick="confirmPendingInvoiceGeneration()">
+                                            Potwierdzam i wygeneruj
+                                        </button>
+                                    </div>
                                 </div>
                             </div>
 
@@ -90,7 +115,7 @@
                                 </h6>
                             </div>
                             <div class="table-responsive">
-                                <table class="table table-hover align-middle mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-hover align-middle mb-0">
                                     <thead class="table-light">
                                     <tr>
                                         <th style="width:40px">
@@ -103,7 +128,7 @@
                                     </tr>
                                     </thead>
                                     <tbody id="not_generated_ticket_invoice_b2b"></tbody>
-                                </table>
+                                </table></div>
                             </div>
 
                             <div id="empty_state_b2b" class="text-center py-5">
@@ -117,12 +142,13 @@
                 </div>
             </div>
 
-            <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
             <script type="text/javascript">
 
                 function toggleSelectAll(chck, tbody_id) {
                     const rows = document.getElementById(tbody_id).rows;
+                    hideInvoiceMonthWarning();
 
                     for (let i = 0; i < rows.length; i++) {
                         let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
@@ -132,30 +158,67 @@
 
                 function uncheckSelectAll(chck, main_chck_id) {
                     const selectAllChck = document.getElementById(main_chck_id);
+                    hideInvoiceMonthWarning();
                     if (!chck.checked) {
                         selectAllChck.checked = false;
                     }
                 }
 
+                let pendingInvoiceGeneration = null;
+
                 function genInvoice(btn, tbody_name, select_name, date_input) {
+                    hideInvoiceMonthWarning();
+
+                    const selectedClient = document.getElementById(select_name).value;
                     const checked = document.getElementById(tbody_name).querySelectorAll('input[type="checkbox"]:checked');
                     let elements = [];
                     for (let i = 0; i < checked.length; i++) {
                         elements.push(checked[i].value);
                     }
 
-                    if (document.getElementById(select_name).value === -1) alert("<?=$translations['select_client']?>");
+                    if (selectedClient === "-1") {
+                        alert("<?=$translations['select_client']?>");
+                        return;
+                    }
+
                     if (elements.length == 0) {
                         alert("<?=$translations['select_ticket_keys']?>");
                         btn.disabled = false;
-
+                        return;
                     }
 
                     const data = {
-                        id_client: document.getElementById(select_name).value,
+                        id_client: selectedClient,
                         transactions: elements,
                         invoiced_date: document.getElementById(date_input).value
                     }
+
+                    const invalidMonthTransactions = getTransactionsOutsideInvoiceMonth(checked, date_input);
+                    if (invalidMonthTransactions.length > 0) {
+                        pendingInvoiceGeneration = {
+                            btn: btn,
+                            data: data
+                        };
+                        showInvoiceMonthWarning(invalidMonthTransactions);
+                        return;
+                    }
+
+                    sendInvoiceGenerationRequest(btn, data);
+                }
+
+                function confirmPendingInvoiceGeneration() {
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+                    if (!pendingInvoiceGeneration || !confirmationCheckbox.checked) {
+                        return;
+                    }
+
+                    const generation = pendingInvoiceGeneration;
+                    pendingInvoiceGeneration = null;
+                    hideInvoiceMonthWarning();
+                    sendInvoiceGenerationRequest(generation.btn, generation.data);
+                }
+
+                function sendInvoiceGenerationRequest(btn, data) {
                     btn.disabled = true;
 
                     getJSON('Document', 'generateInvoiceFromTicket', data, 'POST', {
@@ -177,9 +240,79 @@
                         .catch();
                 }
 
+                function getTransactionsOutsideInvoiceMonth(checked, invoiceDateInputId) {
+                    const invoiceYearMonth = getTransactionYearMonth(document.getElementById(invoiceDateInputId).value);
+                    const invalidTransactions = [];
+
+                    if (!invoiceYearMonth) {
+                        return invalidTransactions;
+                    }
+
+                    for (let i = 0; i < checked.length; i++) {
+                        const checkbox = checked[i];
+                        const transactionYearMonth = getTransactionYearMonth(checkbox.dataset.transactionDate);
+
+                        if (transactionYearMonth && transactionYearMonth !== invoiceYearMonth) {
+                            const row = checkbox.closest('tr');
+                            invalidTransactions.push({
+                                ticketKey: row ? row.cells[1].innerText : checkbox.value,
+                                date: checkbox.dataset.transactionDate,
+                                yearMonth: transactionYearMonth,
+                                invoiceYearMonth: invoiceYearMonth
+                            });
+                        }
+                    }
+
+                    return invalidTransactions;
+                }
+
+                function getTransactionYearMonth(transactionDate) {
+                    const match = (transactionDate || '').match(/^(\d{4})-(\d{2})/);
+                    return match ? `${match[1]}-${match[2]}` : null;
+                }
+
+                function showInvoiceMonthWarning(invalidTransactions) {
+                    const warning = document.getElementById('invoice_month_warning_b2b');
+                    const details = document.getElementById('invoice_month_warning_details_b2b');
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+
+                    confirmationCheckbox.checked = false;
+                    toggleInvoiceMonthConfirmButton();
+
+                    const uniqueMonths = [...new Set(invalidTransactions.map(transaction => transaction.yearMonth))].join(', ');
+                    const invoiceYearMonth = invalidTransactions[0].invoiceYearMonth;
+                    details.innerHTML = `Miesiąc daty wystawienia: <strong>${invoiceYearMonth}</strong>. Miesiące w zaznaczonych transakcjach spoza tego okresu: <strong>${uniqueMonths}</strong>.`;
+                    warning.classList.remove('d-none');
+                    warning.scrollIntoView({behavior: 'smooth', block: 'center'});
+                }
+
+                function hideInvoiceMonthWarning() {
+                    const warning = document.getElementById('invoice_month_warning_b2b');
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+
+                    pendingInvoiceGeneration = null;
+                    if (warning) {
+                        warning.classList.add('d-none');
+                    }
+                    if (confirmationCheckbox) {
+                        confirmationCheckbox.checked = false;
+                    }
+                    toggleInvoiceMonthConfirmButton();
+                }
+
+                function toggleInvoiceMonthConfirmButton() {
+                    const confirmationCheckbox = document.getElementById('confirm_invoice_month_warning_b2b');
+                    const confirmButton = document.getElementById('confirm_generate_invoice_b2b_btn');
+
+                    if (confirmButton) {
+                        confirmButton.disabled = !confirmationCheckbox || !confirmationCheckbox.checked;
+                    }
+                }
+
                 function loadKeyticketsB2B(client_id) {
                     const tbody = document.getElementById('not_generated_ticket_invoice_b2b');
                     const inputDate = document.getElementById('established_date_b2b');
+                    hideInvoiceMonthWarning();
 
                     let url = "getNonGeneratedInvoiceTicketByClient/" + client_id;
 
@@ -191,7 +324,7 @@
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
+                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" data-transaction-date="${res[i].insert_timestamp}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
                                 row.insertCell(1).innerText = res[i].ticket_key;
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
@@ -219,8 +352,8 @@
 
             <div class="row justify-content-center">
                 <div class="col-lg-5 col-md-7">
-                    <div class="card shadow-sm border-0 text-center">
-                        <div class="card-body py-5 px-4">
+                    <div class="card fb-card border-0 text-center">
+                        <div class="card-body fb-card-body py-5 px-4">
                             <div class="mb-4">
                                 <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
                                      style="width:80px;height:80px">
@@ -254,17 +387,17 @@
 
         <?php elseif ($action == "edit"): ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['edit_invoice'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
 
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
@@ -272,8 +405,8 @@
                         <?php endif; ?>
                         <?php if (!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center"
                                          role="alert"><?= implode("<br>", $messages) ?></div>
                                 </div>
@@ -315,14 +448,14 @@
                                     </div>
 
                                     <div class="row mt-5">
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <label class="form-label" for="consignor_name">
                                                 <?= $translations['consignor_name'] ?>
                                             </label>
                                             <input type="text" class="form-control" id="consignor_name"
                                                    name="consignor_name" value="<?= $invoice_data['consignor_name'] ?>">
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <label class="form-label" for="consignor_phone">
                                                 <?= $translations['phone'] ?>
                                             </label>
@@ -330,7 +463,7 @@
                                                    name="consignor_phone"
                                                    value="<?= $invoice_data['consignor_phone'] ?>">
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <label class="form-label" for="consignor_tax_number">
                                                 <?= $translations['tax_number'] ?>
                                             </label>
@@ -341,7 +474,7 @@
                                     </div>
 
                                     <div class="row mt-4">
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <label class="form-label" for="consignor_address_1">
                                                 <?= $translations['address_1'] ?>
                                             </label>
@@ -349,7 +482,7 @@
                                                    name="consignor_address_1"
                                                    value="<?= $invoice_data['consignor_address_1'] ?>">
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <label class="form-label" for="consignor_address_2">
                                                 <?= $translations['address_2'] ?>
                                             </label>
@@ -407,7 +540,7 @@
                                     </div>
 
                                     <div class="row mt-4">
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <button class="btn btn-warning"><?= $translations['edit'] ?></button>
                                         </div>
                                     </div>
@@ -427,16 +560,16 @@
                 }
             </style>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['invoices'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
@@ -444,8 +577,8 @@
                         <?php endif; ?>
                         <?php if (!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center"
                                          role="alert"><?= implode("<br>", $messages) ?></div>
                                 </div>
@@ -518,7 +651,7 @@
                                                         </span>
                                                     </div>
                                                     <div class="col-12">
-                                                        <table class="table table-hover text-sm" id="b2b_invoices_table">
+                                                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm" id="b2b_invoices_table">
                                                             <thead>
                                                             <th style="width: 3%"><input type="checkbox"
                                                                                          class="form-check"
@@ -538,7 +671,7 @@
                                                             </thead>
                                                             <tbody id="b2b_invoices">
                                                             </tbody>
-                                                        </table>
+                                                        </table></div>
                                                     </div>
                                                 </div>
 
@@ -614,7 +747,7 @@
 
                                                 <div class="row mt-5">
                                                     <div class="col-12">
-                                                        <table class="table table-hover text-sm" id="invoices_table">
+                                                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm" id="invoices_table">
                                                             <colgroup>
                                                                 <col style="width: 3%">
                                                                 <col style="width: 3%">
@@ -652,7 +785,7 @@
                                                             </thead>
                                                             <tbody id="invoices">
                                                             </tbody>
-                                                        </table>
+                                                        </table></div>
                                                     </div>
                                                 </div>
                                                 <div class="row mt-3">
@@ -708,7 +841,7 @@
                 </div>
             </div>
 
-            <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
             <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
         <link href="<?= ROOT ?>/assets/css/datatables/jquery.dataTables.min.css" rel="stylesheet" />
@@ -1193,16 +1326,16 @@
 
         <?php elseif ($action == "unpaid"): ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['unpaid_invoices'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
@@ -1210,8 +1343,8 @@
                         <?php endif; ?>
                         <?php if (!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center"
                                          role="alert"><?= implode("<br>", $messages) ?></div>
                                 </div>
@@ -1268,7 +1401,7 @@
                                                 </div>
                                                 <div class="row mt-5">
                                                     <div class="col-12">
-                                                        <table class="table table-hover">
+                                                        <div class="table-responsive" tabindex="0"><table class="table table-hover">
                                                             <thead>
                                                             <th style="width: 5%"><input type="checkbox"
                                                                                          class="form-check"
@@ -1284,7 +1417,7 @@
                                                             </thead>
                                                             <tbody id="b2b_invoices">
                                                             </tbody>
-                                                        </table>
+                                                        </table></div>
                                                     </div>
                                                 </div>
                                                 <div class="row mt-3">
@@ -1660,17 +1793,17 @@
         <?php elseif ($action == "overview"): ?>
 
             <div class="row">
-                <div class="col-4">
-                    <div class="card">
-                        <div class="card-header">
+                <div class="col-12 col-md-6">
+                    <div class="card fb-card">
+                        <div class="card-header fb-card-header">
                             <h4 class="card-title"><?= $translations['invoices'] ?></h4>
                         </div>
                         <div class="card-content">
-                            <div class="card-body px-3 py-4-5">
+                            <div class="card-body fb-card-body ">
                                 <?php if (!empty($errors)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+
+                                        <div class="col-12 col-md-6">
                                             <div class="alert alert-danger text-center"
                                                  role="alert"><?= implode("<br>", $errors) ?></div>
                                         </div>
@@ -1678,8 +1811,8 @@
                                 <?php endif; ?>
                                 <?php if (!empty($messages)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+
+                                        <div class="col-12 col-md-6">
                                             <div class="alert alert-success text-center"
                                                  role="alert"><?= implode("<br>", $messages) ?></div>
                                         </div>
@@ -1696,8 +1829,8 @@
                                     </div>
                                 </div>
                                 <div class="row mt-4 text-center">
-                                    <div class="col-4"></div>
-                                    <div class="col-4">
+
+                                    <div class="col-12 col-md-6">
                                         <button class="btn btn-success"
                                                 onclick="getMonthYearInvoiceOverview()"><?= $translations['generate'] ?></button>
                                     </div>
@@ -1718,16 +1851,16 @@
 
         <?php else: ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['transactions'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
@@ -1736,12 +1869,12 @@
 
                         <div class="row">
                             <div class="col-12">
-                                <div class="card">
-                                    <div class="card-header">
+                                <div class="card fb-card">
+                                    <div class="card-header fb-card-header">
                                         <h4 class="card-title"></h4>
                                         <p class="text-subtitle text-muted"></p>
                                     </div>
-                                    <div class="card-body">
+                                    <div class="card-body fb-card-body">
 
                                     </div>
                                 </div>
@@ -1755,6 +1888,3 @@
 
     </div>
 </div>
-
-
-<?php $this->view("page_components/footer"); ?>

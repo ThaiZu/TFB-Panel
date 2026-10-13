@@ -43,5 +43,8 @@
   "subject": "Oggetto",
   "templates": "Modelli",
   "total_ttc_hint": "Costo totale (IVA inclusa)",
-  "use_shortcout_to_paste": "Usa la scorciatoia Ctrl+V (Cmd+V su Mac) per incollare."
+  "use_shortcout_to_paste": "Usa la scorciatoia Ctrl+V (Cmd+V su Mac) per incollare.",
+  "email_template_language": "Lingua del modello",
+  "email_template_language_hint": "La versione inviata dipende dalla lingua del destinatario.",
+  "dutch": "Olandese"
 }

@@ -29,9 +29,21 @@ class MaterialOrderRepository {
         return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", $data);
     }
 
+    public function insertDirectBatch($idShop, $idSupplier, array $orders)
+    {
+        return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", [
+            'orders' => $orders,
+        ]);
+    }
+
     public function saveDelivery($idOrder, $data)
     {
         return $this->apiClient->post("/orders/{$idOrder}/delivery", $data);
+    }
+
+    public function createManualOpenDelivery(int $idShop, array $data)
+    {
+        return $this->apiClient->post("/shops/{$idShop}/manual-open-deliveries", $data);
     }
 
 
@@ -111,5 +123,44 @@ class MaterialOrderRepository {
     public function getOrderProformaPresignedURL($idOrder)
     {
         return $this->apiClient->get("/material-orders/{$idOrder}/proforma/presigned-url");
+    }
+
+    public function getSupplementOrders(int $idShop): array
+    {
+        $response = $this->apiClient->get("/shops/{$idShop}/supplement-orders");
+        return $response['data'] ?? [];
+    }
+
+    public function getSupplementPDFData(int $idOrder, int $idShop): array
+    {
+        return $this->apiClient->get("/supplement-orders/{$idOrder}/document?id_shop={$idShop}", false);
+    }
+
+    public function archiveSupplementOrder(int $idOrder, int $idShop): array
+    {
+        return $this->apiClient->patch("/supplement-orders/{$idOrder}/archive?id_shop={$idShop}", []);
+    }
+
+    public function getSupplierFulfillment(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment");
+    }
+
+    public function getSupplierFulfillmentDocuments(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents");
+    }
+
+    public function getSupplierFulfillmentDocument(int $idShop, int $idOrder, int $documentId): array
+    {
+        return $this->apiClient->get(
+            "/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents/{$documentId}",
+            false
+        );
+    }
+
+    public function getSupplierFulfillmentCmrStatus(int $idShop, int $idOrder): array
+    {
+        return $this->apiClient->get("/shops/{$idShop}/orders/{$idOrder}/supplier-fulfillment/documents/cmr/status");
     }
 }

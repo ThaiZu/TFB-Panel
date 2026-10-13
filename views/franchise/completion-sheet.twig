@@ -1,0 +1,30 @@
+{% extends 'layouts/franchise_print.twig' %}
+{% block title %}{{ translations.franchise_completion_sheet }}{% if order %} #{{ order.id }}{% endif %}{% endblock %}
+{% block content %}
+    <div class="d-print-none mb-3">
+        <a class="btn btn-outline-secondary" href="{{ root }}/client-orders{% if order %}?date={{ order.pick_up_datetime|slice(0, 10)|url_encode }}{% endif %}">{{ translations.franchise_back }}</a>
+        {% if order and not errorKey %}<button type="button" class="btn btn-primary" onclick="window.print()">{{ translations.franchise_print }}</button>{% endif %}
+    </div>
+    {% if errorKey %}<div class="alert alert-danger" role="alert">{{ translations[errorKey] }}</div>{% elseif order %}
+        <h1>{{ translations.franchise_completion_sheet }} #{{ order.id }}</h1>
+        <dl class="row">
+            <dt class="col-4">{{ translations.franchise_client }}</dt><dd class="col-8">{{ order.client_name }}</dd>
+            <dt class="col-4">{{ translations.franchise_pickup }}</dt><dd class="col-8">{{ order.pick_up_datetime }}</dd>
+            <dt class="col-4">{{ translations.franchise_status }}</dt><dd class="col-8">{{ attribute(translations, 'franchise_status_' ~ order.id_order_status)|default(order.order_status) }}</dd>
+            {% if order.channel|default('internal') == 'webshop' %}
+                <dt class="col-4">{{ translations.franchise_source }}</dt><dd class="col-8">{{ translations.franchise_webshop }} · {{ order.webshop_reference }}</dd>
+                {% if order.webshop_payment_status == 'pending' %}<dt class="col-4">{{ translations.franchise_payment }}</dt><dd class="col-8">{{ translations.franchise_payment_at_pickup }}</dd>{% endif %}
+            {% endif %}
+        </dl>
+        {% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment }}</p>{% endif %}
+        <p>{{ translations.franchise_sheet_note }}</p>
+        <table class="table table-bordered">
+            <thead><tr><th>{{ translations.franchise_product }}</th><th>{{ translations.franchise_quantity }}</th><th>{{ translations.franchise_weight }}</th><th>{{ translations.franchise_portion }}</th></tr></thead>
+            <tbody>{% for product in order.products %}<tr>
+                <td>{{ product.name }} (#{{ product.id_product }})</td><td>{{ product.quantity }}</td>
+                <td>{% if product.weight_grams is not null %}{{ product.weight_grams }} g{% endif %}</td>
+                <td>{{ product.product_portion_type }}{% if product.id_product_portion %} (#{{ product.id_product_portion }}){% endif %}</td>
+            </tr>{% else %}<tr><td colspan="4">{{ translations.franchise_no_products }}</td></tr>{% endfor %}</tbody>
+        </table>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,193 @@
+{% extends 'layouts/shop_operations.twig' %}
+{% block title %}{{ translations.page_title_invoices }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-4" style="max-width: 1040px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h3 class="mb-1">{{ translations.invoices_heading }}</h3>
+            <p class="text-muted mb-0">{{ translations.invoices_subtitle }}</p>
+        </div>
+        <a href="{{ root }}/billing" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-credit-card me-1"></i> {{ translations.btn_subscription }}
+        </a>
+    </div>
+
+    {% if success %}
+    <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+        <strong>{{ translations.alert_success_title }}</strong> {{ success }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+        <strong>{{ translations.alert_error_title }}</strong> {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    {% if billingStatus.is_blocked %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="alert alert-danger d-flex align-items-start gap-3 mb-0" role="alert">
+                <i class="bi bi-exclamation-triangle-fill fs-4 mt-1"></i>
+                <div class="flex-grow-1">
+                    <strong>{{ translations.alert_overdue_invoice_title }}</strong>
+                    {{ translations.alert_overdue_invoice_text }}
+                    {% if billingStatus.amount_due is defined and billingStatus.amount_due > 0 %}
+                    <div class="mt-1 small">
+                        {{ translations.alert_total_overdue_label }}
+                        <strong>{{ billingStatus.amount_due|number_format(2, '.', ' ') }} {{ billingStatus.currency ?? 'EUR' }}</strong>
+                        {% if billingStatus.oldest_due_date %}
+                        &mdash; {{ translations.due_date_label }}: <strong>{{ billingStatus.oldest_due_date }}</strong>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                </div>
+                {% if billingStatus.overdue_invoice_ids is not empty %}
+                <a href="{{ root }}/royalties/invoices/{{ billingStatus.overdue_invoice_ids[0] }}"
+                   class="btn btn-danger btn-sm text-nowrap">
+                    {{ translations.btn_pay }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <form method="GET" action="{{ root }}/royalties" class="row g-3 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">{{ translations.filter_invoice_status_label }}</label>
+                    <select name="status" class="form-select form-select-sm">
+                        <option value="">{{ translations.filter_all }}</option>
+                        <option value="issued" {% if filters.status == 'issued' %}selected{% endif %}>{{ translations.status_issued }}</option>
+                        <option value="paid" {% if filters.status == 'paid' %}selected{% endif %}>{{ translations.status_paid }}</option>
+                        <option value="overdue" {% if filters.status == 'overdue' %}selected{% endif %}>{{ translations.status_overdue }}</option>
+                        <option value="void" {% if filters.status == 'void' %}selected{% endif %}>{{ translations.status_void }}</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small text-muted mb-1">{{ translations.filter_payment_status_label }}</label>
+                    <select name="payment" class="form-select form-select-sm">
+                        <option value="">{{ translations.filter_all }}</option>
+                        <option value="unpaid" {% if filters.payment == 'unpaid' %}selected{% endif %}>{{ translations.payment_status_unpaid }}</option>
+                        <option value="pending" {% if filters.payment == 'pending' %}selected{% endif %}>{{ translations.payment_status_pending }}</option>
+                        <option value="paid" {% if filters.payment == 'paid' %}selected{% endif %}>{{ translations.payment_status_paid }}</option>
+                        <option value="failed" {% if filters.payment == 'failed' %}selected{% endif %}>{{ translations.payment_status_failed }}</option>
+                        <option value="expired" {% if filters.payment == 'expired' %}selected{% endif %}>{{ translations.payment_status_expired }}</option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary btn-sm w-100">{{ translations.btn_filter }}</button>
+                        <a href="{{ root }}/royalties" class="btn btn-light btn-sm border w-100">{{ translations.btn_clear }}</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if invoices is empty %}
+        <div class="card border-0 shadow-sm">
+            <div class="card-body">
+                <div class="alert alert-info mb-0">{{ translations.no_invoices }}</div>
+            </div>
+        </div>
+    {% else %}
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <strong>{{ translations.invoice_list_heading }}</strong>
+                <div class="small text-muted">{{ invoices|length }} {{ translations.items }}</div>
+            </div>
+        </div>
+        <div class="card-body p-0 table-responsive">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th class="ps-4">{{ translations.col_invoice_number }}</th>
+                            <th>{{ translations.col_period }}</th>
+                            <th class="text-end">{{ translations.col_gross_amount }}</th>
+                            <th>{{ translations.col_due_date }}</th>
+                            <th>{{ translations.col_status }}</th>
+                            <th>{{ translations.col_payment }}</th>
+                            <th class="pe-4 text-end">{{ translations.col_action }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    {% for inv in invoices %}
+                        {% set statusLabels = {
+                            'issued': translations.status_issued,
+                            'paid': translations.status_paid,
+                            'overdue': translations.status_overdue,
+                            'void': translations.status_void
+                        } %}
+                        {% set payLabels = {
+                            'unpaid': translations.payment_status_unpaid,
+                            'pending': translations.payment_status_pending,
+                            'paid': translations.payment_status_paid,
+                            'failed': translations.payment_status_failed,
+                            'expired': translations.payment_status_expired
+                        } %}
+                        <tr{% if inv.status == 'overdue' %} class="table-danger"{% endif %}>
+                            <td class="ps-4">
+                                <div class="fw-semibold">{{ inv.invoice_number }}</div>
+                                <div class="small text-muted">{{ translations.issued_on }} {{ inv.issue_date }}</div>
+                            </td>
+                            <td>
+                                {% if inv.period_start and inv.period_end %}
+                                    <div class="fw-semibold">{{ inv.period_start|date('Y-m') }}</div>
+                                    <div class="small text-muted">{{ inv.period_start }} – {{ inv.period_end }}</div>
+                                {% else %}
+                                    <div class="fw-semibold">{{ inv.issue_date|date('Y-m') }}</div>
+                                    <div class="small text-muted">{{ translations.billing_month }}</div>
+                                {% endif %}
+                            </td>
+                            <td class="text-end fw-semibold">{{ inv.gross_amount|number_format(2, '.', ' ') }} {{ inv.currency }}</td>
+                            <td>
+                                <div class="fw-semibold">{{ inv.due_date }}</div>
+                                {% if inv.status == 'overdue' %}
+                                <div class="small text-danger">{{ translations.overdue_label }}</div>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set sc = {'issued':'secondary','paid':'success','overdue':'danger','void':'dark'} %}
+                                <span class="badge bg-{{ sc[inv.status] ?? 'secondary' }}">
+                                    {{ statusLabels[inv.status] ?? inv.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% set pc = {'unpaid':'warning','pending':'info','paid':'success','failed':'danger','expired':'secondary'} %}
+                                <span class="badge bg-{{ pc[inv.payment_status] ?? 'secondary' }}">
+                                    {{ payLabels[inv.payment_status] ?? inv.payment_status }}
+                                </span>
+                            </td>
+                            <td class="pe-4 text-end">
+                                <a href="{{ root }}/royalties/invoices/{{ inv.id }}" class="btn btn-outline-primary btn-sm">
+                                    {{ translations.btn_details }}
+                                </a>
+                                {% if inv.payment_status != 'paid' and inv.status != 'void' %}
+                                <form method="POST" action="{{ root }}/royalties/invoices/{{ inv.id }}/pay" class="d-inline">
+                                    <button type="submit" class="btn btn-success btn-sm">
+                                        {{ translations.btn_pay }}
+                                    </button>
+                                </form>
+                                {% elseif inv.payment_status == 'paid' %}
+                                <a href="{{ root }}/royalties/invoices/{{ inv.id }}/pdf" class="btn btn-outline-secondary btn-sm">
+                                    {{ translations.btn_download_pdf }}
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

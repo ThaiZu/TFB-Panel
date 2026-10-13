@@ -1,0 +1,15 @@
+{% extends "layouts/clients.twig" %}
+{% block ui_class %}{{ parent() }} fb-office-offers{% endblock %}
+{% block title %}{{ translations.offers_page_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}/assets/css/office-offers.css?v={{ offers_style_version }}">{% endblock %}
+{% block page_heading %}<h1>{{ translations.offers_page_title }}</h1>{% endblock %}
+{% block content %}
+<div class="office-offers" data-office-offers data-root="{{ root }}" data-office="{{ office_id }}" data-csrf="{{ csrf }}" data-currency="{{ currency_symbol|default('€') }}">
+  <div class="oo-heading"><div><a class="oo-back" href="{{ root }}/offices">‹ {{ translations.catalog_back }}</a><h2 data-office-name>{{ translations.loading }}</h2><p>{{ translations.offers_intro }}</p></div><button type="button" class="btn btn-primary" data-add-offer>{{ translations.offer_new }}</button></div>
+  <p class="oo-feedback" data-feedback role="status" aria-live="polite"></p>
+  <section class="oo-card"><div data-offer-list aria-busy="true"></div></section>
+</div>
+<dialog class="oo-modal" data-offer-modal><form><header><h2 data-modal-title></h2><button type="button" data-close aria-label="{{ translations.close }}">×</button></header><main><p data-modal-feedback role="alert"></p><div data-modal-fields></div></main><footer><button type="button" class="btn btn-outline-primary" data-close>{{ translations.cancel }}</button><button type="submit" class="btn btn-primary">{{ translations.save }}</button></footer></form></dialog>
+<script type="application/json" id="office-offer-translations">{{ translations|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/office-offers.js?v={{ offers_version }}" defer></script>{% endblock %}

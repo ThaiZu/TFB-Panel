@@ -1,85 +1,8 @@
-{% extends "layouts/base.twig" %}
+{% extends "analysis/base.twig" %}
 {% block title %}{{ translations.network_insight ?? 'Insight — Benchmark sieci' }}{% endblock %}
-{% block head %}
-<style>
-    :root {
-        --ins-green:  #1C3B2E;
-        --ins-ok:     #16a34a; --ins-ok-bg: #f0fdf4; --ins-ok-bd: #bbf7d0;
-        --ins-dg:     #dc2626; --ins-dg-bg: #fef2f2; --ins-dg-bd: #fecaca;
-        --ins-na:     #6b7280; --ins-na-bg: #f9fafb; --ins-na-bd: #e5e7eb;
-        --ins-t1:     #0E0E0E; --ins-t2: #5A5A5A; --ins-t3: #9A9A9A;
-        --ins-bd:     rgba(0,0,0,0.07);
-        --ins-sf:     #ffffff; --ins-sf2: #F0EDE9; --ins-sf3: #E5E1DC;
-        --ins-curr:   #1C3B2E;
-    }
-    /* Karta metryki */
-    .ins-card {
-        border-radius: 14px; border: 0.5px solid var(--ins-bd);
-        background: var(--ins-sf); padding: 20px 22px; height: 100%;
-    }
-    .ins-metric-title {
-        font-size: 0.72rem; font-weight: 700; letter-spacing: .07em;
-        text-transform: uppercase; color: var(--ins-t2); margin-bottom: 10px;
-    }
-    /* KPI row */
-    .ins-kpi-row { display: flex; gap: 18px; flex-wrap: wrap; margin-bottom: 14px; }
-    .ins-kpi {
-        flex: 1; min-width: 90px;
-        background: var(--ins-sf2); border-radius: 8px; padding: 8px 12px;
-        border: 0.5px solid var(--ins-bd);
-    }
-    .ins-kpi-label { font-size: 0.65rem; color: var(--ins-t3); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
-    .ins-kpi-val   { font-size: 1.1rem; font-weight: 700; color: var(--ins-t1); line-height: 1.2; margin-top: 2px; }
-    .ins-kpi-yours { background: var(--ins-green); border-color: var(--ins-green); }
-    .ins-kpi-yours .ins-kpi-label,
-    .ins-kpi-yours .ins-kpi-val   { color: #fff; }
-    /* Delta badge */
-    .ins-delta-pos { color: var(--ins-ok); font-size: 0.78rem; font-weight: 700; }
-    .ins-delta-neg { color: var(--ins-dg); font-size: 0.78rem; font-weight: 700; }
-    .ins-delta-neu { color: var(--ins-na); font-size: 0.78rem; font-weight: 700; }
-    /* Rank badge */
-    .ins-rank-badge {
-        display: inline-flex; align-items: center; gap: 5px;
-        padding: 3px 10px; border-radius: 5px; font-size: 0.75rem; font-weight: 700;
-        background: var(--ins-green); color: #fff;
-    }
-    /* Ranking bar chart */
-    .ins-bar-wrap { margin-top: 12px; }
-    .ins-bar-row {
-        display: flex; align-items: center; gap: 8px;
-        margin-bottom: 5px; font-size: 0.72rem;
-    }
-    .ins-bar-label { width: 88px; flex-shrink: 0; color: var(--ins-t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .ins-bar-label.is-current { font-weight: 700; color: var(--ins-curr); }
-    .ins-bar-track { flex: 1; height: 8px; background: var(--ins-sf3); border-radius: 4px; position: relative; }
-    .ins-bar-fill  { background: #c8c1bb; }
-    .ins-bar-fill.is-current { background: var(--ins-green); }
-    .ins-bar-val   { width: 72px; flex-shrink: 0; text-align: right; color: var(--ins-t2); font-variant-numeric: tabular-nums; }
-    .ins-bar-val.is-current { font-weight: 700; color: var(--ins-curr); }
-    /* Section header */
-    .ins-section-header { padding: 8px 0 6px; border-bottom: 1.5px solid var(--ins-sf3); margin-bottom: 16px; }
-    .ins-section-title  { font-size: 0.78rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--ins-t1); }
-    .ins-section-desc   { font-size: 0.72rem; color: var(--ins-t3); margin-top: 2px; }
-    /* Skeleton */
-    .ins-skeleton {
-        background: linear-gradient(90deg,var(--ins-sf2) 25%,var(--ins-sf3) 50%,var(--ins-sf2) 75%);
-        background-size: 200% 100%; animation: ins-shimmer 1.4s infinite; border-radius: 6px;
-    }
-    @keyframes ins-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-    /* Filter */
-    .ins-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    /* Insufficient overlay */
-    .ins-insufficient {
-        background: var(--ins-sf2); border: 0.5px solid var(--ins-bd);
-        border-radius: 14px; padding: 40px 20px; text-align: center;
-    }
-    /* Bar fill colors — non-current visible, current highlighted */
-    .ins-bar-fill  { background: #c8c1bb; }
-    .ins-bar-fill.is-current { background: var(--ins-green); }
-</style>
-{% endblock %}
+
 {% block page_heading %}
-<div class="page-heading">
+<div class="fb-analysis-heading">
     <h3>{{ translations.network_insight ?? 'Insight — Benchmark sieci' }}</h3>
     <p class="text-subtitle text-muted">{{ translations.insight_subtitle ?? 'Anonimowe porównanie Twojego sklepu z pozostałymi sklepami sieci. Tożsamość sklepów jest w pełni zanonimizowana.' }}</p>
 </div>
@@ -87,22 +10,22 @@
 {% block content %}
 
 {# ── Pasek filtrów ──────────────────────────────────────────────────── #}
-<div class="card mb-3">
-    <div class="card-body py-3">
+<div class="card fb-card mb-3">
+    <div class="fb-card-body card-body py-3">
         <div class="ins-filter-bar">
-            <label class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
+            <div class="fb-analysis-filter-field"><label for="ins-month" class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
             <select class="form-select form-select-sm" id="ins-month" style="width:140px">
                 {% set months = (translations.months_long_csv ?? 'Styczeń,Luty,Marzec,Kwiecień,Maj,Czerwiec,Lipiec,Sierpień,Wrzesień,Październik,Listopad,Grudzień')|split(',') %}
                 {% for m in 1..12 %}
                 <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ months[m-1] }}</option>
                 {% endfor %}
-            </select>
-            <label class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
+            </select></div>
+            <div class="fb-analysis-filter-field"><label for="ins-year" class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
             <select class="form-select form-select-sm" id="ins-year" style="width:100px">
                 {% for y in (current_year - 2)..(current_year) %}
                 <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
                 {% endfor %}
-            </select>
+            </select></div>
             <button class="btn btn-sm btn-primary" id="ins-apply">{{ translations.apply ?? 'Zastosuj' }}</button>
             <div class="ms-auto">
                 <div class="spinner-border spinner-border-sm text-secondary d-none" id="ins-spinner"></div>

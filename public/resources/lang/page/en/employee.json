@@ -87,6 +87,7 @@
   "pending_courses": "Upcoming courses",
   "phone": "Phone",
   "plan_course": "Plan course",
+  "position": "Position",
   "position_has_no_levels": "This position has no defined levels.",
   "positions": "Positions",
   "positions_for": "Positions for",
@@ -152,5 +153,13 @@
   "employment_type_temporary_work": "Temporary work",
   "employment_type_internship": "Internship / Apprenticeship",
   "employment_type_volunteer": "Volunteer",
-  "employment_type_other": "Other"
+  "employment_type_other": "Other",
+  "pin": "PIN",
+  "pin_must_be_max_4_digits": "The PIN can contain at most 4 digits.",
+  "pin_must_be_numeric": "The PIN must contain digits only.",
+  "workstations": "Workstations",
+  "invalid_value": "Invalid value",
+  "salary": "Salary",
+  "saved": "Saved",
+  "no_workstations_assigned": "No workstations assigned."
 }

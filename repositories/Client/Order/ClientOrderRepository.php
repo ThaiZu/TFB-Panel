@@ -96,10 +96,19 @@ class ClientOrderRepository
         return $rejection_reasons;
     }
 
-    public function getById($idOrder) {
-        $response = $this->apiClient->get("/client-orders/{$idOrder}");
+    public function getEditorOrder(int $id): array
+    {
+        $response = $this->apiClient->get("/client-orders/{$id}?include=products");
+        if (!($response['success'] ?? false) || !is_array($response['data'] ?? null)) {
+            throw new \RuntimeException('Order unavailable', 502);
+        }
+        return $response['data'];
+    }
 
-        return $response['data'] ? new \App\User\Models\Client\OrderModel($response['data']) : null;
+    public function getById($idOrder) {
+        $response = $this->apiClient->get("/client-orders/{$idOrder}?include=products");
+
+        return $response['data'] ? \App\User\Models\Client\OrderModel::fromArray($response['data']) : null;
     }
 
 }

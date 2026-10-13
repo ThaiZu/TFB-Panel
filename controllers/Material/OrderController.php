@@ -44,7 +44,46 @@ class OrderController extends Controller
 
         $data['suppliers'] = $this->supplierService->getAll();
         $data['central_suppliers'] = array_filter($data['suppliers'], fn($s) => $s->isCentral());
+        $data['supplementOrders'] = $this->safeFetch([$this->materialOrderService, 'getSupplementOrders'], $this->warnings, []);
+
         $this->view("order/pending", $data);
+    }
+
+    public function manualOpenDelivery()
+    {
+        $data['materials'] = array_values(array_filter(
+            $this->safeFetch([$this->materialService, 'getByShop'], $this->errors, []),
+            fn($material) => $material->getSourceType() === 'OPEN'
+        ));
+        $data['suppliers'] = array_values(array_filter(
+            $this->safeFetch([$this->supplierService, 'getAll'], $this->errors, []),
+            fn($supplier) => $supplier->getType() === 'OPEN'
+        ));
+        $data['units'] = (new ServiceFactory())->createUnitService()->getAll();
+        $data['errors'] = $this->errors;
+        $this->view('order/manual_open_delivery', $data);
+    }
+
+    public function saveManualOpenDelivery()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        if (empty($data)) return $this->json([], 400);
+        $resp = $this->materialOrderService->createManualOpenDelivery($data);
+        return $this->json($resp, $resp['code'] ?? 500);
+    }
+
+    public function lookupManualOpenSupplierVies()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        $resp = $this->supplierService->lookupVies((string) ($data['vat_number'] ?? ''));
+        return $this->json($resp, $resp['code'] ?? 500);
+    }
+
+    public function createManualOpenSupplier()
+    {
+        $data = $this->getJson(Request::createFromGlobals());
+        $resp = $this->supplierService->createOpenForCurrentShop($data);
+        return $this->json($resp, $resp['code'] ?? 500);
     }
 
 
@@ -166,6 +205,7 @@ class OrderController extends Controller
                 'catalog_position_id'  => $item->getCatalogPositionId(),
                 'supplier_sku'         => $item->getSupplierSku(),
                 'supplier_product_active' => $item->getSupplierProductActive(),
+                'photo_url'             => $item->getPhotoUrl(),
                 'pack'                 => $pack ? [
                     'id'        => $pack->getId(),
                     'pack_size' => $packSize,
@@ -179,6 +219,14 @@ class OrderController extends Controller
                     fn($p) => (int) $p['id'],
                     $item->getAvailabilityPeriods()
                 ),
+                'supplier_availability_periods' => $item->getSupplierAvailabilityPeriods(),
+                'supplier_availability_period_ids' => array_map(
+                    fn($p) => (int) $p['id'],
+                    $item->getSupplierAvailabilityPeriods()
+                ),
+                'supplier_availability_mode' => $item->getSupplierAvailabilityMode(),
+                'supplier_stock_mode' => $item->getSupplierStockMode(),
+                'supplier_available_packs' => $item->getSupplierAvailablePacks(),
             ];
         }, $items);
 
@@ -314,6 +362,70 @@ class OrderController extends Controller
                 'Content-Type'        => 'application/pdf',
                 'Content-Disposition' => "attachment; filename={$filename}",
                 'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getSupplementDocument(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplementPDFData($idOrder);
+        if (!$resp['success']) {
+            return $this->json($resp, $resp['code']);
+        }
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function ajaxArchiveSupplementOrder(int $idOrder)
+    {
+        $resp = $this->materialOrderService->archiveSupplementOrder($idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function ajaxGetSupplierFulfillment(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillment((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function ajaxGetSupplierFulfillmentDocuments(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentDocuments((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function ajaxGetSupplierFulfillmentCmrStatus(int $idOrder)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentCmrStatus((int) $idOrder);
+        return $this->json($resp, $resp['code'] ?? ($resp['success'] ? 200 : 500));
+    }
+
+    public function getSupplierFulfillmentDocument(int $idOrder, int $documentId)
+    {
+        $resp = $this->materialOrderService->getSupplierFulfillmentDocument((int) $idOrder, (int) $documentId);
+        if (!$resp['success']) {
+            return $this->json($resp, $resp['code'] ?? 500);
+        }
+
+        $pdfData = $resp['data'];
+        $filename = htmlspecialchars($resp['filename'] ?: "material_order_{$idOrder}_document_{$documentId}.pdf");
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type' => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length' => strlen($pdfData),
             ]
         );
     }

@@ -20,6 +20,19 @@ class MaterialSupplierService {
         return $this->materialSupplierRepository->insert($data);
     }
 
+    public function lookupVies(string $vatNumber): array
+    {
+        return $this->materialSupplierRepository->lookupVies($vatNumber);
+    }
+
+    public function createOpenForCurrentShop(array $data): array
+    {
+        return $this->materialSupplierRepository->createOpenForShop(
+            \GlobalRegistry::get('user')->getIdShop(),
+            $data
+        );
+    }
+
     public function delete($id_employee) {
         return $this->materialSupplierRepository->delete($id_employee);
     }

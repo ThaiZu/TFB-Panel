@@ -1,0 +1,31 @@
+<div class="fb-assistant" data-fb-assistant data-root="{{ root }}" data-searching="{{ translations.assistant_searching }}" data-fetch-error="{{ translations.assistant_fetch_error }}" data-no-answer="{{ translations.assistant_no_answer }}" data-unavailable="{{ translations.assistant_unavailable }}">
+    <button class="fb-assistant-toggle" type="button" data-fb-assistant-toggle aria-expanded="false" aria-controls="fb-assistant-panel">
+        <i class="bi bi-star-fill" aria-hidden="true"></i>
+        <span>{{ translations.assistant_open|default('Asystent') }}</span>
+    </button>
+    <section class="fb-assistant-panel" id="fb-assistant-panel" data-fb-assistant-panel hidden aria-label="{{ translations.assistant_title|default('Asystent aplikacji') }}">
+        <header class="fb-assistant-header">
+            <div>
+                <strong>{{ translations.assistant_title|default('Asystent aplikacji') }}</strong>
+                <small>{{ translations.assistant_subtitle|default('Zapytaj, gdzie wykonać akcję w panelu.') }}</small>
+                <small data-assistant-pilot-notice>{{ translations.assistant_pilot_notice }}</small>
+            </div>
+            <button type="button" class="fb-assistant-close" data-fb-assistant-close aria-label="{{ translations.close|default('Zamknij') }}">
+                <i class="bi bi-x" aria-hidden="true"></i>
+            </button>
+        </header>
+        <div class="fb-assistant-messages" data-fb-assistant-messages>
+            <div class="fb-assistant-message fb-assistant-message-bot">
+                {{ translations.assistant_welcome|default('Opisz, co chcesz zrobić, a wskażę sekcję i link w aplikacji.') }}
+            </div>
+        </div>
+        <form class="fb-assistant-form" data-fb-assistant-form>
+            <label class="visually-hidden" for="fb-assistant-question">{{ translations.assistant_placeholder|default('Czego szukasz?') }}</label>
+            <textarea id="fb-assistant-question" data-fb-assistant-input rows="2" maxlength="500" placeholder="{{ translations.assistant_placeholder|default('Np. gdzie ustawić godziny odbioru?') }}"></textarea>
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-send" aria-hidden="true"></i>
+                <span>{{ translations.assistant_send|default('Zapytaj') }}</span>
+            </button>
+        </form>
+    </section>
+</div>

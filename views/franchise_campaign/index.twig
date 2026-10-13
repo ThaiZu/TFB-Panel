@@ -1,0 +1,56 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.title }}</h1><a class="btn btn-primary" href="{{ campaignBase }}/new">+ {{ translations.create }}</a>{% endblock %}
+{% block content %}
+{% set filters = filters|default({q:'',status:'',target:'',scope:''}) %}
+<div class="fb-toolbar">
+    <p class="text-muted mb-0">{{ translations.scope_note }}</p>
+</div>
+{% if error %}<div class="alert alert-danger" role="alert">{{ attribute(translations,error) }}</div>{% endif %}
+<section class="fb-card mb-3"><div class="fb-card-body">
+<form class="fb-campaign-filters mb-0" method="get" action="{{ campaignBase }}">
+    <div class="fb-toolbar" role="group" aria-label="{{ translations.status }}">
+    {% for status in ['','draft','planned','live','done'] %}
+        <button type="submit" name="status" value="{{ status }}" class="btn {{ filters.status == status ? 'btn-primary' : 'btn-outline-secondary' }}" aria-pressed="{{ filters.status == status ? 'true' : 'false' }}">{{ status ? attribute(translations,status) : translations.all_statuses }}</button>
+    {% endfor %}
+    </div>
+    <div class="fb-filters">
+        <label>{{ translations.search }}<input class="form-control" name="q" type="search" maxlength="200" value="{{ filters.q }}" placeholder="{{ translations.search_placeholder }}"></label>
+        <label>{{ translations.target }}<select class="form-select" name="target"><option value="">{{ translations.all_targets }}</option>{% for target in ['b2b','b2c','mixte'] %}<option value="{{ target }}" {{ filters.target == target ? 'selected' : '' }}>{{ attribute(translations,target) }}</option>{% endfor %}</select></label>
+        {% if not isAdmin %}<label>{{ translations.scope }}<select class="form-select" name="scope"><option value="">{{ translations.all_scopes }}</option>{% for scope in ['global','local'] %}<option value="{{ scope }}" {{ filters.scope == scope ? 'selected' : '' }}>{{ attribute(translations,scope) }}</option>{% endfor %}</select></label>{% endif %}
+        <button class="btn btn-outline-primary" name="status" value="{{ filters.status }}">{{ translations.filter }}</button>
+        <a href="{{ campaignBase }}" class="btn btn-outline-secondary">{{ translations.reset_filters }}</a>
+    </div>
+</form>
+</div></section>
+{% if loaded %}
+{% set visible = [] %}
+{% for campaign in campaigns %}
+    {% set scope = campaign.id_shop is null ? 'global' : 'local' %}
+    {% if (not filters.status or filters.status == campaign.status) and (not filters.target or filters.target == campaign.client_target) and (not filters.scope or filters.scope == scope) and (not filters.q or filters.q|lower in campaign.name|lower) %}
+        {% set visible = visible|merge([campaign]) %}
+    {% endif %}
+{% endfor %}
+<p class="text-muted">{{ translations.results }}: {{ visible|length }}</p>
+<div class="fb-campaign-grid">
+{% for campaign in visible %}
+    {% set writable = isAdmin ? campaign.id_shop is null : campaign.id_shop is not null and campaign.id_shop == shop %}
+    {% set resume = campaign.status == 'draft' and writable %}
+    <article class="fb-card fb-campaign-tile">
+        <a class="fb-campaign-cover" href="{{ campaignBase }}/{{ campaign.id }}{{ resume ? '/edit' : '' }}" aria-label="{{ campaign.name }}">{% if campaign.brief.image_url|default('') starts with 'https://' %}<img class="fb-campaign-cover-image" style="object-fit: {{ campaign.brief.image_fit|default('cover') == 'contain' ? 'contain' : 'cover' }}; object-position: 50% {{ (campaign.brief.focal_point_y ?? 50)|number_format(0,'.','') }}%" src="{{ campaign.brief.image_url }}" alt="" loading="lazy" referrerpolicy="no-referrer">{% else %}<i class="bi bi-megaphone" aria-hidden="true"></i>{% endif %}<span class="fb-badge" data-status="{{ campaign.status }}">{{ attribute(translations,campaign.status) }}</span></a>
+        <div class="fb-card-body">
+            <h2><a href="{{ campaignBase }}/{{ campaign.id }}{{ resume ? '/edit' : '' }}">{{ campaign.name }}</a></h2>
+            <p class="text-muted">{{ campaign.id_shop is null ? translations.global : translations.local }} · {{ attribute(translations,campaign.client_target) }}</p>
+            <p>{{ campaign.starts_on ?: '—' }} → {{ campaign.ends_on ?: '—' }}</p>
+            {% if campaign.brief.budget_amount|default(0) %}<p>{{ translations.builder_budget }}: {{ campaign.brief.budget_amount|number_format(2,',',' ') }} €</p>{% endif %}
+            <p class="fb-campaign-excerpt">{{ campaign.description }}</p>
+            <div class="fb-toolbar mb-0">
+                <a class="btn {{ resume ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ campaignBase }}/{{ campaign.id }}{{ resume ? '/edit' : '' }}">{{ resume ? translations.resume : translations.details }} →</a>
+                {% if resume %}<a href="{{ campaignBase }}/{{ campaign.id }}">{{ translations.details }}</a>{% elseif writable %}<a href="{{ campaignBase }}/{{ campaign.id }}/edit">{{ translations.edit }}</a>{% endif %}
+            </div>
+        </div>
+    </article>
+{% else %}<div class="fb-empty">{{ translations.no_matches }}</div>{% endfor %}
+</div>
+{% endif %}
+{% endblock %}

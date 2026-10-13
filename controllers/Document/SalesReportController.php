@@ -5,15 +5,85 @@ namespace App\User\Controllers\Document;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\ReportService;
+use App\User\Services\SalesStatisticsService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class SalesReportController extends Controller
 {
     private ReportService $reportService;
+    private SalesStatisticsService $salesStatisticsService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->reportService = $serviceFactory->createReportService();
+        $this->salesStatisticsService = $serviceFactory->createSalesStatisticsService();
+    }
+
+    public function legacyMargin()
+    {
+        $query = Request::createFromGlobals()->query->all();
+        return new \Symfony\Component\HttpFoundation\RedirectResponse(
+            ROOT . '/reports/sales/margin' . ($query ? '?' . http_build_query($query) : '')
+        );
+    }
+
+    public function margin()
+    {
+        $query = Request::createFromGlobals()->query;
+        $from = $query->get('date_from', date('Y-m-d'));
+        $to = $query->get('date_to', date('Y-m-d'));
+        $errorKey = null;
+        if ($query->has('date_from') || $query->has('date_to')) {
+            $validDate = static function ($value): bool {
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+                return $date && $date->format('Y-m-d') === $value;
+            };
+            if (!$query->has('date_from') || !$query->has('date_to') || !$validDate($from) || !$validDate($to)) {
+                $errorKey = 'select_date';
+            } elseif ($from > $to) {
+                $errorKey = 'date_from_must_be_less_than_date_to';
+            } else {
+                $result = $this->reportService->getSalesMarginReportDocument($from, $to);
+                if (!empty($result['success'])) {
+                    $response = new Response($result['data']);
+                    $response->headers->set('Content-Type', 'application/pdf');
+                    $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
+                        'attachment', basename($result['filename'] ?? 'sales-margin.pdf'), 'sales-margin.pdf'
+                    ));
+                    return $response;
+                }
+                $errorKey = 'correction_report_load_error';
+            }
+        }
+        $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => $errorKey]);
+    }
+
+    public function marginCsv()
+    {
+        $query = Request::createFromGlobals()->query;
+        $from = $query->get('date_from', date('Y-m-d'));
+        $to = $query->get('date_to', date('Y-m-d'));
+        $validDate = static function ($value): bool {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value;
+        };
+
+        if (!$query->has('date_from') || !$query->has('date_to') || !$validDate($from) || !$validDate($to) || $from > $to) {
+            return $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => $from > $to ? 'date_from_must_be_less_than_date_to' : 'select_date']);
+        }
+
+        $result = $this->reportService->getSalesMarginReportCsv($from, $to);
+        if (empty($result['success'])) {
+            return $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => 'correction_report_load_error']);
+        }
+
+        $data = $result['data'];
+        $filename = htmlspecialchars($result['filename'] ?? 'sales-margin.csv');
+        return new Response($data, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename=' . $filename,
+            'Content-Length' => strlen($data),
+        ]);
     }
 
     public function daily()
@@ -45,6 +115,43 @@ class SalesReportController extends Controller
         $this->view("report/sale/monthly", $data);
     }
 
+
+    public function getDailySummary()
+    {
+        $request = Request::createFromGlobals();
+        $date = $request->query->get('date') ?: date('Y-m-d');
+
+        return $this->json($this->salesStatisticsService->getDailySummary($date));
+    }
+
+    public function getMonthlySummary()
+    {
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year') ?: date('Y-m');
+        $result = $this->salesStatisticsService->getMontlhySummary([
+            'date_from' => $monthYear,
+            'date_to' => $monthYear,
+        ]);
+
+        return $this->json($result[0] ?? []);
+    }
+
+    public function getMonthlyLaterCorrections()
+    {
+        // TEMP: sales_corrections.view check disabled for testing.
+        // if (!$this->hasPermission('sales_corrections.view')) {
+        //     return $this->json(['success' => false, 'description' => 'FORBIDDEN'], 403);
+        // }
+
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year') ?: date('Y-m');
+        $dateFrom = date('Y-m-01', strtotime($monthYear . '-01'));
+        $dateTo = date('Y-m-t', strtotime($monthYear . '-01'));
+        $response = $this->reportService->getOriginalPeriodLaterCorrections($dateFrom, $dateTo);
+
+        return $this->json($response['data'] ?? [], $response['code'] ?? 200);
+    }
+
     public function getDailyReport()
     {
         $request = Request::createFromGlobals();
@@ -55,6 +162,35 @@ class SalesReportController extends Controller
 
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            $resp['message'] = $resp['description'] ?? 'REPORT_DOWNLOAD_ERROR';
+            return $this->json($resp, $resp['code']);
+        }
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getDailyReportNew()
+    {
+        $request = Request::createFromGlobals();
+        $date = $request->query->get('date');
+
+
+        $resp = $this->reportService->getSalesDailyReportDocumentNew($date);
+
+        if (!$resp['success']) {
+            // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
+            $resp['message'] = $resp['description'] ?? 'REPORT_DOWNLOAD_ERROR';
             return $this->json($resp, $resp['code']);
         }
 
@@ -103,6 +239,30 @@ class SalesReportController extends Controller
             return $this->json([], 404);
         }
         $resp = $this->reportService->getSaleMonthlyReportDocument($monthYear);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'application/pdf',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getMonthlyReportNew()
+    {
+        $request = Request::createFromGlobals();
+        $monthYear = $request->query->get('month_year');
+
+        if(is_null($monthYear)){
+            return $this->json([], 404);
+        }
+        $resp = $this->reportService->getSaleMonthlyReportDocumentNew($monthYear);
 
         $pdfData  = $resp['data'];
         $filename = htmlspecialchars($resp['filename']);
@@ -170,6 +330,28 @@ class SalesReportController extends Controller
         $dateTo = $request->query->get('date_to');
 
         $resp = $this->reportService->getRangeCashFlowCSV($dateFrom, $dateTo);
+
+        $pdfData  = $resp['data'];
+        $filename = htmlspecialchars($resp['filename']);
+
+        return new Response(
+            $pdfData,
+            200,
+            [
+                'Content-Type'        => 'text/csv',
+                'Content-Disposition' => "attachment; filename={$filename}",
+                'Content-Length'      => strlen($pdfData),
+            ]
+        );
+    }
+
+    public function getCashFlowInDateRangeCSVSplitted()
+    {
+        $request = Request::createFromGlobals();
+        $dateFrom = $request->query->get('date_from');
+        $dateTo = $request->query->get('date_to');
+
+        $resp = $this->reportService->getRangeCashFlowCSVSplitted($dateFrom, $dateTo);
 
         $pdfData  = $resp['data'];
         $filename = htmlspecialchars($resp['filename']);

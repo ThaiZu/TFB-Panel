@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.invoice }}{% endblock %}
 
@@ -11,12 +11,12 @@
 
 {% block content %}
 
-    <div class="card">
-        <div class="card-header">
+    <div class="card fb-card">
+        <div class="card-header fb-card-header">
             <h4 class="card-title">{{ translations.credit_note_creator }}</h4>
             <p class="text-subtitle text-muted">{{ translations.credit_note_creator_subtitle }}</p>
         </div>
-        <div class="card-body">
+        <div class="card-body fb-card-body">
             <div class="row">
                 <form method="POST" onsubmit="return false;">
 
@@ -49,10 +49,10 @@
                         <div class="col-6">
 
                             <!-- SPRZEDAWCA -->
-                            <div class="card border border-primary shadow-sm compact-card">
+                            <div class="card fb-card border border-primary compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.consignor }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignor_name }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorName() }}</div></td>
@@ -77,14 +77,14 @@
                                         <td class="fw-bold">{{ translations.bank_number }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorBank() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
 
                             <!-- DOKUMENT -->
-                            <div class="card border border-success shadow-sm compact-card">
+                            <div class="card fb-card border border-success compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.document }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.document_number }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getDocumentNumber() }}</div></td>
@@ -97,17 +97,17 @@
                                         <td class="fw-bold">{{ translations.reference }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getReferenceComment() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
 
 
                         <div class="col-6">
                             <!-- NABYWCA -->
-                            <div class="card border border-success shadow-sm compact-card">
+                            <div class="card fb-card border border-success compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.consignee }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignee_name }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeName() }}</div></td>
@@ -124,7 +124,7 @@
                                         <td class="fw-bold">{{ translations.address_2 }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeAddress2() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>
@@ -136,7 +136,7 @@
                             {{ translations.current_values }}
                         </h4>
 
-                        <table class="table table-hover text-sm">
+                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                             <thead>
                             <th style="width: 40%">{{ translations.product }}</th>
                             <th style="width: 12%">{{ translations.unit_gross_price }}</th>
@@ -149,7 +149,7 @@
                             {% for line in invoiceData.getLines() %}
                                 {% set discount = (line.getUnitGrossPrice() * line.getQuantity()) - line.getGross() %}
                                 <tr>
-                                    <td>{{ line.getProductName() }}</td>
+                                    <td>{{ line.getDisplayProductName() }}</td>
                                     <td>
                                         <input type="text" class="form-control" disabled
                                                value="{{ line.getUnitGrossPrice()|number_format(2, '.', '') }}">
@@ -173,7 +173,7 @@
                                 </tr>
                             {% endfor %}
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
 
                     {# ====== TABELA: VALUES AFTER CREDIT NOTE (edytowalna) ====== #}
@@ -183,7 +183,7 @@
                             {{ translations.values_after_credit_note }}
                         </h4>
 
-                        <table class="table table-hover text-sm">
+                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                             <thead>
                             <th style="width: 5%"></th>
                             <th style="width: 35%">{{ translations.product }}</th>
@@ -209,7 +209,7 @@
                                         </button>
                                     </td>
 
-                                    <td>{{ line.getProductName() }}</td>
+                                    <td>{{ line.getDisplayProductName() }}</td>
 
                                     <td>
                                         <input class="form-control invoice-input"
@@ -265,7 +265,7 @@
                                 </td>
                             </tr>
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
 
                     {# ====== REASON + SUMMARY ====== #}
@@ -278,7 +278,7 @@
                         <div class="col-6">
                             <h5>{{ translations.summary_after_corrections }}</h5>
 
-                            <table class="table">
+                            <div class="table-responsive" tabindex="0"><table class="table">
                                 <tr>
                                     <td>{{ translations.total_before_corrections }}</td>
                                     <td><strong id="total-before">0.00</strong></td>
@@ -293,12 +293,12 @@
                                     <td>{{ translations.difference }}</td>
                                     <td><strong id="difference" class="text-primary">0.00</strong></td>
                                 </tr>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
 
                     <div class="row mt-2">
-                        <div class="col-4">
+                        <div class="col-12 col-md-6">
                             <button type="button" class="btn btn-warning" onclick="saveCorrection(this)">
                                 {{ translations.save_correction }}
                             </button>
@@ -472,7 +472,7 @@
                 Swal.fire({
                     icon: 'warning',
                     title: 'Duplikat pozycji',
-                    text: 'Pozycja z takim produktem, ceną i VAT już istnieje. Zmień wartości albo usuń duplikat.',
+                    text: '{{ translations.duplicate_credit_note_item|e("js") }}',
                     confirmButtonText: 'OK'
                 });
                 const parsed = parseGroupKey(oldGroupKey);
@@ -537,8 +537,8 @@
                 e.target.value = lastValid;
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Nieprawidłowa wartość',
-                    text: 'Wprowadź prawidłową liczbę.',
+                    title: '{{ translations.invalid_number|e("js") }}',
+                    text: '{{ translations.enter_valid_number|e("js") }}',
                     confirmButtonText: 'OK',
                     timer: 2000
                 });
@@ -551,8 +551,8 @@
                     e.target.value = e.target.dataset.lastValidValue || '0.000';
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Nieprawidłowa ilość',
-                        text: 'Ilość nie może być ujemna.',
+                        title: '{{ translations.invalid_quantity|e("js") }}',
+                        text: '{{ translations.quantity_cannot_be_negative|e("js") }}',
                         confirmButtonText: 'OK',
                         timer: 2000
                     });
@@ -568,8 +568,8 @@
                     e.target.value = e.target.dataset.lastValidValue || '0.00';
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Nieprawidłowy rabat',
-                        text: 'Rabat nie może być ujemny.',
+                        title: '{{ translations.invalid_discount|e("js") }}',
+                        text: '{{ translations.discount_cannot_be_negative|e("js") }}',
                         confirmButtonText: 'OK',
                         timer: 2000
                     });
@@ -585,8 +585,8 @@
                     e.target.value = e.target.dataset.lastValidValue || '0.00';
                     Swal.fire({
                         icon: 'warning',
-                        title: 'Nieprawidłowa cena',
-                        text: 'Cena nie może być ujemna.',
+                        title: '{{ translations.invalid_price|e("js") }}',
+                        text: '{{ translations.price_cannot_be_negative|e("js") }}',
                         confirmButtonText: 'OK',
                         timer: 2000
                     });
@@ -649,7 +649,7 @@
                 Swal.fire({
                     icon: 'info',
                     title: 'Duplikat',
-                    text: 'Ten produkt (w tej cenie i VAT) już istnieje.',
+                    text: '{{ translations.duplicate_product_item|e("js") }}',
                     confirmButtonText: 'OK'
                 });
                 return;
@@ -787,7 +787,7 @@
                 Swal.fire({
                     icon: 'info',
                     title: 'Brak zmian',
-                    text: 'Nie wprowadzono żadnych różnic względem aktualnego stanu faktury. Nie można utworzyć pustej korekty.',
+                    text: '{{ translations.no_credit_note_changes|e("js") }}',
                     confirmButtonText: 'OK'
                 });
                 return;
@@ -833,7 +833,7 @@
                 .catch(err => {
                     btn.disabled = false;
                     btn.innerHTML = prevHtml;
-                    alert("Błąd połączenia: " + err);
+                    alert("{{ translations.connection_error|e("js") }}: " + err);
                 });
         }
 

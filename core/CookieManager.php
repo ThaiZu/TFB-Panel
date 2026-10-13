@@ -12,20 +12,22 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_access) return false;
+        $_COOKIE['user_access_token'] = $jwtObj->getToken();
 
         $res_expiry = setcookie('user_access_token_expiry', $expiry_token_date, [
             'expires' => strtotime($expiry_token_date), // Poprawiony timestamp
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_expiry) return false;
+        $_COOKIE['user_access_token_expiry'] = $expiry_token_date;
 
         return true;
     }
@@ -37,20 +39,22 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_access) return false;
+        $_COOKIE['user_refresh_token'] = $jwtObj->getRefreshToken();
 
         $res_expiry = setcookie('user_refresh_token_expiry', $expiry_token_date, [
             'expires' => strtotime($expiry_token_date), // Poprawiony timestamp
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         if(!$res_expiry) return false;
+        $_COOKIE['user_refresh_token_expiry'] = $expiry_token_date;
 
         return true;
     }
@@ -62,7 +66,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_refresh_token_expiry', '', [
@@ -70,7 +74,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_access_token', '', [
@@ -78,7 +82,7 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',
+            'samesite' => 'Lax',
         ]);
 
         setcookie('user_access_token_expiry', '', [
@@ -86,7 +90,14 @@ class CookieManager {
             'path' => '/',
             'secure' => true,
             'httponly' => true,
-            'samesite' => 'Strict',]);
+            'samesite' => 'Lax',]);
+
+        unset(
+            $_COOKIE['user_refresh_token'],
+            $_COOKIE['user_refresh_token_expiry'],
+            $_COOKIE['user_access_token'],
+            $_COOKIE['user_access_token_expiry']
+        );
     }
 
 

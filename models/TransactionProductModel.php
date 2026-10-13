@@ -8,6 +8,10 @@ class TransactionProductModel implements \JsonSerializable {
     private $id;
     private $id_transaction;
     private $id_product;
+    private $id_product_portion;
+    private $product_portion_id;
+    private $product_portion_type;
+    private $product_portion_label;
     private $product_name;
     private $unit_gross_price;
     private $quantity;
@@ -21,6 +25,10 @@ class TransactionProductModel implements \JsonSerializable {
         $this->id = $data['id'] ?? null;
         $this->id_transaction = $data['id_transaction'] ?? null;
         $this->id_product = $data['id_product'] ?? null;
+        $this->id_product_portion = $data['id_product_portion'] ?? $data['product_portion_id'] ?? null;
+        $this->product_portion_id = $data['product_portion_id'] ?? $data['id_product_portion'] ?? null;
+        $this->product_portion_type = $data['product_portion_type'] ?? null;
+        $this->product_portion_label = $data['product_portion_label'] ?? null;
         $this->product_name = $data['product_name'] ?? null;
         $this->unit_gross_price = $data['unit_gross_price'] ?? null;
         $this->quantity = $data['quantity'] ?? null;
@@ -36,6 +44,10 @@ class TransactionProductModel implements \JsonSerializable {
             'id' => $this->id,
             'id_transaction' => $this->id_transaction,
             'id_product' => $this->id_product,
+            'id_product_portion' => $this->id_product_portion,
+            'product_portion_id' => $this->product_portion_id,
+            'product_portion_type' => $this->product_portion_type,
+            'product_portion_label' => $this->product_portion_label,
             'product_name' => $this->product_name,
             'unit_gross_price' => $this->unit_gross_price,
             'quantity' => $this->quantity,
@@ -61,6 +73,22 @@ class TransactionProductModel implements \JsonSerializable {
 
     public function getProductName() {
         return $this->product_name;
+    }
+
+    public function getDisplayProductName() {
+        if ($this->product_portion_label && !str_contains((string)$this->product_name, (string)$this->product_portion_label)) {
+            return trim((string)$this->product_name . ' - ' . $this->product_portion_label);
+        }
+
+        return $this->product_name;
+    }
+
+    public function getIdProductPortion() {
+        return $this->id_product_portion;
+    }
+
+    public function getProductPortionLabel() {
+        return $this->product_portion_label;
     }
 
     public function getUnitGrossPrice() {

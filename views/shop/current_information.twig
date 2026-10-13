@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.shop_information }}{% endblock %}
 
@@ -8,7 +8,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid #efefef;
+            border-bottom: 1px solid var(--fb-border);
             padding-bottom: 4px;
         }
 
@@ -46,7 +46,7 @@
 
         <!-- SEKCJA 1 — DANE PODSTAWOWE -->
         <div class="col-12 col-md-6">
-            <div class="card mb-4">
+            <div class="card fb-card mb-4">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.basic_information }}</h4>
                 </div>
@@ -88,7 +88,7 @@
 
         <!-- SEKCJA 2 — DANE FINANSOWE -->
         <div class="col-12 col-md-6">
-            <div class="card mb-4">
+            <div class="card fb-card mb-4">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.financial_information }}</h4>
                 </div>
@@ -129,7 +129,7 @@
 
         <!-- SEKCJA 3 — GODZINY OTWARCIA -->
         <div class="col-12 col-md-6">
-            <div class="card mb-4">
+            <div class="card fb-card mb-4">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.opening_hours }}</h4>
                 </div>
@@ -151,7 +151,7 @@
 
         <!-- SEKCJA 4 — KONTAKT -->
         <div class="col-12 col-md-6">
-            <div class="card mb-4">
+            <div class="card fb-card mb-4">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.contact_information }}</h4>
                 </div>
@@ -188,7 +188,7 @@
 
         <!-- SEKCJA 5 — PEPPOL -->
         <div class="col-12">
-            <div class="card mb-4">
+            <div class="card fb-card mb-4">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.system_information }}</h4>
                 </div>

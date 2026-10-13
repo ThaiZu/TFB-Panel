@@ -87,6 +87,7 @@
   "pending_courses": "Aankomende cursussen",
   "phone": "Telefoon",
   "plan_course": "Cursus plannen",
+  "position": "Functie",
   "position_has_no_levels": "Deze functie heeft geen gedefinieerde niveaus.",
   "positions": "Functies",
   "positions_for": "Functies voor",
@@ -152,5 +153,13 @@
   "employment_type_temporary_work": "Tijdelijk werk",
   "employment_type_internship": "Stage / Leerling",
   "employment_type_volunteer": "Vrijwilliger",
-  "employment_type_other": "Overig"
+  "employment_type_other": "Overig",
+  "pin": "Pincode",
+  "pin_must_be_max_4_digits": "De pincode mag maximaal 4 cijfers bevatten.",
+  "pin_must_be_numeric": "De pincode mag alleen cijfers bevatten.",
+  "workstations": "Werkplekken",
+  "invalid_value": "Ongeldige waarde",
+  "salary": "Salaris",
+  "saved": "Opgeslagen",
+  "no_workstations_assigned": "Geen werkplekken toegewezen."
 }

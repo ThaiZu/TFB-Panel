@@ -39,21 +39,7 @@ class Inventory extends Controller
 
     public function material($action = null, $id = null)
     {
-        $data['action'] = $action;
-
-        if($action == "status"){
-
-
-        } else {
-
-            $data['rows'] = $this->materialInventoryService->getStockLevelsSplittedByCategory();
-            $data['units'] = $this->unitService->getAll();
-
-        }
-
-
-
-        $this->view("inventory/inventory", $data);
+        return new \Symfony\Component\HttpFoundation\RedirectResponse(ROOT . '/materials/inventory');
     }
 
     public function updateMaterialStockMinimum()

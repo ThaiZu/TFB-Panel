@@ -35,6 +35,8 @@
   "day_today": "TODAY",
   "day_tomorrow": "TOMORROW",
   "in_days_prefix": "in",
-  "in_days_suffix": "days"
+  "in_days_suffix": "days",
+  "show_all_upcoming": "Show all upcoming",
+  "filter_group_meetings": "Filter: group meetings",
+  "filter_individual_meetings": "Filter: individual meetings"
 }
-

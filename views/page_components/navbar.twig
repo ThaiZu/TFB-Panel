@@ -1,5 +1,6 @@
 <nav class="navbar navbar-expand navbar-light">
     <div class="container-fluid">
+        <button class="fb-menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="{{ translations.ui_navigation|default('Navigation') }}"><i class="bi bi-list" aria-hidden="true"></i></button>
 
         {% if not is_pwa() %}
         <a href="#" class="burger-btn d-block">
@@ -9,13 +10,160 @@
 
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#navbarSupportedContent" aria-controls="navbarSupportedContent"
-                aria-expanded="false" aria-label="Toggle navigation">
+                aria-expanded="false" aria-label="{{ translations.toggle_navigation }}">
             <span class="navbar-toggler-icon"></span>
         </button>
 
         <div class="collapse navbar-collapse" id="navbarSupportedContent">
             <div class="navbar-center flex-grow-1 d-flex justify-content-center">
-                {% if not is_pwa() %}
+{% if not is_pwa() %}
+                <style>
+                    .navbar-search-wrapper {
+                        min-width: 360px;
+                        max-width: 640px;
+                        width: 40vw;
+                    }
+
+                    .navbar-search-shell {
+                        position: relative;
+                        overflow: visible;
+                    }
+
+                    .global-search-panel {
+                        position: absolute;
+                        top: calc(100% + 8px);
+                        left: 0;
+                        right: 0;
+                        z-index: 2010;
+                        width: 100%;
+                    }
+
+                    .global-search-tabs {
+                        gap: .4rem;
+                    }
+
+                    .global-search-tab {
+                        border: 1px solid transparent;
+                        background: #f8f9fa;
+                        color: #6c757d;
+                        border-radius: 999px;
+                        font-size: .68rem;
+                        padding: .3rem .65rem;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: .35rem;
+                        transition: all .15s ease;
+                    }
+
+                    .global-search-tab.active {
+                        background: #0d6efd;
+                        border-color: #0d6efd;
+                        color: #fff;
+                        box-shadow: 0 6px 14px rgba(13, 110, 253, .18);
+                    }
+
+                    .global-search-result {
+                        border: 1px solid transparent;
+                        border-radius: .85rem;
+                        font-size: .86rem;
+                        white-space: normal;
+                        transition: background-color .15s ease, border-color .15s ease, transform .15s ease;
+                    }
+
+                    .global-search-result:hover,
+                    .global-search-result:focus-visible {
+                        background: #f8f9fa;
+                        border-color: #dee2e6;
+                        transform: translateY(-1px);
+                    }
+
+                    .global-search-result.active {
+                        background: #eef5ff;
+                        border-color: #b6d4fe;
+                    }
+
+                    .global-search-section-title {
+                        font-size: .64rem;
+                        letter-spacing: .06em;
+                        text-transform: uppercase;
+                        color: #6c757d;
+                        margin-bottom: .5rem;
+                    }
+
+                    .global-search-detail {
+                        background: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
+                        font-size: .86rem;
+                    }
+
+                    .navbar-search-shell .form-control,
+                    .navbar-search-shell .btn,
+                    .navbar-search-shell .input-group-text {
+                        font-size: .86rem;
+                    }
+
+                    .global-search-result .fw-semibold,
+                    .global-search-result .small,
+                    .global-search-result .badge,
+                    .global-search-detail .fw-semibold,
+                    .global-search-detail .small,
+                    .global-search-detail .badge {
+                        white-space: normal;
+                        overflow-wrap: anywhere;
+                        word-break: break-word;
+                    }
+
+                    .global-search-result .d-flex.align-items-start,
+                    .global-search-detail .d-flex.align-items-start {
+                        align-items: flex-start !important;
+                    }
+
+                    @media (max-width: 1200px) {
+                        .navbar-search-wrapper {
+                            min-width: 320px;
+                            max-width: 560px;
+                            width: 36vw;
+                        }
+                    }
+
+                    @media (max-width: 992px) {
+                        .navbar-search-wrapper {
+                            min-width: 0;
+                            width: 100%;
+                        }
+
+                        .global-search-panel {
+                            position: static;
+                            margin-top: .5rem;
+                        }
+                    }
+                </style>
+
+                <div class="navbar-search-wrapper position-relative me-3">
+                    <div class="navbar-search-shell bg-white border rounded-4 shadow-sm">
+                        <div class="input-group input-group-sm align-items-stretch">
+                            <span class="input-group-text bg-transparent border-0 ps-3 pe-2 text-muted">
+                                <i class="bi bi-search"></i>
+                            </span>
+                            <input
+                                    type="search"
+                                    class="form-control border-0 shadow-none py-2"
+                                    id="global-search-input"
+                                    placeholder="{{ translations.navbar_search_placeholder|default('Szukaj w sklepie...') }}"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                            >
+                            <button
+                                    type="button"
+                                    class="btn btn-link text-muted border-0 pe-3 d-none"
+                                    id="global-search-clear"
+                                    aria-label="{{ translations.navbar_search_clear|default('Wyczyść') }}"
+                            >
+                                <i class="bi bi-x"></i>
+                            </button>
+                        </div>
+                        <div id="global-search-results" class="global-search-panel d-none"></div>
+                    </div>
+                </div>
 
                 <div class="quick-tags d-flex align-items-center">
                     <a href="{{ root }}/shops/me" class="badge bg-primary me-2 py-2 px-3">
@@ -36,6 +184,16 @@
 
             <ul class="navbar-nav ms-auto mb-2 mb-lg-0">
             {% if not is_pwa() %}
+                <li class="nav-item d-flex align-items-center me-3">
+                    <div class="navbar-status-stack text-end">
+                        <a href="{{ root }}/billing" class="navbar-status-pill navbar-status-license" id="navbar-license-status">
+                            {{ translations.navbar_license_loading }}
+                        </a>
+                        <a href="{{ root }}/royalties" class="navbar-status-pill navbar-status-royalty" id="navbar-royalty-status">
+                            {{ translations.navbar_royalties_loading }}
+                        </a>
+                    </div>
+                </li>
                 <li class="nav-item dropdown me-3">
                     <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
                     <i class='bi bi-bell bi-sub fs-4 text-gray-600'></i>
@@ -48,7 +206,7 @@
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <a class="dropdown-item text-muted small" href="{{ root }}/notifications/history">
-                                <i class="bi bi-clock-history me-2"></i>{{ translations.notification_history|default('Historia powiadomień') }}
+                                <i class="bi bi-clock-history me-2"></i>{{ translations.notification_history }}
                             </a>
                         </li>
                     </ul>
@@ -105,3 +263,494 @@
         </div>
     </div>
 </nav>
+
+<script>
+(function () {
+    const input = document.getElementById('global-search-input');
+    const resultsBox = document.getElementById('global-search-results');
+    const clearButton = document.getElementById('global-search-clear');
+
+    if (!input || !resultsBox || !clearButton) {
+        return;
+    }
+
+    const baseUrl = {{ root|json_encode|raw }};
+    const searchUrl = baseUrl + '/ajax/search';
+    const typeMeta = {
+        all: {
+            label: {{ translations.navbar_search_all|default('Wszystkie')|json_encode|raw }},
+            icon: 'bi-search',
+            badgeClass: 'text-bg-dark'
+        },
+        client: {
+            label: {{ translations.navbar_search_clients|default('Klienci')|json_encode|raw }},
+            icon: 'bi-people',
+            badgeClass: 'text-bg-primary'
+        },
+        offer: {
+            label: {{ translations.navbar_search_offers|default('Oferty')|json_encode|raw }},
+            icon: 'bi-receipt',
+            badgeClass: 'text-bg-warning'
+        },
+        transaction: {
+            label: {{ translations.navbar_search_transactions|default('Transakcje')|json_encode|raw }},
+            icon: 'bi-receipt-cutoff',
+            badgeClass: 'text-bg-info'
+        }
+    };
+    const groupOrder = ['all', 'client', 'offer', 'transaction'];
+    let debounceTimer = null;
+    let lastAbort = null;
+    let state = {
+        data: null,
+        activeType: 'all',
+        selectedKey: null,
+        isLoading: false
+    };
+
+    function closeResults() {
+        resultsBox.classList.add('d-none');
+        resultsBox.innerHTML = '';
+    }
+
+    function showResultsPanel() {
+        resultsBox.classList.remove('d-none');
+    }
+
+    function setLoading(isLoading) {
+        state.isLoading = isLoading;
+        clearButton.classList.toggle('d-none', input.value.trim() === '');
+        if (isLoading) {
+            showResultsPanel();
+            resultsBox.innerHTML = (
+                '<div class="card border-0 shadow-lg overflow-hidden">' +
+                    '<div class="p-4 text-center text-muted">' +
+                        '<div class="spinner-border spinner-border-sm text-primary me-2" role="status" aria-hidden="true"></div>' +
+                        {{ translations.navbar_search_loading|default('Szukam dopasowań…')|json_encode|raw }} +
+                    '</div>' +
+                '</div>'
+            );
+        }
+    }
+
+    function escapeHtml(value) {
+        return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function getGroups() {
+        return (state.data && state.data.groups) ? state.data.groups : {};
+    }
+
+    function getActiveGroup() {
+        const groups = getGroups();
+        return groups[state.activeType] || groups.all || { results: [], count: 0 };
+    }
+
+    function getGroupLabel(type, group) {
+        const meta = typeMeta[type] || typeMeta.all;
+        if (type === 'all') {
+            return meta.label;
+        }
+
+        return meta.label || (group && group.label) || '';
+    }
+
+    function getAllResults() {
+        const groups = getGroups();
+        return (groups.all && groups.all.results) ? groups.all.results : [];
+    }
+
+    function buildUrl(item) {
+        return baseUrl + (item.url || '#');
+    }
+
+    function getItemKey(item) {
+        return (item.type || 'item') + ':' + String(item.id || '');
+    }
+
+    function setSelectedItem(item) {
+        state.selectedKey = getItemKey(item);
+        renderPanel();
+    }
+
+    function getSelectedItem() {
+        const activeGroup = getActiveGroup();
+        const activeResults = (state.activeType === 'all')
+            ? getAllResults()
+            : ((activeGroup && activeGroup.results) ? activeGroup.results : []);
+
+        if (!activeResults.length) {
+            return null;
+        }
+
+        if (!state.selectedKey) {
+            return activeResults[0];
+        }
+
+        return activeResults.find(function (item) {
+            return getItemKey(item) === state.selectedKey;
+        }) || activeResults[0];
+    }
+
+    function renderTabs() {
+        const groups = getGroups();
+        return groupOrder.map(function (type) {
+            const group = groups[type];
+            if (!group) {
+                return '';
+            }
+
+            const meta = typeMeta[type] || typeMeta.all;
+            const activeClass = state.activeType === type ? 'active' : '';
+            return (
+                '<button type="button" class="global-search-tab ' + activeClass + '" data-type="' + type + '">' +
+                    '<i class="bi ' + meta.icon + '"></i>' +
+                    '<span>' + escapeHtml(getGroupLabel(type, group)) + '</span>' +
+                    '<span class="badge rounded-pill bg-light text-dark border">' + escapeHtml(group.count ?? 0) + '</span>' +
+                '</button>'
+            );
+        }).join('');
+    }
+
+    function renderResultButton(item) {
+        const meta = typeMeta[item.type] || typeMeta.all;
+        const itemKey = getItemKey(item);
+        const isActive = state.selectedKey === itemKey ? 'active' : '';
+        const score = item.score ? '<span class="badge text-bg-light text-uppercase">' + {{ translations.navbar_search_match_label|default('Dopasowanie')|json_encode|raw }} + ' ' + escapeHtml(item.score) + '</span>' : '';
+        const matchedBy = item.matched_by ? '<div class="small text-muted">' + {{ translations.navbar_search_matched_by|default('Dopasowano po:')|json_encode|raw }} + ' ' + escapeHtml(item.matched_by) + '</div>' : '';
+
+        return (
+            '<button type="button" class="global-search-result btn btn-light text-start p-3 w-100 ' + isActive + '" data-key="' + escapeHtml(itemKey) + '" data-type="' + escapeHtml(item.type || '') + '" data-url="' + escapeHtml(buildUrl(item)) + '">' +
+                '<div class="d-flex align-items-start gap-3">' +
+                    '<div class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 bg-' + meta.badgeClass.replace('text-bg-', '') + ' bg-opacity-10 text-' + meta.badgeClass.replace('text-bg-', '') + '" style="width: 2.25rem; height: 2.25rem;">' +
+                        '<i class="bi ' + meta.icon + '"></i>' +
+                    '</div>' +
+                    '<div class="flex-grow-1 min-w-0">' +
+                        '<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">' +
+                            '<div class="fw-semibold text-break">' + escapeHtml(item.title || ('#' + item.id)) + '</div>' +
+                            score +
+                        '</div>' +
+                        (item.subtitle ? '<div class="small text-muted text-break">' + escapeHtml(item.subtitle) + '</div>' : '') +
+                        matchedBy +
+                    '</div>' +
+                '</div>' +
+            '</button>'
+        );
+    }
+
+    function renderListSection(type, group) {
+        const meta = typeMeta[type] || typeMeta.all;
+        const items = (group && group.results) ? group.results : [];
+
+        if (!items.length) {
+            return '';
+        }
+
+        const buttons = items.map(function (item) {
+            return renderResultButton(item);
+        }).join('');
+
+        return (
+            '<div class="mb-3">' +
+                '<div class="global-search-section-title d-flex align-items-center gap-2">' +
+                    '<i class="bi ' + meta.icon + '"></i>' +
+                    '<span>' + escapeHtml(getGroupLabel(type, group)) + '</span>' +
+                    '<span class="badge rounded-pill bg-light text-dark border">' + escapeHtml(group.count ?? items.length) + '</span>' +
+                '</div>' +
+                '<div class="d-grid gap-2">' + buttons + '</div>' +
+            '</div>'
+        );
+    }
+
+    function renderList() {
+        const groups = getGroups();
+        if (!groups.all || !groups.all.results) {
+            return '<div class="p-4 text-muted">' + {{ translations.navbar_search_no_results|default('Brak wyników.')|json_encode|raw }} + '</div>';
+        }
+
+        if (state.activeType === 'all') {
+            const sections = ['client', 'offer', 'transaction']
+                .map(function (type) {
+                    return renderListSection(type, groups[type]);
+                })
+                .filter(Boolean)
+                .join('');
+
+            return sections || '<div class="p-4 text-muted">' + {{ translations.navbar_search_no_results|default('Brak wyników.')|json_encode|raw }} + '</div>';
+        }
+
+        const activeGroup = getActiveGroup();
+        const items = (activeGroup && activeGroup.results) ? activeGroup.results : [];
+
+        if (!items.length) {
+            return '<div class="p-4 text-muted">' + {{ translations.navbar_search_no_results_category|default('Brak wyników dla wybranej kategorii.')|json_encode|raw }} + '</div>';
+        }
+
+        return items.map(function (item) {
+            return renderResultButton(item);
+        }).join('');
+    }
+
+    function renderDetailItem(item) {
+        if (!item) {
+            return (
+                '<div class="p-4 text-center text-muted">' +
+                    '<i class="bi bi-arrow-left-right fs-1 d-block mb-2 opacity-50"></i>' +
+                    {{ translations.navbar_search_select_result|default('Wybierz wynik, aby zobaczyć dostępne akcje.')|json_encode|raw }} +
+                '</div>'
+            );
+        }
+
+        const meta = typeMeta[item.type] || typeMeta.all;
+        const url = buildUrl(item);
+        const title = escapeHtml(item.title || ('#' + item.id));
+        const subtitle = item.subtitle ? '<div class="text-muted small mt-1">' + escapeHtml(item.subtitle) + '</div>' : '';
+        const matchedBy = item.matched_by ? '<div class="small text-muted mt-2">' + {{ translations.navbar_search_matched_by|default('Dopasowano po:')|json_encode|raw }} + ' ' + escapeHtml(item.matched_by) + '</div>' : '';
+        const score = item.score ? '<span class="badge text-bg-light">' + {{ translations.navbar_search_match_label|default('Dopasowanie')|json_encode|raw }} + ' ' + escapeHtml(item.score) + '</span>' : '';
+
+        return (
+            '<div class="global-search-detail h-100 p-3">' +
+                '<div class="d-flex align-items-start justify-content-between gap-3 mb-3">' +
+                    '<div class="d-flex align-items-center gap-3 min-w-0">' +
+                        '<div class="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0 bg-' + meta.badgeClass.replace('text-bg-', '') + ' bg-opacity-10 text-' + meta.badgeClass.replace('text-bg-', '') + '" style="width: 2.75rem; height: 2.75rem;">' +
+                            '<i class="bi ' + meta.icon + ' fs-5"></i>' +
+                        '</div>' +
+                        '<div class="min-w-0">' +
+                            '<div class="fw-semibold text-break">' + title + '</div>' +
+                            '<div class="d-flex flex-wrap gap-2 mt-2 align-items-center">' +
+                                '<span class="badge ' + meta.badgeClass + '">' + escapeHtml(meta.label) + '</span>' +
+                                score +
+                            '</div>' +
+                            subtitle +
+                        '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="mb-3">' +
+                    '<div class="small text-uppercase text-muted mb-2">' + {{ translations.navbar_search_actions|default('Akcje')|json_encode|raw }} + '</div>' +
+                    '<div class="d-grid gap-2">' +
+                        '<button type="button" class="btn btn-primary btn-sm" data-search-action="open" data-url="' + escapeHtml(url) + '">' +
+                            '<i class="bi bi-box-arrow-up-right me-2"></i>' + {{ translations.navbar_search_open|default('Otwórz')|json_encode|raw }} +
+                        '</button>' +
+                        '<button type="button" class="btn btn-outline-primary btn-sm" data-search-action="new-tab" data-url="' + escapeHtml(url) + '">' +
+                            '<i class="bi bi-window me-2"></i>' + {{ translations.navbar_search_open_new_tab|default('Otwórz w nowej karcie')|json_encode|raw }} +
+                        '</button>' +
+                        '<button type="button" class="btn btn-outline-secondary btn-sm" data-search-action="copy" data-url="' + escapeHtml(url) + '">' +
+                            '<i class="bi bi-clipboard me-2"></i>' + {{ translations.navbar_search_copy_link|default('Skopiuj link')|json_encode|raw }} +
+                        '</button>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="border-top pt-3">' +
+                    '<div class="small text-uppercase text-muted mb-2">' + {{ translations.navbar_search_details|default('Szczegóły')|json_encode|raw }} + '</div>' +
+                    '<div class="small text-muted">' + {{ translations.navbar_search_id_label|default('ID:')|json_encode|raw }} + ' <span class="text-body">' + escapeHtml(item.id || '') + '</span></div>' +
+                    '<div class="small text-muted">' + {{ translations.navbar_search_url_label|default('URL:')|json_encode|raw }} + ' <span class="text-body text-break">' + escapeHtml(url) + '</span></div>' +
+                    matchedBy +
+                '</div>' +
+            '</div>'
+        );
+    }
+
+    function renderPanel() {
+        const groups = getGroups();
+        const activeGroup = getActiveGroup();
+        const selectedItem = getSelectedItem();
+        const tabs = renderTabs();
+        const listHtml = renderList();
+        const totalCount = state.data ? (state.data.count || 0) : 0;
+        const query = state.data ? (state.data.query || '') : input.value.trim();
+        const activeCount = (activeGroup && typeof activeGroup.count === 'number') ? activeGroup.count : totalCount;
+
+        showResultsPanel();
+        resultsBox.innerHTML = (
+            '<div class="card border-0 shadow-lg overflow-hidden">' +
+                '<div class="border-bottom bg-white">' +
+                        '<div class="p-3 pb-2 d-flex flex-wrap justify-content-between align-items-start gap-2">' +
+                        '<div>' +
+                            '<div class="fw-semibold">' + {{ translations.navbar_search_results_title|default('Wyniki wyszukiwania')|json_encode|raw }} + '</div>' +
+                            '<div class="small text-muted">' + {{ translations.navbar_search_query_label|default('Fraza:')|json_encode|raw }} + ' <span class="text-body">' + escapeHtml(query) + '</span></div>' +
+                        '</div>' +
+                        '<div class="d-flex gap-2 align-items-center">' +
+                            '<span class="badge bg-light text-dark border">' + {{ translations.navbar_search_show_label|default('Pokaż:')|json_encode|raw }} + ' ' + escapeHtml(activeCount) + '</span>' +
+                            '<button type="button" class="btn btn-sm btn-link text-muted p-0" data-search-action="close">' +
+                                '<i class="bi bi-x"></i>' +
+                            '</button>' +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="px-3 pb-3">' +
+                        '<div class="global-search-tabs d-flex flex-wrap">' + tabs + '</div>' +
+                    '</div>' +
+                '</div>' +
+                '<div class="row g-0" style="min-height: 360px; max-height: 520px;">' +
+                    '<div class="col-lg-7 border-end">' +
+                        '<div class="p-3 border-bottom bg-light-subtle">' +
+                            '<div class="d-flex justify-content-between align-items-center gap-2">' +
+                                '<div class="fw-semibold">' + escapeHtml(getGroupLabel(state.activeType, activeGroup) || {{ translations.navbar_search_results_group|default('Wyniki')|json_encode|raw }}) + '</div>' +
+                                '<span class="badge rounded-pill bg-light text-dark border">' + escapeHtml((activeGroup && activeGroup.count) || 0) + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="p-3" style="max-height: 480px; overflow: auto;">' +
+                            listHtml +
+                        '</div>' +
+                    '</div>' +
+                    '<div class="col-lg-5">' +
+                        renderDetailItem(selectedItem) +
+                    '</div>' +
+                '</div>' +
+            '</div>'
+        );
+
+        resultsBox.querySelectorAll('[data-type]').forEach(function (button) {
+            button.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+                state.activeType = button.dataset.type || 'all';
+                const group = getActiveGroup();
+                const firstItem = (group && group.results && group.results[0]) ? group.results[0] : null;
+                state.selectedKey = firstItem ? getItemKey(firstItem) : null;
+                renderPanel();
+            });
+        });
+
+        resultsBox.querySelectorAll('[data-key]').forEach(function (button) {
+            button.addEventListener('mousedown', function (event) {
+                event.preventDefault();
+                const selected = getAllResults().find(function (item) {
+                    return getItemKey(item) === button.dataset.key;
+                });
+                if (selected) {
+                    state.selectedKey = getItemKey(selected);
+                    renderPanel();
+                }
+            });
+        });
+
+        resultsBox.querySelectorAll('[data-search-action]').forEach(function (button) {
+            button.addEventListener('click', function (event) {
+                event.preventDefault();
+                const action = button.dataset.searchAction;
+                const url = button.dataset.url || '#';
+                const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                    || window.navigator.standalone === true;
+
+                if (action === 'close') {
+                    closeResults();
+                    return;
+                }
+
+                if (action === 'open') {
+                    window.location.href = url;
+                    return;
+                }
+
+                if (action === 'new-tab') {
+                    if (isStandalone) {
+                        window.location.href = url;
+                        return;
+                    }
+
+                    window.open(url, '_blank', 'noopener,noreferrer');
+                    return;
+                }
+
+                if (action === 'copy' && navigator.clipboard) {
+                    navigator.clipboard.writeText(url);
+                }
+            });
+        });
+    }
+
+    async function runSearch(query) {
+        if (lastAbort) {
+            lastAbort.abort();
+        }
+
+        setLoading(true);
+        const controller = new AbortController();
+        lastAbort = controller;
+
+        try {
+            const response = await fetch(searchUrl + '?q=' + encodeURIComponent(query), {
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                signal: controller.signal
+            });
+
+            const payload = await response.json();
+            state.data = {
+                query: payload && payload.query ? payload.query : query,
+                count: payload && typeof payload.count === 'number' ? payload.count : 0,
+                results: payload && Array.isArray(payload.results) ? payload.results : [],
+                groups: payload && payload.groups ? payload.groups : {}
+            };
+            state.activeType = 'all';
+            state.selectedKey = getAllResults()[0] ? getItemKey(getAllResults()[0]) : null;
+            renderPanel();
+        } catch (error) {
+            if (error.name === 'AbortError') {
+                return;
+            }
+
+            showResultsPanel();
+            resultsBox.innerHTML = (
+                '<div class="card border-0 shadow-lg overflow-hidden">' +
+                    '<div class="p-4 text-center text-danger">' +
+                        '<i class="bi bi-exclamation-triangle me-2"></i>' +
+                        {{ translations.navbar_search_fetch_error|json_encode|raw }} +
+                    '</div>' +
+                '</div>'
+            );
+        } finally {
+            state.isLoading = false;
+        }
+    }
+
+    input.addEventListener('input', function () {
+        const query = input.value.trim();
+        clearButton.classList.toggle('d-none', query === '');
+
+        clearTimeout(debounceTimer);
+
+        if (query.length < 2) {
+            closeResults();
+            return;
+        }
+
+        debounceTimer = setTimeout(function () {
+            runSearch(query);
+        }, 250);
+    });
+
+    input.addEventListener('focus', function () {
+        if (state.data) {
+            showResultsPanel();
+        }
+    });
+
+    input.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            closeResults();
+        }
+    });
+
+    clearButton.addEventListener('click', function () {
+        input.value = '';
+        state.data = null;
+        state.activeType = 'all';
+        state.selectedKey = null;
+        clearButton.classList.add('d-none');
+        closeResults();
+        input.focus();
+    });
+
+    document.addEventListener('click', function (event) {
+        if (!event.target.closest('.navbar-search-wrapper')) {
+            closeResults();
+        }
+    });
+})();
+</script>

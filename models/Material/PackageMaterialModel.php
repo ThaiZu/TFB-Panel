@@ -7,6 +7,9 @@ use JsonSerializable;
  * Model dla produktów
  */
 class PackageMaterialModel implements JsonSerializable{
+    private array $costDetails;
+    public function getLineCostNet(): ?float { return $this->costDetails['cost_net'] ?? null; }
+    public function getPriceSource(): string { return $this->costDetails['price_source'] ?? 'MISSING'; }
     private $id_brand;
     private $id;
     private $supplier_product_code;
@@ -32,6 +35,7 @@ class PackageMaterialModel implements JsonSerializable{
      * @param array $data Tablica danych produktu
      */
     public function __construct(array $data) {
+        $this->costDetails=$data;
         $this->id_brand = $data['id_brand'] ?? null;
         $this->id = $data['id'] ?? null;
         $this->supplier_product_code = $data['supplier_product_code'] ?? null;
@@ -47,7 +51,7 @@ class PackageMaterialModel implements JsonSerializable{
         $this->unit_name = $data['unit_name'] ?? null;
         $this->category_name = $data['category_name'] ?? null;
         $this->suggested_purchase_price_brut = $data['suggested_purchase_price_brut'] ?? null;
-        $this->is_part_of_package = $data['is_part_of_package'] ?? null;
+        $this->is_part_of_package = (int)(($data['material_type'] ?? 'RAW') === 'PACKAGING');
         $this->quantity = $data['quantity'] ?? null;
     }
 

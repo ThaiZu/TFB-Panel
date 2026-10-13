@@ -45,14 +45,9 @@ class Report extends Controller
 //            }
         }
         else if($action == "marge"){
-            if(isset($_GET['date_from']) && isset($_GET['date_to'])){
-
-                $response = $this->reportService->displaySalesMargeReport($_GET['date_from'], $_GET['date_to']);
-
-                if(!$response['success']){
-                    $this->warnings = ['warn' => $response['description']];
-                }
-            }
+            return new \Symfony\Component\HttpFoundation\RedirectResponse(
+                ROOT . '/reports/sales/margin' . ($_GET ? '?' . http_build_query($_GET) : '')
+            );
         }else {
 
         }

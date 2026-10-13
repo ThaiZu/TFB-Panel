@@ -30,6 +30,7 @@ class EmployeeModel implements \JsonSerializable{
     private $soft_delete;
     private $franchise_role;
     private $employment_type;
+    private $pin;
     private $workstations = [];
     private $competencies = [];
     private $positions = [];
@@ -41,7 +42,7 @@ class EmployeeModel implements \JsonSerializable{
         $this->name = $data['name'] ?? null;
         $this->surname = $data['surname'] ?? null;
         $this->display_name = $data['display_name'] ?? null;
-        $this->active = $data['active'] ?? null;
+        $this->active = $data['active'] ?? (isset($data['soft_delete']) ? (int)((int)$data['soft_delete'] === 0) : null);
         $this->phone = $data['phone'] ?? null;
         $this->email = $data['email'] ?? null;
         $this->lang_code = $data['lang_code'] ?? null;
@@ -55,6 +56,7 @@ class EmployeeModel implements \JsonSerializable{
         $this->production_area_name = $data['production_area_name'] ?? null;
         $this->soft_delete = $data['soft_delete'] ?? false;
         $this->franchise_role = $data['franchise_role'] ?? false;
+        $this->pin = $data['pin'] ?? false;
         $this->employment_type = $data['employment_type'] ?? 'employment_contract';
 
         if(isset($data['workstations']) && !empty($data['workstations'])){
@@ -103,6 +105,7 @@ class EmployeeModel implements \JsonSerializable{
             'franchise_role' => $this->franchise_role,
             'employment_type' => $this->employment_type,
             'soft_delete' => $this->soft_delete,
+            'pin' => $this->pin,
         ];
     }
 
@@ -180,6 +183,10 @@ class EmployeeModel implements \JsonSerializable{
 
     public function getProductionAreaName() {
         return $this->production_area_name;
+    }
+
+    public function getPin() {
+        return $this->pin;
     }
 
     public function isSoftDelete() {
@@ -288,6 +295,7 @@ class EmployeeModel implements \JsonSerializable{
             'refresh_token' => $data['refresh_token'] ?? null,
             'money_per_hour' => $data['money_per_hour'] ?? null,
             'id_production_area' => $data['id_production_area'] ?? null,
+            'pin' => $data['pin'] ?? null,
             'production_area_name' => $data['production_area_name'] ?? null,
             'workstations' => isset($data['workstations']) ? array_map(fn($item) => EmployeeWorkstationModel::fromArray($item), $data['workstations']) : []
         ]);

@@ -19,6 +19,16 @@ class SalesStatisticsDailySummaryModel implements \JsonSerializable {
     private $total_cost;
     private $profit;
     private $profit_margin;
+    private $sales_before_corrections;
+    private $corrections_created;
+    private $corrections_cancelled_reversals;
+    private $corrections_net_effect;
+    private $sales_after_corrections;
+    private $corrections_count_created;
+    private $corrections_count_cancelled;
+    private $corrections_by_refund_payment_type;
+    private $correction_financials;
+    private $margin_correction_note;
 
     public function __construct($data) {
         $this->date = $data['date'] ?? null;
@@ -34,6 +44,16 @@ class SalesStatisticsDailySummaryModel implements \JsonSerializable {
         $this->total_cost = $data['total_cost'] ?? null;
         $this->profit = $data['profit'] ?? null;
         $this->profit_margin = $data['profit_margin'] ?? null;
+        $this->sales_before_corrections = $data['sales_before_corrections'] ?? null;
+        $this->corrections_created = $data['corrections_created'] ?? null;
+        $this->corrections_cancelled_reversals = $data['corrections_cancelled_reversals'] ?? null;
+        $this->corrections_net_effect = $data['corrections_net_effect'] ?? null;
+        $this->sales_after_corrections = $data['sales_after_corrections'] ?? null;
+        $this->corrections_count_created = $data['corrections_count_created'] ?? 0;
+        $this->corrections_count_cancelled = $data['corrections_count_cancelled'] ?? 0;
+        $this->corrections_by_refund_payment_type = $data['corrections_by_refund_payment_type'] ?? [];
+        $this->correction_financials = $data['correction_financials'] ?? [];
+        $this->margin_correction_note = $data['margin_correction_note'] ?? null;
     }
 
     public function jsonSerialize(): array {
@@ -50,7 +70,17 @@ class SalesStatisticsDailySummaryModel implements \JsonSerializable {
             'shop_cost_share' => $this->shop_cost_share,
             'total_cost' => $this->total_cost,
             'profit' => $this->profit,
-            'profit_margin' => $this->profit_margin
+            'profit_margin' => $this->profit_margin,
+            'sales_before_corrections' => $this->sales_before_corrections,
+            'corrections_created' => $this->corrections_created,
+            'corrections_cancelled_reversals' => $this->corrections_cancelled_reversals,
+            'corrections_net_effect' => $this->corrections_net_effect,
+            'sales_after_corrections' => $this->sales_after_corrections,
+            'corrections_count_created' => $this->corrections_count_created,
+            'corrections_count_cancelled' => $this->corrections_count_cancelled,
+            'corrections_by_refund_payment_type' => $this->corrections_by_refund_payment_type,
+            'correction_financials' => $this->correction_financials,
+            'margin_correction_note' => $this->margin_correction_note
         ];
     }
 

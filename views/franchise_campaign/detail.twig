@@ -1,0 +1,49 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ item ? item.name : translations.details }}{% endblock %}
+{% block page_heading %}<h1>{{ item ? item.name : translations.details }}</h1>{% if item and canEdit %}<a class="btn btn-primary" href="{{ campaignBase }}/{{ item.id }}/edit">{{ item.status == 'draft' ? translations.resume : translations.edit }}</a>{% endif %}{% endblock %}
+{% block content %}
+<div class="fb-toolbar"><a class="btn btn-outline-secondary" href="{{ campaignBase }}">← {{ translations.back_to_campaigns }}</a></div>
+{% if error %}<div class="alert alert-danger" role="alert">{{ attribute(translations,error) }}</div>{% endif %}
+{% if item %}
+<div class="fb-campaign-detail-grid">
+<section class="fb-card"><div class="fb-card-body">
+    <div class="fb-toolbar"><span class="fb-badge" data-status="{{ item.status }}">{{ attribute(translations,item.status) }}</span><span class="fb-badge">{{ item.id_shop is null ? translations.global : translations.local }}</span></div>
+    <h2>{{ translations.brief }}</h2>
+    <p class="text-break">{{ item.description ? item.description|nl2br : translations.no_description }}</p>
+    <dl class="fb-campaign-facts">
+        <dt>{{ translations.target }}</dt><dd>{{ attribute(translations,item.client_target) }}</dd>
+        <dt>{{ translations.starts_on }}</dt><dd>{{ item.starts_on ?: '—' }}</dd>
+        <dt>{{ translations.ends_on }}</dt><dd>{{ item.ends_on ?: '—' }}</dd>
+        <dt>{{ translations.scope }}</dt><dd>{{ item.id_shop is null ? translations.global : translations.local }}</dd>
+    </dl>
+</div></section>
+<aside class="fb-card"><div class="fb-card-body">
+    <h4>{{ translations.campaign_actions }}</h4>
+    {% if canEdit %}<p>{{ translations.edit_note }}</p><a class="btn btn-primary" href="{{ campaignBase }}/{{ item.id }}/edit">{{ item.status == 'draft' ? translations.resume : translations.edit }}</a>{% else %}<p>{{ translations.read_only }}</p>{% endif %}
+</div></aside>
+</div>
+{% if monitor %}
+<div class="fb-kpis mt-4">
+{% for key in ['budget','allocated','spent'] %}<div class="fb-card fb-kpi"><span>{{ attribute(translations,'builder_' ~ key) }}</span><strong>{{ attribute(monitor,key)|number_format(2,',',' ') }} €</strong></div>{% endfor %}
+</div>
+{% if monitor.ranking|default([])|length %}
+<div class="fb-card mt-4"><div class="fb-card-body"><h2>{{ translations.builder_ranking }}</h2><p class="text-muted">{{ translations.builder_sales_basis }}</p>
+<div class="table-responsive"><table class="table"><thead><tr>{% for key in ['shop_id','pieces','target_pieces','attainment','growth','eligible'] %}<th>{{ attribute(translations,'builder_' ~ key) }}</th>{% endfor %}</tr></thead><tbody>
+{% for row in monitor.ranking %}<tr><td>{% for shop in references.shops %}{% if shop.id == row.shop_id %}{{ shop.label }}{% endif %}{% endfor %}</td><td>{{ row.pieces }}</td><td>{{ row.target ?? '—' }}</td><td>{{ row.attainment ?? '—' }}</td><td>{{ row.growth ?? '—' }}</td><td>{{ row.eligible ? translations.builder_yes : translations.builder_no }}</td></tr>{% endfor %}
+</tbody></table></div></div></div>
+{% endif %}
+<div class="fb-card mt-4"><div class="fb-card-body"><h2>{{ translations.step_leads }}</h2>
+<div class="fb-toolbar">{% for key,count in monitor.funnel %}<span class="fb-badge">{{ attribute(translations,'builder_' ~ key) }}: {{ count }}</span>{% endfor %}</div>
+
+<div class="table-responsive"><table class="table"><thead><tr><th>{{ translations.name }}</th><th>{{ translations.builder_shop_id }}</th><th>{{ translations.status }}</th></tr></thead><tbody>
+{% for lead in leads %}<tr><td>{{ lead.name }}</td><td>{% for shop in references.shops %}{% if shop.id == lead.id_shop %}{{ shop.label }}{% endif %}{% endfor %}</td><td>{{ lead.stage_name }}</td></tr>{% else %}<tr><td colspan="3">{{ translations.builder_no_leads }}</td></tr>{% endfor %}
+</tbody></table></div>
+</div></div>
+{% endif %}
+{% if definition.fields is defined %}
+<div class="fb-card mt-4"><div class="fb-card-body" data-campaign-brief></div></div>
+<script type="application/json" data-campaign-config>{{ {definition:definition,references:references,startsOn:item.starts_on,brief:item.brief|default({}),translations:translations,isAdmin:isAdmin,shop:shop|default(null)}|json_encode(15)|raw }}</script>
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/campaign-wizard.js?v=20260907-4"></script>{% endblock %}

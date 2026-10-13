@@ -6,6 +6,7 @@
   "category": "Kategoria",
   "client_qty": "Ilość klientów",
   "cost": "Koszt",
+  "cost_gross": "Koszt brutto",
   "customer_distribution_hour": "Rozłożenie klientów / godzina",
   "data_not_found": "Nie znaleziono danych",
   "date": "data",

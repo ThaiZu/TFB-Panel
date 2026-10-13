@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.client_invoice }}{% endblock %}
 
@@ -185,8 +185,8 @@
     </div>
 
     {# ── Main card ── #}
-    <div class="card">
-        <div class="card-header border-0 pb-2 bg-white d-flex align-items-center justify-content-between">
+    <div class="card fb-card">
+        <div class="card-header fb-card-header border-0 pb-2 bg-white d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">
                 <i class="icon dripicons-briefcase me-2 text-primary"></i>
                 {{ translations.b2b_invoices|default('Faktury B2B') }}
@@ -198,7 +198,7 @@
         </div>
 
         {# ── Filter bar ── #}
-        <div class="card-body pt-0 pb-3 border-bottom">
+        <div class="card-body fb-card-body pt-0 pb-3 border-bottom">
 
             {# Przełącznik trybu #}
             <div class="d-flex gap-2 mb-3">
@@ -311,7 +311,7 @@
 
         </div>
 
-        <div class="card-body px-3 pt-3 pb-0">
+        <div class="card-body fb-card-body px-3 pt-3 pb-0">
             <div class="table-responsive">
                 <table class="table table-hover" id="b2b_invoices_table">
                     <thead>
@@ -1156,7 +1156,7 @@
                 });
         }
 
-        function searchViesByTaxNumber() {
+        async function searchViesByTaxNumber() {
             const taxInput  = document.getElementById('edit_consignee_tax_number');
             const btn       = document.getElementById('vies_search_btn');
             const icon      = document.getElementById('vies_search_icon');
@@ -1175,9 +1175,14 @@
             spinner.classList.remove('d-none');
             statusMsg.textContent = '';
 
-            getJSON('Client', 'getClientByVatId/' + taxNumber, {}, 'GET', { 'Content-Type': 'application/json' })
+            await api('/ajax/b2b/clients/vies-fetch', {
+                method: 'POST',
+                data: { vat_number: taxNumber },
+            })
+            // getJSON('Client', 'getClientByVatId/' + taxNumber, {}, 'GET', { 'Content-Type': 'application/json' })
                 .then(function (res) {
                     if (res) {
+                        res = res.data || res; // obsługa obu formatów odpowiedzi z API
                         document.getElementById('edit_consignee_name').value      = res.company_name    ?? '';
                         document.getElementById('edit_consignee_address_1').value = res.street && res.street_number
                             ? `${res.street} ${res.street_number}`.trim()
@@ -1665,5 +1670,3 @@
 
     </script>
 {% endblock %}
-
-

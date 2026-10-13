@@ -1,12 +1,12 @@
 {# views/product/price/manage.twig #}
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/operations.twig" %}
 {% block title %}{{ translations.pricing }}{% endblock %}
 {% block head %}
 <style>
     /* === Layout === */
     .price-filter-bar {
-        background: #f8f9fa;
-        border: 1px solid #e9ecef;
+        background: var(--fb-surface);
+        border: 1px solid var(--fb-border);
         border-radius: 8px;
         padding: 14px 18px;
         margin-bottom: 16px;
@@ -16,14 +16,17 @@
     .table-pricing th { white-space: nowrap; font-size: .8rem; font-weight: 600; color: #495057; }
     .table-pricing td { vertical-align: middle; font-size: .85rem; }
     /* === Kategoria nagłówek === */
-    .cat-header-row { cursor: pointer; background-color: #e8f0fe !important; }
-    .cat-header-row td { font-weight: 600; font-size: .8rem; color: #3c4fe0; }
-    .cat-header-row:hover { background-color: #d2e3fc !important; }
+    .cat-header-row { cursor: pointer; background-color: var(--fb-soft) !important; }
+    .cat-header-row td { font-weight: 600; font-size: .8rem; color: var(--fb-text); }
+    .cat-header-row:hover { background-color: #ece2d6 !important; }
     .cat-toggle-icon { transition: transform .2s; }
     .cat-toggle-icon.open { transform: rotate(90deg); }
     /* === Wiersz produktu === */
     .hideRow { display: none; }
     .highlight-zero { background-color: #fef3f2 !important; }
+    .portion-row td { background: #faf7f3; font-size: .82rem; }
+    .portion-row td:first-child { padding-left: 32px; border-left: 3px solid var(--fb-secondary); }
+    .portion-price-hint { font-size: .7rem; color: #d97706; }
     /* === Ostrzeżenie kategoria === */
     .category-warning { color: #eab308; font-weight: bold; margin-left: 6px; line-height: 1; }
     /* === Cena konkurencji — płaski układ === */
@@ -71,7 +74,7 @@
 
     /* Badge w nagłówku kategorii */
     .cat-comp-badge { font-size: .68rem; font-weight: 600; padding: 1px 7px; border-radius: 10px; vertical-align: middle; }
-    .cat-comp-badge-has     { background: #dbeafe; color: #1d4ed8; }
+    .cat-comp-badge-has     { background: var(--fb-soft); color: var(--fb-primary); }
     .cat-comp-badge-none    { background: #f1f5f9; color: #94a3b8; }
     .cat-marge-positive     { background: #dcfce7; color: #15803d; }
     .cat-marge-negative     { background: #fee2e2; color: #b91c1c; }
@@ -93,7 +96,6 @@
     .marge-delta-icon { font-size: .65rem; }
     /* === Input group slim === */
     .input-group-price { max-width: 200px; }
-    .input-group-stock { max-width: 160px; }
 
     /* === Sticky header tabeli === */
     .table-responsive-sticky {
@@ -104,16 +106,16 @@
     .table-pricing thead th {
         position: sticky;
         top: 0;
-        z-index: 10;
-        background-color: #f0f3ff;
-        border-bottom: 2px solid #cdd4e0;
+        z-index: 2;
+        background-color: var(--fb-soft);
+        border-bottom: 2px solid var(--fb-border);
         box-shadow: 0 2px 4px rgba(0, 0, 0, .08);
     }
 
     /* === Okresy dostępności - badges === */
     .availability-periods-bar {
         background: #ffffff;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--fb-border);
         border-radius: 8px;
         padding: 10px 14px;
     }
@@ -123,22 +125,22 @@
         gap: 6px;
         padding: 6px 10px;
         border-radius: 8px;
-        border: 2px solid #e5e7eb;
+        border: 2px solid var(--fb-border);
         background: #ffffff;
         cursor: pointer;
         transition: all 0.2s ease;
         font-size: 0.75rem;
     }
     .period-badge:hover {
-        border-color: #3b82f6;
-        background: #eff6ff;
+        border-color: var(--fb-primary);
+        background: var(--fb-soft);
         transform: translateY(-1px);
         box-shadow: 0 3px 5px rgba(0, 0, 0, 0.08);
     }
     .period-badge.active {
-        border-color: #3b82f6;
-        background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
-        box-shadow: 0 2px 6px rgba(59, 130, 246, 0.25);
+        border-color: var(--fb-primary);
+        background: var(--fb-soft);
+        box-shadow: 0 2px 6px rgba(141, 29, 44, 0.12);
     }
     .period-badge-current {
         border-color: #10b981 !important;
@@ -153,7 +155,7 @@
     }
     .period-badge-all.active {
         border-color: #6b7280;
-        background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+        background: var(--fb-soft);
     }
     .period-badge-none {
         border-color: #9ca3af;
@@ -199,12 +201,39 @@
         margin-left: 2px;
         font-size: 0.7rem;
     }
+    .price-list-page { width: 100%; min-width: 0; }
+    .price-list-page .price-filter-bar { border-radius: var(--fb-radius); padding: 20px; }
+    .price-list-page .availability-periods-bar { border-radius: var(--fb-radius); padding: 20px; }
+    .price-list-page .table-responsive-sticky { border-radius: var(--fb-radius); }
+    .price-list-page .table-pricing { width: 100%; min-width: 950px; }
+    .price-list-page .table-pricing th, .price-list-page .table-pricing td { padding: 12px; }
+    .price-list-page .table-pricing thead th { color: var(--fb-text); box-shadow: none; border-bottom-width: 1px; }
+    .price-list-page .period-badge { border-width: 1px; }
+    .price-list-page .period-badge.active { color: var(--fb-primary); border-color: var(--fb-primary); }
+    .price-list-page .period-badge:focus-visible { outline: 2px solid var(--fb-primary); outline-offset: 2px; }
+    .price-list-page .price-list-search { min-width: min(100%, 280px); }
+    .price-list-page .search-hidden { display: none !important; }
+    .price-list-page .cost-breakdown-trigger { padding: 0; margin-top: 2px; }
+    .price-list-page .cost-breakdown-section + .cost-breakdown-section { margin-top: 1.5rem; }
+    .price-list-page .cost-breakdown-subrecipe { background: var(--fb-soft); font-size: .8rem; font-weight: 600; }
+    .price-list-page .cost-breakdown-source { font-size: .75rem; white-space: nowrap; }
+    .price-list-page .cost-breakdown-source.local { color: #15803d; }
+    .price-list-page .cost-breakdown-source.reference { color: #a16207; }
+    .price-list-page .cost-breakdown-source.missing { color: #b91c1c; }
+    .price-list-page .input-group-price { min-width: 160px; }
+    .price-list-page .price-value-line { min-height: 31px; display: flex; align-items: center; justify-content: center; }
+    .price-list-page .price-coefficient-line { min-height: 16px; margin-top: 4px; }
+    .price-list-page .current-coefficient-good { color: #15803d !important; font-weight: 700; }
+    .price-list-page .current-coefficient-warn { color: #d97706 !important; font-weight: 700; }
+    .price-list-page .current-coefficient-bad { color: #dc2626 !important; font-weight: 700; }
+    @media (max-width: 767px) {
+        .price-list-page .price-filter-bar, .price-list-page .availability-periods-bar { padding: 16px; }
+        .price-list-page .price-filter-bar > .ms-auto { width: 100%; }
+    }
 </style>
 {% endblock %}
 {% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.product }}</h3>
-    </div>
+    <h1>{{ translations.pricing }}</h1>
     {% if errors is not empty %}
         <div class="row">
             <div class="col-12 col-md-6 offset-md-3">
@@ -214,10 +243,22 @@
     {% endif %}
 {% endblock %}
 {% block content %}
+<div class="price-list-page">
 {# ── Pasek filtrów daty ── #}
-<div class="price-filter-bar d-flex align-items-end gap-3 flex-wrap">
+<div class="fb-card price-filter-bar d-flex align-items-end gap-3 flex-wrap">
+    <div class="price-list-search flex-grow-1">
+        <label for="price-list-search" class="form-label">{{ translations.search|default('Szukaj produktu...') }}</label>
+        <div class="input-group input-group-sm">
+            <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
+            <input type="search" id="price-list-search" class="form-control" autocomplete="off"
+                   placeholder="{{ translations.search|default('Szukaj produktu...') }}">
+            <button type="button" id="price-list-search-clear" class="btn btn-outline-secondary" aria-label="{{ translations.clear|default('Wyczyść') }}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
+            </button>
+        </div>
+    </div>
     <div>
-        <label class="form-label">{{ translations.date|default('Data') }}</label>
+        <label for="filterDate" class="form-label">{{ translations.date|default('Data') }}</label>
         <input type="date" id="filterDate" class="form-control form-control-sm" value="{{ dateTo }}">
 {#        <small class="text-muted">{{ translations.date_range_info|default('Zakres: 30 dni wstecz') }}</small>#}
     </div>
@@ -243,7 +284,7 @@
 </div>
 
 {# ── Filtr okresów dostępności ── #}
-<div class="availability-periods-bar mb-3">
+<div class="fb-card availability-periods-bar mb-3">
     <div class="d-flex align-items-center gap-2 mb-2">
         <span class="text-muted" style="font-size:.8rem; font-weight:600;">
             <i class="bi bi-calendar-range me-1"></i>{{ translations.availability_periods|default('Okresy dostępności') }}:
@@ -346,32 +387,28 @@
     </div>
 </div>
 
-{# ── Tabela produktów ── #}
-    <span class="comp-legend-item comp-legend-cheaper">&#8595; {{ translations.cheaper_than_competitors|default('Niższa niż min') }}</span>
-    <span class="comp-legend-item comp-legend-in-range">&#8596; {{ translations.within_competitor_range|default('W przedziale') }}</span>
-    <span class="comp-legend-item comp-legend-pricier">&#8593; {{ translations.pricier_than_competitors|default('Wyższa niż max') }}</span>
-    <span class="comp-legend-item comp-legend-no-data">&mdash; {{ translations.no_competitor_data|default('Brak danych') }}</span>
-</div>
 {# ── Karta tabeli ── #}
-<div class="card">
-    <div class="card-body p-0">
+<div class="fb-card price-table-card">
+    <div class="fb-card-body p-0">
         <div class="table-responsive-sticky">
             <table class="table table-hover table-pricing table-sticky mb-0">
                 <thead>
                 <tr>
                     <th style="width:22%">{{ translations.product }}</th>
-                    <th class="text-center" style="width:9%">{{ translations.gross_cost|default('Koszt prod.') }}</th>
+                    <th class="text-center" style="width:9%">{{ translations.mc_manufacturing_gross }}</th>
                     <th class="text-center" style="width:6%">{{ translations.tax_value_perc_short|default('VAT') }}</th>
-                    <th class="text-center" style="width:16%">{{ translations.current_sale_price_gross|default('Cena sprzedaży') }}</th>
+                    <th class="text-center" style="width:18%">{{ translations.current_sale_price_gross|default('Cena sprzedaży') }}</th>
+                    <th class="text-center" style="width:5%"
+                        title="{{ translations.advised_price_gross|default('Cena sugerowana') }}"
+                        aria-label="{{ translations.advised_price_gross|default('Cena sugerowana') }}">{{ translations.advised_price_gross_short|default('Sug.') }}</th>
                     <th class="text-center" style="width:9%">{{ translations.max_sale_price_gross|default('Maks. cena') }}</th>
                     <th class="text-center" style="width:8%">
-                        {{ translations.marge_gross|default('Marża') }}
+                        {{ translations.mc_margin_net }}
                         <div style="font-size:.65rem; font-weight:400; color:#9ca3af; white-space:nowrap">
                             {{ translations.real|default('realna') }} / {{ translations.expected|default('oczekiwana') }}
                         </div>
                     </th>
-                    <th class="text-center" style="width:19%">{{ translations.competitor_price|default('Cena konkurencji') }}</th>
-                    <th style="width:11%">{{ translations.in_stock|default('Stan') }}</th>
+                    <th class="text-center" style="width:18%">{{ translations.competitor_price|default('Cena konkurencji') }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -385,20 +422,20 @@
                             <tr class="cat-header-row category_row_header_{{ product.idCategory }}"
                                 data-cat-id="{{ product.idCategory }}"
                                 onclick="showHideRow('cat{{ product.idCategory }}')">
-                                <td colspan="6" class="cat-name-cell">
+                                <td colspan="7" class="cat-name-cell">
                                     <div class="d-flex align-items-center gap-2">
                                         <i class="bi bi-chevron-right cat-toggle-icon flex-shrink-0"></i>
                                         <span class="fw-semibold cat-name-text">{{ product.categoryName }}</span>
                                         {# .category-warning wstawiany przez JS trafi tutaj (po nazwie) #}
                                     </div>
                                 </td>
-                                <td colspan="2">
+                                <td>
                                     {# Prawa strona: średnia marża + badge z danymi konkurencji #}
                                     <div class="d-flex align-items-center justify-content-end gap-2">
                                         {# Produkty poniżej oczekiwanej marży #}
                                         {% if catStats.below_expected > 0 %}
                                             <span class="cat-comp-badge cat-marge-negative"
-                                                  title="{{ catStats.below_expected }} produktów poniżej oczekiwanej marży">
+                                                  title="{{ catStats.below_expected }} {{ translations.below_expected_margin_title }}">
                                                 <i class="bi bi-exclamation-triangle me-1"></i>{{ catStats.below_expected }}
                                             </span>
                                         {% endif %}
@@ -411,7 +448,7 @@
                                         {# Badge z danymi konkurencji #}
                                         {% if catStats.with_data > 0 %}
                                             <span class="cat-comp-badge cat-comp-badge-has"
-                                                  title="{{ catStats.with_data }}/{{ catStats.total }} produktów z danymi konkurencji">
+                                                  title="{{ catStats.with_data }}/{{ catStats.total }} {{ translations.competitor_data_title }}">
                                                 <i class="bi bi-graph-up me-1"></i>{{ catStats.with_data }}/{{ catStats.total }}
                                             </span>
                                         {% else %}
@@ -426,6 +463,21 @@
                         {# ── Wiersz produktu ── #}
                         {% set cp = competitorPriceIndex[product.id] ?? null %}
                         {% set myPriceVal = product.portionPrice|default(0) * 1 %}
+                        {% set categoryCoefficient = category_price_coefficients[product.idCategory]|default(2.15) %}
+                        {% set productCost = product.isDivisible ? product.recipeCostGross : (product.manufacturing.cost_complete ? product.manufacturing.manufacturing_cost.gross : 0) %}
+                        {% set productCostStatus = product.manufacturing.cost_status|default('ERROR') %}
+                        {% set productCostStatusLabel = product.isDivisible
+                            ? translations.mc_legacy_weighted|default('Koszt ważony — poza zakresem v1')
+                            : (productCostStatus == 'COMPLETE_LOCAL'
+                                ? translations.mc_complete
+                                : (productCostStatus == 'COMPLETE_REFERENCE'
+                                    ? translations.mc_reference
+                                    : (productCostStatus == 'PARTIAL'
+                                        ? translations.mc_partial
+                                        : translations.mc_error))) %}
+                        {% set advisedPrice = productCost > 0 ? (productCost * categoryCoefficient)|round(2, 'common') : null %}
+                        {% set currentPriceCoefficient = productCost > 0 and myPriceVal > 0 ? (myPriceVal / productCost)|round(2, 'common') : null %}
+                        {% set currentCoefficientClass = currentPriceCoefficient is null ? '' : (currentPriceCoefficient >= categoryCoefficient ? 'current-coefficient-good' : (currentPriceCoefficient >= categoryCoefficient * 0.7 ? 'current-coefficient-warn' : 'current-coefficient-bad')) %}
 
                         {# Wyznacz klasę statusu i wiersza #}
                         {% if cp is null %}
@@ -447,13 +499,34 @@
                         {% endif %}
 
                         <tr class="cat{{ product.idCategory }} hideRow {{ rowClass }}"
-                            data-product-id="{{ product.id }}"
+                            data-product-id="{{ product.id }}" data-product-name="{{ product.name|lower }}" data-cost-gross="{{ productCost }}"
                             data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
                             {# Nazwa #}
                             <td>{{ product.name }}</td>
                             {# Koszt produkcji #}
                             <td class="text-center{% if product.recipeCostGross > product.maxPortionPrice %} text-danger{% endif %}">
-                                {{ product.recipeCostGross }}
+                                {{ product.isDivisible ? product.recipeCostGross|number_format(2, ',', ' ') : (product.manufacturing.manufacturing_cost.gross is defined ? product.manufacturing.manufacturing_cost.gross|number_format(2, ',', ' ') : '—') }}
+                                <button type="button" class="btn btn-link btn-sm cost-breakdown-trigger d-block mx-auto"
+                                        data-cost-breakdown-trigger
+                                        data-product-id="{{ product.id }}"
+                                        data-product-name="{{ product.name|e('html_attr') }}"
+                                        title="{{ translations.cost_breakdown|default('Pokaż skład kosztu') }}"
+                                        aria-label="{{ translations.cost_breakdown|default('Pokaż skład kosztu') }}">
+                                    <i class="bi bi-list-ul" aria-hidden="true"></i>
+                                </button>
+                                <div class="small text-muted">{{ productCostStatusLabel }}</div>
+                                <div class="small">{{ translations.mc_recipe_gross|default('Recipe cost, gross') }}: {{ product.manufacturing.recipe_cost.gross is defined ? product.manufacturing.recipe_cost.gross|number_format(2, ',', ' ') : '—' }} · {{ translations.mc_package_gross|default('Packaging cost, gross') }}: {{ product.manufacturing.packaging_cost.gross is defined ? product.manufacturing.packaging_cost.gross|number_format(2, ',', ' ') : '—' }}</div>
+                                {% set missingMaterials = product.manufacturing.missing_materials|default([]) %}
+                                {% if missingMaterials %}
+                                    <span class="small text-warning d-inline-flex align-items-center gap-1"
+                                          tabindex="0"
+                                          data-bs-toggle="tooltip"
+                                          data-bs-placement="top"
+                                          title="{{ translations.cost_missing_material_prices|default('Brak ceny dla materiałów:') }} {% for material in missingMaterials %}{{ material.name|default(material.material_id) }}{% if not loop.last %}, {% endif %}{% endfor %}">
+                                        <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                                        {{ translations.cost_missing_material_prices|default('Brak ceny dla materiałów') }}
+                                    </span>
+                                {% endif %}
                             </td>
                             {# VAT #}
                             <td class="text-center">{{ product.taxValPerc }}%</td>
@@ -465,13 +538,25 @@
                                     <input type="number" class="form-control text-end" name="portion_price"
                                            value="{{ product.portionPrice }}" step="0.01" min="0" disabled
                                            aria-label="{{ translations.current_sale_price|default('Cena sprzedaży') }}">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)">
+                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)" aria-label="{{ translations.edit|default('Edit') }}">
                                         <i class="bi bi-pencil"></i>
                                     </button>
-                                    <button type="button" class="btn btn-success btn-sm d-none" onclick="saveEdit(this)">
+                                    <button type="button" class="btn btn-success btn-sm d-none" onclick="saveEdit(this)" aria-label="{{ translations.save|default('Save') }}">
                                         <i class="bi bi-check-lg"></i>
                                     </button>
                                 </div>
+                                <div class="small text-center price-coefficient-line {{ currentCoefficientClass }}" data-current-price-coefficient data-recommended-coefficient="{{ categoryCoefficient }}" title="{{ translations.current_price_coefficient|default('Aktualny współczynnik ceny') }}">
+                                    {% if currentPriceCoefficient is not null %}× {{ currentPriceCoefficient|number_format(2, '.', '') }}{% else %}—{% endif %}
+                                </div>
+                            </td>
+                            {# Cena sugerowana: koszt brutto receptury × współczynnik kategorii #}
+                            <td class="text-center">
+                                {% if advisedPrice is not null %}
+                                    <div class="fw-semibold price-value-line">{{ advisedPrice|number_format(2, '.', '') }}</div>
+                                    <div class="text-muted small price-coefficient-line">× {{ categoryCoefficient|number_format(2, '.', '') }}</div>
+                                {% else %}
+                                    <span class="text-muted">—</span>
+                                {% endif %}
                             </td>
                             {# Cena maksymalna #}
                             <td class="text-center">{{ product.maxPortionPrice }}</td>
@@ -479,17 +564,17 @@
                             <td class="text-center">
                                 {% set marge         = product.calcMarge %}
                                 {% set expMarge      = product.expectedMargin %}
-                                {% set margeReal     = marge * 1 %}
+                                {% set margeReal     = marge is null ? null : marge * 1 %}
                                 {% set margeExp      = expMarge is not null ? expMarge * 1 : null %}
 
                                 <div class="marge-cell">
                                     {# Marża realna #}
                                     <span class="marge-real {% if margeReal > 0 %}marge-positive{% elseif margeReal == 0 %}marge-zero{% else %}marge-negative{% endif %}">
-                                        {{ margeReal }}%
+                                        {{ margeReal is null ? '—' : margeReal|number_format(2) ~ '%' }}
                                     </span>
 
                                     {# Linia oczekiwanej marży + delta — tylko jeśli ustawiona #}
-                                    {% if margeExp is not null %}
+                                    {% if margeExp is not null and margeReal is not null %}
                                         {% set delta = margeReal - margeExp %}
                                         {% if delta >= 0 %}
                                             {% set deltaClass = 'marge-delta-ok' %}
@@ -566,22 +651,94 @@
                                     </span>
                                 {% endif %}
                             </td>
-                            {# Stan magazynowy – edytowalny #}
-                            <td>
-                                <div class="input-group input-group-sm input-group-stock"
-                                     data-product-id="{{ product.id }}">
-                                    <input type="number" class="form-control text-end" name="in_stock"
-                                           value="{{ product.inStock }}" min="0" step="1" disabled
-                                           aria-label="{{ translations.in_stock|default('Stan') }}">
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)">
-                                        <i class="bi bi-pencil"></i>
-                                    </button>
-                                    <button type="button" class="btn btn-success btn-sm d-none" onclick="saveEdit(this)">
-                                        <i class="bi bi-check-lg"></i>
-                                    </button>
-                                </div>
-                            </td>
                         </tr>
+
+                        {% for portion in product.getPortions() %}
+                            {% if portion.is_active %}
+                                {% set portionPrice = portion.shop_price_gross|default(portion.shop_price|default(null)) %}
+                                {% set maxPortionPrice = portion.max_shop_price_gross|default(portion.max_shop_price|default(null)) %}
+                                {% set portionCost = portion.manufacturing.cost_complete ? portion.manufacturing.manufacturing_cost.gross : null %}
+                                {% set portionAdvisedPrice = portionCost > 0 ? (portionCost * categoryCoefficient)|round(2, 'common') : null %}
+                                {% set portionPriceNumeric = portionPrice is not null ? portionPrice * 1 : 0 %}
+                                {% set portionCurrentCoefficient = portionCost > 0 and portionPriceNumeric > 0 ? (portionPriceNumeric / portionCost)|round(2, 'common') : null %}
+                                {% set portionCurrentCoefficientClass = portionCurrentCoefficient is null ? '' : (portionCurrentCoefficient >= categoryCoefficient ? 'current-coefficient-good' : (portionCurrentCoefficient >= categoryCoefficient * 0.7 ? 'current-coefficient-warn' : 'current-coefficient-bad')) %}
+                                {% set portionMargin = portion.margin.percent|default(null) %}
+                                {% set portionCostStatus = portion.manufacturing.cost_status|default('ERROR') %}
+                                {% set portionCostStatusLabel = portionCostStatus == 'COMPLETE_LOCAL'
+                                    ? translations.mc_complete
+                                    : (portionCostStatus == 'COMPLETE_REFERENCE'
+                                        ? translations.mc_reference
+                                        : (portionCostStatus == 'PARTIAL'
+                                            ? translations.mc_partial
+                                            : translations.mc_error)) %}
+                                <tr class="cat{{ product.idCategory }} hideRow portion-row"
+                                    data-product-id="{{ product.id }}" data-product-name="{{ (product.name ~ ' ' ~ portion.portion_label|default(portion.label|default(portion.portion_type)))|lower }}"
+                                    data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}" data-cost-gross="{{ portionCost }}"
+                                    data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
+                                    <td>
+                                        <div class="fw-semibold">{{ product.name }} - {{ portion.portion_label|default(portion.label|default(portion.portion_type)) }}</div>
+                                        <div class="text-muted small">{{ translations.product_portion|default('Porcja produktu') }}</div>
+                                    </td>
+                                    <td class="text-center">{{ portionCost is null ? '—' : portionCost|number_format(2, ',', ' ') }}<div class="small text-muted">{{ portionCostStatusLabel }}</div></td>
+                                    <td class="text-center">{{ product.taxValPerc }}%</td>
+                                    <td>
+                                        <div class="input-group input-group-sm input-group-price mx-auto"
+                                             data-product-id="{{ product.id }}"
+                                             data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}"
+                                             data-max-price="{{ maxPortionPrice|default('') }}">
+                                            <input type="number" class="form-control text-end" name="portion_shop_price"
+                                                   value="{{ portionPrice is not null ? portionPrice : '' }}" step="0.01" min="0"
+                                                   {% if maxPortionPrice is not null %}max="{{ maxPortionPrice }}"{% endif %} disabled
+                                                   data-saved-value="{{ portionPrice is not null ? portionPrice : '' }}"
+                                                   placeholder="{{ translations.no_price|default('Brak ceny') }}"
+                                                   aria-label="{{ translations.product_portion_price|default('Cena porcji') }}">
+                                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="enableEdit(this)" aria-label="{{ translations.edit|default('Edit') }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-success btn-sm d-none" onclick="saveEdit(this)" aria-label="{{ translations.save|default('Save') }}">
+                                                <i class="bi bi-check-lg"></i>
+                                            </button>
+                                        </div>
+                                        {% if not portion.has_shop_price %}
+                                            <div class="portion-price-hint text-center">{{ translations.price_must_be_set_explicitly|default('Cena musi zostać ustawiona jawnie') }}</div>
+                                        {% endif %}
+                                        <div class="small text-center price-coefficient-line {{ portionCurrentCoefficientClass }}" data-current-price-coefficient data-recommended-coefficient="{{ categoryCoefficient }}" title="{{ translations.current_price_coefficient|default('Aktualny współczynnik ceny') }}">
+                                            {% if portionCurrentCoefficient is not null %}× {{ portionCurrentCoefficient|number_format(2, '.', '') }}{% else %}—{% endif %}
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        {% if portionAdvisedPrice is not null %}
+                                            <div class="fw-semibold price-value-line">{{ portionAdvisedPrice|number_format(2, '.', '') }}</div>
+                                            <div class="text-muted small price-coefficient-line">× {{ categoryCoefficient|number_format(2, '.', '') }}</div>
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if maxPortionPrice is not null %}
+                                            {{ maxPortionPrice|number_format(2, '.', '') }}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if portionMargin is not null %}
+                                            <span class="marge-real {% if portionMargin > 0 %}marge-positive{% elseif portionMargin == 0 %}marge-zero{% else %}marge-negative{% endif %}">{{ portionMargin|number_format(0) }}%</span>
+                                        {% else %}
+                                            <span class="marge-real marge-zero">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-center">
+                                        {% if portion.is_ready_for_sale %}
+                                            <span class="badge bg-success">{{ translations.ready_for_sale|default('Gotowa do sprzedaży') }}</span>
+                                        {% else %}
+                                            <span class="badge bg-warning text-dark">{{ translations.not_ready_for_sale|default('Niegotowa do sprzedaży') }}</span>
+                                        {% endif %}
+                                        <div class="text-muted small mt-1">{{ translations.product_portion_cost_explanation|default('Koszt porcji jest szacowany proporcjonalnie na podstawie kosztu produkcji całego produktu dla wybranego sklepu.') }}</div>
+                                    </td>
+                                </tr>
+                            {% endif %}
+                        {% endfor %}
                         {% set last_id_category = product.idCategory %}
                     {% endfor %}
                 {% else %}
@@ -677,14 +834,52 @@
         </div>
     </div>
 </div>
+<div class="modal fade" id="productCostBreakdownModal" tabindex="-1" aria-labelledby="productCostBreakdownModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="productCostBreakdownModalTitle">{{ translations.cost_breakdown|default('Skład kosztu wytworzenia') }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close|default('Zamknij') }}"></button>
+            </div>
+            <div class="modal-body" id="productCostBreakdownBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">{{ translations.close|default('Zamknij') }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
 {% endblock %}
-{% block scripts %}
+{% block scripts %}{{ parent() }}
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     highlightZeroMaxPrices();
 });
 /* ── Filtrowanie według okresu dostępności ── */
 let currentPeriodFilter = 'all';
+
+function refreshVisibleCategoryHeaders() {
+    document.querySelectorAll('.cat-header-row').forEach(headerRow => {
+        const catId = headerRow.dataset.catId;
+        if (!catId) return;
+
+        const visibleProducts = document.querySelectorAll(`.cat${catId}:not(.hideRow):not(.search-hidden):not(.cat-header-row)`);
+        headerRow.classList.toggle('hideRow', visibleProducts.length === 0);
+    });
+}
+
+function filterByProductName() {
+    const searchInput = document.getElementById('price-list-search');
+    const query = (searchInput?.value || '').trim().toLocaleLowerCase();
+
+    document.querySelectorAll('tbody tr:not(.cat-header-row)').forEach(row => {
+        const productName = row.dataset.productName || '';
+        row.classList.toggle('search-hidden', query !== '' && !productName.includes(query));
+    });
+
+    refreshVisibleCategoryHeaders();
+    highlightZeroMaxPrices();
+}
 
 function filterByPeriod(periodId) {
     currentPeriodFilter = periodId;
@@ -732,21 +927,7 @@ function filterByPeriod(periodId) {
         }
     });
 
-    // Pokaż/ukryj nagłówki kategorii
-    // Kategoria jest widoczna jeśli ma przynajmniej jeden widoczny produkt
-    document.querySelectorAll('.cat-header-row').forEach(headerRow => {
-        const catId = headerRow.dataset.catId;
-        if (!catId) return;
-
-        // Sprawdź czy kategoria ma jakieś widoczne produkty
-        const visibleProducts = document.querySelectorAll(`.cat${catId}:not(.hideRow):not(.cat-header-row)`);
-
-        if (visibleProducts.length > 0) {
-            headerRow.classList.remove('hideRow');
-        } else {
-            headerRow.classList.add('hideRow');
-        }
-    });
+    refreshVisibleCategoryHeaders();
 
     // Przelicz ostrzeżenia o zerowych cenach tylko dla widocznych produktów
     highlightZeroMaxPrices();
@@ -754,6 +935,17 @@ function filterByPeriod(periodId) {
 
 // Ustaw domyślny filtr przy ładowaniu strony (aktualny okres lub "wszystkie")
 document.addEventListener('DOMContentLoaded', function() {
+    const searchInput = document.getElementById('price-list-search');
+    const clearSearchButton = document.getElementById('price-list-search-clear');
+
+    searchInput?.addEventListener('input', filterByProductName);
+    clearSearchButton?.addEventListener('click', function () {
+        if (!searchInput) return;
+        searchInput.value = '';
+        filterByProductName();
+        searchInput.focus();
+    });
+
     // Znajdź aktualny okres (z data-is-current="1")
     const currentPeriodBadge = document.querySelector('.period-badge[data-is-current="1"]');
 
@@ -766,6 +958,135 @@ document.addEventListener('DOMContentLoaded', function() {
         console.log('Brak aktualnego okresu - pokazuję wszystkie produkty');
         filterByPeriod('all');
     }
+});
+
+const costBreakdownLabels = {
+    title: '{{ translations.cost_breakdown|default('Skład kosztu wytworzenia') }}',
+    recipe: '{{ translations.mc_recipe_gross|default('Recipe cost, gross') }}',
+    packaging: '{{ translations.mc_package_gross|default('Packaging cost, gross') }}',
+    material: '{{ translations.ingredient|default('Surowiec') }}',
+    quantity: '{{ translations.quantity|default('Ilość kosztowa') }}',
+    unitPrice: '{{ translations.net_price|default('Cena netto / jednostkę') }}',
+    source: '{{ translations.price_source|default('Źródło ceny') }}',
+    grossCost: '{{ translations.gross_cost|default('Koszt brutto') }}',
+    local: '{{ translations.local_price|default('Cena własna') }}',
+    reference: '{{ translations.reference_price|default('Cena referencyjna') }}',
+    missing: '{{ translations.no_price|default('Brak ceny') }}',
+    loading: '{{ translations.loading|default('Pobieranie szczegółów kosztu...') }}',
+    noRecipe: '{{ translations.recipe_not_configured|default('Produkt nie ma skonfigurowanej receptury.') }}',
+    noPackage: '{{ translations.no_package|default('Produkt nie ma przypisanego opakowania.') }}',
+    loadError: '{{ translations.unexpected_error|default('Nie udało się pobrać szczegółów kosztu.') }}',
+    subrecipe: '{{ translations.create_subrecipe|default('Podreceptura') }}'
+};
+
+function escapeCostBreakdownHtml(value) {
+    return String(value ?? '').replace(/[&<>'"]/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#039;', '"': '&quot;'
+    }[character]));
+}
+
+function formatCostBreakdownNumber(value, suffix = '', minimumFractionDigits = 2, maximumFractionDigits = 2) {
+    const number = Number(value);
+    return Number.isFinite(number)
+        ? number.toLocaleString(undefined, {minimumFractionDigits, maximumFractionDigits}) + suffix
+        : '—';
+}
+
+function costBreakdownSource(source) {
+    const sourceKey = String(source || 'MISSING').toUpperCase();
+    const map = {
+        LOCAL: ['local', costBreakdownLabels.local],
+        REFERENCE: ['reference', costBreakdownLabels.reference],
+        MISSING: ['missing', costBreakdownLabels.missing]
+    };
+    const [className, label] = map[sourceKey] || map.MISSING;
+    return `<span class="cost-breakdown-source ${className}">${escapeCostBreakdownHtml(label)}</span>`;
+}
+
+function renderRecipeCostBreakdownRows(elements, depth = 0) {
+    return (elements || []).map(element => {
+        if (element.type === 'sub-recipe') {
+            const indentation = Math.min(depth, 4) * 18;
+            return `<tr class="cost-breakdown-subrecipe"><td colspan="5" style="padding-left:${12 + indentation}px"><i class="bi bi-diagram-2 me-2" aria-hidden="true"></i>${escapeCostBreakdownHtml(costBreakdownLabels.subrecipe)}: ${escapeCostBreakdownHtml(element.name)}</td></tr>`
+                + renderRecipeCostBreakdownRows(element.elements, depth + 1);
+        }
+
+        const indentation = depth * 18;
+        const quantity = element.quantity_cost ?? element.required_quantity;
+        const unit = element.unit_name ? ` ${escapeCostBreakdownHtml(element.unit_name)}` : '';
+        return `<tr>
+            <td style="padding-left:${12 + indentation}px">${escapeCostBreakdownHtml(element.name || '#' + (element.ingredient_id || '—'))}</td>
+            <td class="text-end">${formatCostBreakdownNumber(quantity, unit, 0, 4)}</td>
+            <td class="text-end">${formatCostBreakdownNumber(element.price_net, '', 2, 6)}</td>
+            <td>${costBreakdownSource(element.price_source)}</td>
+            <td class="text-end">${formatCostBreakdownNumber(element.calculated_req_price_gross, ' €')}</td>
+        </tr>`;
+    }).join('');
+}
+
+function renderPackageCostBreakdownRows(materials) {
+    return (materials || []).map(material => {
+        const unit = material.unit_name ? ` ${escapeCostBreakdownHtml(material.unit_name)}` : '';
+        return `<tr>
+            <td>${escapeCostBreakdownHtml(material.name || '#' + (material.id || '—'))}</td>
+            <td class="text-end">${formatCostBreakdownNumber(material.quantity, unit, 0, 4)}</td>
+            <td class="text-end">${formatCostBreakdownNumber(material.price_net, '', 2, 6)}</td>
+            <td>${costBreakdownSource(material.price_source)}</td>
+            <td class="text-end">${formatCostBreakdownNumber(material.cost_gross, ' €')}</td>
+        </tr>`;
+    }).join('');
+}
+
+function renderCostBreakdownTable(rows) {
+    return `<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+        <thead><tr><th>${escapeCostBreakdownHtml(costBreakdownLabels.material)}</th><th class="text-end">${escapeCostBreakdownHtml(costBreakdownLabels.quantity)}</th><th class="text-end">${escapeCostBreakdownHtml(costBreakdownLabels.unitPrice)}</th><th>${escapeCostBreakdownHtml(costBreakdownLabels.source)}</th><th class="text-end">${escapeCostBreakdownHtml(costBreakdownLabels.grossCost)}</th></tr></thead>
+        <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+function renderProductCostBreakdown(payload) {
+    const recipe = payload.recipe || null;
+    const packaging = payload.packaging || null;
+    const recipeContent = recipe
+        ? renderCostBreakdownTable(renderRecipeCostBreakdownRows(recipe.elements))
+        : `<p class="text-muted mb-0">${escapeCostBreakdownHtml(costBreakdownLabels.noRecipe)}</p>`;
+    const packageContent = packaging
+        ? renderCostBreakdownTable(renderPackageCostBreakdownRows(packaging.materials))
+        : `<p class="text-muted mb-0">${escapeCostBreakdownHtml(costBreakdownLabels.noPackage)}</p>`;
+
+    return `<section class="cost-breakdown-section"><h6 class="mb-2">${escapeCostBreakdownHtml(costBreakdownLabels.recipe)}</h6>${recipeContent}</section>
+        <section class="cost-breakdown-section"><h6 class="mb-2">${escapeCostBreakdownHtml(costBreakdownLabels.packaging)}</h6>${packageContent}</section>`;
+}
+
+async function openProductCostBreakdown(button) {
+    const productId = button.dataset.productId;
+    const productName = button.dataset.productName || '';
+    const modalElement = document.getElementById('productCostBreakdownModal');
+    const title = document.getElementById('productCostBreakdownModalTitle');
+    const body = document.getElementById('productCostBreakdownBody');
+    const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+
+    title.textContent = `${costBreakdownLabels.title}: ${productName}`;
+    body.innerHTML = `<div class="d-flex align-items-center gap-2 py-4 justify-content-center"><span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span><span>${escapeCostBreakdownHtml(costBreakdownLabels.loading)}</span></div>`;
+    modal.show();
+
+    const response = await api(`/ajax/products/${productId}/cost-breakdown`);
+    if (!response.ok) {
+        body.innerHTML = `<div class="alert alert-danger mb-0">${escapeCostBreakdownHtml(response.description || costBreakdownLabels.loadError)}</div>`;
+        return;
+    }
+
+    const payload = response.data?.data ?? response.data ?? {};
+    body.innerHTML = renderProductCostBreakdown(payload);
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-cost-breakdown-trigger]').forEach(button => {
+        button.addEventListener('click', () => openProductCostBreakdown(button).catch(error => {
+            const body = document.getElementById('productCostBreakdownBody');
+            if (body) body.innerHTML = `<div class="alert alert-danger mb-0">${escapeCostBreakdownHtml(error?.message || costBreakdownLabels.loadError)}</div>`;
+        }));
+    });
 });
 
 /* ── Filtr dat ── */
@@ -827,7 +1148,7 @@ function highlightZeroMaxPrices() {
     }
 }
 function showZeroPriceWarning(count) {
-    const container = document.querySelector('.card-body');
+    const container = document.querySelector('.price-table-card .fb-card-body');
     if (!container) return;
     const alertEl = document.createElement('div');
     alertEl.className = 'alert alert-warning text-center alert-price-warning mb-0 rounded-0 border-0 border-bottom';
@@ -912,20 +1233,32 @@ function saveEdit(btn) {
     const input     = group.querySelector('input');
     const idProduct = group.dataset.productId;
     let p;
-    if (input.name === 'portion_price') {
+    if (input.name === 'portion_shop_price') {
+        const maxPrice = parseFloat(group.dataset.maxPrice || 0);
+        if (maxPrice > 0 && parseFloat(input.value) > maxPrice) {
+            input.value = maxPrice.toFixed(2);
+            showSnack(false, '{{ translations.portion_price_exceeds_max|default('Cena porcji nie może być wyższa od maksymalnej ceny.') }}');
+            return;
+        }
+        p = updatePortionPrice(group.dataset.portionId, input);
+    } else if (input.name === 'portion_price') {
         const maxPrice = parseFloat(group.dataset.maxPrice || 0);
         if (maxPrice > 0 && parseFloat(input.value) > maxPrice) {
             input.value = maxPrice;
         }
         p = updatePrice(idProduct, input);
-    } else if (input.name === 'in_stock') {
-        p = updateInventory(idProduct, input);
+
     }
-    Promise.resolve(p).finally(function () {
-        disableEdit(btn);
+    Promise.resolve(p).then(function (result) {
+        if (!result || !result.ok) return;
         const row = btn.closest('tr');
-        if (row) calcMarge(row);
+        if (row) {
+            calcMarge(row, result);
+            updateCurrentPriceCoefficient(row);
+        }
         highlightZeroMaxPrices();
+    }).finally(function () {
+        disableEdit(btn);
     });
 }
 function updatePrice(idProduct, control) {
@@ -933,31 +1266,80 @@ function updatePrice(idProduct, control) {
         method: 'PATCH',
         data: { id_product: idProduct, portion_price: control.value }
     })
-    .then(res => { showSnack(res.ok, res.ok ? null : res.description); return res; })
+    .then(res => { showSnack(res.ok, res.ok ? '{{ translations.sale_price_saved|default('Cena została zapisana.') }}' : res.description); return res; })
     .catch(err => err);
 }
-function updateInventory(idProduct, control) {
-    return api('/ajax/products/' + idProduct + '/inventory', {
-        method: 'PATCH',
-        data: { in_stock: control.value }
-    })
-    .then(res => { showSnack(res.ok, res.ok ? null : res.description); return res; })
-    .catch(err => err);
-}
-/* ── Przelicz marżę w wierszu (po inline-edit) ── */
-function calcMarge(row) {
-    const cells = row.cells;
-    if (!cells || cells.length < 7) return;
-    const priceInput   = cells[3].querySelector('input[name="portion_price"]');
-    const portionPrice = Number(priceInput ? priceInput.value : 0) || 0;
-    const cost         = Number(cells[1].innerText) || 0;
-    const margeCell    = cells[5];
-    let marge = 0;
-    if (portionPrice > 0) {
-        marge = ((portionPrice - cost) / portionPrice * 100).toFixed(0);
+function updatePortionPrice(idProductPortion, control) {
+    const rawValue = control.value.trim();
+    const newValue = rawValue === '' ? null : parseFloat(rawValue);
+    if (rawValue === '' || newValue === null || Number.isNaN(newValue) || newValue < 0) {
+        showSnack(false, '{{ translations.invalid_portion_price|default('Cena porcji nie może być ujemna i musi mieć maksymalnie 2 miejsca po przecinku.') }}');
+        return Promise.resolve({ok: false});
     }
-    const cls = marge > 0 ? 'marge-positive' : (marge < 0 ? 'marge-negative' : 'marge-zero');
-    margeCell.innerHTML = '<b class="' + cls + '">' + marge + '%</b>';
+
+    return api('/ajax/product-portions/' + idProductPortion + '/price', {
+        method: 'PATCH',
+        data: { price: newValue.toFixed(2) }
+    })
+    .then(res => {
+        showSnack(res.ok, res.ok ? '{{ translations.sale_price_saved|default('Cena została zapisana.') }}' : res.description);
+        if (res.ok) {
+            const savedPrice = res.data?.data?.shop_price_gross
+                ?? res.data?.shop_price_gross
+                ?? newValue.toFixed(2);
+            control.value = Number(savedPrice).toFixed(2);
+            control.dataset.savedValue = control.value;
+        } else if (control.dataset.savedValue !== undefined) {
+            control.value = control.dataset.savedValue;
+        }
+        return res;
+    })
+    .catch(err => {
+        if (control.dataset.savedValue !== undefined) {
+            control.value = control.dataset.savedValue;
+        }
+        showSnack(false, err?.message || '{{ translations.unexpected_error|default('Wystąpił błąd.') }}');
+        return {ok: false};
+    });
+}
+
+/* ── Przelicz marżę w wierszu (po inline-edit) ── */
+function calcMarge(row, result) {
+    const payload = result?.data?.data ?? result?.data ?? {};
+    const margin = payload.economics?.margin_percent ?? payload.margin?.percent ?? null;
+    const cell = row.cells[6];
+    if (cell) {
+        const output = cell.querySelector('.marge-real') || cell;
+        output.textContent = margin === null ? '—' : Number(margin).toFixed(2) + '%';
+    }
+}
+
+function updateCurrentPriceCoefficient(row) {
+    const cells = row.cells;
+    if (!cells || cells.length < 8) return;
+
+    const output = cells[3].querySelector('[data-current-price-coefficient]');
+    const priceInput = cells[3].querySelector('input[name="portion_price"], input[name="portion_shop_price"]');
+    const price = Number(priceInput ? priceInput.value : 0) || 0;
+    const cost = Number(row.dataset.costGross) || 0;
+
+    if (!output) return;
+    const recommended = Number(output.dataset.recommendedCoefficient) || 0;
+    output.classList.remove('current-coefficient-good', 'current-coefficient-warn', 'current-coefficient-bad');
+    if (cost <= 0 || price <= 0) {
+        output.textContent = '—';
+        return;
+    }
+
+    const coefficient = price / cost;
+    output.textContent = '× ' + coefficient.toFixed(2);
+    if (recommended > 0) {
+        output.classList.add(coefficient >= recommended
+            ? 'current-coefficient-good'
+            : coefficient >= recommended * 0.7
+                ? 'current-coefficient-warn'
+                : 'current-coefficient-bad');
+    }
 }
 </script>
 {% endblock %}

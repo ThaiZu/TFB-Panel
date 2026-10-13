@@ -24,5 +24,15 @@
   "search_periods": "Search periods",
   "start_date": "Start date",
   "status": "Status",
-  "yes": "Yes"
+  "yes": "Yes",
+  "total": "Total",
+  "webshop_images": "Webshop images",
+  "availability_periods_hint": "A period decides when assigned products are visible in the catalogue. Its image is used on the webshop filter button.",
+  "selected_periods": "selected periods",
+  "select_all": "Select all periods",
+  "period": "Period",
+  "webshop_image": "Webshop image",
+  "webshop_image_uploaded": "A webshop image is assigned",
+  "webshop_image_missing": "No webshop image is assigned",
+  "periods_visible": "visible periods"
 }

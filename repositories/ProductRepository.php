@@ -40,7 +40,16 @@ class ProductRepository {
     }
 
     public function updateSalesPrice($id_shop, $id_product, $data) {
-        return $this->apiClient->patch("/shops/{$id_shop}/products/{$id_product}/price", $data);
+        $response=$this->apiClient->patch("/shops/{$id_shop}/products/{$id_product}/price", $data);
+        if (!empty($response['success'])) {
+            $read=$this->apiClient->get("/shops/{$id_shop}/products/{$id_product}?include=economics");
+            $response['data']=$read['data']??null;
+        }
+        return $response;
+    }
+
+    public function updatePortionSalesPrice($id_shop, $id_product_portion, $data) {
+        return $this->apiClient->patch("/shops/{$id_shop}/product-portions/{$id_product_portion}/price", $data);
     }
 
     public function updateInventory($id_shop, $id_product, $data) {
@@ -70,9 +79,20 @@ class ProductRepository {
         return $this->apiClient->get("/shops/{$idShop}/products/price-list/document?lang_code={$lang}{$date}&type={$type}&category_ids=" . implode(",", $data['category_ids']), false);
     }
 
-    public function getById($idShop, $id)
+    public function getEconomics(int $shopId, int $productId, string $gross): array
     {
-        $response = $this->apiClient->get("/shops/$idShop/products/{$id}");
+        $response = $this->apiClient->get("/shops/$shopId/products/$productId?include=economics&sale_price_gross=" . rawurlencode($gross));
+        return $response['data']['economics'] ?? [];
+    }
+
+    public function getCostBreakdown(int $shopId, int $productId): array
+    {
+        return $this->apiClient->get("/shops/$shopId/products/$productId/cost-breakdown");
+    }
+
+    public function getById($idShop, $id, bool $manufacturing = false)
+    {
+        $response = $this->apiClient->get("/shops/$idShop/products/{$id}".($manufacturing ? "?include=manufacturing_cost" : ""));
         return $response['data'] ? new ProductModel($response['data']) : null;
     }
 }

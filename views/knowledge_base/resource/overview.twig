@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/communication.twig" %}
 
 {% block title %}{{ translations.knowledge_base }}{% endblock %}
 
@@ -15,7 +15,7 @@
         <div class="col-12 mb-4">
             <div class="card">
                 <div class="card-body">
-                    <div class="row align-items-end">
+                    <div class="row g-3 align-items-end">
                         <div class="col-md-4">
                             <label class="form-label">{{ translations.search }}</label>
                             <input type="text" class="form-control" id="searchInput"
@@ -230,7 +230,7 @@
             // Event listenery
             document.getElementById('filterBtn').addEventListener('click', filterResources);
             document.getElementById('searchInput').addEventListener('input', filterResources);
-            document.getElementById('typeFilter').addEventListener('change', filterResources);
+            document.getElementById('categoryFilter').addEventListener('change', filterResources);
 
         });
 

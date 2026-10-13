@@ -1,0 +1,15 @@
+{% extends 'layouts/operations.twig' %}
+{% block ui_class %}{{ parent() }} fb-material-orders{% endblock %}
+{% block title %}{{ translations.nav_material_orders }}{% endblock %}
+{% block page_styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/material-orders.css?v={{ shellAssetVersions.materialOrders }}">
+{% endblock %}
+{% block content %}
+    <nav class="mo-navigation" aria-label="{{ translations.nav_material_orders }}">
+        <a class="btn {{ materialOrderView == 'order/pending' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/pending"{% if materialOrderView == 'order/pending' %} aria-current="page"{% endif %}>{{ translations.pending_orders }}</a>
+        <a class="btn {{ materialOrderView == 'order/realised' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/realised"{% if materialOrderView == 'order/realised' %} aria-current="page"{% endif %}>{{ translations.realised_orders }}</a>
+        <a class="btn {{ materialOrderView == 'order/manual_open_delivery' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/manual-open-delivery"{% if materialOrderView == 'order/manual_open_delivery' %} aria-current="page"{% endif %}>{{ translations.manual_open_delivery }}</a>
+    </nav>
+    {% block order_content %}{% endblock %}
+{% endblock %}

@@ -31,7 +31,15 @@
                                     <div class="col-md-3">
                                         <input type="email" class="form-control" name="email" placeholder="<?= $translations['email'] ?>" required>
                                     </div>
-                                    <div class="col-md-3">
+                                    <div class="col-md-1">
+                                        <select class="form-select" name="locale" aria-label="<?= $translations['language'] ?>">
+                                            <option value="fr">FR</option>
+                                            <option value="nl">NL</option>
+                                            <option value="en">EN</option>
+                                            <option value="pl">PL</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-2">
                                         <input class="form-control" name="note" placeholder="<?= $translations['note'] ?>">
                                     </div>
                                     <div class="col-md-1">
@@ -50,6 +58,7 @@
                                     <th><?= $translations['name'] ?></th>
                                     <th><?= $translations['phone'] ?></th>
                                     <th><?= $translations['email'] ?></th>
+                                    <th><?= $translations['language'] ?></th>
                                     <th><?= $translations['note'] ?></th>
                                     <th colspan="2" class="text-center"><?= $translations['actions'] ?? '' ?></th>
                                 </tr>
@@ -61,6 +70,13 @@
                                             <td><input class="form-control" name="name" value="<?= htmlspecialchars($contact->getName()) ?>" required></td>
                                             <td><input type="tel" class="form-control" name="phone" value="<?= htmlspecialchars($contact->getPhone()) ?>" required pattern="^[0-9\-\+\s\(\)]{5,20}$"></td>
                                             <td><input type="email" class="form-control" name="email" value="<?= htmlspecialchars($contact->getEmail()) ?>" required></td>
+                                            <td>
+                                                <select class="form-select" name="locale" aria-label="<?= $translations['language'] ?>">
+                                                    <?php foreach (['fr' => 'FR', 'nl' => 'NL', 'en' => 'EN', 'pl' => 'PL'] as $code => $label): ?>
+                                                        <option value="<?= $code ?>" <?= $contact->getLocale() === $code ? 'selected' : '' ?>><?= $label ?></option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </td>
                                             <td><input class="form-control" name="note" value="<?= htmlspecialchars($contact->getNote()) ?>"></td>
                                             <td>
                                                 <button class="btn btn-warning edit-contact-btn" data-id="<?= $contact->getId() ?>" data-supplier-id="<?= $supplier->getId() ?>">
@@ -151,6 +167,7 @@
                 name: row.querySelector('[name="name"]').value,
                 phone: row.querySelector('[name="phone"]').value,
                 email: row.querySelector('[name="email"]').value,
+                locale: row.querySelector('[name="locale"]').value,
                 note: row.querySelector('[name="note"]').value,
                 id_supplier: btn.dataset.supplierId
             };

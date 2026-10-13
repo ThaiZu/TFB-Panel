@@ -1,0 +1,45 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ item and item.id ? translations.edit : translations.create }}{% endblock %}
+{% block page_heading %}<h1>{{ item and item.id ? translations.edit : translations.create }}</h1>{% endblock %}
+{% block content %}
+<div class="fb-toolbar"><a class="btn btn-outline-secondary" href="{{ campaignBase }}">← {{ translations.back_to_campaigns }}</a></div>
+{% if error %}<div class="alert alert-danger" role="alert">{{ attribute(translations,error) }}</div>{% endif %}
+{% if item and canEdit and definition.steps is defined %}
+<form method="post" action="{{ campaignBase }}" data-campaign-wizard novalidate>
+<input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="id" value="{{ item.id }}"><input type="hidden" name="version" value="{{ item.version }}">
+<input type="hidden" name="brief_json" value="{{ item.brief|default({})|json_encode }}">
+<noscript><div class="alert alert-warning">{{ translations.builder_javascript }}</div></noscript>
+<div class="alert alert-danger" role="alert" data-wizard-error hidden tabindex="-1"></div>
+<div class="fb-wizard-layout">
+<ol class="fb-wizard-steps" aria-label="{{ translations.wizard_steps }}">
+{% for key in definition.steps %}<li><button type="button" data-wizard-goto="{{ loop.index0 }}"><span>{{ loop.index }}</span>{{ attribute(translations,'step_' ~ key) }}</button></li>{% endfor %}
+</ol>
+<div class="fb-card"><div class="fb-card-body">
+{% for key in definition.steps %}
+<section data-wizard-step="{{ loop.index0 }}" data-step-key="{{ key }}" aria-labelledby="step-{{ key }}">
+<h2 id="step-{{ key }}" tabindex="-1">{{ attribute(translations,'step_' ~ key) }}</h2>
+{% if key == 'framing' %}
+<div class="fb-form-grid">
+<label class="fb-span-full">{{ translations.name }}<input class="form-control" name="name" value="{{ item.name }}" maxlength="200" required></label>
+<label class="fb-span-full">{{ translations.description }}<textarea class="form-control" name="description" rows="3" maxlength="10000">{{ item.description }}</textarea></label>
+<label>{{ translations.target }}<select class="form-select" name="client_target">{% for target in ['b2b','b2c','mixte'] %}<option value="{{ target }}" {{ item.client_target == target ? 'selected' : '' }}>{{ attribute(translations,target) }}</option>{% endfor %}</select></label>
+<div><span class="form-label">{{ translations.scope }}</span><p class="fb-badge">{{ isAdmin ? translations.global : translations.local }}</p></div>
+<label>{{ translations.starts_on }}<input class="form-control" type="date" name="starts_on" value="{{ item.starts_on }}"></label>
+<label>{{ translations.ends_on }}<input class="form-control" type="date" name="ends_on" value="{{ item.ends_on }}"></label>
+</div>
+{% elseif key == 'review' %}
+<label class="d-block mb-4">{{ translations.status }}<select class="form-select" name="status">{% for status in ['draft','planned','live','done'] %}<option value="{{ status }}" {{ item.status == status ? 'selected' : '' }}>{{ attribute(translations,status) }}</option>{% endfor %}</select></label>
+<div data-wizard-review></div>
+{% elseif key == 'leads' %}<p class="text-muted">{{ translations.builder_lead_source }}</p>
+{% elseif key == 'pricing' %}<p class="text-muted">{{ translations.builder_pricing_help }}</p>
+{% endif %}
+<div class="fb-form-grid" data-step-fields="{{ key }}"></div>
+</section>
+{% endfor %}
+</div></div></div>
+<div class="fb-wizard-actions"><button type="button" class="btn btn-outline-secondary" data-wizard-previous>{{ translations.previous }}</button><button type="button" class="btn btn-primary" data-wizard-next disabled>{{ translations.next }}</button><button class="btn btn-primary" type="submit" data-wizard-save disabled>{{ translations.save }}</button><button class="btn btn-outline-secondary" type="button" data-wizard-leave disabled>{{ translations.builder_save_leave }}</button><span role="status" data-wizard-status></span></div>
+</form>
+<script type="application/json" data-campaign-config>{{ {definition:definition,references:references,startsOn:item.starts_on,brief:item.brief|default({}),translations:translations,isAdmin:isAdmin,shop:shop|default(null),initialStatus:item.status,base:campaignBase}|json_encode(15)|raw }}</script>
+{% endif %}
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/campaign-wizard.js?v=20260907-4"></script>{% endblock %}

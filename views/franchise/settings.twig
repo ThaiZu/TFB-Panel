@@ -1,0 +1,17 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.franchise_settings }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.franchise_settings }}</h1>{% endblock %}
+{% block content %}<div class="fb-card fb-settings"><div class="fb-card-body">
+
+{% if errorKey %}<div class="alert alert-danger" role="alert">{{ translations[errorKey] }}</div>{% endif %}
+<p>{{ translations.franchise_cutoff_note }}</p>
+<form method="post">
+<input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="version" value="{{ settings.version }}">
+<label class="form-label" for="cutoff">{{ translations.franchise_cutoff }}</label>
+<input id="cutoff" class="form-control mb-3" type="time" name="cutoff_time" required value="{{ settings.cutoff_time|default('')|slice(0, 5) }}">
+{% include 'franchise/timezone-field.twig' %}
+<button class="btn btn-primary">{{ translations.franchise_save }}</button>
+<a class="btn btn-outline-secondary" href="{{ root }}/client-orders">{{ translations.franchise_back }}</a>
+</form></div></div>{% endblock %}
+
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/preparation-timezone.js" defer></script>{% endblock %}

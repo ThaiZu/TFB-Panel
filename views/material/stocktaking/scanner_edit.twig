@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.stocktaking }}{% endblock %}
 
@@ -14,7 +14,7 @@
 
     <div class="row">
         <div class="col-12">
-            <div class="card" id="scan_elements_card">
+            <div class="card fb-card" id="scan_elements_card">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.editing_stocktaking_by_scanner }}</h4>
                     <p class="text-subtitle text-muted">{{ translations.editing_stocktaking_by_scanner_subtitle }}</p>
@@ -67,7 +67,7 @@
 
                         <div class="row">
                             <div class="col-12">
-                                <table id="scanned-products-table" class="table table-striped">
+                                <div class="table-responsive" tabindex="0"><table id="scanned-products-table" class="table table-striped">
                                     <thead>
                                     <tr>
                                         <th style="width: 25%">{{ translations.label_code_product }}</th>
@@ -95,7 +95,7 @@
                                         </tr>
                                     {% endfor %}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                         <div class="row">
@@ -120,7 +120,7 @@
         </div>
 
         <div class="col-12">
-            <div class="card" id="display_elements_card" style="display: none">
+            <div class="card fb-card" id="display_elements_card" style="display: none">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.aggregated_elements }}</h4>
                 </div>
@@ -132,7 +132,7 @@
                                         onclick="location.reload()">{{ translations.reset_stocktaking }}</button>
                             </div>
                             <div class="col-12">
-                                <table id="aggregated-products-table" class="table table-striped">
+                                <div class="table-responsive" tabindex="0"><table id="aggregated-products-table" class="table table-striped">
                                     <thead>
                                     <tr>
                                         <th style="width: 25%">{{ translations.label_code_product }}</th>
@@ -143,13 +143,13 @@
                                     </tr>
                                     </thead>
                                     <tbody id="id_aggregated_tbody"></tbody>
-                                </table>
+                                </table></div>
                             </div>
                             <div class="col-12 mt-5">
                                 <button class="btn btn-link" type="button"
                                         onclick="toggleTable()">{{ translations.show_hide_details }}</button>
                                 <div id="hidden-table" style="display: none;">
-                                    <table class="table text-sm">
+                                    <div class="table-responsive" tabindex="0"><table class="table text-sm">
                                         <thead>
                                         <tr>
                                             <th style="width: 15%">{{ translations.label_code_product }}</th>
@@ -162,7 +162,7 @@
                                         </tr>
                                         </thead>
                                         <tbody id="id_full_data_tbody"></tbody>
-                                    </table>
+                                    </table></div>
                                 </div>
                             </div>
                         </div>

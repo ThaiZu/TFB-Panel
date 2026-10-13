@@ -3,6 +3,12 @@ use FastRoute\RouteCollector;
 
 return function(RouteCollector $r) {
 
+    // ── Widok szczegółów klienta B2B ─────────────────────────────
+    $r->addRoute('GET', '/clients/{clientId:\d+}', [
+        'controller' => \App\User\Controllers\B2B\ClientController::class,
+        'method'     => 'details'
+    ]);
+
     // ── Widok listy klientów B2B ────────────────────────────────
     $r->addRoute('GET', '/b2b/clients', [
         'controller' => \App\User\Controllers\B2B\ClientController::class,
@@ -13,6 +19,12 @@ return function(RouteCollector $r) {
     $r->addRoute('GET', '/ajax/b2b/clients', [
         'controller' => \App\User\Controllers\B2B\ClientController::class,
         'method'     => 'list'
+    ]);
+
+    // ── AJAX: klient B2B ───────
+    $r->addRoute('GET', '/ajax/b2b/clients/{clientId:\d+}', [
+        'controller' => \App\User\Controllers\B2B\ClientController::class,
+        'method'     => 'getById'
     ]);
 
     // ── AJAX: pobierz profil per-sklep ──────────────────────────
@@ -78,4 +90,3 @@ return function(RouteCollector $r) {
     ]);
 
 };
-

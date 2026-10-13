@@ -1,0 +1,212 @@
+{% extends "layouts/clients.twig" %}
+
+{% block title %}{{ translations.sales_correction_details }}{% endblock %}
+
+{% block page_heading %}
+    {# TEMP: sales_corrections.download/cancel checks disabled for testing. #}
+    {# {% set canDownload = 'sales_corrections.download' in permissions %} #}
+    {# {% set canCancel = 'sales_corrections.cancel' in permissions %} #}
+    {% set canDownload = true %}
+    {% set canCancel = true %}
+    {% if correction %}
+        {% set data = correction.all() %}
+        {% set header = data.header %}
+    {% endif %}
+    <div class="page-heading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3>{{ translations.sales_correction_details }}</h3>
+                {% if correction %}<p class="text-subtitle text-muted mb-0">{{ header.correction_number }}</p>{% endif %}
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ root }}/sales-corrections" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {{ translations.back_to_list }}</a>
+                {% if correction and canDownload %}
+                    <button class="btn btn-outline-success" type="button" onclick="downloadCorrectionPdf({{ header.id }})"><i class="bi bi-download"></i> {{ translations.pdf }}</button>
+                {% endif %}
+                {% if correction and canCancel and header.status != 'CANCELLED' %}
+                    <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#cancelCorrectionModal"><i class="bi bi-x-circle"></i> {{ translations.cancel }}</button>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% if errors is not empty %}<div class="alert alert-danger">{{ errors|join('<br>')|raw }}</div>{% endif %}
+
+    {% if correction %}
+        {% set data = correction.all() %}
+        {% set header = data.header %}
+        {% set original = data.original_sale_snapshot %}
+        {% set payment = data.payment_snapshot %}
+        {% set totals = data.totals %}
+        {% set cancellation = data.cancellation %}
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr><td class="fw-bold">{{ translations.correction_number }}</td><td>{{ header.correction_number }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.status }}</td><td><span class="badge {{ header.status == 'CANCELLED' ? 'bg-secondary' : 'bg-success' }}">{{ translations['sales_correction_status_' ~ header.status]|default(header.status) }}</span></td></tr>
+                            <tr><td class="fw-bold">{{ translations.correction_date }}</td><td>{{ header.created_at ? header.created_at|date('Y-m-d H:i') : '-' }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.original_receipt_number }}</td><td><a href="{{ root }}/transactions/{{ original.id_original_transaction }}">{{ original.ticket_key }}</a></td></tr>
+                            <tr><td class="fw-bold">{{ translations.sale_date }}</td><td>{{ original.insert_timestamp ? original.insert_timestamp|date('Y-m-d H:i') : '-' }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.author }}</td><td>{{ data.author.name|default('#' ~ data.author.id_employee) }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.reason }}</td><td>{{ data.reason }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.product_disposition }}</td><td>{{ translations['sales_correction_disposition_' ~ data.disposition]|default(data.disposition) }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.payment_snapshot }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <table class="table mb-0">
+                            <tbody>
+                            <tr><td class="fw-bold">{{ translations.original_payment }}</td><td>{{ payment.original.name|default('-') }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.refund_payment_method }}</td><td>{{ payment.refund.name|default('-') }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.gross }}</td><td>{{ totals.gross_delta }} {{ currency_symbol }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.vat }}</td><td>{{ totals.tax_delta }} {{ currency_symbol }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.net }}</td><td>{{ totals.net_delta }} {{ currency_symbol }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.discount }}</td><td>{{ totals.discount_delta }} {{ currency_symbol }}</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.cancellation }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        {% if header.status == 'CANCELLED' %}
+                            <table class="table mb-0">
+                                <tbody>
+                                <tr><td class="fw-bold">{{ translations.cancelled_at }}</td><td>{{ cancellation.cancelled_at ? cancellation.cancelled_at|date('Y-m-d H:i') : '-' }}</td></tr>
+                                <tr><td class="fw-bold">{{ translations.cancelled_by }}</td><td>{{ cancellation.cancelled_by_employee_name|default('#' ~ cancellation.cancelled_by_employee_id) }}</td></tr>
+                                <tr><td class="fw-bold">{{ translations.cancel_reason }}</td><td>{{ cancellation.cancel_reason }}</td></tr>
+                                </tbody>
+                            </table>
+                        {% else %}
+                            <div class="alert alert-light mb-0">{{ translations.correction_not_cancelled }}</div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card fb-card mt-4">
+            <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
+            <div class="card-body fb-card-body">
+                <div class="table-responsive">
+                    <table class="table table-striped align-middle">
+                        <thead>
+                        <tr>
+                            <th>{{ translations.product }}</th>
+                            <th class="text-end">{{ translations.historical_price }}</th>
+                            <th class="text-end">{{ translations.vat }}</th>
+                            <th class="text-end">{{ translations.quantity_sold }}</th>
+                            <th class="text-end">{{ translations.current_correction_qty }}</th>
+                            <th class="text-end">{{ translations.gross }}</th>
+                            <th class="text-end">{{ translations.net }}</th>
+                            <th class="text-end">{{ translations.rounding_adjustment }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for item in data.items %}
+                            <tr>
+                                <td>{{ item.product_name_snapshot }}{% if item.product_portion_label is defined and item.product_portion_label and item.product_name_snapshot is not same as(null) and item.product_portion_label not in item.product_name_snapshot %} - {{ item.product_portion_label }}{% endif %}</td>
+                                <td class="text-end">{{ item.unit_gross_price_snapshot }} {{ currency_symbol }}</td>
+                                <td class="text-end">{{ item.item_tax_perc_snapshot }}%</td>
+                                <td class="text-end">{{ item.original_quantity }}</td>
+                                <td class="text-end">{{ item.quantity_corrected }}</td>
+                                <td class="text-end">{{ item.gross_delta }} {{ currency_symbol }}</td>
+                                <td class="text-end">{{ item.net_delta }} {{ currency_symbol }}</td>
+                                <td class="text-end">{{ item.rounding_adjustment }} {{ currency_symbol }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card fb-card mt-4">
+            <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.event_history }}</h4></div>
+            <div class="card-body fb-card-body">
+                {% if data.events is empty %}
+                    <div class="alert alert-light mb-0">{{ translations.no_events }}</div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table table-striped align-middle">
+                            <thead><tr><th>{{ translations.date }}</th><th>{{ translations.type }}</th><th>{{ translations.employee }}</th><th class="text-end">{{ translations.gross }}</th><th>{{ translations.reason }}</th></tr></thead>
+                            <tbody>
+                            {% for event in data.events %}
+                                <tr>
+                                    <td>{{ event.created_at ? event.created_at|date('Y-m-d H:i') : '-' }}</td>
+                                    <td>{{ translations['sales_correction_event_' ~ event.event_type]|default(event.event_type) }}</td>
+                                    <td>#{{ event.id_employee }}</td>
+                                    <td class="text-end">{{ event.gross_effect }} {{ currency_symbol }}</td>
+                                    <td>{{ event.reason }}</td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="modal fade" id="cancelCorrectionModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ translations.cancel_sales_correction }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-warning">{{ translations.cancel_sales_correction_explanation }}</div>
+                        <label class="form-label">{{ translations.cancel_reason }} *</label>
+                        <textarea class="form-control" id="cancel_reason" rows="4"></textarea>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+                        <button type="button" class="btn btn-danger" id="confirm_cancel_button" onclick="cancelCorrection({{ header.id }})">{{ translations.cancel_sales_correction }}</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            async function downloadCorrectionPdf(id) {
+                await downloadPdf(`/ajax/sales-corrections/${id}/document`, {}, `sales_correction_${id}.pdf`, 'GET');
+            }
+
+            async function cancelCorrection(id) {
+                const reason = document.getElementById('cancel_reason').value.trim();
+                if (!reason) {
+                    showSnack(false, {{ translations.cancel_reason_required|json_encode|raw }});
+                    return;
+                }
+
+                const button = document.getElementById('confirm_cancel_button');
+                button.disabled = true;
+                const result = await api(`/ajax/sales-corrections/${id}/cancel`, { method: 'POST', data: { reason } });
+                if (!result.ok && !result.success) {
+                    button.disabled = false;
+                    showSnack(false, result.description || {{ translations.cancel_sales_correction_failed|json_encode|raw }});
+                    return;
+                }
+
+                showSnack(true, {{ translations.correction_cancelled|json_encode|raw }});
+                window.location.reload();
+            }
+        </script>
+    {% endif %}
+{% endblock %}

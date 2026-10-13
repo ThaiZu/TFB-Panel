@@ -21,6 +21,12 @@ class PriceListRepository
         return $response['data'] ?? [];
     }
 
+    public function getGlobalPriceListSchedule($idSupplier): array
+    {
+        $response = $this->apiClient->get("/material-suppliers/{$idSupplier}/price-lists/global/schedule?include_history=1");
+        return $response['data'] ?? [];
+    }
+
     public function getBatchDetails($batchId): array
     {
         $response = $this->apiClient->get("/price-change-batches/{$batchId}/details");

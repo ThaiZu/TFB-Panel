@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.materials }}{% endblock %}
 
@@ -12,8 +12,8 @@
 {% block content %}
     <div class="row">
         <div class="col-12">
-            <div class="card">
-                <div class="card-header d-flex flex-wrap align-items-center gap-2 justify-content-between">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header d-flex flex-wrap align-items-center gap-2 justify-content-between">
                     <div>
                         <h4 class="card-title mb-0">{{ translations.manual_stocktaking }}</h4>
                         <p class="text-subtitle text-muted mb-0">{{ translations.manual_stocktaking_subtitle }}</p>
@@ -25,7 +25,7 @@
                     </div>
                 </div>
 
-                <div class="card-body">
+                <div class="card-body fb-card-body">
 
                     {# ── Pasek narzędzi ── #}
                     <div class="row g-2 mb-3 align-items-end">
@@ -56,7 +56,7 @@
                                        oninput="onSearchInput(this.value)" autocomplete="off">
                                 <button class="btn btn-outline-secondary" type="button" onclick="clearSearch()"
                                         title="{{ translations.clear }}">
-                                    <i class="bi bi-x-lg"></i>
+                                    <i class="bi bi-x"></i>
                                 </button>
                             </div>
                         </div>
@@ -115,7 +115,7 @@
                                         <span title="{{ translations.column_in_system }}">{{ translations.column_in_system }}</span>
                                     </th>
                                     <th style="width:34%;cursor:pointer;" onclick="sortBy('remaining_qty')" class="text-center text-nowrap user-select-none">
-                                        {{ translations.remaining_qty }} <small class="text-muted d-block">(ml / g / szt)</small>
+                                        {{ translations.remaining_qty }} <small class="text-muted d-block">{{ translations.unit_hint }}</small>
                                         <span id="sort_icon_remaining_qty" class="text-muted ms-1">⇅</span>
                                     </th>
                                 </tr>
@@ -541,11 +541,11 @@
                 : rawName;
 
             const statusBadge = m._source === 'inventory'
-                ? `<span class="badge bg-success-subtle text-success border border-success-subtle" title="W magazynie">mag.</span>`
-                : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="Dodany ręcznie">ręcz.</span>`;
+                ? `<span class="badge bg-success-subtle text-success border border-success-subtle" title="{{ translations.stock_system_title }}">{{ translations.stock_system_short }}</span>`
+                : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle" title="{{ translations.stock_manual_title }}">{{ translations.stock_manual_short }}</span>`;
 
             const sysQty = (m._source === 'inventory' && m.current_qty !== null && m.current_qty !== undefined)
-                ? `<span class="text-muted" title="Ilość zarejestrowana w systemie">${m.current_qty}${m.unit ? ' ' + escapeHtml(m.unit) : ''}</span>`
+                ? `<span class="text-muted" title="{{ translations.stock_system_title }}">${m.current_qty}${m.unit ? ' ' + escapeHtml(m.unit) : ''}</span>`
                 : `<span class="text-muted">—</span>`;
 
             const packs = packIndex.get(m.id_material) || [];
@@ -732,8 +732,8 @@
                 if (m.remaining_qty > 0) tr.classList.add('table-info');
 
                 const statusBadge = m._source === 'inventory'
-                    ? `<span class="badge bg-success-subtle text-success border border-success-subtle">mag.</span>`
-                    : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">ręcz.</span>`;
+                    ? `<span class="badge bg-success-subtle text-success border border-success-subtle">{{ translations.stock_system_short }}</span>`
+                    : `<span class="badge bg-warning-subtle text-warning border border-warning-subtle">{{ translations.stock_manual_short }}</span>`;
 
                 const rawName     = escapeHtml(m.name);
                 const displayName = q

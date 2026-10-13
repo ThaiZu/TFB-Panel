@@ -28,9 +28,13 @@ class PriceController extends Controller
 
         $breakdown = $this->analysisService->getBreakdownByCompetitorAndProduct($dateFrom, $dateTo);
         $data['breakdown']            = $breakdown;
-        $data['products']             = $this->productService->getAvailableToSale(['date' => $dateTo, 'include' => ['availability_periods', 'current_period']]);
+        $data['products']             = $this->productService->getAvailableToSale(['date' => $dateTo, 'include' => ['availability_periods', 'current_period', 'portions', 'economics']]);
 //        $data['categories']           = $this->productService->getUniqueCategories($data['products']);
         $data['categories']           = $this->categoryService->getUsed();
+        $data['category_price_coefficients'] = [];
+        foreach ($data['categories'] as $category) {
+            $data['category_price_coefficients'][$category->getId()] = $category->getPriceCoefficient();
+        }
         $data['periods']              = $this->availabilityPeriodService->getAll();
         $data['active_periods']              = $this->getActivePeriodsFromProducts($data['products']);
 
@@ -179,6 +183,23 @@ class PriceController extends Controller
         $resp = $this->productService->updateSalesPrice($idProduct, $data);
         return $this->json($resp, $resp['code']);
     }
+    public function ajaxUpdatePortionPrice(int $idProductPortion): Response
+    {
+        $request = Request::createFromGlobals();
+        $data    = $this->getJson($request);
+        if (empty($data)) {
+            return $this->json([], 404);
+        }
+        $resp = $this->productService->updatePortionSalesPrice($idProductPortion, $data);
+        return $this->json($resp, $resp['code']);
+    }
+
+    public function ajaxCostBreakdown(int $idProduct): Response
+    {
+        $response = $this->productService->getCostBreakdown($idProduct);
+        return $this->json($response, (int) ($response['code'] ?? 500));
+    }
+
     public function ajaxGeneratePriceListDocument(): Response
     {
         $request = Request::createFromGlobals();

@@ -1,0 +1,1663 @@
+{
+  "schema_version": 1,
+  "language": "pl",
+  "updated_at": "2026-09-16",
+  "scope": "panel_navigation_and_help",
+  "entries": [
+    {
+      "id": "page_statistic_sales",
+      "section": "Podsumowanie",
+      "label": "Podsumowanie dnia",
+      "url": "/Statistic/sales",
+      "description": "Podsumowanie sprzedaży dnia. Wybierz dzień, aby przejrzeć wyniki sklepu.",
+      "keywords": [
+        "Podsumowanie dnia",
+        "Podsumowanie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "customer_orders",
+      "section": "Sprzedaż i zamówienia",
+      "label": "Zamówienia klientów",
+      "url": "/client-orders",
+      "description": "Przeglądanie, tworzenie i obsługa zamówień klientów, statusów, wartości i szczegółów.",
+      "keywords": [
+        "zamówienie",
+        "zamowienie",
+        "zamówienia",
+        "zamowienia",
+        "klient",
+        "odbiór",
+        "odbior",
+        "kompletacja",
+        "status zamówienia",
+        "status zamowienia",
+        "nowe zamówienie",
+        "nowe zamowienie",
+        "Zamówienia klientów",
+        "Sprzedaż i zamówienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Client/OrderRoutes.php",
+        "docs/stock/customer-order-hub.md"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true,
+      "faq": [
+        {
+          "question": "Gdzie utworzyć zamówienie i zmienić jego status?",
+          "steps": [
+            "Otwórz Zamówienia klientów.",
+            "Użyj Nowe zamówienie albo rozwiń istniejące zamówienie.",
+            "W szczegółach sprawdź produkty, wartości, klienta i dostępne akcje statusu."
+          ],
+          "cautions": [
+            "Nie obiecuj, że dowolny status zawsze pozwala edytować zamówienie. Kieruj się stanem przycisków i komunikatem aplikacji.",
+            "Wyjątki zgodności starego POS nie muszą obowiązywać w panelu."
+          ],
+          "sources": [
+            "docs/stock/customer-order-hub.md"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "delivery_routes",
+      "section": "Sprzedaż i zamówienia",
+      "label": "Trasy dostaw",
+      "url": "/client-orders/delivery-routes",
+      "description": "Planowanie tras dostaw dla zamówień klientów.",
+      "keywords": [
+        "trasa",
+        "trasy",
+        "dostawa",
+        "dostawy",
+        "kurier",
+        "adres dostawy",
+        "plan dostaw",
+        "Trasy dostaw",
+        "Sprzedaż i zamówienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Franchise/DeliveryRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "transactions",
+      "section": "Sprzedaż i zamówienia",
+      "label": "Transakcje",
+      "url": "/transactions",
+      "description": "Przegląd transakcji sprzedażowych i paragonów.",
+      "keywords": [
+        "transakcja",
+        "transakcje",
+        "paragon",
+        "paragony",
+        "sprzedaż",
+        "sprzedaz",
+        "płatność",
+        "platnosc",
+        "Transakcje",
+        "Sprzedaż i zamówienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Sale/TransactionRoutes.php",
+        "panel/views/sale/transaction.view.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Jak pobrać paragon lub przejrzeć transakcję?",
+          "steps": [
+            "Otwórz Transakcje i wybierz dzień.",
+            "Znajdź transakcję i użyj dostępnej akcji szczegółów lub dokumentu PDF.",
+            "W szerokiej tabeli przewiń poziomo do przycisków akcji."
+          ],
+          "cautions": [
+            "Nie każda transakcja ma fakturę.",
+            "Transakcja i zamówienie klienta to różne rekordy."
+          ],
+          "sources": [
+            "panel/views/sale/transaction.view.php"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_sales_corrections",
+      "section": "Sprzedaż i zamówienia",
+      "label": "Korekty sprzedaży",
+      "url": "/sales-corrections",
+      "description": "Przegląd korekt sprzedaży. Korektę konkretnej transakcji rozpocznij również przyciskiem w Transakcjach.",
+      "keywords": [
+        "Korekty sprzedaży",
+        "Sprzedaż i zamówienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Sale/SalesCorrectionRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_sales_anomalies",
+      "section": "Sprzedaż i zamówienia",
+      "label": "Kontrola sprzedaży",
+      "url": "/sales-anomalies",
+      "description": "Kontrola sprzedaży i przegląd wykrytych nieprawidłowości. Otwórz wpis, aby zobaczyć szczegóły; sam wpis nie przesądza o winie pracownika.",
+      "keywords": [
+        "Kontrola sprzedaży",
+        "Sprzedaż i zamówienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Sale/SalesAnomalyRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_client_b2c",
+      "section": "Klienci",
+      "label": "Klienci indywidualni",
+      "url": "/Client/b2c",
+      "description": "Kartoteka klientów indywidualnych. Firm szukaj w Firmach B2B, a powiązań biurowych w Biurach.",
+      "keywords": [
+        "Klienci indywidualni",
+        "Klienci"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "b2b_clients",
+      "section": "Klienci",
+      "label": "Firmy B2B",
+      "url": "/b2b/clients",
+      "description": "Kartoteka firm B2B, dane rozliczeniowe i powiązania firmowe.",
+      "keywords": [
+        "b2b",
+        "firma",
+        "firmy",
+        "nip",
+        "vat",
+        "kontrahent",
+        "dane do faktury",
+        "faktura firma",
+        "Firmy B2B",
+        "Klienci"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/B2B/ClientRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "offices",
+      "section": "Klienci",
+      "label": "Biura",
+      "url": "/offices",
+      "description": "Zarządzanie biurami, katalogami biur, ofertami preferencyjnymi, zaproszeniami i broszurami.",
+      "keywords": [
+        "biuro",
+        "biura",
+        "katalog biura",
+        "oferta biura",
+        "oferta preferencyjna",
+        "link zaproszeniowy",
+        "zaproszenie",
+        "broszura",
+        "qr code",
+        "qr",
+        "Biura",
+        "Klienci"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Office/OfficeRoutes.php",
+        "panel/views/offices/catalog.twig",
+        "panel/views/offices/offers.twig",
+        "panel/public/assets/js/office-offers.js"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Jak utworzyć biuro i ofertę dla firmy?",
+          "steps": [
+            "Otwórz Biura i uruchom kreator nowego biura.",
+            "Wybierz firmę B2B, uzupełnij dane wymagane w kolejnych krokach i sprawdź podsumowanie.",
+            "Po zapisie użyj akcji katalogu albo ofert przy właściwym biurze."
+          ],
+          "cautions": [
+            "Katalog biura i oferta preferencyjna to osobne widoki.",
+            "Konkretne biuro wybiera użytkownik; nie wolno podawać przykładowego identyfikatora biura jako jego własnego."
+          ],
+          "sources": [
+            "panel/views/offices/catalog.twig",
+            "panel/views/offices/offers.twig",
+            "panel/core/Routes/Office/OfficeRoutes.php"
+          ]
+        },
+        {
+          "question": "Gdzie zmienić rabat, produkty i daty oferty biura?",
+          "steps": [
+            "Na liście Biura wybierz oferty właściwego biura.",
+            "Utwórz ofertę lub otwórz edycję, wybierz produkty i rabaty kwotowe oraz daty obowiązywania.",
+            "Sprawdź ceny po rabacie i zapisz."
+          ],
+          "cautions": [
+            "Rabat kwotowy jest obniżką względem ceny bazowej.",
+            "Sprawdź status i okres obowiązywania oferty.",
+            "Przełącznik tylko wybranych produktów filtruje listę w edytorze."
+          ],
+          "sources": [
+            "panel/views/offices/offers.twig",
+            "panel/public/assets/js/office-offers.js"
+          ]
+        },
+        {
+          "question": "Jak wygenerować zaproszenie i broszurę z QR dla biura?",
+          "steps": [
+            "Znajdź biuro i użyj jego akcji zaproszenia lub broszury.",
+            "W modalu zaproszenia sprawdź adres webshop i wygeneruj link.",
+            "Dla broszury wybierz katalog i ewentualne oferty do uwzględnienia, następnie pobierz PDF."
+          ],
+          "cautions": [
+            "Wygenerowanie linku lub dokumentu nie oznacza wysłania go emailem."
+          ],
+          "sources": [
+            "panel/core/Routes/Office/OfficeRoutes.php"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_offer_manage",
+      "section": "Klienci",
+      "label": "Oferty",
+      "url": "/Offer/manage",
+      "description": "Przegląd ofert dla klientów. Oferty preferencyjne webshop dla konkretnego biura obsługujesz z listy Biura, a nie w tym przeglądzie.",
+      "keywords": [
+        "Oferty",
+        "Klienci"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_analysis_b2b",
+      "section": "Klienci",
+      "label": "Analiza klientów B2B",
+      "url": "/analysis/b2b",
+      "description": "Analiza sprzedaży klientom B2B. Dane firmy i jej NIP edytujesz w kartotece Firmy B2B.",
+      "keywords": [
+        "Analiza klientów B2B",
+        "Klienci"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Analysis/AnalysisRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "products",
+      "section": "Produkty i produkcja",
+      "label": "Produkty",
+      "url": "/products",
+      "description": "Lista produktów, podstawowa edycja produktów i parametry produktu.",
+      "keywords": [
+        "produkt",
+        "produkty",
+        "asortyment",
+        "edycja produktu",
+        "parametry produktu",
+        "karta produktu",
+        "Produkty",
+        "Produkty i produkcja"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/ProductRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "price_list",
+      "section": "Produkty i produkcja",
+      "label": "Cennik",
+      "url": "/products/price-list",
+      "description": "Przegląd i drukowanie cennika produktów.",
+      "keywords": [
+        "cennik",
+        "ceny",
+        "cena produktu",
+        "lista cen",
+        "price list",
+        "Cennik",
+        "Produkty i produkcja"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/PriceRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_product_availability_periods",
+      "section": "Produkty i produkcja",
+      "label": "Dostępność produktów",
+      "url": "/product-availability-periods",
+      "description": "Przegląd okresów dostępności produktów. Dostępność czasowa i fizyczny stan magazynowy to osobne ustawienia.",
+      "keywords": [
+        "Dostępność produktów",
+        "Produkty i produkcja"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/AvailabilityRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "production_planning",
+      "section": "Produkty i produkcja",
+      "label": "Planowanie produkcji",
+      "url": "/analysis/production-planning",
+      "description": "Analiza planowania produkcji i zapotrzebowania.",
+      "keywords": [
+        "produkcja",
+        "plan produkcji",
+        "lista produkcyjna",
+        "zapotrzebowanie",
+        "średnia sprzedaż",
+        "srednia sprzedaz",
+        "Planowanie produkcji",
+        "Produkty i produkcja"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Analysis/AnalysisRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "recipes",
+      "section": "Produkty i produkcja",
+      "label": "Receptury",
+      "url": "/recipes",
+      "description": "Zarządzanie recepturami produktów.",
+      "keywords": [
+        "receptura",
+        "receptury",
+        "skład",
+        "sklad",
+        "składniki",
+        "skladniki",
+        "Receptury",
+        "Produkty i produkcja"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/RecipeRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_subrecipes",
+      "section": "Produkty i produkcja",
+      "label": "Podreceptury",
+      "url": "/subrecipes",
+      "description": "Podreceptury używane jako składniki innych receptur. Pełne receptury produktów znajdziesz w Recepturach.",
+      "keywords": [
+        "Podreceptury",
+        "Produkty i produkcja",
+        "podreceptury",
+        "podreceptura"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/SubrecipeRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "product_stock",
+      "section": "Magazyn i surowce",
+      "label": "Stany produktów",
+      "url": "/products/stock",
+      "description": "Stan produktów gotowych: stan magazynowy, rezerwacje i dostępna ilość. Dostępna ilość to maksymalnie zero lub stan pomniejszony o rezerwacje. Brak pierwszego ustalenia stanu jest pokazywany osobno. Wprowadzenie ilości oznacza ustalenie policzonego stanu, nie dopisanie tej liczby do obecnego stanu. Nie zmieniaj tu cen surowców.",
+      "keywords": [
+        "magazyn produktów",
+        "magazyn produktu",
+        "stan magazynu produktów",
+        "stan magazynu produktu",
+        "stan produktu",
+        "stany produktów",
+        "in stock",
+        "inventory",
+        "stock",
+        "ilość produktu",
+        "ilosc produktu",
+        "Stany produktów",
+        "Magazyn i surowce"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/StockRoutes.php",
+        "panel/views/product-stock/index.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true,
+      "faq": [
+        {
+          "question": "Czym różni się stan magazynowy od dostępnego?",
+          "steps": [
+            "Otwórz Stany produktów.",
+            "Porównaj stan, rezerwacje i dostępną ilość w wierszu produktu.",
+            "Aby ustalić stan, przelicz produkt i wpisz policzoną ilość w edytorze."
+          ],
+          "cautions": [
+            "Dostępne = max(0, stan minus rezerwacje).",
+            "Brak pierwszego ustalenia stanu jest inną sytuacją niż potwierdzony stan zero.",
+            "Asystent nie odczytuje aktualnych ilości z bazy."
+          ],
+          "sources": [
+            "panel/views/product-stock/index.twig"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_products_waste",
+      "section": "Magazyn i surowce",
+      "label": "Straty produktów",
+      "url": "/products/waste",
+      "description": "Ewidencja strat produktów. Nie jest to cennik ani spis stanów surowców.",
+      "keywords": [
+        "Straty produktów",
+        "Magazyn i surowce"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Product/EvicendeRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "materials",
+      "section": "Magazyn i surowce",
+      "label": "Surowce",
+      "url": "/materials",
+      "description": "Kartoteka surowców, pogrupowana alfabetycznie według kategorii. Kategorie można zwijać. Wyszukiwarka nazwy i filtr źródła ograniczają listę. Ikony przedstawiają alergeny; najedź na ikonę, aby przeczytać nazwę. Przycisk Receptury otwiera listę receptur i podreceptur korzystających z surowca. Cen zakupu szukaj w Cenniku surowców.",
+      "keywords": [
+        "surowiec",
+        "surowce",
+        "materiał",
+        "material",
+        "materiały",
+        "materialy",
+        "Surowce",
+        "Magazyn i surowce",
+        "alergeny i receptury surowca",
+        "alergeny surowców",
+        "skład surowca"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/MaterialRoutes.php",
+        "panel/views/material/material/manage.twig",
+        "panel/views/page_components/allergen_icon.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Jak sprawdzić alergeny i receptury surowca?",
+          "steps": [
+            "Otwórz Surowce, wpisz nazwę lub wybierz źródło.",
+            "Rozwiń kategorię. Najedź na ikonę alergenu, aby zobaczyć podpis.",
+            "Kliknij Receptury, aby otworzyć listę powiązanych receptur i podreceptur."
+          ],
+          "cautions": [
+            "Brak wyświetlonego alergenu nie jest samodzielnym dowodem bezpieczeństwa produktu.",
+            "Ceny zakupu są w osobnym Cenniku surowców."
+          ],
+          "sources": [
+            "panel/views/material/material/manage.twig",
+            "panel/views/page_components/allergen_icon.twig"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "material_orders",
+      "section": "Magazyn i surowce",
+      "label": "Zamówienia surowców",
+      "url": "/material-orders/pending",
+      "description": "Aby zamówić surowce u dostawcy, otwórz Magazyn i surowce → Zamówienia surowców, kliknij Nowe zamówienie, wybierz dostawcę i zatwierdź. Następnie uzupełnij zamówienie w kreatorze wybranego dostawcy. Ten widok pokazuje też oczekujące zamówienia na surowce.",
+      "keywords": [
+        "zamówić surowce",
+        "zamówić surowiec",
+        "zamawiać surowce",
+        "zamawianie surowców",
+        "zamówienia surowców",
+        "zamówienie na surowce",
+        "zamówienie u dostawcy",
+        "zamówienie do dostawcy",
+        "zakup surowców",
+        "order raw materials",
+        "supplier order",
+        "commander des matières premières",
+        "commande fournisseur",
+        "grondstoffen bestellen",
+        "bestelling bij leverancier"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/OrderRoutes.php",
+        "panel/controllers/Material/OrderController.php",
+        "panel/views/order/pending.view.php",
+        "panel/views/order/new_by_supplier.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-16",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Gdzie zamówić surowce?",
+          "steps": [
+            "Otwórz Magazyn i surowce → Zamówienia surowców (/material-orders/pending).",
+            "Kliknij Nowe zamówienie.",
+            "W oknie wyboru wskaż dostawcę i zatwierdź.",
+            "W kreatorze dostawcy wybierz surowce, uzupełnij wymagane dane i sprawdź podsumowanie przed wysłaniem."
+          ],
+          "cautions": [
+            "To zamówienia zakupowe u dostawców, nie zamówienia klientów (/client-orders).",
+            "Szablon wiadomości Zamówienie surowców służy do edycji emaila, nie do składania zamówienia.",
+            "Nie kieruj na /material-orders/new: trasa wskazuje na nieistniejącą metodę kontrolera. Kreator /material-suppliers/{id}/orders/new otwieraj po wyborze rzeczywistego dostawcy."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_materials_price_list",
+      "section": "Magazyn i surowce",
+      "label": "Cennik surowców",
+      "url": "/materials/price-list",
+      "description": "Cennik surowców według dostawców: cena opakowania netto, cena jednostkowa netto i data obowiązywania. Wyszukaj surowiec, wybierz dostawcę i kliknij Podgląd, aby otworzyć wykres historii cen. Cena jednostkowa to cena opakowania podzielona przez wielkość opakowania. Tabela pokazuje bieżące i przyszłe ceny, starsze wpisy są w modalu historii.",
+      "keywords": [
+        "Cennik surowców",
+        "Magazyn i surowce",
+        "historia ceny surowca",
+        "wykres ceny surowca",
+        "cena opakowania",
+        "cena jednostkowa",
+        "ceny zakupu",
+        "cennik surowców",
+        "harmonogram cen surowców"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/MaterialRoutes.php",
+        "panel/views/material/material/price_list.twig",
+        "panel/services/Material/Price/PriceListService.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Skąd bierze się cena jednostkowa i jak zobaczyć historię?",
+          "steps": [
+            "Otwórz Cennik surowców i wyszukaj produkt lub dostawcę.",
+            "Porównaj cenę netto opakowania z wielkością opakowania; cena jednostkowa jest ich ilorazem.",
+            "Kliknij Podgląd, aby zobaczyć wykres i tabelę historii."
+          ],
+          "cautions": [
+            "Tabela pokazuje cenę bieżącą i ceny z przyszłą datą, historia zawiera też starsze wpisy.",
+            "Nie pomyl cennika produktów sprzedawanych klientom z cennikiem kupowanych surowców."
+          ],
+          "sources": [
+            "panel/views/material/material/price_list.twig",
+            "panel/services/Material/Price/PriceListService.php"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "material_inventory",
+      "section": "Magazyn i surowce",
+      "label": "Stany surowców",
+      "url": "/materials/inventory",
+      "description": "Stany magazynowe surowców.",
+      "keywords": [
+        "magazyn surowców",
+        "magazyn surowcow",
+        "stan surowca",
+        "stany surowców",
+        "stany surowcow",
+        "Stany surowców",
+        "Magazyn i surowce"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/InventoryRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_stocktakings_manual",
+      "section": "Magazyn i surowce → Inwentaryzacje",
+      "label": "Inwentaryzacja ręczna",
+      "url": "/stocktakings/manual",
+      "description": "Ręczna inwentaryzacja surowców. Dotyczy surowców, nie produktów gotowych — te mają osobny widok Stany produktów.",
+      "keywords": [
+        "Inwentaryzacja ręczna",
+        "Inwentaryzacje"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/StocktakingRoutes.php",
+        "panel/views/material/stocktaking/manual.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Gdzie zrobić ręczną inwentaryzację surowców?",
+          "steps": [
+            "Wejdź w Magazyn i surowce → Inwentaryzacje → Inwentaryzacja ręczna.",
+            "Wprowadź policzone ilości i sprawdź pozycje przed zapisem.",
+            "Zapisane dokumenty znajdziesz w Historii inwentaryzacji."
+          ],
+          "cautions": [
+            "Ten widok dotyczy surowców. Produkty gotowe obsługujesz w Stanach produktów."
+          ],
+          "sources": [
+            "panel/views/material/stocktaking/manual.twig",
+            "panel/core/Routes/Material/StocktakingRoutes.php"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_stocktakings_scanner",
+      "section": "Magazyn i surowce → Inwentaryzacje",
+      "label": "Inwentaryzacja skanerem",
+      "url": "/stocktakings/scanner",
+      "description": "Inwentaryzacja surowców ze skanerem. Sprawdź rozpoznane pozycje i ilości przed zapisaniem.",
+      "keywords": [
+        "Inwentaryzacja skanerem",
+        "Inwentaryzacje"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/StocktakingRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_stocktakings_history",
+      "section": "Magazyn i surowce → Inwentaryzacje",
+      "label": "Historia inwentaryzacji",
+      "url": "/stocktakings/history",
+      "description": "Historia zapisanych inwentaryzacji surowców. Wybierz dokument, aby przejrzeć dostępne szczegóły i działania.",
+      "keywords": [
+        "Historia inwentaryzacji",
+        "Inwentaryzacje",
+        "historia inwentaryzacji"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/StocktakingRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_material_complaints",
+      "section": "Magazyn i surowce",
+      "label": "Reklamacje surowców",
+      "url": "/material-complaints",
+      "description": "Przegląd reklamacji surowców i ich obsługi. Reklamację konkretnej dostawy można rozpocząć także z zamówienia do dostawcy.",
+      "keywords": [
+        "Reklamacje surowców",
+        "Magazyn i surowce"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Material/ComplaintRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "employees",
+      "section": "Zespół",
+      "label": "Pracownicy",
+      "url": "/employees",
+      "description": "Lista pracowników i dane pracownicze.",
+      "keywords": [
+        "pracownik",
+        "pracownicy",
+        "personel",
+        "zespół",
+        "zespol",
+        "Pracownicy",
+        "Zespół"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Employee/EmployeeRoutes.php",
+        "panel/views/employee/edit.twig",
+        "panel/views/employee/position/overview.twig",
+        "panel/views/employee/competency/overview.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false,
+      "faq": [
+        {
+          "question": "Jak zmienić dane, stanowisko lub kompetencje pracownika?",
+          "steps": [
+            "Otwórz Pracownicy i wybierz osobę.",
+            "Przejdź do edycji danych albo widoku stanowisk lub kompetencji tej osoby.",
+            "Grafik pracy ma osobny odnośnik w sekcji Zespół."
+          ],
+          "cautions": [
+            "Nie twórz identyfikatora pracownika ani bezpośredniego linku do przypadkowej osoby."
+          ],
+          "sources": [
+            "panel/views/employee/edit.twig",
+            "panel/views/employee/position/overview.twig",
+            "panel/views/employee/competency/overview.twig"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "employee_schedule",
+      "section": "Zespół",
+      "label": "Grafik pracy",
+      "url": "/employees/schedule",
+      "description": "Planowanie i przegląd grafiku pracy.",
+      "keywords": [
+        "grafik",
+        "harmonogram",
+        "zmiana",
+        "zmiany",
+        "czas pracy",
+        "Grafik pracy",
+        "Zespół"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Employee/EmployeeRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "tasks",
+      "section": "Zespół",
+      "label": "Zadania",
+      "url": "/to-do/tasks",
+      "description": "Lista zadań operacyjnych dla sklepu.",
+      "keywords": [
+        "zadanie",
+        "zadania",
+        "todo",
+        "to-do",
+        "checklista",
+        "lista zadań",
+        "Zadania",
+        "Zespół"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "analysis_revenue",
+      "section": "Analizy i raporty",
+      "label": "Efektywność sprzedaży",
+      "url": "/analysis/revenue",
+      "description": "Analiza przychodów i efektywności sprzedaży.",
+      "keywords": [
+        "przychód",
+        "przychod",
+        "revenue",
+        "efektywność",
+        "efektywnosc",
+        "analiza sprzedaży",
+        "analiza sprzedazy",
+        "Efektywność sprzedaży",
+        "Analizy i raporty"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Analysis/AnalysisRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_analysis_targets",
+      "section": "Analizy i raporty",
+      "label": "Cele sprzedażowe",
+      "url": "/analysis/targets",
+      "description": "Cele sprzedażowe i porównanie realizacji z założeniami.",
+      "keywords": [
+        "Cele sprzedażowe",
+        "Analizy i raporty"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Analysis/AnalysisRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_analysis_insights",
+      "section": "Analizy i raporty",
+      "label": "Porównanie sklepów",
+      "url": "/analysis/insights",
+      "description": "Porównanie wyników sklepów. To inne miejsce niż analiza konkurencyjnych punktów sprzedaży.",
+      "keywords": [
+        "Porównanie sklepów",
+        "Analizy i raporty"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Analysis/AnalysisRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_benchmarks_competitors",
+      "section": "Analizy i raporty",
+      "label": "Konkurencja",
+      "url": "/benchmarks/competitors",
+      "description": "Baza konkurentów i punktów konkurencji.",
+      "keywords": [
+        "Konkurencja",
+        "Analizy i raporty"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Benchmark/BenchmarkRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_benchmarks_analysis_my_products",
+      "section": "Analizy i raporty",
+      "label": "Porównanie cen",
+      "url": "/benchmarks/analysis/my-products",
+      "description": "Porównanie cen produktów z konkurencją. Własne ceny sklepu sprawdzisz w Cenniku produktów.",
+      "keywords": [
+        "Porównanie cen",
+        "Analizy i raporty"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Benchmark/AnalyseRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "sales_reports",
+      "section": "Analizy i raporty → Raporty sprzedaży",
+      "label": "Dzienny",
+      "url": "/reports/sales/daily",
+      "description": "Raport sprzedaży dla wybranego dnia.",
+      "keywords": [
+        "raport dzienny",
+        "sprzedaż dzienna",
+        "raport sprzedaży dzienny"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/ReportRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_reports_sales_monthly",
+      "section": "Analizy i raporty → Raporty sprzedaży",
+      "label": "Miesięczny",
+      "url": "/reports/sales/monthly",
+      "description": "Raport sprzedaży dla wybranego miesiąca.",
+      "keywords": [
+        "Miesięczny",
+        "Raporty sprzedaży",
+        "raport miesięczny",
+        "sprzedaż miesięczna"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/ReportRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_reports_sales_range",
+      "section": "Analizy i raporty → Raporty sprzedaży",
+      "label": "Za wybrany okres",
+      "url": "/reports/sales/range",
+      "description": "Raport sprzedaży pomiędzy wybraną datą początkową i końcową.",
+      "keywords": [
+        "Za wybrany okres",
+        "Raporty sprzedaży",
+        "raport sprzedaży za wybrany okres",
+        "raport zakres dat"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/ReportRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_reports_sales_margin",
+      "section": "Analizy i raporty → Raporty sprzedaży",
+      "label": "Sprzedaż i marża",
+      "url": "/reports/sales/margin",
+      "description": "Raport sprzedaży i marży. Marża i przychód oznaczają inne wielkości; nie należy ich utożsamiać.",
+      "keywords": [
+        "Sprzedaż i marża",
+        "Raporty sprzedaży"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/ReportRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "campaigns",
+      "section": "Marketing i sprzedaż online",
+      "label": "Kampanie",
+      "url": "/franchise/campaigns",
+      "description": "Tworzenie i przegląd kampanii marketingowych.",
+      "keywords": [
+        "kampania",
+        "kampanie",
+        "marketing",
+        "promocja",
+        "promocje",
+        "Kampanie",
+        "Marketing i sprzedaż online"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Franchise/CampaignRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "page_marketing_materials",
+      "section": "Marketing i sprzedaż online",
+      "label": "Materiały marketingowe",
+      "url": "/marketing-materials",
+      "description": "Przegląd materiałów marketingowych udostępnionych sklepowi.",
+      "keywords": [
+        "Materiały marketingowe",
+        "Marketing i sprzedaż online"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Marketing/MarketingMaterialRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "webshop_settings",
+      "section": "Marketing i sprzedaż online",
+      "label": "Ustawienia sklepu internetowego",
+      "url": "/webshop/settings",
+      "description": "Ustawienia sklepu internetowego: strefa czasowa, odbiór osobisty, dostawa, godziny realizacji, godzina graniczna, dostępność dni i wyjątków. Odbiór i dostawa mają osobne sekcje zapisu. Godzina graniczna określa termin przyjmowania zamówień, a godziny realizacji — kiedy odbiór lub dostawa mogą nastąpić. Jeśli niedziela jest niedostępna, sprawdź konfigurację tego dnia i wyjątki. Asystent nie widzi bieżących ustawień sklepu.",
+      "keywords": [
+        "webshop",
+        "sklep internetowy",
+        "godzina odbioru",
+        "godziny odbioru",
+        "czas odbioru",
+        "odbiór osobisty",
+        "odbior osobisty",
+        "dostawa",
+        "okno czasowe",
+        "okna czasowe",
+        "niedziela",
+        "dni sprzedaży",
+        "dni sprzedazy",
+        "Ustawienia sklepu internetowego",
+        "Marketing i sprzedaż online"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Webshop/SettingsRoutes.php",
+        "panel/views/webshop-settings/index.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true,
+      "faq": [
+        {
+          "question": "Dlaczego nie można zamówić na niedzielę?",
+          "steps": [
+            "Otwórz Ustawienia sklepu internetowego.",
+            "Sprawdź właściwy tryb realizacji: odbiór albo dostawę, dostępne dni, godziny i wyjątki.",
+            "Sprawdź godzinę graniczną i zapisz zmienianą sekcję."
+          ],
+          "cautions": [
+            "Asystent nie zna faktycznej konfiguracji Twojego sklepu, więc wskazuje co sprawdzić zamiast ogłaszać przyczynę."
+          ],
+          "sources": [
+            "panel/views/webshop-settings/index.twig"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "webshop_payments",
+      "section": "Marketing i sprzedaż online",
+      "label": "Płatności internetowe",
+      "url": "/webshop/payments",
+      "description": "Podłączenie konta Stripe i status gotowości płatności online. Kliknij przycisk połączenia i przejdź proces na stronie Stripe, a po powrocie sprawdź status. Gotowe konto nie zawsze oznacza gotowość całej integracji: komunikat o konfiguracji administratora dotyczy ustawień systemowych. Nie wpisuj klucza Stripe w rozmowie. Status płatności zamówienia sprawdza się osobno od statusu połączenia konta.",
+      "keywords": [
+        "stripe",
+        "płatności online",
+        "platnosci online",
+        "płatność online",
+        "platnosc online",
+        "konto stripe",
+        "podłącz stripe",
+        "polacz stripe",
+        "Płatności internetowe",
+        "Marketing i sprzedaż online"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Webshop/PaymentsRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true,
+      "faq": [
+        {
+          "question": "Stripe jest połączony, dlaczego płatności nie są gotowe?",
+          "steps": [
+            "Otwórz Płatności internetowe i przeczytaj aktualny status.",
+            "Jeżeli wymagane są dane konta, dokończ proces Stripe.",
+            "Jeżeli komunikat wskazuje konfigurację administratora, przekaż mu treść komunikatu."
+          ],
+          "cautions": [
+            "Połączenie konta i odebranie potwierdzenia konkretnej płatności to osobne etapy.",
+            "Nie proś o sekretne klucze i nie potwierdzaj płatności bez odczytu jej rzeczywistego statusu."
+          ],
+          "sources": [
+            "panel/core/Routes/Webshop/PaymentsRoutes.php"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_document_invoice_pending",
+      "section": "Finanse → Faktury",
+      "label": "Do wystawienia",
+      "url": "/Document/invoice/pending",
+      "description": "Wystawianie faktur dla klientów, w tym firm B2B. Otwórz Finanse → Faktury → Do wystawienia, wybierz pozycje oczekujące na fakturę i sprawdź dane nabywcy przed wystawieniem dokumentu.",
+      "keywords": [
+        "Do wystawienia",
+        "Faktury",
+        "wystawić fakturę",
+        "wystawienie faktury",
+        "wystawianie faktur",
+        "chcę wystawić fakturę dla klienta biznesowego",
+        "faktura dla firmy",
+        "nowa faktura",
+        "utworzyć fakturę",
+        "zafakturować",
+        "faktury do wystawienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_invoices_generated",
+      "section": "Finanse → Faktury",
+      "label": "Wystawione faktury",
+      "url": "/invoices/generated",
+      "description": "Lista wystawionych faktur i dostępne dokumenty.",
+      "keywords": [
+        "Wystawione faktury",
+        "Faktury",
+        "już wystawione faktury",
+        "pobierz wystawioną fakturę",
+        "lista wystawionych faktur"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/InvoiceRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "invoices",
+      "section": "Finanse → Faktury",
+      "label": "Przegląd transakcji i dokumentów",
+      "url": "/Document/invoice/overview",
+      "description": "Przegląd transakcji i dokumentów klientów. Aby wystawić nową fakturę, przejdź do Finanse → Faktury → Do wystawienia. Już wystawione dokumenty znajdziesz w Wystawionych fakturach.",
+      "keywords": [
+        "przegląd transakcji i dokumentów",
+        "przegląd dokumentów",
+        "dokumenty klienta",
+        "faktury klientów"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_invoices_peppol_status",
+      "section": "Finanse → Faktury",
+      "label": "Status Peppol",
+      "url": "/invoices/peppol-status",
+      "description": "Status obsługi faktur w Peppol. Status wysyłki dokumentu nie jest potwierdzeniem zapłaty.",
+      "keywords": [
+        "Status Peppol",
+        "Faktury"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Document/InvoiceRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_document_deferral_pending",
+      "section": "Finanse",
+      "label": "Odroczone płatności",
+      "url": "/Document/deferral/pending",
+      "description": "Przegląd odroczonych płatności i dokumentów oczekujących na rozliczenie.",
+      "keywords": [
+        "Odroczone płatności",
+        "Finanse"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_shop_maintenance",
+      "section": "Finanse",
+      "label": "Koszty sklepu",
+      "url": "/Shop/maintenance",
+      "description": "Koszty utrzymania sklepu. To osobny obszar od kosztu receptur i cen zakupu surowców.",
+      "keywords": [
+        "Koszty sklepu",
+        "Finanse"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "royalties",
+      "section": "Finanse",
+      "label": "Opłaty franczyzowe",
+      "url": "/royalties",
+      "description": "Opłaty franczyzowe i ich status.",
+      "keywords": [
+        "royalties",
+        "opłaty franczyzowe",
+        "oplaty franczyzowe",
+        "franczyza",
+        "należność",
+        "naleznosc",
+        "Opłaty franczyzowe",
+        "Finanse"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Royalty/RoyaltyRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "helpdesk",
+      "section": "Wsparcie",
+      "label": "Zgłoszenia",
+      "url": "/cases/requests",
+      "description": "Przegląd zgłoszeń do pomocy i konsultantów.",
+      "keywords": [
+        "helpdesk",
+        "zgłoszenie",
+        "zgloszenie",
+        "pomoc",
+        "support",
+        "konsultant",
+        "Zgłoszenia",
+        "Wsparcie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Cases/CasesRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_cases_new",
+      "section": "Wsparcie",
+      "label": "Nowe zgłoszenie",
+      "url": "/cases/new",
+      "description": "Formularz nowego zgłoszenia do wsparcia. Opisz problem i dołącz informacje dostępne w formularzu.",
+      "keywords": [
+        "Nowe zgłoszenie",
+        "Wsparcie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Cases/CasesRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_cases_team",
+      "section": "Wsparcie",
+      "label": "Konsultanci",
+      "url": "/cases/team",
+      "description": "Przegląd zespołu konsultantów i kontaktów wsparcia.",
+      "keywords": [
+        "Konsultanci",
+        "Wsparcie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Cases/CasesRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_meetings_schedule",
+      "section": "Wsparcie",
+      "label": "Spotkania",
+      "url": "/meetings/schedule",
+      "description": "Planowanie i przegląd spotkań.",
+      "keywords": [
+        "Spotkania",
+        "Wsparcie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Communication/MeetingRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_knowledge_base_resources",
+      "section": "Wsparcie",
+      "label": "Baza wiedzy",
+      "url": "/knowledge-base/resources",
+      "description": "Materiały pomocy i baza wiedzy udostępniona w aplikacji. To odrębny moduł od wiedzy asystenta nawigacyjnego.",
+      "keywords": [
+        "Baza wiedzy",
+        "Wsparcie"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/KnowledgeBase/KnowledgeBaseRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "notifications",
+      "section": "Powiadomienia",
+      "label": "Powiadomienia",
+      "url": "/notifications/history",
+      "description": "Historia powiadomień systemowych.",
+      "keywords": [
+        "powiadomienie",
+        "powiadomienia",
+        "historia powiadomień",
+        "alert",
+        "Powiadomienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Communication/NotificationRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "email_templates",
+      "section": "Ustawienia → Szablony wiadomości",
+      "label": "Faktura",
+      "url": "/email-templates/invoice",
+      "description": "Edycja szablonu wiadomości towarzyszącej fakturze. Sama edycja szablonu nie wysyła faktury.",
+      "keywords": [
+        "email",
+        "mail",
+        "szablon email",
+        "szablon wiadomości",
+        "szablon wiadomosci",
+        "przypomnienie o płatności",
+        "przypomnienie o platnosci",
+        "Faktura",
+        "Szablony wiadomości"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Email/TemplateRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_email_templates_offer",
+      "section": "Ustawienia → Szablony wiadomości",
+      "label": "Oferta",
+      "url": "/email-templates/offer",
+      "description": "Edycja szablonu wiadomości dotyczącej oferty.",
+      "keywords": [
+        "Oferta",
+        "Szablony wiadomości"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Email/TemplateRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_email_templates_material_order",
+      "section": "Ustawienia → Szablony wiadomości",
+      "label": "Zamówienie surowców",
+      "url": "/email-templates/material-order",
+      "description": "Edycja szablonu wiadomości dotyczącej zamówienia surowców.",
+      "keywords": [
+        "Zamówienie surowców",
+        "Szablony wiadomości"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Email/TemplateRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_email_templates_soft_payment_reminder",
+      "section": "Ustawienia → Szablony wiadomości",
+      "label": "Pierwsze przypomnienie o płatności",
+      "url": "/email-templates/soft-payment-reminder",
+      "description": "Szablon pierwszego przypomnienia o płatności.",
+      "keywords": [
+        "Pierwsze przypomnienie o płatności",
+        "Szablony wiadomości"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Email/TemplateRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "page_email_templates_hard_payment_reminder",
+      "section": "Ustawienia → Szablony wiadomości",
+      "label": "Ponowne przypomnienie o płatności",
+      "url": "/email-templates/hard-payment-reminder",
+      "description": "Szablon ponownego przypomnienia o płatności.",
+      "keywords": [
+        "Ponowne przypomnienie o płatności",
+        "Szablony wiadomości"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Email/TemplateRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": false
+    },
+    {
+      "id": "billing",
+      "section": "Ustawienia",
+      "label": "Subskrypcja",
+      "url": "/billing",
+      "description": "Zarządzanie subskrypcją aplikacji.",
+      "keywords": [
+        "subskrypcja",
+        "abonament",
+        "licencja",
+        "billing",
+        "Subskrypcja",
+        "Ustawienia"
+      ],
+      "sources": [
+        "panel/views/page_components/navigation_items.twig",
+        "panel/core/Routes/Billing/BillingRoutes.php"
+      ],
+      "verification": "navigation_and_code",
+      "updated_at": "2026-09-15",
+      "pwa": true
+    },
+    {
+      "id": "page_me",
+      "url": "/me",
+      "label": "Mój profil",
+      "section": "Ustawienia",
+      "description": "Profil zalogowanego użytkownika i jego dane.",
+      "keywords": [
+        "Mój profil"
+      ],
+      "sources": [
+        "panel/core/Routes/Me/meRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "page_shops_me",
+      "url": "/shops/me",
+      "label": "Informacje o sklepie",
+      "section": "Ustawienia",
+      "description": "Dane i informacje bieżącego sklepu.",
+      "keywords": [
+        "Informacje o sklepie"
+      ],
+      "sources": [
+        "panel/core/Routes/Shop/ShopRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "page_demands",
+      "url": "/demands",
+      "label": "Wnioski i zapotrzebowania",
+      "section": "Wsparcie",
+      "description": "Przegląd wniosków i ich statusów.",
+      "keywords": [
+        "Wnioski i zapotrzebowania"
+      ],
+      "sources": [
+        "panel/core/Routes/Demands/DemandsRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "page_material_orders_realised",
+      "url": "/material-orders/realised",
+      "label": "Zrealizowane zamówienia surowców",
+      "section": "Magazyn i surowce",
+      "description": "Przegląd zrealizowanych zamówień do dostawców. Wybierz dostawę, aby zobaczyć szczegóły i dostępne działania reklamacyjne.",
+      "keywords": [
+        "Zrealizowane zamówienia surowców"
+      ],
+      "sources": [
+        "panel/core/Routes/Material/OrderRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "page_material_complaints_non_product",
+      "url": "/material-complaints/non-product",
+      "label": "Reklamacja niezwiązana z produktem",
+      "section": "Magazyn i surowce",
+      "description": "Formularz reklamacji niezwiązanej z konkretną pozycją produktową.",
+      "keywords": [
+        "Reklamacja niezwiązana z produktem"
+      ],
+      "sources": [
+        "panel/core/Routes/Material/ComplaintRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    },
+    {
+      "id": "page_employees_new",
+      "url": "/employees/new",
+      "label": "Dodaj pracownika",
+      "section": "Zespół",
+      "description": "Formularz dodania pracownika. Uzupełnij wymagane pola i zapisz formularz.",
+      "keywords": [
+        "Dodaj pracownika"
+      ],
+      "sources": [
+        "panel/core/Routes/Employee/EmployeeRoutes.php"
+      ],
+      "verification": "route_and_form",
+      "updated_at": "2026-09-15"
+    }
+  ],
+  "boundaries": [
+    "Pomoc nawigacyjna i objaśnienia; bez wykonywania operacji za użytkownika.",
+    "Brak dostępu do bieżących danych sklepu, płatności i stanów.",
+    "Rejestr tras potwierdza istnienie ścieżki, nie pełną weryfikację reguł biznesowych.",
+    "Korzystaj z linków wejściowych. Identyfikatory obiektów wybiera użytkownik.",
+    "W przypadku braku potwierdzonych informacji wskaż brak wiedzy i zadaj pytanie doprecyzowujące."
+  ]
+}

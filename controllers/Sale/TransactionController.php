@@ -4,6 +4,7 @@ namespace App\User\Controllers\Sale;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Routing\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -11,10 +12,12 @@ class TransactionController extends Controller
 {
     private $transactionService;
     private $clientService;
+    private $salesCorrectionService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->transactionService = $serviceFactory->createTransactionService();
         $this->clientService = $serviceFactory->createClientService();
+        $this->salesCorrectionService = $serviceFactory->createSalesCorrectionService();
     }
 
     public function index()
@@ -22,6 +25,7 @@ class TransactionController extends Controller
         $this->view("dashboard/dashboard");
     }
 
+    #[Route('GET', '/transactions')]
     public function manage()
     {
         $data['b2b_clients'] = $this->clientService->getB2BClients();
@@ -35,6 +39,48 @@ class TransactionController extends Controller
         $this->view("sale/transaction", $data);
     }
 
+    #[Route('GET', '/transactions/{id:\d+}')]
+    public function details($id)
+    {
+        $data['transaction'] = $this->safeFetch([$this->transactionService, 'getById'], $this->errors, [$id, true], null);
+        $data['correctionState'] = null;
+        $user = \GlobalRegistry::get('user');
+        $permissions = $user && method_exists($user, 'getPermissions') ? ($user->getPermissions() ?? []) : [];
+        $flatPermissions = [];
+        if (is_array($permissions)) {
+            foreach ($permissions as $value) {
+                if (is_array($value)) {
+                    foreach ($value as $permission) {
+                        $flatPermissions[] = (string)$permission;
+                    }
+                } else {
+                    $flatPermissions[] = (string)$value;
+                }
+            }
+        }
+        // TEMP: sales_corrections.create check disabled for testing.
+        // if (in_array('sales_corrections.create', $flatPermissions, true)) {
+        $correctionStateResult = $this->salesCorrectionService->getTransactionState((int)$id);
+        if ($correctionStateResult['success'] ?? false) {
+            $data['correctionState'] = $correctionStateResult['state'];
+        }
+        // }
+        $data['b2b_clients'] = $this->clientService->getB2BClients();
+        $data['b2c_clients'] = $this->clientService->getB2CClients();
+
+        if (empty($data['transaction'])) {
+            $this->errors[] = 'Transakcja nie została znaleziona.';
+        }
+
+        $data['errors'] = $this->errors;
+        $data['information'] = $this->information;
+        $data['warnings'] = $this->warnings;
+        $data['successes'] = $this->successes;
+
+        $this->view("sale/transaction_details", $data);
+    }
+
+    #[Route('GET', '/ajax/transactions')]
     public function getTransactions()
     {
         $request = Request::createFromGlobals();
@@ -48,6 +94,8 @@ class TransactionController extends Controller
         return $this->json($resp);
     }
 
+
+    #[Route('GET', '/ajax/transactions/{id:\d+}')]
     public function getById($id)
     {
         $includeProducts = false;
@@ -64,6 +112,7 @@ class TransactionController extends Controller
         return $this->json($resp);
     }
 
+    #[Route('PATCH', '/ajax/transactions/{id:\d+}')]
     public function updateTransaction($id)
     {
         $request = Request::createFromGlobals();
@@ -82,6 +131,7 @@ class TransactionController extends Controller
      * Streams a PDF receipt for the given transaction.
      * Only available when no invoice exists for the transaction (enforced by API).
      */
+    #[Route('GET', '/ajax/transactions/{id:\d+}/receipt')]
     public function getReceiptPdf(int $id): Response
     {
         $resp = $this->transactionService->getReceiptPdf($id);

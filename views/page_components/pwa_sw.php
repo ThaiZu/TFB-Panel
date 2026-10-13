@@ -1,3 +1,10 @@
-<?php
-// Service Worker registration disabled — see pwa_head_meta.php
-?>
+﻿<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/panel/sw.js', { scope: '/panel/' })
+                .catch(function (err) {
+                    console.warn('SW registration failed:', err);
+                });
+        });
+    }
+</script>

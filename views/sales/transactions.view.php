@@ -538,12 +538,18 @@
                     .catch();
             }
             
+            function transactionProductDisplayName(product) {
+                const name = product.product_name || '';
+                const label = product.product_portion_label || '';
+                return label && !name.includes(label) ? `${name} - ${label}` : name;
+            }
+
             function showDetails(products){
                 const tbody = document.getElementById('transaction_product_tbody');
                 tbody.innerHTML = "";
                 for(let i=0; i<products.length; i++){
                     const row = tbody.insertRow(tbody.rows.length);
-                    row.insertCell(0).innerText = products[i].product_name;
+                    row.insertCell(0).innerText = transactionProductDisplayName(products[i]);
                     row.insertCell(1).innerText = products[i].unit_gross_price;
                     row.insertCell(2).innerText = products[i].quantity;
                     row.insertCell(3).innerText = products[i].item_discount_value;

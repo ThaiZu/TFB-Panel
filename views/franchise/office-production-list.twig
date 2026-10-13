@@ -1,0 +1,33 @@
+{% extends 'layouts/franchise_print.twig' %}
+{% block title %}{{ translations.franchise_office_production_list }} — {{ date }}{% endblock %}
+{% block content %}
+<div class="d-print-none mb-3 d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-secondary" href="{{ root }}/client-orders?date={{ date|url_encode }}">{{ translations.franchise_back }}</a>
+    {% if not errorKey and office %}
+        <a class="btn btn-outline-primary" href="{{ root }}/client-orders/route-office-production-list/pdf?date={{ date|url_encode }}&amp;route={{ route.id }}&amp;office={{ office.id }}&amp;site={{ office.site_id }}">{{ translations.franchise_download_pdf }}</a>
+        <button class="btn btn-primary" type="button" onclick="window.print()">{{ translations.franchise_print }}</button>
+    {% endif %}
+</div>
+{% if errorKey %}
+    <div class="alert alert-danger">{{ translations[errorKey] }}</div>
+{% else %}
+    <header class="mb-4 pb-3 border-bottom">
+        <h1>{{ translations.franchise_office_production_list }}</h1>
+        <dl class="row mb-0">
+            <dt class="col-sm-3">{{ translations.franchise_route }}</dt><dd class="col-sm-9">{{ route.name }}</dd>
+            <dt class="col-sm-3">{{ translations.franchise_office }}</dt><dd class="col-sm-9">{{ office.name }}</dd>
+            <dt class="col-sm-3">{{ translations.franchise_address }}</dt><dd class="col-sm-9">{{ office.address }}</dd>
+            <dt class="col-sm-3">{{ translations.franchise_pickup_date }}</dt><dd class="col-sm-9">{{ date }}</dd>
+            <dt class="col-sm-3">{{ translations.franchise_departure }}</dt><dd class="col-sm-9">{{ route.start_time }}</dd>
+            <dt class="col-sm-3">{{ translations.franchise_orders }}</dt><dd class="col-sm-9">{{ route.order_count }}</dd>
+        </dl>
+    </header>
+    <table class="table table-bordered table-sm"><thead><tr>
+        <th>{{ translations.franchise_product }}</th><th class="text-end">{{ translations.franchise_quantity }}</th><th>{{ translations.franchise_weight }}</th><th>{{ translations.franchise_portion }}</th>
+    </tr></thead><tbody>{% for line in production %}<tr>
+        <td>{{ line.name }} (#{{ line.id_product }})</td><td class="text-end">{{ line.quantity|round(0, 'floor')|number_format(0, ',', ' ') }}</td>
+        <td>{% if line.weight_grams is not null %}{{ line.weight_grams }} g{% endif %}</td>
+        <td>{{ line.portion|default(line.product_portion_type|default('')) }}{% if line.id_product_portion %} (#{{ line.id_product_portion }}){% endif %}</td>
+    </tr>{% else %}<tr><td colspan="4">{{ translations.franchise_no_products }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}
+{% endblock %}

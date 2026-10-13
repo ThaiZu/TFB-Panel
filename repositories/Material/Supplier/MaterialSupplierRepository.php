@@ -17,6 +17,16 @@ class MaterialSupplierRepository {
         return $this->apiClient->post("/material-suppliers", $data);
     }
 
+    public function lookupVies(string $vatNumber): array
+    {
+        return $this->apiClient->post('/vies/lookup', ['vat_number' => $vatNumber]);
+    }
+
+    public function createOpenForShop(int $idShop, array $data): array
+    {
+        return $this->apiClient->post("/shops/{$idShop}/manual-open-suppliers", $data);
+    }
+
     public function delete($id){
         return $this->apiClient->delete("/material-suppliers/$id");
     }

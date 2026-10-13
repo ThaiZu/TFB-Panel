@@ -19,7 +19,7 @@ class EmployeeController extends Controller
     #[Route('GET', '/employees')]
     public function overview()
     {
-        $data['employees']   = $this->employeeService->getAll();
+        $data['employees']   = $this->employeeService->getAll(['positions']);
         $data['shop']        = $this->shopService->getCurrent();
         $data['workstations'] = $this->employeeService->getWorkstations();
         $this->view("employee/overview", $data);

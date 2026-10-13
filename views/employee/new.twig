@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 {% block title %}{{ translations.add_employee ?? 'Dodaj pracownika' }}{% endblock %}
 {% block page_heading %}
     <div class="page-heading">
@@ -9,7 +9,7 @@
 {% block content %}
     <div class="row">
         <div class="col-12">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <h4 class="card-title mb-0">{{ translations.add_employee ?? 'Dodaj pracownika' }}</h4>
                 </div>
@@ -108,6 +108,12 @@
                                 <div class="form-text">{{ translations.password_hint ?? 'Min. 8 znakow' }}</div>
                             </div>
                         </div>
+                        <div class="row mt-3 g-3">
+                            <div class="col-3">
+                                <label class="form-label" for="pin">{{ translations.pin ?? 'Pin' }}</label>
+                                <input type="number" max="9999" id="pin" class="form-control" name="pin" value="{{ employee.getPin() }}" autocomplete="off">
+                            </div>
+                        </div>
                         <input type="hidden" id="shop_id" value="{{ shop.getId() }}">
 
                         <div class="divider mt-4">
@@ -153,9 +159,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const surnameInp     = document.getElementById('surname');
     const displayNameInp = document.getElementById('display_name');
     const loginInp       = document.getElementById('login');
+    const pinInp       = document.getElementById('pin');
     let displayNameTouched = false;
     let loginTouched       = false;
     const workstationsSelect = document.getElementById('workstations');
+
+    pinInp.addEventListener('keyup', () => {
+        const val = pinInp.value.trim();
+        if (val.length > 0 && !/^\d+$/.test(val)) {
+            Swal.fire({ icon:'error', title:'{{ translations.error ?? "Blad" }}',
+                text:'{{ translations.pin_must_be_numeric ?? "Pin musi byc liczba" }}' });
+            pinInp.value = '';
+        } else if(val.length > 4) {
+            Swal.fire({ icon:'error', title:'{{ translations.error ?? "Blad" }}',
+                text:'{{ translations.pin_must_be_max_4_digits ?? "Pin musi byc maksymalnie 4 cyfry" }}' });
+
+            pinInp.value = val.slice(0, 4);
+        }
+    });
 
     displayNameInp.addEventListener('input', () => displayNameTouched = true);
     loginInp.addEventListener('input',       () => loginTouched       = true);
@@ -197,9 +218,11 @@ document.addEventListener('DOMContentLoaded', () => {
             employment_type: document.getElementById('employment_type').value,
             login:        loginInp.value.trim(),
             password:     document.getElementById('password').value,
+            pin:     pinInp.value,
             workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value)
         };
         try {
+
             setBusy(true);
             const resp = await api('/ajax/employees', { method: 'POST', data: payload });
             if (!(resp && (resp.success || resp.ok))) {

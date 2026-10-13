@@ -1,0 +1,335 @@
+{% extends "layouts/clients.twig" %}
+
+{% block title %}{{ translations.offer_details }}{% endblock %}
+
+{% block head %}
+    <style>
+        .offer-hero {
+            background: #ffffff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+        }
+
+        .offer-hero .badge {
+            letter-spacing: .03em;
+        }
+
+        .offer-meta-card {
+            border: 1px solid #edf0f4;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            height: 100%;
+        }
+
+        .offer-meta-label {
+            color: #6b7280;
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            margin-bottom: .35rem;
+        }
+
+        .offer-meta-value {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #111827;
+            word-break: break-word;
+        }
+
+        .offer-summary-value {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .offer-products-table thead th {
+            background: #f8fafc;
+            color: #6b7280;
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            white-space: nowrap;
+        }
+
+        .offer-products-table tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        .offer-action-btn {
+            min-width: 140px;
+        }
+    </style>
+{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <h3>{{ translations.offer_details }}</h3>
+        <p class="text-subtitle text-muted">{{ translations.personalized_offer|default('Oferta') }}</p>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {% if errors is not empty %}
+        <div class="row">
+            <div class="col-12 col-lg-8 offset-lg-2">
+                <div class="alert alert-danger text-center">
+                    {{ errors|join('<br>')|raw }}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+
+    {% if offer is null %}
+        <div class="card fb-card">
+            <div class="card-body fb-card-body text-center py-5">
+                <h4 class="mb-3">{{ translations.no_records|default('Brak danych') }}</h4>
+                <a href="{{ root }}/Offer/manage" class="btn btn-secondary">{{ translations.back }}</a>
+            </div>
+        </div>
+    {% else %}
+        {% set client = offer.getClient() %}
+        <div class="offer-hero mb-4 p-4 p-lg-5">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-8">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge bg-warning text-dark">{{ translations.offer|default('Oferta') }} #{{ offer.getId() }}</span>
+                        {% if offer.getStatus() == 0 %}
+                            <span class="badge bg-success">{{ translations.active|default('Aktywna') }}</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark">{{ translations.realised|default('Zrealizowana') }}</span>
+                        {% endif %}
+                    </div>
+                    <h2 class="mb-3 fw-bold">{{ offer.getName() }}</h2>
+                    <p class="mb-0 text-white-75">
+                        {{ client.getId() ? client.getAbsoluteName() : '-' }}
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    <div class="offer-summary-value">
+                        {{ offer.getOfferValue()|number_format(2, '.', ' ') }} {{ currency_symbol }}
+                    </div>
+                    <div class="text-white-50 mt-2">{{ translations.offer_value|default('Wartość oferty') }}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-4 mb-4">
+            <div class="col-md-6 col-xl-3">
+                <div class="offer-meta-card p-4">
+                    <div class="offer-meta-label">{{ translations.client }}</div>
+                    <div class="offer-meta-value">{{ client.getId() ? client.getAbsoluteName() : '-' }}</div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="offer-meta-card p-4">
+                    <div class="offer-meta-label">{{ translations.event_day }}</div>
+                    <div class="offer-meta-value">
+                        {% if offer.getEventDay() %}
+                            {{ offer.getEventDay()|date('d.m.Y H:i') }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="offer-meta-card p-4">
+                    <div class="offer-meta-label">{{ translations.created|default('Utworzono') }}</div>
+                    <div class="offer-meta-value">
+                        {% if offer.getCreateTimestamp() %}
+                            {{ offer.getCreateTimestamp()|date('d.m.Y H:i') }}
+                        {% else %}
+                            -
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <div class="offer-meta-card p-4">
+                    <div class="offer-meta-label">{{ translations.offer_value|default('Wartość') }}</div>
+                    <div class="offer-meta-value">
+                        {{ offer.getOfferValue()|number_format(2, '.', ' ') }} {{ currency_symbol }}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card fb-card mb-4">
+            <div class="card-header fb-card-header d-flex flex-wrap gap-2 align-items-center justify-content-between">
+                <h4 class="card-title mb-0">{{ translations.offer_products }}</h4>
+                <div class="d-flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-info btn-sm offer-action-btn" onclick="downloadOfferPdf({{ offer.getId() }})">
+                        <i class="icon dripicons-download"></i> {{ translations.pdf }}
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm offer-action-btn" onclick="sendOfferByEmail({{ offer.getId() }}, this)">
+                        <i class="icon dripicons-mail"></i> {{ translations.email }}
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm offer-action-btn" onclick="convertOfferToOrder({{ offer.getId() }})">
+                        <i class="icon dripicons-arrow-right"></i> {{ translations.convert_to_order }}
+                    </button>
+                    <a href="{{ root }}/Offer/manage/edit/{{ offer.getId() }}" class="btn btn-warning btn-sm offer-action-btn">
+                        <i class="icon dripicons-document-edit"></i> {{ translations.edit|default('Edytuj') }}
+                    </a>
+                    <a href="{{ root }}/Offer/manage/delete/{{ offer.getId() }}" class="btn btn-danger btn-sm offer-action-btn">
+                        <i class="icon dripicons-trash"></i> {{ translations.delete|default('Usuń') }}
+                    </a>
+                </div>
+            </div>
+            <div class="card-body fb-card-body">
+                {% if offer.getProducts() is empty %}
+                    <div class="alert alert-warning mb-0 text-center">{{ translations.no_records|default('Brak pozycji') }}</div>
+                {% else %}
+                    <div class="table-responsive">
+                        <table class="table offer-products-table align-middle">
+                            <thead>
+                            <tr>
+                                <th style="width: 34%">{{ translations.product }}</th>
+                                <th style="width: 9%">{{ translations.quantity }}</th>
+                                <th style="width: 12%">{{ translations.unit_price_short|default('Cena') }}</th>
+                                <th style="width: 12%">{{ translations.discount_type }}</th>
+                                <th style="width: 12%">{{ translations.discount_value }}</th>
+                                <th style="width: 11%">{{ translations.total }}</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for product in offer.getProducts() %}
+                                <tr>
+                                    <td class="fw-semibold">{{ product.getProductName() }}</td>
+                                    <td>{{ product.getQuantity() }}</td>
+                                    <td>{{ product.getUnitPrice()|number_format(2, '.', ' ') }} {{ currency_symbol }}</td>
+                                    <td>
+                                        {% if product.getIdDiscountType() == 1 %}
+                                            {{ translations.percentage|default('%') }}
+                                        {% else %}
+                                            {{ currency_symbol }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if product.getIdDiscountType() == 1 %}
+                                            {{ product.getDiscountValue() }} %
+                                        {% else %}
+                                            {{ product.getDiscountValue()|number_format(2, '.', ' ') }} {{ currency_symbol }}
+                                        {% endif %}
+                                    </td>
+                                    <td class="fw-semibold">
+                                        {{ product.getFinalTotalPrice()|number_format(2, '.', ' ') }} {{ currency_symbol }}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card fb-card">
+            <div class="card-body fb-card-body d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                <a href="{{ root }}/Offer/manage" class="btn btn-secondary">
+                    {{ translations.back }}
+                </a>
+                <div class="text-muted small">
+                    {{ translations.description|default('Opis') }}: {{ offer.getDescription() ?: '-' }}
+                </div>
+            </div>
+        </div>
+
+        <div class="modal fade" id="pickupDatetimeModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ translations.convert_to_order }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close|default('Zamknij') }}"></button>
+                    </div>
+                    <form id="pickupDatetimeForm">
+                        <div class="modal-body">
+                            <label class="form-label" for="pickupDatetime">{{ translations.pickup_datetime|default('Data odbioru') }}</label>
+                            <input type="datetime-local" class="form-control" id="pickupDatetime" required>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.cancel|default('Anuluj') }}</button>
+                            <button type="submit" class="btn btn-primary">{{ translations.confirm|default('Potwierdź') }}</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        function downloadOfferPdf(idOffer) {
+            downloadPdf(`/ajax/offers/${idOffer}/document`, {}, `offer_${idOffer}.pdf`);
+        }
+
+        function sendOfferByEmail(idOffer, btn) {
+            const originalLabel = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                {{ translations.loading|default('Ładowanie') }}
+            `;
+
+            api(`/ajax/offers/${idOffer}/email`, {
+                method: 'POST',
+                data: { id: idOffer }
+            }).then(function (res) {
+                showSnack(res.ok, res.message || res.description || '{{ translations.sent|default("Wysłano") }}');
+                btn.disabled = false;
+                btn.innerHTML = originalLabel;
+            }).catch(function (err) {
+                btn.disabled = false;
+                btn.innerHTML = originalLabel;
+                showSnack(false, err.message || '{{ translations.something_went_wrong|default("Coś poszło nie tak") }}');
+            });
+        }
+
+        function showPickupDatetimeModal(callback) {
+            const modalElement = document.getElementById('pickupDatetimeModal');
+            const modal = new bootstrap.Modal(modalElement);
+            const form = document.getElementById('pickupDatetimeForm');
+            const input = document.getElementById('pickupDatetime');
+
+            form.reset();
+            form.onsubmit = function (event) {
+                event.preventDefault();
+                if (!input.value) {
+                    return;
+                }
+
+                modal.hide();
+                if (typeof callback === 'function') {
+                    callback(input.value);
+                }
+            };
+
+            modal.show();
+        }
+
+        function convertOfferToOrder(idOffer) {
+            showPickupDatetimeModal(function (pickupDatetime) {
+                api(`/ajax/client-offers/${idOffer}/convert-to-order`, {
+                    method: 'POST',
+                    data: {
+                        pick_up_datetime: pickupDatetime.replace('T', ' '),
+                        id_offer: idOffer
+                    }
+                }).then(function (res) {
+                    if (res.ok) {
+                        showSnack(true, '{{ translations.offer_converted_to_order|default("Oferta została przekonwertowana na zamówienie") }}');
+                        window.location.href = '{{ root }}/client-orders';
+                        return;
+                    }
+
+                    showSnack(false, res.message || res.description || '{{ translations.something_went_wrong|default("Coś poszło nie tak") }}');
+                }).catch(function (err) {
+                    showSnack(false, err.message || '{{ translations.something_went_wrong|default("Coś poszło nie tak") }}');
+                });
+            });
+        }
+    </script>
+{% endblock %}

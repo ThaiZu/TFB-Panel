@@ -1,0 +1,4 @@
+{% extends 'layouts/clients.twig' %}
+{% block head %}{{ parent() }}{{ legacyClientStyles|raw }}{% endblock %}
+{% block content %}{{ legacyClientContent|raw }}{% endblock %}
+{% block scripts %}{{ legacyClientScripts|raw }}{% endblock %}

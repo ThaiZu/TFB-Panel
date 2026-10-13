@@ -1,96 +1,8 @@
-{% extends "layouts/base.twig" %}
+{% extends "analysis/base.twig" %}
 {% block title %}{{ translations.evaluation_title ?? 'Targety vs Realizacja' }}{% endblock %}
-{% block head %}
-<style>
-    :root {
-        --ev-green:    #1C3B2E;
-        --ev-ok:       #16a34a; --ev-ok-bg: #f0fdf4; --ev-ok-bd: #bbf7d0;
-        --ev-wn:       #b45309; --ev-wn-bg: #fffbeb; --ev-wn-bd: #fde68a;
-        --ev-dg:       #dc2626; --ev-dg-bg: #fef2f2; --ev-dg-bd: #fecaca;
-        --ev-mn:       #d97706; --ev-mn-bg: #fff7ed; --ev-mn-bd: #fed7aa;
-        --ev-na:       #6b7280; --ev-na-bg: #f9fafb; --ev-na-bd: #e5e7eb;
-        --ev-t1:       #0E0E0E; --ev-t2: #5A5A5A; --ev-t3: #9A9A9A;
-        --ev-bd:       rgba(0,0,0,0.07);
-        --ev-sf:       #ffffff; --ev-sf2: #F0EDE9; --ev-sf3: #E5E1DC;
-    }
-    .ev-card {
-        border-radius: 14px; border: 0.5px solid var(--ev-bd);
-        background: var(--ev-sf); padding: 18px 20px; height: 100%;
-    }
-    .ev-metric-label {
-        font-size: 0.72rem; font-weight: 700; letter-spacing: .06em;
-        text-transform: uppercase; color: var(--ev-t2); margin-bottom: 4px;
-    }
-    .ev-realized {
-        font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1;
-    }
-    .ev-badge {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 3px 9px; border-radius: 5px;
-        font-size: 0.72rem; font-weight: 700; border: 1px solid transparent;
-    }
-    .ev-badge-good    { background: var(--ev-ok-bg);  color: var(--ev-ok);  border-color: var(--ev-ok-bd); }
-    .ev-badge-medium  { background: var(--ev-wn-bg);  color: var(--ev-wn);  border-color: var(--ev-wn-bd); }
-    .ev-badge-medium_bad { background: var(--ev-mn-bg); color: var(--ev-mn); border-color: var(--ev-mn-bd); }
-    .ev-badge-bad     { background: var(--ev-dg-bg);  color: var(--ev-dg);  border-color: var(--ev-dg-bd); }
-    .ev-badge-no_target, .ev-badge-no_data { background: var(--ev-na-bg); color: var(--ev-na); border-color: var(--ev-na-bd); }
-    /* Pasek progów */
-    .ev-thr-bar { position: relative; height: 6px; border-radius: 3px; background: var(--ev-sf3); margin: 8px 0 4px; }
-    .ev-thr-zone { position: absolute; top: 0; height: 100%; }
-    .ev-thr-needle {
-        position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
-        background: #fff; border: 2px solid; transform: translate(-50%, -50%);
-        box-shadow: 0 0 0 2px #fff; z-index: 2;
-    }
-    .ev-thr-ticks { position: relative; font-size: 0.6rem; color: var(--ev-t3); height: 14px; }
-    .ev-thr-ticks span { position: absolute; white-space: nowrap; }
-    /* Trend */
-    .ev-trend-better { color: var(--ev-ok); font-size: 0.75rem; }
-    .ev-trend-worse  { color: var(--ev-dg); font-size: 0.75rem; }
-    .ev-trend-flat   { color: var(--ev-t3); font-size: 0.75rem; }
-    /* Source badge */
-    .ev-source {
-        display: inline-block; font-size: 0.6rem; color: var(--ev-t3);
-        background: var(--ev-sf2); border: 0.5px solid var(--ev-bd);
-        border-radius: 3px; padding: 1px 5px; margin-left: 4px;
-    }
-    /* Filter */
-    .ev-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    /* No target overlay */
-    .ev-no-target { opacity: .55; }
-    /* Skeleton */
-    .ev-skeleton {
-        background: linear-gradient(90deg, var(--ev-sf2) 25%, var(--ev-sf3) 50%, var(--ev-sf2) 75%);
-        background-size: 200% 100%; animation: ev-shimmer 1.4s infinite; border-radius: 6px;
-    }
-    @keyframes ev-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-    /* Section headers */
-    .ev-section-header {
-        padding: 10px 0 6px;
-        border-bottom: 1.5px solid var(--ev-sf3);
-        margin-bottom: 4px;
-    }
-    .ev-section-title {
-        font-size: 0.78rem; font-weight: 700; letter-spacing: .07em;
-        text-transform: uppercase; color: var(--ev-t1); margin-bottom: 2px;
-    }
-    .ev-section-desc {
-        font-size: 0.72rem; color: var(--ev-t3); font-weight: 400;
-    }
-    .ev-section-divider {
-        margin-top: 10px; margin-bottom: 2px;
-    }
-    /* CSV button */
-    .ev-btn-csv {
-        padding: 5px 12px; border-radius: 6px;
-        border: 0.5px solid var(--ev-bd); background: var(--ev-sf2);
-        color: var(--ev-t2); font-size: 0.8rem; font-weight: 500; cursor: pointer;
-    }
-    .ev-btn-csv:hover { background: var(--ev-sf3); }
-</style>
-{% endblock %}
+
 {% block page_heading %}
-<div class="page-heading">
+<div class="fb-analysis-heading">
     <h3>{{ translations.evaluation_title ?? 'Targety vs Realizacja' }}</h3>
     <p class="text-subtitle text-muted">{{ translations.evaluation_subtitle ?? 'Porównanie zdefiniowanych progów z wartościami zrealizowanymi per metryka' }}</p>
 </div>
@@ -98,10 +10,10 @@
 {% block content %}
 
 {# ── Pasek filtrów ──────────────────────────────────────────────────── #}
-<div class="card mb-3">
-    <div class="card-body py-3">
+<div class="card fb-card mb-3">
+    <div class="fb-card-body card-body py-3">
         <div class="ev-filter-bar">
-            <label class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
+            <div class="fb-analysis-filter-field"><label for="ev-month" class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
             <select class="form-select form-select-sm" id="ev-month" style="width:140px">
                 {% set months = (translations.months_long_csv ?? 'Styczeń,Luty,Marzec,Kwiecień,Maj,Czerwiec,Lipiec,Sierpień,Wrzesień,Październik,Listopad,Grudzień')|split(',') %}
                 {% for m in 1..12 %}
@@ -109,13 +21,13 @@
                     {{ months[m-1] }}
                 </option>
                 {% endfor %}
-            </select>
-            <label class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
+            </select></div>
+            <div class="fb-analysis-filter-field"><label for="ev-year" class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
             <select class="form-select form-select-sm" id="ev-year" style="width:100px">
                 {% for y in (current_year - 2)..(current_year) %}
                 <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
                 {% endfor %}
-            </select>
+            </select></div>
             <button class="btn btn-sm btn-primary" id="ev-apply">{{ translations.apply ?? 'Zastosuj' }}</button>
             <div class="ms-auto d-flex align-items-center gap-2">
                 <div class="spinner-border spinner-border-sm text-secondary d-none" id="ev-spinner"></div>

@@ -1,1 +1,18 @@
-{}
+{
+  "install_app": "Installa l'app",
+  "install_app_subtitle": "Accesso più rapido, funziona offline",
+  "install": "Installa",
+  "add_to_home_screen": "Aggiungi alla schermata Home",
+  "page_title": "Accesso",
+  "app_subtitle": "Pannello affiliato",
+  "welcome_back": "Bentornato",
+  "sign_in_to_continue": "Accedi per continuare",
+  "login_label": "Accesso",
+  "login_placeholder": "Inserisci il login",
+  "password_label": "Password",
+  "password_placeholder": "Inserisci la password",
+  "login_button": "Accedi",
+  "prefer_desktop": "Preferisci la versione completa?",
+  "open_in_browser": "Apri nel browser",
+  "logging_in": "Accesso..."
+}

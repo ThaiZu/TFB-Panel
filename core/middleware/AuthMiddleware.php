@@ -1,27 +1,115 @@
 <?php
 namespace App\User\Middleware;
 
-use App\User\Core\CookieManager;
+use App\User\Core\ApiClient;
 use App\User\Services\AuthService;
-use DateTime;
 
-class AuthMiddleware {
+class AuthMiddleware
+{
     private $authService;
+    private $apiClient;
 
-
-    public function __construct(
-        AuthService $authService) {
+    public function __construct(AuthService $authService, ApiClient $apiClient)
+    {
         $this->authService = $authService;
+        $this->apiClient   = $apiClient;
     }
 
-    public function handle()
+    public function handle(): void
     {
+
         if ($this->authService->ensureValidSession()) {
+            // TODO: odkomentowac po wdrozeniu billing-service
+            $this->checkLicense();
+            $this->checkRoyaltyBlocking();
             return;
         }
 
         $this->authService->logout();
-        Redirect("Auth");
+
+        $appMode = \GlobalRegistry::get('appMode');
+        if ($appMode === 'pwa') {
+            Redirect('pwa/login');
+        } else {
+            // Preserve current URL so user is redirected back after login
+            $uri   = '/' . trim($_GET['url'] ?? '', '/');
+            $extra = [];
+            foreach ($_GET as $k => $v) {
+                if ($k !== 'url') {
+                    $extra[] = urlencode($k) . '=' . urlencode($v);
+                }
+            }
+            $next = $uri . ($extra ? '?' . implode('&', $extra) : '');
+            Redirect('Auth?next=' . urlencode($next));
+        }
         exit;
+    }
+
+    /**
+     * Sprawdza status licencji przy każdym żądaniu (bezstanowo — bez sesji, bez cache).
+     * Jeżeli licencja jest nieaktywna i użytkownik nie jest na /billing — przekierowuje tam.
+     */
+    private function checkLicense(): void
+    {
+        $uri = '/' . trim($_GET['url'] ?? '', '/');
+
+        // Pomiń sprawdzanie na stronie billing i jej AJAX-endpointach (unikaj pętli przekierowań)
+        if (str_starts_with($uri, '/billing') || str_starts_with($uri, '/ajax/billing')) {
+            return;
+        }
+
+        $response      = $this->apiClient->get('/panel/billing/status');
+
+        $licenseStatus = $response['data']['data']['license_status']
+            ?? $response['license_status']
+            ?? 'unknown';
+
+        if (!in_array($licenseStatus, ['active', 'trialing'], true)) {
+            Redirect('billing');
+            exit;
+        }
+    }
+
+    /**
+     * Blokuje dostep do aplikacji przy niezaplaconych fakturach royalties po terminie.
+     * Wyjatki: strony royalties potrzebne do podgladu i oplacenia faktury oraz wylogowanie.
+     */
+    private function checkRoyaltyBlocking(): void
+    {
+        $uri = '/' . trim($_GET['url'] ?? '', '/');
+        $uriLower = strtolower($uri);
+
+        if ($this->isRoyaltyRouteAllowedWhileBlocked($uriLower)) {
+            return;
+        }
+
+        $response = $this->apiClient->get('/panel/royalties/billing-status');
+        $status = $response['data']['data'] ?? $response['data'] ?? [];
+
+        if (empty($status['is_blocked'])) {
+            return;
+        }
+
+        $targetInvoiceId = $status['overdue_invoice_ids'][0] ?? null;
+        if ($targetInvoiceId) {
+            Redirect('royalties/invoices/' . (int) $targetInvoiceId);
+            exit;
+        }
+
+        Redirect('royalties');
+        exit;
+    }
+
+    private function isRoyaltyRouteAllowedWhileBlocked(string $uri): bool
+    {
+        if ($uri === '/auth/logout') {
+            return true;
+        }
+
+        if ($uri === '/royalties' || str_starts_with($uri, '/royalties/')) {
+            return true;
+        }
+
+        return false;
     }
 }

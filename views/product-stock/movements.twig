@@ -1,0 +1,64 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block ui_class %}{{ parent() }} fb-product-flow{% endblock %}
+{% block title %}{{ translations.stock_movements }}{% endblock %}
+{% block head %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/product-flow.css?v=20260922-1">{% endblock %}
+{% block page_heading %}
+<div class="fb-page-header">
+    <div><h1>{{ translations.stock_movements }}</h1><p class="text-muted mb-0">{{ translations.stock_movements_intro }}</p></div>
+    <div class="product-flow-heading-actions"><a class="btn btn-outline-secondary" href="{{ root }}/products/stock">{{ translations.back_to_stock }}</a></div>
+</div>
+{% endblock %}
+{% block content %}
+{% if error %}
+    <div class="alert alert-danger">{{ translations[errorKey|default('movement_failed')] }}</div>
+{% else %}
+    {% set filters = history.filters|default({}) %}
+    {% set summary = history.summary|default({}) %}
+    {% if (summary.incomplete_count|default(0)) > 0 %}
+        <div class="alert alert-warning">{{ translations.movement_history_incomplete }}</div>
+    {% endif %}
+    <section class="fb-kpis">
+        <div class="fb-kpi product-flow-kpi" data-kind="received"><div>{{ translations.movement_received }}</div><strong class="product-flow-positive">+{{ summary.received_quantity|default(0)|number_format(0, '.', ' ') }}</strong></div>
+        <div class="fb-kpi product-flow-kpi" data-kind="sales"><div>{{ translations.movement_sold }}</div><strong>{{ summary.sold_quantity|default(0)|number_format(0, '.', ' ') }}</strong></div>
+        <div class="fb-kpi product-flow-kpi" data-kind="waste"><div>{{ translations.movement_waste }}</div><strong class="product-flow-negative">−{{ summary.waste_quantity|default(0)|number_format(0, '.', ' ') }}</strong></div>
+        <div class="fb-kpi product-flow-kpi" data-kind="adjustment"><div>{{ translations.movement_adjustments }}</div><strong>{{ summary.adjustment_count|default(0) }}</strong></div>
+    </section>
+    <section class="fb-card"><div class="fb-card-body">
+        <form class="fb-filters" method="get" action="{{ root }}/products/stock/movements">
+            <label>{{ translations.search }}<input class="form-control" type="search" name="q" value="{{ filters.query|default('') }}" placeholder="{{ translations.movement_search_placeholder }}"></label>
+            <label>{{ translations.from }}<input class="form-control" type="date" name="from" value="{{ filters.from|default('') }}"></label>
+            <label>{{ translations.to }}<input class="form-control" type="date" name="to" value="{{ filters.to|default('') }}"></label>
+            <label>{{ translations.movement_direction }}<select class="form-select" name="direction"><option value="all" {% if filters.direction|default('all') == 'all' %}selected{% endif %}>{{ translations.all }}</option><option value="in" {% if filters.direction|default('') == 'in' %}selected{% endif %}>{{ translations.movement_in }}</option><option value="out" {% if filters.direction|default('') == 'out' %}selected{% endif %}>{{ translations.movement_out }}</option></select></label>
+            <label>{{ translations.movement_type }}<select class="form-select" name="type"><option value="">{{ translations.all }}</option>{% for type in ['PRODUCTION','WASTE','SALE','RETURN','ADJUSTMENT'] %}<option value="{{ type }}" {% if filters.movement_type|default('') == type %}selected{% endif %}>{{ attribute(translations, 'movement_type_' ~ type|lower)|default(type) }}</option>{% endfor %}</select></label>
+            <label>{{ translations.movement_reason }}<select class="form-select" name="reason"><option value="">{{ translations.all }}</option>{% for reason in history.reasons|default([]) %}<option value="{{ reason }}" {% if filters.reason|default('') == reason %}selected{% endif %}>{{ attribute(translations, 'movement_reason_' ~ reason)|default(reason|replace({'_':' '})) }}</option>{% endfor %}</select></label>
+            {% if filters.product_id|default(null) %}<input type="hidden" name="product_id" value="{{ filters.product_id }}">{% endif %}
+            <button class="btn btn-primary" type="submit">{{ translations.filter }}</button>
+            <a class="btn btn-outline-secondary" href="{{ root }}/products/stock/movements">{{ translations.reset }}</a>
+        </form>
+        <form method="get" action="{{ root }}/products/stock/movements/export" class="mb-3">
+            {% for key, value in filters %}{% if key != 'timezone' and key != 'limit' and value is not null and value != '' %}<input type="hidden" name="{{ key == 'query' ? 'q' : (key == 'movement_type' ? 'type' : key) }}" value="{{ value }}">{% endif %}{% endfor %}
+            <button type="submit" class="btn btn-outline-primary"><i class="bi bi-download" aria-hidden="true"></i> {{ translations.export_csv }}</button>
+        </form>
+        {% if history.items|default([]) is empty %}<p class="text-muted mb-0">{{ translations.movement_empty }}</p>{% else %}
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ translations.date }}</th><th>{{ translations.product }}</th><th>{{ translations.movement_change }}</th><th>{{ translations.movement_stock }}</th><th>{{ translations.movement_reason }}</th><th class="product-flow-hide-mobile">{{ translations.movement_source }}</th><th></th></tr></thead><tbody>
+        {% for item in history.items %}
+            <tr>
+                <td>{{ item.created_at_local|date('d.m.Y H:i') }}</td>
+                <td><span class="product-flow-product">{{ item.product_name }}</span><span class="product-flow-meta">#{{ item.product_code }}</span></td>
+                <td class="{% if item.direction == 'in' %}product-flow-positive{% elseif item.direction == 'out' %}product-flow-negative{% endif %}">{% if item.direction == 'in' %}+{% elseif item.direction == 'out' %}−{% endif %}{{ (item.stock_quantity_delta is not null ? item.stock_quantity_delta|abs : item.quantity)|number_format(0, '.', ' ') }}{% if item.stock_quantity_delta is null %}<span class="product-flow-meta">{{ translations.movement_unverified }}</span>{% endif %}</td>
+                <td class="product-flow-state">{% if item.stock_state_recorded %}{{ item.stock_before|number_format(0, '.', ' ') }} → {{ item.stock_after|number_format(0, '.', ' ') }}{% else %}—{% endif %}</td>
+                <td><span class="fb-badge">{{ attribute(translations, 'movement_reason_' ~ item.reason)|default(item.reason|replace({'_':' '})) }}</span></td>
+                <td class="product-flow-hide-mobile">{{ item.employee_name ?: (item.device_name ?: item.source) }}<span class="product-flow-meta">{{ item.source }}</span></td>
+                <td><button class="btn btn-outline-secondary btn-sm product-flow-toggle" type="button" data-flow-toggle="{{ item.id }}" aria-expanded="false" aria-controls="flow-detail-{{ item.id }}">{{ translations.details }}</button></td>
+            </tr>
+            <tr class="product-flow-detail" id="flow-detail-{{ item.id }}" hidden><td colspan="7"><dl class="product-flow-detail-grid"><div><dt>{{ translations.movement_document }}</dt><dd>{{ item.source_reference ?: '—' }}</dd></div><div><dt>{{ translations.movement_source }}</dt><dd>{{ item.source }}</dd></div><div><dt>{{ translations.movement_user }}</dt><dd>{{ item.employee_name ?: (item.device_name ?: translations.movement_automatic) }}</dd></div><div><dt>{{ translations.comment }}</dt><dd>{{ item.comment ?: '—' }}</dd></div></dl></td></tr>
+        {% endfor %}
+        </tbody></table></div>
+        <div class="product-flow-pagination"><span class="text-muted">{{ translations.movement_pagination_hint }}</span>{% if history.next_cursor %}<a class="btn btn-outline-primary" href="{{ root }}/products/stock/movements?from={{ filters.from|url_encode }}&to={{ filters.to|url_encode }}&q={{ filters.query|default('')|url_encode }}&direction={{ filters.direction|default('all')|url_encode }}&type={{ filters.movement_type|default('')|url_encode }}&reason={{ filters.reason|default('')|url_encode }}{% if filters.product_id|default(null) %}&product_id={{ filters.product_id }}{% endif %}&cursor={{ history.next_cursor|url_encode }}">{{ translations.next }}</a>{% endif %}</div>
+        {% endif %}
+    </div></section>
+    <script>
+    document.querySelectorAll('[data-flow-toggle]').forEach(function(button){button.addEventListener('click',function(){var detail=document.getElementById('flow-detail-'+button.dataset.flowToggle);var open=detail.hidden;detail.hidden=!open;button.setAttribute('aria-expanded',open?'true':'false');button.textContent=open?{{ translations.close|json_encode|raw }}:{{ translations.details|json_encode|raw }};});});
+    </script>
+{% endif %}
+{% endblock %}

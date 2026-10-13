@@ -36,19 +36,16 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
     </style>
     <?php require __DIR__ . '/../page_components/pwa_head_meta.php'; ?>
     <script>
-        // ── Strażnik trybu desktopowego ──────────────────────────────────────────
         // Uruchamia się SYNCHRONICZNIE w <head>, przed renderingiem DOM.
-        // Jeśli aplikacja jest otwarta w trybie standalone (zainstalowana PWA)
-        // i użytkownik NIE wymusił trybu desktopowego (prefer_desktop=1),
-        // ustawia app_mode=pwa i przeładowuje stronę → serwer wyświetli widok PWA.
+        // Jeśli aplikacja jest otwarta jako zainstalowane PWA (standalone),
+        // ustawia cookie i przekierowuje do /panel/pwa.
         (function guardDesktopMode() {
-            var preferDesktop = document.cookie.indexOf('prefer_desktop=1') > -1;
             var isStandalone =
                 (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
                 window.navigator.standalone === true;
-            if (!preferDesktop && isStandalone) {
+            if (isStandalone) {
                 document.cookie = 'app_mode=pwa; path=/; max-age=2592000; samesite=Lax';
-                window.location.reload();
+                window.location.replace('/panel/pwa');
             }
         })();
     </script>
@@ -116,30 +113,6 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
     </div>
 </div>
 </body>
-<script>
-    (function detectAndStoreAppMode() {
-        var isMobile = window.matchMedia
-            ? window.matchMedia('(max-width: 767px)').matches
-            : (screen.width <= 767);
-        var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
-            window.navigator.standalone === true;
-        const detectedMode = (isMobile || isStandalone) ? 'pwa' : 'panel';
-        const storedMode = getCookie('app_mode');
-        if (!storedMode || storedMode !== detectedMode) {
-            fetch('/panel/app-context/mode', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ appMode: detectedMode })
-            });
-        }
-    })();
-    function getCookie(name) {
-        return document.cookie
-            .split('; ')
-            .find(row => row.startsWith(name + '='))
-            ?.split('=')[1];
-    }
-</script>
+
 <?php require __DIR__ . '/../page_components/pwa_sw.php'; ?>
 </html>

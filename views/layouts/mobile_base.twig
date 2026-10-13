@@ -77,6 +77,13 @@
             text-overflow: ellipsis;
         }
 
+        .pwa-topbar-icon-btn {
+            background: none; border: none; padding: 6px 8px;
+            color: #435ebe; font-size: 1rem; cursor: pointer;
+            border-radius: 8px; line-height: 1;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .pwa-topbar-icon-btn:active { background: #f0f4ff; }
         .pwa-topbar-actions {
             display: flex;
             align-items: center;
@@ -262,7 +269,10 @@
 
         @keyframes fadein { from { opacity: 0; transform: translateX(-50%) translateY(10px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
         @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
-    </style>
+
+        .pjax-skel, .skeleton-card, .skeleton-hero { background: linear-gradient(90deg,#f0f0f0 25%,#e4e4e4 50%,#f0f0f0 75%); background-size: 200% 100%; animation: pjax-shimmer 1.3s infinite; }
+        @keyframes pjax-shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
+        </style>
 
     {% block head %}{% endblock %}
 </head>
@@ -278,10 +288,19 @@
         {% endif %}
     </div>
     <div class="pwa-topbar-actions d-flex align-items-center gap-2">
-        {% block topbar_actions %}{% endblock %}
+        <div id="pjax-topbar-actions" style="display:contents;">{% block topbar_actions %}{% endblock %}</div>
+        <a href="{{ root }}/pwa/notifications" id="notif-bell-btn"
+           class="pwa-topbar-icon-btn position-relative" style="text-decoration:none;"
+           title="{{ translations.nav_notifications|default('Powiadomienia') }}">
+            <i class="bi bi-bell"></i>
+            <span id="notif-badge" style="display:none;position:absolute;top:0;right:0;
+                  background:#dc2626;color:#fff;border-radius:999px;font-size:.55rem;
+                  font-weight:800;padding:.1rem .3rem;min-width:14px;text-align:center;
+                  line-height:1.4;">0</span>
+        </a>
         <button onclick="switchToDesktop()"
                 class="btn btn-sm btn-outline-secondary"
-                title="Wersja desktopowa">
+                title="{{ translations.desktop_version }}">
             <i class="bi bi-display"></i>
         </button>
         <a href="{{ root }}/Auth/logout"
@@ -319,13 +338,246 @@
 
 <script>
     function switchToDesktop() {
-        // Ustaw cookie prefer_desktop=1 na 24 h — blokuje automatyczne przekierowanie
-        document.cookie = 'prefer_desktop=1; path=/panel/; max-age=86400; samesite=Lax';
+        // Ustaw app_mode=panel na 30 dni - przelacza na widok desktopowy
+        document.cookie = 'app_mode=panel; path=/; max-age=2592000; samesite=Lax';
         window.location.href = '/panel/Statistic/sales';
     }
 </script>
 
-{% block scripts %}{% endblock %}
+<!-- PJAX_SCRIPTS_START -->{% block scripts %}{% endblock %}<!-- PJAX_SCRIPTS_END -->
 
+<script>
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+            navigator.serviceWorker.register('/panel/sw.js', { scope: '/panel/' })
+                .catch(function (err) { console.warn('SW registration failed:', err); });
+        });
+    }
+</script>
+
+
+    {# ── PJAX Navigation ── #}
+    <script>
+    (function () {
+        var ROOT = '/panel';
+        var busy = false;
+
+        function isPwaPath(href) {
+            try {
+                var p = new URL(href, location.origin).pathname;
+                return p === ROOT + '/pwa' || p.indexOf(ROOT + '/pwa/') === 0;
+            } catch(e) { return false; }
+        }
+
+        function fmtDate(d) {
+            return d.getFullYear() + '-' +
+                String(d.getMonth()+1).padStart(2,'0') + '-' +
+                String(d.getDate()).padStart(2,'0');
+        }
+
+        function showSkeleton() {
+            var s = ['<div class="pjax-skel" style="height:120px;border-radius:18px;margin-bottom:14px;"></div>',
+                     '<div class="pjax-skel" style="height:72px;border-radius:16px;margin-bottom:8px;"></div>',
+                     '<div class="pjax-skel" style="height:72px;border-radius:16px;margin-bottom:8px;"></div>',
+                     '<div class="pjax-skel" style="height:72px;border-radius:16px;"></div>'].join('');
+            document.querySelector('main.pwa-content').innerHTML = '<div style="padding:.5rem 0;">' + s + '</div>';
+        }
+
+        function injectStyles(doc) {
+            // Remove previously injected PJAX styles
+            document.querySelectorAll('style[data-pjax]').forEach(function(el) { el.remove(); });
+            // Inject <style> tags from the new page head
+            doc.querySelectorAll('head style').forEach(function(s) {
+                var ns = document.createElement('style');
+                ns.setAttribute('data-pjax', '1');
+                ns.textContent = s.textContent;
+                document.head.appendChild(ns);
+            });
+        }
+
+        function runScripts(html) {
+            var sm = '<!-- PJAX_SCRIPTS_START -->', em = '<!-- PJAX_SCRIPTS_END -->';
+            var si = html.indexOf(sm), ei = html.indexOf(em);
+            if (si < 0 || ei < 0) return;
+            var tmp = document.createElement('div');
+            tmp.innerHTML = html.slice(si + sm.length, ei);
+            tmp.querySelectorAll('script').forEach(function(s) {
+                var ns = document.createElement('script');
+                if (s.type) ns.type = s.type;
+                ns.textContent = s.textContent;
+                document.body.appendChild(ns);
+            });
+        }
+
+        function updateNav(href) {
+            var path = href.split('?')[0];
+            document.querySelectorAll('.pwa-nav-item').forEach(function(a) {
+                var ap = (a.getAttribute('href') || '').split('?')[0];
+                a.classList.toggle('active', ap === path);
+            });
+        }
+
+        function pjaxNavigate(href) {
+            if (busy) return;
+            busy = true;
+            showSkeleton();
+            updateNav(href);
+            fetch(href, { credentials: 'include', headers: { 'X-PJAX': '1' } })
+                .then(function(r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+                .then(function(html) {
+                    var doc = (new DOMParser()).parseFromString(html, 'text/html');
+                    var nm = doc.querySelector('main.pwa-content');
+                    if (nm) document.querySelector('main.pwa-content').innerHTML = nm.innerHTML;
+                    var nt = doc.querySelector('.pwa-topbar-text');
+                    if (nt) document.querySelector('.pwa-topbar-text').innerHTML = nt.innerHTML;
+                    var na = doc.getElementById('pjax-topbar-actions');
+                    if (na) { var ea = document.getElementById('pjax-topbar-actions'); if (ea) ea.innerHTML = na.innerHTML; }
+                    history.pushState({ pjax: true, href: href }, doc.title || '', href);
+                    document.title = doc.title || document.title;
+                    injectStyles(doc);
+                    runScripts(html);
+                })
+                .catch(function() { location.href = href; })
+                .finally(function() { busy = false; });
+        }
+
+        document.addEventListener('click', function(e) {
+            var link = e.target.closest('a[href]');
+            if (!link) return;
+            if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+            var href = link.getAttribute('href');
+            if (!href || !isPwaPath(href)) return;
+            if (href.indexOf('/Auth/') >= 0 || href.indexOf('/Statistic/') >= 0) return;
+            e.preventDefault();
+            pjaxNavigate(href);
+        });
+
+        window.addEventListener('popstate', function(e) {
+            if (e.state && e.state.pjax) pjaxNavigate(e.state.href || location.href);
+        });
+
+        window.pjaxNavigate = pjaxNavigate;
+        window.pjaxFmtDate = fmtDate;
+    })();
+    </script>
+        {# ── Baner instalacji PWA (Android/Chrome) ── #}
+    <div id="pwa-install-banner" style="
+        display:none; position:fixed; bottom:0; left:0; right:0;
+        background:#fff; border-top:1px solid #e9ecef;
+        box-shadow:0 -4px 24px rgba(0,0,0,.10);
+        padding:1rem 1.25rem calc(1rem + env(safe-area-inset-bottom,0px));
+        align-items:center; gap:1rem; z-index:2000;
+    " role="complementary">
+        <div style="width:44px;height:44px;background:#0d6efd;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:1rem;font-weight:800;">TF</div>
+        <div style="flex:1;">
+            <strong style="display:block;font-size:.875rem;font-weight:800;color:#1a1a2e;">{{ translations.install_app }}</strong>
+            <span style="font-size:.75rem;color:#6c757d;">{{ translations.install_app_subtitle }}</span>
+        </div>
+        <button id="pwa-install-btn" type="button" style="background:#0d6efd;color:#fff;border:none;border-radius:10px;padding:.55rem 1rem;font-size:.82rem;font-weight:700;cursor:pointer;flex-shrink:0;">{{ translations.install }}</button>
+        <button id="pwa-install-close" type="button" style="background:none;border:none;color:#9ca3af;font-size:1.25rem;cursor:pointer;padding:.25rem;line-height:1;flex-shrink:0;">✕</button>
+    </div>
+
+    {# ── Baner instalacji PWA (iOS/Safari) ── #}
+    <div id="pwa-ios-banner" style="
+        display:none; position:fixed; bottom:0; left:0; right:0;
+        background:#fff; border-top:1px solid #e9ecef;
+        box-shadow:0 -4px 24px rgba(0,0,0,.12);
+        padding:1rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom,0px));
+        z-index:2000; border-radius:20px 20px 0 0;
+    " role="complementary">
+        <div style="display:flex;align-items:center;gap:.75rem;margin-bottom:.85rem;">
+            <div style="width:44px;height:44px;background:#0d6efd;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;color:#fff;font-size:1rem;font-weight:800;">TF</div>
+            <div style="flex:1;">
+                <strong style="display:block;font-size:.875rem;font-weight:800;color:#1a1a2e;">{{ translations.install_app }}</strong>
+                <span style="font-size:.75rem;color:#6c757d;">{{ translations.add_to_home_screen }}</span>
+            </div>
+            <button id="pwa-ios-close" type="button" style="background:none;border:none;color:#9ca3af;font-size:1.25rem;cursor:pointer;padding:.25rem;line-height:1;">✕</button>
+        </div>
+        <div style="background:#f8f9fa;border-radius:12px;padding:.85rem 1rem;font-size:.82rem;color:#374151;line-height:1.6;">
+            <div style="display:flex;align-items:center;gap:.6rem;margin-bottom:.5rem;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#0d6efd;color:#fff;border-radius:6px;font-size:.8rem;font-weight:700;flex-shrink:0;">1</span>
+                {{ translations.click_share_instruction }} <strong style="display:inline-flex;align-items:center;gap:.25rem;margin:0 .2rem;padding:.1rem .4rem;background:#e9ecef;border-radius:6px;font-size:.95rem;">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                    {{ translations.share_button }}</strong>
+            </div>
+            <div style="display:flex;align-items:center;gap:.6rem;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;background:#0d6efd;color:#fff;border-radius:6px;font-size:.8rem;font-weight:700;flex-shrink:0;">2</span>
+                {{ translations.select|default("Wybierz") }} <strong style="margin:0 .2rem;">„{{ translations.add_to_home_screen }}”</strong>
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#374151" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+            </div>
+        </div>
+        {# Arrow pointing to Safari share button #}
+        <div style="text-align:center;margin-top:.65rem;">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="#0d6efd" opacity=".35"><path d="M12 20l-8-8h5V4h6v8h5z"/></svg>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        var ua = navigator.userAgent;
+        var isIos = /iphone|ipad|ipod/i.test(ua);
+        var isSafari = /safari/i.test(ua) && !/crios|fxios|opios/i.test(ua);
+        var isStandalone = window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+        var DISMISS_KEY = 'pwa-banner-dismissed-v2';
+        var dismissed = localStorage.getItem(DISMISS_KEY);
+
+        if (isStandalone || dismissed) return;
+
+        if (isIos && isSafari) {
+            // iOS Safari: show manual instructions banner
+            var iosBanner = document.getElementById('pwa-ios-banner');
+            iosBanner.style.display = 'block';
+            document.getElementById('pwa-ios-close').addEventListener('click', function() {
+                iosBanner.style.display = 'none';
+                localStorage.setItem(DISMISS_KEY, '1');
+            });
+        } else {
+            // Android/Chrome: use beforeinstallprompt
+            var deferred = null;
+            var banner = document.getElementById('pwa-install-banner');
+            window.addEventListener('beforeinstallprompt', function(e) {
+                e.preventDefault();
+                deferred = e;
+                banner.style.display = 'flex';
+            });
+            document.getElementById('pwa-install-btn').addEventListener('click', function() {
+                if (!deferred) return;
+                banner.style.display = 'none';
+                deferred.prompt();
+                deferred.userChoice.then(function() { deferred = null; });
+            });
+            document.getElementById('pwa-install-close').addEventListener('click', function() {
+                banner.style.display = 'none';
+                localStorage.setItem(DISMISS_KEY, '1');
+            });
+            window.addEventListener('appinstalled', function() {
+                banner.style.display = 'none';
+                deferred = null;
+            });
+        }
+    })();
+    
+    // ── Notification badge ─────────────────────────────────────────────────────
+    function updateBadge() {
+        fetch('{{ root }}/ajax/notifications?status=published', { credentials: 'include' })
+            .then(function (r) { return r.json(); })
+            .then(function (items) {
+                var list  = Array.isArray(items) ? items : (items.data || []);
+                var unread = list.filter(function (n) { return !n.last_read_at || n.read_count === 0; }).length;
+                var badge = document.getElementById('notif-badge');
+                if (!badge) return;
+                if (unread > 0) {
+                    badge.textContent = unread > 9 ? '9+' : String(unread);
+                    badge.style.display = '';
+                } else {
+                    badge.style.display = 'none';
+                }
+            }).catch(function () {});
+    }
+    updateBadge();
+    // refresh badge every 60s
+    setInterval(updateBadge, 60000);
+
+</script>
 </body>
 </html>

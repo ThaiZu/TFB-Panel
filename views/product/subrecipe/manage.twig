@@ -1,0 +1,61 @@
+{% extends "layouts/operations.twig" %}
+{% block page_heading %}<div class="page-heading">
+    <h3>{{ translations['subrecipes'] }}</h3>
+</div>{% endblock %}
+{% block content %}
+<div class="page-content">
+    <div class="section">
+        <div class="card fb-card">
+            <div class="card-header fb-card-header">
+                <h4 class="card-title">{{ translations['list_of_created_subrecipes'] }}</h4>
+            </div>
+            <div class="card-content">
+                <div class="card-body fb-card-body ">
+                    {% if errors is not empty %}
+                        <div class="alert alert-danger" role="alert">{% for message in errors %}{{ message }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+                    {% endif %}
+
+                    <div class="table-responsive" tabindex="0"><table class="table table-hover" id="subrecipes-table">
+                        <thead>
+                        <tr>
+                            <th>{{ translations['name'] }}</th>
+                            <th class="text-end">{{ translations['actions'] }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% for subrecipe in subrecipes %}
+                            <tr>
+                                <td>{{ subrecipe.getName() }}</td>
+                                <td class="text-end">
+                                    <a
+                                        class="btn btn-secondary"
+                                        href="{{ root }}/subrecipes/{{ subrecipe.getId() }}/technical-sheet"
+                                    >{{ translations['product_card'] }}</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+{% block scripts %}
+
+<script src="{{ root }}/assets/vendors/simple-datatables/simple-datatables.js"></script>
+<script>
+    new simpleDatatables.DataTable(document.querySelector('#subrecipes-table'), {
+        perPage: 25,
+        perPageSelect: false,
+        searchable: true,
+        sortable: true,
+        labels: {
+            placeholder: '{{ translations['search_for_name']|e("js") }}',
+            noRows: '{{ translations['no_data_found']|e("js") }}',
+            info: '{{ translations['showing']|e("js") }} {start} - {end} {{ translations['of']|e("js") }} {rows} {{ translations['entries']|e("js") }}',
+        },
+    });
+</script>
+{% endblock %}

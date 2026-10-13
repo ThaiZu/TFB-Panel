@@ -87,6 +87,7 @@
   "pending_courses": "Nadchodzące kursy",
   "phone": "Telefon",
   "plan_course": "Zaplanuj kurs",
+  "position": "Stanowisko",
   "position_has_no_levels": "Stanowisko nie ma zdefiniowanych poziomów.",
   "positions": "Stanowiska",
   "positions_for": "Stanowiska dla",
@@ -152,5 +153,13 @@
   "employment_type_temporary_work": "Praca tymczasowa",
   "employment_type_internship": "Staż / Praktyka",
   "employment_type_volunteer": "Wolontariat",
-  "employment_type_other": "Inne"
+  "employment_type_other": "Inne",
+  "pin": "PIN",
+  "pin_must_be_max_4_digits": "PIN może zawierać maksymalnie 4 cyfry.",
+  "pin_must_be_numeric": "PIN musi zawierać wyłącznie cyfry.",
+  "workstations": "Stanowiska pracy",
+  "invalid_value": "Nieprawidłowa wartość",
+  "salary": "Wynagrodzenie",
+  "saved": "Zapisano",
+  "no_workstations_assigned": "Nie przypisano stanowisk pracy."
 }

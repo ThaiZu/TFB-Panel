@@ -1,0 +1,81 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block ui_class %}{{ parent() }} fb-product-stock{% endblock %}
+{% block title %}{{ translations.stock_title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.stock_title }}</h1>{% endblock %}
+{% block content %}
+<style>.fb-ui.fb-product-stock #main #main-content{max-width:none;width:100%}</style>
+<div class="fb-card mb-3"><div class="fb-card-body"><p>{{ translations.stock_intro }}</p><p class="mb-0 text-muted">{{ translations.stock_units }}</p></div></div>
+<div id="stockNotice" class="alert alert-success" role="status" hidden>{{ translations.saved }}</div>
+{% if error %}<div class="alert alert-danger" role="alert">{{ translations[errorKey|default('failed')] }} <a href="{{ root }}/products/stock">{{ translations.refresh }}</a></div>{% else %}
+<div class="fb-card"><div class="fb-card-body">
+<div class="d-flex flex-wrap gap-3 mb-3 align-items-end">
+<div><label class="form-label" for="stockSearch">{{ translations.search }}</label><input class="form-control" id="stockSearch" type="search"></div>
+<div><label class="form-label" for="stockFilter">{{ translations.tracking }}</label><select class="form-select" id="stockFilter"><option value="all">{{ translations.all }}</option><option value="1">{{ translations.enabled }}</option><option value="0">{{ translations.disabled }}</option></select></div>
+<a class="btn btn-outline-primary" href="{{ root }}/products/stock">{{ translations.refresh }}</a><a class="btn btn-primary" href="{{ root }}/products/stock/movements">{{ translations.stock_movements }}</a>
+</div>
+<p id="stockEmpty" class="text-muted" {% if products is not empty %}hidden{% endif %}>{{ translations.empty }}</p>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ translations.product }}</th><th>{{ translations.tracking }}</th><th>{{ translations.physical }}</th><th>{{ translations.reserved }}</th><th>{{ translations.available }}</th><th></th></tr></thead><tbody>
+{% for product in products %}<tr data-product="{{ product.id_product }}" data-name="{{ product.name }}" data-tracking="{{ product.inventory_initialized_at ? '1' : '0' }}">
+<td><strong>{{ product.name }}</strong><small class="d-block text-muted">#{{ product.id_product }}</small></td>
+<td><span class="badge {{ product.inventory_initialized_at ? 'bg-success' : 'bg-secondary' }}">{{ product.inventory_initialized_at ? (product.in_stock > 0 ? translations.enabled : translations.no_stock) : translations.disabled }}</span></td>
+<td>{{ product.inventory_initialized_at ? product.in_stock + 0 : '—' }}</td><td>{{ product.reserved_quantity + 0 }}</td><td>{{ product.inventory_initialized_at ? max(0, product.in_stock - product.reserved_quantity) : '—' }}</td>
+<td><div class="btn-group"><a class="btn btn-outline-secondary" href="{{ root }}/products/stock/movements?product_id={{ product.id_product }}">{{ translations.movements }}</a><button type="button" class="btn btn-outline-primary stock-edit" data-id="{{ product.id_product }}">{{ translations.edit }}</button></div></td>
+</tr>{% endfor %}</tbody></table></div>
+</div></div>
+<dialog id="stockDialog" aria-labelledby="stockDialogTitle" style="border:0;border-radius:16px;max-width:560px;width:calc(100% - 32px);padding:24px">
+<form id="stockForm">
+<h2 class="h5" id="stockDialogTitle"></h2><p class="text-muted">{{ translations.edit_help }}</p>
+<div id="stockError" class="alert alert-danger" role="alert" hidden></div>
+<div id="stockWeighted" class="alert alert-warning" hidden>{{ translations.weighted }}</div>
+
+<label class="form-label" for="stockQuantity">{{ translations.counted }}</label>
+<input class="form-control mb-3" id="stockQuantity" type="number" min="0" max="99999999.9999" step="0.0001" required>
+<p class="small text-muted">{{ translations.legacy_note }}</p>
+<label class="form-check mb-3"><input class="form-check-input" id="stockConfirmed" type="checkbox" required><span class="form-check-label">{{ translations.confirm }}</span></label>
+<div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="stockSave" type="submit">{{ translations.save }}</button><button class="btn btn-outline-secondary" id="stockClose" type="button">{{ translations.close }}</button><a id="stockReload" href="{{ root }}/products/stock" hidden>{{ translations.refresh }}</a></div>
+</form></dialog>
+<style>#stockDialog::backdrop{background:rgba(30,20,20,.45)}[hidden]{display:none!important}</style>
+<script>
+(()=>{
+ const products={{ products|json_encode(constant('JSON_HEX_TAG'))|raw }}, messages={{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}, root={{ root|json_encode|raw }}, csrf={{ csrf|json_encode|raw }};
+ const dialog=document.getElementById('stockDialog'), form=document.getElementById('stockForm'), qty=document.getElementById('stockQuantity'), save=document.getElementById('stockSave'), error=document.getElementById('stockError'), reload=document.getElementById('stockReload');
+ let selected=null,pending=null,busy=false;
+ const storagePrefix='stock-pending:'+root+':'+{{ user.idShop|default(0)|json_encode|raw }}+':';
+ let storageKey='';
+ const show=(key)=>{error.hidden=false;error.textContent=messages[key]||messages.failed;};
+ function open(product){
+  selected=product;storageKey=storagePrefix+product.id_product;form.reset();error.hidden=true;reload.hidden=true;save.disabled=false;
+  document.getElementById('stockDialogTitle').textContent=product.name;
+  const unsupported=Number(product.is_piece_based)!==1 || Number(product.is_divisible)===1;
+  document.getElementById('stockWeighted').hidden=!unsupported;save.disabled=unsupported;
+  qty.value=product.inventory_initialized_at ? product.in_stock : '';qty.readOnly=false;pending=null;
+  try{const stored=JSON.parse(sessionStorage.getItem(storageKey));if(stored && stored.product===Number(product.id_product))pending=stored;}catch(_){}
+  if(pending){qty.value=pending.data.in_stock;qty.readOnly=true;document.getElementById('stockConfirmed').checked=true;show('uncertain');}
+  dialog.showModal();
+ }
+ document.querySelectorAll('.stock-edit').forEach(b=>b.addEventListener('click',()=>open(products.find(p=>Number(p.id_product)===Number(b.dataset.id)))));
+ document.getElementById('stockClose').addEventListener('click',()=>{if(!busy)dialog.close();});
+ dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
+ const filter=()=>{let visible=0;const term=document.getElementById('stockSearch').value.toLocaleLowerCase(),state=document.getElementById('stockFilter').value;document.querySelectorAll('tr[data-product]').forEach(row=>{row.hidden=!row.dataset.name.toLocaleLowerCase().includes(term)||(state!=='all'&&row.dataset.tracking!==state);if(!row.hidden)visible++;});document.getElementById('stockEmpty').hidden=visible!==0;};
+ document.getElementById('stockSearch').addEventListener('input',filter);document.getElementById('stockFilter').addEventListener('change',filter);
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();if(busy)return;
+  if(!pending){pending={product:Number(selected.id_product),data:{in_stock:qty.value,expected_in_stock:String(selected.in_stock),expected_initialized_at:selected.inventory_initialized_at,idempotency_key:crypto.randomUUID()}};}
+  busy=true;save.disabled=true;error.hidden=true;qty.readOnly=true;
+  try{
+   sessionStorage.setItem(storageKey,JSON.stringify(pending));
+   const response=await fetch(root+'/products/stock/'+pending.product,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...pending.data,_csrf:csrf})});
+   const data=await response.json();
+   if(!response.ok||!data.success){const e=new Error(data.reason||'failed');e.status=response.status;throw e;}
+   sessionStorage.removeItem(storageKey);sessionStorage.setItem('stock-saved','1');location.reload();
+  }catch(e){
+   busy=false;
+   if(e.status && e.status<500){sessionStorage.removeItem(storageKey);pending=null;show(e.message);reload.hidden=false;save.disabled=true;}
+   else{show('uncertain');save.disabled=false;}
+  }
+ });
+ try{if(sessionStorage.getItem('stock-saved')){sessionStorage.removeItem('stock-saved');document.getElementById('stockNotice').hidden=false;}}catch(_){}
+})();
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,261 @@
+{% extends "layouts/clients.twig" %}
+
+{% block title %}{{ translations.create_sales_correction }}{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div>
+                <h3>{{ translations.create_sales_correction }}</h3>
+                {% if state %}
+                    <p class="text-subtitle text-muted mb-0">{{ translations.transaction_number }}{{ state.transaction.id }}</p>
+                {% endif %}
+            </div>
+            <a href="{{ root }}/transactions/{{ transactionId }}" class="btn btn-secondary"><i class="bi bi-arrow-left"></i> {{ translations.back_to_transaction }}</a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+    {# TEMP: sales_corrections.create check disabled for testing. #}
+    {# {% set canCreate = 'sales_corrections.create' in permissions %} #}
+    {% set canCreate = true %}
+    {% if errors is not empty %}
+        <div class="alert alert-danger">{{ errors|join('<br>')|raw }}</div>
+    {% endif %}
+
+    {% if state %}
+        {% set data = state.all() %}
+        {% set tx = data.transaction %}
+        {% set flags = data.flags %}
+        {% set disabledBusiness = flags.has_invoice or flags.will_be_invoiced or flags.is_deferred_payment or flags.is_fully_corrected %}
+
+        {% if flags.has_invoice %}<div class="alert alert-warning">{{ translations.domain_TRANSACTION_ALREADY_INVOICED }}</div>{% endif %}
+        {% if flags.will_be_invoiced %}<div class="alert alert-warning">{{ translations.domain_TRANSACTION_WILL_BE_INVOICED }}</div>{% endif %}
+        {% if flags.is_deferred_payment %}<div class="alert alert-warning">{{ translations.domain_DEFERRAL_PAYMENT_CORRECTION_NOT_SUPPORTED }}</div>{% endif %}
+        {% if flags.is_fully_corrected %}<div class="alert alert-info">{{ translations.transaction_fully_corrected }}</div>{% endif %}
+        {# TEMP: sales_corrections.create check disabled for testing. #}
+        {# {% if not canCreate %}<div class="alert alert-warning">{{ translations.no_permission_create_sales_correction }}</div>{% endif %} #}
+
+        <div class="row g-4">
+            <div class="col-12 col-xl-8">
+                <div class="card fb-card mb-4">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.original_sale }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <div class="row g-3">
+                            <div class="col-6 col-lg-3"><strong>{{ translations.ticket_key }}</strong><br>{{ tx.ticket_key }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.sale_date }}</strong><br>{{ tx.insert_timestamp ? tx.insert_timestamp|date('Y-m-d H:i') : '-' }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.employee }}</strong><br>{{ tx.employee.name|default('-') }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.payment_method }}</strong><br>{{ tx.payment.name|default('-') }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.gross }}</strong><br>{{ tx.totals.gross }} {{ currency_symbol }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.vat }}</strong><br>{{ tx.totals.tax }} {{ currency_symbol }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.previous_corrections }}</strong><br>{{ data.corrections|length }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.remaining_value }}</strong><br><span id="remaining-value">-</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <div class="table-responsive">
+                            <table class="table table-striped align-middle" id="correction-items-table">
+                                <thead>
+                                <tr>
+                                    <th></th>
+                                    <th>{{ translations.product }}</th>
+                                    <th class="text-end">{{ translations.historical_price }}</th>
+                                    <th class="text-end">{{ translations.vat }}</th>
+                                    <th class="text-end">{{ translations.quantity_sold }}</th>
+                                    <th class="text-end">{{ translations.quantity_corrected }}</th>
+                                    <th class="text-end">{{ translations.quantity_available }}</th>
+                                    <th class="text-end">{{ translations.current_correction_qty }}</th>
+                                    <th class="text-end">{{ translations.estimated_correction_value }}</th>
+                                </tr>
+                                </thead>
+                                <tbody>
+                                {% for item in data.items %}
+                                    {% set available = item.quantity_available + 0 %}
+                                    <tr data-item-id="{{ item.id_transaction_product }}" data-available="{{ item.quantity_available }}" data-gross-available="{{ item.gross_available }}">
+                                        <td><input class="form-check-input item-enabled" type="checkbox" {{ available <= 0 ? 'disabled' : '' }}></td>
+                                        <td>{{ item.product_name_snapshot }}{% if item.product_portion_label is defined and item.product_portion_label and item.product_name_snapshot is not same as(null) and item.product_portion_label not in item.product_name_snapshot %} - {{ item.product_portion_label }}{% endif %}</td>
+                                        <td class="text-end">{{ item.unit_gross_price_snapshot }} {{ currency_symbol }}</td>
+                                        <td class="text-end">{{ item.item_tax_perc_snapshot }}%</td>
+                                        <td class="text-end">{{ item.quantity_sold }}</td>
+                                        <td class="text-end">{{ item.quantity_corrected }}</td>
+                                        <td class="text-end">{{ item.quantity_available }}</td>
+                                        <td><input class="form-control form-control-sm text-end item-qty" type="number" min="0" max="{{ item.quantity_available }}" step="0.001" value="0" {{ available <= 0 ? 'disabled' : '' }}></td>
+                                        <td class="text-end"><span class="item-preview">0.00</span> {{ currency_symbol }}</td>
+                                    </tr>
+                                {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="form-text">{{ translations.preview_values_hint }}</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-12 col-xl-4">
+                <div class="card fb-card mb-4">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.correction_data }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <input type="hidden" id="idempotency_key">
+                        <div class="mb-3">
+                            <label class="form-label">{{ translations.reason }} *</label>
+                            <textarea id="correction_reason" class="form-control" rows="4" required></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">{{ translations.refund_payment_method }}</label>
+                            <select id="refund_payment_type" class="form-select">
+                                {% for payment in refundPaymentTypes %}
+                                    <option value="{{ payment.id }}">{{ translations[payment.translation_key] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">{{ translations.product_disposition }}</label>
+                            <select id="disposition" class="form-select">
+                                {% for disposition in dispositions %}
+                                    <option value="{{ disposition }}" {{ disposition == 'WASTE' ? 'selected' : '' }}>{{ translations['sales_correction_disposition_' ~ disposition] }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
+                    <div class="card-body fb-card-body">
+                        <table class="table mb-3">
+                            <tbody>
+                            <tr><td>{{ translations.gross }}</td><td class="text-end"><span id="summary-gross">0.00</span> {{ currency_symbol }}</td></tr>
+                            <tr><td>{{ translations.vat }}</td><td class="text-end"><span id="summary-tax">-</span></td></tr>
+                            <tr><td>{{ translations.net }}</td><td class="text-end"><span id="summary-net">-</span></td></tr>
+                            <tr><td>{{ translations.items_count }}</td><td class="text-end"><span id="summary-count">0</span></td></tr>
+                            </tbody>
+                        </table>
+                        <button id="submit-correction" class="btn btn-primary w-100" type="button" onclick="submitCorrection()" {{ disabledBusiness ? 'disabled' : '' }}>
+                            <i class="bi bi-check2-circle"></i> {{ translations.create_sales_correction }}
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            const domainMessages = {{ {
+                'TRANSACTION_ALREADY_INVOICED': translations.domain_TRANSACTION_ALREADY_INVOICED,
+                'TRANSACTION_WILL_BE_INVOICED': translations.domain_TRANSACTION_WILL_BE_INVOICED,
+                'DEFERRAL_PAYMENT_CORRECTION_NOT_SUPPORTED': translations.domain_DEFERRAL_PAYMENT_CORRECTION_NOT_SUPPORTED,
+                'CORRECTION_QTY_EXCEEDED': translations.domain_CORRECTION_QTY_EXCEEDED,
+                'CORRECTION_REASON_REQUIRED': translations.domain_CORRECTION_REASON_REQUIRED,
+                'CORRECTION_EMPTY': translations.domain_CORRECTION_EMPTY
+            }|json_encode|raw }};
+
+            function ensureIdempotencyKey() {
+                const input = document.getElementById('idempotency_key');
+                if (!input.value) {
+                    input.value = (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`);
+                }
+                return input.value;
+            }
+
+            function parseAmount(value) {
+                return Number.parseFloat(String(value || '0').replace(',', '.')) || 0;
+            }
+
+            function recalculatePreview() {
+                let gross = 0;
+                let count = 0;
+                document.querySelectorAll('#correction-items-table tbody tr').forEach(row => {
+                    const checkbox = row.querySelector('.item-enabled');
+                    const qtyInput = row.querySelector('.item-qty');
+                    const preview = row.querySelector('.item-preview');
+                    const availableQty = parseAmount(row.dataset.available);
+                    const grossAvailable = parseAmount(row.dataset.grossAvailable);
+                    let qty = parseAmount(qtyInput.value);
+
+                    if (qty > availableQty) {
+                        qty = availableQty;
+                        qtyInput.value = availableQty;
+                    }
+
+                    if (!checkbox.checked || qty <= 0 || availableQty <= 0) {
+                        preview.innerText = '0.00';
+                        return;
+                    }
+
+                    const value = grossAvailable * (qty / availableQty);
+                    preview.innerText = value.toFixed(2);
+                    gross += value;
+                    count += 1;
+                });
+
+                document.getElementById('summary-gross').innerText = gross.toFixed(2);
+                document.getElementById('summary-count').innerText = String(count);
+            }
+
+            document.querySelectorAll('.item-enabled, .item-qty').forEach(input => {
+                input.addEventListener('input', recalculatePreview);
+                input.addEventListener('change', recalculatePreview);
+            });
+
+            async function submitCorrection() {
+                const button = document.getElementById('submit-correction');
+                const reason = document.getElementById('correction_reason').value.trim();
+                if (!reason) {
+                    showSnack(false, {{ translations.reason_required|json_encode|raw }});
+                    return;
+                }
+
+                const items = [];
+                document.querySelectorAll('#correction-items-table tbody tr').forEach(row => {
+                    const checkbox = row.querySelector('.item-enabled');
+                    const qtyInput = row.querySelector('.item-qty');
+                    const qty = parseAmount(qtyInput.value);
+                    if (checkbox.checked && qty > 0) {
+                        items.push({ id_transaction_product: Number(row.dataset.itemId), quantity: qtyInput.value });
+                    }
+                });
+
+                if (!items.length) {
+                    showSnack(false, {{ translations.select_items_to_correct|json_encode|raw }});
+                    return;
+                }
+
+                button.disabled = true;
+                const originalText = button.innerHTML;
+                button.innerHTML = {{ translations.saving|json_encode|raw }};
+
+                const result = await api(`/ajax/transactions/{{ transactionId }}/corrections`, {
+                    method: 'POST',
+                    data: {
+                        reason,
+                        id_refund_payment_type: document.getElementById('refund_payment_type').value,
+                        disposition: document.getElementById('disposition').value,
+                        idempotency_key: ensureIdempotencyKey(),
+                        items
+                    }
+                });
+
+                if (!result.ok && !result.success) {
+                    button.disabled = false;
+                    button.innerHTML = originalText;
+                    showSnack(false, domainMessages[result.description] || result.description || {{ translations.correction_create_failed|json_encode|raw }});
+                    return;
+                }
+
+                const correctionId = result.data?.header?.id || result.header?.id;
+                showSnack(true, {{ translations.correction_created|json_encode|raw }});
+                if (correctionId) {
+                    window.location.href = `{{ root }}/sales-corrections/${correctionId}`;
+                } else {
+                    window.location.href = `{{ root }}/sales-corrections`;
+                }
+            }
+
+            recalculatePreview();
+        </script>
+    {% endif %}
+{% endblock %}

@@ -1,10 +1,10 @@
 {# views/layouts/base.twig #}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ lang_code|default('en') }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}{{ pageTitle|default('Default Title') }}{% endblock %}</title>
+    <title>{% block title %}{{ pageTitle|default(translations.default_title|default('Default Title')) }}{% endblock %}</title>
     <link rel="icon" href="{{ shared_files_url }}/tfb-images/favicon.ico" sizes="any">
 
     <link rel="preconnect" href="https://fonts.gstatic.com">
@@ -31,42 +31,164 @@
             background-color: var(--background-color) !important;
         }
 
-        #notification-banner-container {
-            position: sticky;
-            top: 0;
-            z-index: 1050; /* powyżej navbar */
-        }
-
-        .alert-info {
-            background-color: #e7f3fe;
-            border-left: 5px solid #0dcaf0;
-            color: black;
-        }
-
-        .alert-warning {
-            background-color: #fff9e6;
-            border-left: 5px solid #ffc107;
-            color: black;
-        }
-
-        .alert-urgent,
-        .alert-danger {
-            background-color: #fde2e2;
-            border-left: 5px solid #dc3545;
-            color: black;
-        }
-
         .badge-notification {
             position: absolute;
             right: 20px;
             padding: 3px;
         }
 
+        /* Notification banners stay in the main column, below the navbar.
+           They must not create a stacking layer over the mobile sidebar. */
         #notification-banner-container {
-            position: sticky;
-            top: 0;
-            z-index: 1200; /* wyżej niż navbar */
+            display: grid;
+            gap: .75rem;
+            margin: 0 2rem 1rem;
         }
+
+        .navbar-notification {
+            --notification-accent: #0d6efd;
+            --notification-surface: #eef5ff;
+            --notification-text: #173b6d;
+            position: relative;
+            display: grid;
+            grid-template-columns: 2.25rem minmax(0, 1fr);
+            column-gap: .75rem;
+            align-items: start;
+            margin: 0;
+            padding: 1rem 3.25rem 1rem 1rem;
+            border: 1px solid color-mix(in srgb, var(--notification-accent) 28%, white);
+            border-left: 4px solid var(--notification-accent);
+            border-radius: .75rem;
+            background: var(--notification-surface);
+            color: var(--notification-text);
+            box-shadow: 0 .5rem 1.25rem rgba(31, 53, 92, .08);
+        }
+
+        .navbar-notification::before {
+            content: "!";
+            display: grid;
+            width: 2.25rem;
+            height: 2.25rem;
+            place-items: center;
+            border-radius: 50%;
+            background: color-mix(in srgb, var(--notification-accent) 14%, white);
+            color: var(--notification-accent);
+            font-weight: 800;
+            font-size: 1.05rem;
+        }
+
+        .navbar-notification.alert-warning {
+            --notification-accent: #b77900;
+            --notification-surface: #fff8e6;
+            --notification-text: #6a4700;
+        }
+
+        .navbar-notification.alert-urgent,
+        .navbar-notification.alert-danger {
+            --notification-accent: #c93645;
+            --notification-surface: #fff1f2;
+            --notification-text: #7f1d2a;
+        }
+
+        .navbar-notification.alert-success {
+            --notification-accent: #23804d;
+            --notification-surface: #edf9f1;
+            --notification-text: #155a35;
+        }
+
+        .navbar-notification strong,
+        .navbar-notification > div {
+            grid-column: 2;
+            min-width: 0;
+        }
+
+        .navbar-notification strong {
+            margin-bottom: .15rem;
+            font-size: .95rem;
+            line-height: 1.35;
+        }
+
+        .navbar-notification > div {
+            font-size: .875rem;
+            line-height: 1.45;
+        }
+
+        .navbar-notification .notification-action-btn {
+            grid-column: 2;
+            justify-self: start;
+            background: var(--notification-accent);
+            color: #fff;
+        }
+
+        .navbar-notification .notification-action-btn:hover {
+            background: var(--notification-text);
+            color: #fff;
+        }
+
+        .navbar-notification .btn-close {
+            position: absolute;
+            top: .75rem;
+            right: .75rem;
+            width: 2rem;
+            height: 2rem;
+            padding: .5rem;
+            border-radius: .375rem;
+            opacity: .55;
+        }
+
+        .navbar-notification .btn-close:hover,
+        .navbar-notification .btn-close:focus-visible {
+            background-color: rgba(0, 0, 0, .06);
+            opacity: .9;
+        }
+
+        @media (max-width: 1199px) {
+            #notification-banner-container { margin-inline: 1rem; }
+        }
+
+        @media (max-width: 575px) {
+            #notification-banner-container { margin-inline: .75rem; }
+            .navbar-notification { grid-template-columns: 1.9rem minmax(0, 1fr); padding: .875rem 3rem .875rem .875rem; }
+            .navbar-notification::before { width: 1.9rem; height: 1.9rem; }
+        }
+
+        /* ─── License Status Banner ─────────────────────────────── */
+        #license-banner { position: sticky; top: 0; z-index: 1300; }
+        .license-status-banner {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 18px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            flex-wrap: wrap;
+        }
+        .license-status-banner.license-banner-trial  { background: #fff3cd; color: #664d03; border-bottom: 2px solid #ffc107; }
+        .license-status-banner.license-banner-warn   { background: #fff0d0; color: #7a4800; border-bottom: 2px solid #fd7e14; }
+        .license-status-banner.license-banner-danger { background: #fde2e2; color: #842029; border-bottom: 2px solid #dc3545; }
+        .license-banner-msg { flex: 1; }
+        .license-banner-btn {
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            background: rgba(0,0,0,0.08);
+            color: inherit;
+        }
+        .license-banner-btn:hover { background: rgba(0,0,0,0.16); color: inherit; }
+        .license-banner-close {
+            background: none;
+            border: none;
+            font-size: 1.2rem;
+            line-height: 1;
+            cursor: pointer;
+            color: inherit;
+            opacity: 0.6;
+            padding: 0 4px;
+        }
+        .license-banner-close:hover { opacity: 1; }
 
         header .dropdown-menu {
             position: absolute;
@@ -77,6 +199,51 @@
             display: flex;
             align-items: center;
             gap: 6px;
+        }
+
+        .navbar-status-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .navbar-status-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: flex-end;
+            min-height: 28px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            line-height: 1.2;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .navbar-status-pill:hover {
+            text-decoration: none;
+            opacity: 0.92;
+        }
+
+        .navbar-status-ok {
+            background: #e7f6ec;
+            color: #1c6b37;
+        }
+
+        .navbar-status-warning {
+            background: #fff3cd;
+            color: #7a5b00;
+        }
+
+        .navbar-status-danger {
+            background: #fde2e2;
+            color: #9f1d2d;
+        }
+
+        .navbar-status-muted {
+            background: #eef1f4;
+            color: #5c6670;
         }
 
         .notification-item a {
@@ -115,32 +282,16 @@
         }
     </style>
 
-    <script>
-        // ── Szybkie przekierowanie na mobile ──────────────────────────────────────
-        // Uruchamia się SYNCHRONICZNIE w <head>, przed renderingiem DOM.
+      <script>
+        // ── Przekierowanie do PWA ─────────────────────────────────────────────────
+        // Uruchamia sie SYNCHRONICZNIE w <head>, przed renderingiem DOM.
+        // Wykrywa WYLACZNIE tryb standalone (zainstalowane PWA).
+        // Detekcja urzadzenia mobilnego odbywa sie server-side (User-Agent w PHP).
         (function () {
-            function checkAndRedirect() {
-                var preferDesktop = document.cookie.indexOf('prefer_desktop=1') > -1;
-                if (preferDesktop) return;
-
-                var isMobile = window.matchMedia
-                    ? window.matchMedia('(max-width: 767px)').matches
-                    : (screen.width <= 767);
-                var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
-                    || window.navigator.standalone === true;
-
-                if (isMobile || isStandalone) {
-                    window.location.replace('/panel/pwa');
-                }
-            }
-
-            // 1) Sprawdzenie natychmiastowe przy ładowaniu strony
-            checkAndRedirect();
-
-            // 2) Nasłuchiwanie na zmianę rozmiaru (np. DevTools device emulation)
-            //    — bez tego zmiana viewportu w DevTools nie powoduje przekierowania
-            if (window.matchMedia) {
-                window.matchMedia('(max-width: 767px)').addEventListener('change', checkAndRedirect);
+            var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+                || window.navigator.standalone === true;
+            if (isStandalone) {
+                window.location.replace('/panel/pwa');
             }
         })();
     </script>
@@ -178,14 +329,20 @@
     {% include 'layouts/pwa/pwa_head_meta.twig' %}
 
     {% block head %}{% endblock %}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css?v={{ shellAssetVersions.tokens|default('20260912-1') }}">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css?v={{ shellAssetVersions.ui|default('20260912-1') }}">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/assistant.css?v={{ shellAssetVersions.assistantCss|default('20260915-1') }}">
+    {% block page_styles %}{% endblock %}
 </head>
-<body data-app-mode="{{ appMode }}">
+<body class="fb-shell {% block ui_class %}{% endblock %}" data-app-mode="{{ appMode }}">
 <div id="app">
     {% include "page_components/sidebar.twig" %}
+    <button class="fb-nav-backdrop" type="button" tabindex="-1" aria-label="{{ translations.ui_close_navigation|default('Close navigation') }}"></button>
 
     <div id="main" class='layout-navbar'>
         <header class='mb-3'>
             {% include "page_components/navbar.twig" %}
+    <div id="license-banner"></div>
             <div id="notification-banner-container"></div>
 
             <script>
@@ -197,7 +354,7 @@
         </header>
 
         <div id="main-content">
-            {% block page_heading %}{% endblock %}
+            <div class="fb-page-header">{% block page_heading %}{% endblock %}</div>
 
             <div class="page-content">
                 <div class="section">
@@ -212,7 +369,7 @@
                                     <a href="{{ error_back_url|default(root ~ '/Statistic/sales
 ') }}"
                                        class="btn btn-secondary">
-                                        ← {{ translations.back|default('back') }}
+                                        ← {{ translations.back|default('Back') }}
                                     </a>
                                 </div>
                             </div>
@@ -229,9 +386,12 @@
     </div>
 </div>
 
+{% include "page_components/assistant.twig" %}
+
 <script src="{{ root }}/assets/vendors/perfect-scrollbar/perfect-scrollbar.min.js"></script>
 <script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
-<script src="{{ root }}/assets/js/main.js"></script>
+<script src="{{ root }}/assets/js/franchise-ui.js?v={{ shellAssetVersions.navigation|default('20260912-1') }}"></script>
+<script src="{{ root }}/assets/js/assistant.js?v={{ shellAssetVersions.assistantJs|default('20260915-1') }}"></script>
 <script src="{{ root }}/assets/js/functions.js"></script>
 <script src="{{ root }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
 <script src="{{ root }}/assets/vendors/choices.js/choices.min.js"></script>
@@ -375,12 +535,12 @@
             const divider = document.createElement('li');
             divider.innerHTML = '<hr class="dropdown-divider">';
             const historyLi = document.createElement('li');
-            historyLi.innerHTML = `<a class="dropdown-item text-muted small" href="{{ root }}/notifications/history"><i class="bi bi-clock-history me-2"></i>{{ translations.notification_history|default('Historia powiadomień') }}</a>`;
+            historyLi.innerHTML = `<a class="dropdown-item text-muted small" href="{{ root }}/notifications/history"><i class="bi bi-clock-history me-2"></i>{{ translations.notification_history|default('Notification history') }}</a>`;
 
             if (unread.length === 0) {
                 const empty = document.createElement('li');
                 empty.className = 'dropdown-item text-muted text-center small py-2';
-                empty.textContent = '{{ translations.no_notifications|default("Brak nowych powiadomień") }}';
+                empty.textContent = '{{ translations.no_notifications|default("No new notifications") }}';
                 dropdown.appendChild(empty);
             }
             unread.forEach(n => {
@@ -424,8 +584,9 @@
             unread.forEach(n => {
                 const actionUrl = n.action_url ? `${n.action_url}` : null;
                 const div = document.createElement('div');
-                div.className = `alert alert-${n.priority || 'info'} alert-dismissible fade show mb-0`;
+                div.className = `alert navbar-notification alert-${n.priority || 'info'} alert-dismissible fade show`;
                 div.dataset.id = n.id;
+                div.setAttribute('role', 'alert');
 
                 const strong = document.createElement('strong');
                 strong.textContent = n.title;
@@ -439,7 +600,7 @@
                     const actionBtn = document.createElement('a');
                     actionBtn.href = actionUrl;
                     actionBtn.className = 'notification-action-btn mt-1';
-                    actionBtn.textContent = n.action_label || '{{ translations.go_to|default("Przejdź") }}';
+                    actionBtn.textContent = n.action_label || '{{ translations.go_to|default("Go to") }}';
                     actionBtn.addEventListener('click', function (e) {
                         handleNotificationClick(n.id, actionUrl, e);
                     });
@@ -527,37 +688,214 @@
 {% block scripts %}{% endblock %}
 {% include 'layouts/pwa/pwa_sw.twig' %}
 
-{# ── Pływający przycisk "Widok mobilny" ─────────────────────────────────────
-   Widoczny tylko na wąskich ekranach (CSS) gdy prefer_desktop=1 blokuje
-   automatyczne przekierowanie. Pozwala użytkownikowi wrócić do PWA. #}
-<button id="btn-switch-mobile"
-        class="btn btn-primary btn-sm rounded-pill shadow"
-        onclick="switchToMobile()"
-        title="Przełącz na widok mobilny">
-    <i class="bi bi-phone me-1"></i> Widok mobilny
-</button>
-
-<style>
-    #btn-switch-mobile {
-        display: none;
-        position: fixed;
-        bottom: 24px;
-        right: 20px;
-        z-index: 9999;
-        align-items: center;
-    }
-    @media (max-width: 767px) {
-        #btn-switch-mobile { display: flex !important; }
-    }
-</style>
-
 <script>
+    // switchToMobile() zachowane dla kompatybilnosci — usuwa cookie app_mode
+    // aby przy nastepnej wizycie z telefonu serwer ponownie wykryl urzadzenie
     function switchToMobile() {
-        // Usuń cookie prefer_desktop — odblokuj automatyczne przekierowania
-        document.cookie = 'prefer_desktop=; path=/panel/; max-age=0; samesite=Lax';
+        document.cookie = 'app_mode=; path=/; max-age=0; samesite=Lax';
         window.location.replace('/panel/pwa');
     }
 </script>
 
+
+<script>
+(function() {
+    var SESSION_KEY = 'tfb_license_banner_dismissed';
+    var dismissed = sessionStorage.getItem(SESSION_KEY);
+    
+    function formatDateFromUnix(ts) {
+        if (!ts) return null;
+        return new Date(ts * 1000).toLocaleDateString(dateLocale);
+    }
+
+    function formatIsoDate(dateString) {
+        if (!dateString) return null;
+        return new Date(dateString + 'T00:00:00').toLocaleDateString(dateLocale);
+    }
+
+    function applyNavbarStatus(elementId, text, className) {
+        var el = document.getElementById(elementId);
+        if (!el) return;
+        el.textContent = text;
+        el.classList.remove('navbar-status-ok', 'navbar-status-warning', 'navbar-status-danger', 'navbar-status-muted');
+        el.classList.add(className);
+    }
+
+    var licenseTranslations = {
+        activeUntil: {{ translations.navbar_license_active_until|default('License: active until %s')|json_encode|raw }},
+        active: {{ translations.navbar_license_active|default('License: active')|json_encode|raw }},
+        trialUntil: {{ translations.navbar_license_trial_until|default('License: trial until %s')|json_encode|raw }},
+        trial: {{ translations.navbar_license_trial|default('License: trial')|json_encode|raw }},
+        paymentFailed: {{ translations.navbar_license_payment_failed|default('License: payment failed')|json_encode|raw }},
+        requiresAction: {{ translations.navbar_license_requires_action|default('License: action required')|json_encode|raw }},
+        noData: {{ translations.navbar_license_no_data|default('License: no data')|json_encode|raw }},
+        manageSubscription: {{ translations.license_banner_manage_subscription|default('Manage subscription')|json_encode|raw }},
+        activateSubscription: {{ translations.license_banner_activate_subscription|default('Activate subscription')|json_encode|raw }},
+        updatePayment: {{ translations.license_banner_update_payment|default('Update payment')|json_encode|raw }},
+        renewSubscription: {{ translations.license_banner_renew_subscription|default('Renew subscription')|json_encode|raw }},
+        details: {{ translations.license_banner_details|default('Details')|json_encode|raw }},
+        trialMessage: {{ translations.license_banner_trial_message|default('You are using a trial period%s. Activate your subscription to keep access.')|json_encode|raw }},
+        paymentFailedMessage: {{ translations.license_banner_payment_failed_message|default('Subscription payment failed. Update your payment details to avoid losing access.')|json_encode|raw }},
+        expiredMessage: {{ translations.license_banner_expired_message|default('Your subscription has expired. Renew it to regain full access.')|json_encode|raw }},
+        blockedMessage: {{ translations.license_banner_blocked_message|default('Access to the application has been blocked. Contact support or renew your subscription.')|json_encode|raw }},
+        close: {{ translations.license_banner_close|default('Close')|json_encode|raw }}
+    };
+
+    var dateLocale = (function() {
+        switch ({{ lang_code|default('en')|json_encode|raw }}) {
+            case 'pl':
+                return 'pl-PL';
+            case 'fr':
+                return 'fr-FR';
+            case 'it':
+                return 'it-IT';
+            case 'nl':
+                return 'nl-NL';
+            default:
+                return 'en-US';
+        }
+    })();
+
+    var royaltyTranslations = {
+        overdueFrom: {{ translations.navbar_royalties_overdue_from|default('Royalties: overdue since %s')|json_encode|raw }},
+        overdue: {{ translations.navbar_royalties_overdue|default('Royalties: overdue')|json_encode|raw }},
+        duePending: {{ translations.navbar_royalties_due_pending|default('Royalties: due pending')|json_encode|raw }},
+        dueInDays: {{ translations.navbar_royalties_due_in_days|default('Royalties: due in %s days')|json_encode|raw }},
+        dueOn: {{ translations.navbar_royalties_due_on|default('Royalties: due on %s')|json_encode|raw }},
+        allPaid: {{ translations.navbar_royalties_all_paid|default('Royalties: all paid')|json_encode|raw }},
+        noData: {{ translations.navbar_royalties_no_data|default('Royalties: no data')|json_encode|raw }}
+    };
+
+    function formatTemplate(template, value) {
+        return template.replace('%s', value);
+    }
+
+    function updateLicenseNavbar(status, validUntil, trialEnd) {
+        var dateLabel = formatDateFromUnix(validUntil || trialEnd);
+
+        if (status === 'active') {
+            applyNavbarStatus('navbar-license-status', dateLabel ? formatTemplate(licenseTranslations.activeUntil, dateLabel) : licenseTranslations.active, 'navbar-status-ok');
+            return;
+        }
+
+        if (status === 'trialing') {
+            applyNavbarStatus('navbar-license-status', dateLabel ? formatTemplate(licenseTranslations.trialUntil, dateLabel) : licenseTranslations.trial, 'navbar-status-warning');
+            return;
+        }
+
+        if (status === 'past_due') {
+            applyNavbarStatus('navbar-license-status', licenseTranslations.paymentFailed, 'navbar-status-warning');
+            return;
+        }
+
+        if (status === 'canceled' || status === 'expired' || status === 'blocked') {
+            applyNavbarStatus('navbar-license-status', licenseTranslations.requiresAction, 'navbar-status-danger');
+            return;
+        }
+
+        applyNavbarStatus('navbar-license-status', licenseTranslations.noData, 'navbar-status-muted');
+    }
+
+    function updateRoyaltyNavbar(data) {
+        var state = data.payment_state || 'clear';
+
+        if (state === 'overdue' || data.is_blocked) {
+            var overdueDate = formatIsoDate(data.oldest_due_date);
+            var overdueText = overdueDate
+                ? formatTemplate(royaltyTranslations.overdueFrom, overdueDate)
+                : royaltyTranslations.overdue;
+            applyNavbarStatus('navbar-royalty-status', overdueText, 'navbar-status-danger');
+            return;
+        }
+
+        if (state === 'upcoming') {
+            var dueDate = formatIsoDate(data.upcoming_due_date);
+            var days = data.days_until_due;
+            var upcomingText = royaltyTranslations.duePending;
+            if (typeof days === 'number' && days >= 0) {
+                upcomingText = formatTemplate(royaltyTranslations.dueInDays, days);
+            } else if (dueDate) {
+                upcomingText = formatTemplate(royaltyTranslations.dueOn, dueDate);
+            }
+            applyNavbarStatus('navbar-royalty-status', upcomingText, 'navbar-status-warning');
+            return;
+        }
+
+        applyNavbarStatus('navbar-royalty-status', royaltyTranslations.allPaid, 'navbar-status-ok');
+    }
+
+    function loadLicenseStatus() {
+        return fetch(`{{ root }}/ajax/billing/status`, { credentials: 'same-origin' })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(data) {
+            if (!data) return;
+            var status = data.license_status;
+            var validUntil = data.valid_until || data.trial_end;
+            updateLicenseNavbar(status, data.valid_until, data.trial_end);
+
+            if (dismissed) return;
+            var banner = document.getElementById('license-banner');
+            if (!banner) return;
+
+            var msg = null;
+            var cls = '';
+            var label = licenseTranslations.manageSubscription;
+            var href = '/billing';
+
+            if (status === 'trialing') {
+                var until = validUntil ? ' (' + new Date(validUntil * 1000).toLocaleDateString(dateLocale) + ')' : '';
+                msg = licenseTranslations.trialMessage.replace('%s', until);
+                cls = 'license-banner-trial';
+                label = licenseTranslations.activateSubscription;
+            } else if (status === 'past_due') {
+                msg = licenseTranslations.paymentFailedMessage;
+                cls = 'license-banner-warn';
+                label = licenseTranslations.updatePayment;
+            } else if (status === 'canceled' || status === 'expired') {
+                msg = licenseTranslations.expiredMessage;
+                cls = 'license-banner-danger';
+                label = licenseTranslations.renewSubscription;
+            } else if (status === 'blocked') {
+                msg = licenseTranslations.blockedMessage;
+                cls = 'license-banner-danger';
+                label = licenseTranslations.details;
+            }
+
+            if (!msg) return;
+
+            banner.innerHTML =
+                '<div class="license-status-banner ' + cls + '">' +
+                    '<span class="license-banner-msg">' + msg + '</span>' +
+                    '<a class="license-banner-btn" href="' + href + '">' + label + '</a>' +
+                    '<button class="license-banner-close" aria-label="' + licenseTranslations.close + '" onclick="(function(){' +
+                        'sessionStorage.setItem(\'' + SESSION_KEY + '\',\'1\');' +
+                        'document.getElementById(\'license-banner\').style.display=\'none\';' +
+                    '})()">×</button>' +
+                '</div>';
+        })
+        .catch(function() {});
+    }
+
+    function loadRoyaltyStatus() {
+        return fetch(`{{ root }}/ajax/royalties/status`, { credentials: 'same-origin' })
+            .then(function(r) { return r.ok ? r.json() : null; })
+            .then(function(data) {
+                if (!data) {
+                    applyNavbarStatus('navbar-royalty-status', royaltyTranslations.noData, 'navbar-status-muted');
+                    return;
+                }
+                updateRoyaltyNavbar(data);
+            })
+            .catch(function() {
+                applyNavbarStatus('navbar-royalty-status', royaltyTranslations.noData, 'navbar-status-muted');
+            });
+    }
+
+    loadLicenseStatus();
+    loadRoyaltyStatus();
+    setInterval(loadLicenseStatus, 60000);
+    setInterval(loadRoyaltyStatus, 60000);
+})();
+</script>
 </body>
 </html>

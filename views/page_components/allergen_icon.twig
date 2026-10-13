@@ -1,0 +1,129 @@
+{# SVG geometry and aliases from WebShop/webshop-allergens.jsx. #}
+{% set aliases = {"gluten": "gluten", "wheat": "gluten", "ble": "gluten", "blé": "gluten", "cereals_gluten": "gluten", "cereals containing gluten": "gluten", "céréales contenant du gluten": "gluten", "cereales contenant du gluten": "gluten", "crustacean": "crustaceans", "crustaceans": "crustaceans", "crustaces": "crustaceans", "crustacés": "crustaceans", "shrimp": "crustaceans", "crab": "crustaceans", "egg": "eggs", "eggs": "eggs", "oeuf": "eggs", "oeufs": "eggs", "œufs": "eggs", "œuf": "eggs", "fish": "fish", "poisson": "fish", "peanut": "peanuts", "peanuts": "peanuts", "arachide": "peanuts", "arachides": "peanuts", "soy": "soy", "soja": "soy", "soya": "soy", "soybeans": "soy", "milk": "milk", "lait": "milk", "dairy": "milk", "lactose": "milk", "nut": "nuts", "nuts": "nuts", "almond": "nuts", "almonds": "nuts", "amande": "nuts", "amandes": "nuts", "hazelnut": "nuts", "walnut": "nuts", "noix": "nuts", "fruits à coque": "nuts", "fruits a coque": "nuts", "celery": "celery", "celeri": "celery", "céleri": "celery", "mustard": "mustard", "moutarde": "mustard", "sesame": "sesame", "sésame": "sesame", "sesame_seeds": "sesame", "graines de sesame": "sesame", "graines de sésame": "sesame", "sesame seeds": "sesame", "sulphite": "sulphites", "sulphites": "sulphites", "sulfite": "sulphites", "sulfites": "sulphites", "so2": "sulphites", "lupin": "lupin", "lupine": "lupin", "mollusc": "molluscs", "molluscs": "molluscs", "mollusque": "molluscs", "mollusques": "molluscs"} %}
+{% set key = aliases[code|lower|trim]|default('') %}
+{% set label = translations['allergen.' ~ key]|default(code) %}
+{% if key %}
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="{{ label }}"><title>{{ label }}</title>
+{% if key == 'gluten' %}
+<g>
+        <path d="M12 3v18"/>
+        <path d="M12 7c-1.6 0-3 -1 -3.6 -2.4 1.6 0 3 1 3.6 2.4z"/>
+        <path d="M12 7c1.6 0 3 -1 3.6 -2.4 -1.6 0 -3 1 -3.6 2.4z"/>
+        <path d="M12 11c-1.8 0-3.4 -1.2 -4 -3 1.8 0 3.4 1.2 4 3z"/>
+        <path d="M12 11c1.8 0 3.4 -1.2 4 -3 -1.8 0 -3.4 1.2 -4 3z"/>
+        <path d="M12 15c-2 0 -3.7 -1.3 -4.4 -3.3 2 0 3.7 1.3 4.4 3.3z"/>
+        <path d="M12 15c2 0 3.7 -1.3 4.4 -3.3 -2 0 -3.7 1.3 -4.4 3.3z"/>
+        <path d="M12 19c-2.2 0-4 -1.4 -4.8 -3.6 2.2 0 4 1.4 4.8 3.6z"/>
+        <path d="M12 19c2.2 0 4 -1.4 4.8 -3.6 -2.2 0 -4 1.4 -4.8 3.6z"/>
+      </g>
+{% elseif key == 'crustaceans' %}
+<g>
+        <path d="M5 14c0 -4 3.5 -7 8 -7 2.8 0 5 1.4 5.5 2.6 .3 .8 -.4 1.4 -1.2 1.4H14"/>
+        <path d="M19 8.5l2 -1.5"/>
+        <path d="M21 10l1.2 .3"/>
+        <path d="M7 14.5c1 1.5 3 2.5 5.5 2.5 3 0 5.5 -1.4 6.5 -3"/>
+        <path d="M9 17l-1 2.2"/>
+        <path d="M12 17.5l-.4 2.5"/>
+        <path d="M15 17l1 2.2"/>
+        <circle cx="6.4" cy="13.4" r=".7" fill="currentColor" stroke="none"/>
+        <path d="M5.5 12.5c-1 -.6 -2 -1.6 -2.5 -2.8"/>
+        <path d="M5 13c-1.4 0 -2.7 .6 -3.5 1.6"/>
+      </g>
+{% elseif key == 'eggs' %}
+<g>
+        <path d="M12 3.5c-3.6 0 -6.5 4.5 -6.5 9 0 4 2.9 7 6.5 7s6.5 -3 6.5 -7c0 -4.5 -2.9 -9 -6.5 -9z"/>
+        <path d="M9 12.5l1.5 -1.5 1 1.5 1.4 -1.5 1.6 1.5"/>
+      </g>
+{% elseif key == 'fish' %}
+<g>
+        <path d="M3 12c2 -4 6 -6 10 -6 4 0 7 2 8 4l-2 2 2 2c-1 2 -4 4 -8 4 -4 0 -8 -2 -10 -6z"/>
+        <path d="M3 12l-1 -3 3 1.5"/>
+        <path d="M3 12l-1 3 3 -1.5"/>
+        <circle cx="16" cy="11" r=".8" fill="currentColor" stroke="none"/>
+        <path d="M11 12c1.5 1 3 1 4.5 0"/>
+      </g>
+{% elseif key == 'peanuts' %}
+<g>
+        <path d="M12 3c-2.5 0 -4.5 2 -4.5 4.5 0 1.4 .7 2.5 1.5 3.3 -1 .9 -1.7 2.2 -1.7 3.7 0 3 2.4 5.5 4.7 5.5s4.7 -2.5 4.7 -5.5c0 -1.5 -.7 -2.8 -1.7 -3.7 .8 -.8 1.5 -1.9 1.5 -3.3 0 -2.5 -2 -4.5 -4.5 -4.5z"/>
+        <path d="M9.5 9c1.5 1 3.5 1 5 0"/>
+        <path d="M9 8c.4 -.4 .9 -.7 1.4 -.9"/>
+        <path d="M14 16c.5 .3 .9 .8 1 1.3"/>
+      </g>
+{% elseif key == 'soy' %}
+<g>
+        <path d="M4 16c0 -5 4.5 -10 10 -10 2 0 4 .6 5.5 1.5 -1 5.5 -5.5 11.5 -11 11.5 -2.5 0 -4.5 -1 -4.5 -3z"/>
+        <circle cx="9.5" cy="14"   r="1.6"/>
+        <circle cx="13"  cy="11.5" r="1.6"/>
+        <circle cx="16"  cy="9"    r="1.6"/>
+        <path d="M5 17c-.4 .8 -1.2 1.5 -2 1.8"/>
+      </g>
+{% elseif key == 'milk' %}
+<g>
+        <path d="M9 3h6"/>
+        <path d="M9 3v3l-1.5 3c-.3 .6 -.5 1.3 -.5 2v8.5c0 1.4 1.1 2.5 2.5 2.5h5c1.4 0 2.5 -1.1 2.5 -2.5V11c0 -.7 -.2 -1.4 -.5 -2L15 6V3"/>
+        <path d="M7 13h10"/>
+        <path d="M9.5 16.5h2"/>
+      </g>
+{% elseif key == 'nuts' %}
+<g>
+        <path d="M12 7c-3.5 0 -6 2.8 -6 6.5 0 3.5 2.5 6.5 6 6.5s6 -3 6 -6.5c0 -3.7 -2.5 -6.5 -6 -6.5z"/>
+        <path d="M9 13c1 -1 2 -1.5 3 -1.5s2 .5 3 1.5"/>
+        <path d="M9 16c1 1 2 1.5 3 1.5s2 -.5 3 -1.5"/>
+        <path d="M12 11.5v6"/>
+        <path d="M12 7c0 -2.2 1.5 -4 3.5 -4.5 .5 2 -.5 4 -2.5 4.8"/>
+        <path d="M12 7c-.3 -1.5 -1.5 -2.7 -3 -3"/>
+      </g>
+{% elseif key == 'celery' %}
+<g>
+        <path d="M9 21c-1 -3 -1.5 -7 -1 -11"/>
+        <path d="M12 21c-.3 -3.5 -.3 -7.5 .5 -11.5"/>
+        <path d="M15 21c.5 -3 1.2 -7 1 -11"/>
+        <path d="M8 10h8"/>
+        <path d="M8 10c-2 -1 -3 -3 -2.5 -5 1.8 .5 3 2 3 4"/>
+        <path d="M12.5 9.5c0 -2.5 1 -4.5 3 -5.5 1 2 .5 4.5 -1.5 6"/>
+        <path d="M16 10c2 -1.5 2.8 -3.5 2 -5.5 -1.8 .5 -3 2 -3.2 4"/>
+      </g>
+{% elseif key == 'mustard' %}
+<g>
+        <path d="M10 3h4v3h-4z"/>
+        <path d="M9.5 6h5l1.2 2.5c.2 .4 .3 .9 .3 1.4V20a1 1 0 0 1 -1 1h-7a1 1 0 0 1 -1 -1V9.9c0 -.5 .1 -1 .3 -1.4z"/>
+        <path d="M12 4.5v -2"/>
+        <path d="M12 13v3"/>
+      </g>
+{% elseif key == 'sesame' %}
+<g>
+        <ellipse cx="8" cy="9" rx="2.6" ry="1.6" transform="rotate(-25 8 9)"/>
+        <ellipse cx="16" cy="10" rx="2.6" ry="1.6" transform="rotate(20 16 10)"/>
+        <ellipse cx="12" cy="16" rx="2.8" ry="1.7" transform="rotate(-5 12 16)"/>
+        <path d="M7 8.6l1 .6"/>
+        <path d="M15.4 9.7l1 .4"/>
+        <path d="M11.2 15.6l1.2 .6"/>
+      </g>
+{% elseif key == 'sulphites' %}
+<g>
+        <path d="M7 3h10c0 4.5 -2.2 9 -5 9s-5 -4.5 -5 -9z"/>
+        <path d="M12 12v7"/>
+        <path d="M8.5 20h7"/>
+        <path d="M8.5 7h7"/>
+      </g>
+{% elseif key == 'lupin' %}
+<g>
+        <path d="M12 21v-7"/>
+        <path d="M9 14c1 -1 2 -1.5 3 -1.5s2 .5 3 1.5"/>
+        <ellipse cx="10.5" cy="11.5" rx="1.5" ry="1"/>
+        <ellipse cx="13.5" cy="11.5" rx="1.5" ry="1"/>
+        <ellipse cx="10.8" cy="9"   rx="1.4" ry="1"/>
+        <ellipse cx="13.2" cy="9"   rx="1.4" ry="1"/>
+        <ellipse cx="11"   cy="6.5" rx="1.3" ry=".9"/>
+        <ellipse cx="13"   cy="6.5" rx="1.3" ry=".9"/>
+        <ellipse cx="12"   cy="4.2" rx="1.2" ry=".8"/>
+        <path d="M9 17l-3 -1"/>
+        <path d="M15 17l3 -1"/>
+      </g>
+{% elseif key == 'molluscs' %}
+<g>
+        <path d="M21 14c0 4.4 -4 7 -9 7s-9 -2.6 -9 -7c0 -4 3.6 -7 8 -7 3.6 0 6.5 2.2 6.5 5.2 0 2.4 -1.8 4 -4 4 -1.7 0 -3 -1.1 -3 -2.6 0 -1.2 1 -2 2.2 -2 .9 0 1.5 .5 1.5 1.2"/>
+        <path d="M3 14c4 1.5 12 1.5 18 0"/>
+      </g>
+{% endif %}</svg>
+{% else %}<span class="fb-badge">{{ code }}</span>{% endif %}

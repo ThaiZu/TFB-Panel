@@ -1,0 +1,322 @@
+{% extends 'layouts/shop_operations.twig' %}
+{% block title %}{{ translations.invoice_title_prefix }} {{ invoice.invoice_number ?? '' }}{% endblock %}
+{% block content %}
+<div class="container-fluid py-4" style="max-width: 860px;">
+    <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+        <div>
+            <h3 class="mb-1">{{ translations.detail_heading }}</h3>
+            <p class="text-muted mb-0">{{ translations.detail_subtitle }}</p>
+        </div>
+        <a href="{{ root }}/royalties" class="btn btn-outline-secondary btn-sm">&larr; {{ translations.btn_back_to_list }}</a>
+    </div>
+
+    {% if not invoice %}
+        <div class="alert alert-danger">{{ translations.invoice_not_found }}</div>
+    {% else %}
+
+    {% if error %}
+    <div class="alert alert-danger alert-dismissible fade show shadow-sm">
+        <strong>{{ translations.alert_error_title }}</strong> {{ error }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    {% endif %}
+
+    {% if paymentProcessing %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <div class="alert alert-info mb-0">
+                <div class="d-flex flex-wrap align-items-start gap-3">
+                    <div class="spinner-border spinner-border-sm mt-1" role="status"></div>
+                    <div class="flex-grow-1">
+                        <strong>{{ translations.payment_processing_title }}</strong>
+                        <div>{{ translations.payment_processing_text }}</div>
+                        <div class="d-flex flex-wrap gap-2 mt-3">
+                            <form method="POST" action="{{ root }}/royalties/invoices/{{ invoice.id }}/refresh-payment" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-info">
+                                    {{ translations.btn_refresh_status }}
+                                </button>
+                            </form>
+                            <form method="POST" action="{{ root }}/royalties/invoices/{{ invoice.id }}/pay" class="d-inline">
+                                <input type="hidden" name="_csrf" value="{{ csrf_token ?? '' }}">
+                                <button type="submit" class="btn btn-sm btn-primary">
+                    {{ translations.btn_pay_again }}
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if paymentRefreshed %}
+    <div class="alert alert-success shadow-sm">
+        {{ translations.payment_refreshed }}
+    </div>
+    {% endif %}
+
+    {% if paymentCancelled %}
+    <div class="alert alert-warning shadow-sm">
+        {{ translations.payment_cancelled }}
+    </div>
+    {% endif %}
+
+    {% if invoice.status == 'overdue' and not paymentProcessing %}
+    <div class="alert alert-danger shadow-sm">
+        <strong>{{ translations.warning_label }}</strong> {{ translations.warning_overdue_invoice }}
+    </div>
+    {% endif %}
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+            <div>
+                <strong>{{ invoice.invoice_number }}</strong>
+                <div class="small text-muted">{{ translations.invoice_document_label }}</div>
+            </div>
+            <a href="{{ root }}{{ pdfUrl }}" class="btn btn-outline-primary btn-sm">
+                {{ translations.btn_download_pdf }}
+            </a>
+            {% set statusLabels = {
+                'issued': translations.status_issued,
+                'paid': translations.status_paid,
+                'overdue': translations.status_overdue,
+                'void': translations.status_void
+            } %}
+            {% set sc = {'issued':'secondary','paid':'success','overdue':'danger','void':'dark'} %}
+            <span class="badge bg-{{ sc[invoice.status] ?? 'secondary' }} fs-6">{{ statusLabels[invoice.status] ?? invoice.status }}</span>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <dl class="row mb-0">
+                        <dt class="col-6">{{ translations.field_issue_date }}</dt><dd class="col-6">{{ invoice.issue_date }}</dd>
+                        <dt class="col-6">{{ translations.field_due_date }}</dt><dd class="col-6">{{ invoice.due_date }}</dd>
+                        <dt class="col-6">{{ translations.field_currency }}</dt><dd class="col-6">{{ invoice.currency }}</dd>
+                    </dl>
+                </div>
+                <div class="col-md-6">
+                    <dl class="row mb-0">
+                        <dt class="col-5">{{ translations.field_net }}</dt><dd class="col-7 text-end">{{ invoice.net_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                        <dt class="col-5">{{ translations.field_vat }}</dt><dd class="col-7 text-end">{{ invoice.vat_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                        <dt class="col-5">{{ translations.field_gross }}</dt><dd class="col-7 text-end fw-bold">{{ invoice.gross_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <hr>
+
+            {% if invoice.payment_status == 'paid' %}
+                <div class="alert alert-success mb-0 shadow-sm">
+                    {{ translations.invoice_paid_thanks }}
+                </div>
+
+            {% elseif paymentProcessing %}
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <button class="btn btn-secondary" disabled>
+                        <span class="spinner-border spinner-border-sm me-1"></span>
+                        {{ translations.payment_in_progress }}
+                    </button>
+                    <form method="POST" action="{{ root }}/royalties/invoices/{{ invoice.id }}/refresh-payment" class="mb-0">
+                        <button type="submit" class="btn btn-outline-info">
+                            {{ translations.btn_check_payment_status }}
+                        </button>
+                    </form>
+                    <form method="POST" action="{{ root }}/royalties/invoices/{{ invoice.id }}/pay" class="mb-0">
+                        <input type="hidden" name="_csrf" value="{{ csrf_token ?? '' }}">
+                        <button type="submit" class="btn btn-primary">
+                            {{ translations.btn_pay_again }}
+                        </button>
+                    </form>
+                </div>
+
+            {% elseif invoice.status != 'void' and invoice.status != 'cancelled' %}
+                {% if stripeUnavailable %}
+                <div class="alert alert-warning shadow-sm">
+                    {{ translations.online_payments_unavailable }}
+                </div>
+                {% else %}
+                <form method="POST" action="{{ root }}/royalties/invoices/{{ invoice.id }}/pay"
+                      id="pay-form">
+                    <input type="hidden" name="_csrf" value="{{ csrf_token ?? '' }}">
+                    <div class="d-flex flex-wrap align-items-center gap-3">
+                        {% set pc = {
+                            'unpaid': 'warning',
+                            'pending': 'info',
+                            'paid': 'success',
+                            'failed': 'danger',
+                            'expired': 'secondary'
+                        } %}
+                        <span class="badge bg-{{ pc[invoice.payment_status] ?? 'secondary' }}">
+                            {{
+                                {
+                                    'unpaid': translations.payment_status_unpaid,
+                                    'pending': translations.payment_status_pending,
+                                    'paid': translations.payment_status_paid,
+                                    'failed': translations.payment_status_failed,
+                                    'expired': translations.payment_status_expired
+                                }[invoice.payment_status] ?? invoice.payment_status
+                            }}
+                        </span>
+                        <button type="submit" class="btn btn-primary" id="pay-btn">
+                            {{ translations.btn_pay }} {{ invoice.gross_amount|number_format(2,'.','') }} {{ invoice.currency }}
+                        </button>
+                        <small class="text-muted">{{ translations.payment_method_hint }}</small>
+                    </div>
+                </form>
+                <script>
+                document.getElementById('pay-form').addEventListener('submit', function() {
+                    var btn = document.getElementById('pay-btn');
+                    btn.disabled = true;
+                    btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> {{ translations.redirecting }}';
+                });
+                </script>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white">
+            <strong>{{ translations.invoice_details_heading }}</strong>
+        </div>
+        <div class="card-body">
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="small text-muted mb-1">{{ translations.invoice_data_label }}</div>
+                    <dl class="row mb-0">
+                        <dt class="col-5">{{ translations.field_issue_date }}</dt><dd class="col-7">{{ invoice.issue_date }}</dd>
+                        <dt class="col-5">{{ translations.field_due_date }}</dt><dd class="col-7">{{ invoice.due_date }}</dd>
+                        <dt class="col-5">{{ translations.field_currency }}</dt><dd class="col-7">{{ invoice.currency }}</dd>
+                    </dl>
+                </div>
+                <div class="col-md-6">
+                    <div class="small text-muted mb-1">{{ translations.financial_summary_label }}</div>
+                    <dl class="row mb-0">
+                        <dt class="col-5">{{ translations.field_net }}</dt><dd class="col-7 text-end">{{ invoice.net_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                        <dt class="col-5">{{ translations.field_vat }}</dt><dd class="col-7 text-end">{{ invoice.vat_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                        <dt class="col-5">{{ translations.field_gross }}</dt><dd class="col-7 text-end fw-bold">{{ invoice.gross_amount|number_format(2,'.','') }} {{ invoice.currency }}</dd>
+                    </dl>
+                </div>
+            </div>
+
+            <hr class="my-4">
+
+            <div class="row g-4">
+                <div class="col-md-6">
+                    <div class="small text-muted mb-2">{{ translations.seller_label }}</div>
+                    {% set seller = invoice.seller_snapshot is iterable ? invoice.seller_snapshot : {} %}
+                    <div class="border rounded p-3 bg-light">
+                        <div class="fw-semibold">{{ seller.seller_company_name ?? '—' }}</div>
+                        <div class="text-muted small">{{ seller.seller_company_address ?? '' }}{% if seller.seller_company_postcode or seller.seller_company_city %}, {{ seller.seller_company_postcode ?? '' }} {{ seller.seller_company_city ?? '' }}{% endif %}</div>
+                        <div class="small mt-2"><strong>{{ translations.tax_id_label }}:</strong> {{ seller.seller_tax_id ?? '—' }}</div>
+                        <div class="small"><strong>{{ translations.bank_label }}:</strong> {{ seller.seller_bank_name ?? '—' }}</div>
+                        <div class="small"><strong>{{ translations.account_label }}:</strong> {{ seller.seller_bank_iban ?? '—' }}</div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="small text-muted mb-2">{{ translations.recipient_label }}</div>
+                    {% set buyer = invoice.buyer_snapshot is iterable ? invoice.buyer_snapshot : {} %}
+                    <div class="border rounded p-3 bg-light">
+                        <div class="fw-semibold">{{ buyer.buyer_company_name ?? '—' }}</div>
+                        <div class="text-muted small">{{ buyer.buyer_company_address ?? '' }}{% if buyer.buyer_company_postcode or buyer.buyer_company_city %}, {{ buyer.buyer_company_postcode ?? '' }} {{ buyer.buyer_company_city ?? '' }}{% endif %}</div>
+                        <div class="small mt-2"><strong>{{ translations.tax_id_label }}:</strong> {{ buyer.buyer_tax_id ?? '—' }}</div>
+                        <div class="small"><strong>{{ translations.email_label }}:</strong> {{ buyer.billing_email ?? '—' }}</div>
+                    </div>
+                </div>
+            </div>
+
+            {% if lines is not empty %}
+            <div class="table-responsive mt-4">
+                <table class="table table-sm align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>#</th>
+                            <th>{{ translations.col_service }}</th>
+                            <th class="text-end">{{ translations.col_net }}</th>
+                            <th class="text-end">{{ translations.col_vat }}</th>
+                            <th class="text-end">{{ translations.col_gross }}</th>
+                            <th class="text-end">{{ translations.col_total }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for line in lines %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ line.line_label }}</td>
+                            <td class="text-end">{{ line.net_amount|number_format(2, '.', '') }} {{ line.currency ?? invoice.currency }}</td>
+                            <td class="text-end">{{ line.vat_amount|number_format(2, '.', '') }} {{ line.currency ?? invoice.currency }}</td>
+                            <td class="text-end fw-semibold">{{ line.gross_amount|number_format(2, '.', '') }} {{ line.currency ?? invoice.currency }}</td>
+                            <td class="text-end fw-semibold">{{ line.gross_amount|number_format(2, '.', '') }} {{ line.currency ?? invoice.currency }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="alert alert-light border mt-4 mb-0">{{ translations.no_royalty_lines }}</div>
+            {% endif %}
+        </div>
+    </div>
+
+    {% if settlement %}
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white"><strong>{{ translations.settlement_details_heading }}</strong></div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-5">{{ translations.field_period }}</dt>
+                <dd class="col-7">{{ settlement.period_start }} – {{ settlement.period_end }}</dd>
+                <dt class="col-5">{{ translations.field_turnover }}</dt>
+                <dd class="col-7">{{ settlement.turnover_amount|number_format(2,'.','') }} {{ settlement.turnover_currency }}</dd>
+                <dt class="col-5">{{ translations.field_royalties_percent }}</dt>
+                <dd class="col-7">{{ (settlement.royalties_percentage * 100)|number_format(2, '.', '') }}%</dd>
+                <dt class="col-5">{{ translations.field_royalties_amount }}</dt>
+                <dd class="col-7 fw-bold">{{ settlement.final_amount|number_format(2,'.','') }} {{ settlement.currency }}</dd>
+            </dl>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if payments is not empty %}
+    <div class="card border-0 shadow-sm mt-4">
+        <div class="card-header bg-white"><strong>{{ translations.payment_history_heading }}</strong></div>
+        <div class="card-body p-0 table-responsive">
+            <table class="table table-sm mb-0">
+                <thead class="table-light">
+                    <tr><th>{{ translations.col_date }}</th><th>{{ translations.col_status }}</th><th>{{ translations.col_amount }}</th><th>{{ translations.col_info }}</th></tr>
+                </thead>
+                <tbody>
+                {% for p in payments %}
+                    {% set ps = {'created':'secondary','pending':'info','succeeded':'success','failed':'danger','expired':'secondary','refunded':'warning'} %}
+                    <tr>
+                        <td>{{ p.created_at }}</td>
+                        <td>
+                            <span class="badge bg-{{ ps[p.status] ?? 'secondary' }}">
+                                {{
+                                    {
+                                        'created': translations.payment_history_status_created,
+                                        'pending': translations.payment_history_status_pending,
+                                        'succeeded': translations.payment_history_status_succeeded,
+                                        'failed': translations.payment_history_status_failed,
+                                        'expired': translations.payment_history_status_expired,
+                                        'refunded': translations.payment_history_status_refunded
+                                    }[p.status] ?? p.status
+                                }}
+                            </span>
+                        </td>
+                        <td>{{ p.amount|number_format(2,'.','') }} {{ p.currency }}</td>
+                        <td>
+                            {% if p.failure_reason %}<small class="text-danger d-block">{{ p.failure_reason }}</small>{% endif %}
+                            {% if p.paid_at %}<small class="text-success d-block">{{ translations.paid_on }} {{ p.paid_at }}</small>{% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    {% endif %}
+</div>
+{% endblock %}

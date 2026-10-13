@@ -41,8 +41,9 @@ class EmployeeRepository {
         return $response['data'] ? new EmployeeModel($response['data']) : null;
     }
 
-    public function getAll($id_shop) {
-        $response = $this->apiClient->get("/shops/{$id_shop}/employees");
+    public function getAll($id_shop, array $include = []) {
+        $queryStr = !empty($include) ? '?include=' . urlencode(implode(',', $include)) : '';
+        $response = $this->apiClient->get("/shops/{$id_shop}/employees{$queryStr}");
         $employees = [];
 
         if(isset($response['data'])){

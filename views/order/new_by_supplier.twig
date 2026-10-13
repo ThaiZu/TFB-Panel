@@ -1,11 +1,11 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/material_orders.twig' %}
 {% block title %}{{ translations.new_order }}{% endblock %}
 {% block page_heading %}
 <div class="page-heading">
-    <nav aria-label="breadcrumb">
+    <nav aria-label="{{ translations.breadcrumb }}">
         <ol class="breadcrumb">
-            <li class="breadcrumb-item"><a href="{{ root }}/Dashboard">Dashboard</a></li>
-            <li class="breadcrumb-item"><a href="{{ root }}/material-suppliers/{{ supplier.getId() }}/orders">{{ translations.order }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ root }}/Statistic/sales">{{ translations.dashboard }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ root }}/material-orders/pending">{{ translations.order }}</a></li>
             <li class="breadcrumb-item active">{{ translations.new_order }}</li>
         </ol>
     </nav>
@@ -14,52 +14,52 @@
     </h3>
 </div>
 {% endblock %}
-{% block content %}
+{% block order_content %}
 <style>
-.wz-strip{background:#fff;border:1px solid #e8e8e8;border-radius:8px;padding:0 20px;display:flex;align-items:center;overflow-x:auto;gap:0;margin-bottom:20px}
-.wz-step{display:flex;align-items:center;gap:7px;padding:12px 0;cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;margin-right:4px;font-size:13px;color:#888;transition:color .2s}
+.wz-strip{background:#fff;border:1px solid var(--fb-border);border-radius:8px;padding:0 20px;display:flex;align-items:center;overflow-x:auto;gap:0;margin-bottom:20px}
+.wz-step{display:flex;align-items:center;gap:7px;padding:12px 0;cursor:pointer;white-space:nowrap;border-bottom:2.5px solid transparent;margin-right:4px;font-size:13px;color:var(--fb-muted);transition:color .2s}
 .wz-step:not(:last-child)::after{content:'›';color:#ccc;font-size:13px;margin-left:16px}
-.wz-step-num{width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:#f0f0f0;color:#888;flex-shrink:0;transition:all .2s}
-.wz-step.active{border-bottom-color:#435ebe;color:#222;font-weight:500}
-.wz-step.active .wz-step-num{background:#435ebe;color:#fff}
+.wz-step-num{width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;background:var(--fb-soft);color:var(--fb-muted);flex-shrink:0;transition:all .2s}
+.wz-step.active{border-bottom-color:var(--fb-primary);color:var(--fb-text);font-weight:500}
+.wz-step.active .wz-step-num{background:var(--fb-primary);color:#fff}
 .wz-step.done .wz-step-num{background:#198754;color:#fff}
 .wz-step.done{color:#198754}
 .wz-step.locked{cursor:default;opacity:.42;pointer-events:none}
 .wz-step.locked .wz-step-num{background:#e0e0e0;color:#bbb}
 .wz-panel{display:none}
 .wz-panel.active{display:block}
-.wz-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;background:#2c3e6b;color:#e8edf8}
+.wz-table th{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;background:var(--fb-soft);color:var(--fb-text)}
 .wz-table thead{position:sticky;top:0;z-index:2;box-shadow:0 2px 3px rgba(0,0,0,.15)}
 .wz-table-wrap{overflow-x:auto;overflow-y:auto;max-height:520px}
-.cat-sep td{background:#f8f8f8;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:#888;padding:5px 12px;border-top:1.5px solid #e8e8e8}
+.cat-sep td{background:var(--fb-soft);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--fb-muted);padding:5px 12px;border-top:1.5px solid var(--fb-border)}
 .mono{font-family:monospace}
 .wz-nav{display:flex;justify-content:space-between;margin-top:14px;gap:8px}
 .tier-badge{display:inline-flex;flex-direction:column;align-items:center;padding:10px 14px;border-radius:8px;border:1.5px solid #ddd;background:#fff;min-width:110px;text-align:center;transition:all .2s;cursor:pointer}
-.tier-badge.active{border-color:#435ebe;background:#eef2ff}
+.tier-badge.active{border-color:var(--fb-primary);background:var(--fb-soft)}
 .tier-badge.free{border-color:#198754;background:#d1fae5}
-.tier-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#888;margin-bottom:3px}
-.tier-badge.active .tier-label{color:#435ebe}
+.tier-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--fb-muted);margin-bottom:3px}
+.tier-badge.active .tier-label{color:var(--fb-primary)}
 .tier-badge.free .tier-label{color:#198754}
 .tier-price{font-family:monospace;font-size:15px;font-weight:700}
-.tier-badge.active .tier-price{color:#435ebe}
+.tier-badge.active .tier-price{color:var(--fb-primary)}
 .tier-badge.free .tier-price{color:#198754}
-.tier-sub{font-size:10px;color:#888;margin-top:2px}
+.tier-sub{font-size:10px;color:var(--fb-muted);margin-top:2px}
 .slider-row{display:flex;align-items:center;gap:12px}
 .sum-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:8px;padding:14px 16px}
-.sum-card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;display:block;margin-bottom:5px}
+.sum-card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fb-muted);display:block;margin-bottom:5px}
 .sum-card-value{font-family:monospace;font-size:20px;font-weight:500}
 .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.param-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#888;margin-bottom:4px}
+.param-field label{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--fb-muted);margin-bottom:4px}
 .param-field input,.param-field select{font-size:13px;padding:6px 10px;border:1.5px solid #ddd;border-radius:6px;outline:none;background:#fff}
-.param-field input:focus,.param-field select:focus{border-color:#435ebe}
+.param-field input:focus,.param-field select:focus{border-color:var(--fb-primary)}
 #step1Table{font-size:11px}
 #step1Table th{padding:4px 5px;font-size:10px}
 #step1Table td{padding:3px 5px}
 /* ── Typography system ── */
-.wz-name{font-size:13px;font-weight:500;color:#222;line-height:1.35}
-.wz-meta{font-size:10px;color:#888;font-family:monospace;margin-top:1px;line-height:1.3}
+.wz-name{font-size:13px;font-weight:500;color:var(--fb-text);line-height:1.35}
+.wz-meta{font-size:10px;color:var(--fb-muted);font-family:monospace;margin-top:1px;line-height:1.3}
 .wz-num{font-family:monospace;font-size:12px}
-.wz-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#888}
+.wz-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--fb-muted)}
 #orderBody td,#confBody td{font-size:12px;vertical-align:middle}
 #orderBody input.form-control{font-size:12px}
 /* ── Step validation error ── */
@@ -91,7 +91,7 @@
 </div>
 {# STEP 1 #}
 <div class="wz-panel active" id="wzPanel1">
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header"><h5 class="card-title mb-0">{{ translations.demand_parameters }}</h5></div>
         <div class="card-body">
             <div class="param-row">
@@ -111,20 +111,39 @@
         </div>
         <div id="periodBarStep1" class="d-flex gap-2 flex-wrap"></div>
     </div>
-    <div class="card mb-3">
+    <div id="supplierPeriodBarStep1Wrap" class="availability-periods-bar mb-3" style="display:none;">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="text-muted" style="font-size:.8rem;font-weight:600;">
+                <i class="bi bi-truck me-1"></i>{{ translations.supplier_availability_periods }}:
+            </span>
+            <small class="text-muted">{{ translations.supplier_availability_periods_hint }}</small>
+        </div>
+        <div id="supplierPeriodBarStep1" class="d-flex gap-2 flex-wrap"></div>
+    </div>
+    <div class="card fb-card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <div>
                 <h5 class="card-title mb-0">{{ translations.supplier_products_stock_minimum }}</h5>                <small class="text-muted">{{ translations.stock_min_description }}</small>
             </div>
-            <div class="form-check form-switch mb-0">
-                <input class="form-check-input" type="checkbox" id="toggleZeroOrder">
-                <label class="form-check-label" for="toggleZeroOrder" style="font-size:11px;cursor:pointer">{{ translations.show_zero }}</label>
+            <div class="d-flex align-items-center gap-3 flex-wrap">
+                <div class="form-check form-switch mb-0">
+                    <input class="form-check-input" type="checkbox" id="toggleZeroOrder">
+                    <label class="form-check-label" for="toggleZeroOrder" style="font-size:11px;cursor:pointer">{{ translations.show_zero }}</label>
+                </div>
+                <div class="btn-group btn-group-sm" role="group" aria-label="{{ translations.product_presentation }}">
+                    <button type="button" class="btn btn-outline-secondary active" id="productViewTable" aria-pressed="true" onclick="setProductPresentation('table')">
+                        <i class="bi bi-list-ul me-1"></i>{{ translations.product_view_table }}
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" id="productViewCards" aria-pressed="false" onclick="setProductPresentation('cards')">
+                        <i class="bi bi-grid-3x3-gap-fill me-1"></i>{{ translations.product_view_cards }}
+                    </button>
+                </div>
             </div>
         </div>
         <div class="card-body p-0">
             <div id="step1Loading" class="text-center py-4 text-muted" style="display:none"><div class="spinner-border spinner-border-sm me-2"></div> {{ translations.loading }}...</div>
-            <div class="wz-table-wrap">
-                <table class="table table-sm wz-table mb-0" id="step1Table">
+            <div class="wz-table-wrap" id="step1TableWrap">
+                <div class="table-responsive" tabindex="0"><table class="table table-sm wz-table mb-0" id="step1Table">
                     <thead><tr>
                         <th class="text-start" style="min-width:120px">{{ translations.product }}</th>
                         <th>{{ translations.sku }}</th><th>{{ translations.unit }}</th>
@@ -142,7 +161,10 @@
                     </tr></thead>
                     <tfoot id="step1Foot"></tfoot>
                     <tbody id="step1Body"><tr><td colspan="14" class="text-center text-muted py-4">{{ translations.click_refresh_to_load }}</td></tr></tbody>
-                </table>
+                </table></div>
+            </div>
+            <div id="step1CardsWrap" class="mo-product-cards-wrap" hidden>
+                <div id="step1Cards" class="mo-product-grid" aria-live="polite"></div>
             </div>
         </div>
     </div>
@@ -157,22 +179,22 @@
 </div>
 {# STEP 2 #}
 <div class="wz-panel" id="wzPanel2">
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header"><h5 class="card-title mb-0">{{ translations.supplier_data }}</h5></div>
         <div class="card-body">
             <div class="row g-3">
                 <div class="col-md-4">
-                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">{{ translations.supplier }}</div>
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:var(--fb-muted);letter-spacing:.06em;margin-bottom:4px">{{ translations.supplier }}</div>
                     <div class="fw-bold fs-5">{{ supplier.getName() }}</div>
                 </div>
                 <div class="col-md-4">
-                    <div class="text-uppercase fw-bold" style="font-size:10px;color:#888;letter-spacing:.06em;margin-bottom:4px">{{ translations.type }}</div>
+                    <div class="text-uppercase fw-bold" style="font-size:10px;color:var(--fb-muted);letter-spacing:.06em;margin-bottom:4px">{{ translations.type }}</div>
                     <div>{{ supplier.getType() }}</div>
                 </div>
             </div>
         </div>
     </div>
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header"><h5 class="card-title mb-0">{{ translations.delivery_mode_title }}</h5></div>
         <div class="card-body">
             <div class="d-flex gap-2 flex-wrap">
@@ -181,30 +203,30 @@
             </div>
         </div>
     </div>
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
             <h5 class="card-title mb-0">{{ translations.delivery_date }}</h5>
-            <span id="delivTermsBadge" class="d-none" style="font-size:11px;color:#888"></span>
+            <span id="delivTermsBadge" class="d-none" style="font-size:11px;color:var(--fb-muted)"></span>
         </div>
         <div class="card-body">
             <div class="row g-3" id="delivDateWrap">
                 <div class="col-md-3">
-                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#435ebe">{{ translations.delivery_1 }}</label>
+                    <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--fb-primary)">{{ translations.delivery_1 }}</label>
                     <input type="text" class="form-control flatpickr-input" id="delivDate1"
                            placeholder="{{ translations.select_delivery_date }}" readonly>
-                    <div id="delivDate1Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
+                    <div id="delivDate1Hint" class="mt-1" style="font-size:10px;color:var(--fb-muted);min-height:14px"></div>
                 </div>
                 <div class="col-md-3" id="delivDate2Wrap" style="display:none">
                     <label class="form-label fw-bold" style="font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#198754">{{ translations.delivery_2 }}</label>
                     <input type="text" class="form-control flatpickr-input" id="delivDate2"
                            placeholder="{{ translations.select_delivery_date }}" readonly>
-                    <div id="delivDate2Hint" class="mt-1" style="font-size:10px;color:#888;min-height:14px"></div>
+                    <div id="delivDate2Hint" class="mt-1" style="font-size:10px;color:var(--fb-muted);min-height:14px"></div>
                 </div>
             </div>
         </div>
     </div>
     {% if orderConfig and orderConfig.tiers is defined and orderConfig.tiers|length > 0 %}
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header"><h5 class="card-title mb-0">{{ translations.delivery_cost_tiers }}</h5></div>
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2">
@@ -230,7 +252,7 @@
 </div>
 {# STEP 3 #}
 <div class="wz-panel" id="wzPanel3">
-    <div class="card mb-3" id="splitPanel" style="display:none">
+    <div class="card fb-card mb-3" id="splitPanel" style="display:none">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">{{ translations.delivery_split }}</h5>
             <div class="d-flex gap-2"><span class="badge bg-primary" id="bdg1">50%</span><span class="badge bg-success" id="bdg2">50%</span></div>
@@ -241,7 +263,7 @@
                 <input type="range" id="splitSlider" min="0" max="100" value="50" class="form-range" oninput="onSlider(this.value)">
                 <span class="mono fw-bold text-success" id="pct2" style="min-width:38px;text-align:right">50%</span>
             </div>
-            <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:#888">
+            <div class="d-flex justify-content-between mt-1" style="font-size:11px;color:var(--fb-muted)">
                 <span>{{ translations.delivery_1 }}</span><span>{{ translations.delivery_2 }}</span>
             </div>
         </div>
@@ -255,17 +277,25 @@
         </div>
         <div id="periodBarStep3" class="d-flex gap-2 flex-wrap"></div>
     </div>
-    <div class="card mb-3">
+    <div id="supplierPeriodBarStep3Wrap" class="availability-periods-bar mb-3" style="display:none;">
+        <div class="d-flex align-items-center gap-2 mb-2">
+            <span class="text-muted" style="font-size:.8rem;font-weight:600;">
+                <i class="bi bi-truck me-1"></i>{{ translations.supplier_availability_periods }}:
+            </span>
+        </div>
+        <div id="supplierPeriodBarStep3" class="d-flex gap-2 flex-wrap"></div>
+    </div>
+    <div class="card fb-card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">{{ translations.order_details }}</h5>
             <button class="btn btn-outline-secondary btn-sm" onclick="addProductModal()">{{ translations.add_product_btn }}</button>
         </div>
         <div class="wz-table-wrap">
-            <table class="table table-sm wz-table mb-0">
+            <div class="table-responsive" tabindex="0"><table class="table table-sm wz-table mb-0">
                 <thead id="orderHead"></thead>
                 <tbody id="orderBody"></tbody>
                 <tfoot id="orderFoot"></tfoot>
-            </table>
+            </table></div>
         </div>
     </div>
     <div class="row g-3 mb-3" id="sumCards"></div>
@@ -276,17 +306,17 @@
 </div>
 {# STEP 4 #}
 <div class="wz-panel" id="wzPanel4">
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header"><h5 class="card-title mb-0">{{ translations.summary }}</h5></div>
         <div class="card-body"><div class="row g-3" id="sumGrid"></div></div>
     </div>
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-header d-flex align-items-center justify-content-between">
             <h5 class="card-title mb-0">{{ translations.bon_de_commande }}</h5>
             <button class="btn btn-outline-secondary btn-sm" onclick="wzNav(3)">&#x270F; {{ translations.modify }}</button>
         </div>
         <div class="wz-table-wrap">
-            <table class="table table-sm wz-table mb-0">
+            <div class="table-responsive" tabindex="0"><table class="table table-sm wz-table mb-0">
                 <thead><tr>
                     <th class="text-start" style="min-width:160px">{{ translations.product }}</th>
                     <th>{{ translations.sku }}</th><th class="text-center">{{ translations.quantity }}</th><th class="text-center">{{ translations.pack_quantity }}</th>
@@ -294,10 +324,10 @@
                 </tr></thead>
                 <tbody id="confBody"></tbody>
                 <tfoot id="confFoot"></tfoot>
-            </table>
+            </table></div>
         </div>
     </div>
-    <div class="card mb-3">
+    <div class="card fb-card mb-3">
         <div class="card-body text-center py-4">
             <p class="text-muted mb-3">{{ translations.review_and_submit }}</p>
             <button class="btn btn-success btn-lg px-5" id="submitBtn" onclick="submitOrder()">
@@ -327,6 +357,8 @@
     </div></div>
 </div>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+{% endblock %}
+{% block scripts %}
 <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 <script>
 (function(){
@@ -344,6 +376,9 @@ var orderSubmitting=false;
 /* ── Filtry okresów dostępności ── */
 var periodFilterStep1 = 'all';
 var periodFilterStep3 = 'all';
+var supplierPeriodFilterStep1 = 'all';
+var supplierPeriodFilterStep3 = 'all';
+var productPresentation = 'table';
 /* ── Translations ── */
 var TRANS = {
     loading:                         '{{ translations.loading|e("js") }}',
@@ -382,12 +417,17 @@ var TRANS = {
     min_packs:                       '{{ translations.min_packs|e("js") }}',
     product:                         '{{ translations.product|e("js") }}',
     unit_price:                      '{{ translations.unit_price|e("js") }}',
+    price_per_unit_short:             '{{ translations.price_per_unit_short|e("js") }}',
     pack_price_net:                  '{{ translations.pack_price_net|e("js") }}',
     free:                            '{{ translations.free|e("js") }}',
     select_product:                  '{{ translations.select_product|e("js") }}',
     order:                           '{{ translations.order|e("js") }}',
     subtotal:                         '{{ translations.subtotal|e("js") }}',
     stock:                           '{{ translations.stock|e("js") }}',
+    forecast:                        '{{ translations.forecast|e("js") }}',
+    to_order_short:                  '{{ translations.to_order_short|e("js") }}',
+    col_pieces:                      '{{ translations.col_pieces|e("js") }}',
+    col_value:                       '{{ translations.col_value|e("js") }}',
     pack_carton:                     '{{ translations.pack_carton|e("js") }}',
     carton_short:                    '{{ translations.carton_short|e("js") }}',
     cartons_to_order:                '{{ translations.cartons_to_order|e("js") }}',
@@ -395,6 +435,12 @@ var TRANS = {
     order_value:                     '{{ translations.order_value|e("js") }}',
     cartons:                         '{{ translations.cartons|e("js") }}',
     supplier_product_inactive_warning: '{{ translations.supplier_product_inactive_warning|e("js") }}',
+    supplier_availability_periods:    '{{ translations.supplier_availability_periods|e("js") }}',
+    all_supplier_products:            '{{ translations.all_supplier_products|e("js") }}',
+    supplier_available_packs:         '{{ translations.supplier_available_packs|e("js") }}',
+    product_view_table:              '{{ translations.product_view_table|e("js") }}',
+    product_view_cards:              '{{ translations.product_view_cards|e("js") }}',
+    no_image:                        '{{ translations.no_image|e("js") }}',
 };
 function wzNav(step){
     currentStep=step;
@@ -461,8 +507,8 @@ function getNextValidDeliveryDate(){
     return minStr;
 }
 // TODO: localize day names
-var DAY_NAMES_PL={1:'Pon',2:'Wt',3:'\u015ar',4:'Czw',5:'Pt',6:'Sob',7:'Nie'};
-var DAY_NAMES_FULL_PL={1:'Poniedzia\u0142ek',2:'Wtorek',3:'\u015aroda',4:'Czwartek',5:'Pi\u0105tek',6:'Sobota',7:'Niedziela'};
+var DAY_NAMES_PL=Object.fromEntries('{{ translations.weekdays_short_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
+var DAY_NAMES_FULL_PL=Object.fromEntries('{{ translations.weekdays_long_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
 function formatDatePL(dateStr){var p=dateStr.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
 function getDelivDateError(dateStr){
     if(!meetsLeadTime(dateStr)){
@@ -569,6 +615,20 @@ function goStep3(){
 }
 window.goStep2=goStep2;
 window.goStep3=goStep3;
+function setProductPresentation(mode){
+    productPresentation=mode==='cards'?'cards':'table';
+    var table=document.getElementById('step1TableWrap'),cards=document.getElementById('step1CardsWrap');
+    if(table) table.hidden=productPresentation!=='table';
+    if(cards) cards.hidden=productPresentation!=='cards';
+    var tableButton=document.getElementById('productViewTable'),cardsButton=document.getElementById('productViewCards');
+    if(tableButton){tableButton.classList.toggle('active',productPresentation==='table');tableButton.setAttribute('aria-pressed',productPresentation==='table'?'true':'false');}
+    if(cardsButton){cardsButton.classList.toggle('active',productPresentation==='cards');cardsButton.setAttribute('aria-pressed',productPresentation==='cards'?'true':'false');}
+    try{localStorage.setItem('tfbuddy.material-order.product-presentation',productPresentation);}catch(ignore){}
+}
+function restoreProductPresentation(){
+    try{setProductPresentation(localStorage.getItem('tfbuddy.material-order.product-presentation')||'table');}catch(ignore){setProductPresentation('table');}
+}
+window.setProductPresentation=setProductPresentation;
 function loadStockItems(){
     var date=document.getElementById('paramDate').value;
     var days=document.getElementById('paramDays').value;
@@ -578,8 +638,12 @@ function loadStockItems(){
     /* Ukryj pasek badge'y na czas ładowania — pokaże się dopiero gdy dane są gotowe */
     var w1=document.getElementById('periodBarStep1Wrap');
     var w3=document.getElementById('periodBarStep3Wrap');
+    var sw1=document.getElementById('supplierPeriodBarStep1Wrap');
+    var sw3=document.getElementById('supplierPeriodBarStep3Wrap');
     if(w1) w1.style.display='none';
     if(w3) w3.style.display='none';
+    if(sw1) sw1.style.display='none';
+    if(sw3) sw3.style.display='none';
     var url=`{{ root }}/ajax/material-suppliers/${SUPPLIER_ID}/orders/new/items`
         +'?beginning_of_period='+encodeURIComponent(date)
         +'&requisition_period_days='+encodeURIComponent(days)
@@ -593,6 +657,8 @@ function loadStockItems(){
             ITEMS=resp.data||[];
             periodFilterStep1='all';
             periodFilterStep3='all';
+            supplierPeriodFilterStep1='all';
+            supplierPeriodFilterStep3='all';
             collectAndBuildPeriodBars();
             renderStep1Table();
             buildOrderFromItems();
@@ -603,21 +669,51 @@ function loadStockItems(){
         });
 }
 window.loadStockItems=loadStockItems;
-function renderStep1Table(){
-    var tbody=document.getElementById('step1Body');
+function visibleStep1Items(){
     var hideZero=!document.getElementById('toggleZeroOrder').checked;
-    if(!ITEMS.length){tbody.innerHTML='<tr><td colspan="14" class="text-center text-muted py-4">'+TRANS.no_products_for_supplier+'</td></tr>';renderStep1Totals();return;}
-
-    /* Filtruj zgodnie z aktywnym okresem i przełącznikiem "pokaż zerowe" */
-    var visibleItems=ITEMS.filter(function(item){
+    return ITEMS.filter(function(item){
         if(hideZero && (item.qty_to_order||0)<=0) return false;
         if(periodFilterStep1!=='all'){
             var ids=(item.availability_period_ids||[]).map(String);
             if(!ids.includes(String(periodFilterStep1))) return false;
         }
+        if(supplierPeriodFilterStep1!=='all'){
+            if(!itemMatchesSupplierPeriodGroup(item,supplierPeriodFilterStep1)) return false;
+        }
         return true;
     });
-
+}
+function supplierPackLimit(item){
+    if((item.supplier_stock_mode||'').toUpperCase()!=='LIMITED') return null;
+    var value=Number(item.supplier_available_packs);
+    return Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+}
+function orderPackLimit(order){
+    if((order.supplier_stock_mode||'').toUpperCase()!=='LIMITED') return null;
+    var value=Number(order.supplier_available_packs);
+    return Number.isFinite(value)?Math.max(0,Math.floor(value)):0;
+}
+function limitAttribute(item){
+    var limit=supplierPackLimit(item);
+    return limit===null?'':' max="'+limit+'"';
+}
+function supplierStockLabel(item){
+    var limit=supplierPackLimit(item);
+    return limit===null?'':'<div style="font-size:9px;color:#0f766e" class="mono">'+escH(TRANS.supplier_available_packs)+': '+limit+' '+escH(TRANS.carton_short)+'</div>';
+}
+function clampItemPacks(mid,value){
+    var item=ITEMS.find(function(x){return x.id_material===mid;});
+    var packs=Math.max(0,parseInt(value,10)||0);
+    var limit=item?supplierPackLimit(item):null;
+    return limit===null?packs:Math.min(packs,limit);
+}
+function renderStep1Table(){
+    var tbody=document.getElementById('step1Body');
+    if(!ITEMS.length){
+        tbody.innerHTML='<tr><td colspan="14" class="text-center text-muted py-4">'+TRANS.no_products_for_supplier+'</td></tr>';
+        renderStep1Cards([]);renderStep1Totals();return;
+    }
+    var visibleItems=visibleStep1Items();
     var html='';
     var lastCat='';
     visibleItems.forEach(function(item){
@@ -629,7 +725,7 @@ function renderStep1Table(){
         var ps=item.pack?item.pack.pack_size:1;
         var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
         var cp=item.stock_minimum_packs||0;
-        var val=(VALID[mid]!==undefined)?VALID[mid]:cp;
+        var val=packsForItem(item);
         var stock=item.in_stock_quantity||0;
         var sclass=stock<=0?'text-danger fw-bold':(stock<(item.qty_to_order||0)?'text-warning fw-bold':'text-success');
         var periodIds=(item.availability_period_ids||[]).join(',');
@@ -639,49 +735,106 @@ function renderStep1Table(){
         var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
         html+='<tr data-period-ids="'+periodIds+'">'
             +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+inactiveIcon+'</div>'
-            +(ps>1?'<div style="font-size:9px;color:#888" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(item.unit_name||'')+'</div>':'')
+            +(ps>1?'<div style="font-size:9px;color:var(--fb-muted)" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(item.unit_name||'')+'</div>':'')
+            +supplierStockLabel(item)
             +'</td>'
-            +'<td class="mono" style="font-size:10px;color:#888">'+escH(item.supplier_sku||'')+'</td>'
-            +'<td class="text-center" style="font-size:10px;color:#888">'+escH(item.unit_name||'')+'</td>'
+            +'<td class="mono" style="font-size:10px;color:var(--fb-muted)">'+escH(item.supplier_sku||'')+'</td>'
+            +'<td class="text-center" style="font-size:10px;color:var(--fb-muted)">'+escH(item.unit_name||'')+'</td>'
             +'<td class="text-end mono '+sclass+'">'+fN(stock)+'</td>'
             +'<td class="text-end mono">'+fN(item.forecasted_usage||0)+'</td>'
             +'<td class="text-end mono">'+fN(item.minimum_quantity||0)+'</td>'
             +'<td class="text-end mono fw-bold" style="color:#dc3545">'+fN(item.qty_to_order||0)+'</td>'
-            +'<td class="text-center mono" style="color:#888">'+fN(ps)+'</td>'
-            +'<td class="text-center mono fw-bold" style="color:#435ebe">'+cp+'</td>'
+            +'<td class="text-center mono" style="color:var(--fb-muted)">'+fN(ps)+'</td>'
+            +'<td class="text-center mono fw-bold" style="color:var(--fb-primary)">'+cp+'</td>'
             +'<td class="text-center">'
-            +'<input type="number" class="form-control form-control-sm text-center mono px-1 py-0" style="width:62px;display:inline-block;border-color:#198754;font-size:11px" min="0" value="'+val+'" onchange="setValidated('+mid+',this.value)">'
+            +'<input type="number" data-validated-mid="'+mid+'" class="form-control form-control-sm text-center mono px-1 py-0" style="width:62px;display:inline-block;border-color:#198754;font-size:11px" min="0"'+limitAttribute(item)+' value="'+val+'" oninput="setValidated('+mid+',this.value)">'
             +'</td>'
             +'<td class="text-end mono" style="font-size:11px">'+fN(item.base_unit_price_net||0,2)+'</td>'
-            +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid #e8e8e8" id="s1p_'+mid+'">'+pieces+'</td>'
+            +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid var(--fb-border)" id="s1p_'+mid+'" data-s1-pieces-mid="'+mid+'">'+pieces+'</td>'
             +'<td class="text-end mono" style="font-size:11px">'+fN(packPrice,2)+'</td>'
-            +'<td class="text-end mono fw-bold" style="color:#198754" id="s1v_'+mid+'">'+fN(itemVal,2)+'</td>'
+            +'<td class="text-end mono fw-bold" style="color:#198754" id="s1v_'+mid+'" data-s1-value-mid="'+mid+'">'+fN(itemVal,2)+'</td>'
             +'</tr>';
     });
     if(!html){
+        var hideZero=!document.getElementById('toggleZeroOrder').checked;
         tbody.innerHTML='<tr><td colspan="14" class="text-center text-muted py-4">'+(hideZero?TRANS.no_products_to_order_toggle:TRANS.no_items)+'</td></tr>';
-        renderStep1Totals();return;
-    }
-    tbody.innerHTML=html;
+    } else tbody.innerHTML=html;
+    renderStep1Cards(visibleItems);
     renderStep1Totals();
+}
+function renderStep1Cards(visibleItems){
+    var container=document.getElementById('step1Cards');
+    if(!container) return;
+    if(!visibleItems.length){
+        var hideZero=!document.getElementById('toggleZeroOrder').checked;
+        container.innerHTML='<div class="mo-product-cards-empty">'+escH(ITEMS.length?(hideZero?TRANS.no_products_to_order_toggle:TRANS.no_items):TRANS.no_products_for_supplier)+'</div>';
+        return;
+    }
+    container.innerHTML=visibleItems.map(function(item){
+        var mid=item.id_material, ps=item.pack?item.pack.pack_size:1, packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
+        var packs=packsForItem(item), pieces=packs*ps, value=packs*packPrice;
+        var image=item.photo_url
+            ? '<div class="mo-product-card__image"><img src="'+escH(item.photo_url)+'" alt="'+escH(item.material_name)+'" loading="lazy" onerror="this.parentElement.outerHTML=productImagePlaceholder()"></div>'
+            : productImagePlaceholder();
+        return '<article class="mo-product-card" data-product-card="'+mid+'">'
+            +image
+            +'<div class="mo-product-card__body">'
+            +'<div class="mo-product-card__details">'
+            +'<div class="mo-product-card__category">'+escH(item.category_name||'')+'</div>'
+            +'<div class="mo-product-card__name">'+escH(item.material_name)+'</div>'
+            +'<div class="mo-product-card__meta">'+escH(item.supplier_sku||'')+' · '+fN(ps)+' '+escH(item.unit_name||'')+'</div>'
+            +supplierStockLabel(item)
+            +'<div class="mo-product-card__metrics">'
+            +'<div class="mo-product-card__metric"><span>'+escH(TRANS.stock)+'</span><strong>'+fN(item.in_stock_quantity||0)+'</strong></div>'
+            +'<div class="mo-product-card__metric"><span>'+escH(TRANS.forecast)+'</span><strong>'+fN(item.forecasted_usage||0)+'</strong></div>'
+            +'<div class="mo-product-card__metric mo-product-card__metric--order"><span>'+escH(TRANS.to_order_short)+'</span><strong>'+fN(item.qty_to_order||0)+'</strong></div>'
+            +'</div>'
+            +'</div>'
+            +'<div class="mo-product-card__order">'
+            +'<div class="mo-product-card__quantity-label">'+escH(TRANS.cartons_to_order)+'</div>'
+            +'<div class="mo-product-card__quantity">'
+            +'<button type="button" class="btn btn-outline-secondary btn-sm" aria-label="-" onclick="adjustValidated('+mid+',-1)"><i class="bi bi-dash" aria-hidden="true"></i><span class="visually-hidden">-</span></button>'
+            +'<input type="number" data-validated-mid="'+mid+'" class="form-control form-control-sm mono" min="0"'+limitAttribute(item)+' value="'+packs+'" oninput="setValidated('+mid+',this.value)">'
+            +'<button type="button" class="btn btn-outline-secondary btn-sm" aria-label="+" onclick="adjustValidated('+mid+',1)"><i class="bi bi-plus" aria-hidden="true"></i><span class="visually-hidden">+</span></button>'
+            +'</div>'
+            +'<div class="mo-product-card__footer"><span class="mo-product-card__pieces"><small>'+escH(TRANS.col_pieces)+'</small><b data-s1-pieces-mid="'+mid+'">'+fN(pieces)+' '+escH(TRANS.pcs_short)+'</b></span><strong class="mo-product-card__value"><small>'+escH(TRANS.col_value)+'</small><b data-s1-value-mid="'+mid+'">'+fN(value,2)+'</b></strong></div>'
+            +'</div>'
+            +'</div></article>';
+    }).join('');
+}
+function productImagePlaceholder(){
+    return '<div class="mo-product-card__placeholder"><i class="bi bi-image"></i><span>'+escH(TRANS.no_image)+'</span></div>';
+}
+window.productImagePlaceholder=productImagePlaceholder;
+function packsForItem(item){
+    var value=VALID[item.id_material];
+    var packs=value!==undefined ? value : (parseInt(item.stock_minimum_packs,10)||0);
+    var limit=supplierPackLimit(item);
+    return limit===null?packs:Math.min(packs,limit);
 }
 function setValidated(mid,v){
-    VALID[mid]=parseInt(v)||0;
+    VALID[mid]=clampItemPacks(mid,v);
     buildOrderFromItems();
-    /* Aktualizuj komórki wiersza bez pełnego re-renderu */
-    var item=ITEMS.find(function(x){return x.id_material===mid;});
-    if(item){
-        var ps=item.pack?item.pack.pack_size:1;
-        var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
-        var krt=VALID[mid];
-        var pEl=document.getElementById('s1p_'+mid);
-        var vEl=document.getElementById('s1v_'+mid);
-        if(pEl) pEl.textContent=krt*ps;
-        if(vEl) vEl.textContent=fN(krt*packPrice,2);
-    }
+    syncStep1Item(mid);
     renderStep1Totals();
 }
+function adjustValidated(mid,delta){
+    var item=ITEMS.find(function(x){return x.id_material===mid;});
+    if(!item) return;
+    setValidated(mid,Math.max(0,packsForItem(item)+delta));
+}
+function syncStep1Item(mid){
+    var item=ITEMS.find(function(x){return x.id_material===mid;});
+    if(!item) return;
+    var packs=packsForItem(item), ps=item.pack?item.pack.pack_size:1, price=item.pack?(parseFloat(item.pack.price_net)||0):0;
+    document.querySelectorAll('[data-validated-mid="'+mid+'"]').forEach(function(input){
+        if(document.activeElement!==input) input.value=packs;
+    });
+    document.querySelectorAll('[data-s1-pieces-mid="'+mid+'"]').forEach(function(el){el.textContent=fN(packs*ps)+(el.closest('.mo-product-card')?' '+TRANS.pcs_short:'');});
+    document.querySelectorAll('[data-s1-value-mid="'+mid+'"]').forEach(function(el){el.textContent=fN(packs*price,2);});
+}
 window.setValidated=setValidated;
+window.adjustValidated=adjustValidated;
 function renderStep1Totals(){
     /* Sumuj PO WSZYSTKICH surowcach (nie tylko widocznych) */
     var totalKrt=0,totalPcs=0,totalVal=0,totalRefs=0;
@@ -690,7 +843,7 @@ function renderStep1Totals(){
         var ps=item.pack?item.pack.pack_size:1;
         var packPrice=item.pack?(parseFloat(item.pack.price_net)||0):0;
         var cp=item.stock_minimum_packs||0;
-        var krt=(VALID[mid]!==undefined)?VALID[mid]:cp;
+        var krt=packsForItem(item);
         if(krt>0){totalKrt+=krt;totalPcs+=krt*ps;totalVal+=krt*packPrice;totalRefs++;}
     });
 
@@ -698,11 +851,11 @@ function renderStep1Totals(){
     var foot=document.getElementById('step1Foot');
     if(foot){
         if(totalRefs>0){
-            foot.innerHTML='<tr style="border-top:2px solid #dee2e6;background:#f8f9fa">'
-                +'<td colspan="9" class="text-end fw-bold" style="font-size:11px;color:#555">'+TRANS.total+':</td>'
-                +'<td class="text-center mono fw-bold" style="color:#435ebe">'+totalKrt+' '+TRANS.carton_short+'</td>'
+            foot.innerHTML='<tr style="border-top:2px solid var(--fb-border);background:var(--fb-soft)">'
+                +'<td colspan="9" class="text-end fw-bold" style="font-size:11px;color:var(--fb-muted)">'+TRANS.total+':</td>'
+                +'<td class="text-center mono fw-bold" style="color:var(--fb-primary)">'+totalKrt+' '+TRANS.carton_short+'</td>'
                 +'<td></td>'
-                +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid #e8e8e8">'+totalPcs+'</td>'
+                +'<td class="text-end mono fw-bold" style="color:#6366f1;border-left:2px solid var(--fb-border)">'+totalPcs+'</td>'
                 +'<td></td>'
                 +'<td class="text-end mono fw-bold" style="color:#198754">'+fN(totalVal,2)+'</td>'
                 +'</tr>';
@@ -720,7 +873,7 @@ function renderStep1Totals(){
         return '<div class="col">'
             +'<div class="sum-card" style="border-top:3px solid '+(color||'#6b7280')+'">'
             +'<span class="sum-card-label">'+lbl+'</span>'
-            +'<div class="sum-card-value" style="font-size:18px;color:'+(color||'#222')+'">'+val+'</div>'
+            +'<div class="sum-card-value" style="font-size:18px;color:'+(color||'var(--fb-text)')+'">'+val+'</div>'
             +'</div></div>';
     };
     sc.innerHTML=si(TRANS.cartons_to_order,''+totalKrt+' '+TRANS.carton_short,'#435ebe')
@@ -744,8 +897,17 @@ function buildOrderFromItems(){
                     unit_name:item.unit_name||'',catalog_position_id:item.catalog_position_id||null,
                     id_unit:item.id_unit||null,
                     supplier_product_active:item.supplier_product_active!==false&&item.supplier_product_active!==0&&item.supplier_product_active!==null,
-                    availability_period_ids:item.availability_period_ids||[]};
-            } else {ORDER[mid].qty=packs;}
+                    availability_period_ids:item.availability_period_ids||[],
+                    supplier_availability_period_ids:item.supplier_availability_period_ids||[],
+                    supplier_availability_periods:item.supplier_availability_periods||[],
+                    supplier_stock_mode:item.supplier_stock_mode||'UNLIMITED',
+                    supplier_available_packs:item.supplier_available_packs};
+            } else {
+                ORDER[mid].qty=packs;
+                ORDER[mid].supplier_stock_mode=item.supplier_stock_mode||'UNLIMITED';
+                ORDER[mid].supplier_available_packs=item.supplier_available_packs;
+                ORDER[mid].supplier_availability_periods=item.supplier_availability_periods||[];
+            }
         } else {
             /* Gdy ilość = 0, usuń pozycję z ORDER — nie powinna trafiać do Step 3 */
             delete ORDER[mid];
@@ -804,6 +966,9 @@ function renderOrderTable(){
             var ids=(e[1].availability_period_ids||[]).map(String);
             if(!ids.includes(String(periodFilterStep3))) return false;
         }
+        if(supplierPeriodFilterStep3!=='all'){
+            if(!itemMatchesSupplierPeriodGroup(e[1],supplierPeriodFilterStep3)) return false;
+        }
         return true;
     });
     if(!entries.length){
@@ -831,20 +996,22 @@ function renderOrderTable(){
         var periodIds=(o.availability_period_ids||[]).join(',');
         var isInactive=(item&&(item.supplier_product_active===false||item.supplier_product_active===0||item.supplier_product_active===null));
         var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
-        var ctx='<td class="text-center wz-num fw-bold" style="color:#435ebe">'+cp+'</td>'
-            +'<td class="text-center wz-lbl">'+escH(o.unit_name)+'</td>';
+        var ctx='<td class="text-center wz-num fw-bold" style="color:var(--fb-primary)">'+cp+'</td>'
+            +'<td class="text-center wz-lbl">'+escH(o.unit_name)
+            +(orderPackLimit(o)===null?'':'<div class="mono" style="font-size:9px;color:#0f766e">'+escH(TRANS.supplier_available_packs)+': '+orderPackLimit(o)+'</div>')
+            +'</td>';
         var nm='<td class="text-start">'
             +'<div class="wz-name">'+escH(o.material_name)+inactiveIcon+'</div>'
             +(o.supplier_sku?'<div class="wz-meta">SKU '+escH(o.supplier_sku)+'</div>':'')
             +'</td>';
         if(isSplit){
             var ppu=o.pack_price_net/(o.pack_size||1);
-            var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>';
+            var priceCell='<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:var(--fb-muted)">'+TRANS.price_per_unit_short+': '+fN(ppu,2)+'</div></td>';
             html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1" value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1"'+(orderPackLimit(o)===null?'':' max="'+orderPackLimit(o)+'"')+' value="'+q1+'" onchange="onQC('+mid+',1,this.value)"></td>'
                 +priceCell
                 +'<td class="text-end mono fw-bold" style="background:#f0f6ff;color:#1d4ed8" id="s1_'+mid+'">'+fN(q1*o.pack_price_net,2)+'</td>'
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1" value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:65px;display:inline-block" min="0" step="1"'+(orderPackLimit(o)===null?'':' max="'+orderPackLimit(o)+'"')+' value="'+q2+'" onchange="onQC('+mid+',2,this.value)"></td>'
                 +priceCell
                 +'<td class="text-end mono fw-bold" style="background:#f0fdf4;color:#166534" id="s2_'+mid+'">'+fN(q2*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center mono fw-bold" style="background:#f3f4f6" id="qt_'+mid+'">'+o.qty+'</td>'
@@ -854,8 +1021,8 @@ function renderOrderTable(){
         } else {
             var ppu=o.pack_price_net/(o.pack_size||1);
             html+='<tr data-mid="'+mid+'" data-period-ids="'+periodIds+'">'+nm+ctx
-                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="1" value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
-                +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:#888">ppc: '+fN(ppu,2)+'</div></td>'
+                +'<td class="text-center"><input type="number" class="form-control form-control-sm mono text-center px-1 py-0" style="width:70px;display:inline-block" min="0" step="1"'+(orderPackLimit(o)===null?'':' max="'+orderPackLimit(o)+'"')+' value="'+o.qty+'" onchange="onQC('+mid+',0,this.value)"></td>'
+                +'<td class="text-end"><span class="mono" style="font-size:12px">'+fN(o.pack_price_net,2)+'</span><div style="font-size:9px;color:var(--fb-muted)">'+TRANS.price_per_unit_short+': '+fN(ppu,2)+'</div></td>'
                 +'<td class="text-end mono fw-bold" style="background:#f3f4f6" id="pt_'+mid+'">'+fN(o.qty*o.pack_price_net,2)+'</td>'
                 +'<td class="text-center"><button class="btn btn-sm btn-outline-danger py-0 px-1" onclick="removeItem('+mid+')">&times;</button></td>'
                 +'</tr>';
@@ -867,10 +1034,17 @@ function renderOrderTable(){
 function onQC(mid,liv,val){
     var o=ORDER[mid];if(!o)return;
     var isSplit=delivMode===2;
+    var limit=orderPackLimit(o);
     var row=document.querySelector('[data-mid="'+mid+'"]');
     var inputs=row?row.querySelectorAll('input[type=number]'):[];
     if(isSplit&&inputs.length>=2){
         var q1=parseInt(inputs[0].value)||0,q2=parseInt(inputs[1].value)||0;
+        if(limit!==null&&q1+q2>limit){
+            if(liv===1) q1=Math.max(0,limit-q2);
+            else q2=Math.max(0,limit-q1);
+            inputs[0].value=q1;
+            inputs[1].value=q2;
+        }
         o.qty=q1+q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
         var qt=document.getElementById('qt_'+mid),pt=document.getElementById('pt_'+mid);
@@ -879,7 +1053,9 @@ function onQC(mid,liv,val){
         if(qt)qt.textContent=o.qty;
         if(pt)pt.textContent=fN(o.qty*o.pack_price_net,2);
     } else {
-        o.qty=parseInt(val)||0;
+        o.qty=Math.max(0,parseInt(val)||0);
+        if(limit!==null) o.qty=Math.min(o.qty,limit);
+        if(inputs[0]) inputs[0].value=o.qty;
         var pt=document.getElementById('pt_'+mid);
         if(pt)pt.textContent=fN(o.qty*o.pack_price_net,2);
     }
@@ -898,7 +1074,11 @@ function onSlider(val){
         var mid=parseInt(pair[0]),o=pair[1];if(!o)return;
         var row=document.querySelector('[data-mid="'+mid+'"]');if(!row)return;
         var inputs=row.querySelectorAll('input[type=number]');if(inputs.length<2)return;
-        var q1=Math.round(o.qty*splitPct/100),q2=o.qty-q1;
+        var total=o.qty;
+        var limit=orderPackLimit(o);
+        if(limit!==null) total=Math.min(total,limit);
+        o.qty=total;
+        var q1=Math.round(total*splitPct/100),q2=total-q1;
         inputs[0].value=q1;inputs[1].value=q2;
         var s1=document.getElementById('s1_'+mid),s2=document.getElementById('s2_'+mid);
         if(s1)s1.textContent=fN(q1*o.pack_price_net,2);
@@ -941,7 +1121,7 @@ function renderTotals(){
     if(sc){
         var fl=function(f){return f===0?'<span class="text-success">'+TRANS.port_short+'</span>':'<span class="text-warning">+'+fN(f,2)+' '+TRANS.port_short+'</span>';};
         if(isSplit){
-            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #435ebe"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:#435ebe">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
+            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid var(--fb-primary)"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:var(--fb-primary)">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
                 +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">'+TRANS.delivery_2+'</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
                 +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
         } else {
@@ -1005,10 +1185,22 @@ function addProductModal(){
         opt.dataset.catPos=item.catalog_position_id||'';
         opt.dataset.idUnit=item.id_unit||'';
         opt.dataset.periodIds=(item.availability_period_ids||[]).join(',');
+        opt.dataset.supplierPeriodIds=(item.supplier_availability_period_ids||[]).join(',');
+        opt.dataset.stockMode=item.supplier_stock_mode||'UNLIMITED';
+        opt.dataset.availablePacks=item.supplier_available_packs===null||item.supplier_available_packs===undefined?'':item.supplier_available_packs;
         sel.appendChild(opt);
     });
     document.getElementById('modalQty').value=0;
-    sel.onchange=function(){};
+    sel.onchange=function(){
+        var selected=this.options[this.selectedIndex];
+        var input=document.getElementById('modalQty');
+        var available=Number(selected.dataset.availablePacks);
+        if((selected.dataset.stockMode||'').toUpperCase()==='LIMITED'&&Number.isFinite(available)){
+            input.max=Math.max(0,Math.floor(available));
+        } else {
+            input.removeAttribute('max');
+        }
+    };
     new bootstrap.Modal(document.getElementById('addProdModal')).show();
 }
 window.addProductModal=addProductModal;
@@ -1016,19 +1208,26 @@ function saveModal(){
     var sel=document.getElementById('modalProdSelect');
     var mid=parseInt(sel.value);
     var opt=sel.options[sel.selectedIndex];
-    var qty=parseInt(document.getElementById('modalQty').value)||0;
+    var qty=Math.max(0,parseInt(document.getElementById('modalQty').value)||0);
     var packPrice=parseFloat(opt.dataset.packPrice)||0;
     if(!mid)return;
     if(ORDER[mid]!==undefined){
         alert(TRANS.product_already_in_order);
         return;
     }
+    var availablePacks=Number(opt.dataset.availablePacks);
+    var stockMode=opt.dataset.stockMode||'UNLIMITED';
+    if(stockMode.toUpperCase()==='LIMITED'&&Number.isFinite(availablePacks)) qty=Math.min(qty,Math.max(0,Math.floor(availablePacks)));
     ORDER[mid]={qty:qty,pack_price_net:packPrice,pack_size:parseFloat(opt.dataset.packSize)||1,
         supplier_sku:opt.dataset.sku||'',material_name:opt.textContent.split(' [')[0],
         id_category:parseInt(opt.dataset.cat)||null,category_name:opt.dataset.catName||'',
         unit_name:opt.dataset.unit||'',catalog_position_id:opt.dataset.catPos?parseInt(opt.dataset.catPos):null,
         id_unit:opt.dataset.idUnit?parseInt(opt.dataset.idUnit):null,
-        availability_period_ids:opt.dataset.periodIds?opt.dataset.periodIds.split(',').map(Number):[]};
+        availability_period_ids:opt.dataset.periodIds?opt.dataset.periodIds.split(',').map(Number):[],
+        supplier_availability_period_ids:opt.dataset.supplierPeriodIds?opt.dataset.supplierPeriodIds.split(',').map(Number):[],
+        supplier_availability_periods:(ITEMS.find(function(item){return Number(item.id_material)===mid;})||{}).supplier_availability_periods||[],
+        supplier_stock_mode:stockMode,
+        supplier_available_packs:Number.isFinite(availablePacks)?availablePacks:null};
     bootstrap.Modal.getInstance(document.getElementById('addProdModal')).hide();
     renderOrderTable();
 }
@@ -1039,7 +1238,7 @@ function renderConfirmation(){
     var d1=document.getElementById('delivDate1').value||'';
     var d2=isSplit&&document.getElementById('delivDate2')?document.getElementById('delivDate2').value||'':'';
     var sg=document.getElementById('sumGrid');
-    var si=function(lbl,val){return '<div class="col-md-2 col-sm-4"><div style="background:#f8f9fa;border-radius:6px;padding:10px 13px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:3px">'+lbl+'</div><div class="mono" style="font-size:15px;font-weight:600">'+val+'</div></div></div>';};
+    var si=function(lbl,val){return '<div class="col-md-2 col-sm-4"><div style="background:var(--fb-soft);border-radius:6px;padding:10px 13px"><div style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fb-muted);margin-bottom:3px">'+lbl+'</div><div class="mono" style="font-size:15px;font-weight:600">'+val+'</div></div></div>';};
     sg.innerHTML=si(TRANS.supplier,'{{ supplier.getName() }}')+si(TRANS.delivery_1,d1||'\u2014')+(isSplit?si(TRANS.delivery_2,d2||'\u2014'):'')+si(TRANS.references,''+t.refs)+si(TRANS.cartons,''+t.qty+' '+TRANS.carton_short)+si(TRANS.to_pay,'<span style="color:#dc3545">'+fN(totG,2)+'</span>');
     var body=document.getElementById('confBody'),foot=document.getElementById('confFoot');
     body.innerHTML='';var grand=0,lastCat='';
@@ -1053,7 +1252,7 @@ function renderConfirmation(){
             +'<td class="text-start wz-name">'+escH(o.material_name)+'</td>'
             +'<td class="wz-meta">'+escH(o.supplier_sku||'')+'</td>'
             +'<td class="text-center wz-num fw-bold">'+pieces+'</td>'
-            +'<td class="text-center wz-num" style="color:#888">'+packs+'</td>'
+            +'<td class="text-center wz-num" style="color:var(--fb-muted)">'+packs+'</td>'
             +'<td class="text-end wz-num">'+fN(o.pack_price_net,2)+'</td>'
             +'<td class="text-end wz-num fw-bold">'+fN(total,2)+'</td>'
             +'</tr>';
@@ -1083,6 +1282,7 @@ function submitOrder(){
         items.push({
             id_material:mid,
             supplier_sku:o.supplier_sku||null,
+            catalog_position_id:o.catalog_position_id||null,
             material_name:o.material_name||null,
             pack_size_in_base_unit:ps,
             id_unit:o.id_unit||null,
@@ -1193,6 +1393,55 @@ function collectAndBuildPeriodBars(){
         });
         bar.innerHTML=html;
     });
+    collectAndBuildSupplierPeriodBars();
+}
+function collectAndBuildSupplierPeriodBars(){
+    /* API zwraca wyłącznie harmonogramy aktywne dzisiaj. Każdy produkt ma
+       własny rekord okresu, dlatego grupujemy badge'e po rzeczywistym zakresie
+       dat zamiast po identyfikatorze rekordu. */
+    var periodsMap={};
+    ITEMS.forEach(function(item){
+        (item.supplier_availability_periods||[]).forEach(function(period){
+            var key=supplierPeriodGroupKey(period);
+            if(!periodsMap[key]) periodsMap[key]={
+                key:key,
+                available_from:period.available_from||'',
+                available_to:period.available_to||''
+            };
+        });
+    });
+    var periods=Object.values(periodsMap).sort(function(a,b){
+        return String(a.available_from||'').localeCompare(String(b.available_from||''));
+    });
+    ['Step1','Step3'].forEach(function(suffix){
+        var wrap=document.getElementById('supplierPeriodBar'+suffix+'Wrap');
+        var bar=document.getElementById('supplierPeriodBar'+suffix);
+        if(!wrap||!bar) return;
+        if(!periods.length){wrap.style.display='none';return;}
+        wrap.style.display='';
+        var filterFn='filterBySupplierPeriod'+suffix;
+        var html='<button class="period-badge period-badge-all active" data-supplier-period-id="all" onclick="'+filterFn+'(\'all\')">'
+            +'<span class="period-badge-icon">🚚</span>'
+            +'<div class="period-badge-content"><div class="period-badge-name">'+escH(TRANS.all_supplier_products)+'</div></div>'
+            +'</button>';
+        periods.forEach(function(period){
+            var dateRange=(period.available_from||'')+' – '+(period.available_to||'');
+            html+='<button class="period-badge period-badge-current" data-supplier-period-key="'+period.key+'" onclick="'+filterFn+'(\''+period.key+'\')">'
+                +'<span class="period-badge-icon">🚚</span>'
+                +'<div class="period-badge-content"><div class="period-badge-name">'+escH(dateRange)+'</div></div>'
+                +'<span class="period-current-indicator">{{ translations.current }}</span>'
+                +'</button>';
+        });
+        bar.innerHTML=html;
+    });
+}
+function supplierPeriodGroupKey(period){
+    return String(period&&period.available_from||'')+'__'+String(period&&period.available_to||'');
+}
+function itemMatchesSupplierPeriodGroup(item,groupKey){
+    return (item.supplier_availability_periods||[]).some(function(period){
+        return supplierPeriodGroupKey(period)===String(groupKey);
+    });
 }
 function filterByPeriodStep1(periodId){
     periodFilterStep1=periodId;
@@ -1208,14 +1457,35 @@ function filterByPeriodStep3(periodId){
     if(badge) badge.classList.add('active');
     renderOrderTable();
 }
+function filterBySupplierPeriodStep1(periodId){
+    supplierPeriodFilterStep1=periodId;
+    document.querySelectorAll('#supplierPeriodBarStep1 .period-badge').forEach(function(b){b.classList.remove('active');});
+    var badge=periodId==='all'
+        ? document.querySelector('#supplierPeriodBarStep1 .period-badge[data-supplier-period-id="all"]')
+        : document.querySelector('#supplierPeriodBarStep1 .period-badge[data-supplier-period-key="'+periodId+'"]');
+    if(badge) badge.classList.add('active');
+    renderStep1Table();
+}
+function filterBySupplierPeriodStep3(periodId){
+    supplierPeriodFilterStep3=periodId;
+    document.querySelectorAll('#supplierPeriodBarStep3 .period-badge').forEach(function(b){b.classList.remove('active');});
+    var badge=periodId==='all'
+        ? document.querySelector('#supplierPeriodBarStep3 .period-badge[data-supplier-period-id="all"]')
+        : document.querySelector('#supplierPeriodBarStep3 .period-badge[data-supplier-period-key="'+periodId+'"]');
+    if(badge) badge.classList.add('active');
+    renderOrderTable();
+}
 window.filterByPeriodStep1=filterByPeriodStep1;
 window.filterByPeriodStep3=filterByPeriodStep3;
+window.filterBySupplierPeriodStep1=filterBySupplierPeriodStep1;
+window.filterBySupplierPeriodStep3=filterBySupplierPeriodStep3;
 function fN(n,d){return parseFloat(n||0).toFixed(d!==undefined?d:0);}
 function escH(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 document.addEventListener('DOMContentLoaded',function(){
     /* loadStockItems() NIE jest wywoływana automatycznie — użytkownik musi kliknąć "Odśwież",
        aby załadować surowce i zobaczyć badge'y okresów dostępności. */
     document.getElementById('toggleZeroOrder').addEventListener('change',renderStep1Table);
+    restoreProductPresentation();
     initDeliveryDateInputs();
 });
 })();
