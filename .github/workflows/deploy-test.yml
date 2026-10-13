@@ -29,6 +29,11 @@ jobs:
                tools: composer:v2
                coverage: none
 
+      - name: Clean vendor on GitHub runner
+        run: |
+          rm -rf -- public/vendor
+          echo "Vendor directory removed from runner workspace"
+          
       - name: Install Composer dependencies
         working-directory: public
         run: |
