@@ -2,6 +2,9 @@
 name: Deploy Panel TEST
 
 on:
+  push:
+    branches:
+      - master
   workflow_dispatch:
 
 permissions:
@@ -13,6 +16,7 @@ concurrency:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/master'
     name: Panel TEST - Deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -24,10 +28,10 @@ jobs:
       - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
         with:
-               php-version: '8.2'
-               extensions: curl, mbstring, pdo_mysql, zip, gd, bcmath
-               tools: composer:v2
-               coverage: none
+         php-version: '8.2'
+         extensions: curl, mbstring, pdo_mysql, zip, gd, bcmath
+         tools: composer:v2
+         coverage: none
 
       - name: Clean vendor on GitHub runner
         run: |
@@ -75,23 +79,52 @@ jobs:
             "$SSH_USER@$SSH_HOST" \
             'echo "SSH connection successful"'
             
-      - name: Deploy Panel to TEST
+      
+      - name: Check TEST directory permissions
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" '
+              set -e
+              BASE=/opt/tfbuddy/apps/test-tfbuddy/panel
+
+              for dir in \
+                "$BASE" \
+                "$BASE/config" \
+                "$BASE/public" \
+                "$BASE/public/vendor"; do
+                test -d "$dir" || {
+                  echo "Missing directory: $dir"
+                  exit 1
+                }
+                test -w "$dir" || {
+                  echo "Not writable: $dir"
+                  exit 1
+                }
+              done
+
+              echo "Basic directory permissions OK"
+            '
+
+      - name: Deploy Panel code to TEST
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
           rsync -avz \
-            --itemize-changes \
+            --delay-updates \
             --no-perms \
             --no-owner \
             --no-group \
             --omit-dir-times \
-            --chmod=Du=rwx,Dg=rwx,Do=rx,Fu=rw,Fg=rw,Fo=r \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.idea/' \
             --exclude='logs/' \
-            --exclude='config/' \
+            --exclude='/public/vendor/' \
             --exclude='.env*' \
             --exclude='*.key' \
             --exclude='*.pem' \
@@ -99,5 +132,49 @@ jobs:
             ./ \
             "$SSH_USER@$SSH_HOST:/opt/tfbuddy/apps/test-tfbuddy/panel/"
 
+      - name: Deploy Composer dependencies
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          rsync -avz \
+            --delete-delay \
+            --delay-updates \
+            --no-perms \
+            --no-owner \
+            --no-group \
+            --omit-dir-times \
+            -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' \
+            public/vendor/ \
+            "$SSH_USER@$SSH_HOST:/opt/tfbuddy/apps/test-tfbuddy/panel/public/vendor/"
+
+      - name: Health check
+        env:
+          HEALTH_URL: ${{ vars.PANEL_HEALTH_URL }}
+        run: |
+          test -n "$HEALTH_URL" || {
+            echo "PANEL_HEALTH_URL is not configured"
+            exit 1
+          }
+
+          for attempt in 1 2 3 4 5; do
+            STATUS=$(curl -sS \
+              --max-time 10 \
+              -o /dev/null \
+              -w '%{http_code}' \
+              "$HEALTH_URL") || STATUS=000
+
+            if [ "$STATUS" = "204" ]; then
+              echo "Panel TEST health check OK"
+              exit 0
+            fi
+
+            echo "Attempt $attempt failed. HTTP $STATUS"
+            sleep 3
+          done
+
+          echo "Panel TEST health check FAILED"
+          exit 1
+
       - name: Done
-        run: echo "Dry run completed. No files were deployed."
+        run: echo "Panel TEST deployment completed successfully."
