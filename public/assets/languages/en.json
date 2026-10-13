@@ -43,5 +43,10 @@
   "ready_for_sale": "Ready for sale",
   "not_ready_for_sale": "Not ready for sale",
   "full_product_equivalent": "Full product equivalent",
-  "sold_portions": "Sold portions"
+  "sold_portions": "Sold portions",
+  "mc_legacy_weighted": "Weighted cost — outside v1 scope",
+  "cost_breakdown": "Manufacturing cost breakdown",
+  "price_source": "Price source",
+  "local_price": "Own price",
+  "reference_price": "Reference price"
 }

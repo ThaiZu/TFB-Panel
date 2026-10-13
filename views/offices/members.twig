@@ -1,0 +1,40 @@
+{% extends "layouts/clients.twig" %}
+{% block ui_class %}{{ parent() }} fb-office-members{% endblock %}
+{% block title %}{{ translations.members_page_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}/assets/css/offices.css?v={{ office_style_version }}"><link rel="stylesheet" href="{{ root }}/assets/css/office-members.css?v={{ members_style_version }}">{% endblock %}
+{% block page_heading %}<h1>{{ translations.members_page_title }}</h1>{% endblock %}
+{% block content %}
+<div class="office-members" data-office-members data-root="{{ root }}" data-office="{{ office_id }}" data-csrf="{{ csrf }}">
+    <div class="om-heading">
+        <div>
+            <a href="{{ root }}/offices" class="om-back">‹ {{ translations.members_back }}</a>
+            <h2 data-office-name>{{ translations.members_loading }}</h2>
+            <p class="om-hint">{{ translations.members_intro }}</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-member-add>{{ translations.members_add }}</button>
+    </div>
+    <p class="om-feedback" data-members-feedback role="status" aria-live="polite"></p>
+    <section class="om-card">
+        <div class="om-list" data-members-list aria-busy="true"><p class="om-empty">{{ translations.members_loading }}</p></div>
+    </section>
+</div>
+<dialog class="office-modal office-members-modal" data-members-dialog aria-labelledby="office-members-dialog-title">
+    <form method="dialog">
+        <header><h2 id="office-members-dialog-title">{{ translations.members_add }}</h2><button class="office-close" type="button" data-members-close aria-label="{{ translations.close }}">×</button></header>
+        <main>
+            <p class="office-status" data-members-modal-feedback role="alert"></p>
+            <label class="office-wide">{{ translations.members_email }}<input type="email" autocomplete="email" data-member-email required></label>
+            <p class="om-hint">{{ translations.members_search_hint }}</p>
+            <div class="om-search-results" data-member-results></div>
+            <section class="om-invite" data-member-invite hidden>
+                <p class="om-hint">{{ translations.members_invite_intro }}</p>
+                <label class="office-wide">{{ translations.members_invite_link }}<input type="url" data-member-invite-url readonly></label>
+                <div class="om-actions"><button type="button" class="btn btn-outline-primary" data-member-copy>{{ translations.members_invite_copy }}</button></div>
+            </section>
+        </main>
+        <footer><button class="btn btn-outline-primary" type="button" data-member-email-send disabled>{{ translations.members_invite_email }}</button><button class="btn btn-outline-primary" type="button" data-member-generate>{{ translations.members_invite_generate }}</button><button class="btn btn-primary" type="button" data-member-confirm disabled>{{ translations.members_add_confirm }}</button></footer>
+    </form>
+</dialog>
+<script type="application/json" id="office-members-translations">{{ translations|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/office-members.js?v={{ members_version }}" defer></script>{% endblock %}

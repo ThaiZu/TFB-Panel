@@ -29,6 +29,13 @@ class MaterialOrderRepository {
         return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", $data);
     }
 
+    public function insertDirectBatch($idShop, $idSupplier, array $orders)
+    {
+        return $this->apiClient->post("/shops/{$idShop}/suppliers/{$idSupplier}/order", [
+            'orders' => $orders,
+        ]);
+    }
+
     public function saveDelivery($idOrder, $data)
     {
         return $this->apiClient->post("/orders/{$idOrder}/delivery", $data);

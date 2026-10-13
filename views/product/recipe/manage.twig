@@ -1,0 +1,107 @@
+{% extends "layouts/operations.twig" %}
+{% block page_heading %}<div class="page-heading">
+        <h3>{{ translations['recipe'] }}</h3>
+    </div>{% endblock %}
+{% block content %}
+<div class="page-content">
+        <div class="section">
+
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
+                    <h4 class="card-title">{{ translations['pricing'] }}</h4>
+                </div>
+                <div class="card-content">
+                    <div class="card-body fb-card-body ">
+                        {% if errors is not empty %}
+                            <div class="row">
+
+                                <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                                    <div class="alert alert-danger text-center" role="alert">{% for message in errors %}{{ message }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+                                </div>
+                            </div>
+                        {% endif %}
+
+                        <div class="row">
+
+                            <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
+                                <button class="btn btn-primary" type="button" onclick="recalculateRecipesCost(this)">
+                                    <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" style="display:none;" id="recalcSpinner"></span>
+                                    {{ translations['recalculate_recipes_cost'] }}
+                                </button>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="table-responsive" tabindex="0"><table class="table table-hover mt-3" id="table">
+                                    <thead>
+                                    <th style="width: 50%">{{ translations['name'] }}</th>
+                                    <th style="width: 25%">{{ translations['net_cost'] }} / {{ translations['gross_cost'] }}</th>
+                                    
+                                    </thead>
+                                    <tbody id="tbody_client">
+                                    {% if recipes is not empty %}
+                                        {% for recipe in recipes %}
+                                            <tr>
+                                                <td>{{ recipe.getName() }}</td>
+                                                <td>{{ recipe.getCostNet() is null ? '—' : recipe.getCostNet() ~ currency_symbol }} / {{ recipe.getCostGross() is null ? '—' : recipe.getCostGross() ~ currency_symbol }}</td>
+                                            </tr>
+                                        {% endfor %}
+                                    {% endif %}
+                                    </tbody>
+                                </table></div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+
+<script src="{{ root }}/assets/vendors/simple-datatables/simple-datatables.js"></script>
+<script type="text/javascript">
+        let table = document.querySelector('#table');
+        let dataTable = new simpleDatatables.DataTable(table, {
+            perPage: 25,
+            perPageSelect: false,
+            searchable: true,
+            sortable: true,
+            labels: {
+                placeholder: "{{ translations['search_for_name']|e("js") }}",
+                noRows: "{{ translations['no_data_found']|e("js") }}",
+                info: "{{ translations['showing']|e("js") }} {start} - {end} {{ translations['of']|e("js") }} {rows} {{ translations['entries']|e("js") }}",
+            },
+        });
+
+        function recalculateRecipesCost(btn){
+            if(confirm("{{ translations['recalculate_recipes_cost_confirm']|e("js") }}")){
+                btn.disabled = true;
+                const spinner = document.getElementById('recalcSpinner');
+                if (spinner) spinner.style.display = 'inline-block';
+
+                api("/ajax/recipes/recalculate", {
+                    method : "POST"
+                })
+                .then(data => {
+                    if (spinner) spinner.style.display = 'none';
+                    btn.disabled = false;
+                    if(data.ok){
+                        alert("{{ translations['recalculate_recipes_cost_success']|e("js") }}");
+                        location.reload();
+                    } else {
+                        alert("{{ translations['recalculate_recipes_cost_error']|e("js") }}");
+                    }
+                })
+                .catch(error => {
+                    if (spinner) spinner.style.display = 'none';
+                    btn.disabled = false;
+                    console.error('Error:', error);
+                    alert("{{ translations['recalculate_recipes_cost_error']|e("js") }}");
+                });
+            }
+        }
+    </script>
+{% endblock %}

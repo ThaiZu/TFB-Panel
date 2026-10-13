@@ -329,10 +329,15 @@
     {% include 'layouts/pwa/pwa_head_meta.twig' %}
 
     {% block head %}{% endblock %}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css?v={{ shellAssetVersions.tokens|default('20260912-1') }}">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css?v={{ shellAssetVersions.ui|default('20260912-1') }}">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/assistant.css?v={{ shellAssetVersions.assistantCss|default('20260915-1') }}">
+    {% block page_styles %}{% endblock %}
 </head>
-<body data-app-mode="{{ appMode }}">
+<body class="fb-shell {% block ui_class %}{% endblock %}" data-app-mode="{{ appMode }}">
 <div id="app">
     {% include "page_components/sidebar.twig" %}
+    <button class="fb-nav-backdrop" type="button" tabindex="-1" aria-label="{{ translations.ui_close_navigation|default('Close navigation') }}"></button>
 
     <div id="main" class='layout-navbar'>
         <header class='mb-3'>
@@ -349,7 +354,7 @@
         </header>
 
         <div id="main-content">
-            {% block page_heading %}{% endblock %}
+            <div class="fb-page-header">{% block page_heading %}{% endblock %}</div>
 
             <div class="page-content">
                 <div class="section">
@@ -381,9 +386,12 @@
     </div>
 </div>
 
+{% include "page_components/assistant.twig" %}
+
 <script src="{{ root }}/assets/vendors/perfect-scrollbar/perfect-scrollbar.min.js"></script>
 <script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
-<script src="{{ root }}/assets/js/main.js"></script>
+<script src="{{ root }}/assets/js/franchise-ui.js?v={{ shellAssetVersions.navigation|default('20260912-1') }}"></script>
+<script src="{{ root }}/assets/js/assistant.js?v={{ shellAssetVersions.assistantJs|default('20260915-1') }}"></script>
 <script src="{{ root }}/assets/js/functions.js"></script>
 <script src="{{ root }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
 <script src="{{ root }}/assets/vendors/choices.js/choices.min.js"></script>

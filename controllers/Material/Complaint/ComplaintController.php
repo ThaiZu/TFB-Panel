@@ -77,6 +77,50 @@ class ComplaintController extends Controller
         $this->view("order/complaint/overview", $data);
     }
 
+    public function nonProduct()
+    {
+        $data['retryComplaintId'] = null;
+        $data['retryUploadRequired'] = false;
+        $data['complaint_reasons'] = $this->complaintService->getNonProductReasons();
+        $data['suppliers'] = $this->materialSupplierService->getAll();
+        $data['orders'] = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->errors, [['DELIVERED']]);
+
+        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+            $files = $_FILES ?? [];
+            $retryComplaintId = (int) ($_POST['retry_complaint_id'] ?? 0);
+            $retryUploadRequired = ($_POST['retry_upload_required'] ?? '0') === '1';
+            $hasAttachments = !empty($files['attachments']['name'][0]);
+
+            if ($retryComplaintId > 0 && $retryUploadRequired && !$hasAttachments) {
+                $this->errors[] = 'Wybierz ponownie załączniki przed ponowieniem wysyłki.';
+                $data['retryComplaintId'] = $retryComplaintId;
+                $data['retryUploadRequired'] = true;
+                $this->view('order/complaint/non_product', $data);
+                return;
+            }
+
+            $res = $retryComplaintId > 0
+                ? $this->complaintService->retryNonProduct($retryComplaintId, $files)
+                : $this->complaintService->insertNonProduct($_POST, $files);
+            if (
+                $res['complaint']['success']
+                && ($res['attachments'] === false || ($res['attachments']['success'] ?? false))
+                && ($res['finalization']['success'] ?? false)
+            ) {
+                header('Location: ' . ROOT . '/material-complaints');
+                exit;
+            }
+            if (!empty($res['complaint']['inserted_id'])) {
+                $data['retryComplaintId'] = (int) $res['complaint']['inserted_id'];
+                $data['retryUploadRequired'] = ($res['attachments'] !== false && !($res['attachments']['success'] ?? false));
+            }
+            foreach (['complaint', 'attachments', 'finalization'] as $key) {
+                if (!empty($res[$key]['description'])) $this->errors[] = $res[$key]['description'];
+            }
+        }
+        $this->view('order/complaint/non_product', $data);
+    }
+
     public function ajaxGetPresignedUrl($id)
     {
         $resp = $this->complaintService->getPresignedURL($id);

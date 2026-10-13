@@ -34,6 +34,11 @@ class RequisitionItemModel implements \JsonSerializable
     private ?string $supplier_sku = null;
     private bool $supplier_product_active = true;
     private array $availability_periods = [];
+    private array $supplier_availability_periods = [];
+    private ?string $supplier_availability_mode = null;
+    private ?string $supplier_stock_mode = null;
+    private ?float $supplier_available_packs = null;
+    private ?string $photo_url = null;
 
     public function __construct(array $data)
     {
@@ -64,6 +69,13 @@ class RequisitionItemModel implements \JsonSerializable
         $this->supplier_sku = $data['supplier_sku'] ?? null;
         $this->supplier_product_active = isset($data['supplier_product_active']) ? (bool) $data['supplier_product_active'] : true;
         $this->availability_periods = $data['availability_periods'] ?? [];
+        $this->supplier_availability_periods = $data['supplier_availability_periods'] ?? [];
+        $this->supplier_availability_mode = $data['supplier_availability_mode'] ?? null;
+        $this->supplier_stock_mode = $data['supplier_stock_mode'] ?? null;
+        $this->supplier_available_packs = isset($data['supplier_available_packs'])
+            ? (float) $data['supplier_available_packs']
+            : null;
+        $this->photo_url = isset($data['photo_url']) && is_string($data['photo_url']) ? $data['photo_url'] : null;
     }
 
     public function jsonSerialize(): mixed
@@ -92,6 +104,11 @@ class RequisitionItemModel implements \JsonSerializable
             'source_type' => $this->source_type,
             'product_option' => $this->product_option,
             'availability_periods' => $this->availability_periods,
+            'supplier_availability_periods' => $this->supplier_availability_periods,
+            'supplier_availability_mode' => $this->supplier_availability_mode,
+            'supplier_stock_mode' => $this->supplier_stock_mode,
+            'supplier_available_packs' => $this->supplier_available_packs,
+            'photo_url' => $this->photo_url,
         ];
     }
 
@@ -231,6 +248,31 @@ class RequisitionItemModel implements \JsonSerializable
         return $this->availability_periods;
     }
 
+    public function getSupplierAvailabilityPeriods(): array
+    {
+        return $this->supplier_availability_periods;
+    }
+
+    public function getSupplierAvailabilityMode(): ?string
+    {
+        return $this->supplier_availability_mode;
+    }
+
+    public function getSupplierStockMode(): ?string
+    {
+        return $this->supplier_stock_mode;
+    }
+
+    public function getSupplierAvailablePacks(): ?float
+    {
+        return $this->supplier_available_packs;
+    }
+
+    public function getPhotoUrl(): ?string
+    {
+        return $this->photo_url;
+    }
+
     public function getProductOption(): ?ProductOptionModel
     {
         return $this->product_option;
@@ -275,6 +317,11 @@ class RequisitionItemModel implements \JsonSerializable
             'supplier_sku' => $data['supplier_sku'] ?? null,
             'supplier_product_active' => $data['supplier_product_active'] ?? true,
             'availability_periods' => $data['availability_periods'] ?? [],
+            'supplier_availability_periods' => $data['supplier_availability_periods'] ?? [],
+            'supplier_availability_mode' => $data['supplier_availability_mode'] ?? null,
+            'supplier_stock_mode' => $data['supplier_stock_mode'] ?? null,
+            'supplier_available_packs' => $data['supplier_available_packs'] ?? null,
+            'photo_url' => $data['photo_url'] ?? null,
         ]);
     }
 }

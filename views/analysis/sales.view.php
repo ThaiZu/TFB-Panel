@@ -140,7 +140,7 @@
                                 cell_income.style.fontWeight = "bold";
 
                                 let cell_material_cost = row.insertCell(7);
-                                cell_material_cost.innerHTML = `<b>${Number(item.material_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.material_cost_share),0)}%)</small>`;
+                                cell_material_cost.innerHTML = item.material_cost == null ? '—' : `<b>${Number(item.material_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.material_cost_share),0)}%)</small>`;
 
                                 let cell_shop_cost = row.insertCell(8);
                                 cell_shop_cost.innerHTML = `<b>${Number(item.shop_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.shop_cost_share,0))}%)</small>`;
@@ -149,7 +149,7 @@
                                 cell_employee_cost.innerHTML = `<b>${Number(item.employee_cost).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.employee_cost_share,0))}%)</small>`;
 
                                 let cell_net_income = row.insertCell(10);
-                                cell_net_income.innerHTML = `<b>${Number(item.net_income).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.profit_margin,0))}%)</small>`;
+                                cell_net_income.innerHTML = item.net_income == null ? '—' : `<b>${Number(item.net_income).toFixed(2)}${internal_data.currency_symbol}</b><br><small>(${Math.round(Number(item.profit_margin,0))}%)</small>`;
                                 cell_net_income.style.color = Number(item.net_income) < 0 ? "#b04a4a" : "#56b04a";
                                 cell_net_income.style.fontWeight = "bold";
                             }

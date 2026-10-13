@@ -110,6 +110,16 @@ class ReportService {
         return $this->reportRepository->getProductionPlanningProductsPdf($dateFrom, $dateTo, $weekDays, \GlobalRegistry::get('user')->getIdShop());
     }
 
+    public function getSalesMarginReportDocument($dateFrom, $dateTo)
+    {
+        return $this->reportRepository->getSalesMargeReportPDF($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());
+    }
+
+    public function getSalesMarginReportCsv($dateFrom, $dateTo)
+    {
+        return $this->reportRepository->getSalesMargeReportCSV($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function displaySalesMargeReport($dateFrom, $dateTo)
     {
         $response = $this->reportRepository->getSalesMargeReportPDF($dateFrom, $dateTo, \GlobalRegistry::get('user')->getIdShop());

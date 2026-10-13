@@ -1,0 +1,9 @@
+{% extends "layouts/clients.twig" %}
+{% block ui_class %}{{ parent() }} fb-offices{% endblock %}
+{% block title %}{{ translations.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}/assets/css/offices.css?v={{ style_version }}"><link rel="stylesheet" href="{{ root }}/assets/css/offices-overview.css?v={{ overview_style_version|default(style_version) }}">{% endblock %}
+{% block page_heading %}<h1>{{ translations.title }}</h1>{% endblock %}
+{% block content %}
+{% include 'offices/workspace.twig' %}
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/offices-onboarding.js?v={{ onboarding_version|default(asset_version) }}" defer></script><script src="{{ root }}/assets/js/offices-edit.js?v={{ edit_version|default(asset_version) }}" defer></script><script src="{{ root }}/assets/js/offices-sites.js?v={{ sites_version|default(asset_version) }}" defer></script><script src="{{ root }}/assets/js/offices.js?v={{ asset_version }}" defer></script>{% endblock %}

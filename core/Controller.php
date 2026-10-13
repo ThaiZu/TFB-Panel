@@ -52,6 +52,14 @@ class Controller
 
         $data['translations'] = array_merge($globalTranslations, $moduleTranslations);
 
+        // Use the same locale and dictionary as assistant answers, including regional locales.
+        $assistantLanguage = explode('-', strtolower(str_replace('_', '-', (string)$langCode)))[0];
+        if (!in_array($assistantLanguage, ['pl', 'en', 'fr', 'nl'], true)) $assistantLanguage = 'en';
+        $assistantTranslations = loadTranslations('page', $assistantLanguage, 'assistant');
+        $data['translations']['assistant_searching'] = $assistantTranslations['searching']
+            ?? 'Finding the right place in the app…';
+
+
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
@@ -83,9 +91,41 @@ class Controller
         $data['theme'] = $themeConfig;
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
+        // Content versions also invalidate cache-first service-worker assets.
+        foreach (['tokens' => 'css/franchise-ui/tokens.css', 'ui' => 'css/franchise-ui/ui.css', 'navigation' => 'js/franchise-ui.js', 'assistantCss' => 'css/franchise-ui/assistant.css', 'assistantJs' => 'js/assistant.js', 'analysis' => 'css/franchise-ui/analysis.css', 'salesReports' => 'css/franchise-ui/sales-reports.css', 'operations' => 'css/franchise-ui/operations.css', 'clients' => 'css/franchise-ui/clients.css', 'benchmark' => 'css/franchise-ui/benchmark.css', 'communication' => 'css/franchise-ui/communication.css', 'shopOperations' => 'css/franchise-ui/shop-operations.css', 'materialOrders' => 'css/franchise-ui/material-orders.css'] as $key => $asset) {
+            $data['shellAssetVersions'][$key] = substr(hash_file('sha256', __DIR__ . '/../public/assets/' . $asset), 0, 12);
+        }
 
         // Jeśli istnieje plik .twig, renderuj przez Twig
         $twigTemplate = $name . ".twig";
+
+        // Reviewed PHP fragments retain their rendering and validation in the shared Twig shell.
+        $materialOrderFragments = ['order/pending', 'order/new', 'order/delivery', 'order/manual_open_delivery'];
+        $data['materialOrderView'] = $name;
+        if (in_array($name, array_merge(['sale/transaction', 'client/b2c', 'document/invoice', 'document/deferral', 'client/offer'], $materialOrderFragments), true)) {
+            $renderFragment = function ($path, $variables) {
+                extract($variables, EXTR_SKIP);
+                ob_start();
+                try {
+                    require $path;
+                    return ob_get_contents();
+                } finally {
+                    ob_end_clean();
+                }
+            };
+            $content = $renderFragment($filename, $data);
+            preg_match_all('~<script\b[^>]*>.*?</script>~is', $content, $scripts);
+            $content = preg_replace('~<script\b[^>]*>.*?</script>~is', '', $content);
+            preg_match_all('~<style\b[^>]*>.*?</style>~is', $content, $styles);
+            $content = preg_replace('~<style\b[^>]*>.*?</style>~is', '', $content);
+            $data['legacyClientContent'] = $content;
+            $data['legacyClientScripts'] = implode("\n", $scripts[0]);
+            $data['legacyClientStyles'] = implode("\n", $styles[0]);
+            $twigTemplate = in_array($name, $materialOrderFragments, true)
+                ? 'layouts/material_orders_legacy.twig'
+                : 'layouts/clients_legacy.twig';
+        }
+
         if (file_exists($baseViewPath . $twigTemplate)) {
             $loader = new FilesystemLoader($baseViewPath);
             $twig = new Environment($loader, [

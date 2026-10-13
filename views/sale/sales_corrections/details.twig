@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.sales_correction_details }}{% endblock %}
 
@@ -44,9 +44,9 @@
 
         <div class="row g-4">
             <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <table class="table mb-0">
                             <tbody>
                             <tr><td class="fw-bold">{{ translations.correction_number }}</td><td>{{ header.correction_number }}</td></tr>
@@ -64,9 +64,9 @@
             </div>
 
             <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header"><h4 class="card-title">{{ translations.payment_snapshot }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.payment_snapshot }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <table class="table mb-0">
                             <tbody>
                             <tr><td class="fw-bold">{{ translations.original_payment }}</td><td>{{ payment.original.name|default('-') }}</td></tr>
@@ -82,9 +82,9 @@
             </div>
 
             <div class="col-12 col-xl-4">
-                <div class="card h-100">
-                    <div class="card-header"><h4 class="card-title">{{ translations.cancellation }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.cancellation }}</h4></div>
+                    <div class="card-body fb-card-body">
                         {% if header.status == 'CANCELLED' %}
                             <table class="table mb-0">
                                 <tbody>
@@ -101,9 +101,9 @@
             </div>
         </div>
 
-        <div class="card mt-4">
-            <div class="card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
-            <div class="card-body">
+        <div class="card fb-card mt-4">
+            <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
+            <div class="card-body fb-card-body">
                 <div class="table-responsive">
                     <table class="table table-striped align-middle">
                         <thead>
@@ -137,9 +137,9 @@
             </div>
         </div>
 
-        <div class="card mt-4">
-            <div class="card-header"><h4 class="card-title">{{ translations.event_history }}</h4></div>
-            <div class="card-body">
+        <div class="card fb-card mt-4">
+            <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.event_history }}</h4></div>
+            <div class="card-body fb-card-body">
                 {% if data.events is empty %}
                     <div class="alert alert-light mb-0">{{ translations.no_events }}</div>
                 {% else %}

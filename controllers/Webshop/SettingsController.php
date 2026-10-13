@@ -1,0 +1,57 @@
+<?php
+namespace App\User\Controllers\Webshop;
+use App\User\Controllers\Controller;
+use App\User\Services\Webshop\SettingsService;
+use App\User\Repositories\Webshop\SettingsApiException;
+use App\User\Core\FranchiseCsrf;
+use GlobalRegistry;
+final class SettingsController extends Controller
+{
+    public function __construct(private SettingsService $service) {}
+    public function index():void
+    {
+        header('Cache-Control: private, no-store');
+        $this->view('webshop-settings/index',['csrf'=>FranchiseCsrf::token(),'timezones'=>\DateTimeZone::listIdentifiers(),'asset_version'=>substr(hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-settings.js'),0,12)]);
+    }
+    public function data():mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;$data=null;
+            if($_SERVER['REQUEST_METHOD']!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
+            return $this->json(['success'=>true,'data'=>$this->service->request($shop,$data)],200);
+        }catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'field'=>$code===422?$e->getMessage():null,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+    }
+    public function mail(): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;
+            $method=$_SERVER['REQUEST_METHOD'];$data=null;
+            if($method!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
+            return $this->json(['success'=>true,'data'=>$this->service->mail($shop,$data,$method==='POST')],200);
+        }catch(\Throwable $e){error_log('[Webshop settings] Mail configuration request failed: '.$e->getMessage());$code=in_array($e->getCode(),[401,403,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+    }
+    public function pickupCutoffs(?string $id = null): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;
+            $method=$_SERVER['REQUEST_METHOD'];$data=null;
+            if($method!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
+            return $this->json(['success'=>true,'data'=>$this->service->pickupCutoffs($shop,$data,$id===null?null:(int)$id,$method)],$method==='POST'?201:200);
+        }catch(SettingsApiException $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],$code);}
+        catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+    }
+    public function weekdayDiscounts(): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;
+            $method=$_SERVER['REQUEST_METHOD'];$data=null;
+            if($method!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
+            return $this->json(['success'=>true,'data'=>$this->service->weekdayDiscounts($shop,$data)],200);
+        }catch(SettingsApiException $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],$code);}
+        catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+    }
+}

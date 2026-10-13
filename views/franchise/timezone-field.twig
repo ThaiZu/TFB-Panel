@@ -1,0 +1,8 @@
+<label class="form-label" for="timezone">{{ translations.oe_timezone }}</label>
+<select id="timezone" name="timezone" class="form-select mb-2" required data-preparation-timezone data-saved-timezone="{{ settings.timezone|default('') }}">
+    <option value="">{{ translations.oe_timezone_choose }}</option>
+    {% set common = {'Europe/Brussels':'oe_zone_brussels', 'Europe/Warsaw':'oe_zone_warsaw', 'Europe/Paris':'oe_zone_paris', 'Europe/Amsterdam':'oe_zone_amsterdam', 'Europe/Rome':'oe_zone_rome', 'Europe/London':'oe_zone_london', 'UTC':'oe_zone_utc'} %}
+    {% for zone, key in common %}<option value="{{ zone }}" {% if settings.timezone|default('') == zone %}selected{% endif %}>{{ translations[key] }}</option>{% endfor %}
+    {% for zone, label in timezoneOptions|default({}) %}{% if zone not in common|keys %}<option value="{{ zone }}" {% if settings.timezone|default('') == zone %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+</select>
+<p class="small text-muted mb-3">{{ translations.oe_timezone_help }}</p>

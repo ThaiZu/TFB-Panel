@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.waste_evidence }}{% endblock %}
 
@@ -42,12 +42,12 @@
         <!-- FILTRY GÓRNE – W CARD -->
         <section class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header d-flex justify-content-between align-items-center">
                         <h5 class="mb-0 fs-4 flex-shrink-0">{{ translations.filters }}</h5>
                     </div>
 
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="row g-3 align-items-end">
 
                             <div class="col-md-3">
@@ -122,13 +122,13 @@
         <!-- PODSUMOWANIE – W CARD -->
         <section class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
+                <div class="card fb-card">
 
-                    <div class="card-header">
+                    <div class="card-header fb-card-header">
                         <h5>{{ translations.date_range_summary }}</h5>
                     </div>
 
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="row">
                             <div class="col-md-4 mb-2">
                                 <div class="p-3 border rounded">
@@ -197,15 +197,15 @@
         <!-- TABELA STRAT – W CARD -->
         <section class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
+                <div class="card fb-card">
 
-                    <div class="card-header">
+                    <div class="card-header fb-card-header">
                         <h5>{{ translations.detailed_list_of_wastage }}</h5>
                     </div>
 
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="row">
-                            <div class="col-8"></div>
+
                             <div class="col-4">
                                 <div class="mb-3 d-flex gap-2 flex-wrap float-end">
                                     <span class="badge rounded-pill filter-badge active" data-range="all"  style="cursor:pointer;">{{ translations.waste_filter_all }}</span>

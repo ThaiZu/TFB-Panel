@@ -17,9 +17,9 @@ class EmailTemplateRepository
         $this->apiClient = $apiClient;
     }
 
-    public function getByType($idShop, $emailType)
+    public function getByType($idShop, $emailType, string $locale = 'fr')
     {
-        $query = http_build_query(['type' => $emailType]);
+        $query = http_build_query(['type' => $emailType, 'locale' => $locale]);
 
         $response = $this->apiClient->get("/shops/$idShop/email-templates?$query");
         return $response['data'] ? EmailTemplateModel::fromArray($response['data']) : null;

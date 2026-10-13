@@ -6,6 +6,7 @@ class EmailTemplateModel
 {
     private ?int $id;
     private string $email_type;
+    private string $locale;
     private string $subject;
     private string $body;
     private string $franchisee_additional_body;
@@ -17,6 +18,7 @@ class EmailTemplateModel
     {
         $this->id = $data['id'] ?? null;
         $this->email_type = $data['email_type'] ?? "";
+        $this->locale = $data['locale'] ?? 'fr';
         $this->subject = $data['subject'] ?? "";
         $this->body = $data['body'] ?? "";
         $this->franchisee_additional_body = $data['franchisee_additional_body'] ?? '';
@@ -32,6 +34,10 @@ class EmailTemplateModel
     public function getEmailType(): string
     {
         return $this->email_type;
+    }
+    public function getLocale(): string
+    {
+        return $this->locale;
     }
     public function getSubject(): string
     {

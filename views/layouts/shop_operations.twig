@@ -1,0 +1,5 @@
+{% extends 'layouts/operations.twig' %}
+{% block ui_class %}{{ parent() }} fb-shop-operations{% endblock %}
+{% block page_styles %}{{ parent() }}
+<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/shop-operations.css?v={{ shellAssetVersions.shopOperations }}">
+{% endblock %}

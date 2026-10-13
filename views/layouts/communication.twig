@@ -1,0 +1,6 @@
+{% extends 'layouts/operations.twig' %}
+{% block ui_class %}{{ parent() }} fb-communication{% endblock %}
+{% block page_styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/communication.css?v={{ shellAssetVersions.communication }}">
+{% endblock %}

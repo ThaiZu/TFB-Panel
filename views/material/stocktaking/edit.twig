@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.materials }}{% endblock %}
 
@@ -13,7 +13,7 @@
 
     <div class="row">
         <div class="col-12">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header">
                     <h4 class="card-title">{{ translations.stocktaking_history }}</h4>
                     <p class="text-subtitle text-muted">{{ translations.stocktaking_history_subtitle }}</p>
@@ -31,7 +31,7 @@
                         <div class="row">
                             <div class="col-12">
 
-                                <table class="table table-hover">
+                                <div class="table-responsive" tabindex="0"><table class="table table-hover">
                                     <thead>
                                     <th style="width: 30%">{{ translations.date }}</th>
                                     <th style="width: 20%">{{ translations.employee }}</th>
@@ -66,7 +66,7 @@
                                         </tr>
                                     {% endif %}
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>

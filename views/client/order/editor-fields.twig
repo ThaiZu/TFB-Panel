@@ -1,0 +1,41 @@
+<div data-editor-alert class="alert alert-danger" role="alert" hidden></div>
+<p data-editor-progress class="text-muted" aria-live="polite"></p>
+<div data-editor-fields>
+    <section data-editor-section="client" class="mb-4">
+        <h3 class="fs-5">{{ translations.oe_client_title }}</h3>
+        {# Initialized only by the editor, as with the product control. #}
+        <select id="oe-client" class="form-select" data-client aria-label="{{ translations.oe_client_title }}"></select>
+    </section>
+    <section data-editor-section="schedule" class="mb-4">
+        <h3 class="fs-5">{{ translations.oe_pickup_title }}</h3>
+        <label class="form-label" for="oe-date">{{ translations.oe_date }}</label>
+        <input id="oe-date" type="datetime-local" class="form-control mb-3" data-pickup>
+        <label class="form-label" for="oe-comment">{{ translations.oe_comment }}</label>
+        <textarea id="oe-comment" class="form-control" rows="2" data-comment></textarea>
+    </section>
+    <section data-editor-section="products" class="mb-4">
+        <h3 class="fs-5">{{ translations.oe_products_title }}</h3>
+        <div data-line-add class="p-3 rounded border mb-3">
+            <label class="form-label" for="oe-product">{{ translations.oe_product }}</label>
+            {# The editor owns this Choices instance. The vendor auto-initializes
+               .choices selects before the editor runs, so do not opt in here. #}
+            <select id="oe-product" class="form-select mb-2" data-product></select>
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <div><label class="form-label" for="oe-qty">{{ translations.oe_quantity }}</label><input id="oe-qty" class="form-control" type="number" value="1" min="0.001" step="0.001" data-add-quantity></div>
+                <button type="button" class="btn btn-outline-primary" data-add-product>{{ translations.oe_add }}</button>
+            </div>
+        </div>
+        <p data-lines-empty class="alert alert-light">{{ translations.oe_empty }}</p>
+        <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ translations.oe_product }}</th><th>{{ translations.oe_quantity }}</th><th>{{ translations.oe_price }}</th><th>{{ translations.oe_value }}</th><th></th></tr></thead><tbody data-editor-lines></tbody></table></div>
+        <p class="text-end fw-bold">{{ translations.oe_total }}: <output data-editor-total>0.00</output> {{ currency_symbol|default('') }}</p>
+    </section>
+    <section data-editor-section="po" class="mb-4">
+        <label class="form-label" for="oe-po">{{ translations.oe_po }}</label>
+        <input id="oe-po" type="text" class="form-control" data-po maxlength="128">
+    </section>
+    <section data-editor-section="delete" class="alert alert-warning" hidden>{{ translations.oe_delete_confirm }}</section>
+</div>
+<div class="d-flex flex-wrap justify-content-end gap-2 mt-4">
+    {% if editorModal|default(false) %}<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ translations.oe_cancel }}</button>{% else %}<a class="btn btn-outline-secondary" href="{{ root }}/client-orders">{{ translations.oe_back }}</a>{% endif %}
+    <button type="submit" class="btn btn-primary" data-editor-save disabled>{{ translations.oe_save }}</button>
+</div>

@@ -43,5 +43,8 @@
   "subject": "Sujet",
   "templates": "Modèles",
   "total_ttc_hint": "Coût total (TTC)",
-  "use_shortcout_to_paste": "Utilisez le raccourci Ctrl+V (Cmd+V sur Mac) pour coller."
+  "use_shortcout_to_paste": "Utilisez le raccourci Ctrl+V (Cmd+V sur Mac) pour coller.",
+  "email_template_language": "Langue du modèle",
+  "email_template_language_hint": "La version envoyée dépend de la langue du destinataire.",
+  "dutch": "Néerlandais"
 }

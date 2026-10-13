@@ -22,6 +22,8 @@ class MaterialModel implements \JsonSerializable{
     private $vat_rate;
     private $integrated_supplier = false;
     private $source_type;
+    private $recipe_names;
+    private $subrecipe_names;
 
 
     private $allergens = [];
@@ -40,7 +42,7 @@ class MaterialModel implements \JsonSerializable{
         $this->tax_val_perc = $data['tax_val_perc'] ?? null;
         $this->unit_name = $data['unit_name'] ?? null;
         $this->category_name = $data['category_name'] ?? null;
-        $this->is_part_of_package = $data['is_part_of_package'] ?? null;
+        $this->is_part_of_package = (int)(($data['material_type'] ?? 'RAW') === 'PACKAGING');
         $this->waste_amount = $data['waste_amount'] ?? null;
         $this->base_unit_price_net = $data['base_unit_price_net'] ?? null;
         $this->suggested_base_unit_price_net = $data['suggested_base_unit_price_net'] ?? null;
@@ -49,9 +51,15 @@ class MaterialModel implements \JsonSerializable{
         $this->vat_rate = $data['vat_rate'] ?? null;
         $this->integrated_supplier = $data['integrated_supplier'] ?? false;
         $this->source_type = $data['source_type'] ?? null;
+        $this->recipe_names = $data['recipe_names'] ?? '';
+        $this->subrecipe_names = $data['subrecipe_names'] ?? '';
 
         if(isset($data['allergens']) && !empty($data['allergens'])){
-            foreach ($data['allergens'] as $item) {
+            $allergenRows = is_array($data['allergens'])
+                ? $data['allergens']
+                : array_map(fn($name) => ['name' => trim($name)], explode(',', (string)$data['allergens']));
+
+            foreach ($allergenRows as $item) {
                 $object = new AllergenModel($item);
                 $this->allergens[] = $object;
             }
@@ -78,6 +86,8 @@ class MaterialModel implements \JsonSerializable{
             'vat_rate' => $this->vat_rate,
             'source_type' => $this->source_type,
             'centrally_supplied' => $this->integrated_supplier,
+            'recipe_names' => $this->recipe_names,
+            'subrecipe_names' => $this->subrecipe_names,
         ];
     }
 
@@ -177,6 +187,28 @@ class MaterialModel implements \JsonSerializable{
     }
 
     public function getSourceType() { return $this->source_type; }
+
+    public function getAllergenNames(): string
+    {
+        if (empty($this->allergens)) {
+            return '';
+        }
+
+        $names = [];
+        foreach ($this->allergens as $allergen) {
+            if (method_exists($allergen, 'getName')) {
+                $names[] = $allergen->getName();
+            } elseif (method_exists($allergen, 'getCode')) {
+                $names[] = $allergen->getCode();
+            }
+        }
+
+        return implode(', ', array_filter($names));
+    }
+
+    public function getRecipeNames(): string { return $this->recipe_names ?? ''; }
+
+    public function getSubrecipeNames(): string { return $this->subrecipe_names ?? ''; }
 
 
     public function isAllergenAssigned($id_material)

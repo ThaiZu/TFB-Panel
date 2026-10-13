@@ -1,5 +1,5 @@
 {# views/product/details.twig #}
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/operations.twig' %}
 
 {% block title %}{{ translations.product_details }}{% endblock %}
 
@@ -18,12 +18,44 @@
 {% endblock %}
 
 {% block content %}
+    {% set mc = product_data.getManufacturing() %}
+    {% if mc is not null %}
+    <div class="card fb-card mb-3">
+        <div class="card-body">
+            <h4 class="card-title">{{ translations.mc_title }}</h4>
+            <p class="small text-muted">{{ mc.cost_context == 'ADMIN_REFERENCE' ? translations.mc_admin_context : translations.mc_shop_context }}</p>
+            {% if not mc.cost_complete %}<div class="alert alert-warning py-2">{{ translations.mc_unreliable }}</div>{% endif %}
+            <div class="table-responsive"><table class="table table-sm mb-0">
+                <thead><tr><th>{{ translations.product }}</th><th>{{ translations.mc_recipe }}</th><th>{{ translations.mc_package }}</th><th>{{ translations.mc_total }}</th><th>{{ translations.status }}</th></tr></thead>
+                <tbody>
+                {% set costRows = [{'label': translations.mc_whole, 'manufacturing': mc}]|merge(mc.portions|default([])) %}
+                {% for costRow in costRows %}
+                    {% set cost = costRow.manufacturing %}
+                    <tr>
+                        <td>{{ costRow.label }}</td>
+                        <td>{{ cost.display_cost.recipe_cost.net ?? '—' }} {{ currency_symbol }}
+                            <small class="d-block text-muted">{{ translations.mc_gross }}: {{ cost.display_cost.recipe_cost.gross ?? '—' }} {{ currency_symbol }}</small></td>
+                        <td>{{ cost.display_cost.packaging_cost.net ?? '—' }} {{ currency_symbol }}
+                            <small class="d-block text-muted">{{ translations.mc_gross }}: {{ cost.display_cost.packaging_cost.gross ?? '—' }} {{ currency_symbol }}</small></td>
+                        <td class="fw-bold">{% if not cost.cost_complete %}<small class="d-block">{{ translations.mc_known }}</small>{% endif %}{{ cost.display_cost.manufacturing_cost.net ?? '—' }} {{ currency_symbol }}
+                            <small class="d-block text-muted">{{ translations.mc_gross }}: {{ cost.display_cost.manufacturing_cost.gross ?? '—' }} {{ currency_symbol }}</small></td>
+                        <td><span class="badge {{ cost.cost_complete ? 'bg-success' : 'bg-warning text-dark' }}">{{ cost.cost_status == 'ERROR' ? translations.mc_error : (cost.cost_complete ? (cost.cost_context == 'ADMIN_REFERENCE' ? translations.mc_reference_complete : (cost.uses_reference_price ? translations.mc_reference : translations.mc_complete)) : translations.mc_partial) }}</span>
+                            {% for material in cost.missing_materials %}<div class="small">{{ material.name }} #{{ material.material_id }}</div>{% endfor %}
+                            {% for error in cost.configuration_errors %}<div class="small">{{ error }}</div>{% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table></div>
+        </div>
+    </div>
+    {% endif %}
 
     <div class="row">
         <div class="col-5">
             <div class="row">
                 <div class="col-12">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-header">
                             <h4 class="card-title">{{ translations.overview }}
                                 <button class="btn btn-secondary float-end"
@@ -36,7 +68,7 @@
                             <div class="card-body">
                                 <div class="row">
                                     <div class="col-12">
-                                        <table class="table">
+                                        <div class="table-responsive" tabindex="0"><table class="table">
                                             <thead>
                                             <th style="width: 60%;"></th>
                                             <th style="width: 40%;"></th>
@@ -144,7 +176,7 @@
                                                 </td>
                                             </tr>
                                             </tbody>
-                                        </table>
+                                        </table></div>
                                     </div>
                                 </div>
                             </div>
@@ -152,7 +184,7 @@
                     </div>
                 </div>
                 <div class="col-12">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-header">
                             <h4 class="card-title">{{ translations.required_competences }}</h4>
                         </div>
@@ -183,7 +215,7 @@
         <div class="col-7">
             <div class="row">
                 <div class="col-12">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-header">
                             <h4 class="card-title">{{ translations.recipe_calculation }}</h4>
                         </div>
@@ -196,7 +228,7 @@
                                         </div>
                                     </div>
                                 {% else %}
-                                    <table class="table">
+                                    <div class="table-responsive" tabindex="0"><table class="table">
                                         <thead>
                                         <th style="width: 40%">{{ translations.ingredient }}</th>
                                         <th style="width: 20%">{{ translations.quantity }}</th>
@@ -207,6 +239,11 @@
                                         {% set total_ingredient_cost = 0 %}
                                         {% set total_allergens = [] %}
                                         {% if recipe_calculation is not empty %}
+                                            <tr><td colspan="4" class="small">
+                                                {{ recipe_calculation.isCostComplete() ? translations.cost_complete : translations.cost_partial }}
+                                                {% if recipe_calculation.usesReferencePrice() %} · {{ translations.cost_reference }}{% endif %}
+                                                {% for material in recipe_calculation.getMissingMaterials() %}<br>{{ material.name }} (#{{ material.material_id }}){% endfor %}
+                                            </td></tr>
                                             {% for item in recipe_calculation.getElements() %}
                                                 {% set class = (item.getType() == "ingredient") ? "bg-light-warning" : "bg-light-info" %}
                                                 <tr class="{{ class }}">
@@ -214,7 +251,7 @@
                                                         {{ item.getName() }}
                                                     </td>
                                                     <td>{{ item.getRecipeQuantity() }} {{ item.getUnitName() }}</td>
-                                                    <td>{{ item.getCalculatedReqPriceNet()|number_format(3, '.') }}
+                                                    <td>{{ item.getCalculatedReqPriceNet() is null ? '—' : item.getCalculatedReqPriceNet()|number_format(3, '.') }}
                                                         {{ currency_symbol }}
                                                     </td>
                                                     <td>{{ item.getAllergens() ? item.getAllergens()|join(", ") : "" }}</td>
@@ -233,7 +270,7 @@
                                             <td>{{ total_allergens|array_unique|join(", ") }}</td>
                                         </tr>
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 {% endif %}
                             </div>
                         </div>
@@ -242,7 +279,7 @@
             </div>
             <div class="row">
                 <div class="col-12">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-header">
                             <h4 class="card-title">{{ translations.package_calculation }}</h4>
                         </div>
@@ -256,7 +293,7 @@
                                         </div>
                                     </div>
                                 {% else %}
-                                    <table class="table">
+                                    <div class="table-responsive" tabindex="0"><table class="table">
                                         <thead>
                                         <th style="width: 40%">{{ translations.material }}</th>
                                         <th style="width: 20%">{{ translations.quantity }}</th>
@@ -270,7 +307,7 @@
                                                         {{ item.getName() }}
                                                     </td>
                                                     <td>{{ item.getQuantity() }} {{ item.getUnitName() }}</td>
-                                                    <td>{{ item.getBaseUnitPriceNet() ~ " " ~ currency_symbol }}</td>
+                                                    <td>{{ item.getLineCostNet() is null ? '—' : item.getLineCostNet()|number_format(2) ~ " " ~ currency_symbol }} <small>{{ item.getPriceSource() }}</small></td>
                                                 </tr>
                                             {% endfor %}
                                         {% endif %}
@@ -281,7 +318,7 @@
                                             <td>{{ pack_calculation.getCostNet() ~ " " ~ currency_symbol }}</td>
                                         </tr>
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 {% endif %}
                             </div>
                         </div>
@@ -291,7 +328,7 @@
 
             <div class="row">
                 <div class="col-6">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-body px-3 py-4-5">
                             {% if recipe_calculation is null %}
                                 <div class="row">
@@ -309,7 +346,7 @@
                                     <div class="col-md-8">
                                         {% set fc_ratio = (product_data.getPortionPrice() == 0) ? 0 : (((recipe_calculation.getCostNet() ?? 0) / product_data.getPortionPrice()) * 100) %}
                                         <h6 class="text-muted font-semibold">{{ translations.fc_ratio }}</h6>
-                                        <h6 class="font-extrabold mb-0">{{ fc_ratio|number_format(2, '.') }}
+                                        <h6 class="font-extrabold mb-0">{{ recipe_calculation.isCostComplete() ? fc_ratio|number_format(2, '.') : '—' }}
                                             %</h6>
                                     </div>
                                 </div>
@@ -319,7 +356,7 @@
                 </div>
 
                 <div class="col-6">
-                    <div class="card">
+                    <div class="card fb-card">
                         <div class="card-body px-3 py-4-5">
                             {% if pack_calculation is not defined or pack_calculation is null %}
                                 <div class="row">
@@ -337,7 +374,7 @@
                                     <div class="col-md-8">
                                         {% set pack_ratio = (product_data.getPortionPrice() == 0) ? 0 : ((pack_calculation.getCostNet() / product_data.getPortionPrice()) * 100) %}
                                         <h6 class="text-muted font-semibold">{{ translations.pack_ratio }}</h6>
-                                        <h6 class="font-extrabold mb-0">{{ pack_ratio|number_format(2, '.') }}
+                                        <h6 class="font-extrabold mb-0">{{ pack_calculation.isCostComplete() ? pack_ratio|number_format(2, '.') : '—' }}
                                             %</h6>
                                     </div>
                                 </div>
@@ -352,7 +389,7 @@
 
     <div class="row">
         <div class="col-3">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header">
                     <h5 class="card-title">{{ translations.main_photo }}</h5>
                 </div>
@@ -386,7 +423,7 @@
         </div>
 
         <div class="col-3">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header">
                     <h5 class="card-title">{{ translations.additional_photo }}</h5>
                 </div>
@@ -421,7 +458,7 @@
         </div>
 
         <div class="col-3">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header">
                     <h5 class="card-title">{{ translations.additional_photo }}</h5>
                 </div>
@@ -457,7 +494,7 @@
         </div>
 
         <div class="col-3">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header">
                     <h5 class="card-title">{{ translations.additional_photo }}</h5>
                 </div>

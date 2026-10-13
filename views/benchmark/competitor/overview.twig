@@ -1,49 +1,12 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/benchmark.twig" %}
+
+{% block ui_class %}{{ parent() }} fb-benchmark-records{% endblock %}
 
 {% block title %}{{ translations.benchmark_competitors ?? 'Benchmark: Competitors' }}{% endblock %}
 
 {% block head %}
     {{ parent() }}
-    <style>
-        .soft-card{ border:1px solid rgba(0,0,0,.06); border-radius:16px; background:#fff; }
-        .hero{
-            border-radius:18px;
-            background: linear-gradient(135deg, rgba(13,110,253,.09), rgba(25,135,84,.06));
-            border: 1px solid rgba(0,0,0,.06);
-        }
-        .chip{ border-radius:999px; padding:.2rem .55rem; font-weight:600; font-size:.78rem; }
-        .muted-mini{ color:#6c757d; font-size:.875rem; }
-        .competitor-card{ transition: transform .08s ease, box-shadow .08s ease; }
-        .competitor-card:hover{ transform: translateY(-1px); box-shadow: 0 10px 24px rgba(0,0,0,.06); }
-        .icon-bubble{
-            width:42px; height:42px; border-radius:14px;
-            display:flex; align-items:center; justify-content:center;
-            background: rgba(13,110,253,.08); color:#0d6efd;
-            flex: 0 0 auto;
-        }
-        .mini-kpi{
-            border:1px solid rgba(0,0,0,.06);
-            border-radius:16px;
-            background: rgba(255,255,255,.88);
-        }
-        .mono{ font-variant-numeric: tabular-nums; }
 
-        .pill-soft{
-            display:inline-flex;
-            align-items:center;
-            gap:.35rem;
-            border-radius:999px;
-            padding:.18rem .55rem;
-            background: rgba(0,0,0,.04);
-            border: 1px solid rgba(0,0,0,.06);
-            font-weight: 700;
-            font-size: .78rem;
-        }
-        .pill-warn{
-            background: rgba(255,193,7,.14);
-            border-color: rgba(255,193,7,.25);
-        }
-    </style>
 {% endblock %}
 
 {% block page_heading %}
@@ -109,7 +72,7 @@
                                 <option value="needs_update">{{ translations.needs_update ?? 'Needs update' }}</option>
                             </select>
                             <button class="btn btn-outline-secondary" id="clearFiltersBtn">
-                                <i class="bi bi-x-lg"></i> {{ translations.clear ?? 'Clear' }}
+                                <i class="bi bi-x"></i> {{ translations.clear ?? 'Clear' }}
                             </button>
                         </div>
                     </div>

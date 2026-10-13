@@ -1,4 +1,19 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
+
+{% block page_styles %}
+    {{ parent() }}
+    <style>
+        #productsTable .choices.is-open { z-index: 1050; }
+        #productsTable .choices.is-flipped .choices__list--dropdown {
+            top: 100%;
+            bottom: auto;
+            margin-top: -1px;
+            margin-bottom: 0;
+            border-radius: 0 0 .25rem .25rem;
+        }
+        #productsTable .choices.is-flipped.is-open .choices__inner { border-radius: 2.5px 2.5px 0 0; }
+    </style>
+{% endblock %}
 
 {% block title %}{{ translations.new_offer }}{% endblock %}
 
@@ -10,8 +25,8 @@
 {% endblock %}
 
 {% block content %}
-    <div class="card">
-        <div class="card-body">
+    <div class="card fb-card">
+        <div class="card-body fb-card-body">
 
             {% if information %}
                 {% for inf in information %}

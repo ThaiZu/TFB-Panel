@@ -205,6 +205,7 @@ class OrderController extends Controller
                 'catalog_position_id'  => $item->getCatalogPositionId(),
                 'supplier_sku'         => $item->getSupplierSku(),
                 'supplier_product_active' => $item->getSupplierProductActive(),
+                'photo_url'             => $item->getPhotoUrl(),
                 'pack'                 => $pack ? [
                     'id'        => $pack->getId(),
                     'pack_size' => $packSize,
@@ -218,6 +219,14 @@ class OrderController extends Controller
                     fn($p) => (int) $p['id'],
                     $item->getAvailabilityPeriods()
                 ),
+                'supplier_availability_periods' => $item->getSupplierAvailabilityPeriods(),
+                'supplier_availability_period_ids' => array_map(
+                    fn($p) => (int) $p['id'],
+                    $item->getSupplierAvailabilityPeriods()
+                ),
+                'supplier_availability_mode' => $item->getSupplierAvailabilityMode(),
+                'supplier_stock_mode' => $item->getSupplierStockMode(),
+                'supplier_available_packs' => $item->getSupplierAvailablePacks(),
             ];
         }, $items);
 

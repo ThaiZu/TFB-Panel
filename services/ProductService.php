@@ -68,8 +68,18 @@ class ProductService {
         return $this->productRepository->getPriceList(\GlobalRegistry::get('user')->getIdShop(), $data);
     }
 
-    public function getById($id)
+    public function getEconomics(int $productId, string $gross): array
     {
-        return $this->productRepository->getById(\GlobalRegistry::get('user')->getIdShop() ,$id);
+        return $this->productRepository->getEconomics((int)\GlobalRegistry::get('user')->getIdShop(), $productId, $gross);
+    }
+
+    public function getCostBreakdown(int $productId): array
+    {
+        return $this->productRepository->getCostBreakdown((int) \GlobalRegistry::get('user')->getIdShop(), $productId);
+    }
+
+    public function getById($id, bool $manufacturing = false)
+    {
+        return $this->productRepository->getById(\GlobalRegistry::get('user')->getIdShop() ,$id,$manufacturing);
     }
 }

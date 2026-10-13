@@ -1,173 +1,11 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/shop_operations.twig' %}
 
+{% block ui_class %}{{ parent() }} fb-billing{% endblock %}
 {% block title %}{{ translations.page_title }}{% endblock %}
 
 {% block head %}
     {{ parent() }}
-    <style>
-        .billing-page { max-width: 960px; margin: 0 auto; padding: 0 0 3rem; }
 
-        /* Banner - access suspended */
-        .billing-banner {
-            background: #FBEAEC;
-            border-left: 3px solid #8D1D2C;
-            border-radius: 10px;
-            padding: 1rem 1.25rem;
-            margin-bottom: 1.5rem;
-            display: flex;
-            align-items: center;
-            gap: .85rem;
-        }
-        .billing-banner svg { flex-shrink: 0; color: #8D1D2C; }
-        .billing-banner p { margin: 0; font-size: 14px; color: #5a1219; line-height: 1.45; }
-
-        /* Top bar */
-        .billing-topbar {
-            background: #fff;
-            border-radius: 14px;
-            padding: 1.4rem 1.85rem;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 2px 12px rgba(0,0,0,.04);
-        }
-        .billing-topbar h2 { margin: 0; font-size: 19px; font-weight: 600; }
-        .billing-topbar p  { margin: 4px 0 0; font-size: 13px; color: #7a7a7a; }
-
-        /* Tiles */
-        .billing-tiles {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-            gap: 1rem;
-            margin-bottom: 1.5rem;
-        }
-        .billing-tile {
-            position: relative;
-            background: #fff;
-            border: 1.5px solid transparent;
-            border-radius: 14px;
-            padding: 1.5rem;
-            display: flex;
-            flex-direction: column;
-            box-shadow: 0 2px 12px rgba(0,0,0,.04);
-            transition: transform .18s ease, box-shadow .18s ease;
-        }
-        .billing-tile:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,.06); }
-        .billing-tile.is-overdue { border-color: #8D1D2C; }
-
-        .billing-badge {
-            position: absolute;
-            top: 16px; right: 16px;
-            font-size: 10.5px;
-            font-weight: 500;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-            padding: 3px 9px;
-            border-radius: 5px;
-        }
-        .billing-badge.active   { background: #E4EFE4; color: #2d6a4f; }
-        .billing-badge.trialing { background: #E0EAF8; color: #1d4ed8; }
-        .billing-badge.past_due { background: #F2C9A0; color: #5C2410; }
-        .billing-badge.inactive { background: #8D1D2C; color: #fff; }
-
-        .billing-tile-icon {
-            width: 44px; height: 44px;
-            border-radius: 50%;
-            display: flex; align-items: center; justify-content: center;
-            margin-bottom: 1rem;
-            background: #F2C9A0;
-        }
-        .billing-tile h3 { margin: 0; font-size: 18px; font-weight: 600; }
-        .billing-tile .sub { margin: .35rem 0 1.1rem; font-size: 13px; color: #7a7a7a; line-height: 1.5; }
-
-        .billing-amount { font-size: 28px; font-weight: 700; margin: 0; line-height: 1; }
-        .billing-amount small { font-size: 13px; color: #7a7a7a; margin-left: 5px; font-weight: 400; }
-        .billing-due { margin: .5rem 0 1.25rem; font-size: 12.5px; }
-        .billing-due.ok   { color: #2d6a4f; }
-        .billing-due.late { color: #8D1D2C; font-weight: 500; }
-        .billing-due.info { color: #7a7a7a; }
-
-        .billing-btn {
-            margin-top: auto;
-            color: #fff;
-            border: none;
-            padding: 12px 14px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            width: 100%;
-            transition: background .15s ease;
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .billing-btn.subscribe { background: #1a1a1a; }
-        .billing-btn.subscribe:hover { background: #000; }
-        .billing-btn.manage    { background: #1d4ed8; }
-        .billing-btn.manage:hover    { background: #1e40af; }
-        .billing-btn.urgent    { background: #8D1D2C; }
-        .billing-btn.urgent:hover    { background: #6e1622; }
-        .billing-btn:disabled  { background: #bdbdbd; cursor: not-allowed; }
-
-        .billing-btn .btn-spinner {
-            display: none;
-            width: 14px; height: 14px;
-            border: 2px solid rgba(255,255,255,.4);
-            border-top-color: #fff;
-            border-radius: 50%;
-            animation: billing-spin .7s linear infinite;
-        }
-        .billing-btn.loading .btn-spinner { display: inline-block; }
-        .billing-btn.loading .btn-label   { opacity: .7; }
-        @keyframes billing-spin { to { transform: rotate(360deg); } }
-
-        .billing-pill {
-            margin-top: auto;
-            background: #f1f5f1;
-            color: #2d6a4f;
-            padding: 12px;
-            border-radius: 8px;
-            font-size: 14px;
-            font-weight: 500;
-            text-align: center;
-            display: flex; align-items: center; justify-content: center; gap: 6px;
-        }
-
-        /* Invoices table */
-        .billing-invoices {
-            background: #fff;
-            border-radius: 14px;
-            padding: 1.4rem 1.85rem;
-            box-shadow: 0 2px 12px rgba(0,0,0,.04);
-            margin-top: 1.5rem;
-        }
-        .billing-invoices h4 { margin: 0 0 1rem; font-size: 16px; font-weight: 600; }
-        .billing-invoices table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .billing-invoices th, .billing-invoices td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #f0f0f0; }
-        .billing-invoices th { color: #7a7a7a; font-weight: 500; }
-        .billing-invoices a  { color: #1d4ed8; text-decoration: none; }
-        .billing-invoices a:hover { text-decoration: underline; }
-
-        /* Toast */
-        .billing-toast {
-            position: fixed;
-            bottom: 24px; left: 50%;
-            transform: translateX(-50%);
-            background: #8D1D2C;
-            color: #fff;
-            padding: 12px 20px;
-            border-radius: 8px;
-            font-size: 14px;
-            box-shadow: 0 4px 20px rgba(141,29,44,.3);
-            opacity: 0;
-            transition: opacity .2s ease;
-            pointer-events: none;
-            z-index: 1000;
-        }
-        .billing-toast.show { opacity: 1; }
-        .billing-valid-until { font-size: 12px; color: #666; margin: 4px 0 8px; }
-        .billing-valid-until strong { color: #333; }
-    </style>
 {% endblock %}
 
 {% block content %}
@@ -286,7 +124,7 @@
     {% if invoiceList is not empty %}
     <div class="billing-invoices">
         <h4>{{ translations.invoices_heading }}</h4>
-        <table>
+        <div class="table-responsive"><table>
             <thead>
                 <tr>
                     <th>{{ translations.col_number }}</th>
@@ -315,7 +153,7 @@
                 </tr>
                 {% endfor %}
             </tbody>
-        </table>
+        </table></div>
     </div>
     {% endif %}
     {% endif %}

@@ -1,11 +1,10 @@
-<?php $this->view('page_components/header', ['pageTitle' => $translations['manual_open_delivery']]); ?>
 <div class="page-heading"><h3><?= $translations['manual_open_delivery_heading'] ?></h3></div>
 <div class="page-content"><div class="section">
     <?php if (!empty($errors)): ?><div class="alert alert-danger"><?= implode('<br>', $errors) ?></div><?php endif; ?>
-    <div class="card mb-3"><div class="card-body">
+    <div class="card fb-card mb-3"><div class="card-body">
         <p class="mb-0"><?= $translations['manual_open_delivery_description'] ?></p>
     </div></div>
-    <div class="card"><div class="card-body">
+    <div class="card fb-card"><div class="card-body">
         <div class="row g-3 mb-3">
             <div class="col-md-6"><div class="form-check form-switch"><input id="globalSupplierEnabled" class="form-check-input" type="checkbox"><label class="form-check-label" for="globalSupplierEnabled"><?= $translations['manual_open_delivery_global_supplier'] ?></label></div>
                 <div id="globalSupplierField" class="supplier-select-actions mt-2 d-none"><select id="globalSupplier" class="form-select"><option value=""><?= $translations['manual_open_delivery_choose_supplier'] ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= $supplier->getId() ?>"><?= htmlspecialchars($supplier->getName()) ?></option><?php endforeach; ?></select><button class="btn btn-sm btn-outline-primary" type="button" data-add-supplier="global" title="<?= $translations['add'] ?>" aria-label="<?= $translations['add'] ?>"><i class="bi bi-plus"></i></button></div></div>
@@ -70,8 +69,8 @@
         </div>
     </div><div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal"><?= $translations['cancel'] ?></button><button id="saveSupplier" class="btn btn-success" type="button" disabled><?= $translations['manual_open_delivery_save_supplier'] ?></button></div>
 </div></div></div>
-<?php $this->view('page_components/footer'); ?>
-<script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
+
 <script>
 (() => {
  const manualDeliveryTranslations = <?= json_encode([

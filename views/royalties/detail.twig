@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/shop_operations.twig' %}
 {% block title %}{{ translations.invoice_title_prefix }} {{ invoice.invoice_number ?? '' }}{% endblock %}
 {% block content %}
 <div class="container-fluid py-4" style="max-width: 860px;">
@@ -280,7 +280,7 @@
     {% if payments is not empty %}
     <div class="card border-0 shadow-sm mt-4">
         <div class="card-header bg-white"><strong>{{ translations.payment_history_heading }}</strong></div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <table class="table table-sm mb-0">
                 <thead class="table-light">
                     <tr><th>{{ translations.col_date }}</th><th>{{ translations.col_status }}</th><th>{{ translations.col_amount }}</th><th>{{ translations.col_info }}</th></tr>

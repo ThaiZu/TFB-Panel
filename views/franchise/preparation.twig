@@ -1,0 +1,51 @@
+{% extends "layouts/clients.twig" %}
+{% block title %}{{ translations.franchise_preparation }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.franchise_preparation }}</h1>{% endblock %}
+{% block content %}
+<section class="section">
+    <div class="fb-card"><div class="fb-card-body">
+        <p class="text-muted">{{ translations.franchise_preparation_scope }}</p>
+        <div class="fb-toolbar">
+            <a class="btn btn-outline-primary" href="{{ root }}/client-orders?date={{ date|url_encode }}">{{ translations.franchise_dashboard }}</a>
+            <a class="btn btn-outline-primary" href="{{ root }}/client-orders/production-sheet?date={{ date|url_encode }}">{{ translations.franchise_production_sheet }}</a>
+            <a class="btn btn-outline-primary" href="{{ root }}/client-orders/completion-batch?date={{ date|url_encode }}">{{ translations.franchise_batch }}</a>
+        </div>
+        <form method="get" action="{{ root }}/client-orders" class="fb-filters">
+            <div class="col-auto">
+                <label for="preparation-date" class="form-label">{{ translations.franchise_pickup_date }}</label>
+                <input id="preparation-date" name="date" type="date" required value="{{ date }}" class="form-control">
+            </div>
+            <div class="col-auto"><button type="submit" class="btn btn-primary">{{ translations.franchise_show }}</button></div>
+        </form>
+        {% if errorKey %}
+            <div class="alert alert-danger" role="alert">{{ translations[errorKey] }}</div>
+        {% elseif orders is empty %}
+            <div class="alert alert-info">{{ translations.franchise_empty }}</div>
+        {% else %}
+            <div class="table-responsive"><table class="table table-striped">
+                <thead><tr><th>{{ translations.franchise_order }}</th><th>{{ translations.franchise_client }}</th><th>{{ translations.franchise_pickup }}</th><th>{{ translations.franchise_status }}</th><th>{{ translations.franchise_document }}</th></tr></thead>
+                <tbody>{% for order in orders %}<tr>
+                    <td>
+                        {{ order.id }}
+                        {% if order.channel|default('internal') == 'webshop' %}
+                            <div class="small text-muted mt-1">{{ translations.franchise_webshop }} · {{ order.webshop_reference }}</div>
+                            {% if order.webshop_payment_status == 'pending' %}<div class="small text-warning">{{ translations.franchise_payment_at_pickup }}</div>{% endif %}
+                        {% endif %}
+                    </td><td>{{ order.client_name }}</td><td>{{ order.pick_up_datetime }}</td>
+                    <td><span class="fb-badge" data-status="{{ order.id_order_status }}">{{ attribute(translations, 'franchise_status_' ~ order.id_order_status)|default(order.order_status) }}</span>
+                    {% if order.id_order_status in [1, 5] %}
+                        <form method="post" action="{{ root }}/client-orders/{{ order.id }}/preparation-status" class="mt-2">
+                            <input type="hidden" name="_csrf" value="{{ csrf }}">
+                            <input type="hidden" name="date" value="{{ date }}">
+                            <input type="hidden" name="expected_status" value="{{ order.id_order_status }}">
+                            <input type="hidden" name="target_status" value="{{ order.id_order_status == 1 ? 5 : 2 }}">
+                            <button class="btn btn-outline-secondary btn-sm">{{ order.id_order_status == 1 ? translations.franchise_start : translations.franchise_complete }}</button>
+                        </form>
+                    {% endif %}</td>
+                    <td><a class="btn btn-outline-primary btn-sm" href="{{ root }}/client-orders/{{ order.id }}/completion-sheet">{{ translations.franchise_completion_sheet }}</a></td>
+                </tr>{% endfor %}</tbody>
+            </table></div>
+        {% endif %}
+    </div></div>
+</section>
+{% endblock %}

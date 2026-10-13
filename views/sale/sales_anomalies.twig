@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.sales_anomalies|default("Anomalie sprzedaży") }}{% endblock %}
 
@@ -88,11 +88,11 @@
 
     <div id="scan-result" class="d-none"></div>
 
-    <div class="card mb-4">
-        <div class="card-header">
+    <div class="card fb-card mb-4">
+        <div class="card-header fb-card-header">
             <h4 class="card-title mb-0">{{ translations.sales_anomalies_scan_title|default("Skanuj okres") }}</h4>
         </div>
-        <div class="card-body">
+        <div class="card-body fb-card-body">
             <p class="text-muted small mb-3">
                 {{ translations.sales_anomalies_scan_hint|default("Uruchom detekcję dla wybranego zakresu bez wyboru sklepu. Kontekst sklepu wynika z zalogowanego użytkownika.") }}
             </p>
@@ -120,11 +120,11 @@
         </div>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-header">
+    <div class="card fb-card mb-4">
+        <div class="card-header fb-card-header">
             <h4 class="card-title mb-0">{{ translations.sales_anomalies_filters_title|default("Filtry") }}</h4>
         </div>
-        <div class="card-body">
+        <div class="card-body fb-card-body">
             <form method="get" action="{{ root }}/sales-anomalies" class="row g-3 align-items-end" id="sales-anomalies-filter-form">
                 <div class="col-12 col-md-2">
                     <label class="form-label">{{ translations.sales_anomalies_filter_date_from|default("Data od") }}</label>
@@ -189,11 +189,11 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header">
+    <div class="card fb-card">
+        <div class="card-header fb-card-header">
             <h4 class="card-title mb-0">{{ translations.sales_anomalies_list_title|default("Lista alertów") }}</h4>
         </div>
-        <div class="card-body">
+        <div class="card-body fb-card-body">
             {% if alerts is empty %}
                 <div class="text-center py-5">
                     <i class="bi bi-inboxes fs-1 text-muted d-block mb-3"></i>
@@ -480,20 +480,20 @@
             titleNode.textContent = anomalyTranslations.transactionDetails;
             subtitleNode.textContent = transaction?.ticket_key ? "#" + transaction.ticket_key : "#" + (transaction?.id ?? "");
             bodyNode.innerHTML = `
-                <div class="card border-0 bg-light-subtle mb-3">
-                    <div class="card-body">
+                <div class="card fb-card border-0 bg-light-subtle mb-3">
+                    <div class="card-body fb-card-body">
                         <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.summaryLabel)}</h6>
                         ${renderTransactionSummaryRows(transaction)}
                     </div>
                 </div>
-                <div class="card mb-3">
-                    <div class="card-body">
+                <div class="card fb-card mb-3">
+                    <div class="card-body fb-card-body">
                         <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.remarkLabel)}</h6>
                         <div class="transaction-preview-remark">${escapeHtml(transaction?.remark || anomalyTranslations.noRemark)}</div>
                     </div>
                 </div>
-                <div class="card">
-                    <div class="card-body">
+                <div class="card fb-card">
+                    <div class="card-body fb-card-body">
                         <h6 class="card-title mb-3">${escapeHtml(anomalyTranslations.itemsLabel)}</h6>
                         ${renderTransactionProducts(transaction)}
                     </div>

@@ -1,212 +1,16 @@
-{% extends "layouts/base.twig" %}
+{% extends "analysis/base.twig" %}
 {% block title %}{{ translations.revenue_dashboard_title ?? 'Dashboard przychodów' }}{% endblock %}
-{% block head %}
-<style>
-    /* ── Paleta kolorów ─────────────────────────────────────────── */
-    :root {
-        --rd-green:     #1C3B2E;
-        --rd-green-lt:  #e8f0ec;
-        --rd-red:       #8D1D2C;
-        --rd-red-lt:    #f5e8ea;
-        --rd-gold:      #8B6914;
-        --rd-gold-lt:   #fdf6e3;
-        --rd-gold-bd:   #e8d78a;
-        --rd-bg:        #F6F4F1;
-        --rd-sf:        #ffffff;
-        --rd-sf2:       #F0EDE9;
-        --rd-sf3:       #E5E1DC;
-        --rd-t1:        #0E0E0E;
-        --rd-t2:        #5A5A5A;
-        --rd-t3:        #9A9A9A;
-        --rd-bd:        rgba(0,0,0,0.07);
-        --rd-ok:        #16a34a;  --rd-ok-bg: #f0fdf4;  --rd-ok-bd: #bbf7d0;
-        --rd-wn:        #b45309;  --rd-wn-bg: #fffbeb;  --rd-wn-bd: #fde68a;
-        --rd-dg:        #dc2626;  --rd-dg-bg: #fef2f2;  --rd-dg-bd: #fecaca;
-    }
-    /* ── Karty KPI ──────────────────────────────────────────────── */
-    .rd-kpi-card {
-        border-radius: 14px;
-        border: 0.5px solid var(--rd-bd);
-        background: var(--rd-sf);
-        padding: 18px 20px;
-    }
-    .rd-kpi-label { font-size: 0.72rem; font-weight: 600; letter-spacing: .07em; text-transform: uppercase; color: var(--rd-t3); margin-bottom: 6px; }
-    .rd-kpi-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
-    .rd-kpi-sub   { font-size: 0.78rem; color: var(--rd-t3); margin-top: 4px; }
-    .rd-kpi-badge {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 2px 8px; border-radius: 5px; font-size: 0.72rem; font-weight: 600;
-    }
-    .rd-badge-ok { background: var(--rd-ok-bg); color: var(--rd-ok); }
-    .rd-badge-wn { background: var(--rd-wn-bg); color: var(--rd-wn); }
-    .rd-badge-dg { background: var(--rd-dg-bg); color: var(--rd-dg); }
-    /* ── Karta wyceny ─────────────────────────────────────────── */
-    .rd-val-card { border-radius: 14px; border: 0.5px solid var(--rd-bd); background: var(--rd-sf); padding: 20px; }
-    .rd-val-row  { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
-    .rd-va       { background: var(--rd-sf2); border-radius: 9px; padding: 13px 15px; }
-    .rd-va-gold  { background: var(--rd-gold-lt); border: 0.5px solid var(--rd-gold-bd); }
-    .rd-va-lbl   { font-size: 0.72rem; color: var(--rd-t3); font-weight: 500; margin-bottom: 5px; }
-    .rd-va-v     { font-size: 1.3rem; font-weight: 700, letter-spacing: -.03em; line-height: 1; }
-    .rd-va-s     { font-size: 0.72rem; margin-top: 3px; }
-    /* gauge */
-    .rd-gauge-track  { height: 8px; background: var(--rd-sf3); border-radius: 4px; position: relative; overflow: visible; margin-bottom: 6px; }
-    .rd-gauge-fill   { height: 100%; border-radius: 4px; }
-    .rd-gauge-marker { position: absolute; top: -5px; width: 2px; height: 18px; border-radius: 1px; transform: translateX(-50%); }
-    .rd-gauge-needle { position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%; background: var(--rd-sf); border-width: 2px; border-style: solid; transform: translate(-50%,-50%); box-shadow: 0 0 0 2px var(--rd-sf); z-index: 2; }
-    .rd-gauge-ticks  { position: relative; height: 18px; font-size: 0.68rem; color: var(--rd-t3); }
-    .rd-gauge-ticks span { position: absolute; white-space: nowrap; }
-    .rd-gauge-note   { font-size: 0.72rem; color: var(--rd-t3); margin-top: 5px; line-height: 1.5; }
-    /* ── Sekcja filtry ─────────────────────────────────────────── */
-    .rd-toggle-btn {
-        padding: 5px 12px; border-radius: 6px; border: 0.5px solid var(--rd-bd);
-        background: var(--rd-sf2); color: var(--rd-t2);
-        font-size: 0.8rem; font-weight: 500; cursor: pointer;
-        transition: background .12s, color .12s;
-    }
-    .rd-toggle-btn:hover { background: var(--rd-sf3); color: var(--rd-t1); }
-    .rd-toggle-btn.active { background: var(--rd-green); color: #fff; border-color: var(--rd-green); font-weight: 600; }
-    /* ── Tabela ────────────────────────────────────────────── */
-    #rd-table { font-size: 0.68rem; table-layout: fixed; width: 100%; }
-    #rd-table thead th {
-        font-size: 0.6rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
-        color: var(--rd-t2); background: #f8f8f6;
-        white-space: normal; word-break: break-word;
-        padding: 5px 4px; text-align: center; vertical-align: bottom;
-    }
-    #rd-table td { padding: 4px 5px; vertical-align: middle; white-space: nowrap; }
-    #rd-table tbody tr { transition: background .1s; }
-    #rd-table tbody tr:hover { background: #fafaf8; }
-    #rd-table tbody tr.rd-row-partial { opacity: .55; }
-    #rd-table tbody tr.rd-row-total { background: #f0ede9; font-weight: 700; border-top: 2px solid #ddd; }
-    /* szerokosci kolumn definiowane przez <colgroup> w HTML */
-    .rd-cost-inline { display: flex; align-items: center; gap: 4px; justify-content: flex-end; }
-    .rd-bar { height: 3px; border-radius: 2px; flex-shrink: 0; }
-    .rd-pos { color: var(--rd-ok); font-weight: 600; }
-    .rd-neg { color: var(--rd-dg); font-weight: 600; }
-    .rd-neu { color: var(--rd-t3); }
-    .rd-ptag { display: inline-block; padding: 1px 4px; border-radius: 3px; font-size: 0.58rem; background: var(--rd-sf3); color: var(--rd-t3); vertical-align: middle; }
-    .rd-sub { font-size: 0.6rem; color: var(--rd-t3); }
-    /* info tooltip */
-    .rd-info {
-        display: inline-flex; align-items: center; justify-content: center;
-        width: 15px; height: 15px; border-radius: 50%;
-        background: var(--rd-sf2); border: 0.5px solid rgba(0,0,0,.15);
-        font-size: 8.5px; font-weight: 700; color: var(--rd-t3);
-        cursor: default; position: relative;
-    }
-    .rd-info-tip {
-        display: none; position: absolute; left: 50%; top: 22px; transform: translateX(-50%);
-        background: #1a1a1a; color: #fff;
-        font-size: 0.7rem; line-height: 1.55; padding: 9px 11px;
-        border-radius: 8px; width: 260px; z-index: 400; text-align: left; font-weight: 400;
-        box-shadow: 0 6px 24px rgba(0,0,0,.28); pointer-events: none;
-    }
-    .rd-info:hover .rd-info-tip { display: block; }
-    /* ── Delta badge ─────────────────────────────────────────── */
-    .rd-delta-pos { color: var(--rd-ok); font-weight: 600; font-size: 0.75rem; }
-    .rd-delta-neg { color: var(--rd-dg); font-weight: 600; font-size: 0.75rem; }
-    .rd-delta-neu { color: var(--rd-t3); font-size: 0.75rem; }
-    /* ── Status badge ─────────────────────────────────────────── */
-    .rd-cbadge { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; font-weight: 700; }
-    .rd-cb-ok { background: var(--rd-ok-bg); color: var(--rd-ok); }
-    .rd-cb-wn { background: var(--rd-wn-bg); color: var(--rd-wn); }
-    .rd-cb-dg { background: var(--rd-dg-bg); color: var(--rd-dg); }
-    /* ── Chart wrapper ─────────────────────────────────────────── */
-    .rd-chart-wrap { position: relative; height: 230px; }
-    /* ── Sekcja tytułów ─────────────────────────────────────────── */
-    .rd-section-title { font-size: 0.7rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--rd-t3); }
-    /* ── Legenda ─────────────────────────────────────────────── */
-    /* ── Podświetlenie kolumny z legendy ──────────────────────── */
-    #rd-table th.rd-col-hl,
-    #rd-table td.rd-col-hl {
-        background: #e8f0ec !important;
-        transition: background .15s;
-    }
-    #rd-table thead th[data-col] {
-        cursor: default;
-    }
-    #rd-table thead th[data-col]:hover {
-        background: #e8f0ec !important;
-        color: var(--rd-green);
-    }
-    .rd-legend-item {
-        cursor: default;
-        border-radius: 6px;
-        padding: 3px 5px;
-        transition: background .15s;
-    }
-    .rd-legend-item:hover,
-    .rd-legend-item.rd-leg-hl {
-        background: var(--rd-green-lt);
-    }
-    .rd-leg    { display: flex; align-items: center; gap: 4px; font-size: 0.72rem; color: var(--rd-t2); }
-    .rd-leg-sq { width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
-    /* ── Zakres dat ─────────────────────────────────────────────── */
-    .rd-date-range { display: flex; align-items: center; gap: 8px; }
-    .rd-date-range input { font-size: 0.8rem; }
-    /* ── Skeleton loader ──────────────────────────────────────────── */
-    .rd-skeleton {
-        background: linear-gradient(90deg, var(--rd-sf2) 25%, var(--rd-sf3) 50%, var(--rd-sf2) 75%);
-        background-size: 200% 100%;
-        animation: rd-shimmer 1.4s infinite;
-        border-radius: 6px;
-    }
-    @keyframes rd-shimmer {
-        0%   { background-position: 200% 0; }
-        100% { background-position: -200% 0; }
-    }
-    .rd-skeleton-line { height: 14px; margin-bottom: 8px; }
-    .rd-skeleton-value { height: 28px; margin-bottom: 6px; }
-    .rd-skeleton-sub { height: 10px; width: 60%; }
-    .rd-skeleton-chart { height: 100%; border-radius: 8px; }
-    .rd-skeleton-row { height: 22px; margin-bottom: 4px; }
-    .rd-kpi-skeleton { padding: 18px 20px; }
-    /* ── Atrybucja targetów (Iteracja 3+4) ───────────────────────── */
-    .rd-badge-wrap       { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-    .rd-target-source    { font-size: 0.6rem; color: var(--rd-t3); line-height: 1.2; }
-    .rd-badge-secondary  {
-        font-size: 0.6rem; color: var(--rd-t3);
-        background: var(--rd-sf2); border: 0.5px solid var(--rd-bd);
-        border-radius: 3px; padding: 1px 5px; display: inline-block;
-        cursor: default;
-    }
-    .rd-default-info {
-        cursor: help; border-bottom: 1px dashed var(--rd-t3);
-    }
-    /* ── Nota kontekstu czasowego targetu (Iteracja 5) ─────────── */
-    .rd-target-ref {
-        font-size: 0.62rem; color: var(--rd-t3); cursor: help;
-        border-bottom: 1px dashed var(--rd-t3);
-    }
-    /* ── Karta pozycji względem targetów ───────────────────────── */
-    .tp-metric-row { margin-bottom: 10px; }
-    .tp-metric-header {
-        display: flex; justify-content: space-between; align-items: baseline;
-        font-size: 0.7rem; margin-bottom: 3px;
-    }
-    .tp-metric-name { font-weight: 600; color: var(--rd-t2); }
-    .tp-metric-val  { font-weight: 700; font-size: 0.75rem; }
-    .tp-bar-wrap { position: relative; height: 8px; border-radius: 4px; background: var(--rd-sf3); overflow: visible; }
-    .tp-zone     { position: absolute; top: 0; height: 100%; }
-    .tp-needle   {
-        position: absolute; top: 50%; width: 13px; height: 13px; border-radius: 50%;
-        background: var(--rd-sf); border: 2px solid; transform: translate(-50%, -50%);
-        box-shadow: 0 0 0 2px var(--rd-sf); z-index: 2;
-    }
-    .tp-ticks    { position: relative; height: 16px; font-size: 0.58rem; color: var(--rd-t3); margin-top: 1px; }
-    .tp-ticks span { position: absolute; white-space: nowrap; }
-</style>
-{% endblock %}
+
 {% block page_heading %}
-<div class="page-heading">
+<div class="fb-analysis-heading">
     <h3>{{ translations.revenue_dashboard_title ?? 'Dashboard przychodów' }}</h3>
     <p class="text-subtitle text-muted">{{ translations.revenue_dashboard_subtitle ?? 'Analiza sprzedaży, kosztów i rentowności w wybranym okresie' }}</p>
 </div>
 {% endblock %}
 {% block content %}
 {# ── Filtry zakresu dat ────────────────────────────────────────────── #}
-<div class="card mb-3">
-    <div class="card-body py-3">
+<div class="card fb-card mb-3">
+    <div class="fb-card-body card-body py-3">
         <div class="d-flex align-items-center gap-3 flex-wrap">
             <div class="d-flex gap-2 flex-wrap" id="rd-quick-filters">
                 <button class="rd-toggle-btn" data-filter="current_month">{{ translations.current_month ?? 'Bieżący miesiąc' }}</button>
@@ -336,13 +140,13 @@
 {# ── Wykres przychodów: bieżący rok vs N-1 (pełna szerokość) ────────── #}
 <div class="row g-3 mb-3">
     <div class="col-12">
-        <div class="card">
-            <div class="card-body">
+        <div class="card fb-card">
+            <div class="fb-card-body card-body">
                 <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-2">
                     <span class="rd-section-title" id="chart-title">{{ translations.revenue_chart_title ?? 'Przychód miesięczny: bieżący rok vs rok poprzedni' }}</span>
                     <div class="rd-legend">
-                        <div class="rd-leg"><div class="rd-leg-sq" style="background:#1C3B2E"></div><span id="chart-legend-current">{{ current_year }}</span></div>
-                        <div class="rd-leg"><div class="rd-leg-sq" style="background:rgba(28,59,46,.25)"></div><span id="chart-legend-prev">{{ prev_year }}</span></div>
+                        <div class="rd-leg"><div class="rd-leg-sq" style="background:var(--fb-primary)"></div><span id="chart-legend-current">{{ current_year }}</span></div>
+                        <div class="rd-leg"><div class="rd-leg-sq" style="background:var(--fb-secondary)"></div><span id="chart-legend-prev">{{ prev_year }}</span></div>
                     </div>
                 </div>
                 <div class="rd-chart-wrap" style="position:relative">
@@ -354,8 +158,8 @@
     </div>
 </div>
 {# ── Tabela szczegółowa ────────────────────────────────────────────── #}
-<div class="card">
-    <div class="card-body">
+<div class="card fb-card">
+    <div class="fb-card-body card-body">
         <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
             <span class="rd-section-title">{{ translations.period_detail ?? 'Szczegóły per okres' }}</span>
             <div class="rd-legend">
@@ -364,6 +168,7 @@
                 <div class="rd-leg"><span class="rd-cbadge rd-cb-dg">⚠</span>&nbsp;{{ translations.costs_exceeded ?? 'Przekroczenie' }}</div>
             </div>
         </div>
+        <div class="table-responsive" tabindex="0" role="region" aria-label="{{ translations.period_detail ?? 'Szczegóły per okres' }}">
         <table class="table table-bordered table-sm" id="rd-table">
                 <colgroup>
                     <col style="width:5%">   {# Okres #}
@@ -411,9 +216,9 @@
                         <th data-col="12">{{ translations.waste_pct ?? 'Waste %' }}</th>
                         <th data-col="13">{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
                         <th data-col="14">{{ translations.status ?? 'Status' }}</th>
-                        <th data-col="15" title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">txn</span></th>
-                        <th data-col="16" title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">pickup</span></th>
-                        <th data-col="17" title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">delivery</span></th>
+                        <th data-col="15" title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.transaction_short }}</span></th>
+                        <th data-col="16" title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_pickup }}</span></th>
+                        <th data-col="17" title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_delivery }}</span></th>
                     </tr>
                 </thead>
                 <tbody id="rd-tbody">
@@ -425,6 +230,7 @@
                     </tr>
                 </tbody>
             </table>
+        </div>
         {# ── Legenda kolumn ─────────────────────────────────────────────── #}
         <div class="mt-3 pt-3" style="border-top:1px solid var(--rd-bd)">
             <div class="rd-section-title mb-2">{{ translations.col_legend_title ?? 'Objaśnienie kolumn' }}</div>
@@ -829,14 +635,15 @@ let revenueChart = null;
 /* ═══════════════════════════════════════════════════════════════
    NARZĘDZIA
 ═══════════════════════════════════════════════════════════════ */
-const fmt = (n, d = 2) => Number(n ?? 0).toLocaleString('pl-PL', {
+const fmt = (n, d = 2) => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('pl-PL', {
     minimumFractionDigits: d, maximumFractionDigits: d
 }) + ' ' + RD.currency;
 const fmtK = (v, d = 2) => {
-    v = Number(v ?? 0);
+    if (v == null || !Number.isFinite(Number(v))) return '—';
+    v = Number(v);
     return v.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
 };
-const fmtPct = (n, d = 1) => Number(n ?? 0).toFixed(d) + '%';
+const fmtPct = (n, d = 1) => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toFixed(d) + '%';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 function gPos(m) {
     return clamp((m - RD.marginMin) / (RD.marginMax - RD.marginMin) * 100, 0, 100);
@@ -853,16 +660,15 @@ function computeKPIs(rows) {
     const full = rows.filter(r => r.total_sales > 0);
     if (!full.length) return null;
     const totalRevenue   = full.reduce((s, r) => s + Number(r.total_sales), 0);
-    const totalNet       = full.reduce((s, r) => s + Number(r.net_income), 0);
+    const totalNet       = full.some(r => r.net_income == null) ? NaN : full.reduce((s, r) => s + Number(r.net_income), 0);
     const totalTxn       = full.reduce((s, r) => s + Number(r.transactions_count), 0);
     const avgTicket      = totalTxn > 0 ? totalRevenue / totalTxn : 0;
     const avgDailyTxn    = full.reduce((s, r) => s + Number(r.avg_transactions_count), 0) / full.length;
-    const netMargin      = totalRevenue > 0 ? totalNet / totalRevenue : 0;
+    const netRevenue = full.reduce((s,r)=>s+Number(r.total_sales)-Number(r.total_tax),0);
+    const netMargin      = netRevenue > 0 ? totalNet / netRevenue : NaN;
     const annualRevenue  = (totalRevenue / full.length) * 12;
     // Agregat udziałów kosztów (ważona śr. przez przychód)
-    const avgFoodPct     = totalRevenue > 0
-        ? full.reduce((s, r) => s + Number(r.material_cost), 0) / totalRevenue * 100
-        : 0;
+    const avgFoodPct = full.some(r=>r.material_cost==null) || netRevenue<=0 ? NaN : full.reduce((s,r)=>s+Number(r.material_cost),0)/netRevenue*100;
     const avgLabourPct   = totalRevenue > 0
         ? full.reduce((s, r) => s + Number(r.employee_cost), 0) / totalRevenue * 100
         : 0;
@@ -886,6 +692,7 @@ function computeKPIs(rows) {
  * @param {string|null} overrideSource — opcjonalny override source
  */
 function kpiBadge(value, metricKey, lowerIsBetter, overrideThresholds = null, overrideSource = null) {
+    if (!Number.isFinite(value)) return '—';
     const thr = overrideThresholds ?? RD._thresholds[metricKey];
     if (!thr) return '';
     const result = classifyValue(value, thr, lowerIsBetter);
@@ -983,7 +790,7 @@ function renderKPIs(kpi, kpiPrev) {
    RENDER KARTA WYCENY
 ═══════════════════════════════════════════════════════════════ */
 function renderValuation(kpi) {
-    if (!kpi || kpi.full < 3) {
+    if (!kpi || kpi.full < 3 || !Number.isFinite(kpi.netMargin)) {
         document.getElementById('val-current').textContent = '—';
         document.getElementById('val-target').textContent  = '—';
         document.getElementById('gauge-note').textContent  = rdTrans.valuation_min_months;
@@ -1032,6 +839,7 @@ const TP_METRICS = [
 ];
 
 function fmtTpVal(v, unit) {
+    if (!Number.isFinite(v)) return '—';
     if (v === null || v === undefined) return '—';
     if (unit === 'pct')    return Number(v).toFixed(1) + '%';
     if (unit === 'amount') return Math.round(v).toLocaleString('pl-PL') + ' ' + RD.currency;
@@ -1167,14 +975,14 @@ function renderChart(current, prev) {
                 {
                     label: String(RD.currentYear),
                     data: curValues,
-                    backgroundColor: '#1C3B2E',
+                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-primary').trim(),
                     borderRadius: 3,
                     borderSkipped: false,
                 },
                 {
                     label: String(RD.prevYear),
                     data: prevValues,
-                    backgroundColor: 'rgba(28,59,46,.22)',
+                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-secondary').trim(),
                     borderRadius: 3,
                     borderSkipped: false,
                 }
@@ -1208,6 +1016,7 @@ function renderChart(current, prev) {
    RENDER TABELA
 ═══════════════════════════════════════════════════════════════ */
 function costInline(pct, metricKey, threshold, amtStr, overrideThr = null) {
+    if (!Number.isFinite(pct)) return '—';
     // Iteracja 5: per-row override (null = brak targetu dla tego wiesiąca → fallback globalny)
     const thresholds = overrideThr ?? RD._thresholds?.[metricKey];
     let c, barW;
@@ -1278,12 +1087,13 @@ function renderTable(rows) {
                 <td colspan="17" class="text-center text-muted">—</td>
             </tr>`;
         }
-        const foodPct   = Number(r.material_cost_share ?? 0);
+        const incomplete = r.material_cost == null;
+        const foodPct   = r.material_cost_share == null ? NaN : Number(r.material_cost_share);
         const labourPct = Number(r.employee_cost_share ?? 0);
         const shopPct   = Number(r.shop_cost_share ?? 0);
         const wastePct  = Number(r.waste_cost_share ?? 0);
-        const netVal    = Number(r.net_income ?? 0);
-        const margin    = Number(r.profit_margin ?? 0);
+        const netVal    = r.net_income == null ? NaN : Number(r.net_income);
+        const margin    = r.profit_margin == null ? NaN : Number(r.profit_margin);
         const netClass  = netVal >= 0 ? 'rd-pos' : 'rd-neg';
         const delta = deltaTag(Number(r.total_sales), prev ? Number(prev.total_sales) : null);
         const b2bTxn      = Number(r.b2b_transactions_count ?? 0);
@@ -1311,12 +1121,12 @@ function renderTable(rows) {
             <td class="text-end"><strong>${fmtK(r.total_sales)}</strong><br><span class="rd-sub">${delta}</span></td>
             <td class="text-end">${fmtK(r.avg_ticket_value)}</td>
             <td class="text-end">${Number(r.avg_products_per_transaction).toFixed(1)}</td>
-            <td class="text-end">${costInline(foodPct,   'material_cost_pct', RD.foodThreshold,   fmtK(r.material_cost),  foodThr)}</td>
+            <td class="text-end">${incomplete ? '—' : costInline(foodPct, 'material_cost_pct', RD.foodThreshold, fmtK(r.material_cost), foodThr)}</td>
             <td class="text-end">${costInline(labourPct, 'employee_cost_pct', RD.labourThreshold, fmtK(r.employee_cost), labourThr)}</td>
             <td class="text-end">${costInline(shopPct,   'shop_cost_pct',     20,                 fmtK(r.shop_cost),      shopThr)}</td>
             <td class="text-end">${costInline(wastePct,  'waste_pct',          5,                 fmtK(r.waste_cost ?? 0), wasteThr)}</td>
-            <td class="text-end"><strong class="${netClass}">${netVal >= 0 ? '+' : ''}${fmtK(netVal)}</strong><br><span class="rd-sub ${netClass}">${margin >= 0 ? '+' : ''}${margin.toFixed(1)}%</span></td>
-            <td class="text-center">${statusBadge(foodPct, labourPct, foodThr, labourThr)}</td>
+            <td class="text-end"><strong class="${netClass}">${netVal >= 0 ? '+' : ''}${fmtK(netVal)}</strong><br><span class="rd-sub ${netClass}">${margin >= 0 ? '+' : ''}${fmtPct(margin)}</span></td>
+            <td class="text-center">${incomplete ? '—' : statusBadge(foodPct, labourPct, foodThr, labourThr)}</td>
             <td class="text-end">${b2bTxn > 0 ? `${b2bTxn.toLocaleString('pl-PL')}<br><span class="rd-sub rd-neu">${b2bUniq.toLocaleString('pl-PL')} ${rdTrans.b2b_unique_abbr}</span>` : '<span class="rd-neu">—</span>'}</td>
             <td class="text-end">${wsPickupCnt > 0 ? `${wsPickupCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(wsPickupVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
             <td class="text-end">${wsDelCnt > 0 ? `${wsDelCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(wsDelVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
@@ -1326,9 +1136,9 @@ function renderTable(rows) {
     const full = sorted.filter(r => Number(r.total_sales) > 0);
     if (full.length > 1) {
         const tRev      = full.reduce((s, r) => s + Number(r.total_sales), 0);
-        const tNet      = full.reduce((s, r) => s + Number(r.net_income), 0);
+        const tNet      = full.some(r=>r.net_income==null)?NaN:full.reduce((s, r) => s + Number(r.net_income), 0);
         const tTxn      = full.reduce((s, r) => s + Number(r.transactions_count), 0);
-        const tMat      = full.reduce((s, r) => s + Number(r.material_cost), 0);
+        const tMat      = full.some(r=>r.material_cost==null)?NaN:full.reduce((s, r) => s + Number(r.material_cost), 0);
         const tEmp      = full.reduce((s, r) => s + Number(r.employee_cost), 0);
         const tShop     = full.reduce((s, r) => s + Number(r.shop_cost), 0);
         const tWaste    = full.reduce((s, r) => s + Number(r.waste_cost ?? 0), 0);
@@ -1339,8 +1149,9 @@ function renderTable(rows) {
         const tWsPickupVal = full.reduce((s, r) => s + Number(r.webshop_pickup_sales ?? 0), 0);
         const tWsDelCnt    = full.reduce((s, r) => s + Number(r.webshop_delivery_count ?? 0), 0);
         const tWsDelVal    = full.reduce((s, r) => s + Number(r.webshop_delivery_sales ?? 0), 0);
-        const tNP   = tRev > 0 ? tNet / tRev * 100 : 0;
-        const tFP   = tRev > 0 ? tMat / tRev * 100 : 0;
+        const tNetRevenue=full.reduce((s,r)=>s+Number(r.total_sales)-Number(r.total_tax),0);
+        const tNP   = tNetRevenue > 0 ? tNet / tNetRevenue * 100 : NaN;
+        const tFP   = tNetRevenue > 0 ? tMat / tNetRevenue * 100 : NaN;
         const tLP   = tRev > 0 ? tEmp / tRev * 100 : 0;
         const tSP   = tRev > 0 ? tShop / tRev * 100 : 0;
         const tWP   = tRev > 0 ? tWaste / tRev * 100 : 0;
@@ -1358,7 +1169,7 @@ function renderTable(rows) {
             <td class="text-end">${costInline(tLP, 'employee_cost_pct', RD.labourThreshold, fmtK(tEmp))}</td>
             <td class="text-end">${costInline(tSP, 'shop_cost_pct',     20,                 fmtK(tShop))}</td>
             <td class="text-end">${costInline(tWP, 'waste_pct',          5,                 fmtK(tWaste))}</td>
-            <td class="text-end"><strong class="${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNet >= 0 ? '+' : ''}${fmtK(tNet)}</strong><br><span class="rd-sub ${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNP >= 0 ? '+' : ''}${tNP.toFixed(1)}%</span></td>
+            <td class="text-end"><strong class="${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNet >= 0 ? '+' : ''}${fmtK(tNet)}</strong><br><span class="rd-sub ${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNP >= 0 ? '+' : ''}${fmtPct(tNP)}</span></td>
             <td class="text-center">${statusBadge(tFP, tLP)}</td>
             <td class="text-end">${tB2bTxn > 0 ? `${tB2bTxn.toLocaleString('pl-PL')}<br><span class="rd-sub rd-neu">${tB2bUniq.toLocaleString('pl-PL')} ${rdTrans.b2b_unique_abbr}</span>` : '—'}</td>
             <td class="text-end">${tWsPickupCnt > 0 ? `${tWsPickupCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(tWsPickupVal)}</span>` : '—'}</td>

@@ -3,6 +3,11 @@ use FastRoute\RouteCollector;
 
 return function(RouteCollector $r) {
 
+    $r->addRoute('GET', '/materials/price-list', [
+        'controller' => \App\User\Controllers\Material\MaterialController::class,
+        'method'     => 'priceList'
+    ]);
+
     $r->addRoute('GET', '/materials/pricing', [
         'controller' => \App\User\Controllers\Material\MaterialController::class,
         'method'     => 'pricing'

@@ -27,6 +27,25 @@ class PositionRepository
         return $objects;
     }
 
+    public function getByAppType(string $appType, array $include = []): array
+    {
+        $queryStr = '?app_type=' . urlencode($appType);
+        if (!empty($include)) {
+            $queryStr .= '&include=' . urlencode(implode(',', $include));
+        }
+
+        $response = $this->apiClient->get("/positions{$queryStr}");
+        $objects = [];
+
+        if (isset($response['data'])) {
+            foreach ($response['data'] as $item) {
+                $objects[] = new PositionModel($item);
+            }
+        }
+
+        return $objects;
+    }
+
     public function getById(int $id, array $include = []): ?PositionModel
     {
         $queryStr = !empty($include) ? '?include=' . urlencode(implode(',', $include)) : '';

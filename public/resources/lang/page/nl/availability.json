@@ -24,5 +24,15 @@
   "search_periods": "Periodes zoeken",
   "start_date": "Startdatum",
   "status": "Status",
-  "yes": "Ja"
+  "yes": "Ja",
+  "total": "Totaal",
+  "webshop_images": "Webshopafbeeldingen",
+  "availability_periods_hint": "Een periode bepaalt wanneer gekoppelde producten zichtbaar zijn in de catalogus. De afbeelding wordt gebruikt op de filterknop in de webshop.",
+  "selected_periods": "geselecteerde periodes",
+  "select_all": "Alle periodes selecteren",
+  "period": "Periode",
+  "webshop_image": "Webshopafbeelding",
+  "webshop_image_uploaded": "Er is een webshopafbeelding gekoppeld",
+  "webshop_image_missing": "Er is geen webshopafbeelding gekoppeld",
+  "periods_visible": "zichtbare periodes"
 }

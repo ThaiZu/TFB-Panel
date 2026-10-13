@@ -1,0 +1,9 @@
+<nav class="sp-tabs" aria-label="{{ translations.production_navigation }}">
+{% for tab in ['params','plan','tracking','closing','ovens'] %}
+    {% if tab == 'ovens' %}
+    <span class="sp-tab--disabled" aria-disabled="true" title="{{ translations.ovens_temporarily_unavailable }}"{% if (page|default('params')) == tab %} aria-current="page"{% endif %}>{{ attribute(translations, 'tab_' ~ tab) }}</span>
+    {% else %}
+    <a href="{{ root }}/production?page={{ tab }}{% if workspace is defined and workspace and workspace.date %}&amp;date={{ workspace.date|url_encode }}{% endif %}"{% if (page|default('params')) == tab %} aria-current="page"{% endif %}>{{ attribute(translations, 'tab_' ~ tab) }}</a>
+    {% endif %}
+{% endfor %}
+</nav>

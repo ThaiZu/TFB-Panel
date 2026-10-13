@@ -1,0 +1,118 @@
+{# Shared navigation hierarchy. URLs stay compatible with existing routes. #}
+{% set navigation = [
+  {"label": "Podsumowanie", "translation_key": "nav_label_1", "icon": "bi-speedometer2", "children": [
+    {"label": "Podsumowanie dnia", "translation_key": "nav_label_2", "url": "/Statistic/sales", "pwa": false}
+  ], "pwa": false},
+  {"label": "Sprzedaż i zamówienia", "translation_key": "nav_label_3", "icon": "bi-bag-check", "children": [
+    {"label": "Zamówienia klientów", "translation_key": "nav_label_4", "url": "/client-orders", "pwa": true},
+    {"label": "Trasy dostaw", "translation_key": "nav_label_5", "url": "/client-orders/delivery-routes", "pwa": true},
+    {"label": "Transakcje", "translation_key": "nav_label_6", "url": "/transactions", "pwa": false},
+    {"label": "Korekty sprzedaży", "translation_key": "nav_label_7", "url": "/sales-corrections", "pwa": false},
+    {"label": "Kontrola sprzedaży", "translation_key": "nav_label_8", "url": "/sales-anomalies", "pwa": false}
+  ], "pwa": true},
+  {"label": "Klienci", "translation_key": "nav_label_9", "icon": "bi-person-lines-fill", "children": [
+    {"label": "Klienci indywidualni", "translation_key": "nav_label_10", "url": "/Client/b2c", "pwa": false},
+    {"label": "Firmy B2B", "translation_key": "nav_label_11", "url": "/b2b/clients", "pwa": false},
+    {"label": "Biura", "translation_key": "nav_label_12", "url": "/offices", "pwa": false},
+    {"label": "Oferty", "translation_key": "nav_label_13", "url": "/Offer/manage", "pwa": false},
+    {"label": "Analiza klientów B2B", "translation_key": "nav_label_14", "url": "/analysis/b2b", "pwa": false}
+  ], "pwa": false},
+  {"label": "Produkty i produkcja", "translation_key": "nav_label_15", "icon": "bi-box-seam", "children": [
+    {"label": "Produkty", "translation_key": "nav_label_16", "url": "/products", "pwa": false},
+    {"label": "Cennik", "translation_key": "nav_label_17", "url": "/products/price-list", "pwa": false},
+    {"label": "Dostępność produktów", "translation_key": "nav_label_18", "url": "/product-availability-periods", "pwa": false},
+    {"label": "Planowanie produkcji", "translation_key": "nav_label_19", "url": "/analysis/production-planning", "pwa": false},
+    {"label": "Produkcja", "translation_key": "production", "url": "/production?page=params", "pwa": false},
+    {"label": "Receptury", "translation_key": "nav_label_20", "url": "/recipes", "pwa": false},
+    {"label": "Podreceptury", "translation_key": "nav_label_21", "url": "/subrecipes", "pwa": false}
+  ], "pwa": false},
+  {"label": "Magazyn i surowce", "translation_key": "nav_label_22", "icon": "bi-box", "children": [
+    {"label": "Stany produktów", "translation_key": "nav_label_23", "url": "/products/stock", "pwa": true},
+    {"label": "Straty produktów", "translation_key": "nav_label_24", "url": "/products/waste", "pwa": false},
+    {"label": "Surowce", "translation_key": "nav_label_25", "url": "/materials", "pwa": false},
+    {"label": "Zamówienia surowców", "translation_key": "nav_material_orders", "url": "/material-orders/pending", "pwa": false},
+    {"label": "Cennik surowców", "translation_key": "nav_label_26", "url": "/materials/price-list", "pwa": false},
+    {"label": "Stany surowców", "translation_key": "nav_label_27", "url": "/materials/inventory", "pwa": false},
+    {"label": "Inwentaryzacje", "translation_key": "nav_label_28", "children": [
+      {"label": "Inwentaryzacja ręczna", "translation_key": "nav_label_29", "url": "/stocktakings/manual", "pwa": false},
+      {"label": "Inwentaryzacja skanerem", "translation_key": "nav_label_30", "url": "/stocktakings/scanner", "pwa": false},
+      {"label": "Historia inwentaryzacji", "translation_key": "nav_label_31", "url": "/stocktakings/history", "pwa": false}
+    ], "pwa": false},
+    {"label": "Reklamacje surowców", "translation_key": "nav_label_32", "url": "/material-complaints", "pwa": false}
+  ], "pwa": true},
+  {"label": "Zespół", "translation_key": "nav_label_33", "icon": "bi-people", "children": [
+    {"label": "Pracownicy", "translation_key": "nav_label_34", "url": "/employees", "pwa": false},
+    {"label": "Grafik pracy", "translation_key": "nav_label_35", "url": "/employees/schedule", "pwa": false},
+    {"label": "Zadania", "translation_key": "nav_label_36", "url": "/to-do/tasks", "pwa": true}
+  ], "pwa": true},
+  {"label": "Analizy i raporty", "translation_key": "nav_label_37", "icon": "bi-bar-chart", "children": [
+    {"label": "Efektywność sprzedaży", "translation_key": "nav_label_38", "url": "/analysis/revenue", "pwa": false},
+    {"label": "Cele sprzedażowe", "translation_key": "nav_label_39", "url": "/analysis/targets", "pwa": false},
+    {"label": "Porównanie sklepów", "translation_key": "nav_label_40", "url": "/analysis/insights", "pwa": false},
+    {"label": "Konkurencja", "translation_key": "nav_label_41", "url": "/benchmarks/competitors", "pwa": false},
+    {"label": "Porównanie cen", "translation_key": "nav_label_42", "url": "/benchmarks/analysis/my-products", "pwa": false},
+    {"label": "Raporty sprzedaży", "translation_key": "nav_label_43", "children": [
+      {"label": "Dzienny", "translation_key": "nav_label_44", "url": "/reports/sales/daily", "pwa": false},
+      {"label": "Miesięczny", "translation_key": "nav_label_45", "url": "/reports/sales/monthly", "pwa": false},
+      {"label": "Za wybrany okres", "translation_key": "nav_label_46", "url": "/reports/sales/range", "pwa": false},
+      {"label": "Sprzedaż i marża", "translation_key": "nav_label_47", "url": "/reports/sales/margin", "pwa": false}
+    ], "pwa": false}
+  ], "pwa": false},
+  {"label": "Marketing i sprzedaż online", "translation_key": "nav_label_48", "icon": "bi-megaphone", "children": [
+    {"label": "Kampanie", "translation_key": "nav_label_49", "url": "/franchise/campaigns", "pwa": true},
+    {"label": "Materiały marketingowe", "translation_key": "nav_label_50", "url": "/marketing-materials", "pwa": false},
+    {"label": "Ustawienia sklepu internetowego", "translation_key": "nav_label_51", "url": "/webshop/settings", "pwa": true},
+    {"label": "Zgłoszenia obszarów dostawy", "translation_key": "nav_label_77", "url": "/webshop/delivery-interests", "pwa": true},
+    {"label": "Płatności internetowe", "translation_key": "nav_label_52", "url": "/webshop/payments", "pwa": true}
+  ], "pwa": true},
+  {"label": "Finanse", "translation_key": "nav_label_53", "icon": "bi-receipt", "children": [
+    {"label": "Faktury", "translation_key": "nav_label_54", "children": [
+      {"label": "Do wystawienia", "translation_key": "nav_label_55", "url": "/Document/invoice/pending", "pwa": false},
+      {"label": "Wystawione faktury", "translation_key": "nav_label_56", "url": "/invoices/generated", "pwa": false},
+      {"label": "Przegląd transakcji i dokumentów", "translation_key": "nav_label_57", "url": "/Document/invoice/overview", "pwa": false},
+      {"label": "Status Peppol", "translation_key": "nav_label_58", "url": "/invoices/peppol-status", "pwa": false}
+    ], "pwa": false},
+    {"label": "Odroczone płatności", "translation_key": "nav_label_59", "url": "/Document/deferral/pending", "pwa": false},
+    {"label": "Koszty sklepu", "translation_key": "nav_label_60", "url": "/Shop/maintenance", "pwa": false},
+    {"label": "Opłaty franczyzowe", "translation_key": "nav_label_61", "url": "/royalties", "pwa": true}
+  ], "pwa": true},
+  {"label": "Wsparcie", "translation_key": "nav_label_62", "icon": "bi-life-preserver", "children": [
+    {"label": "Zgłoszenia", "translation_key": "nav_label_63", "url": "/cases/requests", "pwa": false},
+    {"label": "Nowe zgłoszenie", "translation_key": "nav_label_64", "url": "/cases/new", "pwa": false},
+    {"label": "Konsultanci", "translation_key": "nav_label_65", "url": "/cases/team", "pwa": false},
+    {"label": "Spotkania", "translation_key": "nav_label_66", "url": "/meetings/schedule", "pwa": false},
+    {"label": "Baza wiedzy", "translation_key": "nav_label_67", "url": "/knowledge-base/resources", "pwa": true}
+  ], "pwa": true},
+  {"label": "Powiadomienia", "translation_key": "nav_label_68", "icon": "bi-bell", "url": "/notifications/history", "pwa": false},
+  {"label": "Ustawienia", "translation_key": "nav_label_69", "icon": "bi-gear", "children": [
+    {"label": "Szablony wiadomości", "translation_key": "nav_label_70", "children": [
+      {"label": "Faktura", "translation_key": "nav_label_71", "url": "/email-templates/invoice", "pwa": false},
+      {"label": "Oferta", "translation_key": "nav_label_72", "url": "/email-templates/offer", "pwa": false},
+      {"label": "Zamówienie surowców", "translation_key": "nav_label_73", "url": "/email-templates/material-order", "pwa": false},
+      {"label": "Pierwsze przypomnienie o płatności", "translation_key": "nav_label_74", "url": "/email-templates/soft-payment-reminder", "pwa": false},
+      {"label": "Ponowne przypomnienie o płatności", "translation_key": "nav_label_75", "url": "/email-templates/hard-payment-reminder", "pwa": false}
+    ], "pwa": false},
+    {"label": "Subskrypcja", "translation_key": "nav_label_76", "url": "/billing", "pwa": true}
+  ], "pwa": true}
+] %}
+
+{% macro items(nodes, root, isPwa, level, permissions, translations) %}
+{% for node in nodes %}
+    {% set canView = node.permission is not defined or node.permission in permissions %}
+    {% if canView and (not isPwa or node.pwa) %}
+    <li class="{{ node.children is defined ? 'sidebar-item has-sub' : (level == 0 ? 'sidebar-item' : 'submenu-item') }}" data-nav-label="{{ translations[node.translation_key]|default(node.label) }}">
+        <a href="{{ node.url is defined ? root ~ node.url : '#' }}"
+           class="sidebar-link"
+           data-nav-url="{{ node.url|default('') }}"
+           data-nav-level="{{ level }}">
+            {% if level == 0 %}<i class="bi {{ node.icon|default('bi-circle') }}" aria-hidden="true"></i>{% endif %}
+            <span>{{ translations[node.translation_key]|default(node.label) }}</span>
+        </a>
+        {% if node.children is defined %}
+        <ul class="submenu">{{ _self.items(node.children, root, isPwa, level + 1, permissions, translations) }}</ul>
+        {% endif %}
+    </li>
+    {% endif %}
+{% endfor %}
+{% endmacro %}
+<ul class="menu">{{ _self.items(navigation, root, isPwa, 0, permissions|default([]), translations) }}</ul>

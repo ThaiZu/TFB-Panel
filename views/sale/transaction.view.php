@@ -1,4 +1,4 @@
-<?php $this->view("page_components/header"); ?>
+
 <?php // TEMP: sales_corrections.create check disabled for testing. ?>
 <?php // $canCreateSalesCorrection = in_array("sales_corrections.create", $permissions ?? [], true); ?>
 <?php $canCreateSalesCorrection = true; ?>
@@ -9,16 +9,16 @@
 <div class="page-content">
     <div class="section">
 
-        <div class="card">
-            <div class="card-header">
+        <div class="card fb-card">
+            <div class="card-header fb-card-header">
                 <h4 class="card-title"><?= $translations['transactions_list'] ?></h4>
             </div>
             <div class="card-content">
-                <div class="card-body px-3 py-4-5">
+                <div class="card-body fb-card-body ">
                     <?php if (!empty($errors)): ?>
                         <div class="row">
-                            <div class="col-4"></div>
-                            <div class="col-4">
+
+                            <div class="col-12 col-md-6">
                                 <div class="alert alert-danger text-center"
                                      role="alert"><?= implode("<br>", $errors) ?></div>
                             </div>
@@ -27,40 +27,40 @@
 
                     <div class="row">
                         <div class="col-12">
-                            <div class="card">
-                                <div class="card-header">
+                            <div class="card fb-card">
+                                <div class="card-header fb-card-header">
                                     <h4 class="card-title"></h4>
                                     <p class="text-subtitle text-muted"></p>
                                 </div>
-                                <div class="card-body">
+                                <div class="card-body fb-card-body">
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4 text-center">
+
+                                        <div class="col-12 col-md-6 text-center">
                                             <input type="date" class="form-control"
                                                    onchange="loadKeytickets(this.value)">
                                         </div>
                                     </div>
-                                    <div class="row mt-5">
-                                        <div class="col-2">
+                                    <div class="row mt-3 g-3 align-items-center">
+                                        <div class="col-auto">
                                             <label><input type="checkbox" class="form-check-input me-1 filter-chck"
                                                           name="can_deferal" value="deferral"
                                                           onchange="filterKeyticketTable()"><?= $translations['deferral'] ?>
                                             </label>
                                         </div>
-                                        <div class="col-1">
+                                        <div class="col-auto">
                                             <label><input type="checkbox" class="form-check-input me-1 filter-chck"
                                                           name="can_deferal" value="b2b"
                                                           onchange="filterKeyticketTable()"><i
                                                         class="icon dripicons-briefcase"></i></label>
                                         </div>
-                                        <div class="col-1">
+                                        <div class="col-auto">
                                             <label><input type="checkbox" class="form-check-input me-1 filter-chck"
                                                           name="can_deferal" value="b2c"
                                                           onchange="filterKeyticketTable()"><i
                                                         class="icon dripicons-user"></i></label>
                                         </div>
                                         <div class="col-12 mt-4" style="overflow-y:auto; max-height:800px;">
-                                            <table class="table table-hover text-sm border-top border-1">
+                                            <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm border-top border-1">
                                                 <thead>
                                                 <th style="width: 10%"></th>
                                                 <th style="width: 10%"><?= $translations['paid'] ?></th>
@@ -76,7 +76,7 @@
                                                 <th style="width: 9%"></th>
                                                 </thead>
                                                 <tbody id="tickets_by_day"></tbody>
-                                            </table>
+                                            </table></div>
                                         </div>
                                     </div>
                                     <div class="row text-center">
@@ -108,10 +108,10 @@
                     </div>
                     <div class="modal-body">
                         <div class="row">
-                            <div class="col-1"></div>
+                            <div class="col-auto"></div>
                             <div class="col-10">
                                 <input type="hidden" id="id_selected_transaction">
-                                <table class="table">
+                                <div class="table-responsive" tabindex="0"><table class="table">
                                     <thead>
                                     <td style="width: 40%"></td>
                                     <td style="width: 60%"></td>
@@ -158,7 +158,7 @@
                                         </td>
                                     </tr>
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>
@@ -186,9 +186,9 @@
                     </div>
                     <div class="modal-body">
                         <div class="row">
-                            <div class="col-1"></div>
+                            <div class="col-auto"></div>
                             <div class="col-10">
-                                <table class="table table-striped">
+                                <div class="table-responsive" tabindex="0"><table class="table table-striped">
                                     <thead>
                                     <th><?= $translations['product'] ?></th>
                                     <th><?= $translations['unit_price'] ?></th>
@@ -197,7 +197,7 @@
                                     <th><?= $translations['amount'] ?></th>
                                     </thead>
                                     <tbody id="transaction_product_tbody"></tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>
@@ -224,7 +224,7 @@
                     <div class="modal-body">
                         <div class="row">
                             <input type="hidden" id="id_transaction">
-                            <div class="col-1"></div>
+                            <div class="col-auto"></div>
                             <div class="col-10">
                                 <label class="form-label" for="transaction_remark">
                                     <?= $translations['transaction_remark'] ?>
@@ -233,7 +233,7 @@
                             </div>
                         </div>
                         <div class="row">
-                            <div class="col-1"></div>
+                            <div class="col-auto"></div>
                             <div class="col-10">
                                 <button class="btn btn-success float-end mt-3"
                                         onclick="saveTransactionRemark()"><?= $translations['save'] ?></button>
@@ -250,7 +250,7 @@
             </div>
         </div>
 
-        <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
         <script type="text/javascript">
             const assign_customer_modal = new bootstrap.Modal(document.getElementById("assign_client_modal"), {});
@@ -634,6 +634,3 @@
 
     </div>
 </div>
-
-
-<?php $this->view("page_components/footer"); ?>

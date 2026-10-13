@@ -54,6 +54,11 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge?date_from=$dateFrom&date_to=$dateTo", false);
     }
 
+    public function getSalesMargeReportCSV($dateFrom, $dateTo, $idShop)
+    {
+        return $this->apiClient->get("/shops/{$idShop}/reports/sales/marge/csv?date_from=$dateFrom&date_to=$dateTo", false);
+    }
+
     public function getSalesMonthYearReportPDF($year, $month, $id_shop)
     {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly?month_year={$year}-{$month}", false);

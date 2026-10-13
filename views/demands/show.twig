@@ -1,11 +1,11 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.demand_detail_title | default('Détail de la demande') }} — {{ demand.getRef() }}{% endblock %}
 
 {% block head %}
     {{ parent() }}
     <style>
-        .badge-nouvelle  { background:#6ea8fe22; color:#0d6efd; }
+        .badge-nouvelle  { background:#6ea8fe22; color:var(--fb-primary); }
         .badge-en_cours  { background:#ffc10722; color:#b07800; }
         .badge-en_review { background:#6f42c122; color:#6f42c1; }
         .badge-approuvee { background:#19875422; color:#198754; }
@@ -16,11 +16,11 @@
             display:block;
             width:10px; height:10px;
             border-radius:50%;
-            background:#0d6efd;
+            background:var(--fb-primary);
             position:absolute;
             left:-5px; top:5px;
         }
-        .timeline-item { position:relative; padding-left:16px; border-left:2px solid #dee2e6; margin-bottom:1rem; }
+        .timeline-item { position:relative; padding-left:16px; border-left:2px solid var(--fb-border); margin-bottom:1rem; }
     </style>
 {% endblock %}
 
@@ -46,7 +46,7 @@
     {# ── Left column: demand data ───────────────────────────────── #}
     <div class="col-12 col-lg-8">
 
-        <div class="card shadow-sm mb-4">
+        <div class="card fb-card shadow-sm mb-4">
             <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h6 class="mb-0">{{ translations.demand_info | default('Informations') }}</h6>
                 <span class="badge bg-light text-dark">{{ translations['type_' ~ demand.getType() | lower] | default(demand.getTypeLabel()) }}</span>
@@ -151,7 +151,7 @@
         </div>
 
         {# Attachments #}
-        <div class="card shadow-sm mb-4">
+        <div class="card fb-card shadow-sm mb-4">
             <div class="card-header bg-white">
                 <h6 class="mb-0"><i class="bi bi-paperclip me-1"></i>{{ translations.attachments | default('Pièces jointes') }}</h6>
             </div>
@@ -161,7 +161,7 @@
         </div>
 
         {# Comments #}
-        <div class="card shadow-sm mb-4">
+        <div class="card fb-card shadow-sm mb-4">
             <div class="card-header bg-white">
                 <h6 class="mb-0"><i class="bi bi-chat-left-text me-1"></i>{{ translations.comments | default('Commentaires') }}</h6>
             </div>
@@ -198,7 +198,7 @@
     <div class="col-12 col-lg-4">
 
         {% if isAdmin %}
-        <div class="card shadow-sm mb-4">
+        <div class="card fb-card shadow-sm mb-4">
             <div class="card-header bg-white">
                 <h6 class="mb-0"><i class="bi bi-sliders me-1"></i>{{ translations.change_status | default('Changer le statut') }}</h6>
             </div>
@@ -221,7 +221,7 @@
         </div>
         {% endif %}
 
-        <div class="card shadow-sm">
+        <div class="card fb-card shadow-sm">
             <div class="card-header bg-white">
                 <h6 class="mb-0"><i class="bi bi-clock-history me-1"></i>{{ translations.status_history | default('Historique des statuts') }}</h6>
             </div>

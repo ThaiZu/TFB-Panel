@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.create_sales_correction }}{% endblock %}
 
@@ -39,9 +39,9 @@
 
         <div class="row g-4">
             <div class="col-12 col-xl-8">
-                <div class="card mb-4">
-                    <div class="card-header"><h4 class="card-title">{{ translations.original_sale }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card mb-4">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.original_sale }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <div class="row g-3">
                             <div class="col-6 col-lg-3"><strong>{{ translations.ticket_key }}</strong><br>{{ tx.ticket_key }}</div>
                             <div class="col-6 col-lg-3"><strong>{{ translations.sale_date }}</strong><br>{{ tx.insert_timestamp ? tx.insert_timestamp|date('Y-m-d H:i') : '-' }}</div>
@@ -55,9 +55,9 @@
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.items }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <div class="table-responsive">
                             <table class="table table-striped align-middle" id="correction-items-table">
                                 <thead>
@@ -97,9 +97,9 @@
             </div>
 
             <div class="col-12 col-xl-4">
-                <div class="card mb-4">
-                    <div class="card-header"><h4 class="card-title">{{ translations.correction_data }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card mb-4">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.correction_data }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <input type="hidden" id="idempotency_key">
                         <div class="mb-3">
                             <label class="form-label">{{ translations.reason }} *</label>
@@ -124,9 +124,9 @@
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
-                    <div class="card-body">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.summary }}</h4></div>
+                    <div class="card-body fb-card-body">
                         <table class="table mb-3">
                             <tbody>
                             <tr><td>{{ translations.gross }}</td><td class="text-end"><span id="summary-gross">0.00</span> {{ currency_symbol }}</td></tr>

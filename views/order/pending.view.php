@@ -1,4 +1,3 @@
-<?php $this->view("page_components/header", ['pageTitle' => $translations['pending_orders']]); ?>
 <?php
 $supplierFulfillmentBadge = function (?string $status) use ($translations): string {
     if (empty($status)) {
@@ -27,20 +26,21 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
         <div class="section">
 
             <div class="row">
-                <div class="col-12 mb-3"><div class="card border-primary"><div class="card-body d-flex justify-content-between align-items-center"><div><h5 class="mb-1"><?= $translations['manual_open_delivery'] ?></h5><p class="mb-0 text-muted"><?= $translations['manual_open_delivery_card_description'] ?></p></div><a class="btn btn-primary" href="<?= ROOT ?>/material-orders/manual-open-delivery"><?= $translations['manual_open_delivery_open'] ?></a></div></div></div>
+                <div class="col-12 mb-3"><div class="card fb-card"><div class="card-body d-flex justify-content-between align-items-center flex-wrap gap-3"><div><h5 class="mb-1"><?= $translations['manual_open_delivery'] ?></h5><p class="mb-0 text-muted"><?= $translations['manual_open_delivery_card_description'] ?></p></div><a class="btn btn-primary" href="<?= ROOT ?>/material-orders/manual-open-delivery"><?= $translations['manual_open_delivery_open'] ?></a></div></div></div>
                 <div class="col-12">
-                    <div class="card">
-                        <div class="card-header">
-                            <h4 class="card-title"><?= $translations['pending_orders'] ?>
-                                <button class="btn btn-primary btn-new-order"><?=$translations['new_order']?></button>
-                            </h4>
+                    <div class="card fb-card">
+                        <div class="card-header fb-card-header">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+                                <h4 class="card-title mb-0"><?= $translations['pending_orders'] ?></h4>
+                                <button type="button" class="btn btn-primary btn-new-order"><?=$translations['new_order']?></button>
+                            </div>
                         </div>
                         <div class="card-content">
-                            <div class="card-body px-3 py-4-5">
+                            <div class="card-body fb-card-body">
                                 <?php if (!empty($warnings)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-warning text-center"
                                                  role="alert"><?= implode("<br>", $warnings) ?></div>
                                         </div>
@@ -49,8 +49,8 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
                                 <?php if (!empty($errors)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-danger text-center"
                                                  role="alert"><?= implode("<br>", $errors) ?></div>
                                         </div>
@@ -58,8 +58,8 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                 <?php endif; ?>
                                 <?php if (!empty($messages)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-success text-center"
                                                  role="alert"><?= implode("<br>", $messages) ?></div>
                                         </div>
@@ -68,10 +68,10 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
                                 <div class="row mt-4">
                                     <div class="col-12">
-                                        <h3 class="text-center"><?=$translations['integrated_suppliers']?></h3>
+                                        <h3 class="mo-section-title"><?=$translations['integrated_suppliers']?></h3>
                                     </div>
                                     <div class="col-12 mt-3">
-                                        <table class="table table-hover text-sm">
+                                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                                             <thead>
                                             <th></th>
                                             <th><?= $translations['supplier_name'] ?></th>
@@ -173,7 +173,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
                                             </tbody>
-                                        </table>
+                                        </table></div>
                                     </div>
                                 </div>
                             </div>
@@ -185,14 +185,14 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
             <div class="row mt-4">
                 <div class="col-12">
-                    <div class="card">
-                        <div class="card-header">
+                    <div class="card fb-card">
+                        <div class="card-header fb-card-header">
                             <h4 class="card-title"><?= $translations['supplement_orders_from_integrated'] ?></h4>
                         </div>
                         <div class="card-content">
-                            <div class="card-body px-3 py-4-5">
+                            <div class="card-body fb-card-body">
                                 <div class="col-12 mt-3">
-                                    <table class="table table-hover text-sm">
+                                    <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                                         <thead>
                                             <tr>
                                                 <th><?= $translations['supplier_name'] ?></th>
@@ -237,7 +237,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                             </tr>
                                         <?php endif; ?>
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 </div>
                             </div>
                         </div>
@@ -246,16 +246,16 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
             </div>
             <div class="row">
                 <div class="col-12">
-                    <div class="card">
-                        <div class="card-header">
+                    <div class="card fb-card">
+                        <div class="card-header fb-card-header">
                             <h4 class="card-title"><?= $translations['pending_orders'] ?></h4>
                         </div>
                         <div class="card-content">
-                            <div class="card-body px-3 py-4-5">
+                            <div class="card-body fb-card-body">
                                 <?php if (!empty($warnings)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-warning text-center"
                                                  role="alert"><?= implode("<br>", $warnings) ?></div>
                                         </div>
@@ -264,8 +264,8 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
                                 <?php if (!empty($errors)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-danger text-center"
                                                  role="alert"><?= implode("<br>", $errors) ?></div>
                                         </div>
@@ -273,8 +273,8 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                 <?php endif; ?>
                                 <?php if (!empty($messages)): ?>
                                     <div class="row">
-                                        <div class="col-4"></div>
-                                        <div class="col-4">
+                                        <div class="d-none"></div>
+                                        <div class="col-12">
                                             <div class="alert alert-success text-center"
                                                  role="alert"><?= implode("<br>", $messages) ?></div>
                                         </div>
@@ -283,10 +283,10 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
                                 <div class="row mt-4">
                                     <div class="col-12">
-                                        <h3 class="text-center"><?=$translations['other_suppliers']?></h3>
+                                        <h3 class="mo-section-title"><?=$translations['other_suppliers']?></h3>
                                     </div>
                                     <div class="col-12 mt-3">
-                                        <table class="table table-hover">
+                                        <div class="table-responsive" tabindex="0"><table class="table table-hover">
                                             <thead>
                                             <th></th>
                                             <th><?= $translations['supplier_name'] ?></th>
@@ -379,7 +379,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
                                             </tbody>
-                                        </table>
+                                        </table></div>
                                     </div>
                                 </div>
                             </div>
@@ -458,7 +458,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                 <h4 id="modal_supplier_name"></h4>
                             </div>
                             <div class="col-12 mt-4">
-                                <table class="table" id="modal_contact_table">
+                                <div class="table-responsive" tabindex="0"><table class="table" id="modal_contact_table">
                                     <thead>
                                     <tr>
                                         <th><?= $translations['name'] ?></th>
@@ -470,7 +470,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                     <tbody>
 
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                             <input type="hidden" name="modal_id_supplier" value="">
                             <input type="hidden" name="modal_id_order" value="">
@@ -486,7 +486,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
     </div>
 
     <div class="modal fade" id="supplierPickerModal" tabindex="-1" aria-labelledby="supplierPickerModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal modal-dialog-centered modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="supplierPickerModalLabel"><?= $translations['select_supplier'] ?></h5>
@@ -519,7 +519,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
 
     <script type="text/javascript">
@@ -854,7 +854,7 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
             btn.disabled = true;
             btn.innerHTML = '<div class="spinner-border" style="width: 1rem; height: 1rem;" role="status"><span class="visually-hidden"><?=$translations['loading']?></span></div>';
 
-            
+
             return api(`/ajax/material-orders/${idOrder}/proforma/presigned-url`, {
                 method: 'GET'
             })
@@ -1028,5 +1028,3 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
         }
 
     </script>
-
-<?php $this->view("page_components/footer"); ?>

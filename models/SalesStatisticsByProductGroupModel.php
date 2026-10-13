@@ -14,6 +14,7 @@ class SalesStatisticsByProductGroupModel implements \JsonSerializable {
     private $full_product_equivalent;
     private $total_earning;
     private $total_cost;
+    private $total_cost_gross;
 
 
     public function __construct($data) {
@@ -26,6 +27,7 @@ class SalesStatisticsByProductGroupModel implements \JsonSerializable {
         $this->full_product_equivalent = $data['full_product_equivalent'] ?? $data['sold_qty'] ?? null;
         $this->total_earning = $data['total_earning'] ?? null;
         $this->total_cost = $data['total_cost'] ?? null;
+        $this->total_cost_gross = $data['total_cost_gross'] ?? null;
     }
 
     public function jsonSerialize(): array {
@@ -38,7 +40,8 @@ class SalesStatisticsByProductGroupModel implements \JsonSerializable {
             'sold_portion_quantity' => $this->sold_portion_quantity,
             'full_product_equivalent' => $this->full_product_equivalent,
             'total_earning' => $this->total_earning,
-            'total_cost' => $this->total_cost
+            'total_cost' => $this->total_cost,
+            'total_cost_gross' => $this->total_cost_gross
         ];
     }
 
@@ -76,5 +79,9 @@ class SalesStatisticsByProductGroupModel implements \JsonSerializable {
 
     public function getTotalCost() {
         return $this->total_cost;
+    }
+
+    public function getTotalCostGross() {
+        return $this->total_cost_gross;
     }
 }

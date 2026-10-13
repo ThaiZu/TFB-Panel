@@ -52,6 +52,11 @@ return function (RouteCollector $r) {
         'method'     => 'ajaxGet',
     ]);
 
+    $r->addRoute('GET', '/ajax/employees/{id:\d+}/position-levels', [
+        'controller' => \App\User\Controllers\Employee\PositionController::class,
+        'method'     => 'ajaxGetPositionLevels',
+    ]);
+
     $r->addRoute('PATCH', '/ajax/employees/{id:\d+}', [
         'controller' => \App\User\Controllers\Employee\EmployeeController::class,
         'method'     => 'ajaxUpdate',

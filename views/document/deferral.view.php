@@ -1,4 +1,4 @@
-<?php $this->view("page_components/header"); ?>
+
 
 <div class="page-heading">
     <h3><?= $translations['deferrals'] ?></h3>
@@ -25,8 +25,8 @@
         <?php if (!empty($clients)): ?>
             <div class="row mb-4" id="stats_row">
                 <div class="col-sm-6 col-lg-3">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="card fb-card border-0">
+                        <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-primary d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-user-group text-primary" style="font-size:1.4rem"></i>
@@ -39,8 +39,8 @@
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="card fb-card border-0">
+                        <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-warning d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-document text-warning" style="font-size:1.4rem"></i>
@@ -53,8 +53,8 @@
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="card fb-card border-0">
+                        <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-success d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-wallet text-success" style="font-size:1.4rem"></i>
@@ -67,8 +67,8 @@
                     </div>
                 </div>
                 <div class="col-sm-6 col-lg-3">
-                    <div class="card shadow-sm border-0">
-                        <div class="card-body d-flex align-items-center gap-3 py-3">
+                    <div class="card fb-card border-0">
+                        <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-info d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
                                 <i class="icon dripicons-tag text-info" style="font-size:1.4rem"></i>
@@ -84,8 +84,8 @@
         <?php endif; ?>
 
             <!-- Główna karta -->
-            <div class="card shadow-sm border-0">
-                <div class="card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
+            <div class="card fb-card border-0">
+                <div class="card-header fb-card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
                         <h5 class="mb-0 fw-semibold"><?= $translations['deferral_payments'] ?></h5>
@@ -107,7 +107,7 @@
                               title="<?= $translations['view_client_profile'] ?? 'Pokaż profil klienta' ?>"></span>
                     </div>
                 </div>
-                <div class="card-body p-4">
+                <div class="card-body fb-card-body p-4">
 
                     <!-- Wiersz: Klient + Ustawienia faktury -->
                     <div class="row g-4 mb-4">
@@ -197,7 +197,7 @@
                             </div>
                         </div>
                         <div class="table-responsive">
-                            <table class="table table-hover align-middle mb-0">
+                            <div class="table-responsive" tabindex="0"><table class="table table-hover align-middle mb-0">
                                 <thead class="table-light">
                                 <tr>
                                     <th style="width:40px">
@@ -216,7 +216,7 @@
                                 </tr>
                                 </thead>
                                 <tbody id="deferral_ticket_invoice_b2b"></tbody>
-                            </table>
+                            </table></div>
                         </div>
 
                         <!-- Podsumowanie zaznaczonych -->
@@ -288,7 +288,7 @@
                             <div class="row">
                                 <div class="col-12">
                                     <input type="hidden" id="id_selected_transaction">
-                                    <table class="table text-sm">
+                                    <div class="table-responsive" tabindex="0"><table class="table text-sm">
                                         <thead>
                                         <td style="width: 15%"><?= $translations['product'] ?></td>
                                         <td style="width: 15%"><?= $translations['single_price'] ?></td>
@@ -301,7 +301,7 @@
                                         </thead>
                                         <tbody id="ticket_product_tbody">
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 </div>
                             </div>
                         </div>
@@ -448,8 +448,8 @@
                             <!-- Dane klienta -->
                             <div id="client_profile_content" style="display:none">
                                 <!-- Dane kontaktowe i adresowe -->
-                                <div class="card border-0 shadow-sm mb-3">
-                                    <div class="card-body">
+                                <div class="card fb-card border-0 mb-3">
+                                    <div class="card-body fb-card-body">
                                         <h6 class="text-uppercase text-muted small fw-bold mb-3">
                                             <i class="icon dripicons-phone me-1"></i>
                                             <?= $translations['contact_info'] ?? 'Dane kontaktowe' ?>
@@ -478,8 +478,8 @@
                                 <!-- Profil i warunki handlowe -->
                                 <div class="row g-3 mb-3">
                                     <div class="col-md-6">
-                                        <div class="card border-0 shadow-sm h-100">
-                                            <div class="card-body">
+                                        <div class="card fb-card border-0 h-100">
+                                            <div class="card-body fb-card-body">
                                                 <h6 class="text-uppercase text-muted small fw-bold mb-3">
                                                     <i class="icon dripicons-briefcase me-1"></i>
                                                     <?= $translations['profile_info'] ?? 'Profil klienta' ?>
@@ -502,8 +502,8 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <div class="card border-0 shadow-sm h-100">
-                                            <div class="card-body">
+                                        <div class="card fb-card border-0 h-100">
+                                            <div class="card-body fb-card-body">
                                                 <h6 class="text-uppercase text-muted small fw-bold mb-3">
                                                     <i class="icon dripicons-document me-1"></i>
                                                     <?= $translations['payment_conditions'] ?? 'Warunki handlowe' ?>
@@ -528,8 +528,8 @@
                                 </div>
 
                                 <!-- Statystyki zamówień -->
-                                <div class="card border-0 shadow-sm mb-3">
-                                    <div class="card-body">
+                                <div class="card fb-card border-0 mb-3">
+                                    <div class="card-body fb-card-body">
                                         <h6 class="text-uppercase text-muted small fw-bold mb-3">
                                             <i class="icon dripicons-graph-bar me-1"></i>
                                             <?= $translations['order_statistics'] ?? 'Statystyki zamówień (12M)' ?>
@@ -564,8 +564,8 @@
                                 </div>
 
                                 <!-- Informacje kredytowe -->
-                                <div class="card border-0 shadow-sm">
-                                    <div class="card-body">
+                                <div class="card fb-card border-0">
+                                    <div class="card-body fb-card-body">
                                         <h6 class="text-uppercase text-muted small fw-bold mb-3">
                                             <i class="icon dripicons-wallet me-1"></i>
                                             <?= $translations['credit_info'] ?? 'Informacje kredytowe' ?>
@@ -594,7 +594,7 @@
                 </div>
             </div>
 
-            <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
             <script type="text/javascript">
 
@@ -638,7 +638,7 @@
                         badge.addEventListener(`click`, function() {
                             const clientSelect = document.getElementById(`b2b_client`);
                             const clientId = clientSelect ? clientSelect.value : null;
-                            
+
                             if (clientId && clientId !== `-1` && clientId != -1) {
                                 showClientProfile(clientId);
                             }
@@ -715,7 +715,7 @@
 
                     // Profil klienta
                     const profile = client.profile || {};
-                    
+
                     // Score
                     const score = profile.score ? SCORE_MAP[profile.score] || profile.score : `—`;
                     document.getElementById(`profile_score`).innerHTML = score;
@@ -734,7 +734,7 @@
                         : `—`;
                     document.getElementById(`profile_payment_terms`).textContent = paymentTerms;
 
-                    const discount = client.personal_discount_percent > 0 
+                    const discount = client.personal_discount_percent > 0
                         ? client.personal_discount_percent + `%`
                         : `<?= $translations['no_discount'] ?? 'Brak' ?>`;
                     document.getElementById(`profile_discount`).textContent = discount;
@@ -791,13 +791,13 @@
                     // Sekcja kredytowa - używamy obiektu credit, nie profile
                     const creditSection = document.getElementById(`profile_credit_section`);
                     const credit = client.credit || {};
-                    
+
                     if (credit.enabled && credit.limit) {
                         const creditLimit = parseFloat(credit.limit).toFixed(2);
                         const creditUsed = credit.used ? parseFloat(credit.used).toFixed(2) : `0.00`;
                         const creditAvailable = credit.available ? parseFloat(credit.available).toFixed(2) : creditLimit;
                         const percentUsed = credit.percent_used || 0;
-                        
+
                         // Określ kolor i alert
                         let badgeClass = `bg-success`;
                         let alertHtml = ``;
@@ -811,7 +811,7 @@
                         } else if (credit.alert === `medium`) {
                             badgeClass = `bg-info`;
                         }
-                        
+
                         creditSection.innerHTML = `
                             ${alertHtml}
                             <div class="row g-3">
@@ -830,7 +830,7 @@
                                 <div class="col-12">
                                     <small class="text-muted d-block mb-1"><?= $translations['credit_usage'] ?? 'Poziom wykorzystania' ?></small>
                                     <div class="progress" style="height: 20px;">
-                                        <div class="progress-bar ${badgeClass}" role="progressbar" 
+                                        <div class="progress-bar ${badgeClass}" role="progressbar"
                                              style="width: ${Math.min(percentUsed, 100)}%"
                                              aria-valuenow="${percentUsed}" aria-valuemin="0" aria-valuemax="100">
                                             ${Math.round(percentUsed)}%
@@ -1800,8 +1800,8 @@
 
             <div class="row justify-content-center">
                 <div class="col-lg-5 col-md-7">
-                    <div class="card shadow-sm border-0 text-center">
-                        <div class="card-body py-5 px-4">
+                    <div class="card fb-card border-0 text-center">
+                        <div class="card-body fb-card-body py-5 px-4">
                             <div class="mb-4">
                                 <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
                                      style="width:80px;height:80px">
@@ -1837,16 +1837,16 @@
 
         <?php elseif ($action == "generated"): ?>
 
-        <div class="card">
-            <div class="card-header">
+        <div class="card fb-card">
+            <div class="card-header fb-card-header">
                 <h4 class="card-title"><?= $translations['generated_invoices'] ?></h4>
             </div>
             <div class="card-content">
-                <div class="card-body px-3 py-4-5">
+                <div class="card-body fb-card-body ">
                     <?php if (!empty($errors)): ?>
                         <div class="row">
-                            <div class="col-4"></div>
-                            <div class="col-4">
+
+                            <div class="col-12 col-md-6">
                                 <div class="alert alert-danger text-center"
                                      role="alert"><?= implode("<br>", $errors) ?></div>
                             </div>
@@ -1854,8 +1854,8 @@
                     <?php endif; ?>
                     <?php if (!empty($messages)): ?>
                         <div class="row">
-                            <div class="col-4"></div>
-                            <div class="col-4">
+
+                            <div class="col-12 col-md-6">
                                 <div class="alert alert-success text-center"
                                      role="alert"><?= implode("<br>", $messages) ?></div>
                             </div>
@@ -1865,8 +1865,8 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="row mt-5">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <label class="form-label" for="b2b_client">
                                         <?= $translations['b2b_client'] ?>
                                     </label>
@@ -1883,7 +1883,7 @@
                         </div>
 
                         <div class="col-12 mt-5">
-                            <table class="table table-hover">
+                            <div class="table-responsive" tabindex="0"><table class="table table-hover">
                                 <thead>
                                 <th><?= $translations['number'] ?></th>
                                 <th><?= $translations['established_date'] ?></th>
@@ -1894,7 +1894,7 @@
                                 <th></th>
                                 </thead>
                                 <tbody id="deferrals_b2b"></tbody>
-                            </table>
+                            </table></div>
                         </div>
 
                     </div>
@@ -1938,7 +1938,7 @@
         </div>
     </div>
 
-    <script src="<?= ROOT ?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
     <script type="text/javascript">
         const payment_modal = new bootstrap.Modal(document.getElementById(`payment_modal`), {});
@@ -2036,16 +2036,16 @@
 
     <?php else: ?>
 
-        <div class="card">
-            <div class="card-header">
+        <div class="card fb-card">
+            <div class="card-header fb-card-header">
                 <h4 class="card-title"><?= $translations['transactions'] ?></h4>
             </div>
             <div class="card-content">
-                <div class="card-body px-3 py-4-5">
+                <div class="card-body fb-card-body ">
                     <?php if (!empty($errors)): ?>
                         <div class="row">
-                            <div class="col-4"></div>
-                            <div class="col-4">
+
+                            <div class="col-12 col-md-6">
                                 <div class="alert alert-danger text-center"
                                      role="alert"><?= implode("<br>", $errors) ?></div>
                             </div>
@@ -2054,12 +2054,12 @@
 
                     <div class="row">
                         <div class="col-12">
-                            <div class="card">
-                                <div class="card-header">
+                            <div class="card fb-card">
+                                <div class="card-header fb-card-header">
                                     <h4 class="card-title"></h4>
                                     <p class="text-subtitle text-muted"></p>
                                 </div>
-                                <div class="card-body">
+                                <div class="card-body fb-card-body">
 
                                 </div>
                             </div>
@@ -2073,6 +2073,3 @@
 
 </div>
 </div>
-
-
-<?php $this->view("page_components/footer"); ?>

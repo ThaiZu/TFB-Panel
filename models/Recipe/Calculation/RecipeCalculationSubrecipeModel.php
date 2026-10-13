@@ -5,6 +5,9 @@ namespace App\User\Models\Recipe\Calculation;
 use App\User\Interfaces\Product\IRecipeElement;
 
 class RecipeCalculationSubrecipeModel implements IRecipeElement {
+    private array $costDetails = [];
+    public function isCostComplete(): bool { return (bool)($this->costDetails['cost_complete'] ?? false); }
+    public function getPriceSource(): string { return $this->costDetails['price_source'] ?? (($this->costDetails['cost_complete'] ?? false) ? '' : 'MISSING'); }
     private $recipe_id;
     private $name;
     private $type;
@@ -18,6 +21,7 @@ class RecipeCalculationSubrecipeModel implements IRecipeElement {
     private $allergens = [];
 
     public function __construct(array $data) {
+        $this->costDetails = array_intersect_key($data, array_flip(['price_net','price_source','cost_complete','uses_reference_price','missing_materials','known_cost_net','known_cost_gross']));
         $this->recipe_id = $data['recipe_id'] ?? null;
         $this->name = $data['name'] ?? "";
         $this->type = $data['type'] ?? "";
@@ -85,12 +89,12 @@ class RecipeCalculationSubrecipeModel implements IRecipeElement {
         return $this->allergens;
     }
 
-    public function getCalculatedReqPriceNet(): float
+    public function getCalculatedReqPriceNet(): ?float
     {
         return $this->calculated_req_price_net;
     }
 
-    public function getCalculatedReqPriceGross(): float
+    public function getCalculatedReqPriceGross(): ?float
     {
         return $this->calculated_req_price_gross;
     }

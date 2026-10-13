@@ -1,72 +1,8 @@
-{% extends "layouts/base.twig" %}
+{% extends "analysis/base.twig" %}
 {% block title %}{{ translations.b2b_dashboard ?? 'B2B — Analityka' }}{% endblock %}
-{% block head %}
-<style>
-    :root {
-        --b2b-green:  #1C3B2E;
-        --b2b-ok:     #16a34a; --b2b-ok-bg: #f0fdf4; --b2b-ok-bd: #bbf7d0;
-        --b2b-dg:     #dc2626; --b2b-dg-bg: #fef2f2; --b2b-dg-bd: #fecaca;
-        --b2b-na:     #6b7280; --b2b-na-bg: #f9fafb; --b2b-na-bd: #e5e7eb;
-        --b2b-t1:     #0E0E0E; --b2b-t2: #5A5A5A; --b2b-t3: #9A9A9A;
-        --b2b-bd:     rgba(0,0,0,0.07);
-        --b2b-sf:     #ffffff; --b2b-sf2: #F0EDE9; --b2b-sf3: #E5E1DC;
-    }
-    /* KPI karta */
-    .b2b-kpi-card {
-        border-radius: 14px; border: 0.5px solid var(--b2b-bd);
-        background: var(--b2b-sf); padding: 18px 20px; height: 100%;
-    }
-    .b2b-kpi-label {
-        font-size: 0.68rem; font-weight: 700; letter-spacing: .07em;
-        text-transform: uppercase; color: var(--b2b-t3); margin-bottom: 6px;
-    }
-    .b2b-kpi-value {
-        font-size: 1.55rem; font-weight: 800; color: var(--b2b-t1); line-height: 1.1;
-        margin-bottom: 6px;
-    }
-    .b2b-kpi-value.accent { color: var(--b2b-green); }
-    /* Trend badges */
-    .b2b-trend {
-        display: inline-flex; align-items: center; gap: 4px;
-        padding: 2px 8px; border-radius: 4px; font-size: 0.71rem; font-weight: 700;
-    }
-    .b2b-trend-up   { background: var(--b2b-ok-bg); color: var(--b2b-ok);  }
-    .b2b-trend-down { background: var(--b2b-dg-bg); color: var(--b2b-dg);  }
-    .b2b-trend-flat { background: var(--b2b-na-bg); color: var(--b2b-na);  }
-    .b2b-trend-meta { font-size: 0.65rem; color: var(--b2b-t3); margin-top: 4px; }
-    /* Donut */
-    .b2b-donut-wrap { position: relative; height: 160px; width: 160px; margin: 0 auto; }
-    /* Chart */
-    .b2b-chart-wrap { position: relative; height: 240px; }
-    /* Section header */
-    .b2b-section-hdr {
-        font-size: 0.72rem; font-weight: 700; letter-spacing: .07em;
-        text-transform: uppercase; color: var(--b2b-t2);
-        padding-bottom: 6px; border-bottom: 1.5px solid var(--b2b-sf3);
-        margin-bottom: 16px;
-    }
-    /* Skeleton */
-    .b2b-skeleton {
-        background: linear-gradient(90deg,var(--b2b-sf2) 25%,var(--b2b-sf3) 50%,var(--b2b-sf2) 75%);
-        background-size: 200% 100%; animation: b2b-shimmer 1.4s infinite; border-radius: 6px;
-    }
-    @keyframes b2b-shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
-    /* Filter bar */
-    .b2b-filter-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-    /* Threshold notice */
-    .b2b-threshold-notice {
-        font-size: 0.72rem; color: var(--b2b-t3);
-        background: var(--b2b-sf2); border: 0.5px solid var(--b2b-bd);
-        border-radius: 8px; padding: 6px 12px; display: inline-flex; align-items: center; gap: 6px;
-    }
-    /* Invoice table */
-    .b2b-inv-sum {
-        font-size: 0.72rem; color: var(--b2b-t3); margin-top: 4px;
-    }
-</style>
-{% endblock %}
+
 {% block page_heading %}
-<div class="page-heading">
+<div class="fb-analysis-heading">
     <h3>{{ translations.b2b_dashboard ?? 'B2B — Analityka' }}</h3>
     <p class="text-subtitle text-muted">{{ translations.b2b_dashboard_subtitle ?? 'Kompleksowy panel wskaźników sprzedaży B2B dla wybranego okresu.' }}</p>
 </div>
@@ -89,8 +25,8 @@
    SEKCJA 1 — Analiza miesięczna
    Filtr: miesiąc + rok → KPI karty + donut
    ══════════════════════════════════════════════════════════════════ #}
-<div class="card mb-3">
-    <div class="card-body py-3">
+<div class="card fb-card mb-3">
+    <div class="fb-card-body card-body py-3">
         <div class="d-flex align-items-center gap-2 mb-2">
             <span class="fw-bold small">{{ translations.b2b_section_monthly ?? 'Analiza miesięczna' }}</span>
             <span class="badge rounded-pill" style="background:var(--b2b-sf2);color:var(--b2b-t3);font-size:0.65rem;font-weight:600;border:0.5px solid var(--b2b-bd)">
@@ -98,19 +34,19 @@
             </span>
         </div>
         <div class="b2b-filter-bar">
-            <label class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
+            <div class="fb-analysis-filter-field"><label for="b2b-month" class="small fw-semibold mb-0">{{ translations.month_label ?? 'Miesiąc' }}:</label>
             <select class="form-select form-select-sm" id="b2b-month" style="width:140px">
                 {% set months = (translations.months_long_csv ?? 'Styczeń,Luty,Marzec,Kwiecień,Maj,Czerwiec,Lipiec,Sierpień,Wrzesień,Październik,Listopad,Grudzień')|split(',') %}
                 {% for m in 1..12 %}
                 <option value="{{ m }}" {% if m == current_month %}selected{% endif %}>{{ months[m-1] }}</option>
                 {% endfor %}
-            </select>
-            <label class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
+            </select></div>
+            <div class="fb-analysis-filter-field"><label for="b2b-year" class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
             <select class="form-select form-select-sm" id="b2b-year" style="width:100px">
                 {% for y in (current_year - 2)..(current_year) %}
                 <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
                 {% endfor %}
-            </select>
+            </select></div>
             <button class="btn btn-sm btn-primary" id="b2b-apply">{{ translations.apply ?? 'Zastosuj' }}</button>
             <div class="spinner-border spinner-border-sm text-secondary d-none ms-2" id="b2b-spinner"></div>
         </div>
@@ -134,8 +70,8 @@
 {# ── Donut (udział B2B) ─────────────────────────────────────────── #}
 <div class="row g-3 mb-3">
     <div class="col-12 col-sm-6 col-md-4 col-xl-3">
-        <div class="card h-100">
-            <div class="card-body d-flex flex-column align-items-center justify-content-center">
+        <div class="card fb-card h-100">
+            <div class="fb-card-body card-body d-flex flex-column align-items-center justify-content-center">
                 <div class="b2b-section-hdr w-100 text-center" style="border:none">{{ translations.b2b_share_chart_title ?? 'Udział B2B w przychodach' }}</div>
                 <div class="b2b-donut-wrap">
                     <canvas id="b2b-donut-chart"></canvas>
@@ -156,8 +92,8 @@
    SEKCJA 2 — Porównanie roczne
    Filtr: tylko rok → grouped bar chart
    ══════════════════════════════════════════════════════════════════ #}
-<div class="card mb-3">
-    <div class="card-body py-3">
+<div class="card fb-card mb-3">
+    <div class="fb-card-body card-body py-3">
         <div class="d-flex align-items-center gap-2 mb-2">
             <span class="fw-bold small">{{ translations.b2b_section_yearly ?? 'Porównanie roczne' }}</span>
             <span class="badge rounded-pill" style="background:var(--b2b-sf2);color:var(--b2b-t3);font-size:0.65rem;font-weight:600;border:0.5px solid var(--b2b-bd)">
@@ -165,20 +101,20 @@
             </span>
         </div>
         <div class="b2b-filter-bar">
-            <label class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
+            <div class="fb-analysis-filter-field"><label for="b2b-chart-year" class="small fw-semibold mb-0">{{ translations.year_label ?? 'Rok' }}:</label>
             <select class="form-select form-select-sm" id="b2b-chart-year" style="width:100px">
                 {% for y in (current_year - 2)..(current_year) %}
                 <option value="{{ y }}" {% if y == current_year %}selected{% endif %}>{{ y }}</option>
                 {% endfor %}
-            </select>
+            </select></div>
             <button class="btn btn-sm btn-outline-secondary" id="b2b-chart-apply">{{ translations.apply ?? 'Zastosuj' }}</button>
             <div class="spinner-border spinner-border-sm text-secondary d-none ms-2" id="b2b-chart-spinner"></div>
         </div>
     </div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-body">
+<div class="card fb-card mb-4">
+    <div class="fb-card-body card-body">
         <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
             <div class="b2b-section-hdr mb-0" style="border:none">{{ translations.b2b_monthly_chart_title ?? 'Sprzedaż B2B miesięcznie — rok bieżący vs poprzedni' }}</div>
             <select class="form-select form-select-sm ms-auto" id="b2b-chart-metric" style="width:auto">
@@ -306,9 +242,9 @@ function renderDonut(data) {
             labels: ['B2B', b2bTrans.retail],
             datasets: [{
                 data: [b2bSales, retail],
-                backgroundColor: ['rgba(28,59,46,0.85)', 'rgba(229,225,220,0.9)'],
+                backgroundColor: [getComputedStyle(document.body).getPropertyValue('--fb-primary').trim(), getComputedStyle(document.body).getPropertyValue('--fb-bg').trim()],
                 borderWidth: 1,
-                borderColor: ['#1C3B2E', '#E5E1DC'],
+                borderColor: [getComputedStyle(document.body).getPropertyValue('--fb-primary').trim(), getComputedStyle(document.body).getPropertyValue('--fb-bg').trim()],
             }],
         },
         options: {
@@ -357,7 +293,7 @@ function renderMonthlyChart(data, metric) {
                 {
                     label: String(chart.current_year),
                     data: currVals,
-                    backgroundColor: 'rgba(28,59,46,0.8)',
+                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-primary').trim(),
                     borderColor: 'rgba(28,59,46,1)',
                     borderWidth: 1,
                     order: 2,
@@ -365,7 +301,7 @@ function renderMonthlyChart(data, metric) {
                 {
                     label: String(chart.prev_year),
                     data: prevVals,
-                    backgroundColor: 'rgba(28,59,46,0.18)',
+                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-secondary').trim(),
                     borderColor: 'rgba(28,59,46,0.4)',
                     borderWidth: 1,
                     order: 3,

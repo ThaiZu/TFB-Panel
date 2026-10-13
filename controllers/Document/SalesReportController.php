@@ -19,6 +19,73 @@ class SalesReportController extends Controller
         $this->salesStatisticsService = $serviceFactory->createSalesStatisticsService();
     }
 
+    public function legacyMargin()
+    {
+        $query = Request::createFromGlobals()->query->all();
+        return new \Symfony\Component\HttpFoundation\RedirectResponse(
+            ROOT . '/reports/sales/margin' . ($query ? '?' . http_build_query($query) : '')
+        );
+    }
+
+    public function margin()
+    {
+        $query = Request::createFromGlobals()->query;
+        $from = $query->get('date_from', date('Y-m-d'));
+        $to = $query->get('date_to', date('Y-m-d'));
+        $errorKey = null;
+        if ($query->has('date_from') || $query->has('date_to')) {
+            $validDate = static function ($value): bool {
+                $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+                return $date && $date->format('Y-m-d') === $value;
+            };
+            if (!$query->has('date_from') || !$query->has('date_to') || !$validDate($from) || !$validDate($to)) {
+                $errorKey = 'select_date';
+            } elseif ($from > $to) {
+                $errorKey = 'date_from_must_be_less_than_date_to';
+            } else {
+                $result = $this->reportService->getSalesMarginReportDocument($from, $to);
+                if (!empty($result['success'])) {
+                    $response = new Response($result['data']);
+                    $response->headers->set('Content-Type', 'application/pdf');
+                    $response->headers->set('Content-Disposition', $response->headers->makeDisposition(
+                        'attachment', basename($result['filename'] ?? 'sales-margin.pdf'), 'sales-margin.pdf'
+                    ));
+                    return $response;
+                }
+                $errorKey = 'correction_report_load_error';
+            }
+        }
+        $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => $errorKey]);
+    }
+
+    public function marginCsv()
+    {
+        $query = Request::createFromGlobals()->query;
+        $from = $query->get('date_from', date('Y-m-d'));
+        $to = $query->get('date_to', date('Y-m-d'));
+        $validDate = static function ($value): bool {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+            return $date && $date->format('Y-m-d') === $value;
+        };
+
+        if (!$query->has('date_from') || !$query->has('date_to') || !$validDate($from) || !$validDate($to) || $from > $to) {
+            return $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => $from > $to ? 'date_from_must_be_less_than_date_to' : 'select_date']);
+        }
+
+        $result = $this->reportService->getSalesMarginReportCsv($from, $to);
+        if (empty($result['success'])) {
+            return $this->view('report/sale/margin', ['dateFrom' => $from, 'dateTo' => $to, 'reportErrorKey' => 'correction_report_load_error']);
+        }
+
+        $data = $result['data'];
+        $filename = htmlspecialchars($result['filename'] ?? 'sales-margin.csv');
+        return new Response($data, 200, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename=' . $filename,
+            'Content-Length' => strlen($data),
+        ]);
+    }
+
     public function daily()
     {
 

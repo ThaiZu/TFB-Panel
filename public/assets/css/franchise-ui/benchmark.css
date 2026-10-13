@@ -1,0 +1,163 @@
+/* Benchmark components, scoped to preserve the shared shell. */
+.fb-benchmark-records .soft-card {border:1px solid rgba(0,0,0,.06); border-radius:16px; background:#fff;}
+.fb-benchmark-records .hero {border-radius:18px;
+            background: var(--fb-soft);
+            border: 1px solid rgba(0,0,0,.06);}
+.fb-benchmark-records .chip {border-radius:999px; padding:.2rem .55rem; font-weight:600; font-size:.78rem;}
+.fb-benchmark-records .muted-mini {color:var(--fb-muted); font-size:.875rem;}
+.fb-benchmark-records .competitor-card {transition: transform .08s ease, box-shadow .08s ease;}
+.fb-benchmark-records .competitor-card:hover {transform: translateY(-1px); box-shadow: none;}
+.fb-benchmark-records .icon-bubble {width:42px; height:42px; border-radius:14px;
+            display:flex; align-items:center; justify-content:center;
+            background: var(--fb-soft); color:var(--fb-primary);
+            flex: 0 0 auto;}
+.fb-benchmark-records .mini-kpi {border:1px solid rgba(0,0,0,.06);
+            border-radius:16px;
+            background: rgba(255,255,255,.88);}
+.fb-benchmark-records .mono {font-variant-numeric: tabular-nums;}
+.fb-benchmark-records .pill-soft {display:inline-flex;
+            align-items:center;
+            gap:.35rem;
+            border-radius:999px;
+            padding:.18rem .55rem;
+            background: rgba(0,0,0,.04);
+            border: 1px solid rgba(0,0,0,.06);
+            font-weight: 700;
+            font-size: .78rem;}
+.fb-benchmark-records .pill-warn {background: rgba(255,193,7,.14);
+            border-color: rgba(255,193,7,.25);}
+.fb-benchmark-records .chip {border-radius:999px;
+            padding:.18rem .50rem;
+            font-weight:600;
+            font-size:.74rem;}
+.fb-benchmark-records .item-card {transition: transform .08s ease, box-shadow .08s ease;}
+.fb-benchmark-records .item-card:hover {transform: translateY(-1px); box-shadow: none;}
+.fb-benchmark-records .table-mini td, .fb-benchmark-records .table-mini th {padding:.52rem .65rem; vertical-align: middle;}
+.fb-benchmark-records .price-pill {display:inline-flex; align-items:center; gap:.35rem;
+            border-radius:999px; padding:.25rem .55rem;
+            background: rgba(0,0,0,.04); border:1px solid rgba(0,0,0,.06);
+            font-weight:700;}
+.fb-benchmark-records .promo-pill {display:inline-flex; align-items:center; gap:.35rem;
+            border-radius:999px; padding:.25rem .55rem;
+            background: rgba(255,193,7,.12); border:1px solid rgba(255,193,7,.25);
+            font-weight:700;}
+.fb-benchmark-records .match-pill {display:flex;
+            align-items:flex-start;
+            gap:.5rem;
+            border-radius:14px;
+            padding:.45rem .6rem;
+            background: rgba(25,135,84,.08);
+            border:1px solid rgba(25,135,84,.18);
+            font-weight:600;
+            color:#198754;
+            max-width: 100%;}
+.fb-benchmark-records .match-pill i {margin-top: .05rem;}
+.fb-benchmark-records .weak-pill {background: rgba(108,117,125,.08)!important;
+            border-color: rgba(108,117,125,.18)!important;
+            color:var(--fb-muted)!important;}
+.fb-benchmark-records .input-soft {background: rgba(255,255,255,.92);
+            border: 1px solid rgba(0,0,0,.10);
+            border-radius: 12px;}
+.fb-benchmark-records .nowrap {white-space: nowrap;}
+.fb-benchmark-records .card-header {padding: .9rem 1rem;}
+.fb-benchmark-records .card-body {padding: 1rem;}
+.fb-benchmark-records .price-pill, .fb-benchmark-records .promo-pill {border-radius:999px;
+            padding:.22rem .5rem;
+            font-weight:700;
+            font-size:.88rem;}
+.fb-benchmark-records td {word-break: break-word;}
+.fb-benchmark-records .muted-mini {color:var(--fb-muted); font-size:.84rem;}
+.fb-benchmark-records .btn.btn-sm {padding: .32rem .48rem;
+            border-radius: 12px;}
+.fb-benchmark-records .obs-card {transition: transform .08s ease, box-shadow .08s ease;}
+.fb-benchmark-records .obs-card:hover {transform: translateY(-1px); box-shadow: none;}
+.fb-benchmark-records .progress-soft {height: 10px;
+            border-radius: 999px;
+            background: rgba(0,0,0,.06);
+            overflow: hidden;}
+.fb-benchmark-records .progress-soft > div {height: 10px;}
+.fb-benchmark-records .table-mini td, .fb-benchmark-records .table-mini th {padding:.55rem .6rem;}
+.fb-benchmark-analysis .kpi-card {border-radius: 18px; border: 1px solid rgba(0,0,0,.06);}
+.fb-benchmark-analysis .kpi-value {font-size: 1.35rem; font-weight: 800; line-height: 1.05;}
+.fb-benchmark-analysis .kpi-label {color: var(--fb-muted); font-size: .88rem;}
+.fb-benchmark-analysis .chip {display: inline-flex; align-items: center; gap: 6px;
+            padding: .35rem .6rem; border-radius: 999px;
+            border: 1px solid rgba(0,0,0,.08);
+            background: rgba(255,255,255,.9);
+            font-size: .82rem; font-weight: 600;
+            white-space: nowrap;}
+.fb-benchmark-analysis .soft {background: rgba(255,255,255,.92);}
+.fb-benchmark-analysis .muted {color: var(--fb-muted);}
+.fb-benchmark-analysis .mono {font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
+.fb-benchmark-analysis .row-card {border-radius: 18px;
+            border: 1px solid rgba(0,0,0,.07);
+            box-shadow: none;
+            overflow: hidden;}
+.fb-benchmark-analysis .row-card-header {background: var(--fb-soft);
+            border-bottom: 1px solid rgba(0,0,0,.06);}
+.fb-benchmark-analysis .price-badge {font-weight: 800;
+            border-radius: 999px;
+            padding: .2rem .5rem;
+            font-size: .82rem;
+            border: 1px solid rgba(0,0,0,.08);
+            background: rgba(255,255,255,.95);}
+.fb-benchmark-analysis .gap-up {color: var(--fb-primary); font-weight: 800;}
+.fb-benchmark-analysis .gap-down {color: #dc3545; font-weight: 800;}
+.fb-benchmark-analysis .gap-zero {color: #198754; font-weight: 800;}
+.fb-benchmark-analysis .small-note {font-size: .9rem; color: var(--fb-muted);}
+.fb-benchmark-analysis .filters-bar {border-radius: 18px;
+            border: 1px solid rgba(0,0,0,.06);
+            background: rgba(255,255,255,.92);
+            backdrop-filter: blur(8px);}
+.fb-benchmark-analysis .info-card {border-radius:18px;
+                    border: 1px solid rgba(0,0,0,.06);
+                    background: rgba(255,255,255,.96);
+                    box-shadow: none;
+                    overflow: hidden;}
+.fb-benchmark-analysis .info-card .info-head {padding: .9rem 1rem .55rem 1rem;
+                    display:flex; align-items:center; justify-content:space-between;
+                    border-bottom: 1px solid rgba(0,0,0,.06);
+                    background: var(--fb-soft);}
+.fb-benchmark-analysis .info-card .info-body {padding: .95rem 1rem 1.05rem 1rem;}
+.fb-benchmark-analysis .info-icon {width:44px; height:44px;
+                    border-radius:14px;
+                    display:flex; align-items:center; justify-content:center;
+                    border: 1px solid rgba(0,0,0,.06);
+                    background: var(--fb-soft);
+                    color: var(--fb-primary);
+                    flex: 0 0 auto;}
+.fb-benchmark-analysis .info-icon.green {background: rgba(25,135,84,.10); color:#198754;}
+.fb-benchmark-analysis .info-icon.orange {background: rgba(255,193,7,.15); color:#b58100;}
+.fb-benchmark-analysis .info-icon.gray {background: rgba(108,117,125,.10); color:var(--fb-muted);}
+.fb-benchmark-analysis .info-title {font-weight: 800;
+                    letter-spacing: .2px;
+                    margin: 0;}
+.fb-benchmark-analysis .info-sub {color:var(--fb-muted);
+                    font-size:.85rem;
+                    margin-top:.2rem;
+                    line-height:1.2;}
+.fb-benchmark-analysis .info-value {font-weight: 900;
+                    font-size: 1.55rem;
+                    line-height: 1.05;}
+.fb-benchmark-analysis .info-meta {color:var(--fb-muted);
+                    font-size:.85rem;
+                    margin-top:.55rem;
+                    display:flex;
+                    gap:.5rem;
+                    flex-wrap: wrap;
+                    align-items:center;}
+.fb-benchmark-analysis .mini-pill {display:inline-flex;
+                    align-items:center;
+                    gap:.35rem;
+                    padding:.22rem .55rem;
+                    border-radius: 999px;
+                    border:1px solid rgba(0,0,0,.08);
+                    background: rgba(0,0,0,.02);
+                    font-size:.8rem;
+                    font-weight:700;
+                    white-space: nowrap;}
+.fb-benchmark-analysis .mini-pill .mono {font-variant-numeric: tabular-nums;}
+/* Keep product names readable while the table scrolls inside its card. */
+.fb-benchmark-analysis #productsTable { min-width: 1050px; }
+.fb-benchmark-analysis #productsTable th:first-child,
+.fb-benchmark-analysis #productsTable td:first-child { min-width: 200px; }

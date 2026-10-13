@@ -1,0 +1,9 @@
+/* consultant_BO: public/assets/ds/global.css and templates.js::render.
+ * Canonical copy: panel. Sync to admin with docs/ui/sync-franchise-ui.py. */
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Light.otf') format('opentype');font-weight:300;font-display:swap}
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Regular_New.otf') format('opentype');font-weight:400;font-display:swap}
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:500;font-display:swap}
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Regular.otf') format('opentype');font-weight:600;font-display:swap}
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Black.otf') format('opentype');font-weight:700 900;font-display:swap}
+@font-face{font-family:FB Vank;src:url('../../fonts/franchise-ui/GC_Vank.ttf') format('truetype');font-weight:400;font-display:swap;unicode-range:U+0020-007E}
+:root{--fb-primary:#8d1d2c;--fb-primary-hover:#6d1622;--fb-secondary:#f2c9a0;--fb-bg:#eae4dc;--fb-surface:#fff;--fb-soft:#f4efe8;--fb-text:#222;--fb-muted:#666;--fb-border:rgba(34,34,34,.10);--fb-control-border:rgba(34,34,34,.18);--fb-success:#2d7a3e;--fb-warning:#6b4420;--fb-font:'FB Gotham',Arial,sans-serif;--fb-display:'FB Vank','FB Gotham',Arial,sans-serif;--fb-rail:236px;--fb-radius:12px}

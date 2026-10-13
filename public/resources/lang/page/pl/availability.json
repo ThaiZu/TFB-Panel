@@ -24,5 +24,15 @@
   "search_periods": "Wyszukaj okresy",
   "start_date": "Data rozpoczęcia",
   "status": "Status",
-  "yes": "Tak"
+  "yes": "Tak",
+  "total": "Łącznie",
+  "webshop_images": "Zdjęcia webshop",
+  "availability_periods_hint": "Okres określa, kiedy przypisane produkty są widoczne w katalogu. Zdjęcie jest używane na przycisku filtrowania w webshopie.",
+  "selected_periods": "wybranych okresów",
+  "select_all": "Zaznacz wszystkie okresy",
+  "period": "Okres",
+  "webshop_image": "Zdjęcie webshop",
+  "webshop_image_uploaded": "Zdjęcie webshop zostało przypisane",
+  "webshop_image_missing": "Brak przypisanego zdjęcia webshop",
+  "periods_visible": "widocznych okresów"
 }

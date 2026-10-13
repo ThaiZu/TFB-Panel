@@ -61,15 +61,6 @@ class MaterialOrderService {
                 'batch_index'     => 1,
                 'items'           => $items1,
             ];
-            $resp1 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload1);
-            if (!($resp1['success'] ?? false)) {
-                return [
-                    'ok'      => false,
-                    'code'    => $resp1['code'] ?? 500,
-                    'message' => $resp1['description'] ?? 'Błąd tworzenia zamówienia (dostawa 1).',
-                ];
-            }
-
             $payload2 = [
                 'id_employee'     => $idEmployee,
                 'expected_date'   => $data['delivery_date2'],
@@ -77,12 +68,16 @@ class MaterialOrderService {
                 'batch_index'     => 2,
                 'items'           => $items2,
             ];
-            $resp2 = $this->materialOrderRepository->insertDirect($idShop, $idSupplier, $payload2);
-            if (!($resp2['success'] ?? false)) {
+            $response = $this->materialOrderRepository->insertDirectBatch(
+                $idShop,
+                $idSupplier,
+                [$payload1, $payload2]
+            );
+            if (!($response['success'] ?? false)) {
                 return [
                     'ok'      => false,
-                    'code'    => $resp2['code'] ?? 500,
-                    'message' => $resp2['description'] ?? 'Błąd tworzenia zamówienia (dostawa 2).',
+                    'code'    => $response['code'] ?? 500,
+                    'message' => $response['description'] ?? 'Błąd tworzenia podzielonego zamówienia.',
                 ];
             }
 
@@ -142,6 +137,7 @@ class MaterialOrderService {
             $result[] = [
                 'id_material'            => (int) $item['id_material'],
                 'supplier_sku'           => $item['supplier_sku'] ?? null,
+                'catalog_product_id'     => isset($item['catalog_position_id']) ? (int) $item['catalog_position_id'] : null,
                 'material_name'          => $item['material_name'] ?? null,
                 'pack_quantity'          => $packQty,
                 'pack_size_in_base_unit' => $packSize,

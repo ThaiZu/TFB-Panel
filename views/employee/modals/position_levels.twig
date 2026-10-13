@@ -1,0 +1,25 @@
+<div class="modal fade" id="employeePositionLevelsModal" tabindex="-1"
+     aria-labelledby="employeePositionLevelsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="employeePositionLevelsModalLabel">
+                    {{ translations.assign_position ?? 'Stanowiska pracownika' }}
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="{{ translations.close ?? 'Zamknij' }}"></button>
+            </div>
+
+            <div class="modal-body">
+                <p class="text-muted mb-4" id="employee_position_levels_employee_name"></p>
+                <div id="employee_position_levels_content"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    {{ translations.close ?? 'Zamknij' }}
+                </button>
+            </div>
+        </div>
+    </div>
+</div>

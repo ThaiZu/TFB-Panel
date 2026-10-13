@@ -19,6 +19,11 @@ return function (RouteCollector $r) {
         'method' => 'ajaxUpdatePortionPrice'
     ]);
 
+    $r->addRoute('GET', '/ajax/products/{idProduct:\d+}/cost-breakdown', [
+        'controller' => \App\User\Controllers\Product\PriceController::class,
+        'method' => 'ajaxCostBreakdown'
+    ]);
+
     $r->addRoute('POST', '/ajax/products/price-list/document', [
         'controller' => \App\User\Controllers\Product\PriceController::class,
         'method' => 'ajaxGeneratePriceListDocument'

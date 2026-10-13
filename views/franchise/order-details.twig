@@ -1,0 +1,94 @@
+{% macro field(label, value) %}
+    {% if value is not null and value is not same as('') %}<dt>{{ label }}</dt><dd>{{ value }}</dd>{% endif %}
+{% endmacro %}
+{% macro address(value) %}
+    {{- [value.street|default(''), value.street_number|default(''), value.postal_code|default(''), value.city|default(''), value.country|default('')]|join(' ')|trim -}}
+{% endmacro %}
+{% import _self as fields %}
+{% set fulfilment = detail.fulfilment|default({}) %}
+{% set payment = detail.payment|default({}) %}
+{% set totals = detail.totals|default({}) %}
+{% set discount = detail.discount|default({}) %}
+{% set discountSource = discount.source|default('')|lower %}
+{% set paymentStatusLabels = {pending: 'od_payment_pending', paid: 'od_payment_paid', failed: 'od_payment_failed', cancelled: 'od_payment_cancelled', refunded: 'od_payment_refunded'} %}
+{% set contextLabels = {standard: 'od_standard', office_catalog: 'od_office_catalog', office_offer: 'od_office_offer'} %}
+{% set discountLabels = {office_offer: 'od_office_offer', voucher: 'od_voucher', personal: 'od_personal_discount', personal_discount: 'od_personal_discount', b2b: 'od_b2b_discount', b2b_web_discount: 'od_b2b_discount'} %}
+{% set currency = currency_symbol|default('€') %}
+<h3 class="fs-6">{{ translations.oe_details }} #{{ order.id }}</h3>
+<div class="fb-order-detail-grid">
+    <section class="fb-order-detail-card">
+        <h4>{{ translations.od_contact }}</h4>
+        <dl>
+            {{ fields.field(translations.od_customer, customer.name|default(order.client_name)|default(translations.od_not_recorded)) }}
+            {{ fields.field(translations.od_email, customer.email|default(null)) }}
+            {{ fields.field(translations.od_phone, customer.phone|default(null)) }}
+            {{ fields.field(translations.od_address, fields.address(customer.address|default({}))|trim) }}
+        </dl>
+        {% if customer.source|default('') in ['snapshot', 'current', 'mixed'] %}<p class="fb-order-detail-source">{{ customer.source == 'snapshot' ? translations.od_snapshot_data : (customer.source == 'mixed' ? translations.od_mixed_data : translations.od_current_data) }}</p>{% endif %}
+        {% if fields.address(customer.address|default({}))|trim and customer.address_source|default('') == 'current' %}<p class="fb-order-detail-source">{{ translations.od_current_address }}</p>{% endif %}
+    </section>
+    {% if payer is not empty %}<section class="fb-order-detail-card">
+        <h4>{{ translations.od_billing }}</h4>
+        <dl>
+            {{ fields.field(translations.od_payer, payer.name|default(translations.od_not_recorded)) }}
+            {{ fields.field(translations.od_tax_number, payer.tax_number|default(null)) }}
+            {{ fields.field(translations.od_email, payer.email|default(null)) }}
+            {{ fields.field(translations.od_address, fields.address(payer.address|default({}))|trim) }}
+        </dl>
+        {% if payer.source|default('') in ['snapshot', 'current', 'mixed'] %}<p class="fb-order-detail-source">{{ payer.source == 'snapshot' ? translations.od_snapshot_data : (payer.source == 'mixed' ? translations.od_mixed_data : translations.od_current_data) }}</p>{% endif %}
+    </section>{% endif %}
+    <section class="fb-order-detail-card">
+        <h4>{{ translations.od_fulfilment }}</h4>
+        <dl>
+            {% set fulfilmentMode = fulfilment.mode|default(order.webshop_fulfilment_mode|default('')) %}
+            {% if fulfilmentMode in ['collect', 'delivery'] %}{{ fields.field(translations.od_fulfilment, fulfilmentMode == 'delivery' ? translations.od_delivery : translations.od_collect) }}{% endif %}
+            {{ fields.field(translations.franchise_pickup, order.pick_up_datetime|default(null)) }}
+            {{ fields.field(translations.od_slot, fulfilment.slot_label|default(null)) }}
+            {{ fields.field(translations.od_address, fields.address(fulfilment.address|default({}))|trim) }}
+            {% if context.mode|default('') in ['standard', 'office_catalog', 'office_offer'] %}{{ fields.field(translations.od_shopping_source, translations[contextLabels[context.mode]]) }}{% endif %}
+            {% if context.office_id|default(null) %}{{ fields.field(translations.od_office, context.office_name|default('#' ~ context.office_id)) }}{% endif %}
+            {% if context.offer_id|default(null) %}{{ fields.field(translations.od_offer, context.offer_name|default('#' ~ context.offer_id)) }}{% endif %}
+        </dl>
+        {% if context.office_id|default(null) and context.labels_source|default('') == 'current' %}<p class="fb-order-detail-source">{{ translations.od_current_data }}</p>{% endif %}
+    </section>
+    <section class="fb-order-detail-card">
+        <h4>{{ translations.od_record }}</h4>
+        <dl>
+            {{ fields.field(translations.franchise_order, '#' ~ order.id) }}
+            {{ fields.field(translations.od_reference, order.webshop_reference|default(null)) }}
+            {{ fields.field(translations.od_created, detail.created_at|default(null)) }}
+            {{ fields.field(translations.franchise_status, attribute(translations, 'franchise_status_' ~ order.id_order_status)|default(order.order_status)) }}
+            {% if paymentLabels[paymentMethod] is defined %}{{ fields.field(translations.franchise_payment, translations[paymentLabels[paymentMethod]]) }}{% endif %}
+            {% set paymentStatus = payment.status|default(order.webshop_payment_status|default('')) %}
+            {% if paymentStatusLabels[paymentStatus] is defined %}{{ fields.field(translations.franchise_payment, translations[paymentStatusLabels[paymentStatus]]) }}{% endif %}
+            {{ fields.field(translations.oe_po, detail.po_number|default(null)) }}
+            {% if detail.transaction.id|default(null) %}{{ fields.field(translations.od_transaction, '#' ~ detail.transaction.id) }}{% endif %}
+            {{ fields.field(translations.od_receipt, detail.transaction.ticket_key|default(null)) }}
+            {% if detail.invoice.id|default(null) %}{{ fields.field(translations.od_invoice, '#' ~ detail.invoice.id) }}{% endif %}
+        </dl>
+    </section>
+</div>
+{% if order.comment|default('') %}<div class="fb-order-detail-card mb-3"><h4>{{ translations.franchise_comment }}</h4><p class="mb-0 fb-order-product-note">{{ order.comment }}</p></div>{% endif %}
+<div class="table-responsive"><table class="table table-sm bg-white"><thead><tr><th>{{ translations.franchise_product }}</th><th>{{ translations.od_base_unit_price }}</th><th>{{ translations.franchise_quantity }}</th><th>{{ translations.od_line_discount }}</th><th>{{ translations.oe_value }}</th><th>{{ translations.od_vat_rate }}</th><th>{{ translations.od_vat_value }}</th><th>{{ translations.franchise_portion }}</th><th>{{ translations.franchise_weight }}</th></tr></thead><tbody>
+{% for product in order.products %}<tr>
+    <td>{{ product.name }}
+        {% if product.note|default('') %}<p class="small fb-order-product-note mb-1"><strong>{{ translations.od_line_note }}:</strong> {{ product.note }}</p>{% endif %}
+        {% if product.options|default([]) %}<ul class="small mb-0" aria-label="{{ translations.od_options }}">{% for option in product.options %}<li>{{ option.name }}{% if option.value|default('') %}: {{ option.value }}{% endif %}</li>{% endfor %}</ul>{% endif %}
+    </td>
+    <td class="text-nowrap">{{ product.unit_gross_price|default(0)|number_format(2, ',', ' ') }} {{ currency }}</td>
+    <td title="{{ product.quantity }}">{% if product.is_piece_based is not defined or product.is_piece_based %}{{ product.quantity|round(0, 'floor')|number_format(0, ',', ' ') }}{% else %}{{ product.quantity|number_format(3, ',', ' ')|trim('0', 'right')|trim(',', 'right') }}{% endif %}</td>
+    <td class="text-nowrap">{{ product.item_discount_value|default(0)|number_format(2, ',', ' ') }} {{ currency }}</td><td class="text-nowrap fw-semibold">{{ product.total_gross_value_after_discount|default(0)|number_format(2, ',', ' ') }} {{ currency }}</td>
+    <td>{% if product.item_tax_perc is defined and product.item_tax_perc is not null %}{{ product.item_tax_perc|number_format(2, ',', ' ')|trim('0', 'right')|trim(',', 'right') }}%{% else %}—{% endif %}</td>
+    <td class="text-nowrap">{% if product.total_tax_value_after_discount is defined and product.total_tax_value_after_discount is not null %}{{ product.total_tax_value_after_discount|number_format(2, ',', ' ') }} {{ currency }}{% else %}—{% endif %}</td>
+    <td {% if product.portion_type_source|default('') == 'current' %}title="{{ translations.od_current_data }}"{% endif %}>{{ product.portion_type|default(product.product_portion_type|default('')) }}</td><td>{% if product.weight_grams|default(null) is not null %}{{ product.weight_grams }} g{% endif %}</td>
+</tr>{% endfor %}</tbody></table></div>
+<div class="fb-order-detail-card fb-order-detail-totals">
+    <dl>
+        {% if discountLabels[discountSource] is defined %}{{ fields.field(translations.od_discount_source, translations[discountLabels[discountSource]]) }}{% endif %}
+        {{ fields.field(translations.od_voucher, discount.voucher_code|default(null)) }}
+        {% if totals.discount is defined and totals.discount is not null %}{{ fields.field(translations.oe_discount, totals.discount|number_format(2, ',', ' ') ~ ' ' ~ currency) }}{% endif %}
+        {% if totals.net is defined and totals.net is not null %}{{ fields.field(translations.od_net, totals.net|number_format(2, ',', ' ') ~ ' ' ~ currency) }}{% endif %}
+        {% if totals.tax is defined and totals.tax is not null %}{{ fields.field(translations.od_vat_value, totals.tax|number_format(2, ',', ' ') ~ ' ' ~ currency) }}{% endif %}
+        <dt class="fw-bold">{{ translations.oe_total }} ({{ translations.od_gross }})</dt><dd class="fw-bold">{{ order.total_value|default(0)|number_format(2, ',', ' ') }} {{ currency }}</dd>
+    </dl>
+</div>

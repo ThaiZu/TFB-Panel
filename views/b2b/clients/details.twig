@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% set client = client|default({}) %}
 {% set profile = profile|default({}) %}
@@ -363,11 +363,11 @@
 
         <div class="row g-3">
             <div class="col-12 col-xl-4">
-                <div class="card detail-card sticky-top-card h-100">
-                    <div class="card-header">
+                <div class="card fb-card detail-card sticky-top-card h-100">
+                    <div class="card-header fb-card-header">
                         <div class="detail-section-title mb-0">{{ translations.overview }}</div>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="detail-meta mb-3">
                             <div class="meta-chip">
                                 <div class="label">{{ translations.info_field_company_name }}</div>
@@ -489,11 +489,11 @@
             </div>
 
             <div class="col-12 col-xl-4">
-                <div class="card detail-card" id="basic-data-card">
-                    <div class="card-header">
+                <div class="card fb-card detail-card" id="basic-data-card">
+                    <div class="card-header fb-card-header">
                         <div class="detail-section-title mb-0">{{ translations.action_basic_data }}</div>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <form id="basic-data-form">
                             <div class="form-grid">
                                 <div class="span-2">
@@ -516,13 +516,13 @@
                                     <div class="form-label-small">{{ translations.info_field_address }}</div>
                                     <input type="text" class="form-control mb-2" id="basic-street" value="{{ client.street|default('') }}" placeholder="{{ translations.info_edit_street }}" autocomplete="off">
                                     <div class="row g-2">
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <input type="text" class="form-control" id="basic-street-number" value="{{ client.street_number|default('') }}" placeholder="{{ translations.info_edit_street }}" autocomplete="off">
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <input type="text" class="form-control" id="basic-zip" value="{{ client.zip|default('') }}" placeholder="{{ translations.info_edit_zip }}" autocomplete="off">
                                         </div>
-                                        <div class="col-4">
+                                        <div class="col-12 col-md-6">
                                             <input type="text" class="form-control" id="basic-city" value="{{ client.city|default('') }}" placeholder="{{ translations.info_edit_city }}" autocomplete="off">
                                         </div>
                                     </div>
@@ -545,11 +545,11 @@
                     </div>
                 </div>
 
-                <div class="card detail-card mt-3" id="profile-card">
-                    <div class="card-header">
+                <div class="card fb-card detail-card mt-3" id="profile-card">
+                    <div class="card-header fb-card-header">
                         <div class="detail-section-title mb-0">{{ translations.action_commercial_profile }}</div>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <form id="profile-form">
                             <div class="form-grid">
                                 <div>
@@ -603,11 +603,11 @@
             </div>
 
             <div class="col-12 col-xl-4">
-                <div class="card detail-card">
-                    <div class="card-header">
+                <div class="card fb-card detail-card">
+                    <div class="card-header fb-card-header">
                         <div class="detail-section-title mb-0">{{ translations.slider_title }}</div>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <form id="attributes-form">
                             <div class="form-grid">
                                 <div>
@@ -680,11 +680,11 @@
                     </div>
                 </div>
 
-                <div class="card detail-card mt-3">
-                    <div class="card-header">
+                <div class="card fb-card detail-card mt-3">
+                    <div class="card-header fb-card-header">
                         <div class="detail-section-title mb-0">{{ translations.orders_history_title }}</div>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         {% if recentOrders is empty %}
                             <div class="text-muted fst-italic">{{ translations.orders_none }}</div>
                         {% else %}

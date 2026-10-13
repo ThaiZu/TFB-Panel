@@ -1,0 +1,10 @@
+<form data-section="resources" action="{{ root }}/production/resources" method="post">
+    <h2>{{ translations.resources }}</h2>
+    <p>{{ translations.resources_help }}</p>
+    <details><summary>{{ translations.technology }}</summary><div data-technology></div></details>
+    <p>{{ translations.revision }}: <span data-revision>{{ resources.revision }}</span> · <span data-persisted>{{ resources.persisted ? translations.persisted : translations.defaults }}</span></p>
+    <p data-notice role="status" aria-live="polite"></p>
+    <ul data-warnings>{% for warning in resources.warnings %}<li>{{ warning.code }}</li>{% endfor %}</ul>
+    <fieldset data-editor disabled><legend class="visually-hidden">{{ translations.resources }}</legend><div data-fields></div></fieldset>
+    <div class="sp-actions"><button type="submit" data-save disabled>{{ translations.save }}</button><button type="button" data-retry hidden>{{ translations.retry }}</button><button type="button" data-rebase hidden>{{ translations.rebase }}</button></div>
+</form>

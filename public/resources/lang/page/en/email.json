@@ -43,5 +43,8 @@
   "subject": "Subject",
   "templates": "Templates",
   "total_ttc_hint": "Total cost (incl. VAT)",
-  "use_shortcout_to_paste": "Use Ctrl+V (Cmd+V on Mac) to paste."
+  "use_shortcout_to_paste": "Use Ctrl+V (Cmd+V on Mac) to paste.",
+  "email_template_language": "Template language",
+  "email_template_language_hint": "The sent version follows the recipient's language.",
+  "dutch": "Dutch"
 }

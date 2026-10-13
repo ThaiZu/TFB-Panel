@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/operations.twig" %}
 {% block title %}{{ translations.material_complaint }}{% endblock %}
 {% block page_heading %}
     <div class="page-heading">
@@ -17,8 +17,8 @@
         <div class="col-12">
 
             {# Filtry jako badge #}
-            <div class="card mb-3">
-                <div class="card-body py-3">
+            <div class="card fb-card mb-3">
+                <div class="card-body fb-card-body py-3">
                     <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
                         <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.status }}:</span>
                         <span class="badge rounded-pill filter-badge status-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</span>
@@ -43,13 +43,16 @@
             </div>
 
             {# Tabela reklamacji #}
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header d-flex justify-content-between align-items-center">
                     <h4 class="card-title mb-0">{{ translations.overview }}</h4>
-                    <span class="badge bg-secondary" id="complaintsCount"></span>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <span class="badge bg-secondary" id="complaintsCount"></span>
+                        <a href="{{ root }}/material-complaints/non-product" class="btn btn-primary btn-sm">{{ translations.report_non_product_complaint }}</a>
+                    </div>
                 </div>
                 <div class="card-content">
-                    <div class="card-body p-0">
+                    <div class="card-body fb-card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0 table-sm" id="complaintsTable" style="font-size:.82rem;">
                                 <thead class="table-light">
@@ -91,14 +94,14 @@
 
                                         <td class="align-middle">
                                             <span class="fw-semibold d-block">{{ complaint.getSupplierName() }}</span>
-                                            <span class="text-muted d-block text-truncate" style="max-width:15rem; font-size:.78rem;" title="{{ complaint.getMaterialName() }}">{{ complaint.getMaterialName() }}</span>
+                                            <span class="text-muted d-block text-truncate" style="max-width:15rem; font-size:.78rem;" title="{{ complaint.getMaterialName() }}">{{ complaint.getMaterialName() ?: translations.non_product_complaint }}</span>
                                             {% if complaint.getSupplierSku() %}
                                                 <span class="text-muted" style="font-size:.72rem;">SKU: {{ complaint.getSupplierSku() }}</span>
                                             {% endif %}
                                         </td>
 
                                         <td class="align-middle">
-                                            <span class="font-monospace d-block">{{ complaint.getOrderKey() }}</span>
+                                            <span class="font-monospace d-block">{{ complaint.getOrderKey() ?: '—' }}</span>
                                             <span class="text-muted" style="font-size:.78rem;">{{ complaint.getReasonName() }}</span>
                                         </td>
 
@@ -237,8 +240,8 @@
 
                         {# Blok podsumowania rozpatrzenia — widoczny tylko gdy ACCEPTED lub REJECTED #}
                         <div class="col-12" id="modalResolutionBlock" style="display:none;">
-                            <div class="card border-0 rounded-3" id="modalResolutionCard">
-                                <div class="card-body py-3 px-3">
+                            <div class="card fb-card border-0 rounded-3" id="modalResolutionCard">
+                                <div class="card-body fb-card-body py-3 px-3">
                                     <h6 class="mb-3 d-flex align-items-center gap-2">
                                         <i class="bi bi-check2-all"></i>
                                         {{ translations.resolution_summary }}
@@ -249,7 +252,7 @@
                                             <div class="fw-semibold" id="modalAcceptedQty">—</div>
                                         </div>
                                         <div class="col-12 col-sm-6">
-                                            <div class="text-muted small">{{ translations.compensation_method }}</div>
+                                            <div class="text-muted small" id="modalCompensationMethodLabel">{{ translations.compensation_method }}</div>
                                             <div id="modalCompensationMethod">—</div>
                                         </div>
                                     </div>
@@ -279,6 +282,7 @@
             {% for complaint in complaints %}
             "{{ complaint.getId() }}": {
                 complaint_key: {{ complaint.getComplaintKey() ? ('`' ~ complaint.getComplaintKey() ~ '`') : 'null' }},
+                complaint_type: `{{ complaint.getComplaintType() }}`,
                 supplier_name: `{{ complaint.getSupplierName()|escape('js') }}`,
                 material_name: `{{ complaint.getMaterialName()|escape('js') }}`,
                 order_key: `{{ complaint.getOrderKey()|escape('js') }}`,
@@ -324,7 +328,11 @@
             requested_action_credit: `{{ translations.requested_action_credit }}`,
             compensation_method_replacement: `{{ translations.compensation_method_replacement }}`,
             compensation_method_credit_note: `{{ translations.compensation_method_credit_note }}`,
-            compensation_method_refund: `{{ translations.compensation_method_refund }}`
+            compensation_method_refund: `{{ translations.compensation_method_refund }}`,
+            compensation_method_other: `{{ translations.compensation_method_other }}`,
+            compensation_method_corrective_action: `{{ translations.compensation_method_corrective_action }}`,
+            compensation_method_no_compensation: `{{ translations.compensation_method_no_compensation }}`,
+            resolution_method: `{{ translations.resolution_method }}`
         };
 
         let activeStatus = `all`;
@@ -379,7 +387,10 @@
             const map = {
                 REPLACEMENT: t.compensation_method_replacement,
                 CREDIT_NOTE: t.compensation_method_credit_note,
-                REFUND:      t.compensation_method_refund
+                REFUND:      t.compensation_method_refund,
+                OTHER:       t.compensation_method_other,
+                CORRECTIVE_ACTION: t.compensation_method_corrective_action,
+                NO_COMPENSATION: t.compensation_method_no_compensation
             };
             return map[code.toUpperCase()] ?? code;
         }
@@ -463,7 +474,7 @@
             if (c.status === `ACCEPTED` || c.status === `REJECTED`) {
                 resolutionBlock.style.display = ``;
                 const isAccepted = c.status === `ACCEPTED`;
-                resolutionCard.className = `card border-0 rounded-3 ${isAccepted ? `bg-success bg-opacity-10 border-success` : `bg-danger bg-opacity-10 border-danger`}`;
+                resolutionCard.className = `card border-0 rounded-3 ${isAccepted ? `bg-light-success` : `bg-danger bg-opacity-10 border-danger`}`;
 
                 const acceptedQtyEl = document.getElementById(`modalAcceptedQty`);
                 if (c.accepted_qty !== null && c.accepted_qty !== undefined) {
@@ -475,6 +486,9 @@
                 }
 
                 document.getElementById(`modalCompensationMethod`).textContent = labelCompensationMethod(c.compensation_method);
+                document.getElementById(`modalCompensationMethodLabel`).textContent = c.complaint_type === `NON_PRODUCT`
+                    ? t.resolution_method
+                    : `{{ translations.compensation_method }}`;
             } else {
                 resolutionBlock.style.display = `none`;
             }

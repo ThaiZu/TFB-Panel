@@ -1,0 +1,5 @@
+{% extends 'layouts/operations.twig' %}
+{% block page_styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/benchmark.css?v={{ shellAssetVersions.benchmark }}">
+{% endblock %}

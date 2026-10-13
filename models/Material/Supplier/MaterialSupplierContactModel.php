@@ -12,6 +12,7 @@ class MaterialSupplierContactModel implements \JsonSerializable{
     private $phone;
     private $name;
     private $email;
+    private $locale;
     private $note;
 
     /**
@@ -26,6 +27,7 @@ class MaterialSupplierContactModel implements \JsonSerializable{
         $this->phone = $data['phone'] ?? null;
         $this->name = $data['name'] ?? null;
         $this->email = $data['email'] ?? null;
+        $this->locale = $data['locale'] ?? 'fr';
         $this->note = $data['note'] ?? null;
     }
 
@@ -37,6 +39,7 @@ class MaterialSupplierContactModel implements \JsonSerializable{
             'phone' => $this->phone,
             'name' => $this->name,
             'email' => $this->email,
+            'locale' => $this->locale,
             'note' => $this->note
         ];
     }
@@ -68,6 +71,10 @@ class MaterialSupplierContactModel implements \JsonSerializable{
         return $this->email;
     }
 
+    public function getLocale(): string {
+        return $this->locale ?: 'fr';
+    }
+
     public function getNote(): ?string {
         return $this->note;
     }
@@ -82,6 +89,7 @@ class MaterialSupplierContactModel implements \JsonSerializable{
             'phone' => $data['phone'] ?? null,
             'name' => $data['name'] ?? null,
             'email' => $data['email'] ?? null,
+            'locale' => $data['locale'] ?? 'fr',
             'note' => $data['note'] ?? null
         ]);
     }
