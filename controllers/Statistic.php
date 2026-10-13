@@ -23,6 +23,7 @@ class Statistic extends Controller
     {
 
         $data['action'] = $action;
+        $data['selected_date'] = $_GET['date'] ?? date('Y-m-d');
 
 
         $this->view("statistic/sales", $data);

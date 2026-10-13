@@ -5,6 +5,9 @@
   "date_from_must_be_less_than_date_to": "La data di inizio deve essere precedente alla data di fine",
   "date_to": "Data a",
   "generate": "Genera",
+  "export_csv": "Esporta CSV",
+  "margin_exporting": "Preparazione del file CSV…",
+  "margin_export_error": "Impossibile esportare il file CSV. Riprova.",
   "generate_cash_flow": "Genera flusso cassa",
   "margin_in_selected_data_range": "Margine nell'intervallo di date selezionato",
   "month": "Mese",
@@ -54,5 +57,7 @@
   "invoice_period_transfers_customer": "Cliente",
   "invoice_period_transfers_from_month": "Dal mese",
   "invoice_period_transfers_to_month": "Al mese",
-  "invoice_period_transfers_generic_error": "Qualcosa è andato storto."
+  "invoice_period_transfers_generic_error": "Qualcosa è andato storto.",
+  "report_new_format": "Nuovo formato",
+  "report_split_cash_flow": "Flussi di cassa suddivisi"
 }

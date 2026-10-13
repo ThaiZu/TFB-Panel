@@ -33,6 +33,11 @@ class ClientOrderService
         return $this->clientOrderRepository->delete($id_order);
     }
 
+    public function getEditorOrder(int $id): array
+    {
+        return $this->clientOrderRepository->getEditorOrder($id);
+    }
+
     public function getById($id_order) {
         return $this->clientOrderRepository->getById($id_order);
     }

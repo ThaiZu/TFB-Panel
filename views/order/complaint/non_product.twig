@@ -1,15 +1,15 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/operations.twig' %}
 
 {% block title %}{{ translations.non_product_complaint }}{% endblock %}
 {% block page_heading %}<div class="page-heading"><h3>{{ translations.non_product_complaint }}</h3></div>{% endblock %}
 {% block content %}
     {% if errors is not empty %}<div class="alert alert-danger">{{ errors|join('<br>')|raw }}</div>{% endif %}
-    <div class="card"><div class="card-header"><h4 class="card-title">{{ translations.report_complaint }}</h4></div><div class="card-body">
+    <div class="card fb-card"><div class="card-header"><h4 class="card-title">{{ translations.report_complaint }}</h4></div><div class="card-body">
         <form method="POST" enctype="multipart/form-data">
             {% if retryComplaintId %}
                 <input type="hidden" name="retry_complaint_id" value="{{ retryComplaintId }}">
                 <input type="hidden" name="retry_upload_required" value="{{ retryUploadRequired ? '1' : '0' }}">
-                <div class="alert alert-warning">Ponów wysyłkę załączników do utworzonej reklamacji. Nie zostanie utworzony nowy wpis.</div>
+                <div class="alert alert-warning">{{ translations.retry_complaint_attachments }}</div>
             {% endif %}
             <div class="row g-3">
                 <div class="col-md-6"><label class="form-label" for="id_supplier">{{ translations.supplier }}</label>

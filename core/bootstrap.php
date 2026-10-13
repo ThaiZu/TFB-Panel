@@ -14,7 +14,31 @@ use function DI\get;
 use function DI\autowire;
 use function DI\factory;
 
+require_once __DIR__ . '/../services/Assistant/AssistantConversationLogger.php';
 require_once __DIR__ . '/../public/vendor/autoload.php';
+require_once __DIR__ . '/../repositories/Webshop/SettingsApiException.php';
+
+// Office module classes are explicit for installations using a cached Composer classmap.
+require_once __DIR__ . '/../repositories/Office/OfficeRepository.php';
+require_once __DIR__ . '/../services/Office/OfficeService.php';
+require_once __DIR__ . '/../controllers/Office/OfficeController.php';
+
+// Keep the explicit inventory route usable with a cached Composer classmap.
+require_once __DIR__ . '/../controllers/Material/InventoryController.php';
+
+// Assistant MVP classes are explicit for installations using a cached Composer classmap.
+require_once __DIR__ . '/../services/Assistant/NavigationAssistantService.php';
+require_once __DIR__ . '/../controllers/Assistant/AssistantController.php';
+
+// Webshop delivery-interest overview uses explicit files for installations with cached Composer classmaps.
+require_once __DIR__ . '/../repositories/Webshop/DeliveryInterestRepository.php';
+require_once __DIR__ . '/../services/Webshop/DeliveryInterestService.php';
+require_once __DIR__ . '/../controllers/Webshop/DeliveryInterestController.php';
+
+// Production configuration classes are explicit for cached Composer classmaps.
+require_once __DIR__ . '/../repositories/Production/ProductionRepository.php';
+require_once __DIR__ . '/../services/Production/ProductionService.php';
+require_once __DIR__ . '/../controllers/Production/ProductionController.php';
 
 $builder = new ContainerBuilder();
 
@@ -31,6 +55,9 @@ $builder->addDefinitions([
         );
     },
     ServiceFactory::class => \DI\create(),
+    \App\User\Repositories\Production\ProductionRepository::class => autowire(),
+    \App\User\Services\Production\ProductionService::class => autowire(),
+    \App\User\Controllers\Production\ProductionController::class => autowire(),
 
     // Meetings (Communication)
     \App\User\Repositories\Communication\MeetingRepository::class => \DI\autowire(),
@@ -53,6 +80,10 @@ $builder->addDefinitions([
     \App\User\Repositories\Royalty\RoyaltyRepository::class => \DI\autowire(),
     \App\User\Controllers\Royalty\RoyaltyController::class  => \DI\autowire(),
     \App\User\Controllers\Royalty\RoyaltyStatusController::class => \DI\autowire(),
+
+    // Navigation assistant
+    \App\User\Services\Assistant\NavigationAssistantService::class => \DI\autowire(),
+    \App\User\Controllers\Assistant\AssistantController::class => \DI\autowire(),
 ]);
 
 //$builder->addDefinitions([

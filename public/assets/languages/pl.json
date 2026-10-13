@@ -439,5 +439,10 @@
   "ready_for_sale": "Gotowa do sprzedaży",
   "not_ready_for_sale": "Niegotowa do sprzedaży",
   "full_product_equivalent": "Ekwiwalent pełnego produktu",
-  "sold_portions": "Sprzedane porcje"
+  "sold_portions": "Sprzedane porcje",
+  "mc_legacy_weighted": "Koszt ważony — poza zakresem v1",
+  "cost_breakdown": "Skład kosztu wytworzenia",
+  "price_source": "Źródło ceny",
+  "local_price": "Cena własna",
+  "reference_price": "Cena referencyjna"
 }

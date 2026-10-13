@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.assign_position ?? 'Stanowiska pracownika' }}{% endblock %}
 
@@ -7,15 +7,15 @@
     <style>
         .pos-card { transition: transform .08s ease, box-shadow .08s ease; }
         .pos-card:hover { transform: translateY(-1px); }
-        .pos-meta { font-size: .875rem; color: #6c757d; }
-        .pos-header-icon { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(13, 110, 253, .08); color: #0d6efd; }
+        .pos-meta { font-size: .875rem; color: var(--fb-muted); }
+        .pos-header-icon { width: 38px; height: 38px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: rgba(141,29,44, .08); color: var(--fb-primary); }
         .pos-header-icon.available { background: rgba(25, 135, 84, .10); color: #198754; }
         .pos-badge { font-weight: 600; border-radius: 999px; padding: .15rem .45rem; line-height: 1.05; font-size: .78rem; }
         .level-row { border: 1px solid rgba(0,0,0,.06); border-radius: 12px; padding: .75rem .9rem; background: #fff; }
         .level-row.available { border-color: rgba(25, 135, 84, .35); background: rgba(25, 135, 84, .04); }
-        .level-row.locked { opacity: .65; background: #f8f9fa; }
+        .level-row.locked { opacity: .65; background: var(--fb-soft); }
         .progress { height: 8px; border-radius: 999px; }
-        .pos-empty { border: 1px dashed rgba(0,0,0,.15); border-radius: 14px; padding: 1.25rem; color: #6c757d; background: #fff; }
+        .pos-empty { border: 1px dashed rgba(0,0,0,.15); border-radius: 14px; padding: 1.25rem; color: var(--fb-muted); background: #fff; }
         .readonly-badge { font-size: .75rem; background: #fff3cd; color: #664d03; border: 1px solid #ffecb5; border-radius: 999px; padding: .2rem .65rem; }
     </style>
 {% endblock %}
@@ -30,7 +30,7 @@
 {% block content %}
     <div class="row">
         <div class="col-12">
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header d-flex justify-content-between align-items-start flex-wrap gap-2">
                     <div>
                         <h4 class="card-title mb-1">
@@ -136,7 +136,7 @@
                                      data-search-text="{{ searchText }}"
                                      data-position-id="{{ pos.getId() }}">
 
-                                    <div class="card pos-card h-100 shadow-sm {{ posHasAnyAvailableLevel ? 'border-success-subtle' : '' }}">
+                                    <div class="card fb-card pos-card h-100 shadow-sm {{ posHasAnyAvailableLevel ? 'border-success-subtle' : '' }}">
                                         <div class="card-body">
                                             <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
                                                 <div class="d-flex align-items-start gap-3">

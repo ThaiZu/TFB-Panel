@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.marketing_materials }}{% endblock %}
 
@@ -16,7 +16,7 @@
         <div class="col-12 mb-4">
             <div class="card">
                 <div class="card-body">
-                    <div class="row align-items-end">
+                    <div class="row g-3 align-items-end">
                         <div class="col-md-3">
                             <label class="form-label">{{ translations.search }}</label>
                             <input type="text" class="form-control" id="searchInput"
@@ -152,7 +152,7 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="col-12">
+                    <div class="col-12 table-responsive">
                         <table class="table table-striped">
                             <thead>
                             <th style="width: 33%"></th>

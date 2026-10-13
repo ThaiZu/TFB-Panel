@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block title %}{{ translations.production_planning_title }}{% endblock %}
 
@@ -28,11 +28,11 @@
 
         <section class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-header">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
                         <h5 class="mb-0">{{ translations.filters }}</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <form method="get" action="{{ root }}/analysis/production-planning"
                               id="production-planning-form">
                             <input type="hidden" name="week_days_initialized" value="1">
@@ -132,11 +132,11 @@
 
         <section class="row">
             <div class="col-12">
-                <div class="card shadow-sm">
-                    <div class="card-header">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
                         <h5 class="mb-0">{{ translations.sales_summary }}</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="row g-3">
                             <div class="col-md-4">
                                 <div class="p-3 border rounded h-100">
@@ -179,11 +179,11 @@
 
         <section class="row">
             <div class="col-12 col-xl-4">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header">
                         <h5 class="mb-0">{{ translations.time_distribution }}</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="table-responsive">
                             <table class="table table-sm align-middle mb-0">
                                 <thead>
@@ -215,11 +215,11 @@
                 </div>
             </div>
             <div class="col-12 col-xl-8">
-                <div class="card shadow-sm h-100">
-                    <div class="card-header">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header">
                         <h5 class="mb-0">{{ translations.products_breakdown }}</h5>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         {% if overview.products is empty %}
                             <div class="text-center text-muted py-4">{{ translations.no_products_data }}</div>
                         {% else %}

@@ -43,5 +43,8 @@
   "subject": "Onderwerp",
   "templates": "Sjablonen",
   "total_ttc_hint": "Totale kostprijs (incl. btw)",
-  "use_shortcout_to_paste": "Gebruik Ctrl+V (Cmd+V op Mac) om te plakken."
+  "use_shortcout_to_paste": "Gebruik Ctrl+V (Cmd+V op Mac) om te plakken.",
+  "email_template_language": "Taal van het sjabloon",
+  "email_template_language_hint": "De verzonden versie volgt de taal van de ontvanger.",
+  "dutch": "Nederlands"
 }

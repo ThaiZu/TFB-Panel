@@ -1,0 +1,32 @@
+{% extends "layouts/clients.twig" %}
+{% block ui_class %}{{ parent() }} fb-office-catalog{% endblock %}
+{% block title %}{{ translations.catalog_page_title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ root }}/assets/css/office-catalog.css?v={{ catalog_style_version }}">{% endblock %}
+{% block page_heading %}<h1>{{ translations.catalog_page_title }}</h1>{% endblock %}
+{% block content %}
+<div class="office-catalog" data-office-catalog data-root="{{ root }}" data-office="{{ office_id }}" data-csrf="{{ csrf }}" data-currency="{{ currency_symbol|default('€') }}">
+    <div class="oc-heading">
+        <div><a href="{{ root }}/offices" data-catalog-back class="oc-back">‹ {{ translations.catalog_back }}</a><div class="oc-title"><h2 data-office-name>{{ translations.catalog_loading }}</h2><span class="oc-badge" data-billing-badge></span></div><p class="oc-hint">{{ translations.catalog_intro }}</p></div>
+        <div class="oc-actions"><button type="button" class="btn btn-outline-primary" data-catalog-preview disabled>{{ translations.catalog_preview }}</button><button type="button" class="btn btn-outline-primary" data-catalog-brochure disabled>{{ translations.brochure_download }}</button><button type="button" class="btn btn-outline-primary" data-catalog-reload disabled>{{ translations.cancel }}</button><button type="button" class="btn btn-primary" data-catalog-save disabled>{{ translations.catalog_save }}</button></div>
+    </div>
+    <p class="oc-feedback" data-catalog-feedback role="status" aria-live="polite"></p>
+    <div class="oc-settings" data-catalog-settings hidden>
+        <section class="oc-card"><h3>{{ translations.catalog_assortment }}</h3><p class="oc-hint">{{ translations.catalog_assortment_hint }}</p>
+            <label class="oc-mode"><input type="radio" name="assortment_mode" value="full" data-catalog-mode><span><strong>{{ translations.catalog_full }}</strong><small>{{ translations.catalog_full_hint }} · <span data-total-count>0</span> {{ translations.catalog_products_count }}</small></span></label>
+            <label class="oc-mode"><input type="radio" name="assortment_mode" value="custom" data-catalog-mode><span><strong>{{ translations.catalog_custom }}</strong><small>{{ translations.catalog_custom_hint }} · <span data-selected-count>0</span> / <span data-total-count>0</span></small></span></label>
+        </section>
+        <section class="oc-card"><h3>{{ translations.catalog_prices }}</h3><p class="oc-hint">{{ translations.catalog_prices_hint }}</p>
+            <label class="oc-price-setting"><span><strong>{{ translations.catalog_show_prices }}</strong><small data-price-help></small></span><input type="checkbox" role="switch" data-show-prices aria-label="{{ translations.catalog_show_prices }}"></label>
+            <p class="oc-hint">{{ translations.catalog_price_rule }}</p><p class="oc-hint oc-callout" data-visibility-pending hidden>{{ translations.catalog_visibility_pending }}</p>
+        </section>
+    </div>
+    <section class="oc-card" data-catalog-products>
+        <div class="oc-heading"><div><h3>{{ translations.catalog_products }}</h3><p class="oc-hint">{{ translations.catalog_products_hint }}</p></div><input type="search" data-catalog-search placeholder="{{ translations.catalog_search }}" aria-label="{{ translations.catalog_search }}" disabled></div>
+        <div data-catalog-groups aria-busy="true"><p class="oc-empty">{{ translations.catalog_loading }}</p></div>
+        <div class="oc-totals" data-catalog-totals hidden><span><strong data-selected-count>0</strong> {{ translations.catalog_selected_of }} <span data-total-count>0</span></span><span data-catalog-dirty hidden>{{ translations.catalog_unsaved }}</span></div>
+    </section>
+    <section class="oc-card" data-catalog-preview-panel hidden tabindex="-1"><div class="oc-heading"><div><h3>{{ translations.catalog_preview_title }}</h3><p class="oc-hint">{{ translations.catalog_preview_hint }}</p></div><button type="button" class="btn btn-outline-primary" data-preview-close>{{ translations.close }}</button></div><div data-preview-groups></div></section>
+</div>
+<script type="application/json" id="office-catalog-translations">{{ translations|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ root }}/assets/js/office-catalog.js?v={{ catalog_version }}" defer></script>{% endblock %}

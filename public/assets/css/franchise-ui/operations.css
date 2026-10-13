@@ -1,0 +1,70 @@
+/* Shared presentation for staff, catalogue and material operations. */
+.fb-operations #main #main-content { max-width: none; }
+.fb-operations .page-heading { margin-bottom: 0; }
+.fb-operations .page-heading .text-subtitle { margin: 8px 0 0; }
+.fb-operations .card { border: 1px solid var(--fb-border); border-radius: var(--fb-radius); box-shadow: none; background: var(--fb-surface); }
+.fb-operations .card-header { padding: 20px 24px; background: var(--fb-surface); border-bottom: 1px solid var(--fb-border); }
+.fb-operations .card-body { padding: 24px; }
+.fb-operations .card-title { font-size: 18px; color: var(--fb-text); margin-bottom: 0; }
+.fb-operations .card-header > .text-subtitle { margin-top: 8px; margin-bottom: 0; }
+.fb-operations .filter-bar, .fb-operations .price-filter-bar { background: var(--fb-soft); border: 1px solid var(--fb-border); border-radius: var(--fb-radius); padding: 16px; }
+.fb-operations .sched-stat-card, .fb-operations .eval-stat-card { border: 1px solid var(--fb-border); box-shadow: none; background: var(--fb-surface); }
+.fb-operations .table > thead > tr > th, .fb-operations #scheduleTable thead th { background: var(--fb-soft); color: var(--fb-text); border-color: var(--fb-border); }
+.fb-operations .table > tbody > tr > td { vertical-align: middle; }
+.fb-operations .table-responsive, .fb-operations .dataTable-container, .fb-operations .datatable-container { max-width: 100%; overflow-x: auto; }
+.fb-operations .dataTable-top, .fb-operations .dataTable-bottom, .fb-operations .datatable-top, .fb-operations .datatable-bottom { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; padding: 16px 0; }
+.fb-operations .dataTable-input, .fb-operations .datatable-input, .fb-operations .dataTables_filter input, .fb-operations .dataTable-selector, .fb-operations .datatable-selector { background: var(--fb-surface); border: 1px solid var(--fb-control-border); border-radius: 10px; color: var(--fb-text); padding: 9px 12px; max-width: 100%; }
+.fb-operations .dataTable-pagination ul, .fb-operations .datatable-pagination ul { display: flex; flex-wrap: wrap; padding: 0; gap: 4px; list-style: none; margin: 0; }
+.fb-operations .dataTable-pagination a, .fb-operations .datatable-pagination a { display: block; padding: 7px 12px; border-radius: 8px; color: var(--fb-primary); }
+.fb-operations .dataTable-pagination .active a, .fb-operations .datatable-pagination .datatable-active a, .fb-operations .page-item.active .page-link { background: var(--fb-primary); border-color: var(--fb-primary); color: white; }
+.fb-operations .filter-badge { border-radius: 999px; }
+.fb-operations .filter-badge.active { box-shadow: 0 0 0 2px var(--fb-surface), 0 0 0 4px var(--fb-primary); }
+.fb-operations #evidence_table_wrapper .filter-badge.active { background: var(--fb-primary); }
+.fb-operations .nav-tabs .nav-link { color: var(--fb-muted); }
+.fb-operations .nav-tabs .nav-link.active { color: var(--fb-primary); border-bottom-color: var(--fb-primary); }
+.fb-operations .qty-group .btn-qty, .fb-operations .qty-group .inp-qty { border-color: var(--fb-control-border); border-radius: 8px; }
+.fb-operations .qty-group .btn-qty { background: var(--fb-soft); }
+.fb-operations .pack-btns .btn-pack { background: var(--fb-soft); color: var(--fb-primary); border-color: var(--fb-primary); border-radius: 8px; }
+.fb-operations .pack-btns .btn-pack:hover { background: var(--fb-primary); color: white; }
+.fb-operations .modal-content { border: 1px solid var(--fb-border); border-radius: 16px; }
+.fb-operations .modal-header, .fb-operations .modal-footer { padding: 18px 24px; border-color: var(--fb-border); }
+.fb-operations .modal-body { padding: 24px; }
+.fb-operations .modal-header { background: var(--fb-soft); border-radius: 16px 16px 0 0; }
+.fb-operations .modal-footer { gap: 8px; flex-wrap: wrap; }
+.fb-operations .alert { border-radius: 12px; }
+.fb-operations .table-responsive:focus-visible, .fb-operations .dataTable-input:focus-visible { outline: 2px solid var(--fb-primary); outline-offset: 2px; }
+@media (max-width: 575px) {
+ .fb-operations .card-header, .fb-operations .card-body, .fb-operations .modal-body, .fb-operations .modal-header, .fb-operations .modal-footer { padding: 16px; }
+ .fb-operations .card-header { flex-wrap: wrap; gap: 12px; }
+ .fb-operations .btn { white-space: normal; }
+ .fb-operations .dataTable-search, .fb-operations .datatable-search { width: 100%; }
+ .fb-operations .dataTable-input, .fb-operations .datatable-input { width: 100%; }
+ .fb-operations .input-group { flex-wrap: wrap; }
+}
+.fb-operations .schedule-link-banner { background: var(--fb-soft); border-color: var(--fb-border); }
+.fb-operations .schedule-link-banner .text-primary, .fb-operations .sched-stat-card .text-primary { color: var(--fb-primary) !important; }
+.fb-operations .fc { --fc-button-bg-color: var(--fb-primary); --fc-button-border-color: var(--fb-primary); --fc-button-hover-bg-color: var(--fb-primary-hover); --fc-button-hover-border-color: var(--fb-primary-hover); --fc-button-active-bg-color: var(--fb-primary-hover); --fc-button-active-border-color: var(--fb-primary-hover); --fc-today-bg-color: var(--fb-soft); --fc-border-color: var(--fb-border); }
+.fb-operations .fc .fc-button { border-radius: 999px; padding: 8px 14px; font-family: var(--fb-font); font-size: 13px; }
+.fb-operations .fc .fc-button-group { gap: 6px; }
+.fb-operations .fc .fc-button-group > .fc-button { border-radius: 999px; }
+.fb-operations .fc .fc-toolbar-title { font-size: 24px; }
+.fb-operations .fc .fc-col-header-cell { background: var(--fb-soft); }
+.fb-operations #currentPeriodsContainer > .card-header { background: var(--fb-soft) !important; color: var(--fb-text) !important; }
+.fb-operations .btn-check:checked + .btn-outline-primary { background: var(--fb-primary); border-color: var(--fb-primary); color: white; }
+@media (max-width: 575px) {
+ .fb-operations .fc .fc-toolbar { flex-wrap: wrap; gap: 12px; }
+ .fb-operations .sched-stat-card { padding: 12px; gap: 8px; }
+ .fb-operations .sched-stat-card .stat-icon { width: 32px; height: 32px; }
+ .fb-operations .sched-stat-card .stat-value { font-size: 20px; }
+}
+.fb-operations .table-pricing { min-width: 1050px; }
+.fb-operations .table-pricing tr:not(.cat-header-row) > :first-child { min-width: 220px; }
+.fb-operations .operation-category > td { background: var(--fb-soft); font-weight: 600; cursor: pointer; }
+.fb-operations .form-check-input:checked { background-color: var(--fb-primary); border-color: var(--fb-primary); }
+.fb-operations .form-check-input:focus { border-color: var(--fb-primary); box-shadow: 0 0 0 3px rgba(141, 29, 44, .15); }
+
+/* Daily sales statistics. */
+.fb-statistics .highlight { color: var(--fb-success); font-weight: 700; }
+.fb-statistics #sales_statistics_by_product_group_tbody { font-size: .875rem; }
+.fb-statistics .table-responsive:has(#sales_statistics_by_product_group_tbody) table { min-width: 1050px; }
+.fb-statistics canvas { max-width: 100%; }

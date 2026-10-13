@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 {% block title %}{{ translations.schedule ?? 'Harmonogram pracy' }}{% endblock %}
 
 {% block head %}
@@ -74,8 +74,8 @@
     {# ── Kalendarz ─────────────────────────────────────────────── #}
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-body px-3 py-3">
+            <div class="card fb-card">
+                <div class="card-body fb-card-body px-3 py-3">
                     <div id="calendar"></div>
                 </div>
             </div>
@@ -133,15 +133,15 @@
     {# ── Tabela pracowników ────────────────────────────────────── #}
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card shadow-sm">
-                <div class="card-header bg-white d-flex align-items-center justify-content-between py-3">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header bg-white d-flex align-items-center justify-content-between py-3">
                     <h6 class="mb-0 fw-semibold">
                         <i class="bi bi-table me-2 text-muted"></i>
                         {{ translations.employees ?? 'Pracownicy' }}
                         <span class="text-muted fw-normal ms-1 small" id="kpi-range-label"></span>
                     </h6>
                 </div>
-                <div class="card-body p-0">
+                <div class="card-body fb-card-body p-0">
                     <div class="table-responsive">
                         <table class="table mb-0 align-middle" id="scheduleTable">
                             <thead>
@@ -266,7 +266,7 @@
     <link href="{{ root }}/assets/css/fullcalendar/5.11.3_main.min.css" rel="stylesheet">
     <script src="{{ root }}/assets/js/daypilot-all.min.js"></script>
     <script src="{{ root }}/assets/js/fullcalendar/5.11.3_main.min.js"></script>
-    <script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
+
     <script>
 
         var modalEl = document.getElementById('modalInfo');

@@ -1,24 +1,35 @@
-<?php $this->view("page_components/header"); ?>
+
 
 <div class="page-heading">
     <h3><?= $translations['personalized_offer'] ?></h3>
 </div>
+<style>
+    .offer-products-table .choices.is-open { z-index: 1050; }
+    .offer-products-table .choices.is-flipped .choices__list--dropdown {
+        top: 100%;
+        bottom: auto;
+        margin-top: -1px;
+        margin-bottom: 0;
+        border-radius: 0 0 .25rem .25rem;
+    }
+    .offer-products-table .choices.is-flipped.is-open .choices__inner { border-radius: 2.5px 2.5px 0 0; }
+</style>
 <div class="page-content">
     <div class="section">
 
         <?php if ($action == "new"): ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4><?= $translations['new_offer'] ?></h4>
                 </div>
-                <div class="card-body">
+                <div class="card-body fb-card-body">
 
                     <?php if (!empty($information)): ?>
                         <?php foreach ($information as $inf): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-info text-center" role="alert"><?= $inf ?></div>
                                 </div>
                             </div>
@@ -28,8 +39,8 @@
                     <?php if (!empty($errors)): ?>
                         <?php foreach ($errors as $error): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center" role="alert"><?= $error ?></div>
                                 </div>
                             </div>
@@ -195,7 +206,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <table class="table text-sm mt-5">
+                                <table class="table text-sm mt-5 offer-products-table">
                                     <thead class="text-sm">
                                     <tr>
                                         <th style="width:35%"><?= $translations['product'] ?></th>
@@ -339,21 +350,16 @@
 
             <script>
                 // mapa cen z PHP
-                <?php if(!empty($products)): ?>
                 const productPrices = <?= json_encode(array_reduce(
                     $products,
                     fn($a, $p) => $a + [$p->getId() => number_format($p->getPortionPrice(), 2, '.', '')],
                     []
                 )) ?>;
-                const productCosts = <?= json_encode(array_reduce(
-                    $products,
-                    fn($a, $p) => $a + [$p->getId() => number_format($p->getRecipeCostGross(), 2, '.', '')],
-                    []
-                )) ?>;
-                <?php endif; ?>
+                const productCosts = {}; // Costs/margins are supplied by the central API.
 
                 // Dodajemy stałą z symbolem waluty
                 const currencySymbol = '<?= APP_CURRENCY_SYMBOL ?>';
+                const offerMarginText = value => value == null ? '—' : Number(value).toFixed(2);
 
 
                 document.addEventListener('DOMContentLoaded', () => {
@@ -397,6 +403,57 @@
                     const addBtn = document.getElementById('addProductBtn');
                     const tbody = document.getElementById('products_table');
 
+
+                    const economicsCache = new Map();
+                    let economicsGeneration = 0;
+                    async function refreshOfferEconomics() {
+                        const generation = ++economicsGeneration;
+                        const quote = (id, gross) => {
+                            if (!id || !Number.isFinite(gross) || gross < 0) return Promise.resolve({});
+                            const key = id + ':' + gross.toFixed(8);
+                            if (!economicsCache.has(key)) economicsCache.set(key,
+                                getJSON('Offer', 'economics/' + encodeURIComponent(id) + '?sale_price_gross=' + encodeURIComponent(gross.toFixed(8)), {}, 'GET')
+                                    .then(result => { if (!result || !Object.prototype.hasOwnProperty.call(result, 'margin_status')) economicsCache.delete(key); return result || {}; })
+                                    .catch(() => { economicsCache.delete(key); return {}; }));
+                            return economicsCache.get(key);
+                        };
+                        const paint = (cell, value) => {
+                            if (!cell) return;
+                            let span = cell.querySelector('span.text-muted');
+                            if (!span) { span=document.createElement('span');span.className='text-muted text-sm';cell.appendChild(document.createElement('br'));cell.appendChild(span); }
+                            span.textContent='(NET: ' + offerMarginText(value) + ')';
+                        };
+                        const pending=[];
+                        tbody.querySelectorAll('tr').forEach(row => {
+                            const id=row.querySelector('input[name$="[id_product]"]')?.value;
+                            const qty=Number(row.querySelector('input[name$="[quantity]"]')?.value || 0);
+                            const unit=Number(row.querySelector('input[name$="[unit_price]"]')?.value || 0);
+                            const final=Number(row.querySelector('input[name$="[final_total_price]"]')?.value || 0);
+                            paint(row.cells[2],null);paint(row.cells[7],null);
+                            pending.push(Promise.all([quote(id,unit),qty>0?quote(id,final/qty):Promise.resolve({})]).then(([regular,discounted])=>{
+                                if(generation!==economicsGeneration || !row.isConnected)return null;
+                                paint(row.cells[2],regular.margin_value);
+                                const value=discounted.margin_value == null ? null : Number(discounted.margin_value)*qty;
+                                paint(row.cells[7],value);return value;
+                            }));
+                        });
+                        const currentId=productSelect.value;
+                        const currentQty=Number(quantityInput.value)||0;
+                        const regularGross=parseFloat(priceCell.innerText)||0;
+                        const finalGross=parseFloat(finalPriceCell.innerText)||0;
+                        paint(priceCell,null);paint(finalPriceCell,null);
+                        Promise.all([quote(currentId,regularGross),currentQty>0?quote(currentId,finalGross/currentQty):Promise.resolve({})]).then(([regular,discounted])=>{
+                            if(generation!==economicsGeneration)return;
+                            paint(priceCell,regular.margin_value);
+                            paint(finalPriceCell,discounted.margin_value==null?null:Number(discounted.margin_value)*currentQty);
+                        });
+                        document.getElementById('totalMargeSummary').textContent='(NET: —)';
+                        const values=await Promise.all(pending);
+                        if(generation!==economicsGeneration)return;
+                        const total=values.some(v=>v===null)?null:values.reduce((a,b)=>a+b,0);
+                        document.getElementById('totalMargeSummary').textContent='(NET: '+offerMarginText(total)+' '+currencySymbol+')';
+                    }
+
                     // oblicza kwotę zniżki na jednostkę
                     function updateCalculated(unitPrice) {
                         const val = parseFloat(discountInput.value) || 0;
@@ -414,16 +471,17 @@
                     function updateFinal(unitPrice, discountAmt, unitCost) {
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         let final = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
-                        let finalMarge = (final - (unitCost * qty));
-                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
+                        const finalMarge = null;
+                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${offerMarginText(finalMarge)})</span>`;
                         return final;
                     }
 
                     function refreshAll() {
+                        queueMicrotask(refreshOfferEconomics);
                         const unitPrice = parseFloat(productPrices[productSelect.value] || 0);
                         const unitCost = parseFloat(productCosts[productSelect.value] || 0);
-                        const marge = unitPrice - unitCost;
-                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
+                        const marge = null;
+                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${offerMarginText(marge)})</span>`;
 
                         // najpierw obliczamy zniżkę
                         const discountAmt = updateCalculated(unitPrice);
@@ -435,20 +493,17 @@
                         //dodajemy total marge i total price w totalPriceSummary i totalMargeSummary
 
                         let totalPrice = 0;
-                        let totalMarge = 0;
                         tbody.querySelectorAll('tr').forEach(row => {
                             const finalPriceCell = row.cells[7];
                             if (finalPriceCell) {
                                 const priceText = finalPriceCell.innerText.split('\n')[0]; // bierzemy tylko cenę, ignorujemy marżę
                                 totalPrice += parseFloat(priceText) || 0;
 
-                                const margeText = finalPriceCell.innerText.split('(')[1]?.replace(')', '') || '0'; // bierzemy marżę z nawiasu
-                                totalMarge += parseFloat(margeText) || 0;
                             }
                         });
 
                         document.getElementById('totalPriceSummary').innerText = totalPrice.toFixed(2) + ' ' + currencySymbol;
-                        document.getElementById('totalMargeSummary').innerText = `(${'<?=$translations['marge']?>'}: ${totalMarge.toFixed(2)} ${currencySymbol})`;
+                        document.getElementById('totalMargeSummary').innerText = '(NET: —)';
 
 
                         if (potentialFinal < 0) {
@@ -522,7 +577,7 @@
                         row.insertCell(2).innerHTML = `
         ${unitPrice.toFixed(2)}
         <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}"><br>
-        <span class="text-muted text-sm">(${(unitPrice - unitCost).toFixed(2)})</span>
+        <span class="text-muted text-sm">(—)</span>
       `;
                         row.insertCell(3).innerHTML = `
         <input type="hidden" name="products[${prodId}][id_discount_type]" value="${dtype}">
@@ -541,7 +596,7 @@
       `;
                         row.insertCell(7).innerHTML = `
         <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
-${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (unitCost * qty)).toFixed(2)})</span>`;
+${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(—)</span>`;
 
                         row.insertCell(8).innerHTML = `
         <button class="btn btn-danger btn-sm float-end" type="button">×</button>
@@ -604,17 +659,17 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
         <?php elseif ($action == "edit"): ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['edit_offer'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
 
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center" role="alert">
                                         <?= implode("<br>", $errors) ?>
                                     </div>
@@ -624,8 +679,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
                         <?php if (!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center" role="alert">
                                         <?= implode("<br>", $messages) ?>
                                     </div>
@@ -635,8 +690,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
                         <?php if (!empty($warnings)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-warning text-center" role="alert">
                                         <?= implode("<br>", $warnings) ?>
                                     </div>
@@ -748,7 +803,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                         </div>
                                     </div>
                                 </div>
-                                <table class="table text-sm mt-5">
+                                <table class="table text-sm mt-5 offer-products-table">
                                     <thead class="text-sm">
                                     <tr>
                                         <th style="width:35%"><?= $translations['product'] ?></th>
@@ -950,21 +1005,16 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
             <script>
                 // mapa cen z PHP
-                <?php if(!empty($products)): ?>
                 const productPrices = <?= json_encode(array_reduce(
                     $products,
                     fn($a, $p) => $a + [$p->getId() => number_format($p->getPortionPrice(), 2, '.', '')],
                     []
                 )) ?>;
-                const productCosts = <?= json_encode(array_reduce(
-                    $products,
-                    fn($a, $p) => $a + [$p->getId() => number_format($p->getRecipeCostGross(), 2, '.', '')],
-                    []
-                )) ?>;
-                <?php endif; ?>
+                const productCosts = {}; // Costs/margins are supplied by the central API.
 
                 // Dodajemy stałą z symbolem waluty
                 const currencySymbol = '<?= APP_CURRENCY_SYMBOL ?>';
+                const offerMarginText = value => value == null ? '—' : Number(value).toFixed(2);
 
                 document.addEventListener('DOMContentLoaded', () => {
 
@@ -1007,6 +1057,57 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                     const addBtn = document.getElementById('addProductBtn');
                     const tbody = document.getElementById('products_table');
 
+
+                    const economicsCache = new Map();
+                    let economicsGeneration = 0;
+                    async function refreshOfferEconomics() {
+                        const generation = ++economicsGeneration;
+                        const quote = (id, gross) => {
+                            if (!id || !Number.isFinite(gross) || gross < 0) return Promise.resolve({});
+                            const key = id + ':' + gross.toFixed(8);
+                            if (!economicsCache.has(key)) economicsCache.set(key,
+                                getJSON('Offer', 'economics/' + encodeURIComponent(id) + '?sale_price_gross=' + encodeURIComponent(gross.toFixed(8)), {}, 'GET')
+                                    .then(result => { if (!result || !Object.prototype.hasOwnProperty.call(result, 'margin_status')) economicsCache.delete(key); return result || {}; })
+                                    .catch(() => { economicsCache.delete(key); return {}; }));
+                            return economicsCache.get(key);
+                        };
+                        const paint = (cell, value) => {
+                            if (!cell) return;
+                            let span = cell.querySelector('span.text-muted');
+                            if (!span) { span=document.createElement('span');span.className='text-muted text-sm';cell.appendChild(document.createElement('br'));cell.appendChild(span); }
+                            span.textContent='(NET: ' + offerMarginText(value) + ')';
+                        };
+                        const pending=[];
+                        tbody.querySelectorAll('tr').forEach(row => {
+                            const id=row.querySelector('input[name$="[id_product]"]')?.value;
+                            const qty=Number(row.querySelector('input[name$="[quantity]"]')?.value || 0);
+                            const unit=Number(row.querySelector('input[name$="[unit_price]"]')?.value || 0);
+                            const final=Number(row.querySelector('input[name$="[final_total_price]"]')?.value || 0);
+                            paint(row.cells[2],null);paint(row.cells[7],null);
+                            pending.push(Promise.all([quote(id,unit),qty>0?quote(id,final/qty):Promise.resolve({})]).then(([regular,discounted])=>{
+                                if(generation!==economicsGeneration || !row.isConnected)return null;
+                                paint(row.cells[2],regular.margin_value);
+                                const value=discounted.margin_value == null ? null : Number(discounted.margin_value)*qty;
+                                paint(row.cells[7],value);return value;
+                            }));
+                        });
+                        const currentId=productSelect.value;
+                        const currentQty=Number(quantityInput.value)||0;
+                        const regularGross=parseFloat(priceCell.innerText)||0;
+                        const finalGross=parseFloat(finalPriceCell.innerText)||0;
+                        paint(priceCell,null);paint(finalPriceCell,null);
+                        Promise.all([quote(currentId,regularGross),currentQty>0?quote(currentId,finalGross/currentQty):Promise.resolve({})]).then(([regular,discounted])=>{
+                            if(generation!==economicsGeneration)return;
+                            paint(priceCell,regular.margin_value);
+                            paint(finalPriceCell,discounted.margin_value==null?null:Number(discounted.margin_value)*currentQty);
+                        });
+                        document.getElementById('totalMargeSummary').textContent='(NET: —)';
+                        const values=await Promise.all(pending);
+                        if(generation!==economicsGeneration)return;
+                        const total=values.some(v=>v===null)?null:values.reduce((a,b)=>a+b,0);
+                        document.getElementById('totalMargeSummary').textContent='(NET: '+offerMarginText(total)+' '+currencySymbol+')';
+                    }
+
                     // oblicza kwotę zniżki na jednostkę
                     function updateCalculated(unitPrice) {
                         const val = parseFloat(discountInput.value) || 0;
@@ -1024,8 +1125,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                     function updateFinal(unitPrice, discountAmt, unitCost) {
                         const qty = parseInt(quantityInput.value, 10) || 0;
                         let final = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
-                        let finalMarge = (final - (unitCost * qty));
-                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
+                        const finalMarge = null;
+                        finalPriceCell.innerHTML = `${final.toFixed(2)}<br><span class="text-muted text-sm">(${offerMarginText(finalMarge)})</span>`;
                         return final;
                     }
 
@@ -1039,26 +1140,27 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         const finalPriceCell = row.cells[7];
                         if (finalPriceCell) {
                             const finalPrice = parseFloat(finalPriceCell.innerText.split('\n')[0]) || 0;
-                            const finalMarge = finalPrice - (unitCost * qty);
+                            const finalMarge = null;
                             // aktualizujemy komórkę z ceną końcową, dodając marżę
                             const finalPriceCellContent = finalPriceCell.innerHTML;
-                            finalPriceCell.innerHTML = `${finalPriceCellContent}<br><span class="text-muted text-sm">(${finalMarge.toFixed(2)})</span>`;
+                            finalPriceCell.innerHTML = `${finalPriceCellContent}<br><span class="text-muted text-sm">(${offerMarginText(finalMarge)})</span>`;
                         }
 
                         // aktualizujemy również komórkę z ceną jednostkową, dodając marżę
                         const priceCell = row.cells[2];
                         if (priceCell) {
-                            const marge = unitPrice - unitCost;
+                            const marge = null;
                             const priceCellContent = priceCell.innerHTML;
-                            priceCell.innerHTML = `${priceCellContent}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
+                            priceCell.innerHTML = `${priceCellContent}<br><span class="text-muted text-sm">(${offerMarginText(marge)})</span>`;
                         }
                     });
 
                     function refreshAll() {
+                        queueMicrotask(refreshOfferEconomics);
                         const unitPrice = parseFloat(productPrices[productSelect.value] || 0);
                         const unitCost = parseFloat(productCosts[productSelect.value] || 0);
-                        const marge = unitPrice - unitCost;
-                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${marge.toFixed(2)})</span>`;
+                        const marge = null;
+                        priceCell.innerHTML = `${unitPrice.toFixed(2)}<br><span class="text-muted text-sm">(${offerMarginText(marge)})</span>`;
 
                         // najpierw obliczamy zniżkę
                         const discountAmt = updateCalculated(unitPrice);
@@ -1068,20 +1170,17 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         const potentialFinal = parseFloat(((unitPrice - discountAmt) * qty).toFixed(2));
 
                         let totalPrice = 0;
-                        let totalMarge = 0;
                         tbody.querySelectorAll('tr').forEach(row => {
                             const finalPriceCell = row.cells[7];
                             if (finalPriceCell) {
                                 const priceText = finalPriceCell.innerText.split('\n')[0]; // bierzemy tylko cenę, ignorujemy marżę
                                 totalPrice += parseFloat(priceText) || 0;
 
-                                const margeText = finalPriceCell.innerText.split('(')[1]?.replace(')', '') || '0'; // bierzemy marżę z nawiasu
-                                totalMarge += parseFloat(margeText) || 0;
                             }
                         });
 
                         document.getElementById('totalPriceSummary').innerText = totalPrice.toFixed(2) + ' ' + currencySymbol;
-                        document.getElementById('totalMargeSummary').innerText = `(${'<?=$translations['marge']?>'}: ${totalMarge.toFixed(2)} ${currencySymbol})`;
+                        document.getElementById('totalMargeSummary').innerText = '(NET: —)';
 
 
                         if (potentialFinal < 0) {
@@ -1155,7 +1254,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         row.insertCell(2).innerHTML = `
         ${unitPrice.toFixed(2)}
         <input type="hidden" name="products[${prodId}][unit_price]" value="${unitPrice.toFixed(2)}"><br>
-        <span class="text-muted text-sm">(${(unitPrice - unitCost).toFixed(2)})</span>
+        <span class="text-muted text-sm">(—)</span>
       `;
                         row.insertCell(3).innerHTML = `
         <input type="hidden" name="products[${prodId}][id_discount_type]" value="${dtype}">
@@ -1174,7 +1273,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
       `;
                         row.insertCell(7).innerHTML = `
         <input type="hidden" name="products[${prodId}][final_total_price]" value="${finalPrice.toFixed(2)}">
-${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (unitCost * qty)).toFixed(2)})</span>`;
+${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(—)</span>`;
 
                         row.insertCell(8).innerHTML = `
         <button class="btn btn-danger btn-sm float-end" type="button">×</button>
@@ -1196,16 +1295,16 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
         <?php elseif ($action == "delete"): ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['delete_offer'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
@@ -1213,8 +1312,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         <?php endif; ?>
                         <?php if (!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center"
                                          role="alert"><?= implode("<br>", $messages) ?></div>
                                 </div>
@@ -1222,8 +1321,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         <?php endif; ?>
                         <form method="POST">
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="row">
                                         <div class="col-12">
                                             <label class="form-label" for="name">
@@ -1251,21 +1350,21 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
         <?php else: ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title">
                         <?= $translations['offers'] ?>
                         <a href="<?=ROOT?>/Offer/manage/new" class="btn btn-primary" role="button"><?=$translations['add']?></a>
                     </h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
 
                         <?php if (!empty($information)): ?>
                             <?php foreach ($information as $inf): ?>
                                 <div class="row">
-                                    <div class="col-4"></div>
-                                    <div class="col-4">
+
+                                    <div class="col-12 col-md-6">
                                         <div class="alert alert-info text-center" role="alert"><?= $inf ?></div>
                                     </div>
                                 </div>
@@ -1275,8 +1374,8 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                         <?php if (!empty($errors)): ?>
                             <?php foreach ($errors as $error): ?>
                                 <div class="row">
-                                    <div class="col-4"></div>
-                                    <div class="col-4">
+
+                                    <div class="col-12 col-md-6">
                                         <div class="alert alert-danger text-center" role="alert"><?= $error ?></div>
                                     </div>
                                 </div>
@@ -1293,7 +1392,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                     </div>
                                 </div>
                                 <div class="col-12">
-                                    <table class="table table-hover text-sm">
+                                    <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                                         <thead>
                                         <tr>
                                             <th style="width:17%"><?= $translations['name'] ?></th>
@@ -1351,7 +1450,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
                                             </tr>
                                         <?php endif; ?>
                                         </tbody>
-                                    </table>
+                                    </table></div>
                                 </div>
                             </div>
 
@@ -1498,6 +1597,3 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(${(finalPrice - (u
 
     </div>
 </div>
-
-
-<?php $this->view("page_components/footer"); ?>

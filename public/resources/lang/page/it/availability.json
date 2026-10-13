@@ -24,5 +24,15 @@
   "search_periods": "Cerca periodi",
   "start_date": "Data di inizio",
   "status": "Stato",
-  "yes": "Sì"
+  "yes": "Sì",
+  "total": "Totale",
+  "webshop_images": "Immagini webshop",
+  "availability_periods_hint": "Un periodo determina quando i prodotti associati sono visibili nel catalogo. La sua immagine viene usata sul pulsante filtro del webshop.",
+  "selected_periods": "periodi selezionati",
+  "select_all": "Seleziona tutti i periodi",
+  "period": "Periodo",
+  "webshop_image": "Immagine webshop",
+  "webshop_image_uploaded": "È associata un’immagine webshop",
+  "webshop_image_missing": "Nessuna immagine webshop associata",
+  "periods_visible": "periodi visibili"
 }

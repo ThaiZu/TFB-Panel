@@ -8,6 +8,11 @@ use App\User\Models\Recipe\Calculation\RecipeCalculationSubrecipeModel;
  * Model dla produktów
  */
 class RecipeCalculationModel {
+    private array $costDetails = [];
+    public function isCostComplete(): bool { return (bool)($this->costDetails['cost_complete'] ?? false); }
+    public function usesReferencePrice(): bool { return (bool)($this->costDetails['uses_reference_price'] ?? false); }
+    public function getMissingMaterials(): array { return $this->costDetails['missing_materials'] ?? []; }
+    public function getCostStatus(): string { return $this->costDetails['cost_status'] ?? 'UNKNOWN'; }
     private $id;
     private $name;
     private $is_subrecipe;
@@ -18,6 +23,7 @@ class RecipeCalculationModel {
     private $elements = [];
 
     public function __construct(array $data) {
+        $this->costDetails = array_intersect_key($data, array_flip(['known_cost_net','known_cost_gross','cost_complete','cost_status','uses_reference_price','missing_materials','reference_material_ids']));
         $this->id = $data['id'] ?? null;
         $this->name = $data['name'] ?? null;
         $this->cost_net = $data['cost_net'] ?? null;

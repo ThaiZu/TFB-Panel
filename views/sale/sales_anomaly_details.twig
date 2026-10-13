@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.sales_anomalies_details_title|default('Szczegóły alertu') }}{% endblock %}
 
@@ -44,11 +44,11 @@
 
         <div class="row g-4">
             <div class="col-12 col-xl-4">
-                <div class="card">
-                    <div class="card-header">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.summary|default('Podsumowanie') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="d-flex flex-wrap gap-2 mb-3">
                             <span class="badge {{ severityClass }}">{{ translations.sales_anomalies_severity|default('Severity') }}: {{ severity }}</span>
                             <span class="badge bg-light text-dark border">{{ attribute(translations, anomalyStatusTranslationKeys[alert.status] ?? ('sales_anomaly_status_' ~ alert.status|lower))|default(alert.status) }}</span>
@@ -97,11 +97,11 @@
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header">
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.sales_anomalies_status|default('Status') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <p class="text-muted small">{{ translations.sales_anomalies_status_help|default('Zmień status po ręcznej weryfikacji alertu.') }}</p>
                         <div class="d-flex gap-2">
                             <select id="detail-status-select" class="form-select">
@@ -116,11 +116,11 @@
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header">
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.sales_anomalies_payment|default('Płatność') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <table class="table mb-0">
                             <tbody>
                             <tr>
@@ -142,11 +142,11 @@
             </div>
 
             <div class="col-12 col-xl-8">
-                <div class="card">
-                    <div class="card-header">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.sales_anomalies_explanation|default('Wyjaśnienie alertu') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <p class="mb-2">{{ alert.explanation.summary|default('-') }}</p>
                         <div class="text-muted small">{{ attribute(translations, anomalyMatchTypeTranslationKeys[alert.match_type] ?? ('sales_anomaly_match_type_' ~ alert.match_type|lower))|default(alert.match_type) }}</div>
                     </div>
@@ -154,11 +154,11 @@
 
                 <div class="row g-4 mt-0">
                     <div class="col-12 col-lg-6">
-                        <div class="card h-100">
-                            <div class="card-header">
+                        <div class="card fb-card h-100">
+                            <div class="card-header fb-card-header">
                                 <h4 class="card-title mb-0">{{ translations.sales_anomalies_transaction_1|default('Transakcja 1') }} #{{ alert.transaction_id_1 }}</h4>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body fb-card-body">
                                 {% if transactionOneProducts is empty %}
                                     <div class="alert alert-light mb-0">{{ translations.sales_anomalies_transaction_products_empty|default('Brak pozycji do wyświetlenia.') }}</div>
                                 {% else %}
@@ -175,11 +175,11 @@
                         </div>
                     </div>
                     <div class="col-12 col-lg-6">
-                        <div class="card h-100">
-                            <div class="card-header">
+                        <div class="card fb-card h-100">
+                            <div class="card-header fb-card-header">
                                 <h4 class="card-title mb-0">{{ translations.sales_anomalies_transaction_2|default('Transakcja 2') }} #{{ alert.transaction_id_2 }}</h4>
                             </div>
-                            <div class="card-body">
+                            <div class="card-body fb-card-body">
                                 {% if transactionTwoProducts is empty %}
                                     <div class="alert alert-light mb-0">{{ translations.sales_anomalies_transaction_products_empty|default('Brak pozycji do wyświetlenia.') }}</div>
                                 {% else %}
@@ -197,11 +197,11 @@
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header">
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.sales_anomalies_product_comparison|default('Porównanie produktów') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <div class="table-responsive">
                             <table class="table table-striped align-middle">
                                 <thead>
@@ -229,11 +229,11 @@
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header">
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title mb-0">{{ translations.sales_anomalies_scoring|default('Scoring') }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         {% if scoreBreakdown is empty %}
                             <div class="alert alert-light mb-0">{{ translations.sales_anomalies_no_data|default('Brak danych.') }}</div>
                         {% else %}

@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.invoice }}{% endblock %}
 
@@ -11,12 +11,12 @@
 
 {% block content %}
 
-    <div class="card">
-        <div class="card-header">
+    <div class="card fb-card">
+        <div class="card-header fb-card-header">
             <h4 class="card-title">{{ translations.credit_note_creator }}</h4>
             <p class="text-subtitle text-muted">{{ translations.credit_note_creator_subtitle }}</p>
         </div>
-        <div class="card-body">
+        <div class="card-body fb-card-body">
             <div class="row">
                 <form method="POST" onsubmit="return false;">
 
@@ -49,10 +49,10 @@
                         <div class="col-6">
 
                             <!-- SPRZEDAWCA -->
-                            <div class="card border border-primary shadow-sm compact-card">
+                            <div class="card fb-card border border-primary compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.consignor }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignor_name }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorName() }}</div></td>
@@ -77,14 +77,14 @@
                                         <td class="fw-bold">{{ translations.bank_number }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsignorBank() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
 
                             <!-- DOKUMENT -->
-                            <div class="card border border-success shadow-sm compact-card">
+                            <div class="card fb-card border border-success compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.document }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.document_number }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getDocumentNumber() }}</div></td>
@@ -97,17 +97,17 @@
                                         <td class="fw-bold">{{ translations.reference }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getReferenceComment() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
 
 
                         <div class="col-6">
                             <!-- NABYWCA -->
-                            <div class="card border border-success shadow-sm compact-card">
+                            <div class="card fb-card border border-success compact-card">
                                 <div class="invoice-section-title text-center">{{ translations.consignee }}</div>
 
-                                <table class="table table-borderless table-sm invoice-table mb-0">
+                                <div class="table-responsive" tabindex="0"><table class="table table-borderless table-sm invoice-table mb-0">
                                     <tr>
                                         <td class="fw-bold">{{ translations.consignee_name }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeName() }}</div></td>
@@ -124,7 +124,7 @@
                                         <td class="fw-bold">{{ translations.address_2 }}:</td>
                                         <td><div class="value-box">{{ invoiceData.getInvoice().getConsigneeAddress2() }}</div></td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>
@@ -136,7 +136,7 @@
                             {{ translations.current_values }}
                         </h4>
 
-                        <table class="table table-hover text-sm">
+                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                             <thead>
                             <th style="width: 40%">{{ translations.product }}</th>
                             <th style="width: 12%">{{ translations.unit_gross_price }}</th>
@@ -173,7 +173,7 @@
                                 </tr>
                             {% endfor %}
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
 
                     {# ====== TABELA: VALUES AFTER CREDIT NOTE (edytowalna) ====== #}
@@ -183,7 +183,7 @@
                             {{ translations.values_after_credit_note }}
                         </h4>
 
-                        <table class="table table-hover text-sm">
+                        <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                             <thead>
                             <th style="width: 5%"></th>
                             <th style="width: 35%">{{ translations.product }}</th>
@@ -265,7 +265,7 @@
                                 </td>
                             </tr>
                             </tbody>
-                        </table>
+                        </table></div>
                     </div>
 
                     {# ====== REASON + SUMMARY ====== #}
@@ -278,7 +278,7 @@
                         <div class="col-6">
                             <h5>{{ translations.summary_after_corrections }}</h5>
 
-                            <table class="table">
+                            <div class="table-responsive" tabindex="0"><table class="table">
                                 <tr>
                                     <td>{{ translations.total_before_corrections }}</td>
                                     <td><strong id="total-before">0.00</strong></td>
@@ -293,12 +293,12 @@
                                     <td>{{ translations.difference }}</td>
                                     <td><strong id="difference" class="text-primary">0.00</strong></td>
                                 </tr>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
 
                     <div class="row mt-2">
-                        <div class="col-4">
+                        <div class="col-12 col-md-6">
                             <button type="button" class="btn btn-warning" onclick="saveCorrection(this)">
                                 {{ translations.save_correction }}
                             </button>

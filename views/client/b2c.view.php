@@ -1,4 +1,4 @@
-<?php $this->view("page_components/header"); ?>
+
 
 <div class="page-heading">
     <h3><?=$translations['b2c']?></h3>
@@ -8,47 +8,47 @@
 
         <?php if($action=="new"):?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?=$translations['new_b2c_client']?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if(!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center" role="alert"><?=implode("<br>", $errors)?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
                         <?php if(!empty($messages)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-success text-center" role="alert"><?=implode("<br>", $messages)?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
                         <form method="POST">
                             <div class="row">
-                                <div class="col-1"></div>
-                                <div class="col-10">
-                                    <form class="form">
+
+                                <div class="col-12">
+                                    <div class="client-create-fields">
                                         <div class="row">
-                                            <div class="col-4">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="name">
                                                     <?=$translations['name']?>
                                                 </label>
                                                 <input type="text" class="form-control" name="name" id="name" value="<?=old_value('name')?>" required>
                                             </div>
-                                            <div class="col-4">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="surname">
                                                     <?=$translations['surname']?>
                                                 </label>
                                                 <input type="text" class="form-control" name="surname" id="surname" value="<?=old_value('surname')?>" required>
                                             </div>
-                                            <div class="col-4">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="personal_discount_percent">
                                                     <?=$translations['personal_discount_perc']?>
                                                 </label>
@@ -58,13 +58,13 @@
                                         </div>
 
                                         <div class="row mt-4">
-                                            <div class="col-4">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="phone">
                                                     <?=$translations['phone']?>
                                                 </label>
                                                 <textarea class="form-control" name="phone" id="phone"><?=old_value('phone')?></textarea>
                                             </div>
-                                            <div class="col-3">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="email">
                                                     <?=$translations['email']?>
                                                 </label>
@@ -80,25 +80,25 @@
                                         </div>
 
                                         <div class="row mt-5">
-                                            <div class="col-3">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="street">
                                                     <?=$translations['street']?>
                                                 </label>
                                                 <input type="text" class="form-control" name="street" id="street" value="<?=old_value('street')?>">
                                             </div>
-                                            <div class="col-3">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="street_number">
                                                     <?=$translations['street_number']?>
                                                 </label>
                                                 <input type="text" class="form-control" name="street_number" id="street_number" value="<?=old_value('street_number')?>">
                                             </div>
-                                            <div class="col-3">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="city">
                                                     <?=$translations['city']?>
                                                 </label>
                                                 <input type="text" class="form-control" name="city" id="city" value="<?=old_value('city')?>">
                                             </div>
-                                            <div class="col-3">
+                                            <div class="col-12 col-md-6">
                                                 <label class="form-label" for="zip">
                                                     <?=$translations['zip']?>
                                                 </label>
@@ -112,10 +112,10 @@
                                                 <button class="btn btn-success"><?=$translations['add']?></button>
                                             </div>
                                             <div class="col-6">
-                                                <a href="<?=ROOT?>/B2C/clients" role="button" class="btn btn-secondary float-end"><?=$translations['back']?></a>
+                                                <a href="<?=ROOT?>/Client/b2c" role="button" class="btn btn-secondary float-end"><?=$translations['back']?></a>
                                             </div>
                                         </div>
-                                    </form>
+                                    </div>
                                 </div>
                             </div>
                         </form>
@@ -125,16 +125,16 @@
 
         <?php else: ?>
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?=$translations['b2c_clients']?> <a href="<?=ROOT?>/Client/b2c/new" class="btn btn-primary" role="button"><?=$translations['add']?></a> </h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body ">
                         <?php if(!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+
+                                <div class="col-12 col-md-6">
                                     <div class="alert alert-danger text-center" role="alert"><?=implode("<br>", $errors)?></div>
                                 </div>
                             </div>
@@ -142,7 +142,7 @@
 
                         <div class="row mt-3">
                             <div class="col-12">
-                                <table class="table table-hover mt-3" id="client_table">
+                                <div class="table-responsive" tabindex="0"><table class="table table-hover mt-3" id="client_table">
                                     <thead>
                                     <th style="width: 5%"></th>
                                     <th style="width: 25%"><?=$translations['name']?></th>
@@ -177,7 +177,7 @@
                                         <?php endforeach; ?>
                                     <?php endif; ?>
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                     </div>
@@ -198,7 +198,7 @@
                         <div class="modal-body">
                             <div class="row">
                                 <div class="col-12">
-                                    <table class="table text-sm">
+                                    <table class="table text-sm client-form-table">
                                         <thead>
                                         <td style="width: 40%"></td>
                                         <td style="width: 60%"></td>
@@ -305,7 +305,7 @@
                             <div class="row">
                                 <div class="col-12">
                                     <input type="hidden" id="id_selected_transaction">
-                                    <table class="table text-sm">
+                                    <table class="table text-sm client-form-table">
                                         <thead>
                                         <td style="width: 40%"></td>
                                         <td style="width: 60%"></td>
@@ -325,7 +325,7 @@
                                                 <td><input type="text" class="form-control" id="street" name="street"></td>
                                             </tr>
                                             <tr>
-                                                <td><?=$translations['street_number']?>>/td>
+                                                <td><?=$translations['street_number']?></td>
                                                 <td><input type="text" class="form-control" id="street_number" name="street_number"></td>
                                             </tr>
                                             <tr>
@@ -360,7 +360,7 @@
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button class="btn btn-success" onclick="saveB2B()"><?=$translations['save']?></button>
+                            <button class="btn btn-success" onclick="saveB2C()"><?=$translations['save']?></button>
                             <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                                 <i class="bx bx-x d-block d-sm-none"></i>
                                 <span class="d-none d-sm-block"><?=$translations['close']?></span>
@@ -370,7 +370,7 @@
                 </div>
             </div>
 
-            <script src="<?=ROOT?>/assets/js/bootstrap.bundle.min.js"></script>
+
             <script src="<?=ROOT?>/assets/vendors/simple-datatables/simple-datatables.js"></script>
 
             <script type="text/javascript">
@@ -532,7 +532,29 @@
                         .catch();
                 }
 
+                async function saveB2C() {
+                    const modal = document.getElementById('edit_b2c_modal');
+                    const data = {};
+                    modal.querySelectorAll('input[name], textarea[name]').forEach(input => { data[input.name] = input.value; });
+                    const button = modal.querySelector('[onclick="saveB2C()"]');
+                    button.disabled = true;
+                    try {
+                        const response = await getJSON('Client', 'updateClient/' + data.id, data, 'PATCH', {'Content-Type': 'application/json'});
+                        if (!response || response.success === false || response.status === 'error') {
+                            showSnack(false, response?.description || '<?= $translations['data_not_found'] ?>');
+                            return;
+                        }
+                        edit_b2c_modal.hide();
+                        location.reload();
+                    } catch (error) {
+                        showSnack(false, '<?= $translations['data_not_found'] ?>');
+                    } finally {
+                        button.disabled = false;
+                    }
+                }
+
                 function runEditModal(btn, id_client){
+                    const field = name => document.querySelector('#edit_b2c_modal [name="' + name + '"]');
                     getJSON('Client', 'getClientById/' + id_client, {}, 'GET', {
                         'Content-Type': 'application/json'
                     })
@@ -541,17 +563,17 @@
                             if(res === null){
                                 showSnack(false, "<?=$translations['not_found']?>");
                             }  else {
-                                document.getElementById('id').value = id_client;
-                                document.getElementById('name').value = res.name;
-                                document.getElementById('surname').value = res.surname;
-                                document.getElementById('street').value = res.street;
-                                document.getElementById('street_number').value = res.street_number;
-                                document.getElementById('city').value = res.city;
-                                document.getElementById('zip').value = res.zip;
-                                document.getElementById('comment').value = res.comment;
-                                document.getElementById('phone').value = res.phone;
-                                document.getElementById('email').value = res.email;
-                                document.getElementById('personal_discount_percent').value = res.personal_discount_percent;
+                                field('id').value = id_client;
+                                field('name').value = res.name;
+                                field('surname').value = res.surname;
+                                field('street').value = res.street;
+                                field('street_number').value = res.street_number;
+                                field('city').value = res.city;
+                                field('zip').value = res.zip;
+                                field('comment').value = res.comment;
+                                field('phone').value = res.phone;
+                                field('email').value = res.email;
+                                field('personal_discount_percent').value = res.personal_discount_percent;
 
                                 edit_b2c_modal.show();
                             }
@@ -565,7 +587,3 @@
 
     </div>
 </div>
-
-
-
-<?php $this->view("page_components/footer"); ?>

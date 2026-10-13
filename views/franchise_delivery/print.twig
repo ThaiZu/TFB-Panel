@@ -1,0 +1,12 @@
+{% extends 'layouts/franchise_print.twig' %}
+{% block title %}{{ translations.delivery_plan }} — {{ date }}{% endblock %}
+{% block content %}
+<div class="d-print-none mb-3"><a class="btn btn-outline-secondary" href="{{ root }}/client-orders/delivery-routes?date={{ date|url_encode }}">{{ translations.delivery_title }}</a>{% if not errorKey %} <button class="btn btn-primary" onclick="window.print()">{{ translations.delivery_print }}</button>{% endif %}</div>
+<h1>{{ translations.delivery_plan }} — {{ date }}</h1>
+{% if errorKey %}<div class="alert alert-danger">{{ translations[errorKey] }}</div>{% else %}
+{% for route in routes %}<section class="mb-4"><h2>{{ route.name }} — {{ route.start_time }}{% if not route.active %} ({{ translations.delivery_archived }}){% endif %}</h2>
+<p>{{ translations.delivery_vehicle }}: {{ route.vehicle }} · {{ translations.delivery_depot }}: {{ route.depot_address }} · {{ translations.delivery_days }}: {{ route.weekdays }}</p>
+<table class="table table-bordered"><thead><tr><th>#</th><th>{{ translations.delivery_sites }}</th><th>{{ translations.delivery_order }}</th></tr></thead><tbody>
+{% for siteId in route.site_ids %}{% set position=loop.index %}{% for site in sites %}{% if site.id == siteId %}<tr><td>{{ position }}</td><td>{{ site.name }}<br>{{ site.address }}<br>{{ translations.delivery_access }}: {{ site.access_minutes }}</td><td>{% for assignment in assignments %}{% if assignment.route_id == route.id and assignment.site_id == site.id %}<p>#{{ assignment.id_order }} — {{ assignment.pick_up_datetime }}{% if assignment.stale %}<br><strong>{{ translations.delivery_stale }}</strong>{% endif %}</p>{% endif %}{% endfor %}</td></tr>{% endif %}{% endfor %}{% endfor %}
+</tbody></table></section>{% else %}<p>{{ translations.delivery_empty }}</p>{% endfor %}{% endif %}
+{% endblock %}

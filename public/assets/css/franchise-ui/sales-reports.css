@@ -1,0 +1,20 @@
+.fb-sales-reports #main #main-content { max-width: none; }
+.fb-sales-reports .card { box-shadow: none; overflow: hidden; }
+.fb-sales-reports .card-title { margin: 0; color: var(--fb-text); font-size: 18px; }
+.fb-sales-reports .card-header { background: var(--fb-surface); padding: 20px 24px; border-bottom: 1px solid var(--fb-border); }
+.fb-sales-reports .card-body { padding: 24px; }
+.fb-sales-reports .report-generator { max-width: 960px; }
+.fb-sales-reports .report-generator .form-control { max-width: 360px; }
+.fb-sales-reports .report-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.fb-sales-reports .report-actions .btn { margin: 0; }
+.fb-sales-reports .spinner-border { width: 1rem; height: 1rem; margin-left: 6px; }
+.fb-sales-reports .border.rounded { background: var(--fb-soft); border-color: var(--fb-border) !important; border-radius: 12px !important; }
+.fb-sales-reports .table-responsive { margin-top: 16px; }
+.fb-sales-reports .table th { background: var(--fb-soft); }
+.fb-sales-reports .alert { border-radius: 12px; }
+@media (max-width: 575px) {
+ .fb-sales-reports .card-header, .fb-sales-reports .card-body { padding: 16px; }
+ .fb-sales-reports .report-actions { align-items: stretch; }
+ .fb-sales-reports .report-actions .btn { width: 100%; white-space: normal; }
+ .fb-sales-reports .report-generator .form-control { max-width: none; }
+}

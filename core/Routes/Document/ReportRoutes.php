@@ -3,6 +3,19 @@
 use FastRoute\RouteCollector;
 
 return function (RouteCollector $r) {
+    $r->addRoute('GET', '/reports/sales/margin', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'margin'
+    ]);
+    $r->addRoute('GET', '/reports/sales/margin/csv', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'marginCsv'
+    ]);
+    $r->addRoute('GET', '/Report/sales/marge', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'legacyMargin'
+    ]);
+
 
     $r->addRoute('GET', '/reports/sales/daily', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,

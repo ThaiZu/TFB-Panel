@@ -1,0 +1,241 @@
+{% extends "layouts/operations.twig" %}
+
+{% block title %}{{ translations.material_price_list_title|default('Cennik surowców') }}{% endblock %}
+
+{% block page_heading %}
+    <div class="w-100">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+            <div>
+                <h3>{{ translations.material_price_list_title|default('Cennik surowców') }}</h3>
+                <p class="text-subtitle text-muted mb-0">
+                    {{ translations.material_price_list_subtitle|default('Harmonogram cen zmapowanych surowców według dostawców.') }}
+                </p>
+            </div>
+            <a class="btn btn-outline-secondary" href="{{ root }}/materials">
+                <i class="bi bi-arrow-left me-1"></i>{{ translations.back|default('Wróć') }}
+            </a>
+        </div>
+    </div>
+{% endblock %}
+
+{% block content %}
+{% set rows = schedule|default([]) %}
+<div class="row">
+    <div class="col-12">
+        {% if warnings is defined and warnings is not empty %}
+            <div class="alert alert-warning">
+                {% for message in warnings %}{{ message }}{% if not loop.last %}<br>{% endif %}{% endfor %}
+            </div>
+        {% endif %}
+
+        <div class="alert alert-info d-flex align-items-start gap-2">
+            <i class="bi bi-info-circle mt-1"></i>
+            <div>
+                <div class="fw-bold">{{ translations.material_price_list_help_title|default('Skąd pochodzą ceny?') }}</div>
+                <div class="small">
+                    {{ translations.material_price_list_help_body|default('Widok pokazuje cenniki dostawców przypisanych do sklepu. Cena opakowania pochodzi z harmonogramu dostawcy, a cena jednostkowa jest liczona z ceny opakowania i rozmiaru opakowania.') }}
+                </div>
+            </div>
+        </div>
+
+        <div class="card fb-card">
+            <div class="card-header fb-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div>
+                    <h4 class="card-title mb-0">{{ translations.material_price_list_table|default('Harmonogram cen') }}</h4>
+                    <div class="text-muted small">{{ rows|filter(row => not row.is_history|default(false))|length }} {{ translations.rows|default('pozycji') }}</div>
+                </div>
+                <div class="d-flex gap-2 flex-wrap">
+                    <input class="form-control" id="materialPriceSearch" style="min-width:260px" type="search"
+                           placeholder="{{ translations.search_material_or_supplier|default('Szukaj surowca, dostawcy lub SKU') }}">
+                    <select class="form-select" id="materialPriceSupplier" style="min-width:220px">
+                        <option value="">{{ translations.all_suppliers|default('Wszyscy dostawcy') }}</option>
+                        {% for supplier in suppliers|default([]) %}
+                            <option value="{{ supplier.getName()|lower }}">{{ supplier.getName() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            <div class="card-body fb-card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle" id="materialPriceTable">
+                        <thead>
+                        <tr>
+                            <th>{{ translations.material|default('Surowiec') }}</th>
+                            <th>{{ translations.supplier|default('Dostawca') }}</th>
+                            <th>{{ translations.packaging|default('Opakowanie') }}</th>
+                            <th class="text-end">{{ translations.pack_price_net|default('Cena opak. netto') }}</th>
+                            <th class="text-end">{{ translations.unit_price_net|default('Cena jedn. netto') }}</th>
+                            <th>{{ translations.valid_from|default('Obowiązuje od') }}</th>
+                            <th class="text-end">{{ translations.trend|default('Trend') }}</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {% if rows is empty %}
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">
+                                    {{ translations.no_price_list_rows|default('Brak pozycji cennika do wyświetlenia.') }}
+                                </td>
+                            </tr>
+                        {% else %}
+                            {% for row in rows %}
+                                {% set packSize = row.package_size|default(0) + 0 %}
+                                {% set priceNet = row.price_net|default(0) + 0 %}
+                                {% set unitPrice = packSize > 0 ? priceNet / packSize : 0 %}
+                                <tr
+                                    {% if row.is_history|default(false) %}hidden{% endif %}
+                                    data-material="{{ row.name|default('')|lower }}"
+                                    data-supplier="{{ row.supplier_name|default('')|lower }}"
+                                    data-sku="{{ row.sku|default('')|lower }}"
+                                    data-product-id="{{ row.product_id|default('') }}"
+                                    data-row='{{ row|json_encode|e('html_attr') }}'
+                                >
+                                    <td>
+                                        <div class="fw-semibold">{{ row.name|default('—') }}</div>
+                                        <div class="small text-muted">SKU: {{ row.sku|default('—') }}</div>
+                                    </td>
+                                    <td>{{ row.supplier_name|default('—') }}</td>
+                                    <td>
+                                        {{ packSize|round(0, 'floor')|number_format(0, ',', ' ') }} {{ row.package_unit|default('') }}
+                                        {% if row.vat_rate is defined and row.vat_rate != '' %}
+                                            <div class="small text-muted">VAT: {{ row.vat_rate }}%</div>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end fw-semibold">{{ priceNet|number_format(2, ',', ' ') }}</td>
+                                    <td class="text-end">
+                                        {% if unitPrice > 0 %}
+                                            {{ unitPrice|number_format(4, ',', ' ') }} / {{ row.package_unit|default('j.') }}
+                                        {% else %}
+                                            <span class="text-muted">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ row.valid_from|default('—') }}{% if row.valid_from and row.valid_from > 'now'|date('Y-m-d') %}<div class="fb-badge">{{ translations.scheduled_price|default('Cena zaplanowana') }}</div>{% endif %}</td>
+                                    <td class="text-end">
+                                        <button class="btn btn-outline-secondary btn-sm" type="button" data-price-trend>
+                                            <i class="bi bi-graph-up me-1"></i>{{ translations.view|default('Podgląd') }}
+                                        </button>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% endif %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="small text-muted mt-2" id="materialPriceMeta"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="materialPriceTrendModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0" id="materialPriceTrendTitle">{{ translations.price_trend|default('Trend ceny') }}</h5>
+                    <div class="small text-muted" id="materialPriceTrendSubtitle"></div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close|default('Zamknij') }}"></button>
+            </div>
+            <div class="modal-body">
+                <canvas id="materialPriceTrendChart" height="130"></canvas>
+                <div class="table-responsive mt-3">
+                    <table class="table table-sm">
+                        <thead>
+                        <tr>
+                            <th>{{ translations.valid_from|default('Obowiązuje od') }}</th>
+                            <th class="text-end">{{ translations.pack_price_net|default('Cena opak. netto') }}</th>
+                            <th class="text-end">{{ translations.unit_price_net|default('Cena jedn. netto') }}</th>
+                        </tr>
+                        </thead>
+                        <tbody id="materialPriceTrendRows"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ root }}/assets/vendors/chartjs/Chart.bundle.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const rows = [...document.querySelectorAll('#materialPriceTable tbody tr[data-row]')];
+    const search = document.getElementById('materialPriceSearch');
+    const supplier = document.getElementById('materialPriceSupplier');
+    const meta = document.getElementById('materialPriceMeta');
+    const rawRows = rows.map(row => ({ el: row, data: JSON.parse(row.dataset.row || '{}') }));
+    let chart = null;
+
+    function normalize(value) {
+        return String(value || '').toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+    }
+
+    function applyFilters() {
+        const q = normalize(search?.value);
+        const s = normalize(supplier?.value);
+        let visible = 0;
+        rawRows.forEach(({ el, data }) => {
+            const matchesQuery = !q || normalize([el.dataset.material, el.dataset.supplier, el.dataset.sku].join(' ')).includes(q);
+            const matchesSupplier = !s || normalize(el.dataset.supplier) === s;
+            const show = !data.is_history && matchesQuery && matchesSupplier;
+            el.hidden = !show;
+            if (show) visible++;
+        });
+        if (meta) meta.textContent = `${visible} / ${rawRows.filter(item => !item.data.is_history).length}`;
+    }
+
+    function money(value, decimals = 2) {
+        const n = Number(value);
+        if (!Number.isFinite(n)) return '—';
+        return n.toFixed(decimals);
+    }
+
+    function openTrend(row) {
+        const productId = String(row.dataset.productId || '');
+        const supplierName = String(row.dataset.supplier || '');
+        const history = rawRows
+            .filter(item => String(item.el.dataset.productId || '') === productId && String(item.el.dataset.supplier || '') === supplierName)
+            .map(item => item.data)
+            .sort((a, b) => String(a.valid_from || '').localeCompare(String(b.valid_from || '')));
+        const current = JSON.parse(row.dataset.row || '{}');
+        document.getElementById('materialPriceTrendTitle').textContent = current.name || '{{ translations.price_trend|default("Trend ceny") }}';
+        document.getElementById('materialPriceTrendSubtitle').textContent = current.supplier_name || '';
+        document.getElementById('materialPriceTrendRows').innerHTML = history.map(item => {
+            const packSize = Number(item.package_size || 0);
+            const price = Number(item.price_net || 0);
+            const unit = packSize > 0 ? price / packSize : 0;
+            return `<tr><td>${item.valid_from || '—'}</td><td class="text-end">${money(price)}</td><td class="text-end">${unit ? money(unit, 4) : '—'}</td></tr>`;
+        }).join('');
+
+        const canvas = document.getElementById('materialPriceTrendChart');
+        if (window.Chart && canvas) {
+            chart?.destroy();
+            chart = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: history.map(item => item.valid_from || '—'),
+                    datasets: [{
+                        label: '{{ translations.pack_price_net|default("Cena opak. netto") }}',
+                        data: history.map(item => Number(item.price_net || 0)),
+                        borderColor: '#8D1D2C',
+                        backgroundColor: 'rgba(141,29,44,.08)',
+                        lineTension: .25,
+                        fill: true
+                    }]
+                },
+                options: { responsive: true, legend: { display: false } }
+            });
+        }
+        const modalElement = document.getElementById('materialPriceTrendModal');
+        const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+        modal.show();
+    }
+
+    search?.addEventListener('input', applyFilters);
+    supplier?.addEventListener('change', applyFilters);
+    rows.forEach(row => row.querySelector('[data-price-trend]')?.addEventListener('click', () => openTrend(row)));
+    applyFilters();
+});
+</script>
+{% endblock %}

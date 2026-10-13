@@ -13,6 +13,7 @@ class AvailabilityPeriodModel implements \JsonSerializable
     private $is_recurring;
     private $is_active;
     private $created_at;
+    private ?array $photo;
     private array $products = [];
 
     /**
@@ -31,6 +32,7 @@ class AvailabilityPeriodModel implements \JsonSerializable
         $this->is_recurring = $data['is_recurring'] ?? null;
         $this->is_active = $data['is_active'] ?? null;
         $this->created_at = $data['created_at'] ?? null;
+        $this->photo = isset($data['photo']) && is_array($data['photo']) ? $data['photo'] : null;
         $this->products = $data['products'] ?? [];
     }
 
@@ -81,6 +83,11 @@ class AvailabilityPeriodModel implements \JsonSerializable
         return $this->created_at;
     }
 
+    public function getPhoto(): ?array
+    {
+        return $this->photo;
+    }
+
     public function getProducts(): array
     {
         return $this->products;
@@ -98,6 +105,7 @@ class AvailabilityPeriodModel implements \JsonSerializable
             'is_recurring' => $this->is_recurring,
             'is_active' => $this->is_active,
             'created_at' => $this->created_at,
+            'photo' => $this->photo,
             'products' => $this->products,
         ];
     }

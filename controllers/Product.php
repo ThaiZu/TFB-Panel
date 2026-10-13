@@ -20,11 +20,8 @@ class Product extends Controller
 
     public function pricing($action = null, $id = null)
     {
-        $data['action'] = $action;
-
-        $data['products'] = $this->productService->getAvailableToSale();
-
-        $this->view('product/pricing', $data);
+        // Keep old bookmarks on the canonical manufacturing-cost pricing screen.
+        redirect('products/price-list');
     }
 
 

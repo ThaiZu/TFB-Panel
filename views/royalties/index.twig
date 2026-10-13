@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/shop_operations.twig' %}
 {% block title %}{{ translations.page_title_invoices }}{% endblock %}
 {% block content %}
 <div class="container-fluid py-4" style="max-width: 1040px;">
@@ -103,7 +103,7 @@
                 <div class="small text-muted">{{ invoices|length }} {{ translations.items }}</div>
             </div>
         </div>
-        <div class="card-body p-0">
+        <div class="card-body p-0 table-responsive">
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">

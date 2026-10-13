@@ -1,65 +1,10 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/benchmark.twig" %}
+
+{% block ui_class %}{{ parent() }} fb-benchmark-analysis{% endblock %}
 
 {% block title %}{{ translations.benchmark_my_products_analysis ?? 'My products price analysis' }}{% endblock %}
 
-{% block head %}
-    <style>
-        .kpi-card { border-radius: 18px; border: 1px solid rgba(0,0,0,.06); }
-        .kpi-value { font-size: 1.35rem; font-weight: 800; line-height: 1.05; }
-        .kpi-label { color: #6c757d; font-size: .88rem; }
 
-        .chip {
-            display: inline-flex; align-items: center; gap: 6px;
-            padding: .35rem .6rem; border-radius: 999px;
-            border: 1px solid rgba(0,0,0,.08);
-            background: rgba(255,255,255,.9);
-            font-size: .82rem; font-weight: 600;
-            white-space: nowrap;
-        }
-
-        .soft { background: rgba(255,255,255,.92); }
-        .muted { color: #6c757d; }
-        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
-
-        .row-card {
-            border-radius: 18px;
-            border: 1px solid rgba(0,0,0,.07);
-            box-shadow: 0 6px 24px rgba(0,0,0,.04);
-            overflow: hidden;
-        }
-
-        .row-card-header {
-            background: linear-gradient(0deg, rgba(255,255,255,.96), rgba(255,255,255,.96));
-            border-bottom: 1px solid rgba(0,0,0,.06);
-        }
-
-        .price-badge {
-            font-weight: 800;
-            border-radius: 999px;
-            padding: .2rem .5rem;
-            font-size: .82rem;
-            border: 1px solid rgba(0,0,0,.08);
-            background: rgba(255,255,255,.95);
-        }
-
-        .gap-up { color: #0d6efd; font-weight: 800; }
-        .gap-down { color: #dc3545; font-weight: 800; }
-        .gap-zero { color: #198754; font-weight: 800; }
-
-        .small-note { font-size: .9rem; color: #6c757d; }
-
-        /* ===== Filters bar ===== */
-        .filters-bar{
-            border-radius: 18px;
-            border: 1px solid rgba(0,0,0,.06);
-            background: rgba(255,255,255,.92);
-            backdrop-filter: blur(8px);
-        }
-
-
-
-    </style>
-{% endblock %}
 
 {% block page_heading %}
     <div class="page-heading">
@@ -192,73 +137,7 @@
 
         {# ✅ Cards z pojedynczymi informacjami obok Insights — wersja PRO (Mazer vibe) #}
         <div class="col-12 col-xl-4">
-            <style>
-                .info-card{
-                    border-radius:18px;
-                    border: 1px solid rgba(0,0,0,.06);
-                    background: rgba(255,255,255,.96);
-                    box-shadow: 0 10px 28px rgba(0,0,0,.04);
-                    overflow: hidden;
-                }
-                .info-card .info-head{
-                    padding: .9rem 1rem .55rem 1rem;
-                    display:flex; align-items:center; justify-content:space-between;
-                    border-bottom: 1px solid rgba(0,0,0,.06);
-                    background: linear-gradient(0deg, rgba(255,255,255,.98), rgba(255,255,255,.98));
-                }
-                .info-card .info-body{ padding: .95rem 1rem 1.05rem 1rem; }
-                .info-icon{
-                    width:44px; height:44px;
-                    border-radius:14px;
-                    display:flex; align-items:center; justify-content:center;
-                    border: 1px solid rgba(0,0,0,.06);
-                    background: rgba(13,110,253,.08);
-                    color: #0d6efd;
-                    flex: 0 0 auto;
-                }
-                .info-icon.green{ background: rgba(25,135,84,.10); color:#198754; }
-                .info-icon.orange{ background: rgba(255,193,7,.15); color:#b58100; }
-                .info-icon.gray{ background: rgba(108,117,125,.10); color:#6c757d; }
 
-                .info-title{
-                    font-weight: 800;
-                    letter-spacing: .2px;
-                    margin: 0;
-                }
-                .info-sub{
-                    color:#6c757d;
-                    font-size:.85rem;
-                    margin-top:.2rem;
-                    line-height:1.2;
-                }
-                .info-value{
-                    font-weight: 900;
-                    font-size: 1.55rem;
-                    line-height: 1.05;
-                }
-                .info-meta{
-                    color:#6c757d;
-                    font-size:.85rem;
-                    margin-top:.55rem;
-                    display:flex;
-                    gap:.5rem;
-                    flex-wrap: wrap;
-                    align-items:center;
-                }
-                .mini-pill{
-                    display:inline-flex;
-                    align-items:center;
-                    gap:.35rem;
-                    padding:.22rem .55rem;
-                    border-radius: 999px;
-                    border:1px solid rgba(0,0,0,.08);
-                    background: rgba(0,0,0,.02);
-                    font-size:.8rem;
-                    font-weight:700;
-                    white-space: nowrap;
-                }
-                .mini-pill .mono{ font-variant-numeric: tabular-nums; }
-            </style>
 
             <div class="row g-3">
 
@@ -496,8 +375,8 @@
         </div>
 
         <div class="card-body">
-            <div>
-                <table class="table table-hover align-middle text-sm" id="productsTable" style="font-size: 0.7rem">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle" id="productsTable">
                     {# ✅ colgroup + table-layout: fixed = stabilne szerokości #}
                     <colgroup>
                         <col style="width:28%">

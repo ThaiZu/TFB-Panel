@@ -6,6 +6,7 @@
   "category": "Categorie",
   "client_qty": "Aantal klanten",
   "cost": "Kosten",
+  "cost_gross": "Kosten incl. btw",
   "customer_distribution_hour": "Klantverdeling / uur",
   "data_not_found": "Gegevens niet gevonden",
   "date": "Datum",

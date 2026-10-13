@@ -1,4 +1,4 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/operations.twig" %}
 
 {% block page_heading %}
     <div class="page-heading">
@@ -12,7 +12,7 @@
                     {{ translations.price_schedule_subtitle|default('Pełna lista produktów z zaplanowanymi zmianami cen') }}
                 </p>
             </div>
-            <a href="{{ root }}/material-suppliers" class="btn btn-light">
+            <a href="{{ root }}/material-suppliers" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i>{{ translations.back|default('Powrót') }}
             </a>
         </div>
@@ -40,7 +40,7 @@
                     <div class="small">{{ translations.missing_prices_body|default('Niektóre produkty nie mają aktualnie obowiązującej ceny (brak rekordu z datą ≤ dziś) albo cena wynosi 0.') }}</div>
                 </div>
             </div>
-            <div class="card">
+            <div class="card fb-card">
                 <div class="card-header d-flex align-items-center justify-content-between flex-wrap gap-2">
                     <div>
                         <h4 class="card-title mb-0">{{ translations.price_schedule_table|default('Harmonogram cennika') }}</h4>
@@ -61,7 +61,7 @@
                                     <option value="not_for_sale">{{ translations.not_for_sale|default('Niedostępny w sprzedaży') }}</option>
                                     <option value="all">{{ translations.sale_all|default('Wszystkie') }}</option>
                                 </select>
-                                <button class="btn btn-light" id="btnClearFilters" type="button" style="white-space:nowrap;">
+                                <button class="btn btn-outline-secondary" id="btnClearFilters" type="button" style="white-space:nowrap;">
                                     <i class="bi bi-x-circle me-1"></i>{{ translations.clear_filters|default('Wyczyść') }}
                                 </button>
                             </div>

@@ -8,6 +8,12 @@ use App\User\Models\Product\Competence\CompetenceModel;
  * Model dla produktów
  */
 class ProductModel implements \JsonSerializable{
+    private ?array $manufacturing = null;
+    private array $economics = [];
+    private array $maxPriceEconomics = [];
+    public function getEconomics(): array { return $this->economics; }
+    public function getMaxPriceEconomics(): array { return $this->maxPriceEconomics; }
+    public function getManufacturing(): ?array { return $this->manufacturing; }
     private $id_brand;
     private $id;
     private $name;
@@ -49,6 +55,9 @@ class ProductModel implements \JsonSerializable{
      * @param array $data Tablica danych produktu
      */
     public function __construct(array $data) {
+        $this->manufacturing = $data['manufacturing'] ?? null;
+        $this->economics = $data['economics'] ?? [];
+        $this->maxPriceEconomics = $data['max_price_economics'] ?? [];
         $this->id_brand = $data['id_brand'] ?? null;
         $this->id = $data['id'] ?? null;
         $this->name = $data['name'] ?? null;
@@ -102,6 +111,8 @@ class ProductModel implements \JsonSerializable{
         return [
             'id_brand' => $this->id_brand,
             'id' => $this->id,
+            'manufacturing' => $this->manufacturing,
+            'economics'=>$this->economics, 'max_price_economics'=>$this->maxPriceEconomics,
             'name' => $this->name,
             'id_category' => $this->id_category,
             'tax_val_perc' => $this->tax_val_perc,
@@ -258,10 +269,8 @@ class ProductModel implements \JsonSerializable{
 
     public function calcMarge()
     {
-        if ($this->recipe_cost_gross === null || $this->portion_price === null || $this->portion_price == 0) {
-            return 0;
-        }
-        return round((($this->portion_price - $this->recipe_cost_gross) / $this->portion_price) * 100, 0);
+        if ($this->is_divisible && $this->recipe_cost_gross!==null && $this->portion_price>0) return round(($this->portion_price-$this->recipe_cost_gross)/$this->portion_price*100,0); // Legacy weighted path.
+        return isset($this->economics['margin_percent']) ? (float)$this->economics['margin_percent'] : null;
     }
 
     public function getIdPackage()

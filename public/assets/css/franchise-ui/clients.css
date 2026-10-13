@@ -1,0 +1,37 @@
+/* Customer operations share the panel shell; state colors remain semantic. */
+.fb-clients { --cl-green: var(--fb-primary); --cl-sf: var(--fb-surface); --cl-sf2: var(--fb-soft); --cl-sf3: var(--fb-bg); --cl-t1: var(--fb-text); --cl-t2: var(--fb-muted); --cl-bd: var(--fb-border); }
+.fb-clients .page-heading { margin-bottom: 24px; }
+.fb-clients .fb-page-header:empty { display: none; }
+.fb-clients .client-details-wrap { max-width: none; }
+.fb-clients .client-details-hero, .fb-clients .offer-hero { background: var(--fb-soft); color: var(--fb-text); border: 1px solid var(--fb-border); border-radius: var(--fb-radius); box-shadow: none; }
+.fb-clients .client-details-hero h3, .fb-clients .client-details-hero .subtitle { color: var(--fb-text); }
+.fb-clients .detail-card, .fb-clients .offer-meta-card { border-color: var(--fb-border); box-shadow: none; }
+.fb-clients .cl-filter-bar, .fb-clients .cl-table-wrap, .fb-clients .cl-slider, .fb-clients .cl-modal { border-color: var(--fb-border); }
+.fb-clients .cl-filter-bar { background: var(--fb-soft); }
+.fb-clients .cl-filter-search-row input { font-family: var(--fb-font); }
+.fb-clients .cl-slider-header { background: var(--fb-soft); }
+.fb-clients .card > .card-header.bg-primary, .fb-clients .card > .card-header.bg-info { background: var(--fb-soft) !important; color: var(--fb-text) !important; }
+.fb-clients .card > .card-header.bg-primary h4, .fb-clients .card > .card-header.bg-info h4 { color: var(--fb-text); }
+.fb-clients .modal-body .table:not(.table-responsive .table) { min-width: 0; }
+.fb-clients .client-form-table { min-width: 0; width: 100%; }
+.fb-clients .client-form-table td { padding: 10px; }
+.fb-clients .btn-group { flex-wrap: wrap; gap: 6px; }
+.fb-clients .btn-group > .btn { border-radius: 999px !important; margin-left: 0 !important; }
+.fb-clients .form-control, .fb-clients .form-select { max-width: 100%; }
+.fb-clients .table-responsive { border-radius: 12px; }
+.fb-clients .table thead th { vertical-align: middle; }
+.fb-clients .table tfoot { background: var(--fb-soft); }
+@media (max-width: 767px) {
+ .fb-clients .client-form-table, .fb-clients .client-form-table tbody, .fb-clients .client-form-table tr, .fb-clients .client-form-table td { display: block; width: 100% !important; }
+ .fb-clients .client-form-table tr { border-bottom: 1px solid var(--fb-border); }
+ .fb-clients .client-form-table td { border: 0; padding: 6px 0; }
+ .fb-clients .card-header .float-end { float: none !important; }
+ .fb-clients .card-header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+ .fb-clients .card-header > .row { width: 100%; }
+ .fb-clients .cl-filter-search-row { flex-wrap: wrap; }
+}
+.fb-clients .page-heading h3 { font-family: var(--fb-display); font-size: 30px; color: var(--fb-text); }
+.fb-clients .client-create-fields > .row { row-gap: 16px; }
+.fb-clients .client-create-fields textarea { min-height: 70px; }
+.fb-clients .invoice-stat-card { border: 1px solid var(--fb-border); box-shadow: none; }
+.fb-clients .cl-table thead th { background: var(--fb-soft); color: var(--fb-muted); }

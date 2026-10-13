@@ -1,0 +1,85 @@
+{% extends "report/sale/base.twig" %}
+{% block page_heading %}<h3>{{ translations.reports }}</h3>{% endblock %}
+{% block content %}
+<section class="card fb-card">
+    <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.margin_in_selected_data_range }}</h4></div>
+    <div class="card-body fb-card-body report-generator">
+        <form method="get" action="{{ root }}/reports/sales/margin" id="margin-report-form">
+            <div class="row g-3">
+                <div class="col-12 col-md-6"><label class="form-label" for="date_from">{{ translations.date_from }}</label><input class="form-control" type="date" id="date_from" name="date_from" value="{{ dateFrom }}" required></div>
+                <div class="col-12 col-md-6"><label class="form-label" for="date_to">{{ translations.date_to }}</label><input class="form-control" type="date" id="date_to" name="date_to" value="{{ dateTo }}" required></div>
+            </div>
+            {% if reportErrorKey %}<div class="alert alert-danger mt-3" role="alert">{{ attribute(translations, reportErrorKey) }}</div>{% endif %}
+            <div class="report-actions mt-4 d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-primary" type="submit" data-margin-export-action>{{ translations.generate }} [PDF]</button>
+                <button class="btn btn-outline-primary" type="button" id="margin-csv-export" data-margin-export-action>
+                    <span class="spinner-border spinner-border-sm me-1" id="margin-csv-spinner" aria-hidden="true" hidden></span>
+                    <span id="margin-csv-label">{{ translations.export_csv }}</span>
+                </button>
+                <span class="text-muted small" id="margin-export-status" role="status" aria-live="polite" hidden></span>
+            </div>
+        </form>
+    </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+ const from = document.getElementById('date_from'), to = document.getElementById('date_to');
+ const validate = () => to.setCustomValidity(from.value && to.value && from.value > to.value ? {{ translations.date_from_must_be_less_than_date_to|json_encode(15)|raw }} : '');
+ from.addEventListener('input', validate); to.addEventListener('input', validate); validate();
+
+ const form = document.getElementById('margin-report-form');
+ const csvButton = document.getElementById('margin-csv-export');
+ const spinner = document.getElementById('margin-csv-spinner');
+ const label = document.getElementById('margin-csv-label');
+ const status = document.getElementById('margin-export-status');
+ const actions = document.querySelectorAll('[data-margin-export-action]');
+ if (!form || !csvButton || !spinner || !label || !status) return;
+
+ const setExportState = (isExporting, message = '') => {
+   actions.forEach((action) => { action.disabled = isExporting; });
+   spinner.hidden = !isExporting;
+   status.hidden = message === '';
+   status.textContent = message;
+ };
+
+ csvButton.addEventListener('click', async () => {
+   validate();
+   if (!form.reportValidity()) return;
+
+   setExportState(true, {{ translations.margin_exporting|json_encode(15)|raw }});
+   try {
+     const query = new URLSearchParams(new FormData(form));
+     const response = await fetch('{{ root }}/reports/sales/margin/csv?' + query.toString(), {
+       credentials: 'same-origin',
+       headers: { 'X-Requested-With': 'XMLHttpRequest' }
+     });
+     if (!response.ok) throw new Error('CSV export failed');
+
+     const contentDisposition = response.headers.get('Content-Disposition') || '';
+     const fileNameMatch = contentDisposition.match(/filename="?([^";]+)"?/i);
+     const fileName = fileNameMatch ? fileNameMatch[1] : 'sales-margin.csv';
+     const blobUrl = URL.createObjectURL(await response.blob());
+     const link = document.createElement('a');
+     link.href = blobUrl;
+     link.download = fileName;
+     document.body.appendChild(link);
+     link.click();
+     link.remove();
+     URL.revokeObjectURL(blobUrl);
+   } catch (error) {
+     status.hidden = false;
+     status.textContent = {{ translations.margin_export_error|json_encode(15)|raw }};
+   } finally {
+     spinner.hidden = true;
+     actions.forEach((action) => { action.disabled = false; });
+     if (status.textContent === {{ translations.margin_exporting|json_encode(15)|raw }}) {
+       status.hidden = true;
+       status.textContent = '';
+     }
+   }
+ });
+})();
+</script>
+{% endblock %}

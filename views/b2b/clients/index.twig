@@ -1,13 +1,13 @@
-{% extends "layouts/base.twig" %}
+{% extends "layouts/clients.twig" %}
 {% block title %}{{ translations.b2b_clients_title }}{% endblock %}
 
 {% block head %}
 <style>
     /* ── Design tokens ─────────────────────────────────────── */
-    :root {
-        --cl-green:  #1C3B2E;
+    .fb-clients {
+        --cl-green:  var(--fb-primary);
         --cl-sf:     #ffffff;
-        --cl-sf2:    #F0EDE9;
+        --cl-sf2:    var(--fb-soft);
         --cl-sf3:    #E5E1DC;
         --cl-t1:     #0E0E0E;
         --cl-t2:     #5A5A5A;
@@ -876,7 +876,7 @@
             <div class="cl-slider-subtitle" id="cl-info-slider-subtitle">{{ translations.info_slider_subtitle }}</div>
         </div>
         <button class="cl-slider-close" onclick="closeInfoSlider()" title="{{ translations.cancel }}">
-            <i class="bi bi-x-lg"></i>
+            <i class="bi bi-x"></i>
         </button>
     </div>
     <div class="cl-slider-body" id="cl-info-slider-body"></div>
@@ -902,7 +902,7 @@
             <div class="cl-slider-subtitle">{{ translations.commercial_profile_slider_subtitle }}</div>
         </div>
         <button class="cl-slider-close" onclick="closeAttrSlider()" title="{{ translations.cancel }}">
-            <i class="bi bi-x-lg"></i>
+            <i class="bi bi-x"></i>
         </button>
     </div>
     <div class="cl-slider-body" id="cl-slider-body">
@@ -2600,4 +2600,3 @@ async function saveAttrSlider() {
 })();
 </script>
 {% endblock %}
-

@@ -1,0 +1,17 @@
+{% extends 'layouts/franchise_print.twig' %}
+{% block title %}{{ translations.franchise_production_sheet }} — {{ date }}{% endblock %}
+{% block content %}
+<div class="d-print-none mb-3">
+    <a class="btn btn-outline-secondary" href="{{ root }}/client-orders?date={{ date|url_encode }}">{{ translations.franchise_back }}</a>
+    {% if not errorKey %}<button class="btn btn-primary" onclick="window.print()">{{ translations.franchise_print }}</button>{% endif %}
+</div>
+<h1>{{ translations.franchise_production_sheet }} — {{ date }}</h1>
+{% if errorKey %}<div class="alert alert-danger">{{ translations[errorKey] }}</div>{% else %}
+<p>{{ translations.franchise_production_note }}</p>
+<table class="table table-bordered"><thead><tr><th>{{ translations.franchise_product }}</th><th>{{ translations.franchise_quantity }}</th><th>{{ translations.franchise_weight }}</th><th>{{ translations.franchise_portion }}</th></tr></thead>
+<tbody>{% for product in production %}<tr>
+<td>{{ product.name }} (#{{ product.id_product }}){% for option in product.options|default([]) %}<div class="small">{{ option.name }}: {{ option.value }}</div>{% endfor %}</td><td>{{ product.quantity }}</td>
+<td>{% if product.weight_grams is not null %}{{ product.weight_grams }} g{% endif %}</td>
+<td>{{ product.product_portion_type }}{% if product.id_product_portion %} (#{{ product.id_product_portion }}){% endif %}</td>
+</tr>{% else %}<tr><td colspan="4">{{ translations.franchise_no_products }}</td></tr>{% endfor %}</tbody></table>
+{% endif %}{% endblock %}

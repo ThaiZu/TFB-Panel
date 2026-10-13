@@ -82,6 +82,12 @@ class Offer extends Controller
         $this->view("client/offer", $data);
     }
 
+    public function economics($productId)
+    {
+        header('Content-Type: application/json');
+        echo json_encode($this->productService->getEconomics((int)$productId, (string)($_GET['sale_price_gross'] ?? '')));
+    }
+
     public function sendOfferByEmail()
     {
         $contentType = $_SERVER['CONTENT_TYPE'] ?? '';

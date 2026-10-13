@@ -1,5 +1,3 @@
-<?php $this->view("page_components/header"); ?>
-
 <style>
     #sticky-bar {
         position: sticky;
@@ -68,7 +66,7 @@
         <?php endif; ?>
 
         <!-- Nagłówek zamówienia — kompaktowe karty -->
-        <div class="card mb-3">
+        <div class="card fb-card mb-3">
             <div class="card-body py-3">
                 <input type="hidden" id="id_order" value="<?= $order->getId() ?>">
                 <div class="row g-3 align-items-center">
@@ -100,7 +98,7 @@
         </div>
 
         <!-- Tabela produktów -->
-        <div class="card">
+        <div class="card fb-card">
             <div class="card-body p-0">
                 <table class="table table-hover table-sm mb-0" id="delivery-table">
                     <thead>
@@ -268,9 +266,30 @@
     </div>
 </div>
 
+<div class="modal fade" id="catalogMappingMismatchModal" tabindex="-1" aria-labelledby="catalogMappingMismatchTitle" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="catalogMappingMismatchTitle">Brak mapowania katalogowego</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $translations['close'] ?>"></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Nie można bezpiecznie przyjąć części produktów, ponieważ ich pozycje nie mają poprawnego mapowania do katalogu dostawcy.</p>
+                <p class="text-muted small">Po potwierdzeniu dostawa zostanie zapisana tylko dla pozostałych, poprawnie zmapowanych produktów. Pozycje z poniższej listy nie zmienią stanu magazynowego ani ceny surowca.</p>
+                <div id="catalogMappingMismatchItems" class="table-responsive"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Wróć do dostawy</button>
+                <button id="confirmExcludeUnmappedProducts" type="button" class="btn btn-warning">Przyjmij bez tych produktów</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script type="text/javascript">
     let _qtyModalRow  = null;
     let _qtyModalMode = `qty`; // `qty` | `price`
+    let _deliverySaveButton = null;
 
     /* ── helpers ─────────────────────────────── */
     function getDeliveredCell(row) { return row.querySelector(`.delivered_qty`); }
@@ -436,7 +455,30 @@
     });
 
     /* ── save ────────────────────────────────── */
-    async function saveOrder(btn) {
+    function mappingReason(issue) {
+        const labels = {
+            ORDER_ITEM_NOT_FOUND: `Brak pozycji w zamówieniu`,
+            MAPPING_NOT_FOUND: `Brak mapowania katalogowego`,
+            MAPPING_POINTS_TO_ANOTHER_MATERIAL: `Mapowanie wskazuje inny surowiec`,
+            SUPPLIER_NOT_INTEGRATED: `Dostawca nie jest zintegrowany`
+        };
+        return labels[issue.reason] || `Niepoprawne mapowanie`;
+    }
+
+    function showCatalogMappingMismatch(issues, saveButton) {
+        _deliverySaveButton = saveButton;
+        const target = document.getElementById(`catalogMappingMismatchItems`);
+        target.innerHTML = `<table class="table table-sm align-middle mb-0"><thead><tr><th>Surowiec</th><th>SKU</th><th>Problem</th></tr></thead><tbody>${issues.map(issue => `<tr><td>${String(issue.material_name || `#${issue.material_id}`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${String(issue.supplier_sku || `—`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${mappingReason(issue)}</td></tr>`).join(``)}</tbody></table>`;
+        new bootstrap.Modal(document.getElementById(`catalogMappingMismatchModal`)).show();
+    }
+
+    document.getElementById(`confirmExcludeUnmappedProducts`).addEventListener(`click`, () => {
+        const modalElement = document.getElementById(`catalogMappingMismatchModal`);
+        bootstrap.Modal.getInstance(modalElement)?.hide();
+        if (_deliverySaveButton) saveOrder(_deliverySaveButton, true);
+    });
+
+    async function saveOrder(btn, confirmExcludeUnmappedProducts = false) {
         try {
             btn.disabled = true;
             const origText = btn.textContent.trim();
@@ -458,6 +500,7 @@
                 materials.push({
                     supplier_sku           : ds.sku,
                     id_material            : ds.idMaterial,
+                    material_name          : ds.name,
                     ordered_pack_qty       : orderedQty,
                     delivered_pack_qty     : deliveredQty,
                     pack_diff_qty          : deliveredQty - orderedQty,
@@ -468,16 +511,30 @@
             });
 
             const id_order = document.getElementById(`id_order`).value;
+            Swal.fire({
+                title: `Przyjmowanie dostawy`,
+                html: `Zapisywanie pozycji dostawy, aktualizacja cen i stanów magazynowych. To może potrwać chwilę.`,
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: () => Swal.showLoading()
+            });
             const result = await api(`/ajax/material-orders/${id_order}/delivery`, {
                 method: `POST`,
-                data: { id_order, delivered_on: deliveredOn, materials }
+                data: { id_order, delivered_on: deliveredOn, materials, confirm_exclude_unmapped_products: confirmExcludeUnmappedProducts }
             });
+            Swal.close();
 
             // Przywróć przycisk przed Swalem
             btn.disabled = false;
             btn.textContent = origText;
 
             if (!result.success) {
+                const issues = result.errors?.unmapped_products;
+                if (!confirmExcludeUnmappedProducts && Array.isArray(issues) && issues.length) {
+                    showCatalogMappingMismatch(issues, btn);
+                    return;
+                }
                 // Całkowity błąd — request nie przeszedł
                 Swal.fire({
                     icon: `error`,
@@ -490,6 +547,12 @@
 
             const deliveryOk  = result.data?.success_insert_delivery   === true;
             const costsOk     = result.data?.success_recalculate_costs  === true;
+            const excludedCount = Array.isArray(result.data?.excluded_unmapped_products)
+                ? result.data.excluded_unmapped_products.length
+                : 0;
+            const excludedNotice = excludedCount
+                ? `<br><span class="text-warning">⚠ Nie przyjęto produktów bez mapowania: ${excludedCount}.</span>`
+                : ``;
 
             if (deliveryOk && costsOk) {
                 // ✅ Wszystko OK
@@ -497,7 +560,7 @@
                     icon: `success`,
                     title: `<?= $translations['delivery_saved'] ?? 'Dostawa zapisana' ?>`,
                     html: `<span class="text-success">✔ <?= $translations['delivery_insert_success'] ?? 'Dostawa została zarejestrowana.' ?></span><br>
-                           <span class="text-success">✔ <?= $translations['costs_recalculated_success'] ?? 'Koszty zostały przeliczone.' ?></span>`,
+                           <span class="text-success">✔ <?= $translations['costs_recalculated_success'] ?? 'Koszty zostały przeliczone.' ?></span>${excludedNotice}`,
                     confirmButtonText: `OK`
                 });
                 window.location.href = `<?= ROOT ?>/material-orders/pending`;
@@ -536,11 +599,9 @@
 
         } catch (err) {
             console.error(err);
+            Swal.close();
             btn.disabled = false;
             showSnack(false, err.message || `<?= $translations['something_went_wrong'] ?>`);
         }
     }
 </script>
-
-
-<?php $this->view("page_components/footer"); ?>

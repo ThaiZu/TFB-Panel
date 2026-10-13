@@ -1,0 +1,4 @@
+{% extends 'layouts/material_orders.twig' %}
+{% block head %}{{ parent() }}{{ legacyClientStyles|raw }}{% endblock %}
+{% block order_content %}{{ legacyClientContent|raw }}{% endblock %}
+{% block scripts %}{{ legacyClientScripts|raw }}{% endblock %}

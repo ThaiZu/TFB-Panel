@@ -12,6 +12,7 @@ class CategoryModel {
     private $id_production_area;
     private $production_area_name;
     private $is_active;
+    private $price_coefficient;
 
 
     /**
@@ -27,6 +28,9 @@ class CategoryModel {
         $this->is_active = $data['is_active'] ?? null;
         $this->id_production_area = $data['id_production_area'] ?? null;
         $this->production_area_name = $data['production_area_name'] ?? null;
+        // Kategorie utworzone przed wprowadzeniem współczynnika otrzymują
+        // domyślną wartość, dopóki API nie zwróci jej z migracji.
+        $this->price_coefficient = $data['price_coefficient'] ?? 2.15;
     }
 
 
@@ -56,5 +60,9 @@ class CategoryModel {
 
     public function getProductionAreaName() {
         return $this->production_area_name;
+    }
+
+    public function getPriceCoefficient(): float {
+        return (float) $this->price_coefficient;
     }
 }

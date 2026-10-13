@@ -1,0 +1,58 @@
+{% extends "layouts/clients.twig" %}
+{% block title %}{{ translations.delivery_title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.delivery_title }}</h1>{% endblock %}
+{% block page_styles %}{{ parent() }}
+<link rel="stylesheet" href="{{ root }}/assets/vendors/leaflet/leaflet.css">
+<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/delivery-routes.css?v={{ builderVersions.css }}">
+<link rel="stylesheet" href="{{ root }}/assets/css/offices.css?v={{ builderVersions.office_css }}">
+<link rel="stylesheet" href="{{ root }}/assets/css/offices-overview.css?v={{ builderVersions.office_overview }}">
+{% endblock %}
+{% block content %}
+<section id="delivery-builder" class="dr">
+<nav class="dr-hub-nav" aria-label="{{ translations.delivery_hub_navigation }}">
+{% for key in ['routes','sites','offices','clients'] %}<button type="button" data-hub-tab="{{ key }}" aria-controls="dr-hub-{{ key }}" aria-current="{{ loop.first ? 'page' : 'false' }}"><span class="dr-hub-number">{{ loop.index }}</span><span><strong>{{ translations['delivery_hub_' ~ key] }}</strong><small>{{ translations['delivery_hub_' ~ key ~ '_hint'] }}</small></span><span class="dr-hub-count" data-hub-count="{{ key }}">—</span></button>{% endfor %}
+</nav>
+{% if errorKey %}<div class="alert alert-danger">{{ translations[errorKey] }}</div>{% endif %}
+<div id="dr-message" role="status" aria-live="polite"></div>
+<div id="dr-hub-message" role="status" aria-live="polite"></div>
+<section id="dr-hub-routes" data-hub-pane="routes">
+<section class="dr-driver-app-card" aria-disabled="true">
+<div class="dr-driver-app-icon" aria-hidden="true">📲</div>
+<div><h2>{{ translations.delivery_driver_app }}</h2><p>{{ translations.delivery_driver_app_hint }}</p></div>
+<span class="dr-development-badge">{{ translations.delivery_in_development }}</span>
+</section>
+<div class="dr-toolbar dr-tour-topbar"><div><p class="text-muted">{{ translations.delivery_dashboard_hint }}</p><label>{{ translations.delivery_date }} <input id="dr-date" class="form-control" type="date" value="{{ date }}"></label></div><div class="dr-actions"><a id="dr-print" class="btn btn-outline-secondary" href="{{ root }}/client-orders/delivery-routes/print?date={{ date|url_encode }}">{{ translations.delivery_print }}</a><button id="dr-google-settings" class="btn btn-outline-secondary">{{ translations.delivery_google_settings }}</button><button id="dr-site-manage" class="btn btn-outline-secondary">{{ translations.delivery_manage_sites }}</button><button id="dr-assign" class="btn btn-outline-secondary">{{ translations.delivery_assign }}</button></div></div>
+<section class="dr-panel dr-tour-unassigned"><div class="dr-route-heading"><div><h2>{{ translations.delivery_unassigned_sites }}</h2><p class="dr-hint">{{ translations.delivery_add_selected_hint }}</p></div><div class="dr-actions"><div class="dr-actions dr-tabs" role="tablist" aria-label="{{ translations.delivery_route_visualization }}"><button class="btn btn-outline-primary is-active" id="dr-map-tab" role="tab" aria-selected="true">🗺 {{ translations.delivery_map }}</button><button class="btn btn-outline-primary" id="dr-timeline-tab" role="tab" aria-selected="false">☰ {{ translations.delivery_timeline }}</button></div><button id="dr-quick" class="btn btn-outline-primary">{{ translations.delivery_quick }}</button><button id="dr-new" class="btn btn-primary">+ {{ translations.delivery_new }}</button></div></div><div id="dr-unassigned"></div><button id="dr-site-new" class="btn btn-sm btn-outline-primary">+ {{ translations.delivery_new_site }}</button></section>
+<div id="dr-stats" class="dr-stats"></div>
+<section class="dr-panel dr-tour-routes"><div class="dr-route-heading"><div><h2>{{ translations.delivery_routes_overview }}</h2><p class="dr-hint">{{ translations.delivery_routes_overview_hint }}</p></div><label class="dr-route-search" for="dr-search">{{ translations.delivery_search }}<input id="dr-search" type="search" class="form-control" placeholder="{{ translations.delivery_search }}"></label></div><div id="dr-routes" class="dr-route-list"></div></section>
+<section class="dr-main dr-panel"><div id="dr-selected"></div><section class="dr-route-visualization" aria-label="{{ translations.delivery_route_visualization }}"><div id="dr-map-view"><p class="dr-hint">{{ translations.delivery_map_hint }}</p><label class="dr-map-size" for="dr-map-size">{{ translations.delivery_map_size }} <input id="dr-map-size" type="range" min="260" max="900" step="20" value="420"></label><div id="dr-map"></div><div class="dr-map-legend"><span><i class="dr-map-legend-route"></i>{{ translations.delivery_map_legend_route }}</span><span><i class="dr-map-legend-order"></i>{{ translations.delivery_map_legend_order }}</span><span><i class="dr-map-legend-unassigned"></i>{{ translations.delivery_map_legend_unassigned }}</span></div><p id="dr-map-status" class="text-muted"></p></div><div id="dr-timeline" hidden></div></section><div id="dr-assignments"></div></section>
+<section class="dr-panel dr-hub-schedule"><div class="dr-route-heading"><div><h2>{{ translations.delivery_recurring_windows }}</h2><p class="dr-hint">{{ translations.delivery_schedule_hint }}</p></div><button id="dr-schedule-new" class="btn btn-outline-primary">+ {{ translations.delivery_add_window }}</button></div><div id="dr-schedule-list"></div></section>
+<section class="dr-panel dr-hub-schedule"><div class="dr-route-heading"><div><h2>{{ translations.delivery_closures }}</h2><p class="dr-hint">{{ translations.delivery_closures_hint }}</p></div><button id="dr-closure-new" class="btn btn-outline-primary">+ {{ translations.delivery_add_closure }}</button></div><div id="dr-closure-list"></div></section>
+<button type="button" class="btn btn-primary dr-publish-disabled" disabled aria-disabled="true" title="{{ translations.delivery_publish_hint }}">{{ translations.delivery_publish }}</button>
+</section>
+<section id="dr-hub-sites" data-hub-pane="sites" hidden><div class="dr-route-heading"><div><h2>{{ translations.delivery_hub_sites }}</h2><p class="dr-hint">{{ translations.delivery_hub_sites_hint }}</p></div><button id="dr-hub-site-new" class="btn btn-primary">+ {{ translations.delivery_new_site }}</button></div><section class="dr-sites-guide"><strong>{{ translations.delivery_hub_sites }}</strong><p>{{ translations.delivery_hub_sites_hint }}</p><small>{{ translations.delivery_add_selected_hint }}</small></section><div id="dr-hub-route-tiles" class="dr-hub-route-targets"></div><label class="dr-hub-search">{{ translations.delivery_search_sites }}<input id="dr-hub-site-search" type="search" class="form-control"></label><div id="dr-hub-sites-list" class="dr-hub-site-grid"></div></section>
+<section id="dr-hub-offices" data-hub-pane="offices" class="fb-offices" hidden>
+  <section class="dr-office-intro">
+    <div><h2>{{ translations.delivery_hub_offices }}</h2><p>{{ translations.delivery_offices_intro }}</p></div>
+    <div class="dr-actions"><button id="dr-hub-office-new" class="btn btn-primary">+ {{ officeTranslations.new_office }}</button><button id="dr-hub-refresh" class="btn btn-outline-secondary">{{ translations.delivery_refresh }}</button></div>
+  </section>
+  <section class="dr-office-assignment">
+    <div class="dr-office-step"><strong>{{ translations.delivery_office_step_title }}</strong><p>{{ translations.delivery_office_step_hint }}</p></div>
+    <section id="dr-hub-office-free" class="dr-office-unassigned"></section>
+    <p id="dr-hub-office-all-assigned" class="dr-office-all-assigned" hidden>✓ {{ translations.delivery_all_offices_assigned }}</p>
+    <div id="dr-hub-office-sites" class="dr-office-site-grid"></div>
+  </section>
+  {% include 'offices/workspace.twig' with {translations:officeTranslations,csrf:csrf_token} %}
+</section>
+<section id="dr-hub-clients" data-hub-pane="clients" hidden>
+  <div class="dr-client-heading"><div><h2>{{ translations.delivery_hub_clients }}</h2><p>{{ translations.delivery_clients_intro }}</p></div></div>
+  <section class="dr-client-filter-card"><div id="dr-client-filters" class="dr-client-filters"></div><div id="dr-client-quick-filters" class="dr-client-quick-filters"></div><div class="dr-client-filter-footer"><span id="dr-client-total" class="dr-client-total"></span><div class="dr-actions"><button id="dr-client-vies-all" class="btn btn-outline-secondary">{{ translations.delivery_vies_check_all }}</button><button id="dr-client-reset" class="btn btn-link">{{ translations.delivery_reset_filters }}</button></div></div></section>
+  <div id="dr-client-counts" class="dr-client-counts"></div>
+  <section id="dr-client-list" class="dr-client-list" aria-live="polite"></section>
+</section>
+</section>
+<dialog id="dr-hub-dialog" class="office-modal dr-hub-dialog" aria-labelledby="dr-hub-dialog-title"><form><header><h2 id="dr-hub-dialog-title"></h2><button type="button" data-hub-close class="office-close" aria-label="{{ translations.delivery_close }}">×</button></header><main><div id="dr-hub-dialog-error" role="alert"></div><div id="dr-hub-dialog-fields" class="dr-grid"></div></main><footer><button type="button" data-hub-close class="btn btn-outline-secondary">{{ translations.delivery_cancel }}</button><button type="submit" class="btn btn-primary">{{ translations.delivery_save }}</button></footer></form></dialog>
+<div class="modal fade" id="dr-modal" tabindex="-1" aria-labelledby="dr-modal-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content"><form id="dr-form"><div class="modal-header"><div><h2 class="modal-title fs-5" id="dr-modal-title"></h2><p class="dr-hint mb-0" id="dr-modal-hint"></p></div><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.delivery_close }}"></button></div><div class="modal-body"><div id="dr-form-error" role="alert"></div><div id="dr-fields"></div></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ translations.delivery_cancel }}</button><button class="btn btn-primary" id="dr-save">{{ translations.delivery_save }}</button></div></form></div></div></div>
+<script id="dr-bootstrap" type="application/json">{{ {root:root,csrf:csrf_token,currency_symbol:currency_symbol,date:date,routes:routes,sites:sites,assignments:assignments,orders:orders,clients:clients,offices:offices,depot_address:depot_address,t:translations}|json_encode(15)|raw }}</script>
+{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/vendors/leaflet/leaflet.js"></script><script src="{{ root }}/assets/js/delivery-route-builder.js?v={{ builderVersions.js }}"></script><script src="{{ root }}/assets/js/offices-onboarding.js?v={{ builderVersions.office_onboarding }}"></script><script src="{{ root }}/assets/js/offices-edit.js?v={{ builderVersions.office_edit }}"></script><script src="{{ root }}/assets/js/offices-sites.js?v={{ builderVersions.office_sites }}"></script><script src="{{ root }}/assets/js/offices.js?v={{ builderVersions.office_js }}"></script><script src="{{ root }}/assets/js/delivery-hub.js?v={{ builderVersions.hub }}"></script>{% endblock %}

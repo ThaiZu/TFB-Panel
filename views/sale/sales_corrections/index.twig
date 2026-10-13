@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.sales_corrections }}{% endblock %}
 
@@ -15,9 +15,9 @@
     {% set canDownload = true %}
     {% set canCancel = true %}
 
-    <div class="card mb-4">
-        <div class="card-header"><h4 class="card-title">{{ translations.filters }}</h4></div>
-        <div class="card-body">
+    <div class="card fb-card mb-4">
+        <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.filters }}</h4></div>
+        <div class="card-body fb-card-body">
             <form method="get" action="{{ root }}/sales-corrections" class="row g-3 align-items-end">
                 <div class="col-12 col-md-3">
                     <label class="form-label">{{ translations.correction_date_from }}</label>
@@ -70,9 +70,9 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header"><h4 class="card-title">{{ translations.sales_corrections_list }}</h4></div>
-        <div class="card-body">
+    <div class="card fb-card">
+        <div class="card-header fb-card-header"><h4 class="card-title">{{ translations.sales_corrections_list }}</h4></div>
+        <div class="card-body fb-card-body">
             {% if warnings is not empty %}
                 <div class="alert alert-warning">{{ warnings|join('<br>')|raw }}</div>
             {% endif %}

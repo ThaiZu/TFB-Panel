@@ -1,0 +1,20 @@
+.fb-product-flow #main #main-content{max-width:none;width:100%}
+.fb-product-flow .product-flow-heading-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.fb-product-flow .product-flow-kpi{border-top-color:var(--fb-primary)}
+.fb-product-flow .product-flow-kpi[data-kind=received]{border-top-color:var(--fb-success)}
+.fb-product-flow .product-flow-kpi[data-kind=waste]{border-top-color:var(--fb-primary)}
+.fb-product-flow .product-flow-kpi[data-kind=adjustment]{border-top-color:var(--fb-warning)}
+.fb-product-flow .product-flow-kpi strong{font-size:25px}
+.fb-product-flow .product-flow-positive{color:var(--fb-success)}
+.fb-product-flow .product-flow-negative{color:var(--fb-primary)}
+.fb-product-flow .product-flow-product{font-weight:500;color:var(--fb-text)}
+.fb-product-flow .product-flow-meta{display:block;margin-top:2px;font-size:11px;color:var(--fb-muted)}
+.fb-product-flow .product-flow-state{white-space:nowrap;font-variant-numeric:tabular-nums}
+.fb-product-flow .product-flow-toggle{padding-inline:9px}
+.fb-product-flow .product-flow-detail>td{padding:0!important;background:var(--fb-soft)}
+.fb-product-flow .product-flow-detail[hidden]{display:none}
+.fb-product-flow .product-flow-detail-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:14px}
+.fb-product-flow .product-flow-detail-grid dt{font-size:10px;font-weight:500;text-transform:uppercase;letter-spacing:.06em;color:var(--fb-muted)}
+.fb-product-flow .product-flow-detail-grid dd{margin:3px 0 0;overflow-wrap:anywhere;color:var(--fb-text)}
+.fb-product-flow .product-flow-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:14px}
+@media(max-width:767px){.fb-product-flow .product-flow-heading-actions{justify-content:flex-start}.fb-product-flow .product-flow-detail-grid{grid-template-columns:repeat(2,minmax(0,1fr)}.fb-product-flow .product-flow-hide-mobile{display:none}}

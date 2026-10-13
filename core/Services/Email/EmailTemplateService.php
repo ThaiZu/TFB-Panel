@@ -6,6 +6,7 @@ use App\User\Exceptions\DataNotFoundException;
 
 class EmailTemplateService
 {
+    private EmailTemplateRepository $emailTemplateRepository;
 
     /**
      * @param EmailTemplateRepository $emailTemplateRepository
@@ -15,9 +16,9 @@ class EmailTemplateService
         $this->emailTemplateRepository = $emailTemplateRepository;
     }
 
-    public function getByType($emailType)
+    public function getByType($emailType, string $locale = 'fr')
     {
-        return $this->emailTemplateRepository->getByType(\GlobalRegistry::get('user')->getIdShop(), $emailType);
+        return $this->emailTemplateRepository->getByType(\GlobalRegistry::get('user')->getIdShop(), $emailType, $locale);
     }
 
     public function patch($id, $data)

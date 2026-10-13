@@ -1,102 +1,12 @@
-{% extends 'layouts/base.twig' %}
+{% extends 'layouts/communication.twig' %}
+
+{% block ui_class %}{{ parent() }} fb-cases-index{% endblock %}
 
 {% block title %}{{ translations.cases_title }}{% endblock %}
 
 {% block head %}
     {{ parent() }}
-    <style>
-        /* ── Karty konsultantów ─────────────────────────── */
-        .consultant-card {
-            border-radius: 16px;
-            border: 1px solid rgba(0,0,0,.07);
-            background: #fff;
-            transition: box-shadow .18s ease, transform .18s ease;
-            overflow: hidden;
-        }
-        .consultant-card:hover {
-            box-shadow: 0 6px 24px rgba(0,0,0,.10);
-            transform: translateY(-2px);
-        }
-        .consultant-avatar {
-            width: 56px;
-            height: 56px;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.25rem;
-            font-weight: 700;
-            flex-shrink: 0;
-            background: linear-gradient(135deg, #4361ee, #3a0ca3);
-            color: #fff;
-        }
-        .consultant-position {
-            font-size: .78rem;
-            font-weight: 600;
-            letter-spacing: .04em;
-            text-transform: uppercase;
-            color: #4361ee;
-        }
-        .area-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: .3rem;
-            background: #f0f4ff;
-            color: #3a0ca3;
-            border-radius: 999px;
-            padding: .22rem .72rem;
-            font-size: .76rem;
-            font-weight: 600;
-            border: 1px solid rgba(67,97,238,.15);
-        }
-        .duty-item {
-            font-size: .82rem;
-            color: #555;
-            padding: .2rem 0;
-            border-bottom: 1px dashed #eee;
-        }
-        .duty-item:last-child { border-bottom: none; }
 
-        /* ── Sekcja spotkań ─────────────────────────────── */
-        .meeting-tile-date {
-            min-width: 54px;
-            width: 54px;
-            border-radius: 10px;
-            overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0,0,0,.09);
-            flex-shrink: 0;
-        }
-        .meeting-tile-date-top {
-            padding: .35rem .3rem .2rem;
-            text-align: center;
-        }
-        .meeting-tile-date-top .day  { font-size: 1.45rem; font-weight: 800; line-height: 1; }
-        .meeting-tile-date-top .mon  { font-size: .6rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-        .meeting-row {
-            border-radius: 12px;
-            background: #fff;
-            border: 1px solid rgba(0,0,0,.07);
-            padding: .9rem 1rem;
-            transition: box-shadow .15s;
-        }
-        .meeting-row:hover { box-shadow: 0 3px 12px rgba(0,0,0,.08); }
-        .urgency-dot {
-            width: 9px; height: 9px; border-radius: 50%;
-            background: #f72585;
-            flex-shrink: 0;
-            margin-top: 5px;
-        }
-
-        /* ── Stany puste ────────────────────────────────── */
-        .empty-state {
-            background: #f8f9fc;
-            border-radius: 16px;
-            padding: 3rem 1.5rem;
-            text-align: center;
-            color: #8694a4;
-        }
-        .empty-state i { font-size: 2.4rem; margin-bottom: .75rem; }
-    </style>
 {% endblock %}
 
 {% block page_heading %}

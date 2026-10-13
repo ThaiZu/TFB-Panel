@@ -1,5 +1,5 @@
 {# views/sale/transaction_details.twig #}
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/clients.twig" %}
 
 {% block title %}{{ translations.transaction_details }}{% endblock %}
 
@@ -60,11 +60,11 @@
 
         <div class="row g-4">
             <div class="col-12 col-lg-4">
-                <div class="card h-100">
-                    <div class="card-header">
+                <div class="card fb-card h-100">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title">{{ translations.summary }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <table class="table mb-0">
                             <tbody>
                             <tr>
@@ -130,11 +130,11 @@
                     </div>
                 </div>
 
-                <div class="card mt-4">
-                    <div class="card-header">
+                <div class="card fb-card mt-4">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title">{{ translations.transaction_remark }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         <input type="hidden" id="transaction_id" value="{{ transaction.getId() }}">
                         <textarea class="form-control" rows="5" id="transaction_remark">{{ transaction.getRemark() }}</textarea>
                         <button class="btn btn-primary mt-3 float-end" type="button" onclick="saveRemark({{ transaction.getId() }})">
@@ -145,11 +145,11 @@
             </div>
 
             <div class="col-12 col-lg-8">
-                <div class="card">
-                    <div class="card-header">
+                <div class="card fb-card">
+                    <div class="card-header fb-card-header">
                         <h4 class="card-title">{{ translations.transaction_items }}</h4>
                     </div>
-                    <div class="card-body">
+                    <div class="card-body fb-card-body">
                         {% if transaction.getProducts() is empty %}
                             <div class="alert alert-light mb-0">{{ translations.no_items_in_transaction }}</div>
                         {% else %}
@@ -190,11 +190,11 @@
                 </div>
 
                 {% if not clientIsAssigned %}
-                    <div class="card mt-4">
-                        <div class="card-header">
+                    <div class="card fb-card mt-4">
+                        <div class="card-header fb-card-header">
                             <h4 class="card-title">{{ translations.assign_client }}</h4>
                         </div>
-                        <div class="card-body">
+                        <div class="card-body fb-card-body">
                             <div class="form-check form-switch mb-4">
                                 <input class="form-check-input" type="checkbox" role="switch" id="enable_client_assignment" onchange="toggleClientAssignment()">
                                 <label class="form-check-label" for="enable_client_assignment">

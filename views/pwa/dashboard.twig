@@ -149,7 +149,7 @@
             return;
         }
 
-        const n = (v, dec = 2) => parseFloat(v || 0).toLocaleString(undefined, {
+        const n = (v, dec = 2) => v == null ? '—' : parseFloat(v).toLocaleString(undefined, {
             minimumFractionDigits: dec, maximumFractionDigits: dec
         });
 

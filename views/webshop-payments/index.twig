@@ -1,0 +1,39 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.wp_title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.wp_title }}</h1>{% endblock %}
+{% block content %}
+<div data-webshop-payments data-endpoint="{{ root }}/ajax/webshop/payments" data-csrf="{{ csrf }}">
+<script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+<a href="{{ root }}/webshop/settings" class="btn btn-outline-secondary mb-3">{{ translations.wp_back }}</a>
+<div class="fb-card mb-3"><div class="fb-card-body"><h2 class="h5">{{ translations.wp_title }}</h2><p>{{ translations.wp_intro }}</p><p data-checkout-scope class="alert alert-info mb-0">{{ translations.wp_scope }}</p></div></div>
+<div data-notice role="status" aria-live="polite" class="alert alert-info">{{ translations.wp_loading }}</div>
+<button type="button" data-retry class="btn btn-outline-primary mb-3" hidden>{{ translations.wp_retry }}</button>
+<section data-recovery class="fb-card mb-3" hidden aria-labelledby="stripe-recovery-heading"><div class="fb-card-body">
+<h2 id="stripe-recovery-heading" class="h5">{{ translations.wp_recovery_title }}</h2>
+<p data-recovery-explanation></p>
+<p data-recovery-next class="fw-semibold"></p>
+<div class="d-flex flex-wrap gap-2"><button type="button" data-check-status class="btn btn-outline-primary">{{ translations.wp_check_status }}</button><button type="button" data-copy-support class="btn btn-outline-secondary">{{ translations.wp_copy_support }}</button></div>
+<p class="small text-muted mt-2">{{ translations.wp_support_help }}</p>
+<label for="stripe-support-details" class="form-label small">{{ translations.wp_support_details }}</label>
+<textarea id="stripe-support-details" data-support-details class="form-control" rows="5" readonly></textarea>
+<p data-copy-result role="status" class="small mt-2 mb-0"></p>
+</div></section>
+<section data-account class="fb-card" hidden><div class="fb-card-body">
+<h2 class="h5">{{ translations.wp_account }}</h2>
+<dl class="row mb-3">
+<dt class="col-sm-4">{{ translations.wp_seller }}</dt><dd class="col-sm-8" data-value="seller"></dd>
+<dt class="col-sm-4">{{ translations.wp_environment }}</dt><dd class="col-sm-8" data-value="environment"></dd>
+<dt class="col-sm-4">{{ translations.wp_status }}</dt><dd class="col-sm-8" data-value="status"></dd>
+<dt class="col-sm-4">{{ translations.wp_charges }}</dt><dd class="col-sm-8" data-value="charges_enabled"></dd>
+<dt class="col-sm-4">{{ translations.wp_payouts }}</dt><dd class="col-sm-8" data-value="payouts_enabled"></dd>
+</dl>
+<p data-requirements class="text-muted" hidden>{{ translations.wp_requirements }}</p>
+<div data-seller-confirm class="mb-3" hidden><label class="form-check"><input type="checkbox" data-confirm class="form-check-input"><span class="form-check-label">{{ translations.wp_confirm }}</span></label></div>
+<p data-confirm-error class="text-danger" role="alert" hidden>{{ translations.wp_confirm_required }}</p>
+<div data-retry-confirm-wrap class="mb-3" hidden><label class="form-check"><input type="checkbox" data-retry-confirm class="form-check-input"><span class="form-check-label">{{ translations.wp_retry_confirm }}</span></label><p data-retry-confirm-error class="text-danger" role="alert" hidden>{{ translations.wp_retry_confirm_required }}</p></div>
+<div class="d-flex flex-wrap gap-2"><button type="button" data-onboard class="btn btn-primary" disabled>{{ translations.wp_connect }}</button><button type="button" data-refresh class="btn btn-outline-primary" disabled>{{ translations.wp_refresh }}</button></div>
+<div data-onboarding-progress class="alert alert-info mt-3 mb-0" role="status" aria-live="polite" hidden><span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span><span>{{ translations.wp_connecting }}</span></div>
+</div></section></div>
+<style>[data-webshop-payments] [hidden]{display:none!important}[data-webshop-payments] dd{overflow-wrap:anywhere}</style>
+{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/webshop-payments.js?v={{ asset_version }}" defer></script>{% endblock %}

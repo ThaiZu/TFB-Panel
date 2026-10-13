@@ -9,6 +9,6 @@ interface IRecipeElement
     public function getIdUnit(): int;
     public function getUnitName(): string;
     public function getAllergens(): array;
-    public function getCalculatedReqPriceNet(): float;
-    public function getCalculatedReqPriceGross(): float;
+    public function getCalculatedReqPriceNet(): ?float;
+    public function getCalculatedReqPriceGross(): ?float;
 }

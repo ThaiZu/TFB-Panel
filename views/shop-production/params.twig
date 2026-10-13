@@ -1,0 +1,26 @@
+{% extends 'layouts/shop_operations.twig' %}
+{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/shop-production.css?v={{ assetVersion }}">{% endblock %}
+{% block content %}
+<main class="sp-production" data-production>
+    {% include 'shop-production/_nav.twig' %}
+    <h1>{{ translations.title }}</h1>
+    <p>{{ translations.scope_help }}</p>
+    {% if errorKey %}<p role="alert" class="sp-error">{{ attribute(translations, errorKey) }}</p>{% endif %}
+    {% if loaded %}
+        <p>{{ translations.timezone }}: <strong>{{ settings.timezone }}</strong></p>
+        <noscript><p role="alert">{{ translations.javascript_required }}</p></noscript>
+        <p data-storage-warning role="alert" hidden>{{ translations.storage_unavailable }}</p>
+        <form data-section="settings" action="{{ root }}/production/settings" method="post">
+            <h2>{{ translations.settings }}</h2>
+            <p>{{ translations.revision }}: <span data-revision>{{ settings.revision }}</span> · <span data-persisted>{{ settings.persisted ? translations.persisted : translations.defaults }}</span></p>
+            <p data-notice role="status" aria-live="polite"></p>
+            <ul data-warnings>{% for warning in settings.warnings %}<li>{{ warning.code }}</li>{% endfor %}</ul>
+            <fieldset data-editor disabled><legend class="visually-hidden">{{ translations.settings }}</legend><div data-fields></div></fieldset>
+            <div class="sp-actions"><button type="submit" data-save disabled>{{ translations.save }}</button><button type="button" data-retry hidden>{{ translations.retry }}</button><button type="button" data-rebase hidden>{{ translations.rebase }}</button></div>
+        </form>
+        <button type="button" data-params-print>{{ translations.print }}</button>
+        <script type="application/json" id="sp-bootstrap">{{ {settings: settings, resources: resources, csrf: csrf, draftScope: draftScope, root: root, translations: translations}|json_encode(15)|raw }}</script>
+    {% endif %}
+</main>
+{% endblock %}
+{% block scripts %}{{ parent() }}{% if loaded %}<script src="{{ root }}/assets/js/shop-production.js?v={{ assetVersion }}" defer></script>{% endif %}{% endblock %}

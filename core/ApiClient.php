@@ -8,20 +8,24 @@ use GlobalRegistry;
 class ApiClient
 {
     private $baseUrl;
-    private $jwtToken;
+    private $cookieManager;
     private $userHeaderProvider;
 
     public function __construct($baseUrl, CookieManager $cookieManager, UserHeaderProvider $userHeaderProvider)
     {
         $this->baseUrl = $baseUrl;
-        $this->jwtToken = $cookieManager->getAccessToken();
+        $this->cookieManager = $cookieManager;
         $this->userHeaderProvider = $userHeaderProvider;
     }
 
     private function getHeaders() {
         $headers = [];
-        if ($this->jwtToken) {
-            $headers[] = 'Authorization: Bearer ' . $this->jwtToken;
+        // The access token can be refreshed by AuthMiddleware after this
+        // client has been constructed. Read it when the request is sent,
+        // rather than retaining an expired snapshot for the whole request.
+        $jwtToken = $this->cookieManager->getAccessToken();
+        if ($jwtToken) {
+            $headers[] = 'Authorization: Bearer ' . $jwtToken;
         }
 
         $language = $this->userHeaderProvider->getLanguage();
@@ -96,6 +100,7 @@ class ApiClient
         } else {
             $decoded_data = json_decode($body, true);
             $response['description'] = $decoded_data['description'] ?? null;
+            $response['errors'] = is_array($decoded_data['errors'] ?? null) ? $decoded_data['errors'] : [];
         }
 
         return $response;
@@ -106,6 +111,7 @@ class ApiClient
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
         $ch = curl_init($url);
+
         curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
         curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -115,6 +121,8 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
 
         $result = curl_exec($ch);
+
+
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
 
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
@@ -161,7 +169,7 @@ class ApiClient
         return json_decode($response, true);
     }
 
-    public function post($endpoint, $data) {
+    public function post($endpoint, $data, ?int $timeoutMs = null) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
         $ch = curl_init($url);
@@ -171,6 +179,12 @@ class ApiClient
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
+
+        // Callers can opt into a bounded timeout; existing requests are unchanged.
+        if ($timeoutMs !== null) {
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT_MS, $timeoutMs);
+            curl_setopt($ch, CURLOPT_TIMEOUT_MS, $timeoutMs);
+        }
 
         $result = curl_exec($ch);
 
@@ -189,12 +203,13 @@ class ApiClient
             $response['inserted_id'] = $decoded_data['inserted_id'] ?? null;
             $response['success'] = true;
 
-            if(isset($decoded_data['data'])){
-                $response['data'] = $decoded_data['data'];
-            }
+            // Legacy endpoints wrap payloads in `data`, while the newer API
+            // controllers return the aggregate directly. Preserve both shapes.
+            $response['data'] = is_array($decoded_data) ? ($decoded_data['data'] ?? $decoded_data) : [];
         } else {
             $decoded_data = json_decode($result, true);
             $response['description'] = $decoded_data['description'] ?? null;
+            $response['errors'] = is_array($decoded_data['errors'] ?? null) ? $decoded_data['errors'] : [];
         }
 
         return $response;
@@ -215,16 +230,16 @@ class ApiClient
 
         $response = curl_exec($ch);
 
+        $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
-        $response_code = curl_getinfo($ch)['http_code'];
 
         $decoded_data = json_decode($response, true);
 
         if($response_code == 200 || $response_code == 201 || $response_code == 204)
-            return ['success' => true, 'message' => ""];
+            return ['success' => true, 'message' => "", 'data' => is_array($decoded_data) ? ($decoded_data['data'] ?? $decoded_data) : [], 'code' => $response_code];
 
 
-        return ['success' => false, 'description' => $decoded_data['description']];
+        return ['success' => false, 'description' => $decoded_data['description'] ?? null, 'errors' => is_array($decoded_data['errors'] ?? null) ? $decoded_data['errors'] : [], 'code' => $response_code];
     }
 
     public function put($endpoint, $data) {
@@ -244,6 +259,8 @@ class ApiClient
         $result = curl_exec($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];
+        $transportError = $result === false ? curl_error($ch) : '';
+        curl_close($ch);
         $response['message'] = "";
         $response['inserted_id'] = -1;
         $response['success'] = false;
@@ -255,9 +272,12 @@ class ApiClient
             $response['message'] = $decoded_data['message'] ?? null;
             $response['inserted_id'] = $decoded_data['inserted_id'] ?? null;
             $response['success'] = true;
+            // See post(): office endpoints return their aggregate directly.
+            $response['data'] = is_array($decoded_data) ? ($decoded_data['data'] ?? $decoded_data) : [];
         } else {
             $decoded_data = json_decode($result, true);
-            $response['description'] = $decoded_data['description'] ?? null;
+            $response['description'] = $decoded_data['description'] ?? ($transportError !== '' ? $transportError : null);
+            $response['errors'] = is_array($decoded_data['errors'] ?? null) ? $decoded_data['errors'] : [];
         }
 
         return $response;
@@ -278,9 +298,6 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
         $result = curl_exec($ch);
-show($url);
-show($data);
-show($result); exit();
         $response_code = curl_getinfo($ch)['http_code'];
         $response['message'] = "";
         $response['inserted_id'] = -1;
@@ -294,6 +311,8 @@ show($result); exit();
             $response['message'] = $decoded_data['message'] ?? null;
             $response['inserted_id'] = $decoded_data['inserted_id'] ?? null;
             $response['success'] = true;
+            // See post(): office endpoints return their aggregate directly.
+            $response['data'] = is_array($decoded_data) ? ($decoded_data['data'] ?? $decoded_data) : [];
 
         } else {
             $decoded_data = json_decode($result, true);
@@ -399,4 +418,3 @@ show($result); exit();
         return $response;
     }
 }
-

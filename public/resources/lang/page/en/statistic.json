@@ -6,6 +6,7 @@
   "category": "Category",
   "client_qty": "Client count",
   "cost": "Cost",
+  "cost_gross": "Cost, gross",
   "customer_distribution_hour": "Customer distribution / hour",
   "data_not_found": "Data not found",
   "date": "Date",

@@ -1,47 +1,44 @@
-<?php $this->view("page_components/header"); ?>
-
-
-    <div class="page-heading">
+<div class="page-heading">
         <h3><?= $translations['order'] ?></h3>
     </div>
     <div class="page-content">
         <div class="section">
 
-            <div class="card">
-                <div class="card-header">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header">
                     <h4 class="card-title"><?= $translations['list_of_suppliers'] ?></h4>
                 </div>
                 <div class="card-content">
-                    <div class="card-body px-3 py-4-5">
+                    <div class="card-body fb-card-body">
                         <?php if (!empty($errors)): ?>
                             <div class="row">
-                                <div class="col-4"></div>
-                                <div class="col-4">
+                                <div class="d-none"></div>
+                                <div class="col-12">
                                     <div class="alert alert-danger text-center"
                                          role="alert"><?= implode("<br>", $errors) ?></div>
                                 </div>
                             </div>
                         <?php endif; ?>
                         <div class="row mt-5">
-                            <div class="col-4"></div>
-                            <div class="col-4 text-center">
+                            <div class="d-none"></div>
+                            <div class="col-12 col-md-6">
                                 <p><?= $translations['supplier'] ?></p>
                                 <h2><?= $supplier->getName(); ?></h2>
                             </div>
                         </div>
 
                         <div class="row mt-5 mb-5">
-                            <div class="col-4"></div>
-                            <div class="col-4">
+                            <div class="d-none"></div>
+                            <div class="col-12">
                                 <input class="flatpickr-input form-control" name="delivery_date" id="delivery_date"
-                                       placeholder="Kliknij, by wybrać datę" readonly
+                                       placeholder="<?= $translations['select_delivery_date'] ?>" readonly
                                        onchange="loadOrderItems(this.value)">
                             </div>
                         </div>
 
                         <div class="row mt-5">
-                            <div class="col-4"></div>
-                            <div class="col-4 text-center">
+                            <div class="d-none"></div>
+                            <div class="col-12 col-md-6">
                                 <p><?= $translations['remaining_time_to_order'] ?></p>
                                 <h3><span class="text-xxl font-bold" id="timer"></h3>
                             </div>
@@ -49,7 +46,7 @@
 
                         <div class="row mt-4">
                             <div class="col-12">
-                                <table class="table table-hover text-sm">
+                                <div class="table-responsive" tabindex="0"><table class="table table-hover text-sm">
                                     <thead style="position: sticky;top: 0" class="table-info">
                                     <th style="width: 2%"></th>
                                     <th style="width: 30%"><?= $translations['product_name'] ?></th>
@@ -67,7 +64,7 @@
                                     <tbody id="id_body_product_to_order">
 
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                             <div class="col-12  text-center">
                                 <div class="spinner-border" style="width: 3rem; height: 3rem; display: none" role="status" id="id_loading_spinner">
@@ -104,7 +101,7 @@
                                         <div class="row">
                                             <div class="panel panel-default ">
                                                 <div class="panel-body table-responsive" id="modal-product-table">
-                                                    <table class="table">
+                                                    <div class="table-responsive" tabindex="0"><table class="table">
                                                         <thead class=" bg-light-secondary">
                                                         <tr>
                                                             <th><?= $translations['product_name'] ?></th>
@@ -116,16 +113,16 @@
                                                         </thead>
                                                         <tbody id="id_modal_table_body">
                                                         </tbody>
-                                                    </table>
+                                                    </table></div>
                                                 </div>
                                             </div>
                                         </div>
                                         <div class="row mt-5">
-                                            <div class="col-4">
+                                            <div class="col-12">
 
                                             </div>
-                                            <div class="col-4"></div>
-                                            <div class="col-4">
+                                            <div class="d-none"></div>
+                                            <div class="col-12">
                                                 <h6><?= $translations['total'] ?><br></h6>
                                                 <h3><span id="totalPrice">0</span><span><?= APP_CURRENCY_SYMBOL ?></span></h3>
                                             </div>
@@ -154,7 +151,7 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="<?=ROOT?>/assets/js/bootstrap.bundle.min.js"></script>
+
 
     <script type="text/javascript">
         var orderSummaryModal = new bootstrap.Modal(document.getElementById("order_summary_modal"), {});
@@ -515,5 +512,3 @@
             }
         }
     </script>
-
-<?php $this->view("page_components/footer"); ?>

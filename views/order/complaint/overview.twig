@@ -1,4 +1,4 @@
-{% extends 'layouts/base.twig' %}
+{% extends "layouts/operations.twig" %}
 {% block title %}{{ translations.material_complaint }}{% endblock %}
 {% block page_heading %}
     <div class="page-heading">
@@ -17,8 +17,8 @@
         <div class="col-12">
 
             {# Filtry jako badge #}
-            <div class="card mb-3">
-                <div class="card-body py-3">
+            <div class="card fb-card mb-3">
+                <div class="card-body fb-card-body py-3">
                     <div class="d-flex flex-wrap align-items-center gap-1 mb-2">
                         <span class="text-muted small fw-semibold me-2" style="min-width:4.5rem;">{{ translations.status }}:</span>
                         <span class="badge rounded-pill filter-badge status-badge bg-secondary text-white active" data-value="all">{{ translations.all }}</span>
@@ -43,8 +43,8 @@
             </div>
 
             {# Tabela reklamacji #}
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center">
+            <div class="card fb-card">
+                <div class="card-header fb-card-header d-flex justify-content-between align-items-center">
                     <h4 class="card-title mb-0">{{ translations.overview }}</h4>
                     <div class="d-flex align-items-center gap-2 ms-auto">
                         <span class="badge bg-secondary" id="complaintsCount"></span>
@@ -52,7 +52,7 @@
                     </div>
                 </div>
                 <div class="card-content">
-                    <div class="card-body p-0">
+                    <div class="card-body fb-card-body p-0">
                         <div class="table-responsive">
                             <table class="table table-hover mb-0 table-sm" id="complaintsTable" style="font-size:.82rem;">
                                 <thead class="table-light">
@@ -240,8 +240,8 @@
 
                         {# Blok podsumowania rozpatrzenia — widoczny tylko gdy ACCEPTED lub REJECTED #}
                         <div class="col-12" id="modalResolutionBlock" style="display:none;">
-                            <div class="card border-0 rounded-3" id="modalResolutionCard">
-                                <div class="card-body py-3 px-3">
+                            <div class="card fb-card border-0 rounded-3" id="modalResolutionCard">
+                                <div class="card-body fb-card-body py-3 px-3">
                                     <h6 class="mb-3 d-flex align-items-center gap-2">
                                         <i class="bi bi-check2-all"></i>
                                         {{ translations.resolution_summary }}

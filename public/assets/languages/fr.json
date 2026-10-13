@@ -417,5 +417,10 @@
   "ready_for_sale": "Prête à la vente",
   "not_ready_for_sale": "Non prête à la vente",
   "full_product_equivalent": "Équivalent produit complet",
-  "sold_portions": "Portions vendues"
+  "sold_portions": "Portions vendues",
+  "mc_legacy_weighted": "Coût pondéré — hors périmètre v1",
+  "cost_breakdown": "Détail du coût de fabrication",
+  "price_source": "Source du prix",
+  "local_price": "Prix propre",
+  "reference_price": "Prix de référence"
 }

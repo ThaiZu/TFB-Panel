@@ -1,5 +1,6 @@
 <nav class="navbar navbar-expand navbar-light">
     <div class="container-fluid">
+        <button class="fb-menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="{{ translations.ui_navigation|default('Navigation') }}"><i class="bi bi-list" aria-hidden="true"></i></button>
 
         {% if not is_pwa() %}
         <a href="#" class="burger-btn d-block">
@@ -157,7 +158,7 @@
                                     id="global-search-clear"
                                     aria-label="{{ translations.navbar_search_clear|default('Wyczyść') }}"
                             >
-                                <i class="bi bi-x-lg"></i>
+                                <i class="bi bi-x"></i>
                             </button>
                         </div>
                         <div id="global-search-results" class="global-search-panel d-none"></div>
@@ -575,7 +576,7 @@
                         '<div class="d-flex gap-2 align-items-center">' +
                             '<span class="badge bg-light text-dark border">' + {{ translations.navbar_search_show_label|default('Pokaż:')|json_encode|raw }} + ' ' + escapeHtml(activeCount) + '</span>' +
                             '<button type="button" class="btn btn-sm btn-link text-muted p-0" data-search-action="close">' +
-                                '<i class="bi bi-x-lg"></i>' +
+                                '<i class="bi bi-x"></i>' +
                             '</button>' +
                         '</div>' +
                     '</div>' +

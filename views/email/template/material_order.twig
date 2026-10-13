@@ -1,0 +1,175 @@
+{% extends 'layouts/communication.twig' %}
+{% block ui_class %}{{ parent() }} fb-email-template{% endblock %}
+{% block title %}{{ translations.material_order_email_template }}{% endblock %}
+{% block head %}{{ parent() }}
+<link rel="stylesheet" href="{{ root }}/assets/vendors/summernote/summernote-lite.min.css">
+<link rel="stylesheet" href="{{ root }}/assets/css/modules/sticky-hint-email-template.css">
+{% endblock %}
+{% block content %}
+<div class="email-template-grid"><div class="email-template-form">
+
+<div class="card">
+    <div class="card-header">
+        <h4 class="card-title">{{ translations.material_order_email_template }}</h4>
+    </div>
+    <div class="card-content">
+        <div class="card-body px-3 py-4-5">
+            {% if errors is not empty %}
+                <div class="row g-3">
+
+                    <div class="col-12">
+                        <div class="alert alert-danger text-center" role="alert">{% for error in errors %}{{ error }}{% if not loop.last %}<br>{% endif %}{% endfor %}</div>
+                    </div>
+                </div>
+            {% else %}
+
+                <input type="hidden" id="id_template" value="{{ template.getId() }}">
+
+                <div class="row g-3 mb-4">
+                    <div class="col-12 col-md-5">
+                        <label class="form-label" for="email-template-locale">{{ translations.email_template_language|default('Template language') }}</label>
+                        <select id="email-template-locale" class="form-select" onchange="window.location.assign(window.location.pathname + '?locale=' + encodeURIComponent(this.value))">
+                            <option value="fr" {% if template_locale|default('fr') == 'fr' %}selected{% endif %}>{{ translations.french|default('Français') }}</option>
+                            <option value="nl" {% if template_locale|default('fr') == 'nl' %}selected{% endif %}>{{ translations.dutch|default('Nederlands') }}</option>
+                            <option value="en" {% if template_locale|default('fr') == 'en' %}selected{% endif %}>{{ translations.english|default('English') }}</option>
+                            <option value="pl" {% if template_locale|default('fr') == 'pl' %}selected{% endif %}>{{ translations.polish|default('Polski') }}</option>
+                        </select>
+                        <div class="form-text">{{ translations.email_template_language_hint|default('The recipient language selects the version sent.') }}</div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+
+                    <div class="col-12">
+                        <div class="row g-3">
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="email_bc">
+                                    {{ translations.bc }}
+                                </label>
+                                <input type="text" class="form-control" name="email_bc" id="email_bc" value="{{ template.getBC() }}">
+                            </div>
+                            <div class="col-12 col-md-6">
+                                <label class="form-label" for="email_bcc">
+                                    {{ translations.bcc }}
+                                </label>
+                                <input type="text" class="form-control" name="email_bcc" id="email_bcc" value="{{ template.getBCC() }}">
+                            </div>
+                        </div>
+
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <label class="form-label" for="email_subject">
+                                    {{ translations.subject }}
+                                </label>
+                                <div id="email_subject">{{ template.getSubject()|raw }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <label class="form-label" for="email_body">
+                                    {{ translations.body }}
+                                </label>
+                                <div id="email_body">{{ template.getBody()|raw }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <label class="form-label" for="email_franchisee_additional_body">
+                                    {{ translations.additional_franchisee_body }}
+                                </label>
+                                <div id="email_franchisee_additional_body">{{ template.getFranchiseeAdditionalBody()|raw }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <label class="form-label" for="email_franchisor_additional_body">
+                                    {{ translations.additional_franchisor_body }}
+                                </label>
+                                <div id="email_franchisor_additional_body">{{ template.getFranchisorAdditionalBody()|raw }}</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-5">
+                            <div class="col-12">
+                                <button class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#emailPreviewModal" onclick="prepareEmailPreview()">{{ translations.show_preview }}</button>
+
+                                <button class="btn btn-primary float-end" onclick="if(validateTemplateVariables()) saveTemplate()">{{ translations.save }}</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            {% endif %}
+
+        </div>
+    </div>
+</div>
+
+</div><aside class="email-template-hints"><div id="template-hints-box">
+    <strong>{{ translations.hints }}:</strong>
+    <ul id="template-hints-list"></ul>
+</div>
+
+</aside></div><div class="modal fade" id="emailPreviewModal" tabindex="-1" aria-labelledby="emailPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="emailPreviewModalLabel">{{ translations.email_preview }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+            </div>
+            <div class="modal-body">
+                <div><h3>{{ translations.subject }}:</h3></div>
+                <div id="email-preview-subject" class="mb-4 mt-4"></div>
+
+                <div class="mt-5"><h3>{{ translations.body }}:</h3></div>
+                <div id="email-preview-body" class="mt-4"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}{{ parent() }}
+{% if errors is empty %}
+<script>
+    window.translations = {{ translations|json_encode(15)|raw }};
+</script>
+<script src="{{ root }}/assets/vendors/jquery/jquery.min.js"></script>
+<script src="{{ root }}/assets/vendors/summernote/summernote-lite.min.js"></script>
+<script src="{{ root }}/assets/js/modules/email.js"></script>
+<script>
+
+    const currentWords = [
+        '[[ franchise_name ]]',
+        '[[ delivery_date ]]'
+    ];
+    const hintDescriptions = {
+        '[[ franchise_name ]]': '{{ translations.franchise_name_hint|e('js') }}',
+        '[[ delivery_date ]]': '{{ translations.delivery_date_hint|e('js') }}'
+    };
+    const sampleData = {
+        '[[ franchise_name ]]': 'XYZ',
+        '[[ delivery_date ]]': '08.07.2025'
+    };
+
+    initSummernote('#email_body', currentWords);
+    initSummernote('#email_franchisee_additional_body', currentWords);
+    initSummernote('#email_subject', currentWords, {
+        height: 100,
+        toolbar: false
+    });
+    initSummernote('#email_franchisor_additional_body', currentWords);
+    disableSummernote('#email_body');
+    disableSummernote('#email_subject');
+    disableSummernote('#email_franchisor_additional_body');
+    renderTemplateHints(currentWords);
+
+</script>
+{% endif %}
+{% endblock %}
