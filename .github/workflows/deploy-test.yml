@@ -13,7 +13,7 @@ concurrency:
 
 jobs:
   deploy:
-    name: Panel TEST - Dry Run
+    name: Panel TEST - Deploy
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -74,18 +74,19 @@ jobs:
             -o StrictHostKeyChecking=yes \
             "$SSH_USER@$SSH_HOST" \
             'echo "SSH connection successful"'
-
-      - name: Simulate Panel deployment
+            
+      - name: Deploy Panel to TEST
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}
           SSH_USER: ${{ secrets.SSH_USER }}
         run: |
-          rsync -avzn \
+          rsync -avz \
             --itemize-changes \
             --no-perms \
             --no-owner \
             --no-group \
             --omit-dir-times \
+            --chmod=Du=rwx,Dg=rwx,Do=rx,Fu=rw,Fg=rw,Fo=r \
             --exclude='.git/' \
             --exclude='.github/' \
             --exclude='.idea/' \
