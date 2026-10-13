@@ -106,16 +106,40 @@
         state.review.hidden=!state.conflict || state.recovery; state.review.disabled=state.busy || !!state.pending;
         state.discard.disabled=state.busy || !!state.pending || state.completed;
     }
-    function planSaveSpinner(state) {
-        if (state.operation!=='plan' || !window.Swal) return;
-        window.Swal.fire({title:t.plan_save_loading,text:t.plan_save_loading_help,allowEscapeKey:false,allowOutsideClick:false,didOpen:()=>window.Swal.showLoading()});
+    const planMutation = state => ['plan','recalculate','regenerate'].includes(state.operation);
+    const planMessage = (key,fallback) => typeof t[key]==='string' ? t[key] : fallback;
+    function validationSummary(validation) {
+        if (!validation || typeof validation!=='object' || Array.isArray(validation)) return '';
+        const names={
+            request_id:planMessage('validation_request_id','operation identifier'),
+            expected_revision:planMessage('validation_expected_revision','saved plan version'),
+            expected_settings_revision:planMessage('validation_expected_settings_revision','production settings version'),
+            expected_resources_revision:planMessage('validation_expected_resources_revision','production resources version'),
+        };
+        const fields=[...new Set(Object.keys(validation).map(field=>names[field] || planMessage('validation_unknown_field','operation data')))];
+        if (!fields.length) return '';
+        return planMessage('validation_fields_prefix','Check: {fields}.').replace('{fields}',fields.join(', '));
     }
-    async function planSaveResult(state, success) {
-        if (state.operation!=='plan') return false;
-        const title=success ? t.plan_save_success : t.plan_save_error;
-        const text=success ? t.plan_save_success_help : (state.message.textContent || t.plan_save_error);
+    function planMutationSpinner(state) {
+        if (!planMutation(state) || !window.Swal) return;
+        const recalculation=state.operation==='recalculate';
+        const regeneration=state.operation==='regenerate';
+        state.modalOpen=true;
+        window.Swal.fire({title:recalculation ? planMessage('recalculate_loading','Recalculating production plan') : regeneration ? planMessage('regenerate_loading','Generating a new plan') : t.plan_save_loading,
+            text:recalculation ? planMessage('recalculate_loading_help','The plan is being adjusted to the current cycles. Do not close this window.') : regeneration ? planMessage('regenerate_loading_help','A new proposal is being created from the forecast. Do not close this window.') : t.plan_save_loading_help,
+            allowEscapeKey:false,allowOutsideClick:false,didOpen:()=>window.Swal.showLoading()});
+    }
+    async function planMutationResult(state, success) {
+        if (!planMutation(state)) return false;
+        const recalculation=state.operation==='recalculate';
+        const regeneration=state.operation==='regenerate';
+        const title=success ? (recalculation ? planMessage('recalculate_success','Plan recalculated') : regeneration ? planMessage('regenerate_success','New plan generated') : t.plan_save_success)
+            : (recalculation ? planMessage('recalculate_error','The plan recalculation could not be confirmed') : regeneration ? planMessage('regenerate_error','The new plan generation could not be confirmed') : t.plan_save_error);
+        const text=success ? (recalculation ? planMessage('recalculate_success_help','The page will refresh to show the current cycle allocation.') : regeneration ? planMessage('regenerate_success_help','The page will refresh to show the current plan.') : t.plan_save_success_help)
+            : (state.message.textContent || title);
         if (window.Swal) {
-            window.Swal.close();
+            if (state.modalOpen) window.Swal.close();
+            state.modalOpen=false;
             await window.Swal.fire({icon:success ? 'success' : 'error',title,text,confirmButtonText:t.plan_save_close});
             return true;
         }
@@ -134,13 +158,18 @@
         const review=element('button',t.review_conflict); review.type='button'; review.dataset.review='';
         const discard=element('button',t.discard_draft); discard.type='button'; discard.dataset.discard='';
         actions.append(save,retry,review,discard); form.append(actions); parent.append(form);
-        const state={form,editor,message,save,retry,review,discard,draw,legend,body:copy(body),raw:{},pending:null,busy:false,dirty:false,conflict:false,completed:false,allowed,operation,endpoint,recovery,blockedRecovery:false,uncertain:false,
-            key:storageKey || `${draftPrefix}${seed.page}:${key}`,afterSuccess};
+        const state={form,editor,message,save,retry,review,discard,draw,legend,body:copy(body),initialBody:copy(body),raw:{},pending:null,busy:false,dirty:false,conflict:false,completed:false,allowed,operation,endpoint,recovery,blockedRecovery:false,uncertain:false,
+            key:storageKey || `${draftPrefix}${seed.page}:${key}`,afterSuccess,modalOpen:false,recoveryPresentation:false};
         try {
             const legacyKey=legacyPage ? state.key.replace(`${draftPrefix}${seed.page}:`,`${draftPrefix}${legacyPage}:`) : null;
             const storedKey=sessionStorage.getItem(state.key)!==null ? state.key : legacyKey;
             const old=JSON.parse(storedKey ? sessionStorage.getItem(storedKey) : null);
-            if (old && (old.dirty || old.pending) && ((old.body && typeof old.body==='object') || typeof old.pending==='string')) {
+            // Recalculation has no editable fields. A non-pending draft can
+            // only be an already rejected/stale command, so never let it keep
+            // overriding this page's current revisions after a reload.
+            if (old && operation==='recalculate' && typeof old.pending!=='string') {
+                sessionStorage.removeItem(storedKey);
+            } else if (old && (old.dirty || old.pending) && ((old.body && typeof old.body==='object') || typeof old.pending==='string')) {
             state.body=old.body && typeof old.body==='object' ? old.body : state.body; state.raw=old.raw && typeof old.raw==='object' ? old.raw : {}; state.pending=typeof old.pending==='string' ? old.pending : null; state.dirty=true; state.conflict=old.conflict===true;
             if (state.pending && !old.body) state.body=JSON.parse(state.pending);
             state.uncertain=!!state.pending;
@@ -210,15 +239,22 @@
     async function transmit(state) {
         if (state.busy || !state.pending || state.blockedRecovery) return;
         if (!persist(state)) {state.message.textContent=t.storage_unavailable;locks(state);return;}
-        state.busy=true; locks(state); state.message.textContent=t.saving; planSaveSpinner(state);
-        let planSaveSucceeded=false;
-        const abort=new AbortController(), timer=setTimeout(() => abort.abort(),20000);
+        state.busy=true; locks(state); state.message.textContent=t.saving; planMutationSpinner(state);
+        let planMutationSucceeded=false;
+        // Recalculation re-reads the forecast basis. Allow it more time than a
+        // short inventory mutation, while retaining an explicit finite bound.
+        const timeout=state.operation==='recalculate' ? 90000 : 20000;
+        const abort=new AbortController(), timer=setTimeout(() => abort.abort(),timeout);
         try {
             const response=await fetch(state.form.action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':seed.csrf},body:state.pending,signal:abort.signal});
-            const result=await response.json();
-            if (response.ok && result.success===true && validResult(result.data,state)) {
+            const raw=await response.text(); let result=null;
+            try { result=JSON.parse(raw); } catch (_) {
+                state.uncertain=true;
+                state.message.textContent=response.ok ? planMessage('operation_response_invalid','The server returned an invalid response. Retry the original request to check the outcome.') : planMessage('operation_server_unavailable','The server did not confirm the operation result. Retry the original request to check the outcome.');
+            }
+            if (response.ok && result?.success===true && validResult(result.data,state)) {
                 state.pending=null; state.dirty=false; state.conflict=false; state.completed=state.operation!=='simulate';state.uncertain=false;
-                planSaveSucceeded=state.operation==='plan';
+                planMutationSucceeded=planMutation(state);
                 state.message.textContent=(result.data.replayed ? t.replayed : t.operation_saved)+' '+t.refresh_after_save;
                 // A successful callback may redraw its form. Persist the cleared command
                 // first so that the newly created form cannot restore an obsolete,
@@ -229,22 +265,41 @@
                 // Its raw API response is operational evidence, not user-facing content.
                 else if (!['cycle-receipt','plan','recalculate','regenerate'].includes(state.operation)) { const proof=element('pre',operationResult(result.data,state.operation)); proof.className='sp-operation-result'; state.form.append(proof); }
                 state.afterSuccess?.(result.data,state);
-            } else if ([401,403].includes(response.status) && result.success===false && state.uncertain) {
+            } else if ([401,403].includes(response.status) && result?.success===false && state.uncertain) {
                 // This rejected retry cannot prove whether an earlier request
                 // committed. Keep its exact body/UUID until a semantic result.
                 state.message.textContent=label(response.status===401 ? 'session' : 'access')+' '+t.uncertain;
-            } else if ([401,403,404,409,413,422].includes(response.status) && result.success===false) {
+            } else if ([401,403,404,409,413,422].includes(response.status) && result?.success===false) {
+                const recoveredRecalculation=response.status===422 && state.operation==='recalculate' && state.recoveryPresentation;
                 state.pending=null; state.conflict=response.status===409;
                 state.uncertain=false;
-                state.message.textContent=label(response.status===401 ? 'session' : response.status===403 ? 'access' : response.status===409 ? 'operation_conflict' : 'invalid')+(result.code ? ` (${result.code})` : '');
-            } else {state.uncertain=true;state.message.textContent=t.uncertain;}
-        } catch (_) { state.uncertain=true;state.message.textContent=t.uncertain; }
+                // A rejected recovery proves that the original command did not
+                // commit. It may have been created by an old cached page and no
+                // longer be syntactically valid. Restore this page's fresh basis
+                // rather than leaving the operator trapped in that old request.
+                if (recoveredRecalculation) {
+                    state.body=copy(state.initialBody); state.raw={}; state.dirty=false; state.recoveryPresentation=false;
+                    state.save.hidden=false; state.retry.hidden=true;
+                    state.message.classList.remove('sp-plan-recalculate-pending');
+                }
+                const detail=response.status===422 ? validationSummary(result.validation) : '';
+                state.message.textContent=label(response.status===401 ? 'session' : response.status===403 ? 'access' : response.status===409 ? 'operation_conflict' : 'invalid')+(detail ? ` ${detail}` : result.code ? ` (${result.code})` : '');
+            } else if (response.ok && result?.success===true) {
+                state.uncertain=true;
+                state.message.textContent=planMessage('operation_response_invalid','The server returned an invalid response. Retry the original request to check the outcome.');
+            } else if (result!==null) {state.uncertain=true;state.message.textContent=planMessage('operation_server_unavailable','The server did not confirm the operation result. Retry the original request to check the outcome.');}
+        } catch (error) {
+            state.uncertain=true;
+            state.message.textContent=error?.name==='AbortError'
+                ? planMessage('operation_timeout','The response timed out. The operation may still have been saved. Retry the original request to check the outcome.')
+                : planMessage('operation_connection_error','The server could not be reached. The operation may still have been saved. Retry the original request to check the outcome.');
+        }
         finally { clearTimeout(timer); state.busy=false; persist(state); locks(state); }
-        if (state.operation==='plan') {
-            const displayedInModal=await planSaveResult(state,planSaveSucceeded);
+        if (planMutation(state)) {
+            const displayedInModal=await planMutationResult(state,planMutationSucceeded);
             // The response proves the write, but the current page holds the old
             // revision and source snapshot. Reload instead of unlocking stale data.
-            if (planSaveSucceeded && displayedInModal) window.location.reload();
+            if (planMutationSucceeded && displayedInModal) window.location.reload();
         }
     }
     function recoverCommands() {
@@ -660,6 +715,20 @@
             recalculateCommand.discard.remove();
             const actions=planCommand.form.querySelector('.sp-actions');
             actions.insertBefore(recalculateCommand.save,planCommand.retry);
+            // A previous recalculation whose result was not confirmed must not
+            // look like a permanently loading, unavailable action. Repeating
+            // the exact stored request is safe: it retains the original ID.
+            if (recalculateCommand.pending) {
+                recalculateCommand.recoveryPresentation=true;
+                recalculateCommand.save.hidden=true;
+                recalculateCommand.retry.dataset.recalculateRecoveryAction='';
+                recalculateCommand.retry.textContent=planMessage('recalculate_retry','Check recalculation result');
+                actions.insertBefore(recalculateCommand.retry,planCommand.retry);
+                const pending=element('p',planMessage('recalculate_pending','The result of the previous recalculation needs to be checked. Do not start a new recalculation; use the button below.'));
+                pending.className='sp-plan-recalculate-pending'; pending.setAttribute('role','status'); pending.setAttribute('aria-live','polite');
+                recalculateCommand.message.replaceWith(pending);
+                recalculateCommand.message=pending;
+            }
             const regenerateCommand=command(target,'regenerate','regenerate_plan',`plans/${p.id}/regenerate`,{expected_revision:p.revision,expected_settings_revision:data.settings.revision,expected_resources_revision:data.resources.revision,confirm_replace:true},
                 () => canPlan() && p.unallocated_receipts.length===0,(e) => e.append(element('p',p.unallocated_receipts.length ? t.unallocated_block : (t.regenerate_help || 'Replace manual quantities with a fresh forecast proposal.'))),'regenerate',null,false,null,
                 () => window.confirm(t.regenerate_confirm || 'Replace manually entered quantities with a fresh forecast proposal?'));

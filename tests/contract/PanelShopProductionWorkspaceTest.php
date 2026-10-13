@@ -7,6 +7,7 @@ require __DIR__.'/PanelShopProductionWorkspaceFixture.php';
 use App\User\Core\ApiClient;
 use App\User\Controllers\Production\ProductionController;
 use App\User\Repositories\Production\ProductionRepository;
+use App\User\Repositories\Production\ProductionValidationException;
 use App\User\Services\Production\ProductionService;
 final class WorkspaceApi extends ApiClient
 {
@@ -81,6 +82,14 @@ foreach ($cases as [$operation,$id,$date,$body,$result,$verb,$suffix]) {
     $before=count($api->calls); ob_start(); $id===null ? $controller->$method() : $controller->$method($id); $response=json_decode(ob_get_clean(),true);
     workspaceCheck(http_response_code()===403 && $response['success']===false && count($api->calls)===$before,'Actual CSRF gate '.$operation);
 }
+$api->override=['success'=>false,'code'=>422,'description'=>'PRODUCTION_INPUT_INVALID','errors'=>['expected_resources_revision'=>'Invalid or missing value']];
+try {
+    $service->command(7,'recalculate',['request_id'=>'validation-recalculate','expected_revision'=>4,'expected_settings_revision'=>2,'expected_resources_revision'=>3],'9007199254740993',null);
+    throw new RuntimeException('Expected production validation details');
+} catch (ProductionValidationException $error) {
+    workspaceCheck($error->validationErrors===['expected_resources_revision'=>'Invalid or missing value'],'Command validation retains the safe erroneous field for the panel');
+}
+$api->override=null;
 $api->override=['success'=>true,'data'=>['replayed'=>false]]; workspaceReject(fn()=>$service->command(7,'assignment',['request_id'=>'x','expected_revision'=>1,'expected_day_revision'=>1,'id_cycle_line'=>'1'],'1'),502);
 foreach ([401,403,404,409,422,500,503] as $code) { $api->override=['success'=>false,'code'=>$code,'data'=>['description'=>'UNALLOCATED_PRODUCTION_REQUIRES_ASSIGNMENT']]; workspaceReject(fn()=>$repo->readDay(7,'plans','2026-10-05'),$code); }
 $api->override=['success'=>true,'data'=>array_replace($fixture['plans'],['id'=>9007199254740993])]; workspaceReject(fn()=>$repo->readDay(7,'plans','2026-10-05'),502);
