@@ -1,0 +1,58 @@
+{% extends "layouts/clients.twig" %}
+{% block title %}{{ translations.b2c_clients }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.b2c_clients }}</h1>{% endblock %}
+{% block content %}
+<section class="section"><div class="card"><div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 mb-0">{{ translations.add }}</h2>
+        <a class="btn btn-outline-secondary" href="{{ root }}/Client/b2c">{{ translations.back }}</a>
+    </div>
+    <form id="b2c-client-create" novalidate>
+        <div id="b2c-client-error" class="alert alert-danger" role="alert" hidden></div>
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label" for="b2c-name">{{ translations.name }}</label><input class="form-control" id="b2c-name" name="name" autocomplete="given-name"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-surname">{{ translations.surname }}</label><input class="form-control" id="b2c-surname" name="surname" required autocomplete="family-name"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-phone">{{ translations.phone }}</label><input class="form-control" id="b2c-phone" name="phone" type="tel" required autocomplete="tel"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-email">{{ translations.email }}</label><input class="form-control" id="b2c-email" name="email" type="email" autocomplete="email"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-street">{{ translations.street }}</label><input class="form-control" id="b2c-street" name="street" autocomplete="address-line1"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-street-number">{{ translations.street_number }}</label><input class="form-control" id="b2c-street-number" name="street_number" autocomplete="address-line2"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-zip">{{ translations.zip }}</label><input class="form-control" id="b2c-zip" name="zip" autocomplete="postal-code"></div>
+            <div class="col-md-6"><label class="form-label" for="b2c-city">{{ translations.city }}</label><input class="form-control" id="b2c-city" name="city" autocomplete="address-level2"></div>
+            <div class="col-12"><label class="form-label" for="b2c-comment">{{ translations.comment }}</label><textarea class="form-control" id="b2c-comment" name="comment" rows="3"></textarea></div>
+        </div>
+        <div class="mt-4"><button class="btn btn-primary" type="submit">{{ translations.save }}</button></div>
+    </form>
+</div></div></section>
+{% endblock %}
+{% block scripts %}
+{{ parent() }}
+<script>
+(() => {
+    const form = document.getElementById('b2c-client-create');
+    const error = document.getElementById('b2c-client-error');
+    form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        error.hidden = true;
+        if (!form.reportValidity()) return;
+        const payload = Object.fromEntries(new FormData(form).entries());
+        try {
+            const response = await fetch('{{ root }}/ajax/b2c/clients', {
+                method: 'POST', credentials: 'same-origin',
+                headers: {'Content-Type': 'application/json', 'X-CSRF-Token': '{{ csrf|e('js') }}'},
+                body: JSON.stringify(payload)
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || !result.success) {
+                error.textContent = result.description || '{{ translations.undefined_error_occurred|default('Unable to save the client.')|e('js') }}';
+                error.hidden = false;
+                return;
+            }
+            window.location.assign('{{ root }}/Client/b2c');
+        } catch (_) {
+            error.textContent = '{{ translations.undefined_error_occurred|default('Unable to save the client.')|e('js') }}';
+            error.hidden = false;
+        }
+    });
+})();
+</script>
+{% endblock %}
