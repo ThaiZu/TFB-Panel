@@ -30,6 +30,11 @@ require_once __DIR__ . '/../controllers/Material/InventoryController.php';
 require_once __DIR__ . '/../services/Assistant/NavigationAssistantService.php';
 require_once __DIR__ . '/../controllers/Assistant/AssistantController.php';
 
+// B2C client creation uses the shop-scoped API route rather than legacy /clients.
+require_once __DIR__ . '/../repositories/B2C/B2CClientRepository.php';
+require_once __DIR__ . '/../services/B2C/B2CClientService.php';
+require_once __DIR__ . '/../controllers/B2C/ClientController.php';
+
 // Webshop delivery-interest overview uses explicit files for installations with cached Composer classmaps.
 require_once __DIR__ . '/../repositories/Webshop/DeliveryInterestRepository.php';
 require_once __DIR__ . '/../services/Webshop/DeliveryInterestService.php';

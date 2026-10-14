@@ -127,7 +127,7 @@
 
             <div class="card fb-card">
                 <div class="card-header fb-card-header">
-                    <h4 class="card-title"><?=$translations['b2c_clients']?> <a href="<?=ROOT?>/Client/b2c/new" class="btn btn-primary" role="button"><?=$translations['add']?></a> </h4>
+                    <h4 class="card-title"><?=$translations['b2c_clients']?> <a href="<?=ROOT?>/clients/b2c/new" class="btn btn-primary" role="button"><?=$translations['add']?></a> </h4>
                 </div>
                 <div class="card-content">
                     <div class="card-body fb-card-body ">
