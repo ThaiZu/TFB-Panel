@@ -35,11 +35,6 @@ require_once __DIR__ . '/../repositories/Webshop/DeliveryInterestRepository.php'
 require_once __DIR__ . '/../services/Webshop/DeliveryInterestService.php';
 require_once __DIR__ . '/../controllers/Webshop/DeliveryInterestController.php';
 
-// Production configuration classes are explicit for cached Composer classmaps.
-require_once __DIR__ . '/../repositories/Production/ProductionRepository.php';
-require_once __DIR__ . '/../services/Production/ProductionService.php';
-require_once __DIR__ . '/../controllers/Production/ProductionController.php';
-
 $builder = new ContainerBuilder();
 
 //mapowanie innych serwisów i zależności które tego wymagają
@@ -55,9 +50,6 @@ $builder->addDefinitions([
         );
     },
     ServiceFactory::class => \DI\create(),
-    \App\User\Repositories\Production\ProductionRepository::class => autowire(),
-    \App\User\Services\Production\ProductionService::class => autowire(),
-    \App\User\Controllers\Production\ProductionController::class => autowire(),
 
     // Meetings (Communication)
     \App\User\Repositories\Communication\MeetingRepository::class => \DI\autowire(),

@@ -1,8 +1,0 @@
-<div class="sp-ovens-layout">
-    <p class="sp-ovens-intro">{{ translations.schedule_help }}</p>
-    <section class="sp-ovens-resources" data-resources></section>
-    <section class="sp-ovens-controls" data-schedule-controls></section>
-    <section class="sp-ovens-schedule" data-schedule aria-label="{{ translations.tab_ovens }}"></section>
-</div>
-{% include 'shop-production/_resources.twig' with {resources: workspace.resources} %}
-<script type="application/json" id="sp-bootstrap">{{ {settings: workspace.settings, resources: workspace.resources, csrf: csrf, draftScope: draftScope, root: root, translations: translations}|json_encode(15)|raw }}</script>

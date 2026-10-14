@@ -54,4 +54,3 @@ const APP_DESC = "Best website on the planet";
 
 /** true means show errors **/
 const DEBUG = true;
-//test
