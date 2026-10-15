@@ -95,6 +95,14 @@
     "franchise_preparation": "Bestellingen voorbereiden",
     "franchise_read_only": "Alleen-lezenweergave. Toont alle statussen voor de gekozen afhaaldatum.",
     "franchise_pickup_date": "Afhaaldatum",
+    "franchise_date_from": "Datum vanaf",
+    "franchise_date_to": "Datum tot",
+    "franchise_date_presets": "Snelle datumbereik",
+    "franchise_date_today": "Vandaag",
+    "franchise_date_week": "Deze week",
+    "franchise_date_month": "Deze maand",
+    "franchise_filter": "Filteren",
+    "franchise_loading_orders": "Bestellingen laden…",
     "franchise_show": "Tonen",
     "franchise_empty": "Geen bestellingen voor de gekozen datum.",
     "franchise_order": "Bestelling",
@@ -259,6 +267,6 @@
     "od_current_address": "Adres uit het actuele klantdossier",
     "hub_order_source": "Herkomst bestelling",
     "hub_order_source_webshop": "Webshop",
-    "hub_order_source_store": "Fysieke winkel",
+    "hub_order_source_store": "POS",
     "hub_order_source_note": "Het herkomstfilter blijft actief wanneer u de bestelstatus wijzigt."
 }

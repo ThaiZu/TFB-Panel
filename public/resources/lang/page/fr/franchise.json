@@ -95,6 +95,14 @@
     "franchise_preparation": "Préparation des commandes",
     "franchise_read_only": "Vue en lecture seule. Affiche tous les statuts pour la date de retrait sélectionnée.",
     "franchise_pickup_date": "Date de retrait",
+    "franchise_date_from": "Date de début",
+    "franchise_date_to": "Date de fin",
+    "franchise_date_presets": "Plage de dates rapide",
+    "franchise_date_today": "Aujourd’hui",
+    "franchise_date_week": "Cette semaine",
+    "franchise_date_month": "Ce mois-ci",
+    "franchise_filter": "Filtrer",
+    "franchise_loading_orders": "Chargement des commandes…",
     "franchise_show": "Afficher",
     "franchise_empty": "Aucune commande pour la date sélectionnée.",
     "franchise_order": "Commande",
@@ -259,6 +267,6 @@
     "od_current_address": "Adresse du dossier client actuel",
     "hub_order_source": "Origine de la commande",
     "hub_order_source_webshop": "Boutique en ligne",
-    "hub_order_source_store": "Magasin physique",
+    "hub_order_source_store": "POS",
     "hub_order_source_note": "Le filtre d’origine reste actif lorsque vous changez le statut des commandes."
 }
