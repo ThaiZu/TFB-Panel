@@ -6,6 +6,7 @@
 {% set selectedStatus = selectedStatus|default('orders') %}
 {% set selectedSources = selectedSources|default(['webshop', 'internal']) %}
 {% set sourcesParam = selectedSources|join(',') %}
+{% set dateFilterQuery = isDateRange ? 'date_from=' ~ dateFrom|url_encode ~ '&date_to=' ~ dateTo|url_encode : 'date=' ~ date|url_encode %}
 {% set statusKeys = {1: 'new', 5: 'in_production', 2: 'completed', 3: 'picked_up', 4: 'unpicked'} %}
 {% set unpaidCount = 0 %}
 {% for order in orders %}
@@ -23,11 +24,15 @@
 .fb-kpis a.fb-kpi[aria-current="true"] {border-color:#8D1D2C;background:#fff5f3}
 .fb-ui.fb-order-hub .fb-order-hub-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:760px){.fb-ui.fb-order-hub .fb-order-hub-grid {grid-template-columns:1fr}}
-.fb-order-source-filters {margin:1rem 0 1.25rem;padding:.9rem 1rem;background:#fff;border:1px solid #e5ddd4;border-radius:12px}
-.fb-order-source-filters legend {float:none;width:auto;margin:0 0 .55rem;font-size:.9rem;font-weight:700;color:#4d453e}
-.fb-order-source-options {display:flex;flex-wrap:wrap;gap:.65rem 1.2rem}
-.fb-order-source-options label {display:flex;align-items:center;gap:.45rem;margin:0;cursor:pointer}
-.fb-order-source-options input {width:1rem;height:1rem;accent-color:#8D1D2C}
+.fb-order-source-filters {display:flex;gap:.45rem}
+.fb-order-source-filter-control {margin-left:1.5rem}
+.fb-order-source-badge {border:1px solid #8D1D2C;background:#fff;color:#8D1D2C;border-radius:999px;cursor:pointer;font-size:.85rem;font-weight:600;padding:.5rem .7rem}
+.fb-order-source-badge[aria-pressed="true"] {background:#8D1D2C;color:#fff}
+.fb-order-source-badge:hover,.fb-order-source-badge:focus {border-color:#641520;background:#fff0ed;color:#641520}
+.fb-order-source-badge[aria-pressed="true"]:hover,.fb-order-source-badge[aria-pressed="true"]:focus {background:#641520;color:#fff}
+.fb-order-date-presets {display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.65rem}
+.fb-order-date-presets .badge {border:1px solid #8D1D2C;background:#fff;color:#8D1D2C;cursor:pointer;font-size:.8rem;font-weight:600;padding:.4rem .6rem}
+.fb-order-date-presets .badge:hover,.fb-order-date-presets .badge:focus {background:#8D1D2C;color:#fff}
 .fb-route-documents-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;align-items:stretch;margin:0 0 1.25rem}
 .fb-route-documents-grid .fb-route-plan {width:auto;margin:0}
 .fb-route-plan-heading {width:100%}
@@ -79,28 +84,31 @@
     <div class="d-flex justify-content-end mb-3">
         <button type="button" class="btn btn-primary" data-order-operation="create"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ translations.hub_new_order }}</button>
     </div>
-    <form method="get" action="{{ root }}/client-orders" class="fb-filters">
+    <form method="get" action="{{ root }}/client-orders" class="fb-filters" data-order-date-filter data-loading-label="{{ translations.franchise_loading_orders }}">
         <input type="hidden" name="status" value="{{ selectedStatus }}" data-hub-status>
         <input type="hidden" name="sources" value="{{ sourcesParam }}" data-hub-sources>
-        <div class="col-auto"><label class="form-label" for="dashboard-date">{{ translations.franchise_pickup_date }}</label>
-            <input class="form-control" id="dashboard-date" type="date" name="date" required value="{{ date }}"></div>
-        <div class="col-auto"><button class="btn btn-primary">{{ translations.franchise_show }}</button></div>
+        <div class="col-auto"><label class="form-label" for="dashboard-date-from">{{ translations.franchise_date_from }}</label>
+            <input class="form-control" id="dashboard-date-from" type="date" name="date_from" required value="{{ dateFrom }}"></div>
+        <div class="col-auto"><label class="form-label" for="dashboard-date-to">{{ translations.franchise_date_to }}</label>
+            <input class="form-control" id="dashboard-date-to" type="date" name="date_to" required value="{{ dateTo }}"></div>
+        <div class="col-auto"><button class="btn btn-primary">{{ translations.franchise_filter }}</button></div>
+        <div class="col-auto fb-order-source-filter-control"><span class="form-label d-block">{{ translations.hub_order_source }}</span><div class="fb-order-source-filters" role="group" aria-label="{{ translations.hub_order_source }}">
+            <button type="button" class="fb-order-source-badge" value="webshop" data-order-source aria-pressed="{{ 'webshop' in selectedSources ? 'true' : 'false' }}">{{ translations.hub_order_source_webshop }}</button>
+            <button type="button" class="fb-order-source-badge" value="internal" data-order-source aria-pressed="{{ 'internal' in selectedSources ? 'true' : 'false' }}">{{ translations.hub_order_source_store }}</button>
+        </div></div>
+        <div class="col-12 fb-order-date-presets" aria-label="{{ translations.franchise_date_presets }}">
+            <button type="button" class="badge" data-order-date-preset="today">{{ translations.franchise_date_today }}</button>
+            <button type="button" class="badge" data-order-date-preset="week">{{ translations.franchise_date_week }}</button>
+            <button type="button" class="badge" data-order-date-preset="month">{{ translations.franchise_date_month }}</button>
+        </div>
     </form>
     {% if errorKey %}<div class="alert alert-danger" role="alert">{{ translations[errorKey] }}</div><a class="btn btn-outline-primary" href="{{ root }}/client-orders?date={{ date|url_encode }}">{{ translations.franchise_show }}</a>{% else %}
     <div class="fb-kpis">
-        {% for key, count in summary %}<a class="fb-kpi" data-order-filter="{{ key }}" aria-current="{{ selectedStatus == key ? 'true' : 'false' }}" href="{{ root }}/client-orders?date={{ date|url_encode }}&amp;status={{ key|url_encode }}&amp;sources={{ sourcesParam|url_encode }}#order-list">
+        {% for key, count in summary %}<a class="fb-kpi" data-order-filter="{{ key }}" aria-current="{{ selectedStatus == key ? 'true' : 'false' }}" href="{{ root }}/client-orders?{{ dateFilterQuery|raw }}&amp;status={{ key|url_encode }}&amp;sources={{ sourcesParam|url_encode }}#order-list">
             <div>{{ attribute(translations, 'franchise_count_' ~ key) }}</div><strong>{{ count }}</strong>
         </a>{% endfor %}
     </div>
-    <fieldset class="fb-order-source-filters" aria-describedby="order-source-filter-note">
-        <legend>{{ translations.hub_order_source }}</legend>
-        <div class="fb-order-source-options">
-            <label><input type="checkbox" value="webshop" data-order-source {% if 'webshop' in selectedSources %}checked{% endif %}> {{ translations.hub_order_source_webshop }}</label>
-            <label><input type="checkbox" value="internal" data-order-source {% if 'internal' in selectedSources %}checked{% endif %}> {{ translations.hub_order_source_store }}</label>
-        </div>
-        <small id="order-source-filter-note" class="text-muted d-block mt-2">{{ translations.hub_order_source_note }}</small>
-    </fieldset>
-    <div class="fb-route-documents-grid">
+    {% if not isDateRange %}<div class="fb-route-documents-grid">
     <section class="fb-order-hub-card fb-route-plan" aria-labelledby="route-plan-title">
         <div class="fb-order-hub-heading fb-route-plan-heading"><div class="fb-order-hub-icon"><i class="bi bi-truck" aria-hidden="true"></i></div><h2 id="route-plan-title" class="fb-route-plan-title">{{ translations.franchise_route_plan }}</h2><a class="btn btn-outline-primary btn-sm fb-route-plan-manage" href="{{ root }}/client-orders/delivery-routes?date={{ date|url_encode }}">{{ translations.franchise_plans_and_routes }}</a></div>
         {% if delivery.invalid_assignments %}<div class="alert alert-warning mb-3">{{ translations.franchise_assignment_warning }}</div>{% endif %}
@@ -138,6 +146,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary ms-2" data-bs-toggle="modal" data-bs-target="#cutoff-modal">{{ translations.franchise_cutoff_manage }}</button>
         <noscript><a class="ms-2" href="{{ root }}/client-orders/settings">{{ translations.franchise_settings }}</a></noscript>
     </div>
+    {% endif %}
 
     <section id="order-list" class="mt-4" aria-labelledby="order-list-title">
         <h2 id="order-list-title" class="fb-order-hub-section-title">{{ translations.franchise_upcoming_orders }}</h2>
@@ -178,14 +187,14 @@
                     <td data-label="{{ translations.franchise_status }}"><span class="fb-badge" data-status="{{ order.id_order_status }}">{{ attribute(translations, 'franchise_status_' ~ order.id_order_status)|default(order.order_status) }}</span>
                         {% if order.id_order_status in [1, 5] %}
                         <form method="post" action="{{ root }}/client-orders/{{ order.id }}/preparation-status" class="mt-2">
-                            <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="sources" value="{{ sourcesParam }}" data-hub-sources>
+                            <input type="hidden" name="_csrf" value="{{ csrf }}">{% if isDateRange %}<input type="hidden" name="date_from" value="{{ dateFrom }}"><input type="hidden" name="date_to" value="{{ dateTo }}">{% else %}<input type="hidden" name="date" value="{{ date }}">{% endif %}<input type="hidden" name="sources" value="{{ sourcesParam }}" data-hub-sources>
                             <input type="hidden" name="status" value="{{ selectedStatus }}" data-hub-status>
                             <input type="hidden" name="expected_status" value="{{ order.id_order_status }}"><input type="hidden" name="target_status" value="{{ order.id_order_status == 1 ? 5 : 2 }}">
                             <button class="btn btn-outline-secondary btn-sm">{{ order.id_order_status == 1 ? translations.franchise_start : translations.franchise_complete }}</button>
                         </form>{% endif %}
                         {% if order.id_order_status in [2, 5] %}
                         <form method="post" action="{{ root }}/client-orders/{{ order.id }}/preparation-status" class="mt-2">
-                            <input type="hidden" name="_csrf" value="{{ csrf }}"><input type="hidden" name="date" value="{{ date }}"><input type="hidden" name="sources" value="{{ sourcesParam }}" data-hub-sources>
+                            <input type="hidden" name="_csrf" value="{{ csrf }}">{% if isDateRange %}<input type="hidden" name="date_from" value="{{ dateFrom }}"><input type="hidden" name="date_to" value="{{ dateTo }}">{% else %}<input type="hidden" name="date" value="{{ date }}">{% endif %}<input type="hidden" name="sources" value="{{ sourcesParam }}" data-hub-sources>
                             <input type="hidden" name="status" value="{{ order.id_order_status == 2 ? 'in_production' : 'new' }}">
                             <input type="hidden" name="expected_status" value="{{ order.id_order_status }}"><input type="hidden" name="target_status" value="{{ order.id_order_status == 2 ? 5 : 1 }}">
                             <button class="btn btn-outline-secondary btn-sm">{{ translations.oe_revert_status }}</button>
@@ -222,7 +231,7 @@
 </div>
 <script type="application/json" id="order-editor-labels">{{ translations|json_encode(15)|raw }}</script>
 {% endif %}
-{% if not errorKey %}
+{% if not errorKey and not isDateRange %}
 <div class="modal fade" id="cutoff-modal" tabindex="-1" aria-labelledby="cutoff-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
         <form method="post" action="{{ root }}/client-orders/settings">

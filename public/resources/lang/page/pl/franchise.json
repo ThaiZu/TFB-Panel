@@ -95,6 +95,14 @@
     "franchise_preparation": "Przygotowanie zamówień",
     "franchise_read_only": "Widok tylko do odczytu. Pokazuje wszystkie statusy zamówień w wybranym dniu odbioru.",
     "franchise_pickup_date": "Data odbioru",
+    "franchise_date_from": "Data od",
+    "franchise_date_to": "Data do",
+    "franchise_date_presets": "Szybki wybór zakresu dat",
+    "franchise_date_today": "Dzisiaj",
+    "franchise_date_week": "Cały tydzień",
+    "franchise_date_month": "Cały miesiąc",
+    "franchise_filter": "Filtruj",
+    "franchise_loading_orders": "Ładowanie zamówień…",
     "franchise_show": "Pokaż",
     "franchise_empty": "Brak zamówień na wybrany dzień.",
     "franchise_order": "Zamówienie",
@@ -259,6 +267,6 @@
     "od_current_address": "Adres z aktualnej kartoteki klienta",
     "hub_order_source": "Źródło zamówienia",
     "hub_order_source_webshop": "Sklep internetowy",
-    "hub_order_source_store": "Sklep stacjonarny",
+    "hub_order_source_store": "POS",
     "hub_order_source_note": "Filtr źródła pozostaje aktywny przy zmianie statusu zamówień."
 }

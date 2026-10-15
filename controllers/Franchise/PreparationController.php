@@ -52,12 +52,19 @@ class PreparationController extends Controller
             $error = $this->errorKey($e);
         }
         if ($error === null) {
-            $date = is_string($_POST['date'] ?? null) ? $_POST['date'] : '';
-            header('Location: ' . ROOT . '/client-orders?' . http_build_query([
-                'date' => $date,
+            $query = [
                 'status' => is_string($_POST['status'] ?? null) ? $_POST['status'] : 'orders',
                 'sources' => implode(',', $this->orderSources($_POST['sources'] ?? null)),
-            ]), true, 303);
+            ];
+            $dateFrom = $this->validDate($_POST['date_from'] ?? null);
+            $dateTo = $this->validDate($_POST['date_to'] ?? null);
+            if ($dateFrom !== null && $dateTo !== null && $dateFrom <= $dateTo) {
+                $query['date_from'] = $dateFrom;
+                $query['date_to'] = $dateTo;
+            } else {
+                $query['date'] = is_string($_POST['date'] ?? null) ? $_POST['date'] : '';
+            }
+            header('Location: ' . ROOT . '/client-orders?' . http_build_query($query), true, 303);
             return;
         }
         header('Cache-Control: private, no-store');
@@ -222,16 +229,21 @@ class PreparationController extends Controller
     private function overviewPage(string $view, bool $preparationDocument = false): void
     {
         $date = $_GET['date'] ?? date('Y-m-d');
-        $data = ['date' => is_string($date) ? $date : '', 'orders' => [], 'summary' => [], 'production' => [],
+        $rangeRequested = $view === 'franchise/dashboard' && !$preparationDocument
+            && (array_key_exists('date_from', $_GET) || array_key_exists('date_to', $_GET));
+        $dateFrom = $rangeRequested ? $this->validDate($_GET['date_from'] ?? null) : $this->validDate($date);
+        $dateTo = $rangeRequested ? $this->validDate($_GET['date_to'] ?? null) : $dateFrom;
+        $data = ['date' => $dateFrom ?? '', 'dateFrom' => $dateFrom ?? '', 'dateTo' => $dateTo ?? '',
+            'isDateRange' => $rangeRequested, 'orders' => [], 'summary' => [], 'production' => [],
             'errorKey' => null, 'csrf' => FranchiseCsrf::token()];
-        $parsed = is_string($date) && preg_match('/^[1-9][0-9]{3}-[0-9]{2}-[0-9]{2}$/D', $date)
-            ? DateTimeImmutable::createFromFormat('!Y-m-d', $date) : false;
-        if (!$parsed || $parsed->format('Y-m-d') !== $date) {
-            http_response_code(422);
-            $data['errorKey'] = 'franchise_invalid_date';
+        if ($dateFrom === null || $dateTo === null || $dateFrom > $dateTo) {
+            http_response_code(422); $data['errorKey'] = 'franchise_invalid_date';
         } else {
             try {
-                $data = array_merge($data, $this->orders->getOverview($this->shopId(), $date, $view === 'franchise/dashboard'));
+                $response = $rangeRequested
+                    ? $this->orders->getOrdersForRange($this->shopId(), $dateFrom, $dateTo)
+                    : $this->orders->getOverview($this->shopId(), $dateFrom, $view === 'franchise/dashboard');
+                $data = array_merge($data, $response);
                 if ($preparationDocument) {
                     // Fail closed during a mixed deployment: the API must
                     // explicitly provide its server-filtered document rows.

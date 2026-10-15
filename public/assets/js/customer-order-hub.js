@@ -12,8 +12,8 @@
         if (hidden) element.style.setProperty('display', 'none', 'important');
         else element.style.removeProperty('display');
     };
-    const selectedSources = () => sourceInputs.filter(input => input.checked).map(input => input.value);
-    const setSources = values => sourceInputs.forEach(input => { input.checked = values.includes(input.value); });
+    const selectedSources = () => sourceInputs.filter(input => input.getAttribute('aria-pressed') === 'true').map(input => input.value);
+    const setSources = values => sourceInputs.forEach(input => { input.setAttribute('aria-pressed', String(values.includes(input.value))); });
     const sourcesFromLocation = () => {
         const value = new URL(location.href).searchParams.get('sources');
         return value === null ? ['webshop', 'internal'] : value.split(',').filter(source => ['webshop', 'internal'].includes(source));
@@ -63,9 +63,45 @@
         setHidden(detail, !open);
     }));
     search.addEventListener('input', render);
-    sourceInputs.forEach(input => input.addEventListener('change', () => {
+    sourceInputs.forEach(input => input.addEventListener('click', () => {
+        input.setAttribute('aria-pressed', String(input.getAttribute('aria-pressed') !== 'true'));
         syncLocation('pushState');
         render();
     }));
     render();
+})();
+
+(() => {
+    const form = document.querySelector('[data-order-date-filter]');
+    const from = document.getElementById('dashboard-date-from');
+    const to = document.getElementById('dashboard-date-to');
+    if (!form || !from || !to) return;
+    const format = value => value.toISOString().slice(0, 10);
+    const showLoading = () => {
+        if (!window.Swal) return;
+        Swal.fire({
+            title: form.dataset.loadingLabel || 'Loading orders…',
+            allowEscapeKey: false,
+            allowOutsideClick: false,
+            showConfirmButton: false,
+            didOpen: () => Swal.showLoading(),
+        });
+    };
+    form.addEventListener('submit', showLoading);
+    document.querySelectorAll('[data-order-date-preset]').forEach(button => button.addEventListener('click', () => {
+        const today = new Date();
+        const start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+        let end = new Date(start);
+        if (button.dataset.orderDatePreset === 'week') {
+            const offset = (start.getDay() + 6) % 7;
+            start.setDate(start.getDate() - offset);
+            end = new Date(start); end.setDate(end.getDate() + 6);
+        } else if (button.dataset.orderDatePreset === 'month') {
+            start.setDate(1);
+            end = new Date(start.getFullYear(), start.getMonth() + 1, 0);
+        }
+        from.value = format(start);
+        to.value = format(end);
+        form.requestSubmit();
+    }));
 })();
