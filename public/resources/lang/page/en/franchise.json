@@ -95,6 +95,14 @@
     "franchise_preparation": "Order preparation",
     "franchise_read_only": "Read-only view. Shows all order statuses for the selected pickup date.",
     "franchise_pickup_date": "Pickup date",
+    "franchise_date_from": "Date from",
+    "franchise_date_to": "Date to",
+    "franchise_date_presets": "Quick date range",
+    "franchise_date_today": "Today",
+    "franchise_date_week": "This week",
+    "franchise_date_month": "This month",
+    "franchise_filter": "Filter",
+    "franchise_loading_orders": "Loading orders…",
     "franchise_show": "Show",
     "franchise_empty": "No orders for the selected date.",
     "franchise_order": "Order",
@@ -259,6 +267,6 @@
     "od_current_address": "Address from the current customer record",
     "hub_order_source": "Order source",
     "hub_order_source_webshop": "Webshop",
-    "hub_order_source_store": "Physical store",
+    "hub_order_source_store": "POS",
     "hub_order_source_note": "The source filter remains active when you change the order status."
 }

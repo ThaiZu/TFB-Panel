@@ -21,6 +21,18 @@ class FranchiseOrderRepository
         return $data;
     }
 
+    public function getOrdersForRange(int $shopId, string $dateFrom, string $dateTo): array
+    {
+        $data = $this->fetch($shopId, '?' . http_build_query(['date_from' => $dateFrom, 'date_to' => $dateTo]));
+        if (($data['date_from'] ?? null) !== $dateFrom || ($data['date_to'] ?? null) !== $dateTo
+            || !is_array($data['orders'] ?? null) || !is_array($data['summary'] ?? null)
+            || !is_array($data['production'] ?? null)) {
+            throw new RuntimeException('Invalid order range response', 502);
+        }
+        foreach ($data['orders'] as $order) $this->validateOrder($order, $shopId);
+        return $data;
+    }
+
     public function getOrder(int $shopId, int $id): array
     {
         if ($id <= 0) {
