@@ -5,20 +5,37 @@ namespace App\User\Controllers\B2C;
 use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
 use App\User\Services\B2C\B2CClientService;
+use App\User\Services\ClientService;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 final class ClientController extends Controller
 {
-    public function __construct(private B2CClientService $clients)
+    public function __construct(
+        private B2CClientService $clients,
+        private ClientService $clientService
+    )
     {
+    }
+
+    public function redirectLegacyIndex(): void
+    {
+        header('Location: ' . ROOT . '/clients/b2c', true, 302);
     }
 
     public function redirectLegacyCreate(): void
     {
         $status = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 303 : 302;
         header('Location: ' . ROOT . '/clients/b2c/new', true, $status);
+    }
+
+    public function index(): void
+    {
+        $this->view('client/b2c', [
+            'action' => null,
+            'clients' => $this->clientService->getB2CClients(),
+        ]);
     }
 
     public function create(): void

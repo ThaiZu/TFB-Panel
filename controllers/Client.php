@@ -44,25 +44,10 @@ class Client extends Controller
 
     public function b2c($action = null, $id = null)
     {
-        $data['action'] = $action;
-
-        if($action == "new"){
-
-            if($_SERVER['REQUEST_METHOD'] == "POST") {
-                $response = $this->clientService->insertB2C($_POST);
-
-                if($response['success']){
-                    redirect('Client/b2c');
-                }
-            }
-
-        }
-        else {
-            $data['clients'] = $this->clientService->getB2CClients();
-
-        }
-
-        $this->view("client/b2c", $data);
+        // Compatibility fallback for hosts that have not loaded FastRoute yet.
+        // The B2C module is now served exclusively by B2C\ClientController.
+        $status = ($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST' ? 303 : 302;
+        header('Location: ' . ROOT . '/clients/b2c', true, $status);
     }
 
 
