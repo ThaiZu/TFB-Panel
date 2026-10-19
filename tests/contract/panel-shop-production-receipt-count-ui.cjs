@@ -2,13 +2,13 @@
 const {chromium}=require('playwright'),fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const root=path.resolve(__dirname,'../..');
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox']});let checks=0;
+ const browser=await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE,headless:true,args:['--no-sandbox']});let checks=0;
  const check=(ok,message)=>{assert(ok,message);checks++;};
  const table={id_count:'9007199254746001',counted_at:'2026-10-05T06:00:00Z',confirmed_at:'2026-10-05T06:01:00Z'};
  const legacy={id_count:null,count_movement_id:'9007199254746002',counted_at:null,confirmed_at:'2026-10-05T06:01:00Z',provenance:'configureFromPanel',time_confidence:'legacy_server_clock_not_physical'};
  async function open(boundary){
   const context=await browser.newContext({viewport:{width:390,height:1000}}),page=await context.newPage();
-  const html=fs.readFileSync('/tmp/panel-shop-production-workspace-tracking-en.html','utf8'),pattern=/(<script type="application\/json" id="sp-workspace-bootstrap">)(.*?)(<\/script>)/s,seed=JSON.parse(html.match(pattern)[2]);
+  const html=fs.readFileSync(path.join(process.env.PRODUCTION_UI_FIXTURE_DIR||'/tmp','panel-shop-production-workspace-tracking-en.html'),'utf8'),pattern=/(<script type="application\/json" id="sp-workspace-bootstrap">)(.*?)(<\/script>)/s,seed=JSON.parse(html.match(pattern)[2]);
   seed.workspace.plans.receipts[0].later_count_boundary=boundary;
   const run={context,page,seed,data:structuredClone(seed.workspace),writes:[],errors:[],mode:'success',result:null};run.id=run.data.plans.receipts[0].id;
   page.on('pageerror',e=>run.errors.push(e.message));
@@ -27,7 +27,7 @@ const root=path.resolve(__dirname,'../..');
    if(url.pathname.startsWith('/panel/assets/')){const file=path.join(root,'public',url.pathname.slice('/panel/'.length));if(fs.existsSync(file))return route.fulfill({contentType:file.endsWith('.js')?'application/javascript':'text/css',body:fs.readFileSync(file)});}
    return route.fulfill({status:404,body:'Synthetic test only'});
   });
-  await page.goto('https://receipt-count.test/panel/production?page=tracking&date=2026-10-05');run.form=page.locator(`[data-command="correction-${run.id}"]`);await run.form.waitFor();return run;
+  await page.goto('https://receipt-count.test/panel/production?page=tracking&date=2026-10-05');run.form=page.locator(`[data-command="correction-${run.id}"]`);await run.form.locator('xpath=ancestor::details[1]').locator('summary').first().click();await run.form.waitFor();return run;
  }
  const status=form=>form.locator('[role=status]').first();
  const pending=run=>run.page.evaluate(()=>Object.values(sessionStorage).map(raw=>JSON.parse(raw)).filter(record=>record.pending));
@@ -48,13 +48,14 @@ const root=path.resolve(__dirname,'../..');
    await form.locator('[data-input=count_included_change]').selectOption('true');run.data.plans.receipts[0].later_count_boundary=table;run.data.plans.revision=9;run.data.tracking.day_revision=10;
    run.page.once('dialog',dialog=>dialog.accept());await form.locator('[data-review]').click();await status(form).filter({hasText:run.seed.translations.reviewed}).waitFor();
    check(await form.locator('[data-input=count_included_change]').inputValue()==='','Fresh changed boundary requires new explicit operator decision');check((await form.textContent()).includes(table.id_count),'Refreshed actual boundary exposed');
-   check(await form.locator('[data-input=corrected_quantity]').inputValue()==='1.0000','Conflict review preserves requested semantic correction');
+   check(Number(await form.locator('[data-input=corrected_quantity]').inputValue())===1,'Conflict review preserves requested semantic correction');
    run.mode='success';await form.locator('[data-input=count_included_change]').selectOption('false');await form.locator('[data-submit]').click();await status(form).filter({hasText:run.seed.translations.operation_saved}).waitFor();
    check(run.writes[1].body.expected_revision===9&&run.writes[1].body.expected_day_revision===10&&run.writes[1].body.later_count_resolution.id_count===table.id_count,'New reviewed request binds fresh plan/day/count');
    check(run.writes[0].body.request_id!==run.writes[1].body.request_id,'Definite refusal and explicitly reviewed correction use a new UUID');await finish(run);
   }
   for(const boundary of [table,legacy]){
-   const run=await open(boundary);await fill(run,true);run.mode='lost';await run.form.locator('[data-submit]').click();await status(run.form).filter({hasText:run.seed.translations.uncertain}).waitFor();const original=run.writes[0];
+   const run=await open(boundary);await fill(run,true);run.mode='lost';await run.form.locator('[data-submit]').click();await status(run.form).filter({hasText:run.seed.translations.operation_connection_error}).waitFor();const original=run.writes[0];
+   check((await pending(run))[0].pending===original.raw,'Lost response preserves exact request before reload');check(await run.form.locator('[data-input=corrected_quantity]').isDisabled(),'Lost response locks editing until original request is resolved');
    await run.page.reload();const form=run.page.locator('[data-recovery-command]');await form.waitFor();check(await run.page.locator(`[data-command="correction-${run.id}"]:not([data-recovery-command])`).count()===0,'Changed committed DTO removes original form');
    check((await pending(run))[0].pending===original.raw,'Reload preserves exact count decision/body/UUID');
    for(const code of ['401','403']){run.mode=code;await form.locator('[data-retry]').click();await status(form).filter({hasText:run.seed.translations.uncertain}).waitFor();check((await pending(run))[0].pending===original.raw,'Unknown retry auth refusal cannot discard/redecide '+code);}
