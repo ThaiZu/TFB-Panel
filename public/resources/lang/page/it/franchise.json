@@ -172,6 +172,7 @@
     "oe_details": "Dettagli dell’ordine",
     "oe_cutoff_explanation": "L’orario limite è un’indicazione organizzativa. Attualmente non impedisce di effettuare ordini nel negozio online.",
     "oe_loading": "Caricamento dei dati…",
+    "oe_product_missing": "Impossibile salvare le modifiche alle righe perché un prodotto non esiste più. Aggiorna l’ordine e controlla le righe.",
     "oe_error": "Impossibile completare l’operazione. Controlla i dati e riprova.",
     "oe_conflict": "Questa operazione non è disponibile per questo ordine. Aggiorna i dati.",
     "oe_choose_client": "Seleziona un cliente",

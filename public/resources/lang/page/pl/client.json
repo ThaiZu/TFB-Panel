@@ -195,6 +195,7 @@
     "oe_details": "Szczegóły zamówienia",
     "oe_cutoff_explanation": "Godzina graniczna jest wskazówką organizacyjną. Obecnie nie blokuje przyjmowania zamówień w webshop.",
     "oe_loading": "Ładowanie danych…",
+    "oe_product_missing": "Nie można zapisać zmian pozycji, ponieważ produkt nie istnieje. Odśwież zamówienie i sprawdź jego pozycje.",
     "oe_error": "Nie udało się wykonać operacji. Sprawdź dane i spróbuj ponownie.",
     "oe_conflict": "Tej operacji nie można wykonać dla tego zamówienia. Odśwież dane.",
     "oe_choose_client": "Wybierz klienta",

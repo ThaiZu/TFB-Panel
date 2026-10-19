@@ -172,6 +172,7 @@
     "oe_details": "Bestelgegevens",
     "oe_cutoff_explanation": "De uiterste besteltijd is een organisatorische richtlijn. Deze blokkeert momenteel geen bestellingen in de webshop.",
     "oe_loading": "Gegevens laden…",
+    "oe_product_missing": "Wijzigingen aan bestelregels kunnen niet worden opgeslagen omdat een product niet meer bestaat. Vernieuw de bestelling en controleer de artikelen.",
     "oe_error": "De actie kon niet worden uitgevoerd. Controleer de gegevens en probeer het opnieuw.",
     "oe_conflict": "Deze actie is niet beschikbaar voor deze bestelling. Vernieuw de gegevens.",
     "oe_choose_client": "Selecteer een klant",
