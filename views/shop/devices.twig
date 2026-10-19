@@ -1,0 +1,20 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.od_title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.od_title }}</h1>{% endblock %}
+{% block content %}
+<div data-order-printer data-endpoint="{{ root }}/ajax/shops/devices" data-csrf="{{ csrf }}">
+<script type="application/json" data-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
+<div class="fb-card mb-3"><div class="fb-card-body">
+<h2 class="h5">{{ translations.od_printer }}</h2><p>{{ translations.od_intro }}</p>
+<form data-form>
+<label class="form-label" for="order-printer-device">{{ translations.od_device }}</label>
+<select id="order-printer-device" data-device class="form-select mb-3" required disabled></select>
+<button type="submit" data-save class="btn btn-primary" disabled>{{ translations.od_save }}</button>
+<button type="button" data-reload class="btn btn-outline-secondary">{{ translations.od_reload }}</button>
+</form><p data-notice class="mt-3 mb-0" role="status" aria-live="polite"></p>
+</div></div>
+<div class="fb-card"><div class="fb-card-body"><h2 class="h5">{{ translations.od_title }}</h2>
+<div class="table-responsive"><table class="table"><thead><tr><th>{{ translations.od_name }}</th><th>{{ translations.od_type }}</th><th>{{ translations.od_status }}</th></tr></thead><tbody data-devices></tbody></table></div>
+</div></div></div>
+{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/shop-devices.js?v={{ asset_version }}" defer></script>{% endblock %}

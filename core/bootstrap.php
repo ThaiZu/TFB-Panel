@@ -45,6 +45,9 @@ require_once __DIR__ . '/../repositories/Production/ProductionRepository.php';
 require_once __DIR__ . '/../services/Production/ProductionService.php';
 require_once __DIR__ . '/../controllers/Production/ProductionController.php';
 
+require_once __DIR__ . '/../repositories/Shop/OrderPrinterRepository.php';
+require_once __DIR__ . '/../controllers/Shop/DeviceManagementController.php';
+
 $builder = new ContainerBuilder();
 
 //mapowanie innych serwisów i zależności które tego wymagają

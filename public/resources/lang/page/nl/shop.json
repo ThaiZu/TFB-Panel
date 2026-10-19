@@ -69,5 +69,20 @@
   "system_information": "Systeeminformatie",
   "tax_number": "Fiscaal nummer",
   "total": "Totaal",
-  "zip": "Postcode"
+  "zip": "Postcode",
+  "od_title": "Apparaten",
+  "od_printer": "Automatisch bestellingen afdrukken",
+  "od_intro": "Kies de kassa die nieuwe online bestellingen afdrukt. De eerste actieve kassa is standaard geselecteerd.",
+  "od_device": "Afdrukkassa",
+  "od_save": "Opslaan",
+  "od_reload": "Vernieuwen",
+  "od_name": "Naam",
+  "od_type": "Type",
+  "od_status": "Status",
+  "od_active": "Actief",
+  "od_inactive": "Inactief",
+  "od_loading": "Laden…",
+  "od_empty": "Geen actieve POS-kassa.",
+  "od_saved": "Afdrukkassa opgeslagen.",
+  "od_failed": "Instellingen konden niet worden geladen of opgeslagen. Probeer opnieuw."
 }

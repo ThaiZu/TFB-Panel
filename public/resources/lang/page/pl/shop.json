@@ -69,5 +69,20 @@
   "system_information": "Informacje systemowe",
   "tax_number": "Numer podatkowy",
   "total": "Razem",
-  "zip": "Kod pocztowy"
+  "zip": "Kod pocztowy",
+  "od_title": "Urządzenia",
+  "od_printer": "Automatyczny druk zamówień",
+  "od_intro": "Wybierz kasę, która drukuje potwierdzenia nowych zamówień internetowych. Domyślnie wybrana jest pierwsza aktywna kasa.",
+  "od_device": "Kasa drukująca",
+  "od_save": "Zapisz",
+  "od_reload": "Odśwież",
+  "od_name": "Nazwa",
+  "od_type": "Typ",
+  "od_status": "Status",
+  "od_active": "Aktywne",
+  "od_inactive": "Nieaktywne",
+  "od_loading": "Ładowanie…",
+  "od_empty": "Brak aktywnej kasy POS.",
+  "od_saved": "Zapisano wybór kasy.",
+  "od_failed": "Nie udało się pobrać lub zapisać ustawień. Spróbuj ponownie."
 }

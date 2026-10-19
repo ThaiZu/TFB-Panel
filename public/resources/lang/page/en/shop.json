@@ -69,5 +69,20 @@
   "system_information": "System Information",
   "tax_number": "Tax Number",
   "total": "Total",
-  "zip": "Postal Code"
+  "zip": "Postal Code",
+  "od_title": "Devices",
+  "od_printer": "Automatic order printing",
+  "od_intro": "Choose the register that prints new online order confirmations. The first active register is selected by default.",
+  "od_device": "Printing register",
+  "od_save": "Save",
+  "od_reload": "Refresh",
+  "od_name": "Name",
+  "od_type": "Type",
+  "od_status": "Status",
+  "od_active": "Active",
+  "od_inactive": "Inactive",
+  "od_loading": "Loading…",
+  "od_empty": "No active POS register.",
+  "od_saved": "Printing register saved.",
+  "od_failed": "Unable to load or save settings. Please try again."
 }
