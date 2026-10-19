@@ -180,6 +180,7 @@
     "oe_details": "Détails de la commande",
     "oe_cutoff_explanation": "L’heure limite est une indication d’organisation. Elle ne bloque actuellement pas la prise de commandes dans la boutique en ligne.",
     "oe_loading": "Chargement des données…",
+    "oe_product_missing": "Les modifications des articles ne peuvent pas être enregistrées car un produit n’existe plus. Actualisez la commande et vérifiez ses articles.",
     "oe_error": "L’opération n’a pas pu être effectuée. Vérifiez les données et réessayez.",
     "oe_conflict": "Cette opération n’est pas disponible pour cette commande. Actualisez les données.",
     "oe_choose_client": "Sélectionnez un client",

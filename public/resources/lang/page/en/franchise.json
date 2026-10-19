@@ -180,6 +180,7 @@
     "oe_details": "Order details",
     "oe_cutoff_explanation": "The cutoff time is an operational guideline. It does not currently prevent orders from being placed in the webshop.",
     "oe_loading": "Loading data…",
+    "oe_product_missing": "Changes to order items could not be saved because a product no longer exists. Refresh the order and check its items.",
     "oe_error": "The action could not be completed. Check the details and try again.",
     "oe_conflict": "This action is not available for this order. Refresh the data.",
     "oe_choose_client": "Select a customer",

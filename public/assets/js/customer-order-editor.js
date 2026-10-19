@@ -16,7 +16,10 @@
         let result;
         try { result = await response.json(); } catch (_) { throw new Error(t('response_error')); }
         if (!result || typeof result !== 'object') throw new Error(t('response_error'));
-        if (!response.ok || result.ok === false || result.success === false) throw new Error([403,409].includes(response.status) ? t('conflict') : t('error'));
+        if (!response.ok || result.ok === false || result.success === false) {
+            if (result.description === 'PRODUCT_NOT_FOUND') throw new Error(t('product_missing'));
+            throw new Error([403,409].includes(response.status) ? t('conflict') : t('error'));
+        }
         return result;
     };
     const productSelect = q('[data-product]');
@@ -34,6 +37,12 @@
     }) : null;
     const paid = () => order && order.id_transaction != null;
     const total = line => Math.max(0, Math.round((Number(line.quantity) * Number(line.unit_gross_price) - Number(line.item_discount_value || 0)) * 100) / 100);
+    // Compare editable values, ignoring formatting differences from API decimal strings.
+    const lineValues = items => JSON.stringify(items.map(line => [
+        line.id == null ? null : Number(line.id), Number(line.id_product),
+        line.id_product_portion == null ? null : Number(line.id_product_portion),
+        Number(line.quantity), Number(line.unit_gross_price), Number(line.item_discount_value || 0)
+    ]));
     function valid() {
         if (busy || catalogLoading || !catalogReady) return false;
         if (mode === 'delete') return order && !paid();
@@ -172,7 +181,7 @@
         const mutableLines=lines.map(l=>({...(l.id?{id:l.id}:{}),id_product:Number(l.id_product),name:l.name||l.product_name,quantity:Number(l.quantity),unit_gross_price:Number(l.unit_gross_price),item_tax_perc:l.item_tax_perc,item_discount_value:Number(l.item_discount_value||0),total_gross_value_after_discount:total(l),id_product_portion:l.id_product_portion??null,product_portion_type:l.product_portion_type??null,weight:l.weight??null,weight_grams:l.weight_grams??null}));
         let data=null,method='PATCH',path='/ajax/client-orders/'+order?.id;
         if(mode==='create'){method='POST';path='/ajax/client-orders';data={id_client:Number(client.value),pick_up_datetime:pickup.value.replace('T',' ')+':00',comment:q('[data-comment]').value,po_hash:q('[data-po]').value,products:mutableLines};}
-        else if(mode==='edit'){data={pick_up_datetime:pickup.value.replace('T',' ')+':00',comment:q('[data-comment]').value};if(!paid())data.products=mutableLines;}
+        else if(mode==='edit'){data={pick_up_datetime:pickup.value.replace('T',' ')+':00',comment:q('[data-comment]').value};if(!paid()&&lineValues(lines)!==lineValues(order.products || []))data.products=mutableLines;}
         else if(mode==='client')data={id_client:Number(client.value)};
         else if(mode==='po')data={po_hash:q('[data-po]').value};
         else method='DELETE';
