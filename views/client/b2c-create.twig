@@ -5,7 +5,7 @@
 <section class="section"><div class="card"><div class="card-body">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2 class="h4 mb-0">{{ translations.add }}</h2>
-        <a class="btn btn-outline-secondary" href="{{ root }}/Client/b2c">{{ translations.back }}</a>
+        <a class="btn btn-outline-secondary" href="{{ root }}/clients/b2c">{{ translations.back }}</a>
     </div>
     <form id="b2c-client-create" novalidate>
         <div id="b2c-client-error" class="alert alert-danger" role="alert" hidden></div>
@@ -47,7 +47,7 @@
                 error.hidden = false;
                 return;
             }
-            window.location.assign('{{ root }}/Client/b2c');
+            window.location.assign('{{ root }}/clients/b2c');
         } catch (_) {
             error.textContent = '{{ translations.undefined_error_occurred|default('Unable to save the client.')|e('js') }}';
             error.hidden = false;
