@@ -69,5 +69,20 @@
   "system_information": "Informazioni di sistema",
   "tax_number": "Numero fiscale",
   "total": "Totale",
-  "zip": "CAP"
+  "zip": "CAP",
+  "od_title": "Dispositivi",
+  "od_printer": "Stampa automatica degli ordini",
+  "od_intro": "Scegli la cassa che stampa i nuovi ordini online. La prima cassa attiva è selezionata per impostazione predefinita.",
+  "od_device": "Cassa di stampa",
+  "od_save": "Salva",
+  "od_reload": "Aggiorna",
+  "od_name": "Nome",
+  "od_type": "Tipo",
+  "od_status": "Stato",
+  "od_active": "Attivo",
+  "od_inactive": "Inattivo",
+  "od_loading": "Caricamento…",
+  "od_empty": "Nessuna cassa POS attiva.",
+  "od_saved": "Cassa di stampa salvata.",
+  "od_failed": "Impossibile caricare o salvare le impostazioni. Riprova."
 }

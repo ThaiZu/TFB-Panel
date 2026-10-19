@@ -421,5 +421,6 @@
   "assistant_unavailable": "Asystent jest chwilowo niedostępny.",
   "assistant_pilot_notice": "Wersja pilotażowa — baza wiedzy asystenta jest stale rozwijana. Odpowiedzi mogą być nieprecyzyjne. Przed wykonaniem działania sprawdź informacje w aplikacji.",
   "nav_material_orders": "Zamówienia surowców",
-  "nav_label_77": "Zgłoszenia obszarów dostawy"
+  "nav_label_77": "Zgłoszenia obszarów dostawy",
+  "od_title": "Urządzenia"
 }

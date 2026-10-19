@@ -3,6 +3,9 @@
 use FastRoute\RouteCollector;
 
 return function (RouteCollector $r) {
+    $r->addRoute('GET', '/shops/devices', ['controller' => \App\User\Controllers\Shop\DeviceManagementController::class, 'method' => 'index']);
+    $r->addRoute(['GET', 'PUT'], '/ajax/shops/devices', ['controller' => \App\User\Controllers\Shop\DeviceManagementController::class, 'method' => 'data']);
+
 
     $r->addRoute('GET', '/shops/me', [
         'controller' => \App\User\Controllers\Shop\ShopController::class,
