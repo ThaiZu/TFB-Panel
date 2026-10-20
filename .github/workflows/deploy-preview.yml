@@ -1,0 +1,112 @@
+
+name: Preview PANEL - DRY RUN
+
+on:
+  push:
+    branches:
+      - preview-integration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-panel-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/preview-integration'
+    name: PANEL Preview - DRY RUN
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+         php-version: '8.2'
+         extensions: curl, mbstring, pdo_mysql, zip, gd, bcmath
+         tools: composer:v2
+         coverage: none
+
+      - name: Clean vendor on GitHub runner
+        run: |
+          rm -rf -- public/vendor
+          echo "Vendor directory removed from runner workspace"
+
+      - name: Install Composer dependencies
+        working-directory: public
+        run: |
+          composer install \
+            --no-dev \
+            --prefer-dist \
+            --no-interaction \
+            --no-progress \
+            --optimize-autoloader \
+            --no-scripts
+
+      - name: Verify Composer dependencies
+        working-directory: public
+        run: |
+          composer check-platform-reqs --no-dev
+          test -f vendor/autoload.php
+          php -r "require 'vendor/autoload.php'; echo 'Autoload OK' . PHP_EOL;"
+      - name: Configure SSH
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.PREVIEW_SSH_PRIVATE_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.PREVIEW_SSH_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh
+          chmod 700 ~/.ssh
+
+          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: Deploy Panel code to TEST
+        env:
+          SSH_HOST: ${{ secrets.PREVIEW_SSH_HOST }}
+          SSH_USER: ${{ secrets.PREVIEW_SSH_USER }}
+        run: |
+          rsync -avz --dry-run \
+            --delay-updates \
+            --no-perms \
+            --no-owner \
+            --no-group \
+            --omit-dir-times \
+            --exclude='.git/' \
+            --exclude='.github/' \
+            --exclude='.idea/' \
+            --exclude='logs/' \
+            --exclude='/public/vendor/' \
+            --exclude='.env*' \
+            --exclude='*.key' \
+            --exclude='*.pem' \
+            -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' \
+            ./ \
+            "$SSH_USER@$SSH_HOST:panel/"
+
+      - name: Deploy Composer dependencies
+        env:
+          SSH_HOST: ${{ secrets.PREVIEW_SSH_HOST }}
+          SSH_USER: ${{ secrets.PREVIEW_SSH_USER }}
+        run: |
+          rsync -avz --dry-run \
+            --delete-delay \
+            --delay-updates \
+            --no-perms \
+            --no-owner \
+            --no-group \
+            --omit-dir-times \
+            -e 'ssh -o BatchMode=yes -o StrictHostKeyChecking=yes' \
+            public/vendor/ \
+            "$SSH_USER@$SSH_HOST:panel/public/vendor/"
+
+      - name: Done
+        run: echo "Panel Preview dry run completed. No server files changed."
