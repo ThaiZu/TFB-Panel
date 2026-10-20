@@ -70,7 +70,6 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
                     <div class="col-12">
                         <div class="card-content">
                             <div class="card-body px-3 py-4-5">
-                                <p class="text-center">Cześć</p>
                                 <form method="POST">
                                     <div class="form-group position-relative has-icon-left mb-4">
                                         <input type="text"
