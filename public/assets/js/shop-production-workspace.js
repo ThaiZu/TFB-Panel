@@ -1074,6 +1074,11 @@
     }
     function closingInput(row, info, key, title, state, closed, editor) {
         const input=element('input');input.type='number';input.min='0';input.step='0.0001';input.inputMode='decimal';input.dataset.input=key;input.dataset.closingInput=key;input.value=controlDecimal(row[key] ?? '0.0000');input.setAttribute('aria-label',label(title));
+        if (key===closingKeys(closed).keep && !info?.allow_carryover) {
+            input.disabled=true;
+            input.title=t.closing_carryover_not_allowed;
+            input.setAttribute('aria-description',t.closing_carryover_not_allowed);
+        }
         input.addEventListener('input',() => { row[key]=input.value; const keys=closingKeys(closed); closingBalance(row,info,closed,key===keys.count?'count':key===keys.keep?'keep':'waste');state.dirty=true;persist(state);state.message.textContent=t.unsaved;closingRefresh(editor,state.body,closed); });
         return input;
     }
