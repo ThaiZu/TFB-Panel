@@ -1,5 +1,5 @@
 
-name: Preview PANEL - DRY RUN
+name: Preview PANEL
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 jobs:
   deploy:
     if: github.ref == 'refs/heads/preview-integration'
-    name: PANEL Preview - DRY RUN
+    name: PANEL Preview
     runs-on: ubuntu-24.04
     timeout-minutes: 10
 
@@ -55,6 +55,12 @@ jobs:
           composer check-platform-reqs --no-dev
           test -f vendor/autoload.php
           php -r "require 'vendor/autoload.php'; echo 'Autoload OK' . PHP_EOL;"
+      - name: Write Preview version
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          printf "%s\n" "$DEPLOY_SHA" > public/preview-version.txt
+
       - name: Configure SSH
         env:
           SSH_PRIVATE_KEY: ${{ secrets.PREVIEW_SSH_PRIVATE_KEY }}
@@ -74,7 +80,7 @@ jobs:
           SSH_HOST: ${{ secrets.PREVIEW_SSH_HOST }}
           SSH_USER: ${{ secrets.PREVIEW_SSH_USER }}
         run: |
-          rsync -avz --dry-run \
+          rsync -avz \
             --delay-updates \
             --no-perms \
             --no-owner \
@@ -97,7 +103,7 @@ jobs:
           SSH_HOST: ${{ secrets.PREVIEW_SSH_HOST }}
           SSH_USER: ${{ secrets.PREVIEW_SSH_USER }}
         run: |
-          rsync -avz --dry-run \
+          rsync -avz \
             --delete-delay \
             --delay-updates \
             --no-perms \
@@ -108,5 +114,24 @@ jobs:
             public/vendor/ \
             "$SSH_USER@$SSH_HOST:panel/public/vendor/"
 
-      - name: Done
-        run: echo "Panel Preview dry run completed. No server files changed."
+      - name: Verify deployed Preview version
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+
+          for attempt in 1 2 3 4 5; do
+            if actual=$(curl --fail --silent --show-error \
+              --connect-timeout 10 --max-time 20 \
+              -H 'Cache-Control: no-cache' \
+              "https://preview.tfbuddy.com/panel/preview-version.txt?sha=$DEPLOY_SHA"); then
+              if [ "$actual" = "$DEPLOY_SHA" ]; then
+                echo "Preview version verified: $DEPLOY_SHA"
+                exit 0
+              fi
+            fi
+            sleep 3
+          done
+
+          echo "Preview version verification failed."
+          exit 1
