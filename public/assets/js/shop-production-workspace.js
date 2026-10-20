@@ -1074,6 +1074,11 @@
     }
     function closingInput(row, info, key, title, state, closed, editor) {
         const input=element('input');input.type='number';input.min='0';input.step='0.0001';input.inputMode='decimal';input.dataset.input=key;input.dataset.closingInput=key;input.value=controlDecimal(row[key] ?? '0.0000');input.setAttribute('aria-label',label(title));
+        if (key===closingKeys(closed).keep && !info?.allow_carryover) {
+            input.disabled=true;
+            input.title=t.closing_carryover_not_allowed;
+            input.setAttribute('aria-description',t.closing_carryover_not_allowed);
+        }
         input.addEventListener('input',() => { row[key]=input.value; const keys=closingKeys(closed); closingBalance(row,info,closed,key===keys.count?'count':key===keys.keep?'keep':'waste');state.dirty=true;persist(state);state.message.textContent=t.unsaved;closingRefresh(editor,state.body,closed); });
         return input;
     }
@@ -1109,7 +1114,7 @@
     function closingTable(editor, body, state, closed) {
         const keys=closingKeys(closed), wrapper=element('div');wrapper.className='sp-closing-sheet';
         const toolbar=element('div');toolbar.className='sp-closing-toolbar';toolbar.append(element('p',t.closing_table_help));
-        const proposal=mode => { for (const row of body.lines) {const info=closingInfo(row.id_product);if (!info) continue;if (mode==='discard') {row[keys.keep]='0.0000';row[keys.waste]=row[keys.count];} else if (mode==='keep') {row[keys.keep]=info.allow_carryover?row[keys.count]:'0.0000';row[keys.waste]=info.allow_carryover?'0.0000':row[keys.count];} closingBalance(row,info,closed,'proposal');}state.dirty=true;persist(state);state.message.textContent=t.unsaved;editor.replaceChildren(state.legend);closingTable(editor,body,state,closed);};
+        const proposal=mode => { for (const row of body.lines) {const info=closingInfo(row.id_product);if (!info) continue;if (mode==='discard') {row[keys.keep]='0.0000';row[keys.waste]=row[keys.count];} else if (mode==='keep') {row[keys.keep]=info.allow_carryover?row[keys.count]:'0.0000';row[keys.waste]=info.allow_carryover?'0.0000':row[keys.count];} closingBalance(row,info,closed,'proposal');}state.dirty=true;persist(state);state.message.textContent=t.unsaved;closingRefresh(editor,body,closed);};
         for (const [mode,key] of [['keep','closing_all_keep'],['discard','closing_all_discard'],['proposal','closing_proposal']]) {const button=element('button',label(key));button.type='button';button.addEventListener('click',()=>proposal(mode));toolbar.append(button);}wrapper.append(toolbar);
         const scroll=element('div');scroll.className='sp-table-scroll';const grid=element('table');grid.className='sp-closing-table';
         const head=element('thead'),hr=element('tr');for (const key of ['name','closing_opening','closing_produced','closing_sold','last_sale_at','waste_already_recorded','closing_calculated_remaining','counted_quantity','closing_keep_tomorrow','closing_new_waste','closing_difference']) {const th=element('th',label(key));th.scope='col';hr.append(th);}head.append(hr);grid.append(head);
