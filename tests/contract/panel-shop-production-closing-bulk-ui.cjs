@@ -20,6 +20,12 @@ const script=source.replace("    const readiness=document.querySelector('[data-r
             assert.deepEqual(errors,[],'Closing renderer must initialize');
             const form=page.locator('[data-command]'),row=form.locator('[data-closing-line="101"]');
             const count=closed?'corrected_counted_quantity':'counted_quantity',keep=closed?'corrected_keep_quantity':'keep_quantity',waste=closed?'corrected_new_waste_quantity':'new_waste_quantity';
+            const blockedKeep=form.locator(`[data-closing-line="102"] [data-input=${keep}]`);
+            assert(await blockedKeep.isDisabled(),'Products without carryover must not accept a keep quantity');
+            assert.equal(await blockedKeep.inputValue(),'0');
+            assert.equal(await blockedKeep.getAttribute('title'),translations.closing_carryover_not_allowed);
+            assert.equal(await blockedKeep.getAttribute('aria-description'),translations.closing_carryover_not_allowed);
+            assert(await row.locator(`[data-input=${keep}]`).isEditable(),'Allowed products retain editable keep quantities');
             await row.locator(`[data-input=${count}]`).fill('4');
             await form.locator('.sp-closing-notes').evaluate(node=>{node.open=true;});
             await form.locator('[data-input=count_included_event]').selectOption('false');
@@ -40,6 +46,7 @@ const script=source.replace("    const readiness=document.querySelector('[data-r
             assert(await filter.isChecked(),'Bulk actions must preserve filters');
             const forbidden=form.locator('[data-closing-line="102"]');
             assert.equal(await forbidden.locator(`[data-input=${keep}]`).inputValue(),'0');
+            assert(await blockedKeep.isDisabled(),'Bulk actions must preserve the carryover field lock');
             assert.equal(await forbidden.locator(`[data-input=${waste}]`).inputValue(),'5');
             const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage)[0])));
             assert.equal(draft.body.lines[0][keep],'4.0000');assert.equal(draft.body.lines[0][waste],'0.0000');
