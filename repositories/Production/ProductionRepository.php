@@ -28,6 +28,12 @@ class ProductionRepository
         return $this->aggregate($this->apiClient->get('/panel/shops/'.$shop.'/production/settings?scope=plan'),$shop,'settings');
     }
 
+    public function readOperationalSettings(int $shop): array
+    {
+        if ($shop < 1) throw new RuntimeException('access',403);
+        return $this->aggregate($this->apiClient->get('/panel/shops/'.$shop.'/production/settings?scope=operational'),$shop,'settings');
+    }
+
     public function readPlanResources(int $shop): array
     {
         if ($shop < 1) throw new RuntimeException('access',403);
@@ -56,7 +62,11 @@ class ProductionRepository
         if ($shop < 1 || !in_array($section, ['forecast','plans','tracking','events','closing','schedule','readiness'], true)) throw new RuntimeException('access', 403);
         $path = '/panel/shops/'.$shop.'/production/'.$section;
         if ($section !== 'readiness') $path .= '?'.http_build_query(['date'=>$date]+($cursor === null ? [] : ['cursor'=>$cursor,'limit'=>50]));
-        $data = $this->unwrap($this->apiClient->get($path));
+        return $this->dayData($this->unwrap($this->apiClient->get($path)),$shop,$section,$date);
+    }
+
+    private function dayData(array $data,int $shop,string $section,string $date): array
+    {
         if (($data['shop_id'] ?? null) !== $shop || ($section !== 'readiness' && ($data['date'] ?? null) !== $date)) throw new RuntimeException('invalid_response', 502);
         $arrays = match ($section) {
             'forecast'=>['lines','plan_products','orders','basis','opening_stock','prepare_tomorrow','excluded_products','warnings'],
@@ -78,6 +88,55 @@ class ProductionRepository
         }
         if($section==='plans')foreach($data['receipts'] as $receipt){if(!is_array($receipt))throw new RuntimeException('invalid_response',502);if(array_key_exists('later_count_boundary',$receipt))self::countBoundary($receipt['later_count_boundary']);}
         return $data;
+    }
+
+    public function readTrackingWorkspace(int $shop,?string $date): array
+    {
+        if ($shop<1) throw new RuntimeException('access',403);
+        $path='/panel/shops/'.$shop.'/production/tracking/workspace';
+        if ($date!==null) $path.='?'.http_build_query(['date'=>$date]);
+        $data=$this->unwrap($this->apiClient->get($path));
+        $actual=$data['date']??null;
+        if (!is_string($actual) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',$actual,$parts)
+            || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]) || ($date!==null && $actual!==$date)) throw new RuntimeException('invalid_response',502);
+        foreach (['settings','readiness','plans','tracking','events','physical_return_sales'] as $section) if (!is_array($data[$section]??null)) throw new RuntimeException('invalid_response',502);
+        $this->aggregate(['success'=>true,'data'=>$data['settings']],$shop,'settings');
+        foreach (['readiness','plans','tracking','events'] as $section) $this->dayData($data[$section],$shop,$section,$actual);
+        $this->salesData($data['physical_return_sales'],$shop,$actual);
+        self::trackingHours($data['tracking']);
+        return $data;
+    }
+
+    public function readClosingWorkspace(int $shop,?string $date): array
+    {
+        if ($shop<1) throw new RuntimeException('access',403);
+        $path='/panel/shops/'.$shop.'/production/closing/workspace';
+        if ($date!==null) $path.='?'.http_build_query(['date'=>$date]);
+        $data=$this->unwrap($this->apiClient->get($path));
+        $actual=$data['date']??null;
+        if (!is_string($actual) || !preg_match('/^([0-9]{4})-([0-9]{2})-([0-9]{2})$/D',$actual,$parts)
+            || !checkdate((int)$parts[2],(int)$parts[3],(int)$parts[1]) || ($date!==null && $actual!==$date)) throw new RuntimeException('invalid_response',502);
+        foreach (['settings','readiness','closing','events'] as $section) if (!is_array($data[$section]??null)) throw new RuntimeException('invalid_response',502);
+        $this->aggregate(['success'=>true,'data'=>$data['settings']],$shop,'settings');
+        foreach (['readiness','closing','events'] as $section) $this->dayData($data[$section],$shop,$section,$actual);
+        return $data;
+    }
+
+    private static function trackingHours(array $tracking): void
+    {
+        if (($tracking['hourly_format']??null)!=='grid-v1' || !is_array($tracking['hourly_grid']??null) || !array_is_list($tracking['hourly_grid']) || count($tracking['hourly_grid'])>100000) throw new RuntimeException('invalid_response',502);
+        foreach ($tracking['hourly_grid'] as $interval) {
+            if (!is_array($interval) || !array_is_list($interval) || count($interval)!==3 || !is_string($interval[0]) || !is_string($interval[1]) || !in_array($interval[2],['actual','projected'],true)) throw new RuntimeException('invalid_response',502);
+            foreach ([$interval[0],$interval[1]] as $instant) if (!preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}[+-][0-9]{2}:[0-9]{2}$/D',$instant) || strtotime($instant)===false) throw new RuntimeException('invalid_response',502);
+            if (strtotime($interval[0])>=strtotime($interval[1])) throw new RuntimeException('invalid_response',502);
+        }
+        foreach ($tracking['lines'] as $line) {
+            if (!is_array($line) || !is_array($line['hourly']??null) || !array_is_list($line['hourly'])) throw new RuntimeException('invalid_response',502);
+            foreach ($line['hourly'] as $row) {
+                if (!is_array($row) || !array_is_list($row) || count($row)!==7 || !is_int($row[0]) || !isset($tracking['hourly_grid'][$row[0]])) throw new RuntimeException('invalid_response',502);
+                foreach (array_slice($row,1) as $value) if ($value!==null && (!is_string($value) || !preg_match('/^-?[0-9]+\.[0-9]{4}$/D',$value))) throw new RuntimeException('invalid_response',502);
+            }
+        }
     }
 
     private static function countBoundary(mixed $boundary): void
@@ -167,6 +226,11 @@ class ProductionRepository
     {
         if ($shop<1) throw new RuntimeException('access',403);
         $data=$this->unwrap($this->apiClient->get('/panel/shops/'.$shop.'/production/physical-returns/sales?'.http_build_query(['date'=>$date,'limit'=>100]+($cursor===null ? [] : ['cursor'=>$cursor]))));
+        return $this->salesData($data,$shop,$date);
+    }
+
+    private function salesData(array $data,int $shop,string $date): array
+    {
         if (($data['shop_id'] ?? null)!==$shop || ($data['date'] ?? null)!==$date
             || !is_array($data['sales'] ?? null) || !array_is_list($data['sales']) || count($data['sales'])>100
             || !array_key_exists('next_cursor',$data) || ($data['next_cursor']!==null && !self::bigId($data['next_cursor']))) throw new RuntimeException('invalid_response',502);

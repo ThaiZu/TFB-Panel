@@ -10,7 +10,25 @@ const root=path.resolve(__dirname,'../..');
         const fixture=variant==='reference' ? `${kind}-reference` : kind;
         let html=fs.readFileSync(`/tmp/panel-shop-production-workspace-${fixture}-${language}.html`,'utf8');
         const pattern=/(<script type="application\/json" id="sp-workspace-bootstrap">)(.*?)(<\/script>)/s;
-        const seed=JSON.parse(html.match(pattern)[2]); change(seed.workspace); changeBootstrap(seed);
+        const seed=JSON.parse(html.match(pattern)[2]);
+        if (seed.workspace.tracking?.hourly_format==='grid-v1') {
+            const tracking=seed.workspace.tracking;
+            for (const line of tracking.lines) line.hourly=line.hourly.map(row=>{
+                const [start_at,end_at,kind]=tracking.hourly_grid[row[0]];
+                return {start_at,end_at,kind,stock_quantity:row[1],average_spontaneous_quantity:row[2],spontaneous_quantity:row[3],ordered_quantity:row[4],waste_quantity:row[5],received_quantity:row[6]};
+            });
+            delete tracking.hourly_grid;delete tracking.hourly_format;
+        }
+        change(seed.workspace); changeBootstrap(seed);
+        if (kind==='tracking') {
+            const tracking=seed.workspace.tracking,grid=[],indices=new Map();
+            for (const line of tracking.lines) line.hourly=line.hourly.map(hour=>{
+                const interval=[hour.start_at,hour.end_at || new Date(new Date(hour.start_at).getTime()+3600000).toISOString(),hour.kind],key=JSON.stringify(interval);
+                if (!indices.has(key)) {indices.set(key,grid.length);grid.push(interval);}
+                return [indices.get(key),hour.stock_quantity,hour.average_spontaneous_quantity ?? null,hour.spontaneous_quantity,hour.ordered_quantity,hour.waste_quantity,hour.received_quantity];
+            });
+            tracking.hourly_format='grid-v1';tracking.hourly_grid=grid;
+        }
         html=html.replace(pattern,(_,a,b,c)=>a+JSON.stringify(seed).replace(/</g,'\\u003c')+c);
         const run={context,page,seed,data:structuredClone(seed.workspace),mode:'success',writes:[],errors:[],prints:0,commits:new Map()};
         page.on('pageerror',error=>run.errors.push(error.message));
@@ -115,7 +133,20 @@ const root=path.resolve(__dirname,'../..');
         {
             const run=await open('ovens'),{page,seed}=run,resources=page.locator('[data-section=resources]'),name=resources.locator('[data-field="resources.ovens.0.name"]');
             await name.fill('Oven saved from ovens page'); await resources.locator('[data-save]').click(); await resources.locator('[data-notice]').filter({hasText:seed.translations.saved}).waitFor();
-            check(run.writes.length===1 && run.writes[0].path.endsWith('/resources') && run.writes[0].body.config.ovens[0].name==='Oven saved from ovens page','Ovens page saves resources independently'); await finish(run);
+            check(run.writes.length===1 && run.writes[0].path.endsWith('/resources') && run.writes[0].body.config.ovens[0].name==='Oven saved from ovens page','Ovens page saves resources independently');
+            await page.locator('[data-save-status-close]').click();
+            await name.fill('Draft after resource conflict'); run.mode='409'; await resources.locator('[data-save]').click();
+            await resources.locator('[data-rebase]').waitFor({state:'visible'}); await page.locator('[data-save-status-close]').click();
+            run.data.resources.revision=8;
+            const refresh=page.waitForRequest(request=>request.url().includes('format=json'));
+            page.once('dialog',dialog=>dialog.accept()); await resources.locator('[data-rebase]').click();
+            check(new URL((await refresh).url()).searchParams.get('page')==='ovens','Resource rebase reads the workspace that still contains resources');
+            await resources.locator('[data-notice]').filter({hasText:seed.translations.rebased}).waitFor();
+            check(await name.inputValue()==='Draft after resource conflict','Resource rebase preserves the draft');
+            run.mode='success'; await resources.locator('[data-save]').click();
+            await resources.locator('[data-notice]').filter({hasText:seed.translations.saved}).waitFor();
+            check(run.writes.at(-1).body.expected_revision===8,'Resource retry uses the refreshed revision');
+            await finish(run);
         }
         {
             const run=await open('plan','en',390,w=>{const source=w.plans.cycles[0].lines[0];w.plans.cycles[0].lines.push({...source,id_product:102,planned_quantity:'0.0000'});w.plans.lines[0].name='Search plan product';w.plans.lines.push({...w.plans.lines[0],id_product:102,name:'Zero plan product',planned_quantity:'0.0000',produced_quantity:'0.0000',remaining_quantity:'0.0000'});}),{page,seed}=run,t=seed.translations,form=page.locator('[data-command=plan]'),qty=form.locator('[data-input=planned_quantity]');

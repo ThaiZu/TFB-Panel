@@ -28,11 +28,11 @@ function spCheck(bool $value,string $message): void { global $checks; $checks++;
 function spReject(callable $action,int $status): void { try { $action(); } catch (RuntimeException $e) { spCheck($e->getCode()===$status,'Expected status '.$status); return; } throw new RuntimeException('Expected rejection'); }
 $api=new ShopProductionFakeApi(); $repository=new ProductionRepository($api); $service=new ProductionService($repository); $controller=new ShopProductionCapture($service);
 $data=$service->get(7);
-spCheck($data===$api->fixtures,'Keep raw aggregates exact');
-spCheck($api->calls===[['GET','/panel/shops/7/production/settings'],['GET','/panel/shops/7/production/resources']],'Four real endpoint namespace, no N+1');
+spCheck($data===['settings'=>$api->fixtures['settings'],'resources'=>null],'Parameters retain settings without unused resources');
+spCheck($api->calls===[['GET','/panel/shops/7/production/settings']],'Parameters make one API read without resources');
 $command=['request_id'=>'original-command-1','expected_revision'=>2,'config'=>$data['settings']['config']];
 $service->save(7,'settings',$command); $service->save(7,'settings',$command);
-spCheck($api->calls[2]===$api->calls[3] && $api->calls[2][2]===$command,'Retry payload decimal strings preserved');
+spCheck($api->calls[1]===$api->calls[2] && $api->calls[1][2]===$command,'Retry payload decimal strings preserved');
 foreach (['shop_id','actor','id_auth_user','id_panel_employee','id_device','id_employee'] as $key) spReject(fn()=>$service->save(7,'settings',$command+[$key=>99]),422);
 foreach ([[],null,'bad',array_replace($command,['expected_revision'=>'2']),array_replace($command,['request_id'=>'bad id'])] as $bad) spReject(fn()=>$service->save(7,'settings',$bad),422);
 spReject(fn()=>$service->get(0),403);

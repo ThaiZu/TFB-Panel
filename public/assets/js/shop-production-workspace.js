@@ -3,7 +3,18 @@
     const node = document.getElementById('sp-workspace-bootstrap');
     if (!node) return;
     const seed = JSON.parse(node.textContent), t = seed.translations, states = [];
-    let data = seed.workspace, recoveryBlocked=false;
+    function expandTrackingHours(view) {
+        const tracking=view.tracking;
+        if (!tracking?.hourly_format) return view;
+        if (tracking.hourly_format!=='grid-v1' || !Array.isArray(tracking.hourly_grid)) throw new Error('invalid tracking hours');
+        for (const line of tracking.lines) line.hourly=line.hourly.map(row=>{
+            const [start_at,end_at,kind]=tracking.hourly_grid[row[0]];
+            return {start_at,end_at,kind,stock_quantity:row[1],average_spontaneous_quantity:row[2],spontaneous_quantity:row[3],ordered_quantity:row[4],waste_quantity:row[5],received_quantity:row[6]};
+        });
+        delete tracking.hourly_grid;delete tracking.hourly_format;
+        return view;
+    }
+    let data = expandTrackingHours(seed.workspace), recoveryBlocked=false;
     const copy = value => JSON.parse(JSON.stringify(value));
     const element = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     const label = key => t[key] || key;
@@ -327,7 +338,7 @@
     }
     async function fresh() {
         const response=await fetch(`${seed.root}/production?page=${seed.page}&date=${encodeURIComponent(data.date)}&format=json`,{credentials:'same-origin',cache:'no-store'});
-        const result=await response.json(); if (!response.ok || result.success!==true || result.data?.settings?.shop_id!==data.settings.shop_id || result.data.date!==data.date) throw new Error('unavailable'); return result.data;
+        const result=await response.json(); if (!response.ok || result.success!==true || result.data?.settings?.shop_id!==data.settings.shop_id || result.data.date!==data.date) throw new Error('unavailable'); return expandTrackingHours(result.data);
     }
     async function reviewConflict(state) {
         if (state.busy || state.pending) return; state.busy=true; locks(state);

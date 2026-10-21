@@ -516,7 +516,7 @@
             if (state.busy || state.pending || !window.confirm(t.rebase_confirm)) return;
             state.busy = true; lock(state);
             try {
-                const response = await fetch(`${seed.root}/production?page=params&format=json`,{credentials:'same-origin',cache:'no-store'}), body = await response.json();
+                const response = await fetch(`${seed.root}/production?page=${state.section === 'resources' ? 'ovens' : 'params'}&format=json`,{credentials:'same-origin',cache:'no-store'}), body = await response.json();
                 const current = body.data && body.data[state.section];
                 if (!response.ok || body.success !== true || !validAggregate(current,state)) throw new Error('unavailable');
                 state.revision = current.revision; state.conflict = false; remember(state); notice(state,'rebased'); render(state);
@@ -526,7 +526,7 @@
     }
     document.querySelector('[data-params-print]')?.addEventListener('click', () => window.print());
     const technology = document.querySelector('[data-technology]');
-    const paths = seed.resources.technology.paths || [], technologySteps = seed.resources.technology.steps || [];
+    const paths = seed.resources?.technology?.paths || [], technologySteps = seed.resources?.technology?.steps || [];
     if (technology) {
         if (!paths.length) technology.append(el('p',t.no_technology));
         for (const path of paths) {
