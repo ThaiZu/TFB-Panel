@@ -6,7 +6,7 @@ $root=dirname(__DIR__,2);
 // Only the shared outer shell is reduced; real shop_operations + operations inheritance and production templates execute.
 $layout='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{% block page_styles %}{% endblock %}</head><body>{% block content %}{% endblock %}{% block scripts %}{% endblock %}</body></html>';
 $twig=new Twig\Environment(new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>$layout]),new Twig\Loader\FilesystemLoader($root.'/views')]),['strict_variables'=>true,'autoescape'=>'html']);
-$fixture=shopProductionFixture(); $reference=null; $checks=0;
+$fixture=shopProductionFixture(); $fixture['resources']=null; $reference=null; $checks=0;
 foreach (['pl','en','fr','nl','it'] as $language) {
     $translations=json_decode(file_get_contents($root.'/public/resources/lang/page/'.$language.'/shop-production.json'),true,512,JSON_THROW_ON_ERROR);
     $keys=array_keys($translations); sort($keys); $reference??=$keys;

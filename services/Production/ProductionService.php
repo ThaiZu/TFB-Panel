@@ -12,7 +12,7 @@ class ProductionService
     public function get(int $shop): array
     {
         if ($shop < 1) throw new RuntimeException('access', 403);
-        return ['settings'=>$this->repository->read($shop, 'settings'), 'resources'=>$this->repository->read($shop, 'resources')];
+        return ['settings'=>$this->repository->read($shop, 'settings'), 'resources'=>null];
     }
 
     public function save(int $shop, string $section, mixed $command): array
@@ -30,7 +30,15 @@ class ProductionService
     public function workspace(int $shop, string $page, mixed $date): array
     {
         if (!in_array($page,['plan','tracking','closing','ovens'],true)) throw new RuntimeException('page',404);
-        $settings = $page==='plan' ? $this->repository->readPlanSettings($shop) : $this->repository->read($shop,'settings');
+        if ($page==='tracking') {
+            if ($date!==null) self::date($date);
+            return $this->repository->readTrackingWorkspace($shop,$date);
+        }
+        if ($page==='closing') {
+            if ($date!==null) self::date($date);
+            return $this->repository->readClosingWorkspace($shop,$date);
+        }
+        $settings = $page==='plan' ? $this->repository->readPlanSettings($shop) : $this->repository->readOperationalSettings($shop);
         if ($date === null) {
             try { $date = (new \DateTimeImmutable('now',new \DateTimeZone($settings['timezone'])))->format('Y-m-d'); }
             catch (\Throwable) { throw new RuntimeException('unavailable',502); }
@@ -38,12 +46,11 @@ class ProductionService
         self::date($date);
         $data = ['date'=>$date,'settings'=>$settings,'readiness'=>$this->repository->readDay($shop,'readiness',$date)];
         $sections = match ($page) {
-            'plan'=>['plans'], 'tracking'=>['plans','tracking','events'],
-            'closing'=>['closing','events'], 'ovens'=>['plans','schedule'],
+            'plan'=>['plans'],
+            'ovens'=>['plans','schedule'],
         };
         foreach ($sections as $section) $data[$section] = $this->repository->readDay($shop,$section,$date);
         if ($page==='plan') { $data['forecast']=$data['plans']['forecast']; unset($data['plans']['forecast']); }
-        if ($page==='tracking') $data['physical_return_sales']=$this->repository->returnSales($shop,$date,null);
         if ($page==='plan') $data['resources']=$this->repository->readPlanResources($shop);
         elseif ($page==='ovens') $data['resources']=$this->repository->read($shop,'resources');
         return $data;

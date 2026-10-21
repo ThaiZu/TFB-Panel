@@ -16,6 +16,16 @@ final class WorkspaceApi extends ApiClient
     public function get($endpoint,$decode_json=true) {
         $this->calls[]=['GET',$endpoint]; $key=basename(parse_url($endpoint,PHP_URL_PATH)); if ($key==='sales') $key='physical_return_sales';
         if ($key==='weekly-plan.pdf') return ['success'=>true,'code'=>200,'data'=>"%PDF-1.7\nfixture",'filename'=>'weekly-production-plan-2026-10-05.pdf'];
+        if ($key==='workspace' && str_contains($endpoint,'/closing/workspace')) {
+            $data=['date'=>'2026-10-05']+array_intersect_key($this->fixture,array_flip(['settings','readiness','closing','events']));
+            return $this->override ?? ['success'=>true,'code'=>200,'data'=>$data];
+        }
+        if ($key==='workspace') {
+            require_once dirname(__DIR__,3).'/api/app/Services/Production/ProductionTrackingWorkspaceService.php';
+            $data=['date'=>'2026-10-05']+array_intersect_key($this->fixture,array_flip(['settings','readiness','plans','tracking','events','physical_return_sales']));
+            $data['tracking']=\App\Api\Services\Production\ProductionTrackingWorkspaceService::compactHours($data['tracking']);
+            return $this->override ?? ['success'=>true,'code'=>200,'data'=>$data];
+        }
         $data=$this->fixture[$key];
         if ($key==='settings' && str_contains($endpoint,'scope=plan')) $data['catalog']['products']=[];
         if ($key==='resources' && str_contains($endpoint,'scope=plan')) {
@@ -38,10 +48,45 @@ foreach (['plan','tracking','closing','ovens'] as $page) {
     workspaceCheck($controller->rendered[0]==='shop-production/workspace' && $controller->rendered[1]['loaded'],'Actual controller page '.$page);
     workspaceCheck($controller->rendered[1]['workspace']['settings']['shop_id']===7,'Session shop only');
     if ($page==='plan') workspaceCheck(str_contains($api->calls[0][1],'settings?scope=plan'),'Plan requests compact settings, not Parameters catalogue');
+    elseif ($page==='tracking') workspaceCheck(count($api->calls)===1 && str_contains($api->calls[0][1],'tracking/workspace?date=2026-10-05'),'Tracking makes one coherent API read');
+    elseif ($page==='closing') workspaceCheck(count($api->calls)===1 && str_contains($api->calls[0][1],'closing/workspace?date=2026-10-05'),'Closing makes one coherent API read');
+    else workspaceCheck(str_contains($api->calls[0][1],'settings?scope=operational'),'Operational tabs omit Parameters sales metrics');
     if ($page==='plan') workspaceCheck(str_contains($api->calls[count($api->calls)-1][1],'resources?scope=plan'),'Plan requests only the resources revision');
     if ($page==='plan') workspaceCheck(count($api->calls)===4 && !array_filter($api->calls,static fn(array $call): bool => str_contains($call[1],'/forecast')),'Plan reuses the forecast embedded in the plan read');
     workspaceCheck(count($api->calls)<=($page==='tracking' ? 6 : 5) && count(array_filter($api->calls,fn($c)=>str_contains($c[1],'/shops/7/')))==count($api->calls),'Bounded aggregate reads: tracking includes approved paginated physical-sale evidence');
 }
+$aggregate=$repo->readTrackingWorkspace(7,'2026-10-05');
+workspaceCheck($aggregate['tracking']['hourly_format']==='grid-v1','Panel keeps the compact transport until browser decoding');
+$api->calls=[];$repo->readTrackingWorkspace(7,null);
+workspaceCheck($api->calls[0][1]==='/panel/shops/7/production/tracking/workspace','Server chooses the date in the shop timezone without an extra settings request');
+foreach (['shop','date','format','grid','decimal','cursor'] as $invalid) {
+    $bad=$aggregate;
+    if ($invalid==='shop') $bad['settings']['shop_id']=8;
+    if ($invalid==='date') $bad['plans']['date']='2026-10-06';
+    if ($invalid==='format') $bad['tracking']['hourly_format']='unknown';
+    if ($invalid==='grid') $bad['tracking']['lines'][0]['hourly'][0][0]=999;
+    if ($invalid==='decimal') $bad['tracking']['lines'][0]['hourly'][0][1]=1.25;
+    if ($invalid==='cursor') $bad['physical_return_sales']['next_cursor']=9007199254740993;
+    $api->override=['success'=>true,'data'=>$bad];workspaceReject(fn()=>$repo->readTrackingWorkspace(7,'2026-10-05'),502);
+}
+$api->override=null;
+$api->calls=[];$aggregate=$service->workspace(7,'closing',null);
+workspaceCheck($api->calls===[['GET','/panel/shops/7/production/closing/workspace']],'Closing default date requires one API call');
+workspaceCheck($aggregate===['date'=>'2026-10-05']+array_intersect_key($api->fixture,array_flip(['settings','readiness','closing','events'])),'Closing retains all existing DTOs');
+foreach (['settings','readiness','closing','events','date','calendar','revision','cursor','boundary','missing'] as $invalid) {
+    $bad=$aggregate;
+    if (in_array($invalid,['settings','readiness','closing','events'],true)) $bad[$invalid]['shop_id']=8;
+    if ($invalid==='date') $bad['closing']['date']='2026-10-06';
+    if ($invalid==='calendar') $bad['date']='2026-02-31';
+    if ($invalid==='revision') $bad['closing']['day_revision']='6';
+    if ($invalid==='cursor') $bad['events']['next_cursor']=9007199254740993;
+    if ($invalid==='boundary') $bad['closing']['lines'][0]['later_count_boundary']=['id_count'=>9007199254740993];
+    if ($invalid==='missing') unset($bad['events']);
+    $api->override=['success'=>true,'data'=>$bad];workspaceReject(fn()=>$repo->readClosingWorkspace(7,'2026-10-05'),502);
+}
+$api->override=null;
+workspaceReject(fn()=>$service->workspace(7,'closing','2026-02-31'),422);
+workspaceReject(fn()=>$repo->readClosingWorkspace(0,null),403);
 $api->calls=[];$weekly=$service->weeklyPlanPdf(7,'2026-10-05');
 workspaceCheck($weekly['filename']==='weekly-production-plan-2026-10-05.pdf' && str_starts_with($weekly['pdf'],'%PDF-') && $api->calls[0]===['GET','/panel/shops/7/production/weekly-plan.pdf?date=2026-10-05'],'Weekly PDF remains a binary, shop-scoped API proxy');
 foreach (['2026-02-31','2026-1-01','2026-10-05&shop=9',[],null] as $date) if ($date!==null) workspaceReject(fn()=>$service->events(7,$date,null),422);

@@ -51,7 +51,7 @@ function shopProductionWorkspaceFixture(): array
     $data['schedule']=['shop_id'=>7,'date'=>$date,'timezone'=>'Europe/Warsaw','exists'=>true,'persisted'=>true,'id'=>'9007199254741020','revision'=>2,'plan_revision'=>4,'resources_revision'=>3,'basis_changed'=>false,'feasible'=>true,
         'tasks'=>[['key'=>'task_1','id_cycle_line'=>$cycle,'id_product'=>101,'quantity'=>'12.0000','trays'=>2,'phase'=>'bake','resource_type'=>'oven','resource_key'=>'f1','start_at'=>$date.'T05:00:00+02:00','end_at'=>$date.'T05:30:00+02:00','ready_by'=>$date.'T06:00:00+02:00','delay_seconds'=>0,'id_batch_group'=>null,'members'=>[['id_cycle_line'=>$cycle,'id_product'=>101,'quantity'=>'12.0000','trays'=>2]],'scheduled'=>true]],
         'loads'=>[['resource_type'=>'oven','resource_key'=>'f1','occupied_seconds'=>1800,'available_seconds'=>72000,'utilization_pct'=>2.5]],'warnings'=>[],'snapshot'=>[]];
-    return $data;
+    return completeTrackingHoursFixture($data);
 }
 
 /**
@@ -117,5 +117,16 @@ function shopProductionTrackingReferenceFixture(): array
         ['code'=>'RECOOK_RECOOK','id_product'=>101,'severity'=>'warning','details'=>['reason'=>'CONSERVATIVE_BATCH_RESOURCE_PROPOSAL']],
         ['code'=>'RECOOK_OVERPRODUCTION','id_product'=>103,'severity'=>'warning','details'=>['reason'=>'PROJECTED_OVERPRODUCTION']],
     ];
+    return completeTrackingHoursFixture($data);
+}
+
+/** Complete the source DTO before exercising its compact transport. */
+function completeTrackingHoursFixture(array $data): array
+{
+    foreach ($data['tracking']['lines'] as &$line) foreach ($line['hourly'] as &$hour) {
+        $hour['end_at']??=(new DateTimeImmutable($hour['start_at']))->modify('+1 hour')->format(DATE_ATOM);
+        if (!array_key_exists('average_spontaneous_quantity',$hour)) $hour['average_spontaneous_quantity']=null;
+    }
+    unset($hour,$line);
     return $data;
 }
