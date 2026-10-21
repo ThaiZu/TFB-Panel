@@ -465,5 +465,14 @@
   "closing_carryover_allowed": "można zachować",
   "closing_carryover_not_allowed": "nie przenosić na jutro",
   "closing_details": "Dodatkowe uzgodnienia i komentarz",
-  "day_7": "Niedziela"
+  "day_7": "Niedziela",
+
+  "sale_retry_title": "Przelicz sprzedaż dnia (tymczasowo)",
+  "sale_retry_help": "Ponów nierozliczoną sprzedaż z wybranego dnia. Wspólne wydania POS i zamówień zostaną odjęte tylko raz. Produkty wagowe i podzielne zostaną pominięte. Braki magazynowe pozostaną do wyjaśnienia.",
+  "sale_retry_result": "Przeliczono zdarzenia: {applied}. Nowe ruchy: {movements}, wspólne wydania: {shared}, poza ewidencją: {excluded}. Nierozliczone zdarzenia w sklepie: {remaining}.",
+  "sale_retry_insufficient": "Brak wystarczającego stanu magazynowego.",
+  "sale_retry_later": "Istnieją późniejsze ruchy magazynowe — historia wymaga sprawdzenia.",
+  "sale_retry_unverified": "Nie można bezpiecznie ponowić zdarzenia. Sprawdź jego źródło i granice ewidencji.",
+  "sale_retry_refresh": "Przeliczenie zakończone. Odśwież widok, aby zobaczyć aktualne stany i ostrzeżenia.",
+  "sale_retry_dirty": "Najpierw zapisz lub odrzuć zmiany i wyjaśnij operacje oczekujące na odpowiedź."
 }

@@ -60,8 +60,11 @@ const root=path.resolve(__dirname,'../..');
                     const inventory={id_product:101,id_product_movement:'9007199254740996',stock_before:'2.1250',stock_after:'5.1250',last_movement_id:'9007199254740996'};
                     result={shop_id:7,date:run.data.date,id_receipt:id,id_plan:'9007199254740993',plan_revision:5,day_revision:7,receipt,inventory:url.pathname.endsWith('/assignment') ? null : inventory,warnings:[],...inventory,id_cycle_line:receipt.id_cycle_line,quantity:'3.0000',received_at:receipt.received_at,actor:receipt.actor,replayed:false};
                 }
+                else if(url.pathname.endsWith('/sales/retry')) result={shop_id:7,date:run.data.date,applied:3,new_movements:1,shared_movements:1,excluded:1,
+                    skipped:[{id_event:'9007199254741010',id_product:101,code:'INSUFFICIENT_STOCK'}],remaining:1,day_revision:9,day_status:'reconciliation_required',replayed:false};
                 else if(url.pathname.endsWith('/waste')) result={id_document:'9007199254741044',date:run.data.date,day_revision:7,lines:[],replayed:false};
                 else result={...run.data.closing,id_closing:'9007199254741022',day_status:'closed',closing_revision:2,day_revision:7,replayed:false};
+                if(run.invalidRetryReplay && url.pathname.endsWith('/sales/retry')) delete result.replayed;
                 if(body.request_id) run.commits.set(body.request_id,structuredClone(result));
                 if(run.mode==='commit-lost')return route.abort('failed');
                 return route.fulfill({json:{success:true,data:result}});
@@ -382,12 +385,55 @@ const root=path.resolve(__dirname,'../..');
             await form.locator('[data-json=resources]').fill('{broken');page.once('dialog',d=>d.accept());await page.reload();
             check(await form.locator('[data-json=resources]').inputValue()==='{broken','Invalid JSON draft also retained');await finish(run);
         }
+        {
+            const run=await open('closing'),{page}=run;
+            await page.locator('[data-command=closing] [data-input=counted_quantity]').first().fill('2');
+            await page.locator('[data-command=sale-retry] [data-submit]').click();
+            check(run.writes.length===0 && await page.locator('[data-workspace-notice]').textContent()===run.seed.translations.sale_retry_dirty,'Retry cannot discard other unsaved inventory decisions');
+            await finish(run);
+        }
+        {
+            const run=await open('tracking'),{page}=run,form=page.locator('[data-command=sale-retry]');run.invalidRetryReplay=true;
+            await form.locator('[data-submit]').click();await message(form).filter({hasText:run.seed.translations.operation_response_invalid}).waitFor();
+            check(await form.locator('[data-retry]').isVisible() && await form.locator('li').count()===0,'Incomplete retry identity cannot be reported as a confirmed batch');
+            const original=run.writes[0].raw;run.invalidRetryReplay=false;await form.locator('[data-retry]').click();
+            await form.locator('li').filter({hasText:run.seed.translations.sale_retry_insufficient}).waitFor();
+            check(run.writes[1].raw===original && run.commits.size===1,'Incomplete response is checked using the original request');await finish(run);
+        }
+        for(const kind of ['tracking','closing']) {
+            const run=await open(kind,'pl',390,w=>{
+                if(kind==='tracking')w.plans.day_status='reconciliation_required';
+                (w.tracking || w.closing).day_status='reconciliation_required';
+            }),{page,seed}=run,form=page.locator('[data-command=sale-retry]');
+            check(await form.locator('[data-submit]').isEnabled(),'Retry is available for a day requiring reconciliation '+kind);
+            await form.locator('[data-submit]').click();await form.locator('p').filter({hasText:seed.translations.sale_retry_insufficient}).count();
+            await form.locator('li').filter({hasText:seed.translations.sale_retry_insufficient}).waitFor();
+            const body=run.writes[0].body;
+            check(run.writes[0].path.endsWith('/sales/retry') && body.date==='2026-10-05' && body.expected_day_revision===6 && typeof body.request_id==='string'
+                && Object.keys(body).length===3,'Retry submits only the authenticated day and revision '+kind);
+            check(await form.textContent().then(text=>text.includes('9007199254741010')&&text.includes(seed.translations.sale_retry_insufficient)),'Real shortages have a readable result '+kind);
+            check(await page.locator('[data-command] [data-submit]').evaluateAll(nodes=>nodes.every(node=>node.disabled)),'Successful retry locks stale inventory forms '+kind);
+            check(await page.locator('[data-workspace-notice]').textContent()===seed.translations.sale_retry_refresh && await form.locator('pre').count()===0,'Retry requests refresh without raw API JSON '+kind);
+            await finish(run);
+        }
+        {
+            const run=await open('tracking'),{page}=run,form=page.locator('[data-command=sale-retry]');run.mode='commit-lost';
+            await form.locator('[data-submit]').click();await form.locator('[data-retry]:visible').waitFor();
+            const original=run.writes[0].raw;run.mode='success';
+            page.once('dialog',dialog=>dialog.accept());await page.reload();
+            await form.locator('[data-retry]').click();await form.locator('li').filter({hasText:run.seed.translations.sale_retry_insufficient}).waitFor();
+            check(run.writes.length===2 && run.writes[1].raw===original && run.commits.size===1,'Lost retry response is recovered with the original UUID and body');await finish(run);
+        }
+        {
+            const run=await open('closing','en',390,w=>{w.closing.id_closing='9007199254741022';w.closing.day_status='reconciliation_required';});
+            check(await run.page.locator('[data-command=sale-retry] [data-submit]').isDisabled(),'Existing closing keeps retry disabled');await finish(run);
+        }
         for(const state of ['NEVER_ACTIVE','PAUSED']) {
             const run=await open('tracking','en',390,w=>{w.readiness.state=state;w.readiness.ready=false;w.readiness.ledger_active=state==='PAUSED';});
             check(await run.page.locator('[data-command] [data-submit]').evaluateAll(nodes=>nodes.every(n=>n.disabled)),'Operational controls blocked '+state);await finish(run);
         }
         const historical=await open('tracking','en',390,w=>{w.plans.today='2026-10-06';w.tracking.today='2026-10-06';});
-        check(await historical.page.locator('[data-command] [data-submit]').evaluateAll(nodes=>nodes.every(n=>n.disabled)),'Historical receipts blocked');await finish(historical);
+        check(await historical.page.locator('[data-command]:not([data-command=sale-retry]) [data-submit]').evaluateAll(nodes=>nodes.every(n=>n.disabled)),'Historical receipts blocked');await finish(historical);
         console.log(`PASS ${checks} workspace Chromium checks; four pages/five locales, actual JS, mocked HTTP only. No DB.`);
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exit(1);});

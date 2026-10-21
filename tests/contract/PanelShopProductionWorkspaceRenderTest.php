@@ -17,6 +17,7 @@ foreach (['pl','en','fr','it','nl'] as $language) {
         $vars=['page'=>$page,'workspace'=>$pageFixture,'root'=>'/panel','loaded'=>true,'errorKey'=>null,'csrf'=>'fixture-csrf','draftScope'=>'workspace-test-scope','assetVersion'=>'test','translations'=>$translations,'shellAssetVersions'=>['operations'=>'test','shopOperations'=>'test']];
         $html=$twig->render('shop-production/workspace.twig',$vars);
         if (str_contains($html,'<img src=x') || !str_contains($html,'\\u003C\/script\\u003E') || !str_contains($html,'aria-current="page"')) throw new RuntimeException('Escape/navigation'); $checks++;
+        if (str_contains($html,'data-sale-retry')!==in_array($page,['tracking','closing'],true)) throw new RuntimeException('Sale retry placement'); $checks++;
         preg_match('~<script type="application/json" id="sp-workspace-bootstrap">(.*?)</script>~s',$html,$match); $seed=json_decode($match[1],true,512,JSON_THROW_ON_ERROR);
         if (($page!=='closing' && $seed['workspace']['plans']['id']!=='9007199254740993') || $seed['workspace']!==$pageFixture) throw new RuntimeException('DTO altered'); $checks++;
         foreach (['session','access','conflict','invalid','unavailable'] as $error) {

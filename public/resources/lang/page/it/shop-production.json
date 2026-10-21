@@ -465,5 +465,14 @@
   "closing_carryover_allowed": "può essere conservato",
   "closing_carryover_not_allowed": "non riportare",
   "closing_details": "Riconciliazione e commento aggiuntivi",
-  "day_7": "Domenica"
+  "day_7": "Domenica",
+
+  "sale_retry_title": "Ricalcola vendite del giorno (temporaneo)",
+  "sale_retry_help": "Riprova le vendite non applicate del giorno selezionato. Le uscite comuni POS e ordini sono sottratte una sola volta. I prodotti a peso e divisibili sono esclusi. Le carenze di stock restano da verificare.",
+  "sale_retry_result": "Eventi applicati: {applied}. Nuovi movimenti: {movements}, uscite comuni: {shared}, esclusi: {excluded}. Eventi irrisolti del negozio: {remaining}.",
+  "sale_retry_insufficient": "Stock insufficiente.",
+  "sale_retry_later": "Esistono movimenti di magazzino successivi. Verifica la cronologia.",
+  "sale_retry_unverified": "Impossibile riprovare questo evento in sicurezza. Verifica la fonte e i limiti del registro.",
+  "sale_retry_refresh": "Ricalcolo completato. Aggiorna per vedere stock e avvisi aggiornati.",
+  "sale_retry_dirty": "Salva o scarta le altre modifiche e verifica le richieste in attesa di risposta."
 }

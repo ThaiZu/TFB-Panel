@@ -88,6 +88,7 @@ class ProductionService
             'receipt'=>['request_id','date','id_plan','id_cycle_line','expected_revision','expected_day_revision','id_product','quantity','received_at','expected_stock','expected_last_movement_id'],
             'cycle-receipt'=>['request_id','date','id_plan','id_cycle','expected_revision','expected_day_revision','received_at','lines'],
             'receipt-correction'=>['request_id','reason','expected_revision','expected_day_revision','expected_stock','expected_last_movement_id','corrected_quantity'],
+            'sale-retry'=>['request_id','date','expected_day_revision'],
             'physical-return'=>['request_id','date','expected_day_revision','sale_movement_id','quantity','disposition','reason','expected_stock','expected_last_movement_id'],
             'assignment'=>['request_id','expected_revision','expected_day_revision','id_cycle_line'],
             'waste'=>['request_id','date','expected_day_revision','lines','comment'],

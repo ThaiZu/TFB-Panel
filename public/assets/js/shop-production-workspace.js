@@ -14,7 +14,7 @@
         delete tracking.hourly_grid;delete tracking.hourly_format;
         return view;
     }
-    let data = expandTrackingHours(seed.workspace), recoveryBlocked=false;
+    let data = expandTrackingHours(seed.workspace), recoveryBlocked=false, saleRetryCompleted=false;
     const copy = value => JSON.parse(JSON.stringify(value));
     const element = (tag, text) => { const n = document.createElement(tag); if (text !== undefined) n.textContent = text; return n; };
     const label = key => t[key] || key;
@@ -86,7 +86,8 @@
         // from the authenticated scope, whitelisted operation and exact target.
         page=canonicalPage(page);
         let operation,endpoint;
-        if (page==='plan' && key==='plan') { operation='plan';endpoint='plans?date='+encodeURIComponent(data.date); }
+        if (['tracking','closing'].includes(page) && key==='sale-retry') { operation='sale-retry';endpoint='sales/retry'; }
+        else if (page==='plan' && key==='plan') { operation='plan';endpoint='plans?date='+encodeURIComponent(data.date); }
         else if (page==='plan' && ['recalculate','regenerate'].includes(key)) { operation=key;endpoint=new RegExp(`^plans\\/[1-9][0-9]{0,19}\\/${key}$`).test(old.endpoint || '') ? old.endpoint : null; }
         else if (page==='tracking' && /^receipt-[1-9][0-9]{0,19}$/.test(key)) { operation='receipt';endpoint='receipts'; }
         else if (page==='tracking' && /^cycle-receipt-[1-9][0-9]{0,19}$/.test(key)) { operation='cycle-receipt';endpoint='receipts/cycle'; }
@@ -111,7 +112,7 @@
         return {operation,endpoint};
     }
     function locks(state) {
-        state.editor.disabled=state.busy || !!state.pending || state.completed || !state.allowed();
+        state.editor.disabled=state.busy || !!state.pending || state.completed || saleRetryCompleted || !state.allowed();
         state.save.disabled=state.editor.disabled || state.conflict;
         state.retry.hidden=!state.pending; state.retry.disabled=state.busy || state.blockedRecovery;
         state.review.hidden=!state.conflict || state.recovery; state.review.disabled=state.busy || !!state.pending;
@@ -217,6 +218,11 @@
         if (!result || typeof result!=='object' || Array.isArray(result)) return false;
         if (result.shop_id !== undefined && result.shop_id !== data.settings.shop_id) return false;
         if (result.date !== undefined && result.date!==data.date) return false;
+        if (state.operation==='sale-retry') return typeof result.replayed==='boolean' && result.shop_id===data.settings.shop_id && result.date===data.date
+            && ['applied','new_movements','shared_movements','excluded','remaining','day_revision'].every(key => Number.isInteger(result[key]) && result[key]>=0)
+            && result.applied===result.new_movements+result.shared_movements+result.excluded
+            && ['open','reconciliation_required'].includes(result.day_status) && Array.isArray(result.skipped)
+            && result.skipped.every(event => bigId(event?.id_event) && Number.isInteger(event.id_product) && event.id_product>0 && /^[A-Z][A-Z0-9_]{0,95}$/.test(event.code));
         if (state.operation === 'simulate') return result.persisted === false && Array.isArray(result.tasks) && Array.isArray(result.loads) && typeof result.feasible==='boolean';
         if (typeof result.replayed!=='boolean') return false;
         if (['plan','recalculate','regenerate'].includes(state.operation)) return Array.isArray(result.cycles) && Number.isInteger(result.revision);
@@ -254,7 +260,7 @@
         let planMutationSucceeded=false;
         // Recalculation re-reads the forecast basis. Allow it more time than a
         // short inventory mutation, while retaining an explicit finite bound.
-        const timeout=state.operation==='recalculate' ? 90000 : 20000;
+        const timeout=['recalculate','sale-retry'].includes(state.operation) ? 90000 : 20000;
         const abort=new AbortController(), timer=setTimeout(() => abort.abort(),timeout);
         try {
             const response=await fetch(state.form.action,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-CSRF-Token':seed.csrf},body:state.pending,signal:abort.signal});
@@ -274,7 +280,8 @@
                 if (state.operation==='simulate') renderSchedule(result.data);
                 // A saved plan is immediately represented by the editable table above.
                 // Its raw API response is operational evidence, not user-facing content.
-                else if (!['cycle-receipt','plan','recalculate','regenerate'].includes(state.operation)) { const proof=element('pre',operationResult(result.data,state.operation)); proof.className='sp-operation-result'; state.form.append(proof); }
+                else if (!['sale-retry','cycle-receipt','plan','recalculate','regenerate'].includes(state.operation)) { const proof=element('pre',operationResult(result.data,state.operation)); proof.className='sp-operation-result'; state.form.append(proof); }
+                if (state.operation==='sale-retry') saleRetryResult(result.data,state);
                 state.afterSuccess?.(result.data,state);
             } else if ([401,403].includes(response.status) && result?.success===false && state.uncertain) {
                 // This rejected retry cannot prove whether an earlier request
@@ -344,7 +351,7 @@
         if (state.busy || state.pending) return; state.busy=true; locks(state);
         try {
             const current=await fresh(), p=current.plans, captured=!!p?.snapshot && p.cycles.length>0,
-                day=['closing','closing-correction'].includes(state.operation) ? current.closing : current.tracking || p;
+                day=['closing','closing-correction'].includes(state.operation) ? current.closing : current.tracking || current.closing || p;
             if (state.operation==='physical-return' && state.sourceCursor!==null) {
                 const page=await returnSourcePage(state.sourceCursor);
                 current.physical_return_sales.sales.push(...page.sales);
@@ -797,6 +804,32 @@
         const hour=new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:data.settings.timezone}).format(date);
         return /^\d{2}$/.test(hour) ? Number(hour) : null;
     };
+    function saleRetryResult(result,state) {
+        const summary=t.sale_retry_result.replace('{applied}',result.applied).replace('{movements}',result.new_movements)
+            .replace('{shared}',result.shared_movements).replace('{excluded}',result.excluded).replace('{remaining}',result.remaining);
+        state.form.append(element('p',summary));
+        if(result.skipped.length) {
+            const list=element('ul');
+            result.skipped.forEach(event => {
+                const reason=event.code==='INSUFFICIENT_STOCK' ? t.sale_retry_insufficient
+                    : event.code==='PRODUCTION_SALE_RETRY_LATER_MOVEMENTS' ? t.sale_retry_later : t.sale_retry_unverified;
+                list.append(element('li',`#${event.id_event} · ${productName(event.id_product)} (#${event.id_product}): ${reason}`));
+            });
+            state.form.append(list);
+        }
+        saleRetryCompleted=true;states.forEach(locks);
+        notice(t.sale_retry_refresh);
+    }
+    function saleRetryView() {
+        const target=document.querySelector('[data-sale-retry]');if(!target)return;
+        const day=data.tracking || data.closing;
+        command(target,'sale-retry','sale_retry_title','sales/retry',{date:data.date,expected_day_revision:day.day_revision},
+            ()=>!saleRetryCompleted && !readOnly() && data.date<=today() && !data.closing?.id_closing && ['open','reconciliation_required'].includes(dayStatus()),
+            editor=>editor.append(element('p',t.sale_retry_help)),'sale-retry',null,false,null,()=>{
+                if(states.some(state=>state.operation!=='sale-retry' && (state.dirty || state.pending))) {notice(t.sale_retry_dirty,true);return false;}
+                return true;
+            });
+    }
     function trackingProduct(id) { return data.settings.catalog.products.find(product => product.id_product===id) || null; }
     function trackingStatus(line) {
         const status=line.recook?.status || 'unknown';
@@ -1247,7 +1280,7 @@
     else readiness.textContent=`${t.activation_state}: ${data.readiness.state} · ${t.day_status}: ${dayStatus() || t.unknown_value}`;
     const global=document.querySelector('[data-global-warnings]');
     for (const w of [...data.readiness.blockers,...data.readiness.warnings,...Object.values(data).flatMap(v => v && Array.isArray(v.warnings) ? v.warnings : [])].filter(visibleWarning)) global.append(element('li',warning(w)));
-    planView(); forecastView(); unallocated(); trackingView(); physicalReturnsView(); closingView(); eventsView(); scheduleView(); recoverCommands();
+    planView(); forecastView(); unallocated(); trackingView(); physicalReturnsView(); closingView(); eventsView(); scheduleView(); saleRetryView(); recoverCommands();
     document.querySelector('[data-refresh]').addEventListener('click',() => { if (dirty()) { notice(t.refresh_blocked,true); return; } window.location.reload(); });
     document.querySelector('[data-weekly-plan-pdf]')?.addEventListener('click',weeklyPlanPdf);
     document.querySelector('[data-print]')?.addEventListener('click',() => { if (dirty()) notice(t.print_unsaved,true); window.print(); });

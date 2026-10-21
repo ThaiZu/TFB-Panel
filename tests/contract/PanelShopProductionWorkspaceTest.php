@@ -98,6 +98,7 @@ workspaceCheck(array_column($trackingReference['tracking']['lines'],'id_product'
 workspaceCheck(array_column($trackingReference['plans']['cycles'],'key')===['morning','afternoon'],'Reference tracking fixture has pending and completed cycles');
 workspaceCheck(count($trackingReference['tracking']['lines'][0]['hourly'])===3 && $trackingReference['tracking']['lines'][0]['hourly'][0]['kind']==='actual' && $trackingReference['tracking']['lines'][0]['hourly'][2]['kind']==='projected','Reference tracking fixture preserves actual and projected hours');
 $cases=[
+ ['sale-retry',null,null,['date'=>'2026-10-05','expected_day_revision'=>6],['shop_id'=>7,'date'=>'2026-10-05','applied'=>3,'new_movements'=>1,'shared_movements'=>1,'excluded'=>1,'skipped'=>[['id_event'=>'9007199254741010','id_product'=>101,'code'=>'INSUFFICIENT_STOCK']],'remaining'=>1,'day_revision'=>9,'day_status'=>'reconciliation_required'],'POST','sales/retry'],
  ['plan',null,'2026-10-05',['expected_revision'=>4,'expected_settings_revision'=>2,'expected_resources_revision'=>3,'source_digest'=>'sha256:fixture','cycles'=>[['key'=>'c1','lines'=>[['id_product'=>101,'planned_quantity'=>'12.0000']]]]],$fixture['plans'],'PUT','plans?date=2026-10-05'],
  ['recalculate','9007199254740993',null,['expected_revision'=>4,'expected_settings_revision'=>2,'expected_resources_revision'=>3],$fixture['plans'],'POST','plans/9007199254740993/recalculate'],
  ['regenerate','9007199254740993',null,['expected_revision'=>4,'expected_settings_revision'=>2,'expected_resources_revision'=>3,'confirm_replace'=>true],$fixture['plans'],'POST','plans/9007199254740993/regenerate'],
@@ -123,7 +124,7 @@ foreach ($cases as [$operation,$id,$date,$body,$result,$verb,$suffix]) {
     workspaceCheck($api->calls[0]===[$verb,'/panel/shops/7/production/'.$suffix,$body],'Exact real transport '.$operation);
     workspaceCheck($api->calls[0]===$api->calls[1],'Immutable retry '.$operation);
     foreach (['shop_id','actor','id_device','id_employee'] as $key) workspaceReject(fn()=>$service->command(7,$operation,$body+[$key=>9],$id,$date),422);
-    unset($_SERVER['HTTP_X_CSRF_TOKEN']); $method=match($operation){'plan'=>'savePlan','regenerate'=>'regenerate','receipt'=>'receipt','cycle-receipt'=>'cycleReceipt','receipt-correction'=>'correctReceipt','assignment'=>'assignReceipt','waste'=>'waste','closing'=>'closeDay','closing-correction'=>'correctClosing','simulate'=>'simulate','schedule'=>'saveSchedule',default=>'recalculate'};
+    unset($_SERVER['HTTP_X_CSRF_TOKEN']); $method=match($operation){'sale-retry'=>'retrySales','plan'=>'savePlan','regenerate'=>'regenerate','receipt'=>'receipt','cycle-receipt'=>'cycleReceipt','receipt-correction'=>'correctReceipt','assignment'=>'assignReceipt','waste'=>'waste','closing'=>'closeDay','closing-correction'=>'correctClosing','simulate'=>'simulate','schedule'=>'saveSchedule',default=>'recalculate'};
     $before=count($api->calls); ob_start(); $id===null ? $controller->$method() : $controller->$method($id); $response=json_decode(ob_get_clean(),true);
     workspaceCheck(http_response_code()===403 && $response['success']===false && count($api->calls)===$before,'Actual CSRF gate '.$operation);
 }
@@ -135,12 +136,18 @@ try {
     workspaceCheck($error->validationErrors===['expected_resources_revision'=>'Invalid or missing value'],'Command validation retains the safe erroneous field for the panel');
 }
 $api->override=null;
+$retryBody=['request_id'=>'retry-test','date'=>'2026-10-05','expected_day_revision'=>6];
+$retryResult=['shop_id'=>7,'date'=>'2026-10-05','applied'=>3,'new_movements'=>1,'shared_movements'=>1,'excluded'=>1,'skipped'=>[],'remaining'=>1,'day_revision'=>9,'day_status'=>'reconciliation_required','replayed'=>false];
+foreach ([['shop_id'=>8],['date'=>'2026-10-06'],['applied'=>4],['new_movements'=>'1'],['day_status'=>'closed'],['skipped'=>[['id_event'=>9007199254741010,'id_product'=>101,'code'=>'INSUFFICIENT_STOCK']]]] as $change) {
+    $api->override=['success'=>true,'data'=>array_replace($retryResult,$change)];
+    workspaceReject(fn()=>$service->command(7,'sale-retry',$retryBody),502);
+}
 $api->override=['success'=>true,'data'=>['replayed'=>false]]; workspaceReject(fn()=>$service->command(7,'assignment',['request_id'=>'x','expected_revision'=>1,'expected_day_revision'=>1,'id_cycle_line'=>'1'],'1'),502);
 foreach ([401,403,404,409,422,500,503] as $code) { $api->override=['success'=>false,'code'=>$code,'data'=>['description'=>'UNALLOCATED_PRODUCTION_REQUIRES_ASSIGNMENT']]; workspaceReject(fn()=>$repo->readDay(7,'plans','2026-10-05'),$code); }
 $api->override=['success'=>true,'data'=>array_replace($fixture['plans'],['id'=>9007199254740993])]; workspaceReject(fn()=>$repo->readDay(7,'plans','2026-10-05'),502);
 $api->override=['success'=>true,'data'=>array_replace($fixture['events'],['next_cursor'=>9007199254740993])]; workspaceReject(fn()=>$repo->readDay(7,'events','2026-10-05'),502);
 $dispatcher=FastRoute\simpleDispatcher(require dirname(__DIR__,2).'/core/Routes/Production/ShopProductionRoutes.php');
-foreach (['plans','receipts','receipts/cycle','waste','closing','simulate','schedule','plans/9007199254740993/recalculate','plans/9007199254740993/regenerate','receipts/9007199254740995/corrections','receipts/9007199254740995/assignment','closing/9007199254741000/corrections'] as $path) workspaceCheck($dispatcher->dispatch('POST','/production/'.$path)[0]===FastRoute\Dispatcher::FOUND,'Real proxy route '.$path);
+foreach (['sales/retry','plans','receipts','receipts/cycle','waste','closing','simulate','schedule','plans/9007199254740993/recalculate','plans/9007199254740993/regenerate','receipts/9007199254740995/corrections','receipts/9007199254740995/assignment','closing/9007199254741000/corrections'] as $path) workspaceCheck($dispatcher->dispatch('POST','/production/'.$path)[0]===FastRoute\Dispatcher::FOUND,'Real proxy route '.$path);
 workspaceCheck($dispatcher->dispatch('GET','/production/weekly-plan.pdf')[0]===FastRoute\Dispatcher::FOUND,'Weekly PDF proxy route');
 workspaceCheck($dispatcher->dispatch('GET','/production/events')[0]===FastRoute\Dispatcher::FOUND,'Event read route');
 session_destroy(); echo "PASS $checks checks: actual production workspace transport/controller/CSRF/FastRoute, mocked ApiClient, no DB\n";

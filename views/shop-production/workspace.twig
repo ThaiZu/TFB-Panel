@@ -20,6 +20,7 @@
     <section data-command-recovery hidden aria-label="{{ translations.recovery_title }}"></section>
     <noscript><p role="alert">{{ translations.javascript_required }}</p></noscript>
     <div class="sp-actions"><button type="button" data-refresh>{{ translations.refresh_safe }}</button>{% if page != 'tracking' %}<button type="button" data-print>{{ translations.print_view }}</button>{% endif %}</div>
+    {% if page in ['tracking','closing'] %}<section data-sale-retry></section>{% endif %}
     {% include 'shop-production/' ~ page ~ '.twig' %}
     <script type="application/json" id="sp-workspace-bootstrap">{{ {page:page, workspace:workspace, csrf:csrf, draftScope:draftScope, root:root, translations:translations}|json_encode(15)|raw }}</script>
     {% endif %}

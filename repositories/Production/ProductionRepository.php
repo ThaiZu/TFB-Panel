@@ -160,13 +160,14 @@ class ProductionRepository
             'plan'=>'plans?'.http_build_query(['date'=>$date]), 'recalculate'=>'plans/'.$id.'/recalculate', 'regenerate'=>'plans/'.$id.'/regenerate',
             'receipt'=>'receipts', 'receipt-correction'=>'receipts/'.$id.'/corrections', 'assignment'=>'receipts/'.$id.'/assignment',
             'cycle-receipt'=>'receipts/cycle',
+            'sale-retry'=>'sales/retry',
             'physical-return'=>'physical-returns',
             'waste'=>'waste', 'closing'=>'closing', 'closing-correction'=>'closing/'.$id.'/corrections',
             'simulate'=>'simulate', 'schedule'=>'schedule?'.http_build_query(['date'=>$date]),
             default=>throw new RuntimeException('access',403),
         };
         $path = '/panel/shops/'.$shop.'/production/'.$suffix;
-        $response = in_array($operation,['plan','schedule'],true) ? $this->apiClient->put($path,$body) : $this->apiClient->post($path,$body);
+        $response = in_array($operation,['plan','schedule'],true) ? $this->apiClient->put($path,$body) : $this->apiClient->post($path,$body,$operation==='sale-retry' ? 90000 : null);
         $data = $this->unwrap($response);
         if (isset($data['shop_id']) && $data['shop_id'] !== $shop) throw new RuntimeException('invalid_response',502);
         if (isset($data['date']) && $date !== null && $data['date'] !== $date) throw new RuntimeException('invalid_response',502);
@@ -175,11 +176,22 @@ class ProductionRepository
             'plan','recalculate','regenerate'=>['id','revision','cycles','lines'],
             'receipt','receipt-correction','assignment'=>['shop_id','date','id_receipt','id_plan','plan_revision','day_revision','receipt','inventory','warnings'],
             'cycle-receipt'=>['shop_id','date','id_plan','id_cycle','plan_revision','day_revision','receipts','warnings'],
+            'sale-retry'=>['shop_id','date','applied','new_movements','shared_movements','excluded','skipped','remaining','day_revision','day_status'],
             'physical-return'=>['shop_id','date','sale_movement_id','quantity','disposition','reason','actor','day_revision','inventory'],
             'waste'=>['id_document','day_revision','lines'], 'closing','closing-correction'=>['id_closing','closing_revision','day_revision','lines'],
             'simulate','schedule'=>['tasks','loads','persisted','feasible','revision'],
         };
         foreach ($required as $field) if (!array_key_exists($field,$data)) throw new RuntimeException('invalid_response',502);
+        if ($operation==='sale-retry') {
+            if ($data['shop_id']!==$shop || $data['date']!==$body['date'] || !in_array($data['day_status'],['open','reconciliation_required'],true)
+                || !is_array($data['skipped']) || !array_is_list($data['skipped'])) throw new RuntimeException('invalid_response',502);
+            foreach (['applied','new_movements','shared_movements','excluded','remaining','day_revision'] as $field)
+                if (!is_int($data[$field]) || $data[$field]<0) throw new RuntimeException('invalid_response',502);
+            if ($data['applied']!==$data['new_movements']+$data['shared_movements']+$data['excluded']) throw new RuntimeException('invalid_response',502);
+            foreach ($data['skipped'] as $event) if (!is_array($event) || !self::bigId($event['id_event']??null)
+                || !is_int($event['id_product']??null) || $event['id_product']<1 || !is_string($event['code']??null)
+                || !preg_match('/^[A-Z][A-Z0-9_]{0,95}$/D',$event['code'])) throw new RuntimeException('invalid_response',502);
+        }
         if ($operation==='physical-return') {
             if ($data['date']!==$body['date'] || $data['sale_movement_id']!==$body['sale_movement_id']
                 || !is_int($data['day_revision']) || $data['day_revision']<0 || !is_array($data['actor'])

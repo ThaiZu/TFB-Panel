@@ -465,5 +465,14 @@
   "closing_carryover_allowed": "mag worden bewaard",
   "closing_carryover_not_allowed": "niet overdragen",
   "closing_details": "Aanvullende afstemming en opmerking",
-  "day_7": "Zondag"
+  "day_7": "Zondag",
+
+  "sale_retry_title": "Dagverkoop herberekenen (tijdelijk)",
+  "sale_retry_help": "Probeer niet-verwerkte verkopen van de gekozen dag opnieuw. Gedeelde kassa- en besteluitgiften worden eenmaal afgetrokken. Gewogen en deelbare producten zijn uitgesloten. Voorraadtekorten blijven open.",
+  "sale_retry_result": "Verwerkte gebeurtenissen: {applied}. Nieuwe mutaties: {movements}, gedeelde uitgiften: {shared}, uitgesloten: {excluded}. Open winkelgebeurtenissen: {remaining}.",
+  "sale_retry_insufficient": "Onvoldoende voorraad.",
+  "sale_retry_later": "Er zijn latere voorraadmutaties. Controleer de tijdlijn.",
+  "sale_retry_unverified": "Deze gebeurtenis kan niet veilig opnieuw worden verwerkt. Controleer de bron en voorraadgrenzen.",
+  "sale_retry_refresh": "Herberekening voltooid. Vernieuw voor actuele voorraad en waarschuwingen.",
+  "sale_retry_dirty": "Bewaar of verwijder andere wijzigingen en controleer verzoeken die op antwoord wachten."
 }

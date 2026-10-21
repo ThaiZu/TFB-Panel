@@ -465,5 +465,14 @@
   "closing_carryover_allowed": "can be kept",
   "closing_carryover_not_allowed": "do not carry over",
   "closing_details": "Additional reconciliation and comment",
-  "day_7": "Sunday"
+  "day_7": "Sunday",
+
+  "sale_retry_title": "Recalculate daily sales (temporary)",
+  "sale_retry_help": "Retry unapplied sales for the selected day. Shared POS and order issues are deducted once. Weighted and divisible products are excluded. Stock shortages remain unresolved.",
+  "sale_retry_result": "Applied events: {applied}. New movements: {movements}, shared issues: {shared}, excluded: {excluded}. Unresolved shop events: {remaining}.",
+  "sale_retry_insufficient": "Insufficient stock.",
+  "sale_retry_later": "Later inventory movements exist. Review the timeline.",
+  "sale_retry_unverified": "The event cannot safely be retried. Check its source and inventory boundaries.",
+  "sale_retry_refresh": "Recalculation finished. Refresh to see updated stocks and warnings.",
+  "sale_retry_dirty": "Save or discard other changes and resolve requests awaiting a response first."
 }
