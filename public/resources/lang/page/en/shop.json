@@ -72,7 +72,7 @@
   "zip": "Postal Code",
   "od_title": "Devices",
   "od_printer": "Automatic order printing",
-  "od_intro": "Choose the register that prints new online order confirmations. The first active register is selected by default.",
+  "od_intro": "Choose the register that prints new online order confirmations. The first register is selected by default.",
   "od_device": "Printing register",
   "od_save": "Save",
   "od_reload": "Refresh",
@@ -82,7 +82,7 @@
   "od_active": "Active",
   "od_inactive": "Inactive",
   "od_loading": "Loading…",
-  "od_empty": "No active POS register.",
+  "od_empty": "No POS register in this shop.",
   "od_saved": "Printing register saved.",
   "od_failed": "Unable to load or save settings. Please try again."
 }

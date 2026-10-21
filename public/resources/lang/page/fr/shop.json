@@ -72,7 +72,7 @@
   "zip": "Code postal",
   "od_title": "Appareils",
   "od_printer": "Impression automatique des commandes",
-  "od_intro": "Choisissez la caisse qui imprime les confirmations des nouvelles commandes en ligne. La première caisse active est sélectionnée par défaut.",
+  "od_intro": "Choisissez la caisse qui imprime les confirmations des nouvelles commandes en ligne. La première caisse est sélectionnée par défaut.",
   "od_device": "Caisse d’impression",
   "od_save": "Enregistrer",
   "od_reload": "Actualiser",
@@ -82,7 +82,7 @@
   "od_active": "Actif",
   "od_inactive": "Inactif",
   "od_loading": "Chargement…",
-  "od_empty": "Aucune caisse POS active.",
+  "od_empty": "Aucune caisse POS dans ce magasin.",
   "od_saved": "Caisse d’impression enregistrée.",
   "od_failed": "Impossible de charger ou d’enregistrer les paramètres. Réessayez."
 }

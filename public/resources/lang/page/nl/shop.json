@@ -72,7 +72,7 @@
   "zip": "Postcode",
   "od_title": "Apparaten",
   "od_printer": "Automatisch bestellingen afdrukken",
-  "od_intro": "Kies de kassa die nieuwe online bestellingen afdrukt. De eerste actieve kassa is standaard geselecteerd.",
+  "od_intro": "Kies de kassa die nieuwe online bestellingen afdrukt. De eerste kassa is standaard geselecteerd.",
   "od_device": "Afdrukkassa",
   "od_save": "Opslaan",
   "od_reload": "Vernieuwen",
@@ -82,7 +82,7 @@
   "od_active": "Actief",
   "od_inactive": "Inactief",
   "od_loading": "Laden…",
-  "od_empty": "Geen actieve POS-kassa.",
+  "od_empty": "Geen POS-kassa in deze winkel.",
   "od_saved": "Afdrukkassa opgeslagen.",
   "od_failed": "Instellingen konden niet worden geladen of opgeslagen. Probeer opnieuw."
 }

@@ -24,18 +24,17 @@
       select.replaceChildren();
       const tbody = root.querySelector('[data-devices]'); tbody.replaceChildren();
       for (const device of body.data.devices) {
-        const active = Number(device.is_active) === 1;
         const tr = document.createElement('tr');
-        for (const value of [device.name, device.type, active ? messages.od_active : messages.od_inactive]) {
+        for (const value of [device.name, device.type]) {
           const td = document.createElement('td'); td.textContent = value; tr.append(td);
         }
         tbody.append(tr);
-        if (active && String(device.type).toUpperCase() === 'POS') {
+        if (String(device.type).toUpperCase() === 'POS') {
           const option = document.createElement('option'); option.value = device.id; option.textContent = device.name;
           option.selected = Number(device.id) === Number(body.data.device_id); select.append(option);
         }
       }
-      // Do not silently display another default when the configured device became inactive.
+      // Do not silently display another default when the configured device is no longer available.
       if (!Array.from(select.options).some(o => Number(o.value) === Number(body.data.device_id))) select.selectedIndex = -1;
       notice.textContent = select.options.length === 0 ? messages.od_empty : (device === undefined ? '' : messages.od_saved);
       select.disabled = select.options.length === 0;

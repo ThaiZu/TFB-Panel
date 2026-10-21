@@ -14,7 +14,7 @@
 </form><p data-notice class="mt-3 mb-0" role="status" aria-live="polite"></p>
 </div></div>
 <div class="fb-card"><div class="fb-card-body"><h2 class="h5">{{ translations.od_title }}</h2>
-<div class="table-responsive"><table class="table"><thead><tr><th>{{ translations.od_name }}</th><th>{{ translations.od_type }}</th><th>{{ translations.od_status }}</th></tr></thead><tbody data-devices></tbody></table></div>
+<div class="table-responsive"><table class="table"><thead><tr><th>{{ translations.od_name }}</th><th>{{ translations.od_type }}</th></tr></thead><tbody data-devices></tbody></table></div>
 </div></div></div>
 {% endblock %}
 {% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/shop-devices.js?v={{ asset_version }}" defer></script>{% endblock %}

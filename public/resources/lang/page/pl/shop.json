@@ -72,7 +72,7 @@
   "zip": "Kod pocztowy",
   "od_title": "Urządzenia",
   "od_printer": "Automatyczny druk zamówień",
-  "od_intro": "Wybierz kasę, która drukuje potwierdzenia nowych zamówień internetowych. Domyślnie wybrana jest pierwsza aktywna kasa.",
+  "od_intro": "Wybierz kasę, która drukuje potwierdzenia nowych zamówień internetowych. Domyślnie wybrana jest pierwsza kasa.",
   "od_device": "Kasa drukująca",
   "od_save": "Zapisz",
   "od_reload": "Odśwież",
@@ -82,7 +82,7 @@
   "od_active": "Aktywne",
   "od_inactive": "Nieaktywne",
   "od_loading": "Ładowanie…",
-  "od_empty": "Brak aktywnej kasy POS.",
+  "od_empty": "Brak kasy POS w tym sklepie.",
   "od_saved": "Zapisano wybór kasy.",
   "od_failed": "Nie udało się pobrać lub zapisać ustawień. Spróbuj ponownie."
 }
