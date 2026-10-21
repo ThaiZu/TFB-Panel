@@ -465,5 +465,14 @@
   "closing_carryover_allowed": "peut être gardé",
   "closing_carryover_not_allowed": "ne pas reporter",
   "closing_details": "Rapprochement et commentaire supplémentaires",
-  "day_7": "Dimanche"
+  "day_7": "Dimanche",
+
+  "sale_retry_title": "Recalculer les ventes du jour (temporaire)",
+  "sale_retry_help": "Réessayer les ventes non imputées du jour sélectionné. Les sorties communes caisse et commande sont déduites une seule fois. Les produits au poids et divisibles sont exclus. Les stocks insuffisants restent à vérifier.",
+  "sale_retry_result": "Événements imputés : {applied}. Nouveaux mouvements : {movements}, sorties communes : {shared}, exclus : {excluded}. Événements non résolus du magasin : {remaining}.",
+  "sale_retry_insufficient": "Stock insuffisant.",
+  "sale_retry_later": "Des mouvements de stock ultérieurs existent. Vérifiez la chronologie.",
+  "sale_retry_unverified": "Impossible de réessayer cet événement en sécurité. Vérifiez sa source et les limites du suivi.",
+  "sale_retry_refresh": "Recalcul terminé. Actualisez pour voir les stocks et alertes à jour.",
+  "sale_retry_dirty": "Enregistrez ou abandonnez les autres modifications et vérifiez les demandes en attente de réponse."
 }

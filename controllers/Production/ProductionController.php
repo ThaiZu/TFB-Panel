@@ -58,6 +58,7 @@ class ProductionController extends Controller
     public function receipt(): void { $this->write('receipt'); }
     public function cycleReceipt(): void { $this->write('cycle-receipt'); }
     public function correctReceipt(string $id): void { $this->write('receipt-correction',$id); }
+    public function retrySales(): void { $this->write('sale-retry'); }
     public function physicalReturn(): void { $this->write('physical-return'); }
     public function assignReceipt(string $id): void { $this->write('assignment',$id); }
     public function waste(): void { $this->write('waste'); }
