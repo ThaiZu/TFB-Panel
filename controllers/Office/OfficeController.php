@@ -22,6 +22,7 @@ class OfficeController extends Controller
         header('Cache-Control: private, no-store');
         $this->view('offices/index', [
             'shop_id' => $this->shop(),
+            'csrf' => \App\User\Core\FranchiseCsrf::token(),
             'asset_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/js/offices.js'), 0, 12),
             'onboarding_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/js/offices-onboarding.js'), 0, 12),
             'style_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/css/offices.css'), 0, 12),
@@ -67,6 +68,33 @@ class OfficeController extends Controller
             'members_style_version' => $this->assetVersion('css/office-members.css'),
             'office_style_version' => $this->assetVersion('css/offices.css'),
         ]);
+    }
+
+    public function savedPrint(int $id,string $batch): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $bytes=$this->documents->savedPdf($this->shop(),$id,$batch);
+            header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="office-'.$id.'-cards-'.$batch.'.pdf"');echo $bytes;return null;
+        }catch(Throwable $error){$code=in_array($error->getCode(),[403,404,503],true)?$error->getCode():502;return $this->json(['success'=>false,'reason'=>'print_failed'],$code);}
+    }
+
+    public function poster(int $id): mixed { return $this->printDocument('poster',$id); }
+    public function cards(int $id): mixed { return $this->printDocument('cards',$id); }
+    private function printDocument(string $kind,int $id): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try {
+            $data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);
+            if(!is_array($data))throw new \RuntimeException('Invalid input',422);
+            if(!\App\User\Core\FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);
+            $bytes=$this->documents->printDocument($kind,$this->shop(),$id,$data);
+            header('Content-Type: application/pdf');header('Content-Disposition: attachment; filename="office-'.$id.'-'.$kind.'.pdf"');echo $bytes;return null;
+        } catch(Throwable $error) {
+            $code=$error instanceof \JsonException?422:(int)$error->getCode();
+            if(!in_array($code,[403,404,409,422,503],true))$code=502;
+            return $this->json(['success'=>false,'reason'=>match($code){409=>'print_conflict',422=>'print_invalid',503=>'print_unavailable',default=>'print_failed'}],$code);
+        }
     }
 
     public function brochure(int $id): mixed
