@@ -114,3 +114,19 @@
 .office-invite-state p:first-child{margin-top:0}.office-invite-state [data-office-invite-url]{width:100%;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.82rem}
 .office-delete-modal main{line-height:1.5}.office-delete-modal .office-fixed-switch{padding:12px;border:1px solid #efd6d9;border-radius:10px;background:#fff8f8}
 .office-delivery-modal .office-delivery-office{padding:14px 16px;margin:18px 0 24px;border:1px solid #e8ded3;border-radius:12px;background:#faf7f3}.office-delivery-modal .office-delivery-office label{display:flex;flex-direction:column;gap:7px}.office-delivery-modal .office-delivery-office .office-hint{margin:12px 0 0}.office-delivery-modal .office-grid small{display:block;margin-top:4px}
+
+/* Print invitations: keep each recipient and voucher together on small screens. */
+.office-print-modal { width: min(900px, calc(100vw - 24px)); }
+.office-print-cards { display: grid; gap: 10px; max-height: 42vh; overflow-y: auto; padding: 12px 0; }
+.office-print-row { display: grid; grid-template-columns: 24px minmax(120px, 1fr) 140px 40px; align-items: end; gap: 10px; padding: 10px; border: 1px solid #e0d9cf; border-radius: 8px; }
+.office-print-row label { min-width: 0; display: grid; gap: 4px; }
+.office-print-row input { width: 100%; min-width: 0; }
+.office-print-row [data-print-code] { font-family: monospace; letter-spacing: .12em; }
+@media (max-width: 540px) {
+ .office-print-row { grid-template-columns: 20px minmax(0, 1fr) 40px; }
+ .office-print-row label { grid-column: 2; }
+ .office-print-row button { grid-column: 3; grid-row: 1 / 3; }
+}
+.office-print-history { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e0d9cf; }
+.office-print-history [data-print-history-content] { margin-top: 12px; }
+.office-print-history th, .office-print-history td { white-space: nowrap; }

@@ -10,6 +10,11 @@ class OfficeService
 
     public function read(int $shop, string $path, array $query = []): array
     {
+        if(preg_match('~^/[1-9][0-9]*/print-batches$~D',$path)){
+            $before=$query['before']??null;
+            if($before!==null&&(!is_string($before)||!preg_match('/^[1-9][0-9]{0,19}$/D',$before)))throw new RuntimeException('Invalid cursor',422);
+            return $this->repository->request($shop,'GET',$path.($before!==null?'?'.http_build_query(['before'=>$before]):''));
+        }
         if (preg_match('~^/geo/(autocomplete|place|postcodes)$~D', $path, $match)) {
             $keys = match ($match[1]) { 'autocomplete' => ['query','country','lang'], 'place' => ['id','lang'], 'postcodes' => ['country','postal_code'] };
             $filtered = array_intersect_key($query, array_flip($keys));
