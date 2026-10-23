@@ -60,7 +60,7 @@
  document.getElementById('stockSearch').addEventListener('input',filter);document.getElementById('stockFilter').addEventListener('change',filter);
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(busy)return;
-  if(!pending){pending={product:Number(selected.id_product),data:{in_stock:qty.value,expected_in_stock:String(selected.in_stock),expected_initialized_at:selected.inventory_initialized_at,idempotency_key:crypto.randomUUID()}};}
+  if(!pending){pending={product:Number(selected.id_product),data:{in_stock:qty.value,expected_in_stock:String(selected.in_stock),expected_initialized_at:selected.inventory_initialized_at,expected_movement_id:String(selected.last_movement_id),idempotency_key:crypto.randomUUID()}};}
   busy=true;save.disabled=true;error.hidden=true;qty.readOnly=true;
   try{
    sessionStorage.setItem(storageKey,JSON.stringify(pending));
