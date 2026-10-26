@@ -1908,6 +1908,7 @@ function openInfoEdit(client) {
     infoEditState  = {
         email:  client.email        ?? '',
         phone:  client.phone        ?? '',
+        personal_discount_percent: client.personal_discount_percent ?? 0,
         can_deferral: client.can_deferral ? 1 : 0,
         // VIES — wypełniane po kliknięciu "Pobierz z VIES"
         company_name:  client.company_name  ?? '',
@@ -1981,6 +1982,12 @@ function _renderInfoEditForm(client) {
                 <input type="tel" id="cl-edit-phone" value="${val('phone')}"
                     placeholder="${T.info_edit_phone_placeholder}"
                     oninput="infoEditState.phone=this.value">
+            </div>
+            <div class="cl-info-field">
+                <label for="cl-edit-discount">${T.info_field_discount} (%)</label>
+                <input type="number" id="cl-edit-discount" min="0" max="100" step="0.01" required
+                    value="${val('personal_discount_percent')}"
+                    oninput="infoEditState.personal_discount_percent=this.value">
             </div>
             <div class="cl-info-field">
                 <label>${T.info_field_can_deferral}</label>
@@ -2096,6 +2103,8 @@ function _setInfoFooter(mode) {
 document.getElementById('cl-info-save-btn').addEventListener('click', async () => {
     const saveBtn = document.getElementById('cl-info-save-btn');
     const feedback = document.getElementById('cl-info-feedback');
+    const discountInput = document.getElementById('cl-edit-discount');
+    if (!discountInput.reportValidity()) return;
     saveBtn.disabled = true;
     feedback.textContent = '';
 
@@ -2104,6 +2113,7 @@ document.getElementById('cl-info-save-btn').addEventListener('click', async () =
         email: infoEditState.email,
         phone: infoEditState.phone,
         can_deferral: infoEditState.can_deferral,
+        personal_discount_percent: Number(infoEditState.personal_discount_percent),
     };
     if (Object.keys(infoViesData).length > 0) {
         VIES_FIELDS.forEach(k => {
