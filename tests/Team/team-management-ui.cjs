@@ -37,8 +37,39 @@ const fixtures=path.resolve(process.argv[2] || '/tmp/team-fixtures');
  assert.equal(await page.locator('#tm-save').isDisabled(),false);
  await page.locator('#tm-assignment-modal .btn-close').click();
  await page.locator('#tm-assignment-modal.show').waitFor({state:'hidden'});
+ // A long team list must keep the selected person's details in view.
+ await page.evaluate(()=>{
+  const tbody=document.querySelector('.tm-matrix tbody'), first=tbody.querySelector('.tm-person-row');
+  const selected=tbody.querySelector('.tm-person-row[data-person="13"]');
+  for(let i=0;i<27;i++) tbody.insertBefore(first.cloneNode(true),selected);
+ });
+ await page.locator('.tm-person[data-person="13"]').click();
+ const pinned=await page.locator('#tm-detail').boundingBox();
+ assert.equal(await page.locator('#tm-detail').evaluate(el=>getComputedStyle(el).position),'sticky');
+ assert.ok(pinned.y>=15 && pinned.y<=17,'Detail stays 16px from the viewport top');
+ assert.match(await page.locator('#tm-detail').textContent(),/Piotr/);
+ await page.evaluate(()=>{
+  const filler=document.createElement('div');filler.style.height='1800px';
+  document.querySelector('#tm-detail .fb-card-body').append(filler);
+  document.getElementById('tm-detail').scrollTop=500;
+ });
+ assert.ok(await page.locator('#tm-detail').evaluate(el=>el.scrollTop)>0,'Tall detail has an accessible internal scrollbar');
+ await page.locator('.tm-person[data-person="11"]').click();
+ assert.equal(await page.locator('#tm-detail').evaluate(el=>el.scrollTop),0,'Changing person resets detail scroll');
  await page.setViewportSize({width:390,height:844});
+ assert.equal(await page.locator('#tm-detail').evaluate(el=>getComputedStyle(el).position),'static','Stacked mobile card must not cover the matrix');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+ const navPage=await browser.newPage();
+ const navHtml=fs.readFileSync(path.join(fixtures,'team-sidebar.html'),'utf8');
+ await navPage.route('http://team.test/**',route=>route.fulfill({contentType:'text/html',body:navHtml}));
+ for(const [query,tab] of [['','responsibility'],['?tab=employees','employees'],['?tab=responsibility','responsibility'],['?tab=schedule','schedule']]){
+  await navPage.goto('http://team.test/panel/team/manage'+query);
+  await navPage.addScriptTag({path:root+'/public/assets/js/franchise-ui.js'});
+  const active=navPage.locator('#sidebar a[aria-current="page"]');
+  assert.equal(await active.count(),1);
+  assert.equal(await active.getAttribute('href'),'/panel/team/manage?tab='+tab);
+ }
+ await navPage.close();
  assert.deepEqual(errors,[]);
- console.log('PASS: Chromium map selection, product search, empty search, assignment payload/conflict retry state, XSS escaping and mobile width');
+ console.log('PASS: Chromium map interactions, sticky details with 30 employees, detail scrolling/reset, mobile layout and sidebar tab highlighting');
 }finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

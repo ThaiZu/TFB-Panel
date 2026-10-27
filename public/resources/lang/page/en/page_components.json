@@ -423,5 +423,7 @@
   "nav_material_orders": "Raw material orders",
   "nav_label_77": "Delivery-area enquiries",
   "od_title": "Devices",
-  "nav_team_management": "Management"
+  "nav_team_management": "Management",
+  "nav_team_responsibility": "Responsibility map",
+  "nav_team_shift": "Shift staffing"
 }

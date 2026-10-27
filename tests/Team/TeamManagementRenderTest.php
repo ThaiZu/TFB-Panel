@@ -11,6 +11,15 @@ foreach (['pl','en','fr','nl','it'] as $lang) {
     $copy=json_decode(file_get_contents("$root/public/resources/lang/page/$lang/team.json"),true,512,JSON_THROW_ON_ERROR);
     $currentKeys=array_keys($copy);sort($currentKeys);$keys??=$currentKeys;
     if ($keys!==$currentKeys || in_array('',array_values($copy),true)) throw new RuntimeException('Translation parity');
+    $navigation=$twig->render('page_components/navigation_items.twig',['root'=>'/panel','isPwa'=>false,'permissions'=>[],
+        'translations'=>json_decode(file_get_contents("$root/public/resources/lang/page/$lang/page_components.json"),true)]);
+    foreach (['employees','responsibility','schedule'] as $target) {
+        if (!str_contains($navigation,'/team/manage?tab='.$target)) throw new RuntimeException('Missing team sidebar tab');
+    }
+    if (str_contains($navigation,'href="/panel/team/manage"')) throw new RuntimeException('Old management link remains');
+    if (!str_contains($navigation,htmlspecialchars($copy['responsibility'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))
+        || !str_contains($navigation,htmlspecialchars($copy['shift'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))) throw new RuntimeException('Sidebar translations missing');
+    if ($lang==='pl' && getenv('TFB_TEAM_FIXTURES')) file_put_contents(getenv('TFB_TEAM_FIXTURES').'/team-sidebar.html','<div id="sidebar" class="active">'.$navigation.'</div>');
     $fixture=teamFixture();
     $map=(new App\User\Services\Employee\TeamResponsibilityMap())->build(1,...array_values($fixture));
     $data=['root'=>'/panel','team_copy'=>$copy,'team_map'=>$map,'team_loaded'=>true,'team_csrf'=>'fixture-token','selected_employee'=>10,

@@ -304,5 +304,7 @@
   "nav_subscription_short": "Subskrypcja",
   "nav_label_77": "Richieste di zona di consegna",
   "od_title": "Dispositivi",
-  "nav_team_management": "Gestione"
+  "nav_team_management": "Gestione",
+  "nav_team_responsibility": "Mappa delle responsabilità",
+  "nav_team_shift": "Personale del turno"
 }
