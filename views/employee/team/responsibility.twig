@@ -1,0 +1,54 @@
+<div id="team-map" data-selected="{{ selected_employee }}">
+    <div class="tm-kpis">
+        {% for key,label in {'employees':team_copy.active_employees,'workstations':team_copy.workstations,'covered_products':team_copy.covered_products,'uncovered_products':team_copy.uncovered_products} %}
+            <div class="fb-card tm-kpi{% if key == 'uncovered_products' and team_map.summary[key] %} tm-kpi-warning{% endif %}"><span class="tm-kpi-number">{{ team_map.summary[key] }}</span><span>{{ label }}</span></div>
+        {% endfor %}
+    </div>
+    <div id="tm-message" role="status" aria-live="polite"></div>
+    <div class="tm-layout">
+        <section class="fb-card tm-matrix-card" aria-labelledby="tm-matrix-title">
+            <div class="fb-card-header"><h2 id="tm-matrix-title">{{ team_copy.team_responsibility }}</h2>
+                <div class="tm-filters">
+                    <label><span class="visually-hidden">{{ team_copy.search }}</span><input id="tm-search" type="search" class="form-control" placeholder="{{ team_copy.search }}"></label>
+                    <label><span class="visually-hidden">{{ team_copy.sector }}</span><select id="tm-sector" class="form-select"><option value="">{{ team_copy.all_sectors }}</option>{% for sector in team_map.sectors %}<option value="{{ sector.id }}">{{ sector.name ?: team_copy.sector ~ ' #' ~ sector.id }}</option>{% endfor %}</select></label>
+                </div>
+            </div>
+            <div class="fb-card-body">
+                <div class="table-responsive tm-table-wrap"><table class="table table-hover tm-matrix">
+                    <thead><tr><th scope="col">{{ team_copy.employee }}</th>{% for sector in team_map.sectors %}<th scope="col" data-sector-column="{{ sector.id }}">{{ sector.name ?: team_copy.sector ~ ' #' ~ sector.id }}<small>{{ sector.products|length }} {{ team_copy.products }}</small></th>{% endfor %}{% if not team_map.sectors %}<th scope="col">{{ team_copy.workstations }}</th>{% endif %}</tr></thead>
+                    <tbody>{% for person in team_map.employees %}
+                        <tr class="tm-person-row" data-person="{{ person.id }}">
+                            <th scope="row"><button type="button" class="tm-person" data-person="{{ person.id }}"><span class="tm-avatar" aria-hidden="true">{{ person.name|slice(0,1)|upper }}</span><span>{{ person.name }}{% if person.positions|length %}<small>{{ person.positions|join(', ') }}</small>{% endif %}</span></button></th>
+                            {% for sector in team_map.sectors %}<td data-sector-column="{{ sector.id }}">
+                                {% for station in person.workstations %}{% if station.sector_id == sector.id %}<span class="tm-station">{{ station.name }}</span>{% endif %}{% endfor %}
+                                {% if sector.id in person.sector_ids %}<small>{{ sector.products|length }} {{ team_copy.products }}</small>{% else %}<span class="tm-dash" aria-label="{{ team_copy.no_assignment }}">—</span>{% endif %}
+                            </td>{% endfor %}
+                            {% if not team_map.sectors %}<td>{% for station in person.workstations %}<span class="tm-station">{{ station.name }}</span>{% else %}—{% endfor %}</td>{% endif %}
+                        </tr>
+                    {% else %}<tr><td colspan="{{ team_map.sectors|length + 2 }}" class="tm-empty">{{ team_copy.no_employees }} <a href="{{ root }}/employees/new">{{ team_copy.add_employee }}</a></td></tr>{% endfor %}
+                    <tr id="tm-no-results" hidden><td colspan="{{ team_map.sectors|length + 2 }}" class="tm-empty">{{ team_copy.no_results }}</td></tr></tbody>
+                </table></div>
+                <p class="tm-note mb-0">{{ team_copy.scope_hint }}</p>
+            </div>
+        </section>
+        <aside class="fb-card tm-detail" id="tm-detail" aria-label="{{ team_copy.employee_details }}" aria-live="polite"><div class="fb-card-body"><p>{{ team_copy.select_employee }}</p></div></aside>
+    </div>
+    {% if team_map.gaps|length or team_map.unclassified_products|length or team_map.unlinked_workstations|length %}
+        <section class="tm-warning" aria-labelledby="tm-gaps-title"><h2 id="tm-gaps-title"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> {{ team_copy.requires_attention }}</h2>
+            {% if team_map.gaps|length %}<p>{{ team_copy.sectors_without_people }}</p><div class="tm-gap-groups">{% for sector in team_map.gaps %}<details><summary>{{ sector.name ?: team_copy.sector ~ ' #' ~ sector.id }} · {{ sector.products|length }} {{ team_copy.products }}</summary><ul>{% for product in sector.products %}<li>{{ product.name }}</li>{% endfor %}</ul></details>{% endfor %}</div>{% endif %}
+            {% if team_map.unclassified_products|length %}<details><summary>{{ team_copy.products_without_sector }} ({{ team_map.unclassified_products|length }})</summary><p>{{ team_copy.admin_sector_hint }}</p><ul>{% for product in team_map.unclassified_products %}<li>{{ product.name }}</li>{% endfor %}</ul></details>{% endif %}
+            {% if team_map.unlinked_workstations|length %}<details><summary>{{ team_copy.workstations_without_sector }} ({{ team_map.unlinked_workstations|length }})</summary><p>{{ team_copy.unlinked_hint }}</p><ul>{% for station in team_map.unlinked_workstations %}<li>{{ station.name }}</li>{% endfor %}</ul></details>{% endif %}
+        </section>
+    {% elseif team_map.summary.products %}<div class="alert alert-success">{{ team_copy.all_assigned }}</div>{% else %}<div class="alert alert-info">{{ team_copy.no_products }}</div>{% endif %}
+    <p class="tm-note">{{ team_copy.static_hint }}</p>
+</div>
+<div class="modal fade" id="tm-assignment-modal" tabindex="-1" aria-labelledby="tm-assignment-title" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <form id="tm-assignment-form">
+        <div class="modal-header"><h2 class="modal-title h5" id="tm-assignment-title">{{ team_copy.edit_assignments }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ team_copy.close }}"></button></div>
+        <div class="modal-body"><p id="tm-assignment-person" class="fw-semibold"></p><p class="tm-note">{{ team_copy.assignment_hint }}</p>
+            <div id="tm-assignment-options"></div><p id="tm-assignment-error" class="text-danger mt-3 mb-0" role="alert"></p>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ team_copy.cancel }}</button><button type="submit" class="btn btn-primary" id="tm-save">{{ team_copy.save }}</button></div>
+    </form>
+</div></div></div>
+<script id="tm-data" type="application/json">{{ {map:team_map,copy:team_copy,csrf:team_csrf}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_HEX_APOS') b-or constant('JSON_HEX_QUOT'))|raw }}</script>

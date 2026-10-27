@@ -422,5 +422,6 @@
   "assistant_pilot_notice": "Pilot version — the assistant’s knowledge base is still being developed. Answers may be inaccurate. Check the information in the app before taking action.",
   "nav_material_orders": "Raw material orders",
   "nav_label_77": "Delivery-area enquiries",
-  "od_title": "Devices"
+  "od_title": "Devices",
+  "nav_team_management": "Management"
 }

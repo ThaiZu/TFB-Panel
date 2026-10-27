@@ -1,0 +1,29 @@
+{% extends team_tab == 'employees' ? 'employee/overview.twig' : (team_tab == 'schedule' ? 'franchise/schedule.twig' : 'layouts/operations.twig') %}
+{% set translations = translations|merge(schedule_copy|default({})) %}
+{% block title %}{{ team_copy.title }}{% endblock %}
+{% block ui_class %}{{ parent() }} team-management-ui{% endblock %}
+{% block head %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/team-management.css?v={{ team_asset_version }}">{% endblock %}
+{% block page_heading %}
+    <div><h1>{{ team_copy.title }}</h1><p class="tm-subtitle">{{ team_copy.subtitle }}</p></div>
+    {% if team_tab == 'responsibility' and team_loaded and team_map.employees|length %}<button type="button" class="btn btn-primary" id="tm-edit-selected"><i class="bi bi-pencil" aria-hidden="true"></i> {{ team_copy.edit_assignments }}</button>{% endif %}
+{% endblock %}
+{% block content %}
+    <nav class="tm-tabs" aria-label="{{ team_copy.title }}">
+        {% for key,label in {'employees':team_copy.employees,'responsibility':team_copy.responsibility,'schedule':team_copy.shift} %}
+            <a class="tm-tab{% if team_tab == key %} is-active{% endif %}" href="{{ root }}/team/manage?tab={{ key }}"{% if team_tab == key %} aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if not team_loaded %}
+        <div class="alert alert-danger" role="alert">{{ team_copy.unavailable }} <a href="{{ root }}/team/manage?tab={{ team_tab }}">{{ team_copy.retry }}</a></div>
+    {% elseif team_tab == 'responsibility' %}
+        {% include 'employee/team/responsibility.twig' %}
+    {% else %}
+        {% if team_tab == 'schedule' %}<p class="tm-note">{{ team_copy.schedule_hint }}</p>{% endif %}
+        {{ parent() }}
+    {% endif %}
+{% endblock %}
+{% block scripts %}
+    {% if team_loaded %}
+        {% if team_tab == 'responsibility' %}<script src="{{ root }}/assets/js/team-management.js?v={{ team_asset_version }}" defer></script>{% else %}{{ parent() }}{% endif %}
+    {% endif %}
+{% endblock %}

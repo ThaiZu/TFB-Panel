@@ -422,5 +422,6 @@
   "assistant_pilot_notice": "Version pilote — la base de connaissances de l’assistant est en cours de développement. Les réponses peuvent manquer de précision. Vérifiez les informations dans l’application avant d’agir.",
   "nav_material_orders": "Commandes de matières premières",
   "nav_label_77": "Demandes de zone de livraison",
-  "od_title": "Appareils"
+  "od_title": "Appareils",
+  "nav_team_management": "Gestion"
 }

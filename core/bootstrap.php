@@ -48,6 +48,12 @@ require_once __DIR__ . '/../controllers/Production/ProductionController.php';
 require_once __DIR__ . '/../repositories/Shop/OrderPrinterRepository.php';
 require_once __DIR__ . '/../controllers/Shop/DeviceManagementController.php';
 
+// Team management also works with the existing cached Composer classmap.
+require_once __DIR__ . '/../repositories/Employee/TeamManagementRepository.php';
+require_once __DIR__ . '/../services/Employee/TeamResponsibilityMap.php';
+require_once __DIR__ . '/../services/Employee/TeamManagementService.php';
+require_once __DIR__ . '/../controllers/Employee/TeamManagementController.php';
+
 $builder = new ContainerBuilder();
 
 //mapowanie innych serwisów i zależności które tego wymagają

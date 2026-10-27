@@ -1,0 +1,51 @@
+.team-management-ui .fb-page-header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.team-management-ui h1{margin:0}
+.tm-subtitle{color:var(--fb-muted);font-size:14px;margin:10px 0 0}
+.tm-tabs{display:flex;gap:12px;border-bottom:1px solid var(--fb-border);margin-bottom:22px;overflow-x:auto}
+.tm-tab{white-space:nowrap;padding:12px 14px;border-bottom:3px solid transparent;color:var(--fb-muted);text-decoration:none;font-weight:500}
+.tm-tab:hover,.tm-tab.is-active{color:var(--fb-primary)}
+.tm-tab.is-active{border-color:var(--fb-primary)}
+.tm-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.tm-kpi{display:flex;flex-direction:column;gap:5px;padding:20px;color:var(--fb-muted);font-size:13px}
+.tm-kpi-number{font-size:28px;font-weight:600;line-height:1.2;color:var(--fb-text)}
+.tm-kpi-warning .tm-kpi-number{color:var(--fb-primary)}
+.tm-layout{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:18px;align-items:start}
+.tm-matrix-card{min-width:0}
+.team-management-ui h2{font:500 16px/1.4 var(--fb-font);margin:0 0 12px}
+.tm-filters{display:flex;gap:10px;flex-wrap:wrap}
+.tm-filters label{flex:1;min-width:170px;margin:0}
+.tm-filters label:first-child{flex:1.5}
+.tm-matrix{margin:0;min-width:540px}
+.tm-matrix th,.tm-matrix td{min-width:160px}
+.tm-matrix small,.tm-person small{display:block;font-size:11px;color:var(--fb-muted);font-weight:400;margin-top:5px}
+.tm-matrix tbody th{background:transparent;vertical-align:middle}
+.tm-person{display:flex;align-items:center;gap:10px;border:0;padding:0;background:none;text-align:left;color:var(--fb-text);font:500 13px/1.5 var(--fb-font);width:100%;cursor:pointer}
+.tm-avatar{display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;width:34px;height:34px;border-radius:50%;background:var(--fb-soft);color:var(--fb-primary);font-weight:500}
+.tm-person-row.is-selected{background:rgba(141,29,44,.06)}
+.tm-person-row.is-selected .tm-avatar{background:var(--fb-primary);color:#fff}
+.tm-station{display:inline-block;padding:4px 8px;border-radius:6px;background:rgba(141,29,44,.07);color:var(--fb-primary);font-size:12px;margin:2px 3px 2px 0}
+.tm-dash{color:var(--fb-muted)}
+.tm-note{font-size:12px;color:var(--fb-muted);line-height:1.6;margin-top:14px}
+.tm-detail-head{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+.tm-detail h3{font:500 14px/1.5 var(--fb-font);margin:0 0 8px}
+.tm-flow{display:flex;flex-direction:column;align-items:stretch;gap:5px;text-align:center;margin-bottom:12px}
+.tm-flow-node{padding:9px;border-radius:8px;background:var(--fb-soft);font-size:13px}
+.tm-flow-arrow{font-size:12px;color:var(--fb-muted)}
+.tm-product-list{list-style:none;padding:0;margin:10px 0 0;max-height:300px;overflow-y:auto}
+.tm-product-list li{padding:9px 0;border-bottom:1px solid var(--fb-border);font-size:12px}
+.tm-detail-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+.tm-warning{border:1px solid #e8c9a0;border-radius:12px;background:#fbefe0;color:var(--fb-warning);padding:20px;margin:16px 0}
+.tm-warning h2{color:inherit}
+.tm-warning p{font-size:13px}
+.tm-warning details{margin-top:10px;font-size:13px}
+.tm-warning summary{cursor:pointer;font-weight:500}
+.tm-gap-groups{display:flex;gap:14px;flex-wrap:wrap}
+.tm-warning ul{padding-left:20px;margin:9px 0}
+.tm-empty{text-align:center;padding:30px!important;color:var(--fb-muted)}
+.tm-option{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--fb-border);font-size:13px}
+.tm-option small{display:block;color:var(--fb-muted);font-size:11px;margin-top:3px}
+.team-management-ui .filter-bar{background:var(--fb-soft)}
+.team-management-ui [hidden]{display:none!important}
+@media(min-width:1500px){.tm-layout{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:1100px){.tm-layout{grid-template-columns:minmax(0,1fr)}.tm-detail{width:100%}}
+@media(max-width:600px){.tm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tm-kpi{padding:14px}.tm-kpi-number{font-size:24px}.tm-tabs{gap:0}.tm-tab{padding:12px 10px}.tm-filters label{min-width:100%}}
