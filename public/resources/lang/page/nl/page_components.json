@@ -423,5 +423,7 @@
   "nav_material_orders": "Grondstofbestellingen",
   "nav_label_77": "Aanvragen voor leveringszones",
   "od_title": "Apparaten",
-  "nav_team_management": "Beheer"
+  "nav_team_management": "Beheer",
+  "nav_team_responsibility": "Verantwoordelijkheidskaart",
+  "nav_team_shift": "Bezetting per dienst"
 }

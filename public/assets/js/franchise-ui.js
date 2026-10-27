@@ -79,8 +79,12 @@
     const leaves = [...sidebar.querySelectorAll('.menu a[href]')].filter(link => !link.getAttribute('href').startsWith('#'));
     const path = window.location.pathname.replace(/\/$/, '');
     let best = null;
+    const teamTab = new URLSearchParams(window.location.search).get('tab') || 'responsibility';
     leaves.forEach(link => {
-        const href = new URL(link.href).pathname.replace(/\/$/, '');
+        const target = new URL(link.href);
+        const href = target.pathname.replace(/\/$/, '');
+        // Team links share a path; select the actual tab, including the default map.
+        if (/\/team\/manage$/.test(href) && (target.searchParams.get('tab') || 'responsibility') !== teamTab) return;
         if ((href === path || (href && path.startsWith(href + '/'))) && (!best || href.length > new URL(best.href).pathname.replace(/\/$/, '').length)) best = link;
     });
     if (best) {

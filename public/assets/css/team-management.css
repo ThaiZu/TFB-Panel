@@ -46,6 +46,7 @@
 .tm-option small{display:block;color:var(--fb-muted);font-size:11px;margin-top:3px}
 .team-management-ui .filter-bar{background:var(--fb-soft)}
 .team-management-ui [hidden]{display:none!important}
+@media(min-width:1101px){.tm-detail{position:sticky;top:16px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto}.tm-detail .tm-product-list{max-height:none;overflow:visible}}
 @media(min-width:1500px){.tm-layout{grid-template-columns:minmax(0,1fr) 340px}}
 @media(max-width:1100px){.tm-layout{grid-template-columns:minmax(0,1fr)}.tm-detail{width:100%}}
 @media(max-width:600px){.tm-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tm-kpi{padding:14px}.tm-kpi-number{font-size:24px}.tm-tabs{gap:0}.tm-tab{padding:12px 10px}.tm-filters label{min-width:100%}}

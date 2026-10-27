@@ -423,5 +423,7 @@
   "nav_material_orders": "Zamówienia surowców",
   "nav_label_77": "Zgłoszenia obszarów dostawy",
   "od_title": "Urządzenia",
-  "nav_team_management": "Zarządzanie"
+  "nav_team_management": "Zarządzanie",
+  "nav_team_responsibility": "Mapa odpowiedzialności",
+  "nav_team_shift": "Obsada zmiany"
 }

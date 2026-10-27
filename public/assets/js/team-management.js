@@ -60,6 +60,7 @@
             actions.append(edit, profile);
             body.append(actions, node('p', copy.scope_hint, 'tm-note'));
             detail.replaceChildren(body);
+            detail.scrollTop = 0;
         };
         const filter = () => {
             const term = search.value.trim().toLocaleLowerCase();
