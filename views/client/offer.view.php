@@ -1,3 +1,4 @@
+<script src="<?= ROOT ?>/assets/js/offer-pdf-language.js?v=1"></script>
 
 
 <div class="page-heading">
@@ -1534,11 +1535,7 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(—)</span>`;
 
                 async function getOfferPDF(idOffer) {
                     try {
-                        await downloadPdf(
-                            `/ajax/offers/${idOffer}/document`,
-                            {},
-                            `offer_${idOffer}`
-                        );
+                        await downloadOfferInLanguage(idOffer, <?= json_encode(['title'=>$translations['offer_pdf_language'],'help'=>$translations['offer_pdf_language_help'],'download'=>$translations['offer_pdf_download'],'cancel'=>$translations['offer_pdf_cancel'],'language'=>$lang_code ?? 'fr'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
 
                     } catch (err) {
                         console.error(err);

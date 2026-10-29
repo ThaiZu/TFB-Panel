@@ -231,5 +231,9 @@
     "oe_response_error": "De formuliergegevens kunnen niet worden geladen. Vernieuw de pagina en probeer het opnieuw.",
     "oe_session_expired": "Uw sessie is verlopen. Meld u opnieuw aan.",
     "oe_no_client_results": "Geen overeenkomende klanten",
-    "oe_no_clients": "Geen klanten beschikbaar"
+    "oe_no_clients": "Geen klanten beschikbaar",
+    "offer_pdf_language": "Taal van de offerte-PDF",
+    "offer_pdf_language_help": "Kies de documenttaal. Productnamen en ingevoerde inhoud blijven ongewijzigd.",
+    "offer_pdf_download": "PDF downloaden",
+    "offer_pdf_cancel": "Annuleren"
 }

@@ -260,9 +260,10 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ root }}/assets/js/offer-pdf-language.js?v=1"></script>
     <script>
         function downloadOfferPdf(idOffer) {
-            downloadPdf(`/ajax/offers/${idOffer}/document`, {}, `offer_${idOffer}.pdf`);
+            return downloadOfferInLanguage(idOffer, {title:{{ translations.offer_pdf_language|json_encode(constant('JSON_HEX_TAG'))|raw }},help:{{ translations.offer_pdf_language_help|json_encode(constant('JSON_HEX_TAG'))|raw }},download:{{ translations.offer_pdf_download|json_encode(constant('JSON_HEX_TAG'))|raw }},cancel:{{ translations.offer_pdf_cancel|json_encode(constant('JSON_HEX_TAG'))|raw }},language:{{ lang_code|default('fr')|json_encode|raw }}});
         }
 
         function sendOfferByEmail(idOffer, btn) {

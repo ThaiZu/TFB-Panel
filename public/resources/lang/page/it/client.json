@@ -231,5 +231,9 @@
     "oe_response_error": "Impossibile caricare i dati del modulo. Aggiorna la pagina e riprova.",
     "oe_session_expired": "La sessione è scaduta. Accedi di nuovo.",
     "oe_no_client_results": "Nessun cliente corrispondente",
-    "oe_no_clients": "Nessun cliente disponibile"
+    "oe_no_clients": "Nessun cliente disponibile",
+    "offer_pdf_language": "Lingua dell’offerta PDF",
+    "offer_pdf_language_help": "Scegli la lingua del documento. I nomi dei prodotti e i contenuti inseriti restano invariati.",
+    "offer_pdf_download": "Scarica PDF",
+    "offer_pdf_cancel": "Annulla"
 }

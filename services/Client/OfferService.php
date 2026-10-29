@@ -54,9 +54,9 @@ class OfferService
         return $this->offerRepository->getById($id, $includeProducts, $includeClient);
     }
 
-    public function getPDFData($id)
+    public function getPDFData($id, ?string $language = null)
     {
-        return $this->offerRepository->getPDFData($id);
+        return $this->offerRepository->getPDFData($id, $language);
     }
 
     public function convertToOrder($id, $data)

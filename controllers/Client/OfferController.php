@@ -53,10 +53,12 @@ class OfferController extends Controller
 
     public function getOfferDocument($idOffer)
     {
-        $resp = $this->clientOfferService->getPDFData($idOffer);
+        $language = $_GET['lang'] ?? null;
+        if (array_key_exists('lang', $_GET) && (!is_string($language) || !in_array($language, ['pl','fr','nl','en','it'], true))) return $this->json(['success'=>false,'message'=>'INVALID_OFFER_LANGUAGE'],422);
+        $resp = $this->clientOfferService->getPDFData($idOffer, $language);
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
-            return $this->json($resp, $resp['code']);
+            return $this->json($resp, ($resp['code'] ?? $resp['error'] ?? 503));
         }
 
         $pdfData  = $resp['data'];

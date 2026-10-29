@@ -231,5 +231,9 @@
     "oe_response_error": "Impossible de charger les données du formulaire. Actualisez la page et réessayez.",
     "oe_session_expired": "Votre session a expiré. Reconnectez-vous.",
     "oe_no_client_results": "Aucun client correspondant",
-    "oe_no_clients": "Aucun client disponible"
+    "oe_no_clients": "Aucun client disponible",
+    "offer_pdf_language": "Langue de l’offre PDF",
+    "offer_pdf_language_help": "Choisissez la langue du document. Les noms des produits et le contenu saisi restent inchangés.",
+    "offer_pdf_download": "Télécharger le PDF",
+    "offer_pdf_cancel": "Annuler"
 }
