@@ -31,5 +31,17 @@
   "evaluation_exists": "Esiste già una valutazione per questo turno — verrà aggiornata.",
   "close": "Chiudi",
   "save": "Salva valutazione",
-  "saving": "Salvataggio…"
+  "saving": "Salvataggio…",
+  "print_title": "Stampa turni",
+  "print_from": "Dal",
+  "print_period": "Periodo",
+  "print_week": "Una settimana",
+  "print_two_weeks": "Due settimane",
+  "print_layout": "Formato",
+  "print_departments": "Per reparto",
+  "print_download": "Scarica PDF",
+  "print_hint": "A4 orizzontale · senza piè di pagina",
+  "print_department_hint": "Una pagina per reparto",
+  "print_loading": "Preparazione PDF…",
+  "print_shop": "Intero negozio"
 }

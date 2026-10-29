@@ -44,6 +44,16 @@ class TeamManagementController extends Controller
         $this->view('employee/team/management',$data);
     }
 
+    public function schedulePdf()
+    {
+        header('Cache-Control: private, no-store');
+        try {
+            $query=[];foreach(['start_date','days','layout'] as $key){if(!isset($_GET[$key])||!is_string($_GET[$key]))return $this->json(['success'=>false],422);$query[$key]=$_GET[$key];}
+            $r=$this->team->schedulePdf($this->shop(),$query);
+            if(empty($r['success']))return $this->json(['success'=>false],in_array($r['error']??0,[401,403,404,422],true)?$r['error']:503);
+            return new \Symfony\Component\HttpFoundation\Response($r['data'],200,['Content-Type'=>'application/pdf','Cache-Control'=>'private, no-store','Content-Disposition'=>'attachment; filename="team-schedule.pdf"']);
+        }catch(\Throwable $e){return $this->json(['success'=>false],self::status($e));}
+    }
     public function assign($id)
     {
         header('Cache-Control: private, no-store');

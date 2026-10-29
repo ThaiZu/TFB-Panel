@@ -31,5 +31,17 @@
   "evaluation_exists": "Une évaluation existe déjà pour ce poste — elle sera mise à jour.",
   "close": "Fermer",
   "save": "Enregistrer l'évaluation",
-  "saving": "Enregistrement…"
+  "saving": "Enregistrement…",
+  "print_title": "Imprimer le planning",
+  "print_from": "À partir du",
+  "print_period": "Période",
+  "print_week": "Une semaine",
+  "print_two_weeks": "Deux semaines",
+  "print_layout": "Présentation",
+  "print_departments": "Par département",
+  "print_download": "Télécharger le PDF",
+  "print_hint": "A4 paysage · sans pied de page",
+  "print_department_hint": "Une page par département",
+  "print_loading": "Préparation du PDF…",
+  "print_shop": "Tout le magasin"
 }

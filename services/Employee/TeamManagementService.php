@@ -9,6 +9,11 @@ class TeamManagementService
 {
     public function __construct(private TeamManagementRepository $repository, private TeamResponsibilityMap $map) {}
 
+    public function schedulePdf(int $shop,array $query): array
+    {
+        if($shop<1)throw new RuntimeException('access',403);
+        return $this->repository->schedulePdf($shop,$query);
+    }
     public function snapshot(int $shop): array
     {
         if ($shop < 1) throw new RuntimeException('access',403);

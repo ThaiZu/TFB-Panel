@@ -31,5 +31,17 @@
   "evaluation_exists": "An evaluation already exists for this shift — it will be updated.",
   "close": "Close",
   "save": "Save evaluation",
-  "saving": "Saving…"
+  "saving": "Saving…",
+  "print_title": "Print schedule",
+  "print_from": "From",
+  "print_period": "Period",
+  "print_week": "One week",
+  "print_two_weeks": "Two weeks",
+  "print_layout": "Layout",
+  "print_departments": "By department",
+  "print_download": "Download PDF",
+  "print_hint": "A4 landscape · no footer",
+  "print_department_hint": "One page per department",
+  "print_loading": "Preparing PDF…",
+  "print_shop": "Whole shop"
 }
