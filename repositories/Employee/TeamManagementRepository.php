@@ -40,6 +40,10 @@ class TeamManagementRepository
         return ['success'=>true];
     }
 
+    public function schedulePdf(int $shop,array $query): array
+    {
+        return $this->apiClient->get('/shops/'.$shop.'/schedule/document?'.http_build_query($query),false);
+    }
     private function read(string $endpoint): array
     {
         $response = $this->apiClient->get($endpoint);

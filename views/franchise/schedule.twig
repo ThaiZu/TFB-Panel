@@ -4,6 +4,7 @@
 {% block head %}
     {{ parent() }}
     <style>
+        .schedule-pdf-export{display:flex;align-items:end;gap:14px;flex-wrap:wrap;background:#f5efe6;padding:16px;border-radius:10px;margin-bottom:18px}.schedule-pdf-export>strong{align-self:center;margin-right:auto}.schedule-pdf-export label{display:grid;gap:5px;font-size:.8rem;margin:0}.schedule-pdf-export button{min-height:40px;background:#8d1d2c;border-color:#8d1d2c}.schedule-pdf-export small{flex-basis:100%;color:#766b62}@media(max-width:600px){.schedule-pdf-export label{flex:1 1 42%}.schedule-pdf-export>strong,.schedule-pdf-export>button{width:100%}}
         /* ── KPI stat cards ── */
         .sched-stat-card {
             border: none;
@@ -76,6 +77,17 @@
         <div class="col-12">
             <div class="card fb-card">
                 <div class="card-body fb-card-body px-3 py-3">
+                    {% if team_tab|default('') == 'schedule' %}
+                    <form id="schedule-pdf-export" class="schedule-pdf-export">
+                        <strong>{{ translations.print_title }}</strong>
+                        <label>{{ translations.print_from }}<input type="date" name="start_date" required min="2000-01-01" max="2099-12-17" class="form-control"></label>
+                        <label>{{ translations.print_period }}<select name="days" class="form-select"><option value="7">{{ translations.print_week }}</option><option value="14">{{ translations.print_two_weeks }}</option></select></label>
+                        <label>{{ translations.print_layout }}<select name="layout" class="form-select"><option value="shop">{{ translations.print_shop }}</option><option value="departments">{{ translations.print_departments }}</option></select></label>
+                        <button class="btn btn-primary" type="submit">{{ translations.print_download }}</button>
+                        <small data-print-preview aria-live="polite"></small>
+                        <span data-print-hint hidden>{{ translations.print_hint }}</span><span data-print-departments hidden>{{ translations.print_department_hint }}</span>
+                    </form>
+                    {% endif %}
                     <div id="calendar"></div>
                 </div>
             </div>
@@ -262,6 +274,7 @@
     <!-- END MODAL EVALUATION -->
 {% endblock %}
 {% block scripts %}
+<script src="{{ root }}/assets/js/team-schedule-pdf.js?v=1"></script>
 
     <link href="{{ root }}/assets/css/fullcalendar/5.11.3_main.min.css" rel="stylesheet">
     <script src="{{ root }}/assets/js/daypilot-all.min.js"></script>
@@ -463,6 +476,7 @@
                         info.el.setAttribute('title', info.event.extendedProps.description);
                     },
                     datesSet: function(info) {
+                        window.dispatchEvent(new CustomEvent('team-schedule-range',{detail:{start:info.startStr.slice(0,10)}}));
                         const firstVisibleDate = info.start; // Pierwszy dzień wyświetlany w kalendarzu
                         const lastVisibleDate = new Date(info.end); // Ostatni dzień WYŚWIETLANY + 1 dzień
                         lastVisibleDate.setDate(lastVisibleDate.getDate()); // Cofamy o jeden dzień

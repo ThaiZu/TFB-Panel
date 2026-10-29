@@ -31,5 +31,17 @@
   "evaluation_exists": "Er bestaat al een beoordeling voor deze dienst — deze wordt bijgewerkt.",
   "close": "Sluiten",
   "save": "Evaluatie opslaan",
-  "saving": "Opslaan…"
+  "saving": "Opslaan…",
+  "print_title": "Planning afdrukken",
+  "print_from": "Vanaf",
+  "print_period": "Periode",
+  "print_week": "Eén week",
+  "print_two_weeks": "Twee weken",
+  "print_layout": "Indeling",
+  "print_departments": "Per afdeling",
+  "print_download": "PDF downloaden",
+  "print_hint": "A4 liggend · zonder voettekst",
+  "print_department_hint": "Een pagina per afdeling",
+  "print_loading": "PDF voorbereiden…",
+  "print_shop": "Hele winkel"
 }

@@ -31,5 +31,17 @@
   "evaluation_exists": "Istnieje już ocena dla tej zmiany — zostanie zaktualizowana.",
   "close": "Zamknij",
   "save": "Zapisz ocenę",
-  "saving": "Zapisywanie…"
+  "saving": "Zapisywanie…",
+  "print_title": "Wydruk grafiku",
+  "print_from": "Od",
+  "print_period": "Okres",
+  "print_week": "Tydzień",
+  "print_two_weeks": "Dwa tygodnie",
+  "print_layout": "Układ",
+  "print_departments": "Osobno dla działów",
+  "print_download": "Pobierz PDF",
+  "print_hint": "A4 poziomo · bez stopki",
+  "print_department_hint": "Osobna strona dla każdego działu",
+  "print_loading": "Przygotowywanie PDF…",
+  "print_shop": "Cały sklep"
 }
