@@ -75,8 +75,8 @@ class OfferRepository {
         return $query;
     }
 
-    public function getPDFData($id)
+    public function getPDFData($id, ?string $language = null)
     {
-        return $this->apiClient->get("/offers/{$id}/document", false);
+        return $this->apiClient->get("/offers/{$id}/document" . ($language !== null ? "?" . http_build_query(["lang"=>$language]) : ""), false);
     }
 }

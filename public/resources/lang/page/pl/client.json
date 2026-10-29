@@ -231,5 +231,9 @@
     "oe_response_error": "Nie udało się pobrać danych formularza. Odśwież stronę i spróbuj ponownie.",
     "oe_session_expired": "Sesja wygasła. Zaloguj się ponownie.",
     "oe_no_client_results": "Brak pasujących klientów",
-    "oe_no_clients": "Brak dostępnych klientów"
+    "oe_no_clients": "Brak dostępnych klientów",
+    "offer_pdf_language": "Język oferty PDF",
+    "offer_pdf_language_help": "Wybierz język dokumentu. Nazwy produktów i treść oferty pozostaną zgodne z wprowadzonymi danymi.",
+    "offer_pdf_download": "Pobierz PDF",
+    "offer_pdf_cancel": "Anuluj"
 }

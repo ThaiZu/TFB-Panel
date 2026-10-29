@@ -231,5 +231,9 @@
     "oe_response_error": "Unable to load the form data. Refresh the page and try again.",
     "oe_session_expired": "Your session has expired. Sign in again.",
     "oe_no_client_results": "No matching customers",
-    "oe_no_clients": "No customers available"
+    "oe_no_clients": "No customers available",
+    "offer_pdf_language": "Offer PDF language",
+    "offer_pdf_language_help": "Choose the document language. Product names and entered content remain unchanged.",
+    "offer_pdf_download": "Download PDF",
+    "offer_pdf_cancel": "Cancel"
 }
