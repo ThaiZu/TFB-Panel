@@ -425,5 +425,7 @@
   "od_title": "Urządzenia",
   "nav_team_management": "Zarządzanie",
   "nav_team_responsibility": "Mapa odpowiedzialności",
-  "nav_team_shift": "Obsada zmiany"
+  "nav_team_shift": "Obsada zmiany",
+  "weekly_template": "Plan tygodniowy",
+  "production_planning_calendar": "Kalendarz produkcji"
 }
