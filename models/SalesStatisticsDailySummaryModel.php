@@ -7,6 +7,9 @@ namespace App\User\Models;
 class SalesStatisticsDailySummaryModel implements \JsonSerializable {
 
     private $date;
+    private $cost_complete;
+    private $cost_details;
+    private $partial_economics;
     private $transactions;
     private $income;
     private $tax;
@@ -31,6 +34,9 @@ class SalesStatisticsDailySummaryModel implements \JsonSerializable {
     private $margin_correction_note;
 
     public function __construct($data) {
+        $this->cost_complete = $data['cost_complete'] ?? (($data['material_cost'] ?? null) !== null);
+        $this->cost_details = $data['cost_details'] ?? [];
+        $this->partial_economics = $data['partial_economics'] ?? [];
         $this->date = $data['date'] ?? null;
         $this->transactions = $data['transactions'] ?? null;
         $this->income = $data['income'] ?? null;
@@ -58,6 +64,9 @@ class SalesStatisticsDailySummaryModel implements \JsonSerializable {
 
     public function jsonSerialize(): array {
         return [
+            'cost_complete' => $this->cost_complete,
+            'cost_details' => $this->cost_details,
+            'partial_economics' => $this->partial_economics,
             'date' => $this->date,
             'transactions' => $this->transactions,
             'income' => $this->income,

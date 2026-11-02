@@ -368,11 +368,22 @@
 
 
 
+<div class="modal fade" id="sales-cost-warning-modal" tabindex="-1" aria-labelledby="sales-cost-warning-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+        <div class="modal-header">
+            <h5 class="modal-title" id="sales-cost-warning-title">{{ translations.cost_warning_title }}</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.cost_warning_close }}"></button>
+        </div>
+        <div class="modal-body" id="sales-cost-warning-body"></div>
+        <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.cost_warning_close }}</button></div>
+    </div></div>
+</div>
 {% endblock %}
 {% block scripts %}{{ parent() }}
 {% if action != 'new' %}
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
+<script src="{{ root }}/assets/js/statistic/cost-warnings.js"></script>
 <script type="text/javascript">
 
         document.addEventListener('DOMContentLoaded', async () => {
@@ -418,6 +429,35 @@
             return value;
         }
 
+        function costWarnings() {
+            return SalesCostWarnings.create({
+                explanation: {{ translations.cost_warning_explanation|json_encode|raw }},
+                profit_note: {{ translations.cost_warning_profit_note|json_encode|raw }},
+                known_lines: {{ translations.cost_warning_known_lines|json_encode|raw }},
+                missing_lines: {{ translations.cost_warning_missing_lines|json_encode|raw }},
+                portion: {{ translations.cost_warning_portion|json_encode|raw }},
+                quantity: {{ translations.cost_warning_quantity|json_encode|raw }},
+                configuration_error: {{ translations.cost_warning_configuration_error|json_encode|raw }},
+                material_missing: {{ translations.cost_warning_material_missing|json_encode|raw }},
+                details_unavailable: {{ translations.cost_warning_details_unavailable|json_encode|raw }},
+                show_details: {{ translations.cost_warning_show_details|json_encode|raw }},
+                unavailable: {{ translations.cost_warning_unavailable|json_encode|raw }},
+                percentage_unavailable: {{ translations.cost_warning_percentage_unavailable|json_encode|raw }},
+                partial_profit: {{ translations.cost_warning_partial_profit|json_encode|raw }},
+                partial_cost: {{ translations.cost_warning_partial_cost|json_encode|raw }},
+                reasons: {
+                    INCOMPLETE_SNAPSHOT: {{ translations.cost_warning_reason_incomplete_snapshot|json_encode|raw }},
+                    PERSONALIZATION_COST_MISSING: {{ translations.cost_warning_reason_personalization_cost_missing|json_encode|raw }},
+                    WEIGHTED_COST_MISSING: {{ translations.cost_warning_reason_weighted_cost_missing|json_encode|raw }},
+                    HISTORICAL_RECIPE_COST_MISSING: {{ translations.cost_warning_reason_historical_recipe_cost_missing|json_encode|raw }},
+                    RECIPE_NOT_CONFIGURED: {{ translations.cost_warning_reason_recipe_not_configured|json_encode|raw }},
+                    INVALID_PACKAGE_MATERIAL: {{ translations.cost_warning_reason_invalid_package_material|json_encode|raw }},
+                    COST_CALCULATION_FAILED: {{ translations.cost_warning_reason_cost_calculation_failed|json_encode|raw }},
+                    INVALID_PRODUCT_PORTION: {{ translations.cost_warning_reason_invalid_product_portion|json_encode|raw }},
+                }
+            });
+        }
+
         function loadDailySummary(date) {
 
             getJSON('Statistic', 'getDailySummaryComparation/' + date, {}, 'GET', {
@@ -436,10 +476,14 @@
                         tbody.rows[0].cells[1].innerText = Number(checkNull(res[0].income)).toFixed(2) + internal_data.currency_symbol;
                         tbody.rows[0].cells[3].innerText = Number(checkNull(res[1].income)).toFixed(2) + internal_data.currency_symbol;
 
-                        tbody.rows[1].cells[1].innerText = economicValue(res[0].material_cost, internal_data.currency_symbol);
-                        tbody.rows[1].cells[2].innerText = economicValue(res[0].material_cost_share, "%");
-                        tbody.rows[1].cells[3].innerText = economicValue(res[1].material_cost, internal_data.currency_symbol);
-                        tbody.rows[1].cells[4].innerText = economicValue(res[1].material_cost_share, "%");
+                        const warnings = costWarnings();
+                        res.forEach((summary, index) => {
+                            const column = index * 2 + 1;
+                            warnings.renderCell(tbody.rows[1].cells[column], summary, 'material_cost', internal_data.currency_symbol);
+                            warnings.renderCell(tbody.rows[1].cells[column + 1], summary, 'material_cost_share', '%');
+                            warnings.renderCell(tbody.rows[4].cells[column], summary, 'profit', internal_data.currency_symbol);
+                            warnings.renderCell(tbody.rows[4].cells[column + 1], summary, 'profit_margin', '%');
+                        });
 
                         tbody.rows[2].cells[1].innerText = Number(checkNull(res[0].employee_cost)).toFixed(2) + internal_data.currency_symbol;
                         tbody.rows[2].cells[2].innerText = Number(checkNull(res[0].employee_cost_share)).toFixed(2) + "%";
@@ -451,26 +495,6 @@
                         tbody.rows[3].cells[3].innerText = Number(checkNull(res[1].shop_cost)).toFixed(2) + internal_data.currency_symbol;
                         tbody.rows[3].cells[4].innerText = Number(checkNull(res[1].shop_cost_share)).toFixed(2) + "%";
 
-
-                        let cell_profit_1 = tbody.rows[4].cells[1];
-                        let cell_profit_2 = tbody.rows[4].cells[3];
-
-                        if (Number(checkNull(res[0].profit)) < 0) {
-                            cell_profit_1.style.color = "red";
-                        } else {
-                            cell_profit_1.style.color = "green";
-                        }
-
-                        if (Number(checkNull(res[1].profit)) < 0) {
-                            cell_profit_2.style.color = "red";
-                        } else {
-                            cell_profit_2.style.color = "green";
-                        }
-
-                        cell_profit_1.innerText = economicValue(res[0].profit, internal_data.currency_symbol);
-                        tbody.rows[4].cells[2].innerText = economicValue(res[0].profit_margin, "%");
-                        cell_profit_2.innerText = economicValue(res[1].profit, internal_data.currency_symbol);
-                        tbody.rows[4].cells[4].innerText = economicValue(res[1].profit_margin, "%");
 
                     } else {
                         document.getElementById('sales_statistics_daily_summary_div_error').style.display = "block";
