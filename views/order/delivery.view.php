@@ -68,6 +68,7 @@
         <!-- Nagłówek zamówienia — kompaktowe karty -->
         <div class="card fb-card mb-3">
             <div class="card-body py-3">
+                <input type="hidden" id="shipment_revision" value="<?= $order->getShipmentRevision() ?>">
                 <input type="hidden" id="id_order" value="<?= $order->getId() ?>">
                 <div class="row g-3 align-items-center">
                     <div class="col-6 col-md-2">
@@ -137,7 +138,8 @@
                                 data-ordered="<?= $orderedQty ?>"
                                 data-id-material="<?= $product->getIdMaterial() ?>"
                                 data-id-unit="<?= $product->getIdUnit() ?>"
-                                data-sku="<?= htmlspecialchars($product->getSupplierSku()) ?>"
+                                data-line-key="<?= htmlspecialchars($product->getLineKey() ?? '',ENT_QUOTES) ?>"
+                                    data-sku="<?= htmlspecialchars($product->getSupplierSku()) ?>"
                                 data-unit="<?= htmlspecialchars($product->getUnitName()) ?>"
                                 data-name="<?= htmlspecialchars($product->getMaterialName()) ?>">
 
@@ -179,12 +181,12 @@
                                         <span>1 <?= $translations['pack_short'] ?> =</span>
                                         <span class="unit_price"><?= $packPrice ?></span>
                                         <span><?= APP_CURRENCY_SYMBOL ?></span>
-                                        <button class="btn btn-link p-0 border-0 text-muted"
+                                        <?php if ($order->getShipmentRevision()===0): ?><button class="btn btn-link p-0 border-0 text-muted"
                                                 onclick="openQtyModal(this, true)"
                                                 title="<?= $translations['edit_price'] ?? 'Zmień cenę' ?>"
                                                 style="font-size:.7rem; line-height:1; vertical-align:middle">
                                             <i class="bi bi-pencil"></i>
-                                        </button>
+                                        </button><?php endif; ?>
                                     </div>
                                 </td>
                                 <td class="align-middle text-center">
@@ -498,6 +500,7 @@
                 const deliveredQty = getDeliveredVal(row);
                 const orderedQty   = parseInt(ds.ordered, 10);
                 materials.push({
+                    line_key               : ds.lineKey === '' ? null : ds.lineKey,
                     supplier_sku           : ds.sku,
                     id_material            : ds.idMaterial,
                     material_name          : ds.name,
@@ -521,7 +524,7 @@
             });
             const result = await api(`/ajax/material-orders/${id_order}/delivery`, {
                 method: `POST`,
-                data: { id_order, delivered_on: deliveredOn, materials, confirm_exclude_unmapped_products: confirmExcludeUnmappedProducts }
+                data: { id_order, shipment_revision: parseInt(document.getElementById('shipment_revision').value,10), delivered_on: deliveredOn, materials, confirm_exclude_unmapped_products: confirmExcludeUnmappedProducts }
             });
             Swal.close();
 
@@ -539,7 +542,7 @@
                 Swal.fire({
                     icon: `error`,
                     title: `<?= $translations['error'] ?? 'Błąd' ?>`,
-                    text: result.description || `<?= $translations['something_went_wrong'] ?>`,
+                    text: result.description === 'DELIVERY_SHIPMENT_UPDATED' ? 'Dane dostawy zostały zaktualizowane. Odśwież stronę i sprawdź pozycje przed przyjęciem.' : result.description || `<?= $translations['something_went_wrong'] ?>`,
                     confirmButtonText: `OK`
                 });
                 return;

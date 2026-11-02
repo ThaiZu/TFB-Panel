@@ -33,6 +33,7 @@ class OrderModel implements \JsonSerializable
     private $supplier_fulfillment_version;
     private $supplier_fulfillment_changed;
 
+    private int $shipment_revision=0;
     protected $products = [];
 
     public function __construct(array $data)
@@ -42,11 +43,12 @@ class OrderModel implements \JsonSerializable
 
     protected function hydrate(array $data): void
     {
+        $this->shipment_revision=(int)($data['shipment_revision'] ?? 0);
         $this->id = $data['id'] ?? null;
         $this->id_shop = $data['id_shop'] ?? null;
         $this->id_supplier = $data['id_supplier'] ?? null;
         $this->order_date = $data['order_date'] ?? null;
-        $this->expected_date = $data['expected_date'] ?? null;
+        $this->expected_date = $data['in_transit_expected_date'] ?? $data['expected_date'] ?? null;
         $this->delivered_on = $data['delivered_on'] ?? null;
         $this->status = $data['status'] ?? null;
         $this->sending_email_date = $data['sending_email_date'] ?? null;
@@ -114,6 +116,8 @@ class OrderModel implements \JsonSerializable
             'products' => $this->products
         ];
     }
+
+    public function getShipmentRevision(): int { return $this->shipment_revision; }
 
     public function getId()
     {
