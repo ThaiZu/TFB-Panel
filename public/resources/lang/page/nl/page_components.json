@@ -425,5 +425,7 @@
   "od_title": "Apparaten",
   "nav_team_management": "Beheer",
   "nav_team_responsibility": "Verantwoordelijkheidskaart",
-  "nav_team_shift": "Bezetting per dienst"
+  "nav_team_shift": "Bezetting per dienst",
+  "weekly_template": "Weekly plan",
+  "production_planning_calendar": "Production calendar"
 }

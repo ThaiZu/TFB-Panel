@@ -306,5 +306,7 @@
   "od_title": "Dispositivi",
   "nav_team_management": "Gestione",
   "nav_team_responsibility": "Mappa delle responsabilità",
-  "nav_team_shift": "Personale del turno"
+  "nav_team_shift": "Personale del turno",
+  "weekly_template": "Weekly plan",
+  "production_planning_calendar": "Production calendar"
 }

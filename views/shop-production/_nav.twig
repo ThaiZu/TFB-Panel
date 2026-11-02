@@ -1,4 +1,5 @@
 <nav class="sp-tabs" aria-label="{{ translations.production_navigation }}">
+<a href="{{ root }}/production/weekly-template"{% if page|default('') == 'weekly' %} aria-current="page"{% endif %}>{{ translations.weekly_template|default('Plan tygodniowy') }}</a>
 {% for tab in ['params','plan','tracking','closing','ovens'] %}
     {% if tab == 'ovens' %}
     <span class="sp-tab--disabled" aria-disabled="true" title="{{ translations.ovens_temporarily_unavailable }}"{% if (page|default('params')) == tab %} aria-current="page"{% endif %}>{{ attribute(translations, 'tab_' ~ tab) }}</span>

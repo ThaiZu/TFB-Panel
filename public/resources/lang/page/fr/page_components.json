@@ -425,5 +425,7 @@
   "od_title": "Appareils",
   "nav_team_management": "Gestion",
   "nav_team_responsibility": "Carte des responsabilités",
-  "nav_team_shift": "Effectif par poste"
+  "nav_team_shift": "Effectif par poste",
+  "weekly_template": "Weekly plan",
+  "production_planning_calendar": "Production calendar"
 }

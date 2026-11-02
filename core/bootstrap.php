@@ -44,6 +44,8 @@ require_once __DIR__ . '/../controllers/Webshop/DeliveryInterestController.php';
 require_once __DIR__ . '/../repositories/Production/ProductionRepository.php';
 require_once __DIR__ . '/../services/Production/ProductionService.php';
 require_once __DIR__ . '/../controllers/Production/ProductionController.php';
+require_once __DIR__.'/../repositories/Production/WeeklyTemplateRepository.php';
+require_once __DIR__.'/../controllers/Production/WeeklyTemplateController.php';
 
 require_once __DIR__ . '/../repositories/Shop/OrderPrinterRepository.php';
 require_once __DIR__ . '/../controllers/Shop/DeviceManagementController.php';
