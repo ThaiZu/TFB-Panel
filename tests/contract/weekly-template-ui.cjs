@@ -7,7 +7,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
     const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']});let checks=0;
     const check=(condition,message)=>{assert(condition,message);checks++;};
     try{
-        for(const [language,width] of [['pl',1440],['en',390]]){
+        for(const [language,width] of [['pl',1440],['en',390],['fr',390],['nl',768],['it',390]]){
             const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
             const html=fs.readFileSync(path.join(fixtureDir,`weekly-template-${language}.html`),'utf8');
             const model={shop_id:2,week:'2026-11-02',timezone:'Europe/Warsaw',batch_size:300,events:[{id:1,name:'Holiday',event_date:'2026-11-02',comparison_date:'2025-11-03'}],products:[
@@ -49,6 +49,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             await page.reload();await page.waitForFunction(prefix=>document.querySelector('[data-status]').textContent.startsWith(prefix),labels.loaded.split('{')[0]);
             check(JSON.stringify(calls.at(-1).ids)==='[103]','Reload only requests the remaining product');
             const second=page.locator('tbody tr').nth(1);await second.getByRole('button',{name:labels.statistics,exact:true}).click();await page.locator('dialog[open]').waitFor();
+            check((await page.locator('[data-dialog-content]').textContent()).includes(labels.modal_help),'Product modal uses the selected language');
             check(calls.at(-1).mode==='product'&&JSON.stringify(calls.at(-1).ids)==='[102]','On-demand request is scoped to one product');
             await page.locator('dialog input').first().fill('29');await page.getByRole('button',{name:labels.apply_changes,exact:true}).click();
             check(await second.locator('input').first().inputValue()==='29','Modal edits update only the product row');
@@ -63,17 +64,21 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             statsFail=false;await page.locator('[data-retry]').click();await page.locator('[data-retry]').waitFor({state:'hidden'});
             check(errors.length===0,'No browser exceptions');await context.close();
         }
+        for(const language of ['pl','en','fr','nl','it']){
         const context=await browser.newContext(),page=await context.newPage(),admin=path.resolve(panel,'../TFB-Admin');
-        const html=fs.readFileSync(path.join(fixtureDir,'planning-calendar-pl.html'),'utf8'),writes=[];
+        const html=fs.readFileSync(path.join(fixtureDir,`planning-calendar-${language}.html`),'utf8'),writes=[];
+        const labels=JSON.parse(fs.readFileSync(path.join(admin,'public/resources/lang/page',language,'production-planning.json')));
         await page.route('https://calendar.test/**',async route=>{
             const url=new URL(route.request().url());
             if(url.pathname.endsWith('/events')){writes.push({payload:route.request().postDataJSON(),csrf:route.request().headers()['x-csrf-token']});return route.fulfill({json:{success:true,data:{id:2,revision:1}}});}
             if(url.pathname.includes('/assets/')){const file=path.join(admin,'public',url.pathname.slice('/panel/'.length));if(fs.existsSync(file))return route.fulfill({path:file});}
             return route.fulfill({contentType:'text/html',body:html});
         });
-        await page.goto('https://calendar.test/panel/production-planning/calendar');await page.locator('#calendar-name').fill('Movable holiday');await page.locator('#calendar-date').fill('2027-03-28');await page.locator('#calendar-reference').fill('2026-04-05');
+        await page.goto('https://calendar.test/panel/production-planning/calendar');check(await page.locator('h1').textContent()===labels.calendar_title,'Admin calendar uses its selected locale dictionary');await page.locator('#calendar-name').fill('Movable holiday');await page.locator('#calendar-date').fill('2027-03-28');await page.locator('#calendar-reference').fill('2026-04-05');
         await page.locator('[data-save]').click();await page.waitForURL('**/calendar?year=2027');
         check(writes.length===1&&writes[0].payload.comparison_date==='2026-04-05'&&writes[0].csrf==='fixture-csrf','Admin writes an explicit movable holiday reference with CSRF');
-        await context.close();console.log(`Weekly planning browser: ${checks} checks PASS (desktop/mobile, reload, product modal, conflicts, retries, calendar)`);
+        await context.close();
+        }
+        console.log(`Weekly planning browser: ${checks} checks PASS (five locales, desktop/mobile, reload, product modal, conflicts, retries, calendar)`);
     }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

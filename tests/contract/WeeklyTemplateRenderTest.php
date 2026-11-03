@@ -12,8 +12,15 @@ $model=['shop_id'=>2,'week'=>'2026-11-02','timezone'=>'Europe/Warsaw','events'=>
 ]];
 $checks=0;
 foreach(['pl','en','fr','nl','it'] as $language){
-    $labels=json_decode(file_get_contents($panel.'/public/resources/lang/page/'.$language.'/production-planning.json'),true,64,JSON_THROW_ON_ERROR);
     foreach([[$panel,'production-planning/weekly.twig','weekly-template'],[$admin,'production-planning/calendar.twig','planning-calendar']] as [$app,$template,$name]){
+        $labels=json_decode(file_get_contents($app.'/public/resources/lang/page/'.$language.'/production-planning.json'),true,64,JSON_THROW_ON_ERROR);
+        $reference=json_decode(file_get_contents($app.'/public/resources/lang/page/en/production-planning.json'),true,64,JSON_THROW_ON_ERROR);
+        if(array_diff_key($reference,$labels)!==[]||array_diff_key($labels,$reference)!==[])throw new RuntimeException('Translation key mismatch: '.$app.' '.$language);
+        foreach($reference as $key=>$value){
+            if(!is_string($labels[$key])||trim($labels[$key])==='')throw new RuntimeException('Empty translation: '.$language.' '.$key);
+            preg_match_all('/\{[a-z_]+\}/',$value,$expected);preg_match_all('/\{[a-z_]+\}/',$labels[$key],$actual);sort($expected[0]);sort($actual[0]);
+            if($expected[0]!==$actual[0])throw new RuntimeException('Translation placeholder mismatch: '.$language.' '.$key);$checks++;
+        }
         $twig=new Twig\Environment(new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>$layout]),new Twig\Loader\FilesystemLoader($app.'/views')]),['strict_variables'=>true,'autoescape'=>'html']);
         $variables=['root'=>'/panel','model'=>$model,'events'=>[$event],'failed'=>false,'csrf'=>'fixture-csrf','page'=>'weekly','assetVersion'=>'test','translations'=>$labels,'year'=>2026,'shellAssetVersions'=>['operations'=>'test']];
         $html=$twig->render($template,$variables);if(str_contains($html,'<img src=x')||str_contains($html,'<script>window.calendarXss'))throw new RuntimeException('Unsafe render');$checks++;
