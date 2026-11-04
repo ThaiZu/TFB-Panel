@@ -91,5 +91,12 @@
     "mandatory": "Product dat verplicht moet worden bereid",
     "clear_filters": "Filters wissen",
     "filter_count": "Zichtbare producten: {visible} van {total}",
-    "no_matches": "Geen producten voldoen aan de geselecteerde filters."
+    "no_matches": "Geen producten voldoen aan de geselecteerde filters.",
+    "category_filters": "Categorieën en afdelingen",
+    "sector": "Afdeling",
+    "all_sectors": "Alle afdelingen",
+    "no_sector": "Geen afdeling",
+    "seasonal": "Seizoensproduct — beschikbaar tijdens bepaalde periodes",
+    "year_round": "Het hele jaar beschikbaar",
+    "mandatory_minimum": "Verplicht product: minimaal 1 stuk per dag."
 }

@@ -12,10 +12,10 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             const html=fs.readFileSync(path.join(fixtureDir,`weekly-template-${language}.html`),'utf8');
             const periods=[{id:11,name:'Current season',description:'In season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:true,is_current:true},{id:12,name:'Future <img src=x>',start_date:'2099-01-01',end_date:'2099-12-31',is_recurring:false,is_active:true,is_current:false},{id:13,name:'Disabled season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:false,is_current:false}];
             const model={shop_id:2,week:'2026-11-02',timezone:'Europe/Warsaw',batch_size:300,events:[{id:1,name:'Holiday',event_date:'2026-11-02',comparison_date:'2025-11-03'}],products:[
-                {id_product:101,name:'Bread <img src=x onerror="window.planningXss=1">',revision:0,weekdays:null,overrides:{},shelf_life_category:'SSL',is_mandatory_assortment:true,id_category:10,category_name:'Bread',category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],availability_periods:[periods[0],periods[1]]},
-                {id_product:102,name:'Baguette',revision:1,weekdays:[3,3,3,3,3,3,3],overrides:{'2026-11-02':0},shelf_life_category:'MSL',is_mandatory_assortment:false,id_category:20,category_name:'Baguettes',category_groups:[{id:1,name:'Bakery'}],availability_periods:[]},
-                {id_product:103,name:'Roll',revision:0,weekdays:null,overrides:{},shelf_life_category:'LSL',is_mandatory_assortment:false,id_category:30,category_name:'Rolls',category_groups:[{id:2,name:'Snacks'}],availability_periods:[periods[2]]}
-            ],filters:{category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],categories:[{id:10,name:'Bread',group_ids:[1,2]},{id:20,name:'Baguettes',group_ids:[1]},{id:30,name:'Rolls',group_ids:[2]}],availability_periods:periods}};
+                {id_product:101,name:'Bread <img src=x onerror="window.planningXss=1">',revision:0,weekdays:null,overrides:{},shelf_life_category:'SSL',is_mandatory_assortment:true,is_seasonal:false,sector_id:1,sector_name:'Mixing',id_category:10,category_name:'Bread',category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],availability_periods:[periods[0],periods[1]]},
+                {id_product:102,name:'Baguette',revision:1,weekdays:[3,3,3,3,3,3,3],overrides:{'2026-11-02':0},shelf_life_category:'MSL',is_mandatory_assortment:false,is_seasonal:false,sector_id:2,sector_name:'Baking',id_category:20,category_name:'Baguettes',category_groups:[{id:1,name:'Bakery'}],availability_periods:[]},
+                {id_product:103,name:'Roll',revision:0,weekdays:null,overrides:{},shelf_life_category:'LSL',is_mandatory_assortment:false,is_seasonal:true,sector_id:null,sector_name:null,id_category:30,category_name:'Rolls',category_groups:[{id:2,name:'Snacks'}],availability_periods:[periods[2]]}
+            ],filters:{sectors:[{id:1,name:'Mixing'},{id:2,name:'Baking'}],category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],categories:[{id:10,name:'Bread',group_ids:[1,2]},{id:20,name:'Baguettes',group_ids:[1]},{id:30,name:'Rolls',group_ids:[2]}],availability_periods:periods}};
             const labels=JSON.parse(fs.readFileSync(path.join(panel,'public/resources/lang/page',language,'production-planning.json'))),calls=[],writes=[],errors=[];
             let saveMode=200,statsFail=false;
             page.on('pageerror',error=>errors.push(error.message));
@@ -46,6 +46,18 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             check(await page.locator('.wp-mandatory').count()===1&&await page.locator('.wp-mandatory').getAttribute('aria-label')===labels.mandatory,'Mandatory assortment lock is accessible');
             check(await page.locator('[data-period-filters] [data-period]').count()===5,'Every shop period is available, including future and disabled');
             check(await page.locator('[data-period="11"] .is-current').count()===1&&await page.locator('[data-period="12"] .is-current').count()===0,'Current marker is independent of selected period filter');
+            check(await page.locator('[data-filter-section]').count()===3&&await page.locator('[data-filter-section][open]').count()===0,'Three logical filter groups start collapsed');
+            check(!await page.locator('[data-life="SSL"]').isVisible()&&!await page.locator('[data-period="11"]').isVisible(),'Filter options stay hidden on initial open');
+            check(await page.locator('.wp-seasonal').count()===1&&await page.locator('.wp-seasonal').getAttribute('aria-label')===labels.seasonal,'Seasonal product has an accessible time icon');
+            check(await page.locator('tbody .wp-period-badge').count()===0,'Product rows no longer repeat availability period badges');
+            check(await page.locator('.wp-row-actions').first().evaluate(node=>getComputedStyle(node).justifyContent==='flex-end'),'Action buttons align right');
+            check(await page.locator('tbody tr').first().locator('input[required][aria-invalid=true]').count()===7,'Missing required-product quantities are highlighted for every weekday');
+            for(const section of ['life','taxonomy','period'])await page.locator(`[data-filter-section="${section}"] summary`).click();
+            check(await page.locator('[data-period="11"]').evaluate(node=>parseFloat(getComputedStyle(node).borderLeftWidth)>=3)&&await page.locator('[data-period="12"]').evaluate(node=>parseFloat(getComputedStyle(node).borderLeftWidth)===1),'Current periods have a visibly stronger border than other periods');
+            await page.locator('[data-sector-filter]').selectOption('2');check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Assigned product section filter');
+            await page.locator('[data-filter-section="taxonomy"] summary').click();check((await page.locator('[data-filter-summary="taxonomy"]').textContent()).includes('Baking'),'Collapsed category group retains the selected section label');await page.locator('[data-filter-section="taxonomy"] summary').click();
+            await page.locator('[data-sector-filter]').selectOption('none');check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Products without a section can be filtered');
+            await page.locator('[data-clear-filters]').click();
             await page.locator('[data-life="SSL"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'SSL filter');
             await page.locator('[data-group-filter]').selectOption('2');check(await page.locator('[data-category-filter] option').count()===3,'Subcategories follow the selected parent, including multi-parent categories');
             await page.locator('[data-category-filter]').selectOption('30');check(await page.locator('[data-no-matches]').isVisible(),'Category and shelf-life filters combine');
@@ -55,15 +67,22 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             await page.locator('[data-period="none"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Products without a period can be selected');
             await page.locator('[data-clear-filters]').click();
             const first=page.locator('tbody tr').nth(0),inputs=first.locator('input');
+            await inputs.first().fill('0');await first.getByRole('button',{name:labels.save,exact:true}).click();await first.locator('.wp-row-status').filter({hasText:labels.mandatory_minimum}).waitFor();check(writes.length===0&&await inputs.first().getAttribute('aria-invalid')==='true','Zero required weekday is blocked without a write');
             await inputs.nth(0).fill('77');await first.getByRole('button',{name:labels.use_suggestions,exact:true}).click();await inputs.nth(5).fill('23');await inputs.nth(6).fill('24');await inputs.nth(7).fill('0');
             await page.locator('[data-period="none"]').click();await page.locator('[data-clear-filters]').click();check(await inputs.nth(0).inputValue()==='77','Filtering never discards an edited quantity');
             check(await inputs.nth(0).inputValue()==='77'&&await inputs.nth(1).inputValue()==='11','Suggestions preserve manual edits');
+            await first.getByRole('button',{name:labels.save,exact:true}).click();await first.locator('.wp-row-status').filter({hasText:labels.mandatory_minimum}).waitFor();
+            check(writes.length===0&&await inputs.nth(7).getAttribute('aria-invalid')==='true','A required date exception cannot bypass minimum one');await inputs.nth(7).fill('1');
             await first.getByRole('button',{name:labels.save,exact:true}).click();await first.locator('.wp-row-status').filter({hasText:labels.saved}).waitFor();
-            check(writes[0].csrf==='fixture-csrf'&&writes[0].payload.overrides[0].quantity===0,'Row save carries CSRF and explicit zero exception');
+            check(writes[0].csrf==='fixture-csrf'&&writes[0].payload.overrides[0].quantity===1,'Required row save carries CSRF and positive exception');
             check(writes[0].payload.weekdays.length===7&&writes[0].payload.weekdays[5]===23&&writes[0].payload.weekdays[6]===24,'Saturday and Sunday quantities are saved');
             await page.reload();await page.waitForFunction(prefix=>document.querySelector('[data-status]').textContent.startsWith(prefix),labels.loaded.split('{')[0]);
             check(JSON.stringify(calls.at(-1).ids)==='[103]','Reload only requests the remaining product');
             check(await page.locator('tbody tr').first().locator('input').nth(6).inputValue()==='24','Sunday survives reload');
+            await page.locator('tbody tr').first().getByRole('button',{name:labels.statistics,exact:true}).click();await page.locator('dialog[open]').waitFor();
+            check(await page.locator('dialog input[required][min="1"]').count()===7,'Product modal keeps required minimum for all weekdays');
+            await page.locator('dialog input').first().fill('0');await page.getByRole('button',{name:labels.apply_changes,exact:true}).click();
+            check(await page.locator('dialog[open]').count()===1&&await page.locator('tbody tr').first().locator('input').first().inputValue()==='77','Modal cannot transfer a zero required quantity');await page.keyboard.press('Escape');
             const second=page.locator('tbody tr').nth(1);await second.getByRole('button',{name:labels.statistics,exact:true}).click();await page.locator('dialog[open]').waitFor();
             check((await page.locator('[data-dialog-content]').textContent()).includes(labels.modal_help),'Product modal uses the selected language');
             check(calls.at(-1).mode==='product'&&JSON.stringify(calls.at(-1).ids)==='[102]','On-demand request is scoped to one product');
@@ -72,6 +91,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             saveMode=409;await second.getByRole('button',{name:labels.save,exact:true}).click();await second.locator('.wp-row-status').filter({hasText:labels.conflict}).waitFor();
             check(await second.locator('input').first().inputValue()==='29','Conflict preserves unsaved quantities');
             saveMode=200;await second.getByRole('button',{name:labels.save,exact:true}).click();await second.locator('.wp-row-status').filter({hasText:labels.saved}).waitFor();
+            check(writes.at(-1).payload.overrides[0].quantity===0,'Optional products retain explicit zero exceptions');
             await page.locator('[data-search]').fill('Roll');check(await page.locator('tbody tr:visible').count()===1,'Product search filters rows');
             await page.locator('[data-search]').fill('');
             check(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),'Horizontal scrolling stays inside table');

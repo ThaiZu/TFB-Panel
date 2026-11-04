@@ -10,7 +10,7 @@
     const el=(tag,text,className)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(className)node.className=className;return node;};
     const label=(key,values={})=>Object.entries(values).reduce((text,[k,v])=>text.replaceAll(`{${k}}`,String(v)),t[key] || key);
     const weekdays=[t.monday,t.tuesday,t.wednesday,t.thursday,t.friday,t.saturday,t.sunday], dayCount=weekdays.length;
-    const needsWeekdays=product=>product.weekdays===null || product.weekdays.some(value=>value===null);
+    const needsWeekdays=product=>product.weekdays===null || product.weekdays.some(value=>value===null || (product.is_mandatory_assortment&&value<1));
     const displayDate=value=>value.split('-').reverse().join('.');
     let loading=false, modalState=null, modalInputs=[];
     async function request(url,options={}) {
@@ -18,7 +18,7 @@
         try {
             const response=await fetch(url,{credentials:'same-origin',cache:'no-store',...options,signal:controller.signal});
             let data;try { data=await response.json(); } catch { throw new Error(t.request_failed); }
-            if (!response.ok || data.success!==true) throw new Error(response.status===409?t.conflict:response.status===422?t.invalid:response.status===403?t.forbidden:t.request_failed);
+            if (!response.ok || data.success!==true) throw new Error(response.status===409?t.conflict:response.status===422?(data.code==='mandatory_minimum'?t.mandatory_minimum:t.invalid):response.status===403?t.forbidden:t.request_failed);
             if (!data.data || data.data.shop_id!==model.shop_id) throw new Error(t.request_failed);
             return data.data;
         } catch(error) { if(error.name==='AbortError')throw new Error(t.timeout);throw error; }
@@ -44,23 +44,25 @@
     function productIdentity(product,cell) {
         const name=el('strong',undefined,'wp-product-name');
         if(product.is_mandatory_assortment){const lock=el('span','🔒','wp-mandatory');lock.setAttribute('role','img');lock.setAttribute('aria-label',t.mandatory);lock.title=t.mandatory;name.append(lock,document.createTextNode(' '));}
+        if(product.is_seasonal){const clock=el('span','🕒','wp-seasonal');clock.setAttribute('role','img');clock.setAttribute('aria-label',t.seasonal);clock.title=[t.seasonal,...(product.availability_periods||[]).map(period=>`${period.name}: ${periodRange(period)}`)].join('\n');name.append(clock,document.createTextNode(' '));}
         name.append(document.createTextNode(product.name));cell.append(name);
         const badges=el('div',undefined,'wp-product-badges'),life=el('span',product.shelf_life_category||t.unknown_shelf_life,'wp-life-badge');
         life.title=t[`shelf_${(product.shelf_life_category||'').toLowerCase()}`]||t.unknown_shelf_life;badges.append(life);
-        if(product.category_name)badges.append(el('small',product.category_name,'wp-category-name'));
-        for(const period of product.availability_periods||[])badges.append(periodBadge(period));
-        if(!product.availability_periods?.length)badges.append(el('span',t.no_period,'wp-period-badge'));
+        if(product.category_name||product.sector_name)badges.append(el('small',[product.category_name,product.sector_name].filter(Boolean).join(' · '),'wp-category-name'));
+        if(!product.is_seasonal)badges.append(el('span',t.year_round,'wp-year-round'));
         cell.append(badges);
+        if(product.is_mandatory_assortment){const hint=el('small',t.mandatory_minimum,'wp-minimum-hint');hint.id=`wp-minimum-${product.id_product}`;cell.append(hint);}
     }
     function setupFilters() {
         const metadata=model.filters||{category_groups:[],categories:[],availability_periods:[]};
-        const filters={life:'',group:'',category:'',period:'',query:''},search=root.querySelector('[data-search]');
-        const group=root.querySelector('[data-group-filter]'),category=root.querySelector('[data-category-filter]');
+        const filters={life:'',group:'',category:'',sector:'',period:'',query:''},search=root.querySelector('[data-search]');
+        const group=root.querySelector('[data-group-filter]'),category=root.querySelector('[data-category-filter]'),sector=root.querySelector('[data-sector-filter]');
         const lifeButtons=[],periodButtons=[];
         const emptyRow=el('tr'),emptyCell=el('td',t.no_matches);emptyCell.colSpan=dayCount+2+model.events.length;emptyRow.append(emptyCell);emptyRow.hidden=true;emptyRow.dataset.noMatches='';body.append(emptyRow);
         const option=(select,value,caption)=>{const item=el('option',caption);item.value=String(value);select.append(item);};
         option(group,'',t.all_categories);option(group,'none',t.no_category);
         for(const item of metadata.category_groups)option(group,item.id,item.name);
+        option(sector,'',t.all_sectors);option(sector,'none',t.no_sector);for(const item of metadata.sectors||[])option(sector,item.id,item.name);
         function categories() {
             category.replaceChildren();option(category,'',t.all_subcategories);
             if(!filters.group || filters.group==='none')option(category,'none',t.no_subcategory);
@@ -75,6 +77,7 @@
                     && (!filters.life||(filters.life==='unknown'?!p.shelf_life_category:p.shelf_life_category===filters.life))
                     && (!filters.group||(filters.group==='none'?groups.length===0:groups.some(g=>String(g.id)===filters.group)))
                     && (!filters.category||(filters.category==='none'?p.id_category==null:String(p.id_category)===filters.category))
+                    && (!filters.sector||(filters.sector==='none'?p.sector_id==null:String(p.sector_id)===filters.sector))
                     && (!filters.period||(filters.period==='none'?periods.length===0:periods.some(p=>String(p.id)===filters.period)));
                 state.row.hidden=!match;if(match)visible++;
             }
@@ -82,6 +85,9 @@
             root.querySelector('[data-filter-count]').textContent=label('filter_count',{visible,total:states.size});
             lifeButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.life===filters.life)));
             periodButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.period===filters.period)));
+            root.querySelector('[data-filter-summary="life"]').textContent=lifeButtons.find(button=>button.dataset.life===filters.life)?.textContent||t.all_shelf_lives;
+            root.querySelector('[data-filter-summary="period"]').textContent=filters.period==='none'?t.no_period:metadata.availability_periods.find(period=>String(period.id)===filters.period)?.name||t.all_periods;
+            root.querySelector('[data-filter-summary="taxonomy"]').textContent=[filters.group?group.selectedOptions[0]?.textContent:null,filters.category?category.selectedOptions[0]?.textContent:null,filters.sector?sector.selectedOptions[0]?.textContent:null].filter(Boolean).join(' · ')||t.all_categories;
         }
         for(const [value,caption] of [['',t.all_shelf_lives],['SSL','SSL'],['MSL','MSL'],['LSL','LSL'],['unknown',t.unknown_shelf_life]]){
             const button=el('button',caption,'wp-filter-button');button.type='button';button.dataset.life=value;
@@ -94,15 +100,23 @@
         }
         group.addEventListener('change',()=>{filters.group=group.value;filters.category='';categories();apply();});
         category.addEventListener('change',()=>{filters.category=category.value;apply();});
+        sector.addEventListener('change',()=>{filters.sector=sector.value;apply();});
         search.addEventListener('input',()=>{filters.query=search.value.trim().toLocaleLowerCase();apply();});
-        root.querySelector('[data-clear-filters]').addEventListener('click',()=>{Object.keys(filters).forEach(key=>filters[key]='');search.value='';group.value='';categories();apply();});
+        root.querySelector('[data-clear-filters]').addEventListener('click',()=>{Object.keys(filters).forEach(key=>filters[key]='');search.value='';group.value='';sector.value='';categories();apply();});
         categories();apply();
     }
     function changed(state) {
+        state.cells.forEach(cell=>validateQuantity(cell.input));
         state.dirty=true;state.row.classList.add('is-dirty');state.message.classList.remove('is-error');state.message.textContent=t.unsaved;
     }
-    function quantityInput(state,value,caption) {
-        const input=el('input');input.type='number';input.min='0';input.max='99999999';input.step='1';input.inputMode='numeric';input.value=value??'';input.setAttribute('aria-label',`${state.product.name}: ${caption}`);
+    function validateQuantity(input) {
+        const invalid=(input.required&&input.value==='')||(input.value!==''&&(!/^(0|[1-9][0-9]{0,7})$/.test(input.value)||Number(input.value)<Number(input.min)||Number(input.value)>99999999));
+        input.setAttribute('aria-invalid',String(invalid));return !invalid;
+    }
+    function quantityInput(state,value,caption,day) {
+        const input=el('input');input.type='number';input.min=state.product.is_mandatory_assortment?'1':'0';input.required=!!state.product.is_mandatory_assortment&&day;input.max='99999999';input.step='1';input.inputMode='numeric';input.value=value??'';input.setAttribute('aria-label',`${state.product.name}: ${caption}`);
+        if(state.product.is_mandatory_assortment)input.setAttribute('aria-describedby',`wp-minimum-${state.product.id_product}`);
+        validateQuantity(input);
         input.addEventListener('input',()=>changed(state));return input;
     }
     function metricText(metric) {
@@ -114,6 +128,7 @@
         state.cells.forEach((cell,index)=>{
             const metric=index<dayCount?state.stats?.weekdays?.[index+1]:state.stats?.events?.[model.events[index-dayCount].event_date];
             cell.metric.textContent=metricText(metric);cell.input.placeholder=metric?.suggested===null || metric?.suggested===undefined?'—':String(metric.suggested);
+            validateQuantity(cell.input);
         });
         if(state.suggestionButton)state.suggestionButton.disabled=state.busy || !state.stats;
     }
@@ -121,12 +136,14 @@
         if(!state.stats)return;
         state.cells.forEach((cell,index)=>{
             const metric=index<dayCount?state.stats.weekdays?.[index+1]:state.stats.events?.[model.events[index-dayCount].event_date];
-            if(metric?.suggested!==null && metric?.suggested!==undefined && cell.input.value==='')cell.input.value=String(metric.suggested);
+            if(metric?.suggested!==null && metric?.suggested!==undefined && cell.input.value==='')cell.input.value=String(Math.max(Number(cell.input.min),metric.suggested));
         });changed(state);
     }
     function readQuantity(input) {
-        if(input.value==='')return null;
+        validateQuantity(input);
+        if(input.value===''){if(input.required)throw new Error(t.mandatory_minimum);return null;}
         if(!/^(0|[1-9][0-9]{0,7})$/.test(input.value))throw new Error(t.invalid);
+        if(Number(input.value)<Number(input.min))throw new Error(Number(input.min)===1?t.mandatory_minimum:t.invalid);
         return Number(input.value);
     }
     async function save(state) {
@@ -163,9 +180,9 @@
         state.cells.forEach((cell,index)=>{
             const event=index<dayCount?null:model.events[index-dayCount],metric=index<dayCount?state.stats.weekdays?.[index+1]:state.stats.events?.[event.event_date];
             const card=el('section',undefined,'wp-day-card');card.append(el('h3',index<dayCount?weekdays[index]:`${event.name} · ${displayDate(event.event_date)}`));
-            const input=cell.input.cloneNode();input.disabled=false;input.setAttribute('aria-label',cell.input.getAttribute('aria-label'));modalInputs.push(input);
+            const input=cell.input.cloneNode();input.disabled=false;input.setAttribute('aria-label',cell.input.getAttribute('aria-label'));input.addEventListener('input',()=>validateQuantity(input));modalInputs.push(input);
             card.append(input,el('p',metricText(metric),'wp-metric'));
-            if(metric?.suggested!==null && metric?.suggested!==undefined){const use=el('button',t.use_suggestion,'btn btn-sm btn-outline-primary');use.type='button';use.addEventListener('click',()=>input.value=String(metric.suggested));card.append(use);}
+            if(metric?.suggested!==null && metric?.suggested!==undefined){const use=el('button',t.use_suggestion,'btn btn-sm btn-outline-primary');use.type='button';use.addEventListener('click',()=>{input.value=String(Math.max(Number(input.min),metric.suggested));validateQuantity(input);});card.append(use);}
             const list=el('ul');for(const sample of metric?.samples || []){const item=el('li');item.append(el('span',displayDate(sample.date)),el('strong',sample.quantity===null?t.no_data:Number(sample.quantity).toLocaleString(undefined,{maximumFractionDigits:2})));list.append(item);}card.append(list);grid.append(card);
         });dialogContent.append(grid);dialog.showModal();
     }
@@ -182,7 +199,7 @@
         const row=el('tr'),state={product,row,cells:[],buttons:[],stats:null,dirty:false,busy:false};states.set(product.id_product,state);
         const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?t.unconfigured:t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
         [...weekdays,...model.events.map(event=>event.name)].forEach((caption,index)=>{
-            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption),metric=el('small',t.not_loaded,'wp-metric');state.cells.push({input,metric});td.append(input,metric);row.append(td);
+            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount),metric=el('small',t.not_loaded,'wp-metric');state.cells.push({input,metric});td.append(input,metric);row.append(td);
         });
         const actions=el('td'),buttons=el('div',undefined,'wp-row-actions');
         [[t.save,()=>save(state),'btn-primary'],[t.statistics,()=>productStatistics(state),'btn-outline-secondary'],[t.use_suggestions,()=>applySuggestions(state),'btn-outline-secondary']].forEach(([caption,action,style],index)=>{const button=el('button',caption,`btn ${style}`);button.type='button';button.addEventListener('click',action);state.buttons.push(button);if(index===2)state.suggestionButton=button;buttons.append(button);});actions.append(buttons);row.append(actions);body.append(row);updateMetrics(state);
@@ -192,7 +209,7 @@
     window.addEventListener('beforeunload',event=>{if([...states.values()].some(state=>state.dirty || state.busy)){event.preventDefault();event.returnValue='';}});
     async function initialStatistics() {
         if(loading)return;loading=true;retry.hidden=true;
-        const pending=[...states.values()].filter(state=>needsWeekdays(state.product) || model.events.some(event=>!Object.hasOwn(state.product.overrides,event.event_date)));
+        const pending=[...states.values()].filter(state=>needsWeekdays(state.product) || model.events.some(event=>!Object.hasOwn(state.product.overrides,event.event_date)||(state.product.is_mandatory_assortment&&state.product.overrides[event.event_date]<1)));
         if(!pending.length){status.textContent=t.all_saved;loading=false;return;}
         let completed=0;
         try {
