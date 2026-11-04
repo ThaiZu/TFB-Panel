@@ -474,5 +474,7 @@
   "sale_retry_later": "Des mouvements de stock ultérieurs existent. Vérifiez la chronologie.",
   "sale_retry_unverified": "Impossible de réessayer cet événement en sécurité. Vérifiez sa source et les limites du suivi.",
   "sale_retry_refresh": "Recalcul terminé. Actualisez pour voir les stocks et alertes à jour.",
-  "sale_retry_dirty": "Enregistrez ou abandonnez les autres modifications et vérifiez les demandes en attente de réponse."
+  "sale_retry_dirty": "Enregistrez ou abandonnez les autres modifications et vérifiez les demandes en attente de réponse.",
+  "production_nav_params": "Paramètres",
+  "production_nav_plan": "Plan de production"
 }

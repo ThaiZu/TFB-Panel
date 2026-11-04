@@ -1,10 +1,4 @@
-<nav class="sp-tabs" aria-label="{{ translations.production_navigation }}">
-<a href="{{ root }}/production/weekly-template"{% if page|default('') == 'weekly' %} aria-current="page"{% endif %}>{{ translations.weekly_template|default('Plan tygodniowy') }}</a>
-{% for tab in ['params','plan','tracking','closing','ovens'] %}
-    {% if tab == 'ovens' %}
-    <span class="sp-tab--disabled" aria-disabled="true" title="{{ translations.ovens_temporarily_unavailable }}"{% if (page|default('params')) == tab %} aria-current="page"{% endif %}>{{ attribute(translations, 'tab_' ~ tab) }}</span>
-    {% else %}
-    <a href="{{ root }}/production?page={{ tab }}{% if workspace is defined and workspace and workspace.date %}&amp;date={{ workspace.date|url_encode }}{% endif %}"{% if (page|default('params')) == tab %} aria-current="page"{% endif %}>{{ attribute(translations, 'tab_' ~ tab) }}</a>
-    {% endif %}
-{% endfor %}
+<nav class="production-navigation" aria-label="{{ translations.production_navigation }}">
+    <a href="{{ root }}/production?page=params"{% if page|default('') == 'params' %} aria-current="page"{% endif %}><span aria-hidden="true">1</span>{{ translations.production_nav_params }}</a>
+    <a href="{{ root }}/production/weekly-template"{% if page|default('') == 'weekly' %} aria-current="page"{% endif %}><span aria-hidden="true">2</span>{{ translations.production_nav_plan }}</a>
 </nav>

@@ -25,8 +25,12 @@ foreach(['pl','en','fr','nl','it'] as $language){
         $variables=['root'=>'/panel','model'=>$model,'events'=>[$event],'failed'=>false,'csrf'=>'fixture-csrf','page'=>'weekly','assetVersion'=>'test','translations'=>$labels,'year'=>2026,'shellAssetVersions'=>['operations'=>'test']];
         $html=$twig->render($template,$variables);if(str_contains($html,'<img src=x')||str_contains($html,'<script>window.calendarXss'))throw new RuntimeException('Unsafe render');$checks++;
         if($app===$panel){
+            $nav = new DOMDocument(); @$nav->loadHTML($html); $xpath = new DOMXPath($nav);
+            $links = $xpath->query('//nav[@class="production-navigation"]/a');
+            if ($links->length !== 2 || $links->item(0)->getAttribute('href') !== '/panel/production?page=params' || $links->item(1)->getAttribute('href') !== '/panel/production/weekly-template' || $links->item(1)->getAttribute('aria-current') !== 'page' || $links->item(0)->hasAttribute('aria-current')) throw new RuntimeException('Weekly navigation order/active state'); $checks++;
+
             $navigation=$twig->render('page_components/navigation_items.twig',['root'=>'/panel','isPwa'=>false,'permissions'=>[],'translations'=>[]]);
-            if(str_contains($navigation,'/analysis/production-planning')||str_contains($navigation,'/production?page=params')||!str_contains($navigation,'data-nav-url="/production/weekly-template"'))throw new RuntimeException('Production sidebar target');$checks++;
+            if(str_contains($navigation,'/analysis/production-planning')||str_contains($navigation,'/production?page=params')||!str_contains($navigation,'data-nav-url="/production"'))throw new RuntimeException('Production sidebar target');$checks++;
         }
         if(file_put_contents($out.'/'.$name.'-'.$language.'.html',$html)===false)throw new RuntimeException('Fixture output failed');
         $failure=$twig->render($template,array_replace($variables,['failed'=>true,'model'=>null,'events'=>[]]));

@@ -98,5 +98,8 @@
     "no_sector": "Senza sezione",
     "seasonal": "Prodotto stagionale — disponibile in determinati periodi",
     "year_round": "Disponibile tutto l’anno",
-    "mandatory_minimum": "Prodotto obbligatorio: almeno 1 pezzo ogni giorno."
+    "mandatory_minimum": "Prodotto obbligatorio: almeno 1 pezzo ogni giorno.",
+  "production_nav_params": "Parametri",
+  "production_nav_plan": "Piano di produzione",
+  "production_navigation": "Navigazione produzione"
 }

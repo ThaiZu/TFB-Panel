@@ -2,7 +2,8 @@
 declare(strict_types=1);
 require dirname(__DIR__,2).'/public/vendor/autoload.php';
 require __DIR__.'/PanelShopProductionWorkspaceFixture.php';
-require_once dirname(__DIR__,3).'/api/app/Services/Production/ProductionTrackingWorkspaceService.php';
+$apiRoot=is_dir(dirname(__DIR__,3).'/TFB-Api') ? dirname(__DIR__,3).'/TFB-Api' : dirname(__DIR__,3).'/api';
+require_once $apiRoot.'/app/Services/Production/ProductionTrackingWorkspaceService.php';
 $root=dirname(__DIR__,2); $fixture=shopProductionWorkspaceFixture(); $trackingReference=shopProductionTrackingReferenceFixture(); $checks=0; $keys=null;
 $layout='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{% block page_styles %}{% endblock %}</head><body>{% block content %}{% endblock %}{% block scripts %}{% endblock %}</body></html>';
 $twig=new Twig\Environment(new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/base.twig'=>$layout]),new Twig\Loader\FilesystemLoader($root.'/views')]),['strict_variables'=>true,'autoescape'=>'html']);
@@ -16,7 +17,7 @@ foreach (['pl','en','fr','it','nl'] as $language) {
         if ($page==='tracking') $pageFixture['tracking']=\App\Api\Services\Production\ProductionTrackingWorkspaceService::compactHours($pageFixture['tracking']);
         $vars=['page'=>$page,'workspace'=>$pageFixture,'root'=>'/panel','loaded'=>true,'errorKey'=>null,'csrf'=>'fixture-csrf','draftScope'=>'workspace-test-scope','assetVersion'=>'test','translations'=>$translations,'shellAssetVersions'=>['operations'=>'test','shopOperations'=>'test']];
         $html=$twig->render('shop-production/workspace.twig',$vars);
-        if (str_contains($html,'<img src=x') || !str_contains($html,'\\u003C\/script\\u003E') || !str_contains($html,'aria-current="page"')) throw new RuntimeException('Escape/navigation'); $checks++;
+        if (str_contains($html,'<img src=x') || !str_contains($html,'\\u003C\/script\\u003E') || !str_contains($html,'class="production-navigation"')) throw new RuntimeException('Escape/navigation'); $checks++;
         if (str_contains($html,'data-sale-retry')!==in_array($page,['tracking','closing'],true)) throw new RuntimeException('Sale retry placement'); $checks++;
         preg_match('~<script type="application/json" id="sp-workspace-bootstrap">(.*?)</script>~s',$html,$match); $seed=json_decode($match[1],true,512,JSON_THROW_ON_ERROR);
         if (($page!=='closing' && $seed['workspace']['plans']['id']!=='9007199254740993') || $seed['workspace']!==$pageFixture) throw new RuntimeException('DTO altered'); $checks++;

@@ -98,5 +98,8 @@
     "no_sector": "No section",
     "seasonal": "Seasonal product — available during defined periods",
     "year_round": "Available all year",
-    "mandatory_minimum": "Required product: at least 1 piece every day."
+    "mandatory_minimum": "Required product: at least 1 piece every day.",
+  "production_nav_params": "Parameters",
+  "production_nav_plan": "Production plan",
+  "production_navigation": "Production navigation"
 }

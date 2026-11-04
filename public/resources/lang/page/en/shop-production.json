@@ -474,5 +474,7 @@
   "sale_retry_later": "Later inventory movements exist. Review the timeline.",
   "sale_retry_unverified": "The event cannot safely be retried. Check its source and inventory boundaries.",
   "sale_retry_refresh": "Recalculation finished. Refresh to see updated stocks and warnings.",
-  "sale_retry_dirty": "Save or discard other changes and resolve requests awaiting a response first."
+  "sale_retry_dirty": "Save or discard other changes and resolve requests awaiting a response first.",
+  "production_nav_params": "Parameters",
+  "production_nav_plan": "Production plan"
 }

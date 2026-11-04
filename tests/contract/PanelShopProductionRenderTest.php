@@ -14,6 +14,9 @@ foreach (['pl','en','fr','nl','it'] as $language) {
     $vars=$fixture+['root'=>'/panel','loaded'=>true,'errorKey'=>null,'csrf'=>'fixture-csrf','draftScope'=>'synthetic-session-user-scope','assetVersion'=>'test','translations'=>$translations,'shellAssetVersions'=>['operations'=>'test','shopOperations'=>'test']];
     $html=$twig->render('shop-production/params.twig',$vars);
     if (str_contains($html,'<img src=x') || !str_contains($html,'\\u003C\/script\\u003E') || !str_contains($html,htmlspecialchars($translations['title'],ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8'))) throw new RuntimeException('Escape/render '.$language); $checks++;
+    $nav = new DOMDocument(); @$nav->loadHTML($html); $xpath = new DOMXPath($nav);
+    $links = $xpath->query('//nav[@class="production-navigation"]/a');
+    if ($links->length !== 2 || $links->item(0)->getAttribute('href') !== '/panel/production?page=params' || $links->item(0)->getAttribute('aria-current') !== 'page' || $links->item(1)->getAttribute('href') !== '/panel/production/weekly-template' || $links->item(1)->hasAttribute('aria-current')) throw new RuntimeException('Parameters navigation order/active state'); $checks++;
     preg_match('~<script type="application/json" id="sp-bootstrap">(.*?)</script>~s',$html,$match);
     $decoded=json_decode($match[1],true,512,JSON_THROW_ON_ERROR);
     if ($decoded['settings']!==$fixture['settings'] || $decoded['resources']!==$fixture['resources']) throw new RuntimeException('DTO loss'); $checks++;

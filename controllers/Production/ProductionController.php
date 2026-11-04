@@ -16,7 +16,13 @@ class ProductionController extends Controller
     public function index(): void
     {
         header('Cache-Control: private, no-store');
-        $page = $_GET['page'] ?? 'params';
+        if (!isset($_GET['page'])) {
+            $query = $_GET;
+            unset($query['page']);
+            header('Location: '.ROOT.'/production/weekly-template'.($query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : ''), true, 302);
+            return;
+        }
+        $page = $_GET['page'];
         $legacyPages = ['suivi'=>'tracking', 'cloture'=>'closing', 'fours'=>'ovens'];
         if (is_string($page) && isset($legacyPages[$page])) {
             $query = $_GET;

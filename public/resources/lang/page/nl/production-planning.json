@@ -98,5 +98,8 @@
     "no_sector": "Geen afdeling",
     "seasonal": "Seizoensproduct — beschikbaar tijdens bepaalde periodes",
     "year_round": "Het hele jaar beschikbaar",
-    "mandatory_minimum": "Verplicht product: minimaal 1 stuk per dag."
+    "mandatory_minimum": "Verplicht product: minimaal 1 stuk per dag.",
+  "production_nav_params": "Parameters",
+  "production_nav_plan": "Productieplan",
+  "production_navigation": "Productienavigatie"
 }
