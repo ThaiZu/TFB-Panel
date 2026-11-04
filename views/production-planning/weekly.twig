@@ -8,6 +8,12 @@
     {% if failed %}<div class="alert alert-danger" role="alert">{{ translations.unavailable }}</div>{% else %}
     <div class="wp-toolbar"><form method="get"><label for="wp-week">{{ translations.week_label }}</label><input id="wp-week" type="date" name="date" value="{{ model.week }}" required><button class="btn btn-outline-primary">{{ translations.show_week }}</button></form><label>{{ translations.search }}<input type="search" data-search autocomplete="off"></label></div>
     <p class="wp-note">{{ translations.template_help }}</p>
+    <section class="wp-filters" aria-label="{{ translations.filters }}">
+        <div class="wp-filter-line"><span>{{ translations.shelf_life }}</span><div data-life-filters role="group" aria-label="{{ translations.shelf_life }}"></div></div>
+        <div class="wp-filter-selects"><label for="wp-category-group">{{ translations.category }}</label><select id="wp-category-group" data-group-filter></select><label for="wp-category">{{ translations.subcategory }}</label><select id="wp-category" data-category-filter></select><button type="button" class="btn btn-outline-secondary" data-clear-filters>{{ translations.clear_filters }}</button></div>
+        <div class="wp-filter-line"><span>{{ translations.availability_periods }}</span><div data-period-filters role="group" aria-label="{{ translations.availability_periods }}"></div></div>
+        <p class="wp-filter-hint">{{ translations.periods_help }}</p><p data-filter-count role="status" aria-live="polite"></p>
+    </section>
     <div class="wp-status" role="status" aria-live="polite" data-status></div><button class="btn btn-outline-primary" data-retry hidden>{{ translations.retry }}</button>
     <div class="wp-table-wrap"><table class="wp-table"><caption class="visually-hidden">{{ translations.title }}</caption><thead data-head></thead><tbody data-body></tbody></table></div>
     <dialog class="wp-dialog" data-dialog aria-labelledby="wp-dialog-title"><div class="wp-dialog-heading"><h2 id="wp-dialog-title"></h2><button type="button" data-close aria-label="{{ translations.close }}">×</button></div><div data-dialog-content></div><div class="wp-dialog-footer"><button class="btn btn-primary" data-apply>{{ translations.apply_changes }}</button><button class="btn btn-outline-secondary" data-close>{{ translations.close }}</button></div></dialog>

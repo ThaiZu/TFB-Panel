@@ -10,11 +10,12 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
         for(const [language,width] of [['pl',1440],['en',390],['fr',390],['nl',768],['it',390]]){
             const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
             const html=fs.readFileSync(path.join(fixtureDir,`weekly-template-${language}.html`),'utf8');
+            const periods=[{id:11,name:'Current season',description:'In season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:true,is_current:true},{id:12,name:'Future <img src=x>',start_date:'2099-01-01',end_date:'2099-12-31',is_recurring:false,is_active:true,is_current:false},{id:13,name:'Disabled season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:false,is_current:false}];
             const model={shop_id:2,week:'2026-11-02',timezone:'Europe/Warsaw',batch_size:300,events:[{id:1,name:'Holiday',event_date:'2026-11-02',comparison_date:'2025-11-03'}],products:[
-                {id_product:101,name:'Bread <img src=x onerror="window.planningXss=1">',revision:0,weekdays:null,overrides:{}},
-                {id_product:102,name:'Baguette',revision:1,weekdays:[3,3,3,3,3],overrides:{'2026-11-02':0}},
-                {id_product:103,name:'Roll',revision:0,weekdays:null,overrides:{}}
-            ]};
+                {id_product:101,name:'Bread <img src=x onerror="window.planningXss=1">',revision:0,weekdays:null,overrides:{},shelf_life_category:'SSL',is_mandatory_assortment:true,id_category:10,category_name:'Bread',category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],availability_periods:[periods[0],periods[1]]},
+                {id_product:102,name:'Baguette',revision:1,weekdays:[3,3,3,3,3,3,3],overrides:{'2026-11-02':0},shelf_life_category:'MSL',is_mandatory_assortment:false,id_category:20,category_name:'Baguettes',category_groups:[{id:1,name:'Bakery'}],availability_periods:[]},
+                {id_product:103,name:'Roll',revision:0,weekdays:null,overrides:{},shelf_life_category:'LSL',is_mandatory_assortment:false,id_category:30,category_name:'Rolls',category_groups:[{id:2,name:'Snacks'}],availability_periods:[periods[2]]}
+            ],filters:{category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],categories:[{id:10,name:'Bread',group_ids:[1,2]},{id:20,name:'Baguettes',group_ids:[1]},{id:30,name:'Rolls',group_ids:[2]}],availability_periods:periods}};
             const labels=JSON.parse(fs.readFileSync(path.join(panel,'public/resources/lang/page',language,'production-planning.json'))),calls=[],writes=[],errors=[];
             let saveMode=200,statsFail=false;
             page.on('pageerror',error=>errors.push(error.message));
@@ -25,7 +26,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
                     const ids=url.searchParams.get('products').split(',').map(Number),mode=url.searchParams.get('mode');calls.push({ids,mode});
                     if(statsFail)return route.fulfill({status:503,json:{success:false}});
                     const metric={average:'10.5000',suggested:11,observed_days:6,expected_days:6,samples:[{date:'2026-10-26',quantity:'10.5000',status:'observed'}]};
-                    return route.fulfill({json:{success:true,data:{shop_id:2,week:model.week,products:ids.map(id=>({id_product:id,weekdays:Object.fromEntries([1,2,3,4,5].map(day=>[day,metric])),events:{'2026-11-02':metric}}))}}});
+                    return route.fulfill({json:{success:true,data:{shop_id:2,week:model.week,products:ids.map(id=>({id_product:id,weekdays:Object.fromEntries([1,2,3,4,5,6,7].map(day=>[day,metric])),events:{'2026-11-02':metric}}))}}});
                 }
                 if(url.pathname.includes('/products/')){
                     const id=Number(url.pathname.split('/').at(-1)),payload=request.postDataJSON();writes.push({id,payload,csrf:request.headers()['x-csrf-token']});
@@ -39,15 +40,30 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             });
             await page.goto('https://planning.test/panel/production/weekly-template');await page.locator('[data-status]').filter({hasText:labels.loaded.split('{')[0]}).waitFor();
             check(JSON.stringify(calls[0].ids)==='[101,103]','Initial load excludes the saved product');
-            check(await page.locator('tbody tr').count()===3,'All products render');
+            check(await page.locator('tbody tr:not([data-no-matches])').count()===3,'All products render');
             check(await page.locator('img').count()===0&&!await page.evaluate(()=>window.planningXss),'Product names are escaped');
+            check(await page.locator('thead th').count()===10,'Seven weekdays, product, event and actions appear');
+            check(await page.locator('.wp-mandatory').count()===1&&await page.locator('.wp-mandatory').getAttribute('aria-label')===labels.mandatory,'Mandatory assortment lock is accessible');
+            check(await page.locator('[data-period-filters] [data-period]').count()===5,'Every shop period is available, including future and disabled');
+            check(await page.locator('[data-period="11"] .is-current').count()===1&&await page.locator('[data-period="12"] .is-current').count()===0,'Current marker is independent of selected period filter');
+            await page.locator('[data-life="SSL"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'SSL filter');
+            await page.locator('[data-group-filter]').selectOption('2');check(await page.locator('[data-category-filter] option').count()===3,'Subcategories follow the selected parent, including multi-parent categories');
+            await page.locator('[data-category-filter]').selectOption('30');check(await page.locator('[data-no-matches]').isVisible(),'Category and shelf-life filters combine');
+            await page.locator('[data-life="LSL"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'LSL and subcategory match together');
+            await page.locator('[data-clear-filters]').click();await page.locator('[data-life="MSL"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'MSL filter');
+            await page.locator('[data-clear-filters]').click();await page.locator('[data-period="12"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Future availability period filter');
+            await page.locator('[data-period="none"]').click();check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Products without a period can be selected');
+            await page.locator('[data-clear-filters]').click();
             const first=page.locator('tbody tr').nth(0),inputs=first.locator('input');
-            await inputs.nth(0).fill('77');await first.getByRole('button',{name:labels.use_suggestions,exact:true}).click();await inputs.nth(5).fill('0');
+            await inputs.nth(0).fill('77');await first.getByRole('button',{name:labels.use_suggestions,exact:true}).click();await inputs.nth(5).fill('23');await inputs.nth(6).fill('24');await inputs.nth(7).fill('0');
+            await page.locator('[data-period="none"]').click();await page.locator('[data-clear-filters]').click();check(await inputs.nth(0).inputValue()==='77','Filtering never discards an edited quantity');
             check(await inputs.nth(0).inputValue()==='77'&&await inputs.nth(1).inputValue()==='11','Suggestions preserve manual edits');
             await first.getByRole('button',{name:labels.save,exact:true}).click();await first.locator('.wp-row-status').filter({hasText:labels.saved}).waitFor();
             check(writes[0].csrf==='fixture-csrf'&&writes[0].payload.overrides[0].quantity===0,'Row save carries CSRF and explicit zero exception');
+            check(writes[0].payload.weekdays.length===7&&writes[0].payload.weekdays[5]===23&&writes[0].payload.weekdays[6]===24,'Saturday and Sunday quantities are saved');
             await page.reload();await page.waitForFunction(prefix=>document.querySelector('[data-status]').textContent.startsWith(prefix),labels.loaded.split('{')[0]);
             check(JSON.stringify(calls.at(-1).ids)==='[103]','Reload only requests the remaining product');
+            check(await page.locator('tbody tr').first().locator('input').nth(6).inputValue()==='24','Sunday survives reload');
             const second=page.locator('tbody tr').nth(1);await second.getByRole('button',{name:labels.statistics,exact:true}).click();await page.locator('dialog[open]').waitFor();
             check((await page.locator('[data-dialog-content]').textContent()).includes(labels.modal_help),'Product modal uses the selected language');
             check(calls.at(-1).mode==='product'&&JSON.stringify(calls.at(-1).ids)==='[102]','On-demand request is scoped to one product');
@@ -62,6 +78,13 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             statsFail=true;await page.reload();await page.locator('[data-retry]:visible').waitFor();
             check(await page.locator('tbody tr').nth(1).locator('input').first().inputValue()==='29','Saved plan remains available when statistics fail');
             statsFail=false;await page.locator('[data-retry]').click();await page.locator('[data-retry]').waitFor({state:'hidden'});
+            model.products[1].weekdays=model.products[1].weekdays.slice(0,5);
+            await page.reload();await page.waitForFunction(prefix=>document.querySelector('[data-status]').textContent.startsWith(prefix),labels.loaded.split('{')[0]);
+            const legacy=page.locator('tbody tr').nth(1),legacyInputs=legacy.locator('input');
+            check(await legacyInputs.first().inputValue()==='29'&&await legacyInputs.nth(5).inputValue()===''&&await legacyInputs.nth(6).inputValue()==='','Legacy weekday quantities survive and unknown weekends stay empty');
+            check(calls.at(-1).ids.includes(102),'Legacy product receives missing-day statistics');
+            await legacyInputs.nth(5).fill('31');await legacyInputs.nth(6).fill('32');await legacy.getByRole('button',{name:labels.save,exact:true}).click();await legacy.locator('.wp-row-status').filter({hasText:labels.saved}).waitFor();
+            check(writes.at(-1).payload.weekdays[0]===29&&writes.at(-1).payload.weekdays[5]===31&&writes.at(-1).payload.weekdays[6]===32,'Completing a legacy weekend keeps all saved weekdays');
             check(errors.length===0,'No browser exceptions');await context.close();
         }
         for(const language of ['pl','en','fr','nl','it']){
