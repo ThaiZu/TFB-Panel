@@ -3,8 +3,6 @@
     "eyebrow": "Productie · terugkerend plan",
     "subtitle": "Stel de aantallen voor maandag tot en met zondag in, vergelijk zes weken verkoop en plan uitzonderingen voor belangrijke datums.",
     "daily_plan": "Dagelijkse productie openen",
-    "week_label": "Week van de gebeurtenissen",
-    "show_week": "Week tonen",
     "search": "Product zoeken",
     "template_help": "De aantallen voor maandag tot en met zondag vormen een terugkerend plan. De gebeurteniskolommen vervangen dit plan op specifieke datums. Een andere week kiezen verandert het terugkerende plan niet.",
     "summary": "{saved} van {total} producten ingesteld",

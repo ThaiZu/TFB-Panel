@@ -3,8 +3,6 @@
     "eyebrow": "Produkcja · stały plan",
     "subtitle": "Ustal ilości od poniedziałku do niedzieli. Porównaj sprzedaż z sześciu tygodni i zaplanuj wyjątki dla ważnych dat.",
     "daily_plan": "Przejdź do planu dziennego",
-    "week_label": "Tydzień wydarzeń",
-    "show_week": "Pokaż tydzień",
     "search": "Szukaj produktu",
     "template_help": "Ilości poniedziałek–niedziela tworzą stały plan. Kolumny wydarzeń dotyczą konkretnych dat i zastępują plan dla tego dnia. Zmiana tygodnia nie zmienia stałego planu.",
     "summary": "Uzupełniono {saved} z {total}",

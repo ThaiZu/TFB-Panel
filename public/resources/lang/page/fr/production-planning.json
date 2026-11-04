@@ -3,8 +3,6 @@
     "eyebrow": "Production · plan récurrent",
     "subtitle": "Définissez les quantités du lundi au dimanche, comparez six semaines de ventes et prévoyez des exceptions pour les dates importantes.",
     "daily_plan": "Ouvrir la production du jour",
-    "week_label": "Semaine des événements",
-    "show_week": "Afficher la semaine",
     "search": "Rechercher un produit",
     "template_help": "Les quantités du lundi au dimanche constituent un plan récurrent. Les colonnes des événements le remplacent aux dates indiquées. Changer de semaine ne modifie pas le plan récurrent.",
     "summary": "{saved} produits configurés sur {total}",
