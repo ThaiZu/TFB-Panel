@@ -14,8 +14,15 @@
         <div class="wp-filter-footer"><p data-filter-count role="status" aria-live="polite"></p><button type="button" class="btn btn-outline-secondary" data-clear-filters>{{ translations.clear_filters }}</button></div>
     </section>
     <div class="wp-status" role="status" aria-live="polite" data-status></div><button class="btn btn-outline-primary" data-retry hidden>{{ translations.retry }}</button>
-    <div class="wp-toolbar"><label>{{ translations.search }}<input type="search" data-search autocomplete="off"></label></div>
+    <div class="wp-toolbar"><label>{{ translations.search }}<input type="search" data-search autocomplete="off"></label><div class="wp-export-actions"><label for="wp-mandatory">{{ translations.mandatory_filter }}</label><select id="wp-mandatory" data-mandatory-filter><option value="">{{ translations.all_products }}</option><option value="mandatory">{{ translations.mandatory_products }}</option><option value="optional">{{ translations.optional_products }}</option></select><button type="button" class="btn btn-outline-primary" data-export>{{ translations.download_list }}</button></div></div>
     <div class="wp-table-wrap"><table class="wp-table"><caption class="visually-hidden">{{ translations.title }}</caption><thead data-head></thead><tbody data-body></tbody></table></div>
+    <div class="wp-snackbar" role="status" aria-live="polite" data-snackbar hidden></div>
+    <dialog class="wp-dialog wp-export-dialog" data-export-dialog aria-labelledby="wp-export-title"><form data-export-form>
+        <div class="wp-dialog-heading"><h2 id="wp-export-title">{{ translations.download_list }}</h2><button type="button" data-export-close aria-label="{{ translations.close }}">×</button></div>
+        <p>{{ translations.export_help }}</p><fieldset><legend>{{ translations.export_days }}</legend><div data-export-days></div></fieldset>
+        <fieldset><legend>{{ translations.shelf_life }}</legend><div data-export-lives></div></fieldset>
+        <p role="alert" data-export-error></p><div class="wp-dialog-footer"><button type="submit" class="btn btn-primary" data-export-submit>{{ translations.download_pdf }}</button><button type="button" class="btn btn-outline-secondary" data-export-close>{{ translations.close }}</button></div>
+    </form></dialog>
     <dialog class="wp-dialog" data-dialog aria-labelledby="wp-dialog-title"><div class="wp-dialog-heading"><h2 id="wp-dialog-title"></h2><button type="button" data-close aria-label="{{ translations.close }}">×</button></div><div data-dialog-content></div><div class="wp-dialog-footer"><button class="btn btn-primary" data-apply>{{ translations.apply_changes }}</button><button class="btn btn-outline-secondary" data-close>{{ translations.close }}</button></div></dialog>
     {% endif %}
 </main>

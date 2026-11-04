@@ -102,5 +102,17 @@
   "production_navigation": "Productienavigatie",
   "first_batch": "Eerste batch ({percent}%): {quantity}",
   "first_batch_unavailable": "Eerste batch: parameters niet beschikbaar",
-  "first_batch_help": "Voorbeeld op basis van cyclus- en categorieaandelen en het dagminimum. Naar boven afgerond op hele stuks."
+  "first_batch_help": "Voorbeeld op basis van cyclus- en categorieaandelen en het dagminimum. Naar boven afgerond op hele stuks.",
+  "mandatory_filter": "Verplichting",
+  "all_products": "Alle producten",
+  "mandatory_products": "Verplichte producten",
+  "optional_products": "Optionele producten",
+  "download_list": "Productielijst downloaden",
+  "download_pdf": "PDF downloaden",
+  "export_help": "Exporteert het opgeslagen vaste plan voor de gekozen dagen en houdbaarheden. Het verplichtingsfilter wordt toegepast; andere schermfilters en niet-opgeslagen wijzigingen worden uitgesloten. Uitzonderingen voor specifieke datums horen niet bij deze vaste lijst.",
+  "export_days": "Weekdagen",
+  "export_selection_required": "Selecteer minimaal één dag en één houdbaarheid.",
+  "export_loading": "PDF genereren…",
+  "export_failed": "De PDF kon niet worden gedownload. Probeer opnieuw.",
+  "saved_snackbar": "Productieplan opgeslagen: {product}"
 }

@@ -35,6 +35,25 @@ final class WeeklyTemplateController extends Controller
         $this->view('production-planning/weekly',['model'=>$model,'failed'=>$error,'csrf'=>$csrf,'page'=>'weekly',
             'assetVersion'=>hash('sha256',hash_file('sha256',__DIR__.'/../../public/assets/js/production-weekly-template.js').hash_file('sha256',__DIR__.'/../../public/assets/css/production-weekly-template.css'))]);
     }
+    public function pdf(): void
+    {
+        header('Cache-Control: private, no-store');
+        try {
+            $query=[];
+            foreach(['days','shelf_lives','mandatory'] as $key){
+                $value=$_GET[$key]??($key==='mandatory'?'all':null);
+                if(!is_string($value)||strlen($value)>64)throw new RuntimeException('invalid',422);
+                $query[$key]=$value;
+            }
+            $pdf=$this->repository->pdf($this->shop(),$query);
+            header('Content-Type: application/pdf');
+            header('Content-Disposition: attachment; filename="production-list.pdf"');
+            header('Content-Length: '.strlen($pdf));echo $pdf;
+        } catch(\Throwable $e) {
+            http_response_code($this->status($e));header('Content-Type: application/json');
+            echo json_encode(['success'=>false,'status'=>$this->status($e)]);
+        }
+    }
     public function statistics(): void
     {
         $this->respond(function():array{

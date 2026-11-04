@@ -102,5 +102,17 @@
   "production_navigation": "Navigazione produzione",
   "first_batch": "Primo lotto ({percent}%): {quantity}",
   "first_batch_unavailable": "Primo lotto: parametri non disponibili",
-  "first_batch_help": "Anteprima basata sulle quote dei cicli e delle categorie e sul minimo del giorno. Arrotondata per eccesso a unità intere."
+  "first_batch_help": "Anteprima basata sulle quote dei cicli e delle categorie e sul minimo del giorno. Arrotondata per eccesso a unità intere.",
+  "mandatory_filter": "Obbligatorietà",
+  "all_products": "Tutti i prodotti",
+  "mandatory_products": "Prodotti obbligatori",
+  "optional_products": "Prodotti facoltativi",
+  "download_list": "Scarica lista di produzione",
+  "download_pdf": "Scarica PDF",
+  "export_help": "Esporta il piano ricorrente salvato per i giorni e le durate selezionati. Applica il filtro di obbligatorietà; esclude gli altri filtri e le modifiche non salvate. Le eccezioni per date specifiche non fanno parte della lista ricorrente.",
+  "export_days": "Giorni della settimana",
+  "export_selection_required": "Seleziona almeno un giorno e una durata.",
+  "export_loading": "Generazione PDF…",
+  "export_failed": "Impossibile scaricare il PDF. Riprova.",
+  "saved_snackbar": "Piano di produzione salvato: {product}"
 }
