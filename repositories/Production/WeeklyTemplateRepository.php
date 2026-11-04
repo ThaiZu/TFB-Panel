@@ -23,7 +23,7 @@ final class WeeklyTemplateRepository
     private function unwrap(array $response,int $shop): array
     {
         $data=$response['data']??null;
-        if(!($response['success']??false)||!is_array($data)||($data['shop_id']??null)!==$shop){$status=(int)($response['code']??502);throw new RuntimeException('upstream',in_array($status,[401,403,404,409,413,422,503],true)?$status:502);}
+        if(!($response['success']??false)||!is_array($data)||($data['shop_id']??null)!==$shop){$status=(int)($response['code']??502);if($status===422&&($response['description']??$data['description']??null)==='PRODUCTION_MANDATORY_MINIMUM')throw new RuntimeException('mandatory_minimum',422);throw new RuntimeException('upstream',in_array($status,[401,403,404,409,413,422,503],true)?$status:502);}
         return $data;
     }
 }

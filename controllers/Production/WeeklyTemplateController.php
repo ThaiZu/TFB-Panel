@@ -42,6 +42,6 @@ final class WeeklyTemplateController extends Controller
     {
         header('Cache-Control: private, no-store');header('Content-Type: application/json');
         try{echo json_encode(['success'=>true,'data'=>$action()],JSON_THROW_ON_ERROR);}
-        catch(\Throwable $e){http_response_code($this->status($e));echo json_encode(['success'=>false,'status'=>$this->status($e)]);}
+        catch(\Throwable $e){http_response_code($this->status($e));echo json_encode(['success'=>false,'status'=>$this->status($e)]+($e->getMessage()==='mandatory_minimum'?['code'=>'mandatory_minimum']:[]));}
     }
 }

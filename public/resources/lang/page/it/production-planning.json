@@ -91,5 +91,12 @@
     "mandatory": "Prodotto da preparare obbligatoriamente",
     "clear_filters": "Cancella filtri",
     "filter_count": "Prodotti visibili: {visible} su {total}",
-    "no_matches": "Nessun prodotto corrisponde ai filtri selezionati."
+    "no_matches": "Nessun prodotto corrisponde ai filtri selezionati.",
+    "category_filters": "Categorie e sezioni",
+    "sector": "Sezione",
+    "all_sectors": "Tutte le sezioni",
+    "no_sector": "Senza sezione",
+    "seasonal": "Prodotto stagionale — disponibile in determinati periodi",
+    "year_round": "Disponibile tutto l’anno",
+    "mandatory_minimum": "Prodotto obbligatorio: almeno 1 pezzo ogni giorno."
 }
