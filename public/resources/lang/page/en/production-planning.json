@@ -3,8 +3,6 @@
     "eyebrow": "Production · recurring plan",
     "subtitle": "Set Monday–Sunday quantities, compare six weeks of sales and plan exceptions for important dates.",
     "daily_plan": "Open daily production",
-    "week_label": "Event week",
-    "show_week": "Show week",
     "search": "Find a product",
     "template_help": "Monday–Sunday quantities form a recurring plan. Event columns override it on specific dates. Changing the week does not change the recurring plan.",
     "summary": "{saved} of {total} configured",

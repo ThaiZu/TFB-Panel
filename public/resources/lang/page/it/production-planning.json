@@ -3,8 +3,6 @@
     "eyebrow": "Produzione · piano ricorrente",
     "subtitle": "Imposta le quantità dal lunedì alla domenica, confronta sei settimane di vendite e pianifica le eccezioni per le date importanti.",
     "daily_plan": "Apri la produzione giornaliera",
-    "week_label": "Settimana degli eventi",
-    "show_week": "Mostra settimana",
     "search": "Cerca un prodotto",
     "template_help": "Le quantità dal lunedì alla domenica costituiscono un piano ricorrente. Le colonne degli eventi lo sostituiscono nelle date indicate. Cambiare settimana non modifica il piano ricorrente.",
     "summary": "{saved} prodotti configurati su {total}",
