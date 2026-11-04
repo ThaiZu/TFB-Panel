@@ -99,5 +99,8 @@
     "mandatory_minimum": "Produkt obowiązkowy: minimum 1 sztuka każdego dnia.",
   "production_nav_params": "Parametry",
   "production_nav_plan": "Plan produkcji",
-  "production_navigation": "Nawigacja produkcji"
+  "production_navigation": "Nawigacja produkcji",
+  "first_batch": "Pierwsza partia ({percent}%): {quantity}",
+  "first_batch_unavailable": "Pierwsza partia: brak parametrów",
+  "first_batch_help": "Podgląd według udziałów cykli i kategorii oraz minimum dla dnia. Zaokrąglono w górę do pełnych sztuk."
 }

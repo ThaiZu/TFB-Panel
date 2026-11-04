@@ -99,5 +99,8 @@
     "mandatory_minimum": "Required product: at least 1 piece every day.",
   "production_nav_params": "Parameters",
   "production_nav_plan": "Production plan",
-  "production_navigation": "Production navigation"
+  "production_navigation": "Production navigation",
+  "first_batch": "First batch ({percent}%): {quantity}",
+  "first_batch_unavailable": "First batch: parameters unavailable",
+  "first_batch_help": "Preview based on cycle and category shares and the weekday minimum. Rounded up to whole pieces."
 }

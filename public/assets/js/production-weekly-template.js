@@ -105,8 +105,56 @@
         root.querySelector('[data-clear-filters]').addEventListener('click',()=>{Object.keys(filters).forEach(key=>filters[key]='');search.value='';group.value='';sector.value='';categories();apply();});
         categories();apply();
     }
+    // Preview of the first eligible cycle: category shares override cycle shares;
+    // otherwise the weekday minimum can raise the first cycle's normalized share.
+    function firstBatchRatio(product,weekday) {
+        const config=model.production_config;
+        if(!config)return null;
+        const day=config.weekdays?.find(rule=>Number(rule.weekday)===weekday);
+        const count=Number(day?.cycle_count);
+        if(!Number.isInteger(count)||count<1||count>(config.cycles?.length||0))return null;
+        const category=config.categories?.find(rule=>Number(rule.id_category)===Number(product.id_category));
+        if(!category)return null;
+        const cycles=config.cycles.slice(0,count),selected=cycles.filter(cycle=>category.cycle_keys?.includes(cycle.key));
+        if(!selected.length&&category.cycle_keys?.length)selected.push(cycles.at(-1));
+        if(!selected.length)return null;
+        const percent=value=>{
+            if(!/^(?:[0-9]{1,3})(?:\.[0-9]{1,4})?$/.test(String(value)))return null;
+            const [whole,fraction='']=String(value).split('.'),scaled=Number(whole)*10000+Number(fraction.padEnd(4,'0'));
+            return scaled<=1000000?scaled:null;
+        };
+        let weights;
+        if(category.shares?.length){
+            const custom=new Map(category.shares.map(share=>[share.cycle_key,percent(share.share_pct)]));
+            if([...custom.values()].some(value=>value===null))return null;
+            weights=selected.map(cycle=>custom.get(cycle.key)||0);
+            weights[weights.length-1]+=[...custom.values()].reduce((sum,value)=>sum+value,0)-weights.reduce((sum,value)=>sum+value,0);
+        }else{
+            weights=selected.map(cycle=>percent(cycle.share_pct));
+            if(weights.some(value=>value===null))return null;
+            if(weights.every(value=>value===0))weights=weights.map(()=>1);
+        }
+        const total=weights.reduce((sum,value)=>sum+value,0);
+        if(total<=0)return null;
+        if(!category.shares?.length&&selected.length>1){
+            const minimum=percent(day.first_cycle_min_pct);
+            if(minimum===null)return null;
+            if(weights[0]*1000000<minimum*total)return [minimum,1000000];
+        }
+        return [weights[0],total];
+    }
+    function updateFirstBatch(cell,product,weekday) {
+        if(!cell.firstBatch)return;
+        const ratio=firstBatchRatio(product,weekday);
+        cell.firstBatch.classList.toggle('is-unavailable',!ratio);
+        if(!ratio){cell.firstBatch.textContent=t.first_batch_unavailable;return;}
+        const [numerator,denominator]=ratio;
+        const quantity=cell.input.value!==''&&validateQuantity(cell.input)?Math.floor((Number(cell.input.value)*numerator+denominator-1)/denominator):'—';
+        cell.firstBatch.textContent=label('first_batch',{quantity,percent:(100*numerator/denominator).toLocaleString(undefined,{maximumFractionDigits:2})});
+        cell.firstBatch.title=t.first_batch_help;
+    }
     function changed(state) {
-        state.cells.forEach(cell=>validateQuantity(cell.input));
+        state.cells.forEach((cell,index)=>{validateQuantity(cell.input);if(index<dayCount)updateFirstBatch(cell,state.product,index+1);});
         state.dirty=true;state.row.classList.add('is-dirty');state.message.classList.remove('is-error');state.message.textContent=t.unsaved;
     }
     function validateQuantity(input) {
@@ -128,7 +176,7 @@
         state.cells.forEach((cell,index)=>{
             const metric=index<dayCount?state.stats?.weekdays?.[index+1]:state.stats?.events?.[model.events[index-dayCount].event_date];
             cell.metric.textContent=metricText(metric);cell.input.placeholder=metric?.suggested===null || metric?.suggested===undefined?'—':String(metric.suggested);
-            validateQuantity(cell.input);
+            validateQuantity(cell.input);if(index<dayCount)updateFirstBatch(cell,state.product,index+1);
         });
         if(state.suggestionButton)state.suggestionButton.disabled=state.busy || !state.stats;
     }
@@ -199,7 +247,7 @@
         const row=el('tr'),state={product,row,cells:[],buttons:[],stats:null,dirty:false,busy:false};states.set(product.id_product,state);
         const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?t.unconfigured:t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
         [...weekdays,...model.events.map(event=>event.name)].forEach((caption,index)=>{
-            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount),metric=el('small',t.not_loaded,'wp-metric');state.cells.push({input,metric});td.append(input,metric);row.append(td);
+            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount),metric=el('small',t.not_loaded,'wp-metric');const firstBatch=index<dayCount?el('small',undefined,'wp-first-batch'):null;state.cells.push({input,metric,firstBatch});td.append(input);if(firstBatch){firstBatch.dataset.firstBatch=String(index+1);td.append(firstBatch);}td.append(metric);row.append(td);
         });
         const actions=el('td'),buttons=el('div',undefined,'wp-row-actions');
         [[t.save,()=>save(state),'btn-primary'],[t.statistics,()=>productStatistics(state),'btn-outline-secondary'],[t.use_suggestions,()=>applySuggestions(state),'btn-outline-secondary']].forEach(([caption,action,style],index)=>{const button=el('button',caption,`btn ${style}`);button.type='button';button.addEventListener('click',action);state.buttons.push(button);if(index===2)state.suggestionButton=button;buttons.append(button);});actions.append(buttons);row.append(actions);body.append(row);updateMetrics(state);

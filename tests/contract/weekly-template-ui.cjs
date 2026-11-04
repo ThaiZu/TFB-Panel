@@ -11,7 +11,11 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             const context=await browser.newContext({viewport:{width,height:900}}),page=await context.newPage();
             const html=fs.readFileSync(path.join(fixtureDir,`weekly-template-${language}.html`),'utf8');
             const periods=[{id:11,name:'Current season',description:'In season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:true,is_current:true},{id:12,name:'Future <img src=x>',start_date:'2099-01-01',end_date:'2099-12-31',is_recurring:false,is_active:true,is_current:false},{id:13,name:'Disabled season',start_date:'2000-01-01',end_date:'2000-12-31',is_recurring:true,is_active:false,is_current:false}];
-            const model={shop_id:2,week:'2026-11-02',timezone:'Europe/Warsaw',batch_size:300,events:[{id:1,name:'Holiday',event_date:'2026-11-02',comparison_date:'2025-11-03'}],products:[
+            const model={shop_id:2,week:'2026-11-02',timezone:'Europe/Warsaw',batch_size:300,production_config:{
+                cycles:[{key:'c1',share_pct:'20.0000'},{key:'c2',share_pct:'30.0000'},{key:'c3',share_pct:'50.0000'}],
+                weekdays:Array.from({length:7},(_,i)=>({weekday:i+1,cycle_count:i===6?1:i===5?2:3,first_cycle_min_pct:i===1?'0.0000':i===2?'80.0000':'60.0000'})),
+                categories:[{id_category:10,cycle_keys:['c1','c2','c3'],shares:null},{id_category:20,cycle_keys:['c1','c2','c3'],shares:[{cycle_key:'c1',share_pct:'10.0000'},{cycle_key:'c2',share_pct:'20.0000'},{cycle_key:'c3',share_pct:'70.0000'}]}]
+            },events:[{id:1,name:'Holiday',event_date:'2026-11-02',comparison_date:'2025-11-03'}],products:[
                 {id_product:101,name:'Bread <img src=x onerror="window.planningXss=1">',revision:0,weekdays:null,overrides:{},shelf_life_category:'SSL',is_mandatory_assortment:true,is_seasonal:false,sector_id:1,sector_name:'Mixing',id_category:10,category_name:'Bread',category_groups:[{id:1,name:'Bakery'},{id:2,name:'Snacks'}],availability_periods:[periods[0],periods[1]]},
                 {id_product:102,name:'Baguette',revision:1,weekdays:[3,3,3,3,3,3,3],overrides:{'2026-11-02':0},shelf_life_category:'MSL',is_mandatory_assortment:false,is_seasonal:false,sector_id:2,sector_name:'Baking',id_category:20,category_name:'Baguettes',category_groups:[{id:1,name:'Bakery'}],availability_periods:[]},
                 {id_product:103,name:'Roll',revision:0,weekdays:null,overrides:{},shelf_life_category:'LSL',is_mandatory_assortment:false,is_seasonal:true,sector_id:null,sector_name:null,id_category:30,category_name:'Rolls',category_groups:[{id:2,name:'Snacks'}],availability_periods:[periods[2]]}
@@ -52,6 +56,17 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             check(await page.locator('tbody .wp-period-badge').count()===0,'Product rows no longer repeat availability period badges');
             check(await page.locator('.wp-row-actions').first().evaluate(node=>getComputedStyle(node).justifyContent==='flex-end'),'Action buttons align right');
             check(await page.locator('tbody tr').first().locator('input[required][aria-invalid=true]').count()===7,'Missing required-product quantities are highlighted for every weekday');
+            check(await page.locator('[data-first-batch]').count()===21,'First batch preview for every product and weekday, separate from event overrides');
+            check((await page.locator('tbody tr').nth(1).locator('[data-first-batch="1"]').textContent()).endsWith(': 1'),'Category shares override weekday minimum and round pieces upward');
+            check(await page.locator('tbody tr').nth(2).locator('.wp-first-batch.is-unavailable').count()===7,'Missing category parameters show unavailable instead of inventing quantities');
+            const previewRow=page.locator('tbody tr').first();
+            for(const [day,quantity] of [[1,5],[2,2],[3,6],[6,5],[7,7]]) {
+                const input=previewRow.locator('input').nth(day-1);await input.fill('7');
+                check((await previewRow.locator(`[data-first-batch="${day}"]`).textContent()).endsWith(`: ${quantity}`),'Live first batch respects weekday cycle count, shares and minimum');await input.fill('');
+            }
+            check(await page.locator('.wp-toolbar').evaluate(node=>!!(node.compareDocumentPosition(document.querySelector('.wp-table-wrap'))&Node.DOCUMENT_POSITION_FOLLOWING)&&!!(document.querySelector('.wp-filters').compareDocumentPosition(node)&Node.DOCUMENT_POSITION_FOLLOWING)),'Search sits below filters and above table');
+            check(await page.locator('.wp-planning').evaluate(node=>getComputedStyle(node).maxWidth==='none'),'Plan uses full available width');
+            check(await page.locator('[data-search]').evaluate(node=>node.getBoundingClientRect().width>=Math.min(400,document.documentElement.clientWidth-60)),'Search field is wider and fits mobile');
             for(const section of ['life','taxonomy','period'])await page.locator(`[data-filter-section="${section}"] summary`).click();
             check(await page.locator('[data-period="11"]').evaluate(node=>parseFloat(getComputedStyle(node).borderLeftWidth)>=3)&&await page.locator('[data-period="12"]').evaluate(node=>parseFloat(getComputedStyle(node).borderLeftWidth)===1),'Current periods have a visibly stronger border than other periods');
             await page.locator('[data-sector-filter]').selectOption('2');check(await page.locator('tbody tr:not([data-no-matches]):visible').count()===1,'Assigned product section filter');
@@ -88,6 +103,7 @@ const escape=value=>String(value).replaceAll('&','&amp;').replaceAll('"','&quot;
             check(calls.at(-1).mode==='product'&&JSON.stringify(calls.at(-1).ids)==='[102]','On-demand request is scoped to one product');
             await page.locator('dialog input').first().fill('29');await page.getByRole('button',{name:labels.apply_changes,exact:true}).click();
             check(await second.locator('input').first().inputValue()==='29','Modal edits update only the product row');
+            check((await second.locator('[data-first-batch="1"]').textContent()).endsWith(': 3'),'First batch updates after modal changes');
             saveMode=409;await second.getByRole('button',{name:labels.save,exact:true}).click();await second.locator('.wp-row-status').filter({hasText:labels.conflict}).waitFor();
             check(await second.locator('input').first().inputValue()==='29','Conflict preserves unsaved quantities');
             saveMode=200;await second.getByRole('button',{name:labels.save,exact:true}).click();await second.locator('.wp-row-status').filter({hasText:labels.saved}).waitFor();
