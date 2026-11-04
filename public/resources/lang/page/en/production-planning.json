@@ -102,5 +102,17 @@
   "production_navigation": "Production navigation",
   "first_batch": "First batch ({percent}%): {quantity}",
   "first_batch_unavailable": "First batch: parameters unavailable",
-  "first_batch_help": "Preview based on cycle and category shares and the weekday minimum. Rounded up to whole pieces."
+  "first_batch_help": "Preview based on cycle and category shares and the weekday minimum. Rounded up to whole pieces.",
+  "mandatory_filter": "Requirement",
+  "all_products": "All products",
+  "mandatory_products": "Mandatory products",
+  "optional_products": "Optional products",
+  "download_list": "Download production list",
+  "download_pdf": "Download PDF",
+  "export_help": "Exports the saved recurring plan for the selected weekdays and shelf lives. Applies the requirement filter; other screen filters and unsaved changes are excluded. Dated exceptions are not part of this recurring list.",
+  "export_days": "Weekdays",
+  "export_selection_required": "Select at least one weekday and one shelf life.",
+  "export_loading": "Generating PDF…",
+  "export_failed": "Could not download the PDF. Please try again.",
+  "saved_snackbar": "Production plan saved: {product}"
 }

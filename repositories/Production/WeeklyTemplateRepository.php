@@ -11,6 +11,15 @@ final class WeeklyTemplateRepository
     {
         return $this->unwrap($this->apiClient->get($this->path($shop).($date===null?'':'?'.http_build_query(['date'=>$date]))),$shop);
     }
+    public function pdf(int $shop,array $query): string
+    {
+        $response=$this->apiClient->get($this->path($shop).'/pdf?'.http_build_query($query),false);
+        if(!($response['success']??false)||!is_string($response['data']??null)||!str_starts_with($response['data'],'%PDF-')) {
+            $status=(int)($response['code']??502);
+            throw new RuntimeException('pdf',in_array($status,[401,403,404,422,503],true)?$status:502);
+        }
+        return $response['data'];
+    }
     public function statistics(int $shop,array $query): array
     {
         return $this->unwrap($this->apiClient->get($this->path($shop).'/statistics?'.http_build_query($query)),$shop);

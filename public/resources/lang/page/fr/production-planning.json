@@ -102,5 +102,17 @@
   "production_navigation": "Navigation de production",
   "first_batch": "Première fournée ({percent} %) : {quantity}",
   "first_batch_unavailable": "Première fournée : paramètres indisponibles",
-  "first_batch_help": "Aperçu selon les parts des cycles et des catégories et le minimum du jour. Arrondi à l’unité supérieure."
+  "first_batch_help": "Aperçu selon les parts des cycles et des catégories et le minimum du jour. Arrondi à l’unité supérieure.",
+  "mandatory_filter": "Obligation",
+  "all_products": "Tous les produits",
+  "mandatory_products": "Produits obligatoires",
+  "optional_products": "Produits facultatifs",
+  "download_list": "Télécharger la liste de production",
+  "download_pdf": "Télécharger le PDF",
+  "export_help": "Exporte le plan récurrent enregistré pour les jours et durées de conservation sélectionnés. Le filtre d’obligation est appliqué ; les autres filtres et modifications non enregistrées sont exclus. Les exceptions datées ne font pas partie de cette liste récurrente.",
+  "export_days": "Jours de la semaine",
+  "export_selection_required": "Sélectionnez au moins un jour et une durée de conservation.",
+  "export_loading": "Génération du PDF…",
+  "export_failed": "Impossible de télécharger le PDF. Réessayez.",
+  "saved_snackbar": "Plan de production enregistré : {product}"
 }
