@@ -1,8 +1,8 @@
 {% extends 'layouts/shop_operations.twig' %}
-{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/shop-production.css?v={{ assetVersion }}">{% endblock %}
+{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/production-navigation.css?v=1"><link rel="stylesheet" href="{{ root }}/assets/css/shop-production.css?v={{ assetVersion }}">{% endblock %}
 {% block content %}
 <main class="sp-production" data-production>
-    {% include 'shop-production/_nav.twig' %}
+    {% include 'shop-production/_nav.twig' with {page: 'params'} %}
     <h1>{{ translations.title }}</h1>
     <p>{{ translations.scope_help }}</p>
     {% if errorKey %}<p role="alert" class="sp-error">{{ attribute(translations, errorKey) }}</p>{% endif %}

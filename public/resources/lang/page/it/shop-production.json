@@ -474,5 +474,7 @@
   "sale_retry_later": "Esistono movimenti di magazzino successivi. Verifica la cronologia.",
   "sale_retry_unverified": "Impossibile riprovare questo evento in sicurezza. Verifica la fonte e i limiti del registro.",
   "sale_retry_refresh": "Ricalcolo completato. Aggiorna per vedere stock e avvisi aggiornati.",
-  "sale_retry_dirty": "Salva o scarta le altre modifiche e verifica le richieste in attesa di risposta."
+  "sale_retry_dirty": "Salva o scarta le altre modifiche e verifica le richieste in attesa di risposta.",
+  "production_nav_params": "Parametri",
+  "production_nav_plan": "Piano di produzione"
 }

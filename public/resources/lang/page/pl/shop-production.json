@@ -474,5 +474,7 @@
   "sale_retry_later": "Istnieją późniejsze ruchy magazynowe — historia wymaga sprawdzenia.",
   "sale_retry_unverified": "Nie można bezpiecznie ponowić zdarzenia. Sprawdź jego źródło i granice ewidencji.",
   "sale_retry_refresh": "Przeliczenie zakończone. Odśwież widok, aby zobaczyć aktualne stany i ostrzeżenia.",
-  "sale_retry_dirty": "Najpierw zapisz lub odrzuć zmiany i wyjaśnij operacje oczekujące na odpowiedź."
+  "sale_retry_dirty": "Najpierw zapisz lub odrzuć zmiany i wyjaśnij operacje oczekujące na odpowiedź.",
+  "production_nav_params": "Parametry",
+  "production_nav_plan": "Plan produkcji"
 }

@@ -474,5 +474,7 @@
   "sale_retry_later": "Er zijn latere voorraadmutaties. Controleer de tijdlijn.",
   "sale_retry_unverified": "Deze gebeurtenis kan niet veilig opnieuw worden verwerkt. Controleer de bron en voorraadgrenzen.",
   "sale_retry_refresh": "Herberekening voltooid. Vernieuw voor actuele voorraad en waarschuwingen.",
-  "sale_retry_dirty": "Bewaar of verwijder andere wijzigingen en controleer verzoeken die op antwoord wachten."
+  "sale_retry_dirty": "Bewaar of verwijder andere wijzigingen en controleer verzoeken die op antwoord wachten.",
+  "production_nav_params": "Parameters",
+  "production_nav_plan": "Productieplan"
 }

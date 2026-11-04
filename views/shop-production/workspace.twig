@@ -1,5 +1,5 @@
 {% extends 'layouts/shop_operations.twig' %}
-{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/shop-production.css?v={{ assetVersion }}">{% endblock %}
+{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/production-navigation.css?v=1"><link rel="stylesheet" href="{{ root }}/assets/css/shop-production.css?v={{ assetVersion }}">{% endblock %}
 {% block content %}
 <main class="sp-production{% if page == 'plan' %} sp-production--plan{% elseif page == 'tracking' %} sp-production--tracking{% elseif page == 'closing' %} sp-production--closing{% elseif page == 'ovens' %} sp-production--ovens{% endif %}" data-production-workspace>
     {% include 'shop-production/_nav.twig' %}
