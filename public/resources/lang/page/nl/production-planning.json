@@ -99,5 +99,8 @@
     "mandatory_minimum": "Verplicht product: minimaal 1 stuk per dag.",
   "production_nav_params": "Parameters",
   "production_nav_plan": "Productieplan",
-  "production_navigation": "Productienavigatie"
+  "production_navigation": "Productienavigatie",
+  "first_batch": "Eerste batch ({percent}%): {quantity}",
+  "first_batch_unavailable": "Eerste batch: parameters niet beschikbaar",
+  "first_batch_help": "Voorbeeld op basis van cyclus- en categorieaandelen en het dagminimum. Naar boven afgerond op hele stuks."
 }

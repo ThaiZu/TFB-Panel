@@ -6,7 +6,6 @@
     {% include 'shop-production/_nav.twig' %}
     <header class="wp-heading"><div><p class="wp-eyebrow">{{ translations.eyebrow }}</p><h1>{{ translations.title }}</h1><p>{{ translations.subtitle }}</p></div><div class="wp-summary" data-summary></div></header>
     {% if failed %}<div class="alert alert-danger" role="alert">{{ translations.unavailable }}</div>{% else %}
-    <div class="wp-toolbar"><label>{{ translations.search }}<input type="search" data-search autocomplete="off"></label></div>
     <p class="wp-note">{{ translations.template_help }}</p>
     <section class="wp-filters" aria-label="{{ translations.filters }}">
         <details class="wp-filter-section" data-filter-section="life"><summary><span>{{ translations.shelf_life }}</span><small data-filter-summary="life">{{ translations.all_shelf_lives }}</small></summary><div class="wp-filter-content" data-life-filters role="group" aria-label="{{ translations.shelf_life }}"></div></details>
@@ -15,6 +14,7 @@
         <div class="wp-filter-footer"><p data-filter-count role="status" aria-live="polite"></p><button type="button" class="btn btn-outline-secondary" data-clear-filters>{{ translations.clear_filters }}</button></div>
     </section>
     <div class="wp-status" role="status" aria-live="polite" data-status></div><button class="btn btn-outline-primary" data-retry hidden>{{ translations.retry }}</button>
+    <div class="wp-toolbar"><label>{{ translations.search }}<input type="search" data-search autocomplete="off"></label></div>
     <div class="wp-table-wrap"><table class="wp-table"><caption class="visually-hidden">{{ translations.title }}</caption><thead data-head></thead><tbody data-body></tbody></table></div>
     <dialog class="wp-dialog" data-dialog aria-labelledby="wp-dialog-title"><div class="wp-dialog-heading"><h2 id="wp-dialog-title"></h2><button type="button" data-close aria-label="{{ translations.close }}">×</button></div><div data-dialog-content></div><div class="wp-dialog-footer"><button class="btn btn-primary" data-apply>{{ translations.apply_changes }}</button><button class="btn btn-outline-secondary" data-close>{{ translations.close }}</button></div></dialog>
     {% endif %}

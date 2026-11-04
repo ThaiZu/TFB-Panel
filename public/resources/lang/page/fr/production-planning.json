@@ -99,5 +99,8 @@
     "mandatory_minimum": "Produit obligatoire : au moins 1 pièce chaque jour.",
   "production_nav_params": "Paramètres",
   "production_nav_plan": "Plan de production",
-  "production_navigation": "Navigation de production"
+  "production_navigation": "Navigation de production",
+  "first_batch": "Première fournée ({percent} %) : {quantity}",
+  "first_batch_unavailable": "Première fournée : paramètres indisponibles",
+  "first_batch_help": "Aperçu selon les parts des cycles et des catégories et le minimum du jour. Arrondi à l’unité supérieure."
 }

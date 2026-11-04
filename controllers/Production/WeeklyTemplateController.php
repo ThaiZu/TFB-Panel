@@ -5,19 +5,35 @@ namespace App\User\Controllers\Production;
 use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
 use App\User\Repositories\Production\WeeklyTemplateRepository;
+use App\User\Repositories\Production\ProductionRepository;
 use GlobalRegistry;
 use RuntimeException;
 
 final class WeeklyTemplateController extends Controller
 {
-    public function __construct(private WeeklyTemplateRepository $repository) {}
+    public function __construct(private WeeklyTemplateRepository $repository, private ProductionRepository $production) {}
     public function index(): void
     {
         header('Cache-Control: private, no-store');$model=null;$error=false;$csrf='';
-        try{$csrf=FranchiseCsrf::token();$date=$_GET['date']??null;if($date!==null&&!is_string($date))throw new RuntimeException('invalid',422);$model=$this->repository->overview($this->shop(),$date);}
-        catch(\Throwable $e){http_response_code($this->status($e));$error=true;}
+        try {
+            $csrf=FranchiseCsrf::token();
+            $date=$_GET['date']??null;
+            if($date!==null&&!is_string($date))throw new RuntimeException('invalid',422);
+            $shop=$this->shop();
+            $model=$this->repository->overview($shop,$date);
+            $model['production_config']=null;
+            try {
+                // The plan scope avoids the Parameters catalogue and sales metrics.
+                $settings=$this->production->readPlanSettings($shop);
+                $model['production_config']=array_intersect_key($settings['config'],array_flip(['cycles','weekdays','categories']));
+            } catch (\Throwable) {
+                // Keep the editable plan available; the preview shows unavailable.
+            }
+        } catch(\Throwable $e) {
+            http_response_code($this->status($e));$error=true;
+        }
         $this->view('production-planning/weekly',['model'=>$model,'failed'=>$error,'csrf'=>$csrf,'page'=>'weekly',
-            'assetVersion'=>hash_file('sha256',__DIR__.'/../../public/assets/js/production-weekly-template.js')]);
+            'assetVersion'=>hash('sha256',hash_file('sha256',__DIR__.'/../../public/assets/js/production-weekly-template.js').hash_file('sha256',__DIR__.'/../../public/assets/css/production-weekly-template.css'))]);
     }
     public function statistics(): void
     {

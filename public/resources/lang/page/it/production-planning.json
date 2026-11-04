@@ -99,5 +99,8 @@
     "mandatory_minimum": "Prodotto obbligatorio: almeno 1 pezzo ogni giorno.",
   "production_nav_params": "Parametri",
   "production_nav_plan": "Piano di produzione",
-  "production_navigation": "Navigazione produzione"
+  "production_navigation": "Navigazione produzione",
+  "first_batch": "Primo lotto ({percent}%): {quantity}",
+  "first_batch_unavailable": "Primo lotto: parametri non disponibili",
+  "first_batch_help": "Anteprima basata sulle quote dei cicli e delle categorie e sul minimo del giorno. Arrotondata per eccesso a unità intere."
 }
