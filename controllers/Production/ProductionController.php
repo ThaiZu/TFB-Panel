@@ -18,7 +18,7 @@ class ProductionController extends Controller
         header('Cache-Control: private, no-store');
         if (!isset($_GET['page'])) {
             $query = $_GET;
-            unset($query['page']);
+            unset($query['page'], $query['url']);
             header('Location: '.ROOT.'/production/weekly-template'.($query ? '?'.http_build_query($query, '', '&', PHP_QUERY_RFC3986) : ''), true, 302);
             return;
         }

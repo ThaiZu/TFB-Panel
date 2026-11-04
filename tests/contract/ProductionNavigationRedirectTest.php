@@ -16,6 +16,8 @@ namespace {
     $controller = $container->get(\App\User\Controllers\Production\ProductionController::class);
     $cases = [
         [[], ROOT.'/production/weekly-template'],
+        [['url'=>'production'], ROOT.'/production/weekly-template'],
+        [['url'=>'production', 'date'=>'2026-11-02'], ROOT.'/production/weekly-template?date=2026-11-02'],
         [['date'=>'2026-11-02'], ROOT.'/production/weekly-template?date=2026-11-02'],
         [['date'=>"x\r\nLocation: https://other.test"], ROOT.'/production/weekly-template?date=x%0D%0ALocation%3A%20https%3A%2F%2Fother.test'],
     ];
@@ -24,5 +26,5 @@ namespace {
         $controller->index();
         if (!in_array(['Location: '.$target, 302], $GLOBALS['productionHeaders'], true)) throw new \RuntimeException('Default production destination');
     }
-    echo "Production default navigation: 3 redirect checks PASS\n";
+    echo "Production default navigation: 5 redirect checks PASS\n";
 }
