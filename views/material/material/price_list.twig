@@ -42,7 +42,7 @@
             <div class="card-header fb-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                 <div>
                     <h4 class="card-title mb-0">{{ translations.material_price_list_table|default('Harmonogram cen') }}</h4>
-                    <div class="text-muted small">{{ rows|filter(row => not row.is_history|default(false))|length }} {{ translations.rows|default('pozycji') }}</div>
+                    <div class="text-muted small">{{ rows|length }} {{ translations.rows|default('pozycji') }}</div>
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <input class="form-control" id="materialPriceSearch" style="min-width:260px" type="search"
@@ -65,7 +65,7 @@
                             <th>{{ translations.packaging|default('Opakowanie') }}</th>
                             <th class="text-end">{{ translations.pack_price_net|default('Cena opak. netto') }}</th>
                             <th class="text-end">{{ translations.unit_price_net|default('Cena jedn. netto') }}</th>
-                            <th>{{ translations.valid_from|default('Obowiązuje od') }}</th>
+                            <th>{{ translations.price_schedule_changes|default('Nadchodzące zmiany') }}</th>
                             <th class="text-end">{{ translations.trend|default('Trend') }}</th>
                         </tr>
                         </thead>
@@ -79,14 +79,16 @@
                         {% else %}
                             {% for row in rows %}
                                 {% set packSize = row.package_size|default(0) + 0 %}
-                                {% set priceNet = row.price_net|default(0) + 0 %}
+                                {% set current = row.current %}
+                                {% set future = row.scheduled %}
+                                {% set priceNet = current.price_net|default(0) + 0 %}
                                 {% set unitPrice = packSize > 0 ? priceNet / packSize : 0 %}
                                 <tr
-                                    {% if row.is_history|default(false) %}hidden{% endif %}
                                     data-material="{{ row.name|default('')|lower }}"
                                     data-supplier="{{ row.supplier_name|default('')|lower }}"
                                     data-sku="{{ row.sku|default('')|lower }}"
                                     data-product-id="{{ row.product_id|default('') }}"
+                                    data-supplier-id="{{ row.supplier_id }}"
                                     data-row='{{ row|json_encode|e('html_attr') }}'
                                 >
                                     <td>
@@ -100,15 +102,32 @@
                                             <div class="small text-muted">VAT: {{ row.vat_rate }}%</div>
                                         {% endif %}
                                     </td>
-                                    <td class="text-end fw-semibold">{{ priceNet|number_format(2, ',', ' ') }}</td>
                                     <td class="text-end">
-                                        {% if unitPrice > 0 %}
+                                        {% if current %}
+                                            <div class="fw-semibold">{{ priceNet|number_format(2, ',', ' ') }}</div>
+                                            <div class="small text-muted">{{ translations.valid_from|default('Obowiązuje od') }}: {{ current.valid_from }}</div>
+                                        {% else %}
+                                            <span class="text-muted">{{ translations.price_schedule_no_current|default('Brak bieżącej ceny') }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        {% if current and packSize > 0 %}
                                             {{ unitPrice|number_format(4, ',', ' ') }} / {{ row.package_unit|default('j.') }}
                                         {% else %}
                                             <span class="text-muted">—</span>
                                         {% endif %}
                                     </td>
-                                    <td>{{ row.valid_from|default('—') }}{% if row.valid_from and row.valid_from > 'now'|date('Y-m-d') %}<div class="fb-badge">{{ translations.scheduled_price|default('Cena zaplanowana') }}</div>{% endif %}</td>
+                                    <td>
+                                        {% if future is not empty %}
+                                            <div class="fw-semibold">{{ future[0].price_net|number_format(2, ',', ' ') }}</div>
+                                            <div class="small text-muted">{{ translations.valid_from|default('Obowiązuje od') }}: {{ future[0].valid_from }}</div>
+                                            <button type="button" class="btn btn-link btn-sm p-0" data-price-schedule>
+                                                <i class="bi bi-calendar3 me-1"></i>{{ translations.price_schedule_view|default('Pokaż harmonogram') }}{% if future|length > 1 %} (+{{ future|length - 1 }}){% endif %}
+                                            </button>
+                                        {% else %}
+                                            <span class="text-muted">{{ translations.price_schedule_none|default('Brak zaplanowanych zmian') }}</span>
+                                        {% endif %}
+                                    </td>
                                     <td class="text-end">
                                         <button class="btn btn-outline-secondary btn-sm" type="button" data-price-trend>
                                             <i class="bi bi-graph-up me-1"></i>{{ translations.view|default('Podgląd') }}
@@ -178,11 +197,11 @@ document.addEventListener('DOMContentLoaded', function () {
         rawRows.forEach(({ el, data }) => {
             const matchesQuery = !q || normalize([el.dataset.material, el.dataset.supplier, el.dataset.sku].join(' ')).includes(q);
             const matchesSupplier = !s || normalize(el.dataset.supplier) === s;
-            const show = !data.is_history && matchesQuery && matchesSupplier;
+            const show = matchesQuery && matchesSupplier;
             el.hidden = !show;
             if (show) visible++;
         });
-        if (meta) meta.textContent = `${visible} / ${rawRows.filter(item => !item.data.is_history).length}`;
+        if (meta) meta.textContent = `${visible} / ${rawRows.length}`;
     }
 
     function money(value, decimals = 2) {
@@ -191,22 +210,26 @@ document.addEventListener('DOMContentLoaded', function () {
         return n.toFixed(decimals);
     }
 
-    function openTrend(row) {
-        const productId = String(row.dataset.productId || '');
-        const supplierName = String(row.dataset.supplier || '');
-        const history = rawRows
-            .filter(item => String(item.el.dataset.productId || '') === productId && String(item.el.dataset.supplier || '') === supplierName)
-            .map(item => item.data)
-            .sort((a, b) => String(a.valid_from || '').localeCompare(String(b.valid_from || '')));
+    function openTrend(row, scheduledOnly = false) {
         const current = JSON.parse(row.dataset.row || '{}');
-        document.getElementById('materialPriceTrendTitle').textContent = current.name || '{{ translations.price_trend|default("Trend ceny") }}';
+        const history = scheduledOnly ? current.scheduled : current.history;
+        document.getElementById('materialPriceTrendTitle').textContent = (scheduledOnly ? '{{ translations.price_schedule_view|default("Pokaż harmonogram")|e("js") }} — ' : '') + (current.name || '{{ translations.price_trend|default("Trend ceny")|e("js") }}');
         document.getElementById('materialPriceTrendSubtitle').textContent = current.supplier_name || '';
-        document.getElementById('materialPriceTrendRows').innerHTML = history.map(item => {
+        const body = document.getElementById('materialPriceTrendRows');
+        body.replaceChildren();
+        history.forEach(item => {
             const packSize = Number(item.package_size || 0);
             const price = Number(item.price_net || 0);
             const unit = packSize > 0 ? price / packSize : 0;
-            return `<tr><td>${item.valid_from || '—'}</td><td class="text-end">${money(price)}</td><td class="text-end">${unit ? money(unit, 4) : '—'}</td></tr>`;
-        }).join('');
+            const tr = document.createElement('tr');
+            [item.valid_from || '—', money(price), packSize > 0 ? money(unit, 4) : '—'].forEach((value, index) => {
+                const td = document.createElement('td');
+                td.textContent = value;
+                if (index) td.className = 'text-end';
+                tr.append(td);
+            });
+            body.append(tr);
+        });
 
         const canvas = document.getElementById('materialPriceTrendChart');
         if (window.Chart && canvas) {
@@ -235,6 +258,7 @@ document.addEventListener('DOMContentLoaded', function () {
     search?.addEventListener('input', applyFilters);
     supplier?.addEventListener('change', applyFilters);
     rows.forEach(row => row.querySelector('[data-price-trend]')?.addEventListener('click', () => openTrend(row)));
+    rows.forEach(row => row.querySelector('[data-price-schedule]')?.addEventListener('click', () => openTrend(row, true)));
     applyFilters();
 });
 </script>

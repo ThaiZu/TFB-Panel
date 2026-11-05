@@ -49,7 +49,7 @@ class MaterialController extends Controller
             $data['materials'] = [];
         }
         $data['suppliers'] = $suppliers;
-        $data['schedule'] = $this->safeFetch([$this->priceListService, 'getAggregatedGlobalPriceSchedule'], $this->warnings, [$suppliers]);
+        $data['schedule'] = $this->safeFetch([$this->priceListService, 'getGroupedGlobalPriceSchedule'], $this->warnings, [$suppliers]);
         if (!is_array($data['schedule'])) {
             $data['schedule'] = [];
         }
