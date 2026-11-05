@@ -101,5 +101,5 @@ foreach (['pl', 'en', 'fr', 'it', 'nl'] as $lang) {
 }
 $routes = file_get_contents($root . '/core/Routes/Franchise/FranchiseRoutes.php');
 check(str_contains($routes, "'/client-orders/{id:\\d+}/preparation-status'") && str_contains($routes, "'redirectToHub'"), 'Canonical workflow and legacy redirect routes.');
-session_destroy();
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
 echo "PanelFranchisePreparationContractTest: OK\n";

@@ -25,7 +25,7 @@ class CampaignFakeApi extends \App\User\Core\ApiClient
         }
         return $this->readResponse;
     }
-    public function post($endpoint,$data) { $this->writes[]=[$endpoint,$data]; return $this->response; }
+    public function post($endpoint,$data, ?int $timeoutMs = null) { $this->writes[]=[$endpoint,$data]; return $this->response; }
 }
 class CampaignTestController extends \App\User\Controllers\Franchise\CampaignController
 {
@@ -137,7 +137,7 @@ $api->response=['success'=>false,'code'=>409];
 $_POST=['_csrf'=>$csrf,'id'=>'9','version'=>'1','name'=>'Unsaved'];
 $controller->save();
 campaignCheck($controller->rendered['item']['version']==='1' && $controller->rendered['item']['name']==='Unsaved','Controller retains submitted version on conflict');
-session_destroy();
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
 $dispatcher=\FastRoute\simpleDispatcher(function (\FastRoute\RouteCollector $r) use ($root) {
     foreach (glob($root.'/core/Routes/*/*Routes.php') as $file) (require $file)($r);
 });

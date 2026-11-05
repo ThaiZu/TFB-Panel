@@ -37,5 +37,5 @@ try {
  $routes=FastRoute\simpleDispatcher(require dirname(__DIR__,2).'/core/Routes/Franchise/DeliveryRoutes.php');
  foreach(['wizard','preview','delete','site','assignment'] as $action)builderCheck($routes->dispatch('POST','/ajax/client-orders/delivery-routes/'.$action)[0]===FastRoute\Dispatcher::FOUND,'Registered mutation');
  builderCheck($routes->dispatch('GET','/ajax/client-orders/delivery-routes/delete')[0]===FastRoute\Dispatcher::METHOD_NOT_ALLOWED,'GET cannot archive');
-} finally {Request::setFactory(null);session_destroy();}
+} finally {Request::setFactory(null);if (session_status() === PHP_SESSION_ACTIVE) session_destroy();}
 echo "PASS: delivery builder JSON, session shop scope, CSRF, malformed payload guards and routes\n";

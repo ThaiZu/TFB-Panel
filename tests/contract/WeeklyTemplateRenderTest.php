@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__.'/../../public/vendor/autoload.php';
-$panel=dirname(__DIR__,2);$admin=dirname($panel).'/TFB-Admin';$out=$argv[1]??sys_get_temp_dir();
+$panel=dirname(__DIR__,2);$admin=is_dir(dirname($panel).'/TFB-Admin')?dirname($panel).'/TFB-Admin':dirname($panel).'/admin';$out=$argv[1]??sys_get_temp_dir();
 if(!is_dir($out))throw new RuntimeException('Output directory missing');
 $layout='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">{% block page_styles %}{% endblock %}</head><body>{% block content %}{% endblock %}{% block scripts %}{% endblock %}</body></html>';
 $event=['id'=>1,'scope_shop'=>0,'name'=>'Holiday <script>window.calendarXss=1</script>','event_date'=>'2026-11-02','comparison_date'=>'2025-11-03','is_active'=>true,'revision'=>1];

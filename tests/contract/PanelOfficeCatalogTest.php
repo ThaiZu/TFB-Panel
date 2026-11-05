@@ -34,8 +34,9 @@ foreach ([403,404,409,422,503] as $code) {
     try { $service->write(2, 'PUT', '/7/assortment', []); throw new Exception('Error swallowed'); }
     catch (RuntimeException $e) { $check($e->getCode() === $code, 'Preserve catalog API failure'); }
 }
-$controller = file_get_contents(dirname(__DIR__,2).'/controllers/Office/OfficeController.php');
-$check(!str_contains($controller, 'FranchiseCsrf'), 'Office module has no PHP-session dependency.');
+require_once dirname(__DIR__,2).'/core/FranchiseCsrf.php';
+$proof=\App\User\Core\FranchiseCsrf::token();
+$check(session_status()===PHP_SESSION_NONE && \App\User\Core\FranchiseCsrf::validate($proof), 'Office form protection has no PHP-session dependency.');
 $dispatcher = FastRoute\simpleDispatcher(function (FastRoute\RouteCollector $r) { (require dirname(__DIR__,2).'/core/Routes/Office/OfficeRoutes.php')($r); });
 foreach ([['GET','/offices/7/catalog','catalog'],['GET','/ajax/offices/7/assortment','data'],['PUT','/ajax/offices/7/assortment','data']] as [$method,$uri,$action]) {
     $result=$dispatcher->dispatch($method,$uri); $check($result[0]===FastRoute\Dispatcher::FOUND && $result[1]['method']===$action,'Catalog route resolves');

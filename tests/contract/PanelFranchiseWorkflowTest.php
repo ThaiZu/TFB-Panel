@@ -18,7 +18,7 @@ class WorkflowApi extends ApiClient
     public array $calls = [];
     public array $response = ['success' => true, 'code' => 200];
     public function __construct() {}
-    public function post($endpoint, $data) { $this->calls[] = [$endpoint, $data]; return $this->response; }
+    public function post($endpoint, $data, ?int $timeoutMs = null) { $this->calls[] = [$endpoint, $data]; return $this->response; }
 }
 class WorkflowController extends PreparationController
 {
@@ -30,7 +30,7 @@ $api = new WorkflowApi();
 $controller = new WorkflowController(new FranchiseOrderRepository($api));
 GlobalRegistry::set('user', new class { public function getIdShop() { return 7; } });
 $token = FranchiseCsrf::token();
-workflowCheck(strlen($token) === 64 && $token === FranchiseCsrf::token(), 'Stable random session CSRF token.');
+workflowCheck(strlen($token) === 64 && $token === FranchiseCsrf::token(), 'Stable cookie-backed CSRF proof.');
 foreach ([null, '', 'wrong', [$token]] as $invalid) {
     $_POST = ['expected_status' => '1', 'target_status' => '5', 'date' => '2026-09-07', '_csrf' => $invalid];
     $controller->transition(8);
@@ -66,5 +66,5 @@ foreach (['bad', ['1'], '-1'] as $version) {
 $_GET = ['date' => 'invalid'];
 $controller->dashboard();
 workflowCheck($controller->rendered['data']['orderAssetVersions']['editor'] === substr(hash_file('sha256', $root . '/public/assets/js/customer-order-editor.js'), 0, 12), 'Editor cache key follows deployed script content, not a manual release number.');
-session_destroy();
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
 echo "PanelFranchiseWorkflowTest: OK\n";

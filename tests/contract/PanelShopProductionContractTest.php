@@ -56,4 +56,4 @@ spCheck(http_response_code()===403 && !$controller->rendered['data']['loaded'],'
 $dispatcher=FastRoute\simpleDispatcher(require dirname(__DIR__,2).'/core/Routes/Production/ShopProductionRoutes.php');
 foreach ([['GET','/production','index'],['POST','/production/settings','saveSettings'],['POST','/production/resources','saveResources']] as [$method,$path,$action]) { $match=$dispatcher->dispatch($method,$path); spCheck($match[0]===FastRoute\Dispatcher::FOUND && $match[1]['method']===$action,'Actual route dispatcher'); }
 spCheck($dispatcher->dispatch('PUT','/production/resources')[0]===FastRoute\Dispatcher::METHOD_NOT_ALLOWED,'No unintended method');
-session_destroy(); echo "PASS $checks checks: actual repository/service/controller/FastRoute, mocked ApiClient only; no DB\n";
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy(); echo "PASS $checks checks: actual repository/service/controller/FastRoute, mocked ApiClient only; no DB\n";

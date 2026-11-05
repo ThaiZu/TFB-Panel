@@ -72,4 +72,4 @@ $check($c->insertOrder()->getStatusCode()===422,'Invalid calendar date rejected 
 $c->input['pick_up_datetime']='2026-10-20 12:00:00';
 $check($c->insertOrder()->getStatusCode()===201,'Valid create forwarded');
 GlobalRegistry::set('user',null);$check($c->getEditorById(9)->getStatusCode()===403,'Missing shop blocks read');
-session_destroy();echo "PASS: $checks order operation checks\n";
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy();echo "PASS: $checks order operation checks\n";
