@@ -69,6 +69,35 @@ class PriceListService
         return $rows;
     }
 
+    /** One product per supplier, with current price separate from future changes and history. */
+    public function getGroupedGlobalPriceSchedule(array $suppliers): array
+    {
+        $groups=[];
+        $today=date('Y-m-d');
+        foreach ($this->getAggregatedGlobalPriceSchedule($suppliers) as $row) {
+            $key=$row['supplier_id'].':'.$row['product_id'];
+            $groups[$key] ??= ['current'=>null,'scheduled'=>[],'history'=>[]];
+            $groups[$key]['history'][]=$row;
+            if ((string)$row['valid_from']>$today) {
+                $groups[$key]['scheduled'][]=$row;
+            } elseif ($groups[$key]['current']===null || $row['valid_from']>$groups[$key]['current']['valid_from']) {
+                $groups[$key]['current']=$row;
+            }
+        }
+        $products=[];
+        foreach ($groups as $group) {
+            foreach (['scheduled','history'] as $key) {
+                usort($group[$key],static fn(array $a,array $b): int=>strcmp($a['valid_from'],$b['valid_from']));
+            }
+            $representative=$group['current'] ?? $group['scheduled'][0] ?? end($group['history']);
+            $products[]=array_merge($representative,$group);
+        }
+        usort($products,static fn(array $a,array $b): int=>
+            [strtolower($a['name'] ?? ''),strtolower($a['supplier_name'] ?? '')]
+            <=> [strtolower($b['name'] ?? ''),strtolower($b['supplier_name'] ?? '')]);
+        return $products;
+    }
+
     public function getBatchDetails($batchId): array
     {
         return $this->priceListRepository->getBatchDetails($batchId);
