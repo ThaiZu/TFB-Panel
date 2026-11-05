@@ -146,7 +146,7 @@
 </div>
 
 <div class="modal fade" id="materialPriceTrendModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
@@ -210,30 +210,74 @@ document.addEventListener('DOMContentLoaded', function () {
         return n.toFixed(decimals);
     }
 
+    function scheduleMoney(value, decimals = 2) {
+        return Number(value).toLocaleString('{{ lang_code|default("pl")|e("js") }}', {minimumFractionDigits: decimals, maximumFractionDigits: decimals});
+    }
+
     function openTrend(row, scheduledOnly = false) {
         const current = JSON.parse(row.dataset.row || '{}');
-        const history = scheduledOnly ? current.scheduled : current.history;
-        document.getElementById('materialPriceTrendTitle').textContent = (scheduledOnly ? '{{ translations.price_schedule_view|default("Pokaż harmonogram")|e("js") }} — ' : '') + (current.name || '{{ translations.price_trend|default("Trend ceny")|e("js") }}');
+        const history = scheduledOnly ? [current.current, ...current.scheduled] : current.history;
+        document.getElementById('materialPriceTrendTitle').textContent = (scheduledOnly ? '{{ translations.material_price_list_table|default("Harmonogram cen")|e("js") }} — ' : '') + (current.name || '{{ translations.price_trend|default("Trend ceny")|e("js") }}');
         document.getElementById('materialPriceTrendSubtitle').textContent = current.supplier_name || '';
         const body = document.getElementById('materialPriceTrendRows');
         body.replaceChildren();
-        history.forEach(item => {
+        history.forEach((item, index) => {
+            if (scheduledOnly && index > 0 && history[index - 1]) {
+                const previous = Math.round(Number(history[index - 1].price_net) * 100);
+                const price = Math.round(Number(item.price_net) * 100);
+                const delta = price - previous;
+                const change = document.createElement('tr');
+                change.dataset.priceChange = delta > 0 ? 'increase' : (delta < 0 ? 'decrease' : 'unchanged');
+                const cell = document.createElement('td');
+                cell.colSpan = 3;
+                cell.className = 'text-center small py-2 bg-light ' + (delta > 0 ? 'text-danger' : (delta < 0 ? 'text-success' : 'text-muted'));
+                const label = delta > 0 ? '↑ {{ translations.price_schedule_increase|default("Drożej o")|e("js") }} ' : '↓ {{ translations.price_schedule_decrease|default("Taniej o")|e("js") }} ';
+                cell.textContent = delta === 0 ? '{{ translations.price_schedule_unchanged|default("Cena bez zmian")|e("js") }}'
+                    : label + scheduleMoney(Math.abs(delta) / 100) + (previous > 0 ? ` (${delta > 0 ? '+' : '−'}${scheduleMoney(Math.abs(delta) / previous * 100)}%)` : '');
+                change.append(cell);
+                body.append(change);
+            }
+            if (!item) {
+                const tr = document.createElement('tr');
+                tr.dataset.scheduleCurrent = 'missing';
+                const td = document.createElement('td');
+                td.colSpan = 3;
+                td.className = 'text-muted py-3';
+                td.textContent = '{{ translations.price_schedule_no_current|default("Brak bieżącej ceny")|e("js") }}';
+                tr.append(td);
+                body.append(tr);
+                return;
+            }
             const packSize = Number(item.package_size || 0);
             const price = Number(item.price_net || 0);
             const unit = packSize > 0 ? price / packSize : 0;
             const tr = document.createElement('tr');
-            [item.valid_from || '—', money(price), packSize > 0 ? money(unit, 4) : '—'].forEach((value, index) => {
+            tr.dataset.priceEntry = '1';
+            if (scheduledOnly && index === 0) {
+                tr.dataset.scheduleCurrent = 'present';
+                tr.className = 'table-primary fw-semibold';
+            }
+            const format = scheduledOnly ? scheduleMoney : money;
+            [item.valid_from || '—', format(price), packSize > 0 ? format(unit, 4) : '—'].forEach((value, column) => {
                 const td = document.createElement('td');
                 td.textContent = value;
-                if (index) td.className = 'text-end';
+                if (column) td.className = 'text-end';
+                if (scheduledOnly && index === 0 && column === 0) {
+                    const label = document.createElement('div');
+                    label.className = 'small mb-1';
+                    label.textContent = '{{ translations.price_schedule_current|default("Cena bieżąca")|e("js") }}';
+                    td.prepend(label);
+                }
                 tr.append(td);
             });
             body.append(tr);
         });
 
         const canvas = document.getElementById('materialPriceTrendChart');
-        if (window.Chart && canvas) {
-            chart?.destroy();
+        chart?.destroy();
+        chart = null;
+        canvas.hidden = scheduledOnly;
+        if (!scheduledOnly && window.Chart && canvas) {
             chart = new Chart(canvas, {
                 type: 'line',
                 data: {
@@ -252,6 +296,7 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const modalElement = document.getElementById('materialPriceTrendModal');
         const modal = bootstrap.Modal.getInstance(modalElement) || new bootstrap.Modal(modalElement);
+        modalElement.addEventListener('shown.bs.modal', () => chart?.resize(), {once: true});
         modal.show();
     }
 
