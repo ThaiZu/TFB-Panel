@@ -150,4 +150,4 @@ $dispatcher=FastRoute\simpleDispatcher(require dirname(__DIR__,2).'/core/Routes/
 foreach (['sales/retry','plans','receipts','receipts/cycle','waste','closing','simulate','schedule','plans/9007199254740993/recalculate','plans/9007199254740993/regenerate','receipts/9007199254740995/corrections','receipts/9007199254740995/assignment','closing/9007199254741000/corrections'] as $path) workspaceCheck($dispatcher->dispatch('POST','/production/'.$path)[0]===FastRoute\Dispatcher::FOUND,'Real proxy route '.$path);
 workspaceCheck($dispatcher->dispatch('GET','/production/weekly-plan.pdf')[0]===FastRoute\Dispatcher::FOUND,'Weekly PDF proxy route');
 workspaceCheck($dispatcher->dispatch('GET','/production/events')[0]===FastRoute\Dispatcher::FOUND,'Event read route');
-session_destroy(); echo "PASS $checks checks: actual production workspace transport/controller/CSRF/FastRoute, mocked ApiClient, no DB\n";
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy(); echo "PASS $checks checks: actual production workspace transport/controller/CSRF/FastRoute, mocked ApiClient, no DB\n";

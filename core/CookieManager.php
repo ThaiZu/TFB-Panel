@@ -61,6 +61,8 @@ class CookieManager {
 
     public function unsetCookies()
     {
+        require_once __DIR__.'/FranchiseCsrf.php';
+        FranchiseCsrf::clear();
         setcookie('user_refresh_token', '', [
             'expires' => time() - 3600, // Poprawiony timestamp
             'path' => '/',

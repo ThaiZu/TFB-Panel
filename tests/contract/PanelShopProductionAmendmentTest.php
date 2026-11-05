@@ -58,4 +58,4 @@ amendmentCheck($reply['data']===$source && str_contains($api->calls[array_key_la
 $dispatcher=FastRoute\simpleDispatcher(require dirname(__DIR__,2).'/core/Routes/Production/ShopProductionRoutes.php');
 amendmentCheck($dispatcher->dispatch('POST','/production/physical-returns')[0]===FastRoute\Dispatcher::FOUND,'Physical return POST route');
 amendmentCheck($dispatcher->dispatch('GET','/production/physical-returns/sales')[0]===FastRoute\Dispatcher::FOUND,'Physical SALE evidence GET route');
-session_destroy();echo "PASS $checks amendment transport/controller checks, mocked ApiClient only; no DB\n";
+if (session_status() === PHP_SESSION_ACTIVE) session_destroy();echo "PASS $checks amendment transport/controller checks, mocked ApiClient only; no DB\n";

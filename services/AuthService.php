@@ -31,7 +31,12 @@ class AuthService {
         $jwtObj = $this->loginRepository->login($data);
         if(is_null($jwtObj)) return false;
 
-        return $this->setCookiesProcedure($jwtObj);
+        $logged = $this->setCookiesProcedure($jwtObj);
+        if ($logged) {
+            require_once __DIR__.'/../core/FranchiseCsrf.php';
+            \App\User\Core\FranchiseCsrf::clear();
+        }
+        return $logged;
     }
 
     private function setCookiesProcedure(JWTModel $jwtObj){

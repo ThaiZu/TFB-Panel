@@ -6,7 +6,9 @@ if (PHP_SAPI==='cli-server') {
     if (getenv('T08_SECOND_FIX_TEST')!=='1' || !in_array($_SERVER['REMOTE_ADDR']??'', ['127.0.0.1','::1'],true)) {http_response_code(404);exit;}
     require $root.'/public/vendor/autoload.php';
     foreach (['core/ApiClient.php','core/Controller.php','core/GlobalRegistry.php','core/FranchiseCsrf.php','repositories/Production/ProductionRepository.php','services/Production/ProductionService.php','controllers/Production/ProductionController.php'] as $file) require $root.'/'.$file;
-    session_save_path(getenv('T08_SECOND_FIX_SESSION_PATH'));App\User\Core\FranchiseCsrf::token();$_SESSION['franchise_csrf']='second-fix-csrf';
+    if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH)==='/csrf') {
+        header('Content-Type: application/json');echo json_encode(['csrf'=>App\User\Core\FranchiseCsrf::token()]);return;
+    }
     GlobalRegistry::set('user',new class {public function getIdShop():int{return 7;}public function getId():int{return 2;}});
     $api=new class extends App\User\Core\ApiClient {
         public function __construct() {}
@@ -52,9 +54,13 @@ try {
     stream_set_blocking($pipes[1],false);stream_set_blocking($pipes[2],false);
     $ready=false;for($i=0;$i<50;$i++){if($connection=@stream_socket_client('tcp://'.$address,$errno,$error,0.1)){fclose($connection);$ready=true;break;}usleep(20000);}
     if(!$ready)throw new RuntimeException('Loopback not ready');
-    $send=static function(string $endpoint,array $body,?int $size=null,string $csrf='second-fix-csrf')use($address):array {
+    $proof=json_decode(file_get_contents('http://'.$address.'/csrf'),true,512,JSON_THROW_ON_ERROR);
+    $cookie=null;foreach($http_response_header as $header)if(preg_match('/^Set-Cookie: (__Host-panel_csrf=[^;]+)/i',$header,$match))$cookie=$match[1];
+    if(!is_string($cookie))throw new RuntimeException('CSRF cookie missing');
+    $send=static function(string $endpoint,array $body,?int $size=null,?string $csrf=null)use($address,$proof,$cookie):array {
+        $csrf ??= $proof['csrf'];
         $raw=json_encode($body,JSON_THROW_ON_ERROR);if($size!==null)$raw.=str_repeat(' ',max(0,$size-strlen($raw)));
-        $context=stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\nX-CSRF-Token: $csrf\r\n",'content'=>$raw,'ignore_errors'=>true,'timeout'=>15]]);
+        $context=stream_context_create(['http'=>['method'=>'POST','header'=>"Content-Type: application/json\r\nX-CSRF-Token: $csrf\r\nCookie: $cookie\r\n",'content'=>$raw,'ignore_errors'=>true,'timeout'=>15]]);
         $response=file_get_contents('http://'.$address.$endpoint,false,$context);preg_match('/ ([0-9]{3}) /',$http_response_header[0],$status);
         return ['bytes'=>strlen($raw),'status'=>(int)$status[1],'body'=>json_decode($response,true,512,JSON_THROW_ON_ERROR)];
     };
