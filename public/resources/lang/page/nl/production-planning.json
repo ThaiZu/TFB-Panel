@@ -4,7 +4,7 @@
     "subtitle": "Stel de aantallen voor maandag tot en met zondag in, vergelijk zes weken verkoop en plan uitzonderingen voor belangrijke datums.",
     "daily_plan": "Dagelijkse productie openen",
     "search": "Product zoeken",
-    "template_help": "De aantallen voor maandag tot en met zondag vormen een terugkerend plan. De gebeurteniskolommen vervangen dit plan op specifieke datums. Een andere week kiezen verandert het terugkerende plan niet.",
+    "template_help": "Bij opslaan nemen lege weekdagen de getoonde voorstellen over. Ingevoerde aantallen hebben voorrang. Vul dagen zonder voorstel handmatig in. Maandag–zondag vormt een vast plan; lege datumuitzonderingen volgen dit plan.",
     "summary": "{saved} van {total} producten ingesteld",
     "product": "Product",
     "actions": "Acties",
@@ -35,9 +35,8 @@
     "unsaved": "Niet-opgeslagen wijzigingen",
     "saving": "Opslaan…",
     "loading": "Statistieken laden…",
-    "fill_weekdays": "Vul alle zeven dagen in of laat ze alle zeven leeg om alleen datumuitzonderingen op te slaan.",
     "cache_help": "De statistieken kunnen maximaal {minutes} minuten in de cache zijn opgeslagen.",
-    "modal_help": "De verkoop omvat equivalenten van hele producten en afgehaalde bestellingen. Het gemiddelde gebruikt de waargenomen dagen in de vorige zes volledige weken. Dagen zonder winkeltransacties zijn niet bevestigd. Voorstellen worden afgerond op het dichtstbijzijnde hele stuk. Neem de wijzigingen over in de tabel en sla vervolgens het product op.",
+    "modal_help": "De verkoop omvat equivalenten van hele producten en afgehaalde bestellingen. Het gemiddelde gebruikt de waargenomen dagen in de vorige zes volledige weken. Dagen zonder winkeltransacties zijn niet bevestigd. Voorstellen worden afgerond op het dichtstbijzijnde hele stuk. Neem de wijzigingen over in de tabel en sla vervolgens het product op. Bij opslaan nemen lege weekdagen de voorstellen over; ingevoerde aantallen blijven behouden.",
     "empty": "Geen actieve producten per stuk die voor planning in aanmerking komen.",
     "all_saved": "Het plan is ingevuld. U kunt de statistieken per product op aanvraag openen.",
     "loading_progress": "Voorstellen laden: {done} van {total} producten…",
@@ -114,5 +113,7 @@
   "export_selection_required": "Selecteer minimaal één dag en één houdbaarheid.",
   "export_loading": "PDF genereren…",
   "export_failed": "De PDF kon niet worden gedownload. Probeer opnieuw.",
-  "saved_snackbar": "Productieplan opgeslagen: {product}"
+  "saved_snackbar": "Productieplan opgeslagen: {product}",
+  "missing_suggestions": "Geen voorstellen voor: {days}. Vul de aantallen handmatig in en sla opnieuw op.",
+  "not_saved": "Niet opgeslagen"
 }

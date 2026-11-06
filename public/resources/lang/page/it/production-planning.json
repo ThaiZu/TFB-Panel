@@ -4,7 +4,7 @@
     "subtitle": "Imposta le quantità dal lunedì alla domenica, confronta sei settimane di vendite e pianifica le eccezioni per le date importanti.",
     "daily_plan": "Apri la produzione giornaliera",
     "search": "Cerca un prodotto",
-    "template_help": "Le quantità dal lunedì alla domenica costituiscono un piano ricorrente. Le colonne degli eventi lo sostituiscono nelle date indicate. Cambiare settimana non modifica il piano ricorrente.",
+    "template_help": "Al salvataggio, i giorni vuoti accettano le proposte visualizzate. Le quantità inserite hanno la precedenza. Senza proposta, inserisci la quantità manualmente. Il piano lunedì–domenica è ricorrente; le eccezioni di data vuote lo ereditano.",
     "summary": "{saved} prodotti configurati su {total}",
     "product": "Prodotto",
     "actions": "Azioni",
@@ -35,9 +35,8 @@
     "unsaved": "Modifiche non salvate",
     "saving": "Salvataggio…",
     "loading": "Caricamento delle statistiche…",
-    "fill_weekdays": "Compila tutti e sette i giorni oppure lasciali tutti vuoti per salvare solo le eccezioni per data.",
     "cache_help": "Le statistiche possono provenire dalla cache degli ultimi {minutes} minuti.",
-    "modal_help": "Le vendite comprendono gli equivalenti in prodotti interi e gli ordini ritirati. La media utilizza i giorni osservati nelle sei settimane complete precedenti. I giorni senza transazioni del negozio non sono confermati. Le proposte sono arrotondate al pezzo intero più vicino. Riporta le modifiche nella tabella, quindi salva il prodotto.",
+    "modal_help": "Le vendite comprendono gli equivalenti in prodotti interi e gli ordini ritirati. La media utilizza i giorni osservati nelle sei settimane complete precedenti. I giorni senza transazioni del negozio non sono confermati. Le proposte sono arrotondate al pezzo intero più vicino. Riporta le modifiche nella tabella, quindi salva il prodotto. Al salvataggio, i giorni vuoti accettano le proposte; le quantità inserite rimangono invariate.",
     "empty": "Nessun prodotto attivo venduto a pezzi è idoneo alla pianificazione.",
     "all_saved": "Il piano è compilato. Puoi aprire le statistiche di ciascun prodotto su richiesta.",
     "loading_progress": "Caricamento delle proposte: {done} prodotti su {total}…",
@@ -114,5 +113,7 @@
   "export_selection_required": "Seleziona almeno un giorno e una durata.",
   "export_loading": "Generazione PDF…",
   "export_failed": "Impossibile scaricare il PDF. Riprova.",
-  "saved_snackbar": "Piano di produzione salvato: {product}"
+  "saved_snackbar": "Piano di produzione salvato: {product}",
+  "missing_suggestions": "Nessuna proposta per: {days}. Inserisci le quantità manualmente e salva di nuovo.",
+  "not_saved": "Non salvato"
 }

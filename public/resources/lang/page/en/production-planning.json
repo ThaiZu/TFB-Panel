@@ -4,7 +4,7 @@
     "subtitle": "Set Monday–Sunday quantities, compare six weeks of sales and plan exceptions for important dates.",
     "daily_plan": "Open daily production",
     "search": "Find a product",
-    "template_help": "Monday–Sunday quantities form a recurring plan. Event columns override it on specific dates. Changing the week does not change the recurring plan.",
+    "template_help": "When saving, empty weekday fields accept the displayed suggestions. Entered quantities take precedence. Days without suggestions must be completed manually. Monday–Sunday is a recurring plan; blank date exceptions inherit it.",
     "summary": "{saved} of {total} configured",
     "product": "Product",
     "actions": "Actions",
@@ -35,9 +35,8 @@
     "unsaved": "Unsaved changes",
     "saving": "Saving…",
     "loading": "Loading statistics…",
-    "fill_weekdays": "Enter all seven days or leave all seven empty to save date exceptions only.",
     "cache_help": "Statistics may be cached for up to {minutes} minutes.",
-    "modal_help": "Sales include whole-product equivalents and issued orders. The average uses observed days in the previous six complete weeks. Days without shop transactions are unconfirmed. Suggestions round to the nearest piece. Apply edits to the table, then save the product.",
+    "modal_help": "Sales include whole-product equivalents and issued orders. The average uses observed days in the previous six complete weeks. Days without shop transactions are unconfirmed. Suggestions round to the nearest piece. Apply edits to the table, then save the product. On save, empty weekdays accept suggestions; entered quantities remain unchanged.",
     "empty": "No active piece-based products eligible for planning.",
     "all_saved": "The plan is configured. Open product statistics on demand.",
     "loading_progress": "Loading suggestions: {done} of {total} products…",
@@ -114,5 +113,7 @@
   "export_selection_required": "Select at least one weekday and one shelf life.",
   "export_loading": "Generating PDF…",
   "export_failed": "Could not download the PDF. Please try again.",
-  "saved_snackbar": "Production plan saved: {product}"
+  "saved_snackbar": "Production plan saved: {product}",
+  "missing_suggestions": "No suggestions for: {days}. Enter quantities manually and save again.",
+  "not_saved": "Not saved"
 }

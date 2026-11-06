@@ -181,7 +181,8 @@
         cell.firstBatch.classList.toggle('is-unavailable',!ratio);
         if(!ratio){cell.firstBatch.textContent=t.first_batch_unavailable;return;}
         const [numerator,denominator]=ratio;
-        const quantity=cell.input.value!==''&&validateQuantity(cell.input)?Math.floor((Number(cell.input.value)*numerator+denominator-1)/denominator):'—';
+        const effective=cell.input.value===''?acceptedSuggestion(cell.input):Number(cell.input.value);
+        const quantity=effective!==null&&validateQuantity(cell.input)?Math.floor((effective*numerator+denominator-1)/denominator):'—';
         cell.firstBatch.textContent=label('first_batch',{quantity,percent:(100*numerator/denominator).toLocaleString(undefined,{maximumFractionDigits:2})});
         cell.firstBatch.title=t.first_batch_help;
     }
@@ -189,12 +190,24 @@
         state.cells.forEach((cell,index)=>{validateQuantity(cell.input);if(index<dayCount)updateFirstBatch(cell,state.product,index+1);});
         state.dirty=true;state.row.classList.add('is-dirty');state.message.classList.remove('is-error');state.message.textContent=t.unsaved;
     }
+    function acceptedSuggestion(input) {
+        const value=input.dataset.suggestedQuantity;
+        if(value===undefined||!/^(0|[1-9][0-9]{0,7})$/.test(value))return null;
+        const quantity=Number(value);
+        return quantity>=Number(input.min)&&quantity<=99999999?quantity:null;
+    }
+    function setSuggestion(input,metric,weekday) {
+        delete input.dataset.suggestedQuantity;
+        const quantity=metric?.suggested;
+        if(weekday&&Number.isInteger(quantity)&&quantity>=0&&quantity<=99999999)input.dataset.suggestedQuantity=String(Math.max(Number(input.min),quantity));
+        input.placeholder=weekday?String(acceptedSuggestion(input)??'—'):(quantity===null||quantity===undefined?'—':String(quantity));
+    }
     function validateQuantity(input) {
-        const invalid=(input.required&&input.value==='')||(input.value!==''&&(!/^(0|[1-9][0-9]{0,7})$/.test(input.value)||Number(input.value)<Number(input.min)||Number(input.value)>99999999));
+        const invalid=(input.required&&input.value===''&&acceptedSuggestion(input)===null)||(input.value!==''&&(!/^(0|[1-9][0-9]{0,7})$/.test(input.value)||Number(input.value)<Number(input.min)||Number(input.value)>99999999));
         input.setAttribute('aria-invalid',String(invalid));return !invalid;
     }
     function quantityInput(state,value,caption,day) {
-        const input=el('input');input.type='number';input.min=state.product.is_mandatory_assortment?'1':'0';input.required=!!state.product.is_mandatory_assortment&&day;input.max='99999999';input.step='1';input.inputMode='numeric';input.value=value??'';input.setAttribute('aria-label',`${state.product.name}: ${caption}`);
+        const input=el('input');input.type='number';input.min=state.product.is_mandatory_assortment?'1':'0';input.required=!!day;input.max='99999999';input.step='1';input.inputMode='numeric';input.value=value??'';input.setAttribute('aria-label',`${state.product.name}: ${caption}`);
         if(state.product.is_mandatory_assortment)input.setAttribute('aria-describedby',`wp-minimum-${state.product.id_product}`);
         validateQuantity(input);
         input.addEventListener('input',()=>changed(state));return input;
@@ -207,7 +220,7 @@
     function updateMetrics(state) {
         state.cells.forEach((cell,index)=>{
             const metric=index<dayCount?state.stats?.weekdays?.[index+1]:state.stats?.events?.[model.events[index-dayCount].event_date];
-            cell.input.placeholder=metric?.suggested===null || metric?.suggested===undefined?'—':String(metric.suggested);
+            setSuggestion(cell.input,metric,index<dayCount);
             validateQuantity(cell.input);if(index<dayCount)updateFirstBatch(cell,state.product,index+1);
         });
         if(state.suggestionButton)state.suggestionButton.disabled=state.busy || !state.stats;
@@ -219,26 +232,40 @@
             if(metric?.suggested!==null && metric?.suggested!==undefined && cell.input.value==='')cell.input.value=String(Math.max(Number(cell.input.min),metric.suggested));
         });changed(state);
     }
-    function readQuantity(input) {
+    function readQuantity(input,acceptSuggested=false) {
         validateQuantity(input);
-        if(input.value===''){if(input.required)throw new Error(t.mandatory_minimum);return null;}
+        if(input.value===''){if(acceptSuggested&&acceptedSuggestion(input)!==null)return acceptedSuggestion(input);if(input.required)throw new Error(t.mandatory_minimum);return null;}
         if(!/^(0|[1-9][0-9]{0,7})$/.test(input.value))throw new Error(t.invalid);
         if(Number(input.value)<Number(input.min))throw new Error(Number(input.min)===1?t.mandatory_minimum:t.invalid);
         return Number(input.value);
     }
     async function save(state) {
         if(state.busy)return;
+        state.busy=true;state.buttons.forEach(button=>button.disabled=true);state.cells.forEach(cell=>cell.input.disabled=true);
+        state.message.classList.remove('is-error');state.message.textContent=t.saving;
         try {
-            const values=state.cells.slice(0,dayCount).map(cell=>readQuantity(cell.input));
-            if(values.some(v=>v===null) && !values.every(v=>v===null))throw new Error(t.fill_weekdays);
+            // Reject invalid typed values before any additional statistics request.
+            state.cells.forEach(cell=>{if(cell.input.value!=='')readQuantity(cell.input);});
+            const blankDays=state.cells.slice(0,dayCount).map((cell,index)=>cell.input.value===''?index:null).filter(index=>index!==null);
+            if(blankDays.some(index=>state.stats?.weekdays?.[index+1]===undefined)) {
+                const data=await request(path(`/statistics?${new URLSearchParams({date:model.week,products:state.product.id_product,mode:'product'})}`));
+                const stats=data.products?.find(product=>product.id_product===state.product.id_product);
+                if(!stats)throw new Error(t.request_failed);
+                state.stats=stats;updateMetrics(state);
+            }
+            const missing=blankDays.filter(index=>acceptedSuggestion(state.cells[index].input)===null);
+            if(missing.length){
+                missing.forEach(index=>state.cells[index].input.setAttribute('aria-invalid','true'));
+                throw new Error(label('missing_suggestions',{days:missing.map(index=>weekdays[index]).join(', ')}));
+            }
+            const values=state.cells.slice(0,dayCount).map(cell=>readQuantity(cell.input,true));
             const overrides=model.events.map((event,index)=>({date:event.event_date,quantity:readQuantity(state.cells[index+dayCount].input)}))
                 .filter(item=>item.quantity!==null || Object.hasOwn(state.product.overrides,item.date));
-            if(values.every(v=>v===null) && overrides.length===0 && state.product.revision===0)throw new Error(t.fill_weekdays);
-            const payload={expected_revision:state.product.revision,weekdays:values.every(v=>v===null)?null:values,overrides};
-            state.busy=true;state.buttons.forEach(button=>button.disabled=true);state.cells.forEach(cell=>cell.input.disabled=true);state.message.classList.remove('is-error');state.message.textContent=t.saving;
+            const payload={expected_revision:state.product.revision,weekdays:values,overrides};
             const result=await request(path(`/products/${state.product.id_product}`),{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf},body:JSON.stringify(payload)});
             if(result.id_product!==state.product.id_product || result.revision!==payload.expected_revision+1)throw new Error(t.request_failed);
             state.product.revision=result.revision;state.product.weekdays=payload.weekdays;
+            values.forEach((value,index)=>state.cells[index].input.value=String(value));
             overrides.forEach(item=>{if(item.quantity===null)delete state.product.overrides[item.date];else state.product.overrides[item.date]=item.quantity;});
             state.dirty=false;state.row.classList.remove('is-dirty');state.message.textContent=t.saved;summary();showSaved(state.product.name);
         } catch(error) {state.message.classList.add('is-error');state.message.textContent=error.message;}
@@ -269,7 +296,7 @@
     root.querySelectorAll('[data-close]').forEach(button=>button.addEventListener('click',()=>dialog.close()));
     root.querySelector('[data-apply]').addEventListener('click',()=>{
         if(!modalState)return;
-        try {modalInputs.forEach(readQuantity);modalInputs.forEach((input,index)=>modalState.cells[index].input.value=input.value);changed(modalState);dialog.close();}
+        try {modalInputs.forEach(input=>{if(input.value!=='')readQuantity(input);});modalInputs.forEach((input,index)=>modalState.cells[index].input.value=input.value);changed(modalState);dialog.close();}
         catch(error){const message=el('p',error.message,'is-error');message.setAttribute('role','alert');dialogContent.prepend(message);}
     });
     const header=el('tr');header.append(el('th',t.product));weekdays.forEach(day=>header.append(el('th',day)));
@@ -277,7 +304,7 @@
     model.products.forEach(product=>{
         if(product.weekdays!==null)product.weekdays=Array.from({length:dayCount},(_,index)=>product.weekdays[index]??null);
         const row=el('tr'),state={product,row,cells:[],buttons:[],stats:null,dirty:false,busy:false};states.set(product.id_product,state);
-        const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?'':t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
+        const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?t.not_saved:t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
         [...weekdays,...model.events.map(event=>event.name)].forEach((caption,index)=>{
             const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount);const firstBatch=index<dayCount?el('small',undefined,'wp-first-batch'):null;state.cells.push({input,firstBatch});td.append(input);if(firstBatch){firstBatch.dataset.firstBatch=String(index+1);td.append(firstBatch);}row.append(td);
         });
