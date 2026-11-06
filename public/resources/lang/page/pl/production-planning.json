@@ -4,7 +4,7 @@
     "subtitle": "Ustal ilości od poniedziałku do niedzieli. Porównaj sprzedaż z sześciu tygodni i zaplanuj wyjątki dla ważnych dat.",
     "daily_plan": "Przejdź do planu dziennego",
     "search": "Szukaj produktu",
-    "template_help": "Ilości poniedziałek–niedziela tworzą stały plan. Kolumny wydarzeń dotyczą konkretnych dat i zastępują plan dla tego dnia. Zmiana tygodnia nie zmienia stałego planu.",
+    "template_help": "Puste pola dni tygodnia przy zapisie przyjmą widoczne propozycje. Wpisane ilości mają pierwszeństwo. Brak propozycji wymaga ręcznego uzupełnienia. Plan poniedziałek–niedziela jest stały; puste wyjątki dat korzystają z tego planu.",
     "summary": "Uzupełniono {saved} z {total}",
     "product": "Produkt",
     "actions": "Działania",
@@ -35,9 +35,8 @@
     "unsaved": "Niezapisane zmiany",
     "saving": "Zapisywanie…",
     "loading": "Pobieranie statystyk…",
-    "fill_weekdays": "Uzupełnij wszystkie siedem dni albo pozostaw wszystkie puste, aby zapisać wyłącznie wyjątki.",
     "cache_help": "Statystyki mogą pochodzić z pamięci podręcznej z ostatnich {minutes} minut.",
-    "modal_help": "Sprzedaż obejmuje ekwiwalenty pełnych produktów i wydane zamówienia. Średnia wykorzystuje potwierdzone dni z sześciu poprzednich pełnych tygodni. Brak transakcji w sklepie oznacza dzień niepotwierdzony. Propozycje są zaokrąglane do najbliższej sztuki. Zmiany przenieś do tabeli, a następnie zapisz produkt.",
+    "modal_help": "Sprzedaż obejmuje ekwiwalenty pełnych produktów i wydane zamówienia. Średnia wykorzystuje potwierdzone dni z sześciu poprzednich pełnych tygodni. Brak transakcji w sklepie oznacza dzień niepotwierdzony. Propozycje są zaokrąglane do najbliższej sztuki. Zmiany przenieś do tabeli, a następnie zapisz produkt. Puste dni tygodnia przy zapisie przyjmą propozycje; wpisane wartości pozostaną bez zmian.",
     "empty": "Brak aktywnych produktów sztukowych objętych planowaniem.",
     "all_saved": "Plan jest uzupełniony. Statystyki produktów możesz otworzyć na żądanie.",
     "loading_progress": "Pobieranie sugestii: {done} z {total} produktów…",
@@ -114,5 +113,7 @@
   "export_selection_required": "Wybierz co najmniej jeden dzień i jeden czas przydatności.",
   "export_loading": "Generowanie PDF…",
   "export_failed": "Nie udało się pobrać PDF. Spróbuj ponownie.",
-  "saved_snackbar": "Zapisano plan produktu: {product}"
+  "saved_snackbar": "Zapisano plan produktu: {product}",
+  "missing_suggestions": "Brak propozycji dla dni: {days}. Wpisz ilości ręcznie i zapisz ponownie.",
+  "not_saved": "Niezapisany"
 }

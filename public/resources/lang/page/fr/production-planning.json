@@ -4,7 +4,7 @@
     "subtitle": "Définissez les quantités du lundi au dimanche, comparez six semaines de ventes et prévoyez des exceptions pour les dates importantes.",
     "daily_plan": "Ouvrir la production du jour",
     "search": "Rechercher un produit",
-    "template_help": "Les quantités du lundi au dimanche constituent un plan récurrent. Les colonnes des événements le remplacent aux dates indiquées. Changer de semaine ne modifie pas le plan récurrent.",
+    "template_help": "À l’enregistrement, les jours vides acceptent les propositions affichées. Les quantités saisies sont prioritaires. Sans proposition, saisissez la quantité manuellement. Le plan du lundi au dimanche est récurrent ; les exceptions de date vides en héritent.",
     "summary": "{saved} produits configurés sur {total}",
     "product": "Produit",
     "actions": "Actions",
@@ -35,9 +35,8 @@
     "unsaved": "Modifications non enregistrées",
     "saving": "Enregistrement…",
     "loading": "Chargement des statistiques…",
-    "fill_weekdays": "Renseignez les sept jours ou laissez-les tous vides pour enregistrer uniquement les exceptions par date.",
     "cache_help": "Les statistiques peuvent provenir du cache des {minutes} dernières minutes.",
-    "modal_help": "Les ventes comprennent les équivalents en produits entiers et les commandes remises aux clients. La moyenne utilise les jours observés des six dernières semaines complètes. Les jours sans transaction du magasin ne sont pas confirmés. Les propositions sont arrondies à la pièce la plus proche. Reportez les modifications dans le tableau, puis enregistrez le produit.",
+    "modal_help": "Les ventes comprennent les équivalents en produits entiers et les commandes remises aux clients. La moyenne utilise les jours observés des six dernières semaines complètes. Les jours sans transaction du magasin ne sont pas confirmés. Les propositions sont arrondies à la pièce la plus proche. Reportez les modifications dans le tableau, puis enregistrez le produit. À l’enregistrement, les jours vides acceptent les propositions ; les quantités saisies sont conservées.",
     "empty": "Aucun produit actif vendu à la pièce n’est éligible à la planification.",
     "all_saved": "Le plan est renseigné. Vous pouvez consulter les statistiques de chaque produit à la demande.",
     "loading_progress": "Chargement des propositions : {done} produits sur {total}…",
@@ -114,5 +113,7 @@
   "export_selection_required": "Sélectionnez au moins un jour et une durée de conservation.",
   "export_loading": "Génération du PDF…",
   "export_failed": "Impossible de télécharger le PDF. Réessayez.",
-  "saved_snackbar": "Plan de production enregistré : {product}"
+  "saved_snackbar": "Plan de production enregistré : {product}",
+  "missing_suggestions": "Aucune proposition pour : {days}. Saisissez les quantités manuellement, puis enregistrez.",
+  "not_saved": "Non enregistré"
 }
