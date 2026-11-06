@@ -207,7 +207,7 @@
     function updateMetrics(state) {
         state.cells.forEach((cell,index)=>{
             const metric=index<dayCount?state.stats?.weekdays?.[index+1]:state.stats?.events?.[model.events[index-dayCount].event_date];
-            cell.metric.textContent=metricText(metric);cell.input.placeholder=metric?.suggested===null || metric?.suggested===undefined?'—':String(metric.suggested);
+            cell.input.placeholder=metric?.suggested===null || metric?.suggested===undefined?'—':String(metric.suggested);
             validateQuantity(cell.input);if(index<dayCount)updateFirstBatch(cell,state.product,index+1);
         });
         if(state.suggestionButton)state.suggestionButton.disabled=state.busy || !state.stats;
@@ -277,9 +277,9 @@
     model.products.forEach(product=>{
         if(product.weekdays!==null)product.weekdays=Array.from({length:dayCount},(_,index)=>product.weekdays[index]??null);
         const row=el('tr'),state={product,row,cells:[],buttons:[],stats:null,dirty:false,busy:false};states.set(product.id_product,state);
-        const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?t.unconfigured:t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
+        const productCell=el('td');productIdentity(product,productCell);state.message=el('small',needsWeekdays(product)?'':t.saved,'wp-row-status');state.message.setAttribute('aria-live','polite');productCell.append(state.message);row.append(productCell);
         [...weekdays,...model.events.map(event=>event.name)].forEach((caption,index)=>{
-            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount),metric=el('small',t.not_loaded,'wp-metric');const firstBatch=index<dayCount?el('small',undefined,'wp-first-batch'):null;state.cells.push({input,metric,firstBatch});td.append(input);if(firstBatch){firstBatch.dataset.firstBatch=String(index+1);td.append(firstBatch);}td.append(metric);row.append(td);
+            const td=el('td'),value=index<dayCount?product.weekdays?.[index]:product.overrides[model.events[index-dayCount].event_date];const input=quantityInput(state,value,caption,index<dayCount);const firstBatch=index<dayCount?el('small',undefined,'wp-first-batch'):null;state.cells.push({input,firstBatch});td.append(input);if(firstBatch){firstBatch.dataset.firstBatch=String(index+1);td.append(firstBatch);}row.append(td);
         });
         const actions=el('td'),buttons=el('div',undefined,'wp-row-actions');
         [[t.save,()=>save(state),'btn-primary'],[t.statistics,()=>productStatistics(state),'btn-outline-secondary'],[t.use_suggestions,()=>applySuggestions(state),'btn-outline-secondary']].forEach(([caption,action,style],index)=>{const button=el('button',caption,`btn ${style}`);button.type='button';button.addEventListener('click',action);state.buttons.push(button);if(index===2)state.suggestionButton=button;buttons.append(button);});actions.append(buttons);row.append(actions);body.append(row);updateMetrics(state);
