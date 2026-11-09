@@ -246,9 +246,13 @@
     "cancel_sales_correction_failed": "Correctie annuleren is mislukt.",
     "correction_cancelled": "Correctie is geannuleerd.",
     "correction_unavailable": "Correctie is niet beschikbaar.",
-  "sales_anomalies_all_payment_methods": "Alle betaalmethoden",
-  "sales_anomalies_download_pdf_report": "PDF-rapport downloaden",
-  "sales_anomalies_filter_payment_mismatch": "Betaalmethode",
-  "sales_anomalies_same_products_quantities_different_payment": "Dezelfde producten en aantallen, andere betaalmethode",
-  "sales_anomalies_same_products_quantities_same_payment": "Dezelfde producten en aantallen, dezelfde betaalmethode"
+    "sales_anomalies_all_payment_methods": "Alle betaalmethoden",
+    "sales_anomalies_download_pdf_report": "PDF-rapport downloaden",
+    "sales_anomalies_filter_payment_mismatch": "Betaalmethode",
+    "sales_anomalies_same_products_quantities_different_payment": "Dezelfde producten en aantallen, andere betaalmethode",
+    "sales_anomalies_same_products_quantities_same_payment": "Dezelfde producten en aantallen, dezelfde betaalmethode",
+    "correction_paid_units": "Betaalde stuks",
+    "correction_gift_units": "Gratis stuks",
+    "correction_gift_hint": "Een gratis stuk terugbrengen geeft € 0 terug en geen nieuwe beloning. Alleen betaalde stuks verminderen de stempels.",
+    "correction_allocation_invalid": "Kies hele betaalde en gratis stuks binnen de beschikbare aantallen. Vernieuw als een andere retour is geregistreerd."
 }

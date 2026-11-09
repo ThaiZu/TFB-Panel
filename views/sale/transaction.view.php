@@ -348,8 +348,7 @@
                     }
 
                     data = {
-                        id_client: select.value,
-                        id: id_transaction
+                        id_client: select.value
                     }
 
                     const result = await api(`/ajax/transactions/${id_transaction}`, { method: 'PATCH', data: data });

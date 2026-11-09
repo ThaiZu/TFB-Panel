@@ -317,6 +317,10 @@ class ApiClient
         } else {
             $decoded_data = json_decode($result, true);
             $response['description'] = $decoded_data['description'] ?? null;
+            $response['message'] = $decoded_data['message'] ?? $decoded_data['description']
+                ?? (is_string($decoded_data['error'] ?? null) ? $decoded_data['error'] : null)
+                ?? ($decoded_data['error']['message'] ?? '');
+            $response['errors'] = is_array($decoded_data['errors'] ?? null) ? $decoded_data['errors'] : [];
         }
 
 

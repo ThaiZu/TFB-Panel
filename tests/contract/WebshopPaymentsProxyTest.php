@@ -7,7 +7,7 @@ $client = new class extends App\User\Core\ApiClient {
     public array $response = ['success' => true, 'data' => ['status' => 'pending']];
     public function __construct() {}
     public function get($endpoint, $decode_json = true) { $this->calls[] = [$endpoint, []]; return $this->response; }
-    public function post($endpoint, $data) { $this->calls[] = [$endpoint, $data]; return $this->response; }
+    public function post($endpoint, $data, ?int $timeoutMs = null) { $this->calls[] = [$endpoint, $data]; return $this->response; }
 };
 $service = new App\User\Services\Webshop\PaymentsService(new App\User\Repositories\Webshop\PaymentsRepository($client));
 $check = static function (bool $value): void { if (!$value) throw new RuntimeException('Assertion failed'); };

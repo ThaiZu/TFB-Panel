@@ -246,9 +246,13 @@
     "cancel_sales_correction_failed": "Failed to cancel the correction.",
     "correction_cancelled": "Correction has been cancelled.",
     "correction_unavailable": "Correction is unavailable.",
-  "sales_anomalies_all_payment_methods": "All payment methods",
-  "sales_anomalies_download_pdf_report": "Download PDF report",
-  "sales_anomalies_filter_payment_mismatch": "Payment method",
-  "sales_anomalies_same_products_quantities_different_payment": "Same products and quantities, different payment method",
-  "sales_anomalies_same_products_quantities_same_payment": "Same products and quantities, same payment method"
+    "sales_anomalies_all_payment_methods": "All payment methods",
+    "sales_anomalies_download_pdf_report": "Download PDF report",
+    "sales_anomalies_filter_payment_mismatch": "Payment method",
+    "sales_anomalies_same_products_quantities_different_payment": "Same products and quantities, different payment method",
+    "sales_anomalies_same_products_quantities_same_payment": "Same products and quantities, same payment method",
+    "correction_paid_units": "Paid units",
+    "correction_gift_units": "Free units",
+    "correction_gift_hint": "Returning a free unit refunds €0 and does not issue a new reward. Only paid units remove stamps.",
+    "correction_allocation_invalid": "Select whole paid and free units within the available quantities. Refresh if another return was recorded."
 }
