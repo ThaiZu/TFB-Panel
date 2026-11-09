@@ -27,7 +27,7 @@ foreach(['products','comparison','employees','hourly','summary'] as $method){$_G
 $_GET=['grouping'=>'portion'];$controller->products('2026-11-09');$check(end($service->calls)===['2026-11-09','portion'],'Portion grouping preserved');
 $_GET=['grouping'=>['portion']];$check($controller->products('2026-11-09')->getStatusCode()===422,'Reject invalid grouping');
 $_GET=[];$result=json_decode($controller->summary('2026-01-05')->getContent(),true);$check($result[0]['date']==='2025-12-29'&&$result[1]['date']==='2026-01-05','Previous week crosses year boundary');$check($result[0]['profit']===null&&$result[0]['cost_complete']===false,'Incomplete economics preserved');
-$_GET=['date'=>'2026-11-09'];$controller->index();$check($controller->rendered===['statistic/sales',['action'=>null,'selected_date'=>'2026-11-09']],'View contract retained');
+$_GET=['date'=>'2026-11-09'];$controller->index();$check($controller->rendered[0]==='statistic/sales'&&$controller->rendered[1]['action']===null&&$controller->rendered[1]['selected_date']==='2026-11-09'&&preg_match('/^[a-f0-9]{12}$/',$controller->rendered[1]['dashboard_version']),'View contract retained');
 $_GET=['date'=>['2026-11-09']];$check($controller->index()->getStatusCode()===422,'Reject array date');
 if(!defined('ROOT'))define('ROOT','/panel');$_GET=['url'=>'Statistic/sales','date'=>'2026-11-09','grouping'=>'portion'];$check($controller->legacy()->getTargetUrl()==='/panel/statistics/sales?date=2026-11-09&grouping=portion','Legacy redirect keeps date and query');
 $_GET=['url'=>'Statistic/sales'];$check($controller->legacy()->getTargetUrl()==='/panel/statistics/sales','Internal rewrite parameter cannot cause redirect loop');

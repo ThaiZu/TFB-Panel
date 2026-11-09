@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
             if (url.pathname === '/statistics/sales') return route.fulfill({contentType:'text/html', body:html});
-            if (['/assets/js/statistic/cost-warnings.js', '/assets/js/bootstrap.bundle.min.js'].includes(url.pathname)) {
+            if (['/assets/js/statistic/cost-warnings.js', '/assets/js/statistic/sales-dashboard.js', '/assets/js/bootstrap.bundle.min.js'].includes(url.pathname)) {
                 return route.fulfill({contentType:'text/javascript', body:fs.readFileSync(root + '/public' + url.pathname, 'utf8')});
             }
             return route.fulfill({contentType:'text/javascript', body:''});
@@ -36,6 +36,7 @@ const assert = require('node:assert/strict');
         // The minimal layout used by the contract test omits the shared Bootstrap script.
         await page.goto('http://fixture.test/statistics/sales?date=2026-09-09');
         await page.addScriptTag({path:root + '/public/assets/js/bootstrap.bundle.min.js'});
+        await page.locator('[data-comparison-details] summary').click();
         const cell = (row, column) => page.locator(`#sales_statistics_daily_summary_tbody tr:nth-child(${row}) td:nth-child(${column})`);
         await cell(2,2).getByRole('button').waitFor();
         assert.match(await cell(2,2).innerText(), /30\.00zł.*⚠[\s\S]*Koszt częściowy/);
@@ -55,7 +56,7 @@ const assert = require('node:assert/strict');
         await page.evaluate(() => {
             fixture[0].partial_economics = {material_cost:null, material_cost_share:null, profit:null, profit_margin:null};
             fixture[0].cost_details.known_line_count = 0;
-            loadDailySummary('2026-09-09');
+            document.querySelector('[data-refresh]').click();
         });
         await page.waitForFunction(() => document.querySelector('#sales_statistics_daily_summary_tbody').rows[1].cells[1].textContent.includes('Brak wiarygodnego kosztu'));
         assert.match(await cell(2,2).innerText(), /^—/);
@@ -66,19 +67,19 @@ const assert = require('node:assert/strict');
         // A legitimate zero cost must remain a number.
         await page.evaluate(() => {
             fixture[0].partial_economics.material_cost = 0;
-            loadDailySummary('2026-09-09');
+            document.querySelector('[data-refresh]').click();
         });
         await page.waitForFunction(() => document.querySelector('#sales_statistics_daily_summary_tbody').rows[1].cells[1].textContent.startsWith('0.00zł'));
         await page.evaluate(() => {
             fixture[0].partial_economics.material_cost_share = null;
             fixture[0].partial_economics.profit_margin = null;
-            loadDailySummary('2026-09-09');
+            document.querySelector('[data-refresh]').click();
         });
         await page.waitForFunction(() => document.querySelector('#sales_statistics_daily_summary_tbody').rows[1].cells[2].textContent.includes('Brak podstawy do obliczenia procentu'));
         assert.match(await cell(5,3).innerText(), /Brak podstawy do obliczenia procentu/);
         await page.evaluate(() => {
             fixture[0] = {...fixture[1], date:fixture[0].date};
-            loadDailySummary('2026-09-09');
+            document.querySelector('[data-refresh]').click();
         });
         await page.waitForFunction(() => !document.querySelector('#sales_statistics_daily_summary_tbody').rows[1].cells[1].querySelector('button'));
         assert.equal(await cell(2,2).innerText(), '40.00zł');

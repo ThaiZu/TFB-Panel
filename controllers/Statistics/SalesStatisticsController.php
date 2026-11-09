@@ -24,7 +24,7 @@ class SalesStatisticsController extends Controller
     {
         $date = $_GET['date'] ?? date('Y-m-d');
         if (!$this->validDate($date)) return $this->invalid();
-        $this->view('statistic/sales', ['action'=>null, 'selected_date'=>$date]);
+        $this->view('statistic/sales', ['action'=>null, 'selected_date'=>$date, 'dashboard_version'=>substr(hash('sha256', hash_file('sha256', __DIR__.'/../../public/assets/js/statistic/sales-dashboard.js').hash_file('sha256', __DIR__.'/../../public/assets/css/statistic/sales-dashboard.css')), 0, 12)]);
     }
 
     public function products(string $date): JsonResponse
