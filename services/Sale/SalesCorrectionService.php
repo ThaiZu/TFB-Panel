@@ -93,7 +93,7 @@ class SalesCorrectionService
             $items[] = [
                 'id_transaction_product' => (int)($item['id_transaction_product'] ?? 0),
                 'quantity' => $quantity,
-            ];
+            ] + (array_key_exists('return_allocation',$item) ? ['return_allocation'=>$item['return_allocation']] : []);
         }
 
         return $this->salesCorrectionRepository->create($transactionId, [

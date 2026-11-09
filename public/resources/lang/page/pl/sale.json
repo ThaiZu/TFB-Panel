@@ -246,9 +246,13 @@
     "cancel_sales_correction_failed": "Nie udało się anulować korekty.",
     "correction_cancelled": "Korekta została anulowana.",
     "correction_unavailable": "Korekta jest niedostępna.",
-  "sales_anomalies_all_payment_methods": "Wszystkie metody płatności",
-  "sales_anomalies_download_pdf_report": "Pobierz raport PDF",
-  "sales_anomalies_filter_payment_mismatch": "Metoda płatności",
-  "sales_anomalies_same_products_quantities_different_payment": "Te same produkty i ilości, inna metoda płatności",
-  "sales_anomalies_same_products_quantities_same_payment": "Te same produkty i ilości, ta sama metoda płatności"
+    "sales_anomalies_all_payment_methods": "Wszystkie metody płatności",
+    "sales_anomalies_download_pdf_report": "Pobierz raport PDF",
+    "sales_anomalies_filter_payment_mismatch": "Metoda płatności",
+    "sales_anomalies_same_products_quantities_different_payment": "Te same produkty i ilości, inna metoda płatności",
+    "sales_anomalies_same_products_quantities_same_payment": "Te same produkty i ilości, ta sama metoda płatności",
+    "correction_paid_units": "Sztuki płatne",
+    "correction_gift_units": "Gratisy",
+    "correction_gift_hint": "Zwrot gratisu: 0 €, bez nowej nagrody. Pieczątki cofamy wyłącznie za sztuki płatne.",
+    "correction_allocation_invalid": "Wskaż pełne sztuki płatne i gratisy w dostępnej liczbie. Jeśli wykonano już inny zwrot, odśwież dane."
 }

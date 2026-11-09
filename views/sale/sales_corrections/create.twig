@@ -76,7 +76,7 @@
                                 <tbody>
                                 {% for item in data.items %}
                                     {% set available = item.quantity_available + 0 %}
-                                    <tr data-item-id="{{ item.id_transaction_product }}" data-available="{{ item.quantity_available }}" data-gross-available="{{ item.gross_available }}">
+                                    <tr data-item-id="{{ item.id_transaction_product }}" data-available="{{ item.quantity_available }}" data-gross-available="{{ item.gross_available }}" {% if item.return_allocation is defined %}data-paid-available="{{ item.return_allocation.paid_available }}"{% endif %}>
                                         <td><input class="form-check-input item-enabled" type="checkbox" {{ available <= 0 ? 'disabled' : '' }}></td>
                                         <td>{{ item.product_name_snapshot }}{% if item.product_portion_label is defined and item.product_portion_label and item.product_name_snapshot is not same as(null) and item.product_portion_label not in item.product_name_snapshot %} - {{ item.product_portion_label }}{% endif %}</td>
                                         <td class="text-end">{{ item.unit_gross_price_snapshot }} {{ currency_symbol }}</td>
@@ -84,7 +84,18 @@
                                         <td class="text-end">{{ item.quantity_sold }}</td>
                                         <td class="text-end">{{ item.quantity_corrected }}</td>
                                         <td class="text-end">{{ item.quantity_available }}</td>
-                                        <td><input class="form-control form-control-sm text-end item-qty" type="number" min="0" max="{{ item.quantity_available }}" step="0.001" value="0" {{ available <= 0 ? 'disabled' : '' }}></td>
+                                        <td>
+                                            <input aria-label="{{ translations.current_correction_qty }}" class="form-control form-control-sm text-end item-qty" type="number" min="0" max="{{ item.quantity_available }}" step="0.001" value="0" {{ item.return_allocation is defined ? 'readonly' : '' }} {{ available <= 0 ? 'disabled' : '' }}>
+                                            {% if item.return_allocation is defined %}
+                                                <label class="form-label mt-1">{{ translations.correction_paid_units }} ({{ item.return_allocation.paid_available }})
+                                                    <input class="form-control form-control-sm item-paid" type="number" min="0" max="{{ item.return_allocation.paid_available }}" step="1" value="0">
+                                                </label>
+                                                <label class="form-label">{{ translations.correction_gift_units }} ({{ item.return_allocation.gift_available }})
+                                                    <input class="form-control form-control-sm item-gift" type="number" min="0" max="{{ item.return_allocation.gift_available }}" step="1" value="0">
+                                                </label>
+                                                <div class="form-text">{{ translations.correction_gift_hint }}</div>
+                                            {% endif %}
+                                        </td>
                                         <td class="text-end"><span class="item-preview">0.00</span> {{ currency_symbol }}</td>
                                     </tr>
                                 {% endfor %}
@@ -150,7 +161,9 @@
                 'DEFERRAL_PAYMENT_CORRECTION_NOT_SUPPORTED': translations.domain_DEFERRAL_PAYMENT_CORRECTION_NOT_SUPPORTED,
                 'CORRECTION_QTY_EXCEEDED': translations.domain_CORRECTION_QTY_EXCEEDED,
                 'CORRECTION_REASON_REQUIRED': translations.domain_CORRECTION_REASON_REQUIRED,
-                'CORRECTION_EMPTY': translations.domain_CORRECTION_EMPTY
+                'CORRECTION_EMPTY': translations.domain_CORRECTION_EMPTY,
+                'LOYALTY_INVALID_SNAPSHOT': translations.correction_allocation_invalid,
+                'LOYALTY_CORRECTION_ALLOCATION_REQUIRED': translations.correction_allocation_invalid
             }|json_encode|raw }};
 
             function ensureIdempotencyKey() {
@@ -174,9 +187,12 @@
                     const preview = row.querySelector('.item-preview');
                     const availableQty = parseAmount(row.dataset.available);
                     const grossAvailable = parseAmount(row.dataset.grossAvailable);
+                    const paidInput = row.querySelector('.item-paid');
+                    const giftInput = row.querySelector('.item-gift');
+                    if (paidInput) qtyInput.value = parseAmount(paidInput.value) + parseAmount(giftInput.value);
                     let qty = parseAmount(qtyInput.value);
 
-                    if (qty > availableQty) {
+                    if (!paidInput && qty > availableQty) {
                         qty = availableQty;
                         qtyInput.value = availableQty;
                     }
@@ -186,7 +202,9 @@
                         return;
                     }
 
-                    const value = grossAvailable * (qty / availableQty);
+                    const paidAvailable = parseAmount(row.dataset.paidAvailable);
+                    const value = paidInput ? (paidAvailable > 0 ? grossAvailable * parseAmount(paidInput.value) / paidAvailable : 0)
+                        : grossAvailable * (qty / availableQty);
                     preview.innerText = value.toFixed(2);
                     gross += value;
                     count += 1;
@@ -196,7 +214,7 @@
                 document.getElementById('summary-count').innerText = String(count);
             }
 
-            document.querySelectorAll('.item-enabled, .item-qty').forEach(input => {
+            document.querySelectorAll('.item-enabled, .item-qty, .item-paid, .item-gift').forEach(input => {
                 input.addEventListener('input', recalculatePreview);
                 input.addEventListener('change', recalculatePreview);
             });
@@ -210,15 +228,26 @@
                 }
 
                 const items = [];
+                let invalidAllocation = false;
                 document.querySelectorAll('#correction-items-table tbody tr').forEach(row => {
                     const checkbox = row.querySelector('.item-enabled');
                     const qtyInput = row.querySelector('.item-qty');
                     const qty = parseAmount(qtyInput.value);
                     if (checkbox.checked && qty > 0) {
-                        items.push({ id_transaction_product: Number(row.dataset.itemId), quantity: qtyInput.value });
+                        const item = { id_transaction_product: Number(row.dataset.itemId), quantity: qtyInput.value };
+                        const paid = row.querySelector('.item-paid'); const gift = row.querySelector('.item-gift');
+                        if (paid) {
+                            if (!paid.checkValidity() || !gift.checkValidity()) invalidAllocation = true;
+                            item.return_allocation = {paid: paid.value || '0', gift: gift.value || '0'};
+                        }
+                        items.push(item);
                     }
                 });
 
+                if (invalidAllocation) {
+                    showSnack(false, {{ translations.correction_allocation_invalid|json_encode|raw }});
+                    return;
+                }
                 if (!items.length) {
                     showSnack(false, {{ translations.select_items_to_correct|json_encode|raw }});
                     return;

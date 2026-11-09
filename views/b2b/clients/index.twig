@@ -2109,16 +2109,26 @@ document.getElementById('cl-info-save-btn').addEventListener('click', async () =
     feedback.textContent = '';
 
     // Zbierz payload — pola ręczne + dane VIES (jeśli pobrane)
-    const payload = {
-        email: infoEditState.email,
-        phone: infoEditState.phone,
-        can_deferral: infoEditState.can_deferral,
-        personal_discount_percent: Number(infoEditState.personal_discount_percent),
-    };
+    const original = allClients.find(c => c.id === infoSliderId) || {};
+    const payload = {};
+    // PATCH only changed fields: an existing blank/legacy phone must not block
+    // changing the independent payment-deferral permission.
+    if (infoEditState.email !== (original.email ?? '')) payload.email = infoEditState.email;
+    if (infoEditState.phone !== (original.phone ?? '')) payload.phone = infoEditState.phone;
+    if (infoEditState.can_deferral !== (original.can_deferral ? 1 : 0)) payload.can_deferral = infoEditState.can_deferral;
+    if (Number(infoEditState.personal_discount_percent) !== Number(original.personal_discount_percent ?? 0)) {
+        payload.personal_discount_percent = Number(infoEditState.personal_discount_percent);
+    }
     if (Object.keys(infoViesData).length > 0) {
         VIES_FIELDS.forEach(k => {
             if (infoEditState[k] !== undefined) payload[k] = infoEditState[k];
         });
+    }
+
+    if (Object.keys(payload).length === 0) {
+        saveBtn.disabled = false;
+        renderInfoView(original);
+        return;
     }
 
     try {
@@ -2128,7 +2138,7 @@ document.getElementById('cl-info-save-btn').addEventListener('click', async () =
         });
 
         if (!resp.success) {
-            feedback.textContent = resp.message ?? T.save_error;
+            feedback.textContent = resp.message || resp.description || T.save_error;
             feedback.style.color = '#dc2626';
             return;
         }
