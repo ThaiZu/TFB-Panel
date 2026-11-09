@@ -23,18 +23,18 @@ const assert = require('node:assert/strict');
                  cost_details:{known_line_count:2, line_count:3, unknown_line_count:1, issues:[issue]}},
                 {date:'2026-09-09', income:121, material_cost:40, material_cost_share:40, profit:40, profit_margin:40, cost_complete:true}
             ];
-            window.getJSON = async (_controller, endpoint) => endpoint.startsWith('getDailySummaryComparation/') ? window.fixture : [];
+            window.fetch = async url => ({ok:true,status:200,json:async()=>String(url).includes('/summary')?window.fixture:[]});
         });
         await page.route('**/*', async route => {
             const url = new URL(route.request().url());
-            if (url.pathname === '/Statistic/sales') return route.fulfill({contentType:'text/html', body:html});
+            if (url.pathname === '/statistics/sales') return route.fulfill({contentType:'text/html', body:html});
             if (['/assets/js/statistic/cost-warnings.js', '/assets/js/bootstrap.bundle.min.js'].includes(url.pathname)) {
                 return route.fulfill({contentType:'text/javascript', body:fs.readFileSync(root + '/public' + url.pathname, 'utf8')});
             }
             return route.fulfill({contentType:'text/javascript', body:''});
         });
         // The minimal layout used by the contract test omits the shared Bootstrap script.
-        await page.goto('http://fixture.test/Statistic/sales?date=2026-09-09');
+        await page.goto('http://fixture.test/statistics/sales?date=2026-09-09');
         await page.addScriptTag({path:root + '/public/assets/js/bootstrap.bundle.min.js'});
         const cell = (row, column) => page.locator(`#sales_statistics_daily_summary_tbody tr:nth-child(${row}) td:nth-child(${column})`);
         await cell(2,2).getByRole('button').waitFor();

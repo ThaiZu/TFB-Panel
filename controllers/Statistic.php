@@ -22,11 +22,9 @@ class Statistic extends Controller
     public function sales($action = null, $id = null)
     {
 
-        $data['action'] = $action;
-        $data['selected_date'] = $_GET['date'] ?? date('Y-m-d');
-
-
-        $this->view("statistic/sales", $data);
+        $query = $_GET;
+        unset($query['url']);
+        header('Location: ' . ROOT . '/statistics/sales' . ($query ? '?' . http_build_query($query) : ''), true, 302);
     }
 
     public function getProductGroupSalesStats($date)

@@ -29,7 +29,7 @@ foreach (['panel', 'pwa'] as $mode) {
     }
     if ($mode === 'panel') {
         if ($xpath->query('//ul[@class="menu"]/li')->length !== 12) throw new RuntimeException('Expected 12 top-level sidebar entries');
-        foreach (['/Statistic/sales', '/materials', '/materials/price-list', '/Document/invoice/overview', '/invoices/generated', '/cases/requests', '/notifications/history', '/webshop/payments', '/royalties', '/billing'] as $url) {
+        foreach (['/statistics/sales', '/materials', '/materials/price-list', '/Document/invoice/overview', '/invoices/generated', '/cases/requests', '/notifications/history', '/webshop/payments', '/royalties', '/billing'] as $url) {
             if (!isset($urls['/panel' . $url])) throw new RuntimeException('Missing destination: ' . $url);
         }
     }

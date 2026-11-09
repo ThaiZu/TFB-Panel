@@ -16,6 +16,7 @@ use function DI\factory;
 
 require_once __DIR__ . '/../services/Assistant/AssistantConversationLogger.php';
 require_once __DIR__ . '/../public/vendor/autoload.php';
+require_once __DIR__ . '/../controllers/Statistics/SalesStatisticsController.php';
 require_once __DIR__ . '/../repositories/Webshop/SettingsApiException.php';
 
 // Office module classes are explicit for installations using a cached Composer classmap.

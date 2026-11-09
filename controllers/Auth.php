@@ -30,7 +30,7 @@ class Auth extends Controller
                         header('Location: ' . ROOT . $next);
                         die;
                     }
-                    redirect("Statistic/sales");
+                    redirect("statistics/sales");
                 }
             }
         }
