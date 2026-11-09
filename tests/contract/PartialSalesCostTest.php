@@ -29,7 +29,7 @@ $loader = new Twig\Loader\ChainLoader([
 ]);
 $twig = new Twig\Environment($loader, ['autoescape'=>'html']);
 $translations = json_decode(file_get_contents($root . '/public/resources/lang/page/pl/statistic.json'), true);
-$html = $twig->render('statistic/sales.twig', ['action'=>null, 'root'=>'', 'translations'=>$translations, 'selected_date'=>'2026-09-09']);
+$html = $twig->render('statistic/sales.twig', ['action'=>null, 'root'=>'', 'translations'=>$translations, 'selected_date'=>'2026-09-09','currency_symbol'=>'zł','lang_code'=>'pl']);
 checkPartialCost(str_contains($html, 'sales-cost-warning-modal'), 'Warning dialog must render');
 checkPartialCost(str_contains($html, '/assets/js/statistic/cost-warnings.js'), 'Warning script must be loaded');
 checkPartialCost(!str_contains($html, 'translations.cost_warning_'), 'Warning translations must render');
