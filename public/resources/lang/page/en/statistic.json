@@ -114,5 +114,10 @@
   "sd_tab_overview": "Daily overview",
   "sd_tab_products": "Products and categories",
   "sd_tab_operations": "Hours and team",
-  "sd_product_cost_note": "Product costs and cost shares are hidden until the day’s cost data is confirmed complete."
+  "sd_product_cost_note": "Product costs and cost shares are hidden until the day’s cost data is confirmed complete.",
+  "sd_hour_title": "Sales {date} · {from}–{to}",
+  "sd_hour_employees": "Employees in this interval",
+  "sd_hour_result": "Result before shop costs",
+  "sd_shop_cost_note": "Shop cost is the selected month’s costs divided by the number of days in that month.",
+  "sd_shop_cost_settings": "Shop cost settings"
 }

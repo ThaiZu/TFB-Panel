@@ -114,5 +114,10 @@
   "sd_tab_overview": "Vue du jour",
   "sd_tab_products": "Produits et catégories",
   "sd_tab_operations": "Heures et équipe",
-  "sd_product_cost_note": "Les coûts produits et leurs parts sont masqués tant que les données de coût du jour ne sont pas confirmées complètes."
+  "sd_product_cost_note": "Les coûts produits et leurs parts sont masqués tant que les données de coût du jour ne sont pas confirmées complètes.",
+  "sd_hour_title": "Ventes du {date} · {from}–{to}",
+  "sd_hour_employees": "Employés sur ce créneau",
+  "sd_hour_result": "Résultat avant les coûts du magasin",
+  "sd_shop_cost_note": "Le coût du magasin est la somme des coûts du mois sélectionné divisée par le nombre de jours du mois.",
+  "sd_shop_cost_settings": "Configuration des coûts du magasin"
 }

@@ -114,5 +114,10 @@
   "sd_tab_overview": "Przegląd dnia",
   "sd_tab_products": "Produkty i kategorie",
   "sd_tab_operations": "Godziny i zespół",
-  "sd_product_cost_note": "Koszty produktów i ich udział w sprzedaży są ukryte do czasu potwierdzenia kompletnych danych kosztowych dnia."
+  "sd_product_cost_note": "Koszty produktów i ich udział w sprzedaży są ukryte do czasu potwierdzenia kompletnych danych kosztowych dnia.",
+  "sd_hour_title": "Sprzedaż {date} · {from}–{to}",
+  "sd_hour_employees": "Pracownicy w przedziale",
+  "sd_hour_result": "Wynik przed kosztami sklepu",
+  "sd_shop_cost_note": "Koszt sklepu to suma kosztów wybranego miesiąca podzielona przez liczbę dni tego miesiąca.",
+  "sd_shop_cost_settings": "Konfiguracja kosztów sklepu"
 }

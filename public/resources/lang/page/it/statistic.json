@@ -114,5 +114,10 @@
   "sd_tab_overview": "Panoramica del giorno",
   "sd_tab_products": "Prodotti e categorie",
   "sd_tab_operations": "Ore e personale",
-  "sd_product_cost_note": "Costi dei prodotti e relative quote restano nascosti finché i dati di costo del giorno non sono confermati completi."
+  "sd_product_cost_note": "Costi dei prodotti e relative quote restano nascosti finché i dati di costo del giorno non sono confermati completi.",
+  "sd_hour_title": "Vendite {date} · {from}–{to}",
+  "sd_hour_employees": "Dipendenti nell’intervallo",
+  "sd_hour_result": "Risultato prima dei costi del negozio",
+  "sd_shop_cost_note": "Il costo del negozio è la somma dei costi del mese selezionato divisa per il numero di giorni del mese.",
+  "sd_shop_cost_settings": "Configurazione costi del negozio"
 }
