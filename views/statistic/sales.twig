@@ -391,6 +391,15 @@
             setTimeout(loadStatistics, 50); // odpala aplikację z dostępem do internal_data
         });
 
+        function salesStatisticsJSON(section, date, query = '') {
+            return fetch({{ (root ~ '/ajax/statistics/sales/')|json_encode|raw }} + encodeURIComponent(date) + '/' + section + query, {
+                credentials: 'same-origin', cache: 'no-store', headers: {'Accept':'application/json'}
+            }).then(response => {
+                if (!response.ok) throw new Error('Statistics request failed: ' + response.status);
+                return response.json();
+            });
+        }
+
         function showStats() {
             const date = document.getElementById('stats_date').value;
             window.location.href = `?date=${date}`;
@@ -460,9 +469,7 @@
 
         function loadDailySummary(date) {
 
-            getJSON('Statistic', 'getDailySummaryComparation/' + date, {}, 'GET', {
-                'Content-Type': 'application/json'
-            })
+            salesStatisticsJSON('summary', date)
                 .then(function (res) {
 
                     if (res.length > 0) {
@@ -507,9 +514,7 @@
 
         function loadProductGroupSalesStats(date) {
 
-            getJSON('Statistic', 'getProductGroupSalesStats/' + date + '?grouping=portion', {}, 'GET', {
-                'Content-Type': 'application/json'
-            })
+            salesStatisticsJSON('products', date, '?grouping=portion')
                 .then(function (res) {
 
                     if (res.length > 0) {
@@ -592,9 +597,7 @@
         }
 
         function loadGeneralSalesStats(date) {
-            getJSON('Statistic', 'getGeneralSalesStats/' + date, {}, 'GET', {
-                'Content-Type': 'application/json'
-            })
+            salesStatisticsJSON('comparison', date)
                 .then(function (res) {
 
                     if (res.length > 0) {
@@ -641,9 +644,7 @@
 
         function loadEmployeeSalesStats(date) {
 
-            getJSON('Statistic', 'getEmployeeSalesStats/' + date, {}, 'GET', {
-                'Content-Type': 'application/json'
-            })
+            salesStatisticsJSON('employees', date)
                 .then(function (res) {
                     if (res.length > 0) {
                         const tbody = document.getElementById('sales_statistics_employee_tbody');
@@ -697,9 +698,7 @@
         }
 
         function loadHourlyDistribution(date) {
-            getJSON('Statistic', 'getHourlyDistribution/' + date, {}, 'GET', {
-                'Content-Type': 'application/json'
-            })
+            salesStatisticsJSON('hourly', date)
                 .then(function (res) {
 
                     if (res.length > 0) {
