@@ -114,5 +114,10 @@
   "sd_tab_overview": "Dagoverzicht",
   "sd_tab_products": "Producten en categorieën",
   "sd_tab_operations": "Uren en team",
-  "sd_product_cost_note": "Productkosten en kostenaandelen worden verborgen totdat de kostengegevens van de dag volledig zijn bevestigd."
+  "sd_product_cost_note": "Productkosten en kostenaandelen worden verborgen totdat de kostengegevens van de dag volledig zijn bevestigd.",
+  "sd_hour_title": "Verkoop {date} · {from}–{to}",
+  "sd_hour_employees": "Medewerkers in dit tijdvak",
+  "sd_hour_result": "Resultaat vóór winkelkosten",
+  "sd_shop_cost_note": "Winkelkosten zijn de kosten van de gekozen maand gedeeld door het aantal dagen in die maand.",
+  "sd_shop_cost_settings": "Instellingen winkelkosten"
 }

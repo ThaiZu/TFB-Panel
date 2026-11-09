@@ -5,7 +5,7 @@ powłoki Panelu. Podział uzgodniony w trakcie implementacji:
 
 1. `?tab=overview` (domyślnie, parametr można pominąć): KPI, wykres godzinowy,
    przejście brutto → VAT → netto → koszty → wynik, ranking kategorii, typy obsługi,
-   szczegółowe porównanie finansowe i korekty.
+   szczegółowe porównanie finansowe. Kliknięcie słupka otwiera szczegóły godziny.
 2. `?tab=products`: pełna tabela produktów/porcji, wyszukiwanie, filtry grupy
    i zależnej kategorii. Ekwiwalenty całości, sprzedaż i koszty brutto, udział kosztu.
 3. `?tab=operations`: godziny, koszty i produktywność, sprzedaż pracowników oraz
