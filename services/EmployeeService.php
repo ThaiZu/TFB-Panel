@@ -16,6 +16,10 @@ class EmployeeService {
         return $this->employeeRepository->getAll(\GlobalRegistry::get('user')->getIdShop(), $include);
     }
 
+    public function phoneIssues(): array {
+        return $this->employeeRepository->phoneIssues((int)\GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function insert($data) {
         $data['id_shop'] = \GlobalRegistry::get('user')->getIdShop();
         return $this->employeeRepository->insert($data);

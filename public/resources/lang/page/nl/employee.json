@@ -161,5 +161,10 @@
   "invalid_value": "Ongeldige waarde",
   "salary": "Salaris",
   "saved": "Opgeslagen",
-  "no_workstations_assigned": "Geen werkplekken toegewezen."
+  "no_workstations_assigned": "Geen werkplekken toegewezen.",
+  "phone_country": "Land van het telefoonnummer",
+  "phone_international": "Internationaal nummer (+32, +48, …)",
+  "phone_country_hint": "Voer het volledige internationale nummer in of kies het land voor een nationaal nummer. PIN: 4 cijfers, zonder reeksen of herhaalde cijfers. Laat de PIN leeg om deze te behouden.",
+  "phone_fix_required": "Telefoon corrigeren",
+  "pin_reset_required": "PIN instellen"
 }

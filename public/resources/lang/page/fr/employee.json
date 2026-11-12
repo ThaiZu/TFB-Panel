@@ -161,5 +161,10 @@
   "invalid_value": "Valeur invalide",
   "salary": "Salaire",
   "saved": "Enregistré",
-  "no_workstations_assigned": "Aucun poste de travail attribué."
+  "no_workstations_assigned": "Aucun poste de travail attribué.",
+  "phone_country": "Pays du numéro",
+  "phone_international": "Numéro international (+32, +48, …)",
+  "phone_country_hint": "Saisissez le numéro international complet ou sélectionnez le pays du numéro national. PIN : 4 chiffres, sans suite ni chiffres répétés. Laissez le PIN vide pour le conserver.",
+  "phone_fix_required": "Corriger le téléphone",
+  "pin_reset_required": "Définir le PIN"
 }

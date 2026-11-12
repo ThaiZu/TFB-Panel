@@ -161,5 +161,10 @@
   "invalid_value": "Valore non valido",
   "salary": "Stipendio",
   "saved": "Salvato",
-  "no_workstations_assigned": "Nessuna postazione di lavoro assegnata."
+  "no_workstations_assigned": "Nessuna postazione di lavoro assegnata.",
+  "phone_country": "Paese del numero",
+  "phone_international": "Numero internazionale (+32, +48, …)",
+  "phone_country_hint": "Inserisci il numero internazionale completo o scegli il paese per un numero nazionale. PIN: 4 cifre, senza sequenze o cifre ripetute. Lascia il PIN vuoto per mantenerlo.",
+  "phone_fix_required": "Correggi telefono",
+  "pin_reset_required": "Imposta PIN"
 }

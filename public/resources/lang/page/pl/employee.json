@@ -161,5 +161,10 @@
   "invalid_value": "Nieprawidłowa wartość",
   "salary": "Wynagrodzenie",
   "saved": "Zapisano",
-  "no_workstations_assigned": "Nie przypisano stanowisk pracy."
+  "no_workstations_assigned": "Nie przypisano stanowisk pracy.",
+  "phone_country": "Kraj numeru telefonu",
+  "phone_international": "Numer międzynarodowy (+32, +48, …)",
+  "phone_country_hint": "Wpisz pełny numer z kierunkowym kraju albo wybierz kraj numeru lokalnego. PIN: 4 cyfry; unikaj prostych kodów i powtarzających się cyfr. Pusty PIN przy edycji zachowuje obecny.",
+  "phone_fix_required": "Popraw telefon",
+  "pin_reset_required": "Ustaw PIN"
 }

@@ -1,0 +1,27 @@
+<div id="employee-phone-alert" class="alert alert-warning" role="status" hidden>
+                            <a href="{{ root }}/employees?phone_issues=1" id="employee-phone-alert-link"></a>
+                        </div>
+<script>
+(function () {
+    const messages = {
+        pl: 'Pracownicy wymagający poprawy numeru telefonu: {count}. Uzupełnij numer z kierunkowym kraju, aby umożliwić logowanie do Employee.',
+        fr: 'Employés dont le numéro doit être corrigé : {count}. Ajoutez l’indicatif du pays pour permettre la connexion à Employee.',
+        en: 'Employees with a missing or invalid phone: {count}. Add the country calling code to enable Employee sign-in.',
+        nl: 'Werknemers met een ontbrekend of ongeldig telefoonnummer: {count}. Voeg de landcode toe voor toegang tot Employee.',
+        it: 'Dipendenti con un numero mancante o non valido: {count}. Aggiungi il prefisso internazionale per accedere a Employee.'
+    };
+    async function refreshEmployeePhoneAlert() {
+        try {
+            const response = await fetch('{{ root }}/ajax/employees/phone-issues', {credentials: 'same-origin', cache: 'no-store'});
+            if (!response.ok) return;
+            const result = await response.json();
+            const count = Number(result.count);
+            if (!Number.isInteger(count) || count < 0) return;
+            document.getElementById('employee-phone-alert').hidden = count === 0;
+            document.getElementById('employee-phone-alert-link').textContent = (messages[document.documentElement.lang] || messages.en).replace('{count}', count);
+        } catch (_) {}
+    }
+    refreshEmployeePhoneAlert();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshEmployeePhoneAlert(); });
+})();
+</script>

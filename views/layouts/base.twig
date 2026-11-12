@@ -374,6 +374,7 @@
                             </div>
                         {% endblock %}
                     {% else %}
+                        {% include 'employee/phone-alert.twig' %}
                         {% block content %}{% endblock %}
                     {% endif %}
                 </div>
@@ -896,5 +897,6 @@
     setInterval(loadRoyaltyStatus, 60000);
 })();
 </script>
+
 </body>
 </html>

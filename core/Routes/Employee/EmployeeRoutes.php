@@ -40,6 +40,11 @@ return function (RouteCollector $r) {
         'method'     => 'overview',
     ]);
 
+    $r->addRoute('GET', '/ajax/employees/phone-issues', [
+        'controller' => \App\User\Controllers\Employee\EmployeeController::class,
+        'method' => 'phoneIssues',
+    ]);
+
     // ─── AJAX endpoints ───────────────────────────────────────────────────────
 
     $r->addRoute('POST', '/ajax/employees', [
