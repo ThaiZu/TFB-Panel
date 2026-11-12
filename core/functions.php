@@ -74,7 +74,8 @@ function getSplittedTimestamp($timestampString){
  * @return array - Zwraca tablicę tłumaczeń.
  */
 function loadTranslations($type, $lang, $module = null, $defaultLang = 'en') {
-    $basePath = "../public/resources/lang/";
+    $lang = strtolower(explode('-', str_replace('_', '-', (string)$lang))[0]);
+    $basePath = __DIR__ . "/../public/resources/lang/";
     $filePath = $basePath . $type . "/" . $lang . "/" . $module . ".json";
 
     // Ładowanie tłumaczeń dla danego języka
@@ -87,8 +88,7 @@ function loadTranslations($type, $lang, $module = null, $defaultLang = 'en') {
 
     // Fallback do domyślnego języka, jeśli tłumaczenie nie istnieje
     if (empty($translations) && $lang !== $defaultLang) {
-        $fallbackPath = $basePath . "{$defaultLang}";
-        $fallbackPath .= $module ? "{$module}.json" : "messages.json";
+        $fallbackPath = $basePath . $type . "/" . $defaultLang . "/" . ($module ?: 'messages') . ".json";
         if (file_exists($fallbackPath)) {
             $translations = json_decode(file_get_contents($fallbackPath), true);
         }
