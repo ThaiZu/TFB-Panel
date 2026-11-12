@@ -1,0 +1,13 @@
+<label class="form-label" for="phone-country">{{ translations.phone_country ?? 'Country / kraj numeru telefonu' }}</label>
+<select id="phone-country" class="form-select mb-2" aria-describedby="phone-country-hint">
+    <option value="">{{ translations.phone_international ?? 'International (+32, +48, …)' }}</option>
+    <option value="BE">Belgique / België (+32)</option>
+    <option value="PL">Polska (+48)</option>
+    <option value="FR">France (+33)</option>
+    <option value="NL">Nederland (+31)</option>
+    <option value="DE">Deutschland (+49)</option>
+    <option value="LU">Luxembourg (+352)</option>
+    <option value="IT">Italia (+39)</option>
+    <option value="GB">United Kingdom (+44)</option>
+</select>
+<div id="phone-country-hint" class="form-text mb-2">{{ translations.phone_country_hint ?? 'Wpisz pełny numer z + i kierunkowym kraju albo wybierz kraj numeru lokalnego. PIN: dokładnie 4 cyfry, bez 1111, 1234 i podobnych prostych kodów. Pusty PIN przy edycji zachowuje obecny.' }}</div>

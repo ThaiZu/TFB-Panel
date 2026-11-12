@@ -161,5 +161,10 @@
   "invalid_value": "Invalid value",
   "salary": "Salary",
   "saved": "Saved",
-  "no_workstations_assigned": "No workstations assigned."
+  "no_workstations_assigned": "No workstations assigned.",
+  "phone_country": "Phone number country",
+  "phone_international": "International number (+32, +48, …)",
+  "phone_country_hint": "Enter the full international number or select the country for a national number. PIN: 4 digits; avoid sequences and repeated digits. Leave PIN blank when editing to keep it.",
+  "phone_fix_required": "Correct phone",
+  "pin_reset_required": "Set PIN"
 }

@@ -17,6 +17,9 @@ class EmployeeModel implements \JsonSerializable{
     private $display_name;
     private $active;
     private $phone;
+    private $phone_e164;
+    private $phone_issue;
+    private $pin_set;
     private $email;
     private $lang_code;
     private $id_role;
@@ -44,6 +47,9 @@ class EmployeeModel implements \JsonSerializable{
         $this->display_name = $data['display_name'] ?? null;
         $this->active = $data['active'] ?? (isset($data['soft_delete']) ? (int)((int)$data['soft_delete'] === 0) : null);
         $this->phone = $data['phone'] ?? null;
+        $this->phone_e164 = $data['phone_e164'] ?? null;
+        $this->phone_issue = $data['phone_issue'] ?? 'unreviewed';
+        $this->pin_set = $data['pin_set'] ?? false;
         $this->email = $data['email'] ?? null;
         $this->lang_code = $data['lang_code'] ?? null;
         $this->id_role = $data['id_role'] ?? null;
@@ -81,6 +87,11 @@ class EmployeeModel implements \JsonSerializable{
         }
     }
 
+    public function getPhoneE164() { return $this->phone_e164; }
+    public function getPhoneIssue() { return $this->phone_issue; }
+    public function hasPhoneIssue(): bool { return !$this->soft_delete && !$this->phone_e164; }
+    public function hasPin(): bool { return (bool)$this->pin_set; }
+
     public function jsonSerialize(): array {
         return [
             'id' => $this->id,
@@ -91,6 +102,9 @@ class EmployeeModel implements \JsonSerializable{
             'display_name' => $this->display_name,
             'active' => $this->active,
             'phone' => $this->phone,
+            'phone_e164' => $this->phone_e164,
+            'phone_issue' => $this->phone_issue,
+            'pin_set' => $this->pin_set,
             'email' => $this->email,
             'lang_code' => $this->lang_code,
             'id_role' => $this->id_role,

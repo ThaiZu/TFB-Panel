@@ -12,6 +12,15 @@ class EmployeeRepository {
         $this->apiClient = $apiClient;
     }
 
+    public function phoneIssues(int $shop): array {
+        $response = $this->apiClient->get("/shops/{$shop}/employees");
+        if (!isset($response['data']) || !is_array($response['data']) || ($response['code'] ?? 200) !== 200) {
+            return ['code' => 503, 'message' => 'Employee phone audit unavailable'];
+        }
+        $count = count(array_filter($response['data'], fn($employee) => empty($employee['soft_delete']) && empty($employee['phone_e164'])));
+        return ['code' => 200, 'count' => $count];
+    }
+
     public function insert($data){
         $response = $this->apiClient->post("/employees", $data);
 

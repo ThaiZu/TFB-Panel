@@ -247,6 +247,8 @@
                                     <a href="{{ root }}/employees/{{ employee.getId() }}" class="fw-semibold text-decoration-none d-flex align-items-center gap-2">
                                         <span class="status-dot {{ isInactive ? 'inactive' : 'active' }}"></span>
                                         {{ employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()) }}
+                                        {% if employee.hasPhoneIssue() %}<span class="badge bg-warning text-dark">{{ translations.phone_fix_required ?? 'Popraw telefon' }}</span>{% endif %}
+                                        {% if not employee.hasPin() and not isInactive %}<span class="badge bg-warning text-dark">{{ translations.pin_reset_required ?? 'Ustaw PIN' }}</span>{% endif %}
                                     </a>
                                     {% if employee.getLogin() %}
                                         <div class="text-muted small">{{ employee.getLogin() }}</div>

@@ -20,9 +20,17 @@ class EmployeeController extends Controller
     public function overview()
     {
         $data['employees']   = $this->employeeService->getAll(['positions']);
+        if (($_GET['phone_issues'] ?? '') === '1') $data['employees'] = array_values(array_filter($data['employees'], fn($employee) => $employee->hasPhoneIssue()));
         $data['shop']        = $this->shopService->getCurrent();
         $data['workstations'] = $this->employeeService->getWorkstations();
         $this->view("employee/overview", $data);
+    }
+
+    #[Route('GET', '/ajax/employees/phone-issues')]
+    public function phoneIssues()
+    {
+        $result = $this->employeeService->phoneIssues();
+        return $this->json($result, $result['code']);
     }
 
     #[Route('GET', '/employees/{id:\d+}')]
