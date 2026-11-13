@@ -56,5 +56,17 @@
   "settings_saved": "Impostazioni salvate.",
   "error": "Errore",
   "undefined_error_occurred": "Si è verificato un errore sconosciuto.",
-  "no_api_connection": "Nessuna connessione API."
+  "no_api_connection": "Nessuna connessione API.",
+  "pin_title": "Modifica PIN",
+  "pin_hint": "Il PIN dipendente serve anche per accedere al Panel. Inserisci 4 cifre, senza sequenze semplici o cifre tutte uguali. Rimarrai connesso.",
+  "pin_current_pin": "PIN attuale",
+  "pin_new_pin": "Nuovo PIN",
+  "pin_pin_confirm": "Conferma nuovo PIN",
+  "pin_save": "Modifica PIN",
+  "pin_success": "PIN modificato.",
+  "pin_current": "Il PIN attuale non è corretto.",
+  "pin_invalid": "Nuovo PIN non consentito o conferma diversa.",
+  "pin_limit": "Troppi tentativi. Riprova più tardi.",
+  "pin_csrf": "Modulo scaduto. Aggiorna la pagina.",
+  "pin_unavailable": "Impossibile modificare il PIN. Riprova."
 }

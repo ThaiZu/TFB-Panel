@@ -56,5 +56,17 @@
   "settings_saved": "Instellingen opgeslagen.",
   "error": "Fout",
   "undefined_error_occurred": "Er is een onbekende fout opgetreden.",
-  "no_api_connection": "Geen API-verbinding."
+  "no_api_connection": "Geen API-verbinding.",
+  "pin_title": "Pincode wijzigen",
+  "pin_hint": "Uw medewerkerspincode wordt ook gebruikt voor Panel. Voer 4 cijfers in, zonder eenvoudige reeksen of identieke cijfers. U blijft aangemeld.",
+  "pin_current_pin": "Huidige pincode",
+  "pin_new_pin": "Nieuwe pincode",
+  "pin_pin_confirm": "Bevestig nieuwe pincode",
+  "pin_save": "Pincode wijzigen",
+  "pin_success": "Pincode gewijzigd.",
+  "pin_current": "De huidige pincode is onjuist.",
+  "pin_invalid": "Nieuwe pincode niet toegestaan of bevestiging komt niet overeen.",
+  "pin_limit": "Te veel pogingen. Probeer later opnieuw.",
+  "pin_csrf": "Formulier verlopen. Vernieuw de pagina.",
+  "pin_unavailable": "Pincode wijzigen mislukt. Probeer opnieuw."
 }

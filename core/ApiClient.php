@@ -154,7 +154,7 @@ class ApiClient
     /** Dedicated MFA transport; does not change shared endpoint or token handling. */
     public function panelAuth(string $operation, array $data): array
     {
-        if (!in_array($operation, ['login','confirm','resend','session','refresh','logout'], true)) throw new \InvalidArgumentException('Unknown authentication operation');
+        if (!in_array($operation, ['login','confirm','resend','session','refresh','logout','change-pin'], true)) throw new \InvalidArgumentException('Unknown authentication operation');
         $ch = curl_init($this->baseUrl . '/panel/auth/' . $operation);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true,
             CURLOPT_POSTFIELDS=>json_encode($data), CURLOPT_HTTPHEADER=>['Content-Type: application/json'],

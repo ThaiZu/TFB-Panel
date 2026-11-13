@@ -56,5 +56,17 @@
   "settings_saved": "Ustawienia zapisano.",
   "error": "Błąd",
   "undefined_error_occurred": "Wystąpił nieznany błąd.",
-  "no_api_connection": "Brak połączenia z API."
+  "no_api_connection": "Brak połączenia z API.",
+  "pin_title": "Zmiana PIN-u",
+  "pin_hint": "PIN pracownika służy również do logowania do Panelu. Wpisz 4 cyfry, bez prostych sekwencji i jednakowych cyfr. Po zmianie pozostaniesz zalogowany.",
+  "pin_current_pin": "Obecny PIN",
+  "pin_new_pin": "Nowy PIN",
+  "pin_pin_confirm": "Powtórz nowy PIN",
+  "pin_save": "Zmień PIN",
+  "pin_success": "PIN został zmieniony.",
+  "pin_current": "Obecny PIN jest nieprawidłowy.",
+  "pin_invalid": "Nowy PIN jest niedozwolony lub potwierdzenie jest inne.",
+  "pin_limit": "Zbyt wiele prób. Spróbuj później.",
+  "pin_csrf": "Formularz wygasł. Odśwież stronę.",
+  "pin_unavailable": "Nie udało się zmienić PIN-u. Spróbuj ponownie."
 }

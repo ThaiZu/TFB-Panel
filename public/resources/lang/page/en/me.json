@@ -56,5 +56,17 @@
   "settings_saved": "Settings saved.",
   "error": "Error",
   "undefined_error_occurred": "An unknown error occurred.",
-  "no_api_connection": "No API connection."
+  "no_api_connection": "No API connection.",
+  "pin_title": "Change PIN",
+  "pin_hint": "Your employee PIN is also used to sign in to Panel. Enter 4 digits, avoiding simple sequences and identical digits. You will stay signed in.",
+  "pin_current_pin": "Current PIN",
+  "pin_new_pin": "New PIN",
+  "pin_pin_confirm": "Confirm new PIN",
+  "pin_save": "Change PIN",
+  "pin_success": "PIN changed successfully.",
+  "pin_current": "Current PIN is incorrect.",
+  "pin_invalid": "New PIN is not allowed or confirmation does not match.",
+  "pin_limit": "Too many attempts. Try later.",
+  "pin_csrf": "Form expired. Refresh the page.",
+  "pin_unavailable": "Unable to change PIN. Try again."
 }
