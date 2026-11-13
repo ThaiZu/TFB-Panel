@@ -18,7 +18,7 @@ class AuthService
     public function cancelChallenge(): void { $this->cookie('panel_login_challenge','',time()-3600);$this->cookie('panel_login_expires_at','',time()-3600); }
     public function begin(array $data): array
     {
-        $result=$this->loginRepository->login(['phone'=>$data['phone'] ?? null,'password'=>$data['password'] ?? null]);
+        $result=$this->loginRepository->login(['phone'=>$data['phone'] ?? null]);
         if (($result['status'] ?? 0)===202 && is_string($result['challenge'] ?? null)) {
             $end=(int)($result['expires_at'] ?? time()+300);
             $this->cookie('panel_login_challenge',$result['challenge'],$end);
