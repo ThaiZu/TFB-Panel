@@ -16,7 +16,7 @@
   "open_in_browser": "Ouvrir dans le navigateur",
   "logging_in": "Connexion...",
   "pa_title": "Connexion au Panel",
-  "pa_intro": "Saisissez votre numéro de téléphone pour recevoir un code SMS.",
+  "pa_intro": "Saisissez votre téléphone et votre PIN salarié pour recevoir un code SMS.",
   "pa_code_intro": "Saisissez le code à six chiffres envoyé sur votre téléphone.",
   "pa_phone": "Numéro de téléphone",
   "pa_phone_hint": "Indiquez le préfixe international, par exemple +32 470 12 34 56.",
@@ -29,10 +29,11 @@
   "pa_sent": "Si ce numéro dispose d’un accès actif au Panel, vous recevrez un code SMS.",
   "pa_session_hint": "La session dure 12 heures après la confirmation du code SMS.",
   "pa_error_csrf": "Le formulaire a expiré. Actualisez la page.",
-  "pa_error_invalid": "Saisissez un numéro valide avec l’indicatif pays.",
+  "pa_error_invalid": "Téléphone ou PIN incorrect, ou aucun accès actif au Panel.",
   "pa_error_code_invalid": "Code incorrect ou expiré. Recommencez la connexion si nécessaire.",
   "pa_error_limit": "Trop de tentatives. Patientez avant de réessayer.",
   "pa_error_unavailable": "Connexion temporairement indisponible. Réessayez plus tard.",
   "pa_code_remaining": "Temps restant :",
-  "pa_code_expired": "Code expiré. Recommencez la connexion."
+  "pa_code_expired": "Code expiré. Recommencez la connexion.",
+  "pa_pin": "PIN salarié"
 }

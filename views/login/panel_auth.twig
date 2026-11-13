@@ -20,6 +20,7 @@
 {% else %}
 <label for="pa-phone" class="form-label">{{ translations.pa_phone }}</label><input id="pa-phone" class="form-control mb-2" type="tel" name="phone" autocomplete="username" maxlength="80" placeholder="+32 470 12 34 56" required aria-describedby="pa-phone-help">
 <p id="pa-phone-help" class="small text-muted">{{ translations.pa_phone_hint }}</p>
+<label for="pa-pin" class="form-label">{{ translations.pa_pin }}</label><input id="pa-pin" class="form-control mb-3" type="password" name="pin" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" autocomplete="off" required>
 {% endif %}
 <button class="btn btn-primary w-100" type="submit">{{ pending ? translations.pa_confirm : translations.pa_login }}</button>
 </form>

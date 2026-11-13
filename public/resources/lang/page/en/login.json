@@ -16,7 +16,7 @@
   "open_in_browser": "Open in browser",
   "logging_in": "Signing in...",
   "pa_title": "Sign in to Panel",
-  "pa_intro": "Enter your phone number to receive an SMS code.",
+  "pa_intro": "Enter your phone number and employee PIN to receive an SMS code.",
   "pa_code_intro": "Enter the six-digit code sent to your phone.",
   "pa_phone": "Phone number",
   "pa_phone_hint": "Include the country calling code, e.g. +32 470 12 34 56.",
@@ -29,10 +29,11 @@
   "pa_sent": "If this number has active Panel access, you will receive an SMS code.",
   "pa_session_hint": "Your session lasts 12 hours after confirming the SMS code.",
   "pa_error_csrf": "The form expired. Refresh and try again.",
-  "pa_error_invalid": "Enter a valid phone number with country code.",
+  "pa_error_invalid": "Incorrect phone or PIN, or no active Panel access.",
   "pa_error_code_invalid": "Incorrect or expired code. Start again if necessary.",
   "pa_error_limit": "Too many attempts. Wait before trying again.",
   "pa_error_unavailable": "Sign-in is temporarily unavailable. Try again later.",
   "pa_code_remaining": "Time remaining:",
-  "pa_code_expired": "Code expired. Start sign-in again."
+  "pa_code_expired": "Code expired. Start sign-in again.",
+  "pa_pin": "Employee PIN"
 }

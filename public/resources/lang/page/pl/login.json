@@ -16,7 +16,7 @@
   "open_in_browser": "Otwórz w przeglądarce",
   "logging_in": "Logowanie...",
   "pa_title": "Logowanie do Panelu",
-  "pa_intro": "Podaj numer telefonu, aby otrzymać kod SMS.",
+  "pa_intro": "Podaj numer telefonu i PIN pracownika, aby otrzymać kod SMS.",
   "pa_code_intro": "Wpisz sześciocyfrowy kod wysłany na telefon.",
   "pa_phone": "Numer telefonu",
   "pa_phone_hint": "Podaj kierunkowy kraju, np. +32 470 12 34 56.",
@@ -29,10 +29,11 @@
   "pa_sent": "Jeśli numer ma aktywny dostęp do Panelu, otrzymasz kod SMS.",
   "pa_session_hint": "Sesja trwa 12 godzin od potwierdzenia kodu SMS.",
   "pa_error_csrf": "Formularz wygasł. Odśwież stronę i spróbuj ponownie.",
-  "pa_error_invalid": "Podaj poprawny numer telefonu z kierunkowym kraju.",
+  "pa_error_invalid": "Nieprawidłowy telefon lub PIN albo brak aktywnego dostępu do Panelu.",
   "pa_error_code_invalid": "Kod jest niepoprawny lub wygasł. W razie potrzeby rozpocznij logowanie ponownie.",
   "pa_error_limit": "Zbyt wiele prób. Odczekaj przed kolejną próbą.",
   "pa_error_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj później.",
   "pa_code_remaining": "Pozostały czas:",
-  "pa_code_expired": "Kod wygasł. Rozpocznij logowanie ponownie."
+  "pa_code_expired": "Kod wygasł. Rozpocznij logowanie ponownie.",
+  "pa_pin": "PIN pracownika"
 }

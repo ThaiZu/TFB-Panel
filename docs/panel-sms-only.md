@@ -1,9 +1,9 @@
-# SMS-only Panel sign-in
+# Panel phone + PIN + SMS sign-in
 
-Deploy compatible API before Panel. No migration or password reset is required. Existing central account/employee/shop links and active membership are still required. This changes sign-in only: account creation in Admin and passwords used by other applications are unchanged.
+Deploy API, Panel and Admin together: phone and four-digit employee PIN are required before SMS. Old phone-only clients receive 422. No new migration or password reset. Existing employee PIN must have a valid pin_hash and must not require reset; legacy plaintext PIN is not accepted here.
 
-Desktop and PWA use phone -> SMS code. AuthService.begin forwards only phone, not password. Existing API OTP limits/cooldown/five-minute expiry and12-hour absolute session remain. No session is issued before valid SMS confirmation. Generic sent message also covers unknown/ineligible numbers without actually sending a code. Existing sessions and account-change revocation remain compatible.
+Desktop and PWA forward phone and PIN only. Wrong PIN/unknown or inactive account receives 401 without SMS; missing/malformed PIN receives 422. Valid SMS confirmation alone creates the 12-hour session. Existing cooldown, limits, expiry and account-change revocation remain.
 
-Validation: tests/contract/PanelSmsOnlyTest.php exercises the actual AuthService payload and actual Twig in5languages, desktop/PWA and both login steps (21 checks). API Unit/Panel regression covers SMS/session behavior. No real SMS or live account sign-in was performed. Existing legacy live-login Playwright test predates the SMS flow and was not executed.
+Admin hides and disables password fields. Omitted/empty password for a new account produces an unexposed random secret hash; existing central-account passwords remain unchanged.
 
-Staging verification: enter linked phone, receive SMS, confirm once, check dashboard. Wrong/expired/reused code must fail; resend after60s replaces code without extending deadline. Unknown/inactive phone gets no SMS or session. Check desktop/PWA and12-hour reauthentication. Use controlled test accounts; existing credentials need not be changed.
+Validation: tests/contract/PanelPinSmsTest.php tests actual service payload and Twig across five languages, desktop/PWA and both steps. API Unit/Panel tests cover PIN validation, SMS and optional account password. No real SMS sent. Verify controlled linked account with correct PIN, SMS, resend, wrong/reset PIN and expired code on staging.
