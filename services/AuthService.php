@@ -47,6 +47,15 @@ class AuthService
         \GlobalRegistry::set('user',$this->jwtService->getLoggedUserObj());
         return true;
     }
+    public function changePin(array $data): array
+    {
+        $result=$this->loginRepository->request('change-pin',[
+            'refresh_token'=>$this->cookieManager->getRefreshToken(),
+            'current_pin'=>$data['current_pin'] ?? null,'new_pin'=>$data['new_pin'] ?? null,'pin_confirm'=>$data['pin_confirm'] ?? null,
+        ]);
+        if (($result['status'] ?? 0)===200 && !$this->save($result)) return ['status'=>503,'error'=>'PANEL_AUTH_UNAVAILABLE'];
+        return $result;
+    }
     public function logout(): void
     {
         $refresh=$this->cookieManager->getRefreshToken();
