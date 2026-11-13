@@ -1,0 +1,10 @@
+{% if panel_session_deadline|default(0) > 0 %}
+<script>
+(function(){
+ const deadline={{ panel_session_deadline|json_encode|raw }}*1000;
+ function checkPanelDeadline(){ if(Date.now()>=deadline) window.location.replace({{ (root ~ '/Auth/logout')|json_encode|raw }}); }
+ setTimeout(checkPanelDeadline,Math.max(0,Math.min(43200000,deadline-Date.now())));
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkPanelDeadline();});
+})();
+</script>
+{% endif %}

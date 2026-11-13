@@ -18,7 +18,9 @@ class AuthMiddleware
     public function handle(): void
     {
 
-        if ($this->authService->ensureValidSession()) {
+        try { $valid = $this->authService->ensureValidSession(); }
+        catch (\RuntimeException) { http_response_code(503);header('Cache-Control: no-store');echo 'Service temporarily unavailable';exit; }
+        if ($valid) {
             // TODO: odkomentowac po wdrozeniu billing-service
             $this->checkLicense();
             $this->checkRoyaltyBlocking();

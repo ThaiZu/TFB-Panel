@@ -1,32 +1,10 @@
 <?php
 namespace App\User\Repositories;
-
 use App\User\Core\ApiClient;
-use App\User\Core\JWTModel;
-
-class LoginRepository{
-    private $apiClient;
-
-    public function __construct(ApiClient $apiClient) {
-        $this->apiClient = $apiClient;
-    }
-
-    public function login($data)
-    {
-        $response = $this->apiClient->login("/panel/authenticate", $data);
-
-        if (isset($response['token']) && isset($response['refresh_token'])) {
-            return new JWTModel($response);
-        }
-        return null;
-    }
-
-    public function refresh($refreshToken) {
-        $response = $this->apiClient->login('/panel/refresh', ['refresh_token' => $refreshToken]);
-
-        if (isset($response['token']) && isset($response['refresh_token'])) {
-            return new JWTModel($response);
-        }
-        return null;
-    }
+class LoginRepository
+{
+    public function __construct(private ApiClient $apiClient) {}
+    public function request(string $operation,array $data=[]): array { return $this->apiClient->panelAuth($operation,$data); }
+    public function login($data): array { return $this->request('login',$data); }
+    public function refresh($token): array { return $this->request('refresh',['refresh_token'=>$token]); }
 }
