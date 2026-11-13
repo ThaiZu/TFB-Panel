@@ -99,20 +99,6 @@
                         <div class="divider mt-4">
                             <div class="divider-text">{{ translations.credentials ?? 'Dane logowania' }}</div>
                         </div>
-                        <div class="row g-3">
-                            <div class="col-12 col-xl-6">
-                                <label class="form-label" for="login">{{ translations.login ?? 'Login' }}</label>
-                                <input type="text" id="login" class="form-control" name="login"
-                                       value="{{ employee.getLogin() }}" autocomplete="off">
-                                <div class="form-text">{{ translations.login_hint ?? 'Pozostaw puste, aby nie zmieniac loginu.' }}</div>
-                            </div>
-                            <div class="col-12 col-xl-6">
-                                <label class="form-label" for="password">{{ translations.password ?? 'Haslo' }}</label>
-                                <input type="password" id="password" class="form-control" name="password"
-                                       value="" autocomplete="new-password">
-                                <div class="form-text">{{ translations.password_hint ?? 'Pozostaw puste, aby nie zmieniac hasla.' }}</div>
-                            </div>
-                        </div>
                         <div class="row mt-3 g-3">
                             <div class="col-3">
                                 <label class="form-label" for="pin">{{ translations.pin ?? 'Pin' }}</label>
@@ -163,9 +149,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const firstNameInp   = document.getElementById('first_name');
     const surnameInp     = document.getElementById('surname');
     const displayNameInp = document.getElementById('display_name');
-    const loginInp       = document.getElementById('login');
     let displayNameTouched = displayNameInp.value.trim().length > 0;
-    let loginTouched       = loginInp.value.trim().length > 0;
     const workstationsSelect = document.getElementById('workstations');
     const pinInp       = document.getElementById('pin');
 
@@ -184,7 +168,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     displayNameInp.addEventListener('input', () => displayNameTouched = true);
-    loginInp.addEventListener('input',       () => loginTouched       = true);
     function generateUserDetails() {
         const firstName = firstNameInp.value.trim();
         const surname   = surnameInp.value.trim();
@@ -192,11 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!displayNameTouched) {
             displayNameInp.value = firstName + ' ' + surname.charAt(0).toUpperCase() + '.';
         }
-        if (!loginTouched) {
-            const fn = firstName.toLowerCase().replace(/\s+/g, '').slice(0, 3);
-            const sn = surname.toLowerCase().replace(/\s+/g, '').slice(0, 3);
-            loginInp.value = fn + '_' + sn;
-        }
+
     }
     firstNameInp.addEventListener('keyup', generateUserDetails);
     surnameInp.addEventListener('keyup',   generateUserDetails);
@@ -216,7 +195,6 @@ document.addEventListener('DOMContentLoaded', () => {
             phone_country: document.getElementById('phone-country').value,
             lang_code:    document.getElementById('lang_code').value,
             employment_type: document.getElementById('employment_type').value,
-            login:        loginInp.value.trim(),
             workstations: Array.from(workstationsSelect.selectedOptions).map(opt => opt.value),
             pin:     pinInp.value
         };
@@ -224,10 +202,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (payload.phone === document.getElementById('phone').defaultValue && !payload.phone_country) delete payload.phone;
         if (!payload.pin) delete payload.pin;
 
-        const passwordVal = document.getElementById('password').value;
-        if (passwordVal && passwordVal.trim().length > 0) {
-            payload.password = passwordVal;
-        }
+
         try {
             const resp = await api('/ajax/employees/' + employeeId, { method: 'PATCH', data: payload });
             if (!(resp && (resp.success || resp.ok))) {

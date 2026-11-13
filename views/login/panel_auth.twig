@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="{{ lang_code|default('en') }}"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ translations.pa_title }}</title>
+<link rel="stylesheet" href="{{ root }}/assets/css/bootstrap.css">
+<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css">
+<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css">
+{% if mobile_login %}{% include 'layouts/pwa/pwa_head_meta.twig' %}{% endif %}
+<style>body{min-height:100dvh;background:#f3f5f9;display:grid;place-items:center;padding:20px}.pa-card{width:100%;max-width:460px}.pa-card input,.pa-card button{min-height:48px}.pa-actions{display:flex;gap:12px;flex-wrap:wrap}.pa-actions>*{flex:1}#pa-code{font-size:1.5rem;letter-spacing:.3em}</style>
+</head><body class="fb-ui"><main class="card fb-card pa-card"><div class="card-body p-4">
+<h1 class="h4">{{ translations.pa_title }}</h1><p class="text-muted">{{ pending ? translations.pa_code_intro : translations.pa_intro }}</p>
+{% if auth_error %}<div class="alert alert-danger" role="alert">{{ attribute(translations,'pa_error_' ~ auth_error) }}</div>{% endif %}
+{% if auth_notice %}<div class="alert alert-success" role="status">{{ translations.pa_sent }}</div>{% endif %}
+<form method="post" autocomplete="on">
+<input type="hidden" name="_csrf" value="{{ auth_csrf }}"><input type="hidden" name="action" value="{{ pending ? 'confirm' : 'login' }}">
+{% if pending %}
+{% if pending_deadline|default(0) > 0 %}<p class="small text-muted">{{ translations.pa_code_remaining }} <output id="pa-remaining" role="timer"></output></p>{% endif %}
+<label for="pa-code" class="form-label">{{ translations.pa_code }}</label>
+<input id="pa-code" class="form-control mb-3" type="text" name="code" inputmode="numeric" pattern="[0-9]{6}" minlength="6" maxlength="6" autocomplete="one-time-code" required autofocus>
+{% else %}
+<label for="pa-phone" class="form-label">{{ translations.pa_phone }}</label><input id="pa-phone" class="form-control mb-2" type="tel" name="phone" autocomplete="username" maxlength="80" placeholder="+32 470 12 34 56" required aria-describedby="pa-phone-help">
+<p id="pa-phone-help" class="small text-muted">{{ translations.pa_phone_hint }}</p>
+<label for="pa-password" class="form-label">{{ translations.pa_password }}</label><input id="pa-password" class="form-control mb-3" type="password" name="password" autocomplete="current-password" maxlength="128" required>
+{% endif %}
+<button class="btn btn-primary w-100" type="submit">{{ pending ? translations.pa_confirm : translations.pa_login }}</button>
+</form>
+{% if pending %}<div class="pa-actions mt-3">
+<form method="post"><input type="hidden" name="_csrf" value="{{ auth_csrf }}"><input type="hidden" name="action" value="resend"><button class="btn btn-outline-secondary w-100" type="submit">{{ translations.pa_resend }}</button></form>
+<form method="post"><input type="hidden" name="_csrf" value="{{ auth_csrf }}"><input type="hidden" name="action" value="cancel"><button class="btn btn-outline-secondary w-100" type="submit">{{ translations.pa_cancel }}</button></form></div>{% endif %}
+<p class="small text-muted mt-3 mb-0">{{ translations.pa_session_hint }}</p>
+</div></main>
+{% if pending and pending_deadline|default(0) > 0 %}<script>
+(()=>{const end={{ pending_deadline|json_encode|raw }}*1000,output=document.getElementById('pa-remaining');function tick(){const seconds=Math.max(0,Math.ceil((end-Date.now())/1000));output.textContent=seconds?`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`:{{ translations.pa_code_expired|json_encode|raw }};}tick();setInterval(tick,1000);})();
+</script>{% endif %}
+</body></html>

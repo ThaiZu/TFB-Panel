@@ -7,8 +7,8 @@ class LoginValidator {
     public static function validate($data) {
         $errors = [];
 
-        if (empty($data['login'])) {
-            $errors[] = 'Login is required';
+        if (empty($data['phone'])) {
+            $errors[] = 'Phone is required';
         }
 
         if (empty($data['password'])) {

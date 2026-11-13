@@ -7,8 +7,10 @@ use Firebase\JWT\Key;
 class JwtService {
 
     public function getTokenData($token){
-        list($header, $token_payload, $signature) = explode('.', $token);
-        $token_payload_decoded = json_decode($this->base64UrlDecode($token_payload), true);
+        if (!is_string($token) || strlen($token)>32768 || count(explode('.', $token))!==3) return null;
+        $parts=explode('.', $token);
+        $token_payload_decoded=json_decode(base64_decode(strtr($parts[1], '-_', '+/'), true) ?: '', true);
+        if (!is_array($token_payload_decoded) || !isset($token_payload_decoded['sub'],$token_payload_decoded['exp'],$token_payload_decoded['owner_name'],$token_payload_decoded['owner_role'],$token_payload_decoded['owner_lang_code'],$token_payload_decoded['permissions'])) return null;
         $token_payload_decoded['id_owner'] = $token_payload_decoded['sub'];
         $token_payload_decoded['owner_id_shop'] = $token_payload_decoded['id_shop'] ?? null;
         $token_payload_decoded['expiry_date'] = $this->getTokenExpireDate($token_payload_decoded['exp']);
@@ -44,7 +46,7 @@ class JwtService {
 
         $token_data = $this->getTokenData($token);
 
-        return $token_data['logged_user'];
+        return $token_data['logged_user'] ?? false;
     }
 
     private function base64UrlDecode($data) {

@@ -1,49 +1,34 @@
 <?php
 namespace App\User\Controllers;
 use App\User\Core\ServiceFactory;
-use App\Validators\LoginValidator;
-use GlobalRegistry;
-require_once 'vendor/autoload.php';  // Ścieżka do autoloadera Composera
+use App\User\Core\FranchiseCsrf;
 class Auth extends Controller
 {
-    private $authService;
-    public function __construct(ServiceFactory $serviceFactory) {
-        $this->authService = $serviceFactory->createAuthService();
-    }
-    public function index() {
-        $isPwa = GlobalRegistry::get("appMode") === "pwa";
-        if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $errors = LoginValidator::validate($_POST);
-            if (!empty($errors)) {
-                $view = $isPwa ? "login/pwa_login" : "login/login";
-                $this->view($view, ['errors' => $errors]);
-                return;
-            }
-            $user = $this->authService->login($_POST);
-            if ($user) {
-                if ($isPwa) {
-                    redirect("pwa");
-                } else {
-                    // Redirect back to the page the user was on before being sent to login
-                    $next = $_GET['next'] ?? null;
-                    if ($next && str_starts_with($next, '/') && !str_contains($next, '//') && !str_contains($next, 'javascript:')) {
-                        header('Location: ' . ROOT . $next);
-                        die;
+    protected $authService;
+    public function __construct(ServiceFactory $serviceFactory) { $this->authService=$serviceFactory->createAuthService(); }
+    public function index() { $this->screen(\GlobalRegistry::get('appMode')==='pwa'); }
+    protected function screen(bool $mobile): void
+    {
+        header('Cache-Control: no-store');$message=null;$notice=null;
+        if ($_SERVER['REQUEST_METHOD']==='POST') {
+            if (!FranchiseCsrf::validate($_POST['_csrf'] ?? null)) { http_response_code(403);$message='csrf'; }
+            else {
+                $action=$_POST['action'] ?? 'login';
+                if ($action==='cancel') $this->authService->cancelChallenge();
+                else {
+                    $result=match($action){'login'=>$this->authService->begin($_POST),'confirm'=>$this->authService->confirm(is_string($_POST['code'] ?? null)?$_POST['code']:''),'resend'=>$this->authService->resend(),default=>['status'=>422]};
+                    $status=(int)($result['status'] ?? 503);
+                    if ($action==='confirm' && $status===200) {
+                        $next=$_GET['next'] ?? null;
+                        if (!$mobile && is_string($next) && preg_match('~^/(?!/)[^\\x00-\\x20\\\\]*$~D',$next) && !str_contains($next, '://')) { header('Location: '.ROOT.$next);exit; }
+                        redirect($mobile?'pwa':'statistics/sales');return;
                     }
-                    redirect("statistics/sales");
+                    if ($status===202 || ($action==='resend' && $status===200)) $notice='sent';
+                    else $message=$status===429?'limit':($status>=500?'unavailable':($action==='login'?'invalid':'code_invalid'));
                 }
             }
         }
-        $view = $isPwa ? "login/pwa_login" : "login/login";
-        $this->view($view);
+        $this->view('login/panel_auth',['pending'=>$this->authService->pending(),'auth_error'=>$message,'auth_notice'=>$notice,'auth_csrf'=>FranchiseCsrf::token(),'mobile_login'=>$mobile,'pending_deadline'=>(int)($_COOKIE['panel_login_expires_at'] ?? 0)]);
     }
-    public function logout() {
-        $this->authService->logout();
-        $appMode = GlobalRegistry::get("appMode");
-        if ($appMode === "pwa") {
-            redirect('pwa/login');
-        } else {
-            redirect('Auth');
-        }
-    }
+    public function logout() { $this->authService->logout();redirect(\GlobalRegistry::get('appMode')==='pwa'?'pwa/login':'Auth'); }
 }

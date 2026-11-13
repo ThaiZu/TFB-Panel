@@ -80,7 +80,7 @@ if (isset($_COOKIE['user_access_token'])) {
 
     $loggedUser = $jwtService->getLoggedUserObj();
     GlobalRegistry::set('user', $loggedUser);
-    GlobalRegistry::set('lang_code', $loggedUser->getLanguageCode());
+    if ($loggedUser) GlobalRegistry::set('lang_code', $loggedUser->getLanguageCode());
 }
 
 $app = new App($authMiddleware);

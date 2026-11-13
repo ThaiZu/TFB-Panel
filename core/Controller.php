@@ -66,6 +66,7 @@ class Controller
         $data['successes'] = $this->successes;
         $data['lang_code'] = $langCode;
 
+        $data['panel_session_deadline'] = (int)($_COOKIE['panel_session_deadline'] ?? 0);
         $data['root'] = ROOT;
         $data['shared_files_url'] = SHARED_FILES_URL;
         $data['currency_symbol'] = APP_CURRENCY_SYMBOL;

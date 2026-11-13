@@ -151,6 +151,21 @@ class ApiClient
     }
 
 
+    /** Dedicated MFA transport; does not change shared endpoint or token handling. */
+    public function panelAuth(string $operation, array $data): array
+    {
+        if (!in_array($operation, ['login','confirm','resend','session','refresh','logout'], true)) throw new \InvalidArgumentException('Unknown authentication operation');
+        $ch = curl_init($this->baseUrl . '/panel/auth/' . $operation);
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true,
+            CURLOPT_POSTFIELDS=>json_encode($data), CURLOPT_HTTPHEADER=>['Content-Type: application/json'],
+            CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2, CURLOPT_CONNECTTIMEOUT=>5, CURLOPT_TIMEOUT=>15]);
+        $raw=curl_exec($ch);$status=(int)curl_getinfo($ch,CURLINFO_HTTP_CODE);curl_close($ch);
+        $result=is_string($raw) ? json_decode($raw,true) : null;
+        if (!$status || !is_array($result)) return ['status'=>503,'error'=>'PANEL_AUTH_UNAVAILABLE'];
+        $result['status']=$status;
+        return $result;
+    }
+
     public function login($endpoint, $data) {
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
