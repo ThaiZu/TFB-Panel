@@ -391,5 +391,6 @@
     "allergen.title": "__14 głównych alergenów__",
     "allergen.title2": "Alergeny",
     "allergen.names": "Alergeny: {names}",
-    "scheduled_price": "Cena zaplanowana"
+    "scheduled_price": "Cena zaplanowana",
+    "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana."
 }

@@ -128,6 +128,7 @@
                                     </button>
                                 </td>
                             `;
+                        if (Number(packaging.editable_price_by_franchisee)!==1) row.querySelectorAll('button').forEach(button=>button.remove());
                         packagingsTableBody.appendChild(row);
                     });
                 })

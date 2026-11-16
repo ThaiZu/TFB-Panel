@@ -41,7 +41,7 @@
                                         {% for material in materials %}
                                         
 
-                                            <tr data-category="{{ material.getCategoryName()|default('—') }}" data-material-name="{{ material.getName()|lower }}" data-source-type="{{ material.getSourceType() ?? '' }}">
+                                            <tr data-material-id="{{ material.getId() }}" data-central-price="{{ material.getSuggestedBaseUnitPriceNet() is not null ? material.getSuggestedBaseUnitPriceNet() : '' }}" data-category="{{ material.getCategoryName()|default('—') }}" data-material-name="{{ material.getName()|lower }}" data-source-type="{{ material.getSourceType() ?? '' }}">
                                                 <td>
                                                     <div class="fw-semibold">{{ material.getName() }}</div>
                                                     <div class="small text-muted">ID: {{ material.getId() }}</div>
@@ -101,7 +101,7 @@
                         {% endif %}
                         <div class="row mt-4">
                             <div class="col-12">
-                                <button class="btn btn-primary" onclick="reloadAvgPrice()">{{ translations['recalculate_avg_price_for_all'] }}</button>
+                                <small class="text-muted">{{ translations.op_panel_hint }}</small>
                             </div>
                         </div>
                     </div>
@@ -362,6 +362,14 @@
 
         let insertModal = new bootstrap.Modal(document.getElementById('insertModal'), {});
         document.getElementById('id_material').value = idMaterial;
+        const materialRow=document.querySelector('tr[data-material-id="'+idMaterial+'"]');
+        const priceInput=document.getElementById('pack_price_net');
+        const raw=materialRow?.dataset.centralPrice;
+        priceInput.readOnly=materialRow?.dataset.sourceType==='OPEN'&&raw!==undefined&&raw!=='';
+        priceInput.value='';
+        const updateManagedPrice=()=>{if(priceInput.readOnly){const size=Number(document.getElementById('pack_size').value);priceInput.value=size>0?(Number(raw)*size).toFixed(8):'';}};
+        document.getElementById('pack_size').oninput=updateManagedPrice;
+
         document.getElementById('id_material_unit').value = idMaterialUnit;
         document.getElementById('pack_size_unit').value = unitName;
         document.getElementById('material_name').innerText = materialName;

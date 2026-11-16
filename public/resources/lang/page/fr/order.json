@@ -326,5 +326,6 @@
   "product_presentation": "Affichage des produits",
   "product_view_table": "Tableau",
   "product_view_cards": "Produits avec photos",
-  "no_image": "Aucune image"
+  "no_image": "Aucune image",
+  "op_panel_hint": "Les prix OPEN sont définis dans Admin. Sans prix central, vous devez saisir un prix pour votre magasin lors de la réception ; une fois le prix défini dans Admin, la modification est bloquée."
 }

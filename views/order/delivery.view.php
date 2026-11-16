@@ -131,7 +131,16 @@
 
                                 $diff = $deliveredQty - $orderedQty;
                             ?>
-                            <tr class="<?= $rowClass ?>"
+                            <?php
+                                $priceManaged=array_key_exists($product->getIdMaterial(),$managed_open_prices??[]);
+                                if($priceManaged){
+                                    $unitCode=strtolower(trim($product->getUnitName()));
+                                    $factor=in_array($unitCode,['kg','l','lt'],true)?1000:1;
+                                    $packPrice=(float)$managed_open_prices[$product->getIdMaterial()]*$packSize*$factor;
+                                    $totalPrice=$packPrice*$deliveredQty;
+                                }
+                            ?>
+                            <tr data-price-managed="<?= $priceManaged ? '1':'0' ?>" class="<?= $rowClass ?>"
                                 data-pack-size="<?= $packSize ?>"
                                 data-pack-price="<?= $packPrice ?>"
                                 data-original-price="<?= $packPrice ?>"
@@ -182,7 +191,7 @@
                                         <span class="unit_price"><?= $packPrice ?></span>
                                         <span><?= APP_CURRENCY_SYMBOL ?></span>
                                         <?php if ($order->getShipmentRevision()===0): ?><button class="btn btn-link p-0 border-0 text-muted"
-                                                onclick="openQtyModal(this, true)"
+                                                <?= $priceManaged ? 'hidden' : '' ?> onclick="openQtyModal(this, true)"
                                                 title="<?= $translations['edit_price'] ?? 'Zmień cenę' ?>"
                                                 style="font-size:.7rem; line-height:1; vertical-align:middle">
                                             <i class="bi bi-pencil"></i>
@@ -326,6 +335,9 @@
 
         const qtyInput   = document.getElementById(`qtyModalInput`);
         const priceInput = document.getElementById(`qtyModalPrice`);
+        const managed=_qtyModalRow.dataset.priceManaged==='1';
+        if(priceMode&&managed)return;
+        priceInput.readOnly=managed;
 
         qtyInput.value   = getDeliveredVal(_qtyModalRow);
         priceInput.value = getCurrentPrice(_qtyModalRow).toFixed(2);
