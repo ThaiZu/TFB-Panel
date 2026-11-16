@@ -84,5 +84,16 @@
   "od_loading": "Chargement…",
   "od_empty": "Aucune caisse POS dans ce magasin.",
   "od_saved": "Caisse d’impression enregistrée.",
-  "od_failed": "Impossible de charger ou d’enregistrer les paramètres. Réessayez."
+  "od_failed": "Impossible de charger ou d’enregistrer les paramètres. Réessayez.",
+  "lp_title": "Imprimante des étiquettes produits",
+  "lp_intro": "Choisissez un seul POS pour imprimer les étiquettes Kitchen. Ce réglage est indépendant des commandes.",
+  "lp_device": "Appareil d’impression",
+  "lp_auto": "Imprimer après réception des produits fabriqués depuis Kitchen",
+  "lp_auto_hint": "Créer une étiquette par pièce reçue dont le format est configuré. Imprimer manuellement les produits au poids. Maximum 1000 étiquettes par réception ; les lots plus grands doivent être demandés manuellement en plusieurs parties.",
+  "lp_save": "Enregistrer",
+  "lp_reload": "Actualiser",
+  "lp_disabled": "Aucun appareil sélectionné — impression suspendue",
+  "lp_loading": "Chargement…",
+  "lp_saved": "Réglages des étiquettes enregistrés.",
+  "lp_failed": "Impossible de charger ou enregistrer les réglages. Actualisez et réessayez."
 }

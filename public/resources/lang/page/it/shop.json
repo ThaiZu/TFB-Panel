@@ -84,5 +84,16 @@
   "od_loading": "Caricamento…",
   "od_empty": "Nessuna cassa POS in questo negozio.",
   "od_saved": "Cassa di stampa salvata.",
-  "od_failed": "Impossibile caricare o salvare le impostazioni. Riprova."
+  "od_failed": "Impossibile caricare o salvare le impostazioni. Riprova.",
+  "lp_title": "Stampante etichette prodotto",
+  "lp_intro": "Seleziona un solo POS per stampare le etichette Kitchen. Impostazione indipendente dalla stampa degli ordini.",
+  "lp_device": "Dispositivo di stampa",
+  "lp_auto": "Stampa dopo la ricezione dei prodotti preparati da Kitchen",
+  "lp_auto_hint": "Crea un’etichetta per pezzo ricevuto con formato configurato. Stampa manualmente i prodotti a peso. Massimo 1000 etichette per ricezione; richiedi manualmente i lotti più grandi in più parti.",
+  "lp_save": "Salva",
+  "lp_reload": "Aggiorna",
+  "lp_disabled": "Nessun dispositivo selezionato — stampa sospesa",
+  "lp_loading": "Caricamento…",
+  "lp_saved": "Impostazioni etichette salvate.",
+  "lp_failed": "Impossibile caricare o salvare. Aggiorna e riprova."
 }

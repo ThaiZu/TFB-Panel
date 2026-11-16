@@ -1,0 +1,6 @@
+<?php
+require __DIR__.'/../../public/vendor/autoload.php';
+$layout='<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{font-family:Arial;padding:16px}select{min-width:240px}</style></head><body>{% block content %}{% endblock %}{% block scripts %}{% endblock %}</body></html>';
+$twig=new Twig\Environment(new Twig\Loader\ChainLoader([new Twig\Loader\ArrayLoader(['layouts/franchise_ui.twig'=>$layout]),new Twig\Loader\FilesystemLoader(__DIR__.'/../../views')]),['strict_variables'=>true,'autoescape'=>'html']);$checks=0;$out=$argv[1]??sys_get_temp_dir();
+foreach(['pl','en','fr','nl','it'] as $lang){$t=json_decode(file_get_contents(__DIR__.'/../../public/resources/lang/page/'.$lang.'/shop.json'),true,512,JSON_THROW_ON_ERROR);foreach($t as $key=>$value)if(str_starts_with($key,'lp_')){if(!is_string($value)||trim($value)==='')throw new RuntimeException('Missing label');$checks++;}$html=$twig->render('shop/label-printer.twig',['root'=>'/panel','translations'=>$t,'csrf'=>'fixture-token']);if(!str_contains($html,'fixture-token')||!str_contains($html,'lp-auto'))throw new RuntimeException('Missing settings');file_put_contents($out.'/label-printer-'.$lang.'.html',$html);$checks++;}
+echo "PASS: $checks Panel label-printer render/translation checks\n";

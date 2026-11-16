@@ -84,5 +84,16 @@
   "od_loading": "Ładowanie…",
   "od_empty": "Brak kasy POS w tym sklepie.",
   "od_saved": "Zapisano wybór kasy.",
-  "od_failed": "Nie udało się pobrać lub zapisać ustawień. Spróbuj ponownie."
+  "od_failed": "Nie udało się pobrać lub zapisać ustawień. Spróbuj ponownie.",
+  "lp_title": "Drukarka etykiet produktowych",
+  "lp_intro": "Wybierz jeden POS, który będzie drukował etykiety z Kitchen. Ustawienie jest niezależne od drukowania zamówień.",
+  "lp_device": "Urządzenie drukujące",
+  "lp_auto": "Drukuj po przyjęciu wyprodukowanych produktów z Kitchen",
+  "lp_auto_hint": "Automatycznie utwórz jedną etykietę na przyjętą sztukę produktu z ustawionym formatem etykiety. Produkty wagowe drukuj ręcznie. Maksymalnie 1000 etykiet na jedno przyjęcie; większe partie wymagają ręcznego zlecenia w częściach.",
+  "lp_save": "Zapisz",
+  "lp_reload": "Odśwież",
+  "lp_disabled": "Nie wybrano urządzenia — druk wstrzymany",
+  "lp_loading": "Wczytywanie…",
+  "lp_saved": "Zapisano ustawienia drukowania etykiet.",
+  "lp_failed": "Nie udało się zapisać lub pobrać ustawień. Odśwież i spróbuj ponownie."
 }

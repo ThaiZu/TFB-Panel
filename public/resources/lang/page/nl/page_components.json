@@ -427,5 +427,6 @@
   "nav_team_responsibility": "Verantwoordelijkheidskaart",
   "nav_team_shift": "Bezetting per dienst",
   "weekly_template": "Weekplan",
-  "production_planning_calendar": "Productiekalender"
+  "production_planning_calendar": "Productiekalender",
+  "lp_title": "Printer voor productetiketten"
 }
