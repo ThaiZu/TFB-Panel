@@ -326,5 +326,6 @@
   "product_presentation": "Product presentation",
   "product_view_table": "Table",
   "product_view_cards": "Products with images",
-  "no_image": "No image"
+  "no_image": "No image",
+  "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked."
 }

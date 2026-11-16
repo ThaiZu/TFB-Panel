@@ -2,7 +2,7 @@
 <div class="page-content"><div class="section">
     <?php if (!empty($errors)): ?><div class="alert alert-danger"><?= implode('<br>', $errors) ?></div><?php endif; ?>
     <div class="card fb-card mb-3"><div class="card-body">
-        <p class="mb-0"><?= $translations['manual_open_delivery_description'] ?></p>
+        <p class="mb-0"><?= $translations['manual_open_delivery_description'] ?><br><span class="small"><?= $translations['op_panel_hint'] ?></span></p>
     </div></div>
     <div class="card fb-card"><div class="card-body">
         <div class="row g-3 mb-3">
@@ -14,7 +14,7 @@
 <div class="manual-delivery-table-wrapper mt-4"><table class="table align-middle manual-delivery-table"><colgroup><col class="manual-col-material"><col class="manual-col-supplier"><col class="manual-col-package"><col class="manual-col-price"><col class="manual-col-date"><col class="manual-col-actions"></colgroup><thead><tr><th><?= $translations['manual_open_delivery_material'] ?></th><th><?= $translations['manual_open_delivery_supplier'] ?></th><th><?= $translations['manual_open_delivery_packages_size'] ?></th><th><?= $translations['manual_open_delivery_price_per_package_unit_price'] ?></th><th><?= $translations['manual_open_delivery_date_comment'] ?></th><th></th></tr></thead>
             <tbody id="items"><tr><td colspan="6" class="text-center text-muted"><?= $translations['manual_open_delivery_no_items'] ?></td></tr></tbody>
             <tfoot id="itemForm" class="table-light"><tr>
-                <td><label class="visually-hidden" for="material"><?= $translations['manual_open_delivery_choose_material'] ?></label><select id="material" class="form-select choices" aria-label="<?= $translations['manual_open_delivery_choose_material'] ?>"><option value=""><?= $translations['manual_open_delivery_choose_material'] ?></option><?php foreach ($materials as $material): ?><option value="<?= $material->getId() ?>" data-unit-id="<?= $material->getIdUnit() ?>"><?= htmlspecialchars($material->getName()) ?></option><?php endforeach; ?></select></td>
+                <td><label class="visually-hidden" for="material"><?= $translations['manual_open_delivery_choose_material'] ?></label><select id="material" class="form-select choices" aria-label="<?= $translations['manual_open_delivery_choose_material'] ?>"><option value=""><?= $translations['manual_open_delivery_choose_material'] ?></option><?php foreach ($materials as $material): ?><option value="<?= $material->getId() ?>" data-unit-id="<?= $material->getIdUnit() ?>" data-central-price="<?= htmlspecialchars((string)($material->getSuggestedBaseUnitPriceNet() ?? ''), ENT_QUOTES) ?>"><?= htmlspecialchars($material->getName()) ?></option><?php endforeach; ?></select></td>
                 <td id="supplierField"><label class="visually-hidden" for="supplier"><?= $translations['manual_open_delivery_supplier'] ?></label><div id="supplierSelectActions" class="supplier-select-actions"><select id="supplier" class="form-select" aria-label="<?= $translations['manual_open_delivery_supplier'] ?>"><option value=""><?= $translations['manual_open_delivery_choose_supplier'] ?></option><?php foreach ($suppliers as $supplier): ?><option value="<?= $supplier->getId() ?>"><?= htmlspecialchars($supplier->getName()) ?></option><?php endforeach; ?></select><button class="btn btn-sm btn-outline-primary" type="button" data-add-supplier="row" title="<?= $translations['manual_open_delivery_add_supplier'] ?>" aria-label="<?= $translations['manual_open_delivery_add_supplier'] ?>"><i class="bi bi-plus"></i></button></div><span id="globalSupplierDisplay" class="form-control-plaintext d-none text-truncate" title=""></span></td>
                 <td><label class="visually-hidden" for="packageCount"><?= $translations['manual_open_delivery_quantity'] ?></label><input id="packageCount" class="form-control mb-1" type="number" min="1" step="1" placeholder="<?= $translations['manual_open_delivery_quantity'] ?>" aria-label="<?= $translations['manual_open_delivery_quantity'] ?>"><label class="visually-hidden" for="packageSize"><?= $translations['manual_open_delivery_size'] ?></label><div class="input-group package-size-fields"><input id="packageSize" class="form-control" type="number" min="0.000001" step="0.001" placeholder="<?= $translations['manual_open_delivery_size'] ?>" aria-label="<?= $translations['manual_open_delivery_size'] ?>"><select id="unit" class="form-select" aria-label="<?= $translations['manual_open_delivery_unit'] ?>"><option value=""><?= $translations['manual_open_delivery_unit'] ?></option><?php foreach ($units as $unit): ?><option value="<?= $unit->getId() ?>"><?= htmlspecialchars($unit->getName()) ?></option><?php endforeach; ?></select></div></td>
                 <td><label class="visually-hidden" for="sourcePrice"><?= $translations['manual_open_delivery_package_price_net'] ?></label><input id="sourcePrice" class="form-control mb-1" type="number" min="0" step="0.0001" placeholder="<?= $translations['manual_open_delivery_package_price_net'] ?>" aria-label="<?= $translations['manual_open_delivery_package_price_net'] ?>"><label class="visually-hidden" for="unitPrice"><?= $translations['manual_open_delivery_unit_price_auto'] ?></label><input id="unitPrice" class="form-control" placeholder="<?= $translations['manual_open_delivery_unit_price_auto'] ?>" disabled></td>
@@ -114,7 +114,18 @@
    }
  };
  const selectedSupplier = () => els.globalSupplierEnabled.checked ? els.globalSupplier.value : els.supplier.value;
- function price(){ const s=parseFloat(els.packageSize.value), p=parseFloat(els.sourcePrice.value); els.unitPrice.value=s>0&&Number.isFinite(p)?(p/s).toFixed(6):''; }
+ function price(){
+   const material=els.material.selectedOptions[0],raw=material?.dataset.centralPrice;
+   const managed=raw!==undefined&&raw!=='';
+   const unit=String(els.unit.selectedOptions[0]?.textContent||'').trim().toLowerCase();
+   const factor=['kg','kilogram','kilograms','kilogramy','l','lt','liter','litre','litr','litry'].includes(unit)?1000:1;
+   const size=Number(els.packageSize.value)*factor;
+   els.sourcePrice.readOnly=managed;els.sourcePrice.required=!managed;
+   if(managed)els.sourcePrice.value=size>0?(Number(raw)*size).toFixed(8):'';
+   const value=els.sourcePrice.value;
+   els.unitPrice.value=size>0&&value!==''&&Number.isFinite(Number(value))?(Number(value)/size).toFixed(8):'';
+ }
+
  const unitCategory = name => {
    const normalized = String(name || '').trim().toLowerCase();
    if (['kg','kilogram','kilograms','kilogramy','g','gram','grams','gramy'].includes(normalized)) return 'mass';
@@ -140,11 +151,12 @@
    els.save.disabled=!rows.length; document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const index=+b.dataset.remove; rows.splice(index,1); if(editingIndex===index)reset(); else if(editingIndex!==null&&editingIndex>index)editingIndex--; render()}); document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>load(+b.dataset.edit)); }
  function load(i){ const r=rows[i]; editingIndex=i; document.getElementById('addItem').textContent='Zapisz zmiany'; document.getElementById('cancelEdit').classList.remove('d-none'); els.material.value=r.id_material; materialChoices.setChoiceByValue(String(r.id_material)); updateAvailableUnits(); if(!els.globalSupplierEnabled.checked){els.supplier.value=r.id_supplier; supplierChoices.supplier.setChoiceByValue(String(r.id_supplier));} els.packageCount.value=r.package_count; els.packageSize.value=r.package_size; els.unit.value=r.id_unit; els.sourcePrice.value=r.source_price; els.deliveryDate.value=r.delivery_date; els.comment.value=r.comment ?? ''; price(); document.getElementById('itemForm').scrollIntoView({block:'center',behavior:'smooth'}); }
  function reset(){ editingIndex=null; document.getElementById('addItem').textContent='Dodaj'; document.getElementById('cancelEdit').classList.add('d-none'); els.material.value=''; materialChoices.removeActiveItems(); if(!els.globalSupplierEnabled.checked){els.supplier.value=''; supplierChoices.supplier.removeActiveItems();} els.packageCount.value='';els.packageSize.value='';els.unit.value='';els.sourcePrice.value='';els.unitPrice.value='';els.comment.value='';els.deliveryDate.value=els.globalDateEnabled.checked?els.globalDate.value:today; }
- document.getElementById('addItem').onclick=()=>{ const count=els.packageCount.value, size=els.packageSize.value, supplier=selectedSupplier(); if(!els.material.value||!supplier||!Number.isInteger(Number(count))||Number(count)<1||!(Number(size)>0)||!els.unit.value||!(Number(els.sourcePrice.value)>=0)||!els.deliveryDate.value){showSnack(false,'Uzupełnij poprawnie wszystkie wymagane pola.');return;}
+ document.getElementById('addItem').onclick=()=>{ const count=els.packageCount.value, size=els.packageSize.value, supplier=selectedSupplier(); if(!els.material.value||!supplier||!Number.isInteger(Number(count))||Number(count)<1||!(Number(size)>0)||!els.unit.value||els.sourcePrice.value===''||!(Number(els.sourcePrice.value)>=0)||!els.deliveryDate.value){showSnack(false,'Uzupełnij poprawnie wszystkie wymagane pola.');return;}
    const r={id_material:+els.material.value,material_name:text('material'),id_supplier:+supplier,supplier_name:els.globalSupplierEnabled.checked?text('globalSupplier'):text('supplier'),package_count:+count,package_size:size,id_unit:+els.unit.value,unit_name:text('unit'),source_price:els.sourcePrice.value,comment:els.comment.value,delivery_date:els.deliveryDate.value};
    const updateIndex=editingIndex; const duplicate=rows.some((x,n)=>n!==updateIndex&&x.id_material===r.id_material&&x.id_supplier===r.id_supplier&&x.package_size===r.package_size&&x.id_unit===r.id_unit&&x.source_price===r.source_price&&x.delivery_date===r.delivery_date); if(duplicate){showSnack(false,'Taka pozycja jest już na liście.');return;} if(updateIndex===null)rows.push(r);else rows[updateIndex]=r; reset();render(); };
  document.getElementById('cancelEdit').onclick=reset;
- els.material.onchange=updateAvailableUnits;
+ els.material.onchange=()=>{els.sourcePrice.value='';updateAvailableUnits();price();};
+ els.unit.addEventListener('change',price);
  [els.packageSize,els.sourcePrice].forEach(e=>e.oninput=price);
  const updateGlobalSupplierDisplay = () => {
    const enabled = els.globalSupplierEnabled.checked;

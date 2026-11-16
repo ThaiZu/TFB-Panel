@@ -1,0 +1,10 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const source=fs.readFileSync('views/order/manual_open_delivery.view.php','utf8');
+const body=source.match(/ function price\(\)\{([\s\S]*?)\n \}/)[1];
+const els={material:{selectedOptions:[{dataset:{centralPrice:'6.5'}}]},unit:{selectedOptions:[{textContent:'g'}]},packageSize:{value:'500'},sourcePrice:{value:'999'},unitPrice:{value:''}};
+const context={els};vm.createContext(context);vm.runInContext('function price(){'+body+'};price()',context);
+assert.equal(els.sourcePrice.value,'3250.00000000');assert.equal(els.unitPrice.value,'6.50000000');assert.equal(els.sourcePrice.readOnly,true);
+els.material.selectedOptions[0].dataset.centralPrice='';els.sourcePrice.value='';vm.runInContext('price()',context);assert.equal(els.sourcePrice.readOnly,false);assert.equal(els.sourcePrice.required,true);assert.equal(els.unitPrice.value,'');
+els.sourcePrice.value='5';vm.runInContext('price()',context);assert.equal(els.unitPrice.value,'0.01000000');
+els.material.selectedOptions[0].dataset.centralPrice='0.00000000';vm.runInContext('price()',context);assert.equal(els.sourcePrice.value,'0.00000000');assert.equal(els.sourcePrice.readOnly,true);
+console.log('PASS: central package price, gram conversion, required local fallback, zero central price');

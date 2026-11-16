@@ -127,6 +127,10 @@ class OrderController extends Controller
     {
         $data['order'] = $this->safeFetch([$this->materialOrderService, 'getWithProductsAndInTransit'], $this->errors, $idOrder);
         $data['order']->sortProducts('material_name');
+        $data['managed_open_prices']=[];
+        foreach ($this->safeFetch([$this->materialService,'getByShop'],$this->errors,[]) as $material) {
+            if($material->getSourceType()==='OPEN' && $material->getSuggestedBaseUnitPriceNet()!==null) $data['managed_open_prices'][$material->getId()]=$material->getSuggestedBaseUnitPriceNet();
+        }
 
         $this->view("order/delivery", $data);
     }

@@ -384,5 +384,6 @@
     "allergen.sulphites": "Solfiti",
     "allergen.lupin": "Lupini",
     "allergen.molluscs": "Molluschi",
-    "scheduled_price": "Prezzo programmato"
+    "scheduled_price": "Prezzo programmato",
+    "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata."
 }

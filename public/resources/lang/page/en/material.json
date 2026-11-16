@@ -391,5 +391,6 @@
     "allergen.listAria": "List of allergens",
     "allergen.names": "Allergens: {names}",
     "allergen.title": "__14 major allergens__",
-    "allergen.title2": "Allergens"
+    "allergen.title2": "Allergens",
+    "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked."
 }

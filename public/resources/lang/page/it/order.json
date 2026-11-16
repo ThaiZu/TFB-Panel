@@ -290,5 +290,6 @@
   "product_presentation": "Visualizzazione dei prodotti",
   "product_view_table": "Tabella",
   "product_view_cards": "Prodotti con immagini",
-  "no_image": "Nessuna immagine"
+  "no_image": "Nessuna immagine",
+  "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata."
 }

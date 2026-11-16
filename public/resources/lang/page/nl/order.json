@@ -326,5 +326,6 @@
   "product_presentation": "Productweergave",
   "product_view_table": "Tabel",
   "product_view_cards": "Producten met afbeeldingen",
-  "no_image": "Geen afbeelding"
+  "no_image": "Geen afbeelding",
+  "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd."
 }

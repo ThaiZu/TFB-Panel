@@ -326,5 +326,6 @@
   "product_presentation": "Sposób prezentacji produktów",
   "product_view_table": "Tabela",
   "product_view_cards": "Produkty ze zdjęciami",
-  "no_image": "Brak zdjęcia"
+  "no_image": "Brak zdjęcia",
+  "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana."
 }
