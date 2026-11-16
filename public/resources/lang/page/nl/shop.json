@@ -84,5 +84,16 @@
   "od_loading": "Laden…",
   "od_empty": "Geen POS-kassa in deze winkel.",
   "od_saved": "Afdrukkassa opgeslagen.",
-  "od_failed": "Instellingen konden niet worden geladen of opgeslagen. Probeer opnieuw."
+  "od_failed": "Instellingen konden niet worden geladen of opgeslagen. Probeer opnieuw.",
+  "lp_title": "Printer voor productetiketten",
+  "lp_intro": "Selecteer één POS voor Kitchen-productetiketten. Dit staat los van het afdrukken van bestellingen.",
+  "lp_device": "Afdrukapparaat",
+  "lp_auto": "Afdrukken na ontvangst van bereide producten vanuit Kitchen",
+  "lp_auto_hint": "Maak één etiket per ontvangen stuk met een ingesteld etiketformaat. Druk gewogen producten handmatig af. Maximaal 1000 etiketten per ontvangst; vraag grotere partijen handmatig in delen aan.",
+  "lp_save": "Opslaan",
+  "lp_reload": "Vernieuwen",
+  "lp_disabled": "Geen apparaat geselecteerd — afdrukken gepauzeerd",
+  "lp_loading": "Laden…",
+  "lp_saved": "Instellingen voor productetiketten opgeslagen.",
+  "lp_failed": "Instellingen laden of opslaan mislukt. Vernieuw en probeer opnieuw."
 }

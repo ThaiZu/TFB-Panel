@@ -84,5 +84,16 @@
   "od_loading": "Loading…",
   "od_empty": "No POS register in this shop.",
   "od_saved": "Printing register saved.",
-  "od_failed": "Unable to load or save settings. Please try again."
+  "od_failed": "Unable to load or save settings. Please try again.",
+  "lp_title": "Product label printer",
+  "lp_intro": "Select one POS to print Kitchen product labels. This is independent of order printing.",
+  "lp_device": "Printing device",
+  "lp_auto": "Print after receiving produced products from Kitchen",
+  "lp_auto_hint": "Automatically create one label per received piece with a configured label format. Print weighted products manually. Maximum 1000 labels per receipt; larger batches must be requested manually in parts.",
+  "lp_save": "Save",
+  "lp_reload": "Reload",
+  "lp_disabled": "No device selected — printing paused",
+  "lp_loading": "Loading…",
+  "lp_saved": "Product label printer settings saved.",
+  "lp_failed": "Unable to save or load settings. Reload and try again."
 }
