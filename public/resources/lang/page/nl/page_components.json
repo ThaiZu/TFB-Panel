@@ -428,5 +428,12 @@
   "nav_team_shift": "Bezetting per dienst",
   "weekly_template": "Weekplan",
   "production_planning_calendar": "Productiekalender",
-  "lp_title": "Printer voor productetiketten"
+  "lp_title": "Printer voor productetiketten",
+  "tr_title": "Achterstallige winkeltaken",
+  "tr_description": "De uitvoeringstermijn van sommige winkeltaken is verstreken.",
+  "tr_count": "Aantal achterstallige taken",
+  "tr_task": "Taak",
+  "tr_due": "Deadline",
+  "tr_instruction": "Voer deze taken uit in Kitchen op de tablet. Deze melding verschijnt opnieuw op de volgende pagina zolang er achterstallige taken zijn.",
+  "tr_confirm": "Bevestigen en doorgaan"
 }

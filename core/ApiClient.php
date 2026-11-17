@@ -58,6 +58,16 @@ class ApiClient
     }
 
     public function get($endpoint, $decode_json = true) {
+        return $this->getWithTimeout($endpoint, $decode_json, null);
+    }
+
+    /** Bounded reminder lookup; existing API calls retain their original behaviour. */
+    public function taskReminders(int $shop): array {
+        if ($shop < 1) throw new \InvalidArgumentException('Invalid shop');
+        return $this->getWithTimeout('/shops/'.$shop.'/task-reminders', true, 5);
+    }
+
+    private function getWithTimeout($endpoint, $decode_json, ?int $timeoutSeconds) {
         $endpoint = $this->appendShopIdQueryParam($endpoint);
 
         $url = $this->baseUrl . $endpoint;
@@ -69,6 +79,10 @@ class ApiClient
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
+        if ($timeoutSeconds !== null) {
+            curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, min(3, max(1, $timeoutSeconds)));
+            curl_setopt($ch, CURLOPT_TIMEOUT, max(1, $timeoutSeconds));
+        }
 
         $result = curl_exec($ch);
 

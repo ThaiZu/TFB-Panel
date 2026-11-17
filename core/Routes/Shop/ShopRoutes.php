@@ -3,6 +3,7 @@
 use FastRoute\RouteCollector;
 
 return function (RouteCollector $r) {
+    $r->addRoute('GET', '/ajax/shops/task-reminders', ['controller'=>\App\User\Controllers\Shop\TaskReminderController::class,'method'=>'data']);
     $r->addRoute('GET', '/shops/product-label-printer', ['controller'=>\App\User\Controllers\Shop\LabelPrinterController::class,'method'=>'index']);
     $r->addRoute(['GET','PUT'], '/ajax/shops/product-label-printer', ['controller'=>\App\User\Controllers\Shop\LabelPrinterController::class,'method'=>'data']);
     $r->addRoute('GET', '/shops/devices', ['controller' => \App\User\Controllers\Shop\DeviceManagementController::class, 'method' => 'index']);

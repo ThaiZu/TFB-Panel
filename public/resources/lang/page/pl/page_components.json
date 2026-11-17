@@ -428,5 +428,12 @@
   "nav_team_shift": "Grafik",
   "weekly_template": "Plan tygodniowy",
   "production_planning_calendar": "Kalendarz produkcji",
-  "lp_title": "Drukarka etykiet produktowych"
+  "lp_title": "Drukarka etykiet produktowych",
+  "tr_title": "Zaległe zadania sklepu",
+  "tr_description": "W sklepie pozostają zadania, których termin wykonania już minął.",
+  "tr_count": "Liczba zaległych zadań",
+  "tr_task": "Zadanie",
+  "tr_due": "Termin wykonania",
+  "tr_instruction": "Prosimy zrealizować zadania w aplikacji Kitchen na tablecie. Ten komunikat pojawi się ponownie przy przejściu na kolejną stronę, dopóki pozostają zaległości.",
+  "tr_confirm": "Potwierdź i kontynuuj"
 }
