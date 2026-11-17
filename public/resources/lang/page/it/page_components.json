@@ -309,5 +309,12 @@
   "nav_team_shift": "Personale del turno",
   "weekly_template": "Piano settimanale",
   "production_planning_calendar": "Calendario di produzione",
-  "lp_title": "Stampante etichette prodotto"
+  "lp_title": "Stampante etichette prodotto",
+  "tr_title": "Attività del negozio in ritardo",
+  "tr_description": "Alcune attività del negozio hanno superato la scadenza.",
+  "tr_count": "Attività in ritardo",
+  "tr_task": "Attività",
+  "tr_due": "Scadenza",
+  "tr_instruction": "Completa queste attività in Kitchen sul tablet. Questo promemoria riapparirà alla pagina successiva finché rimangono attività in ritardo.",
+  "tr_confirm": "Conferma e continua"
 }

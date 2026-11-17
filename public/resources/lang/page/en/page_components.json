@@ -428,5 +428,12 @@
   "nav_team_shift": "Shift staffing",
   "weekly_template": "Weekly plan",
   "production_planning_calendar": "Production calendar",
-  "lp_title": "Product label printer"
+  "lp_title": "Product label printer",
+  "tr_title": "Overdue shop tasks",
+  "tr_description": "Your shop has tasks whose deadlines have passed.",
+  "tr_count": "Overdue tasks",
+  "tr_task": "Task",
+  "tr_due": "Deadline",
+  "tr_instruction": "Please complete these tasks in Kitchen on the tablet. This reminder will appear again on the next page while tasks remain overdue.",
+  "tr_confirm": "Confirm and continue"
 }

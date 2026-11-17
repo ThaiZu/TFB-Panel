@@ -428,5 +428,12 @@
   "nav_team_shift": "Horaires",
   "weekly_template": "Plan hebdomadaire",
   "production_planning_calendar": "Calendrier de production",
-  "lp_title": "Imprimante des étiquettes produits"
+  "lp_title": "Imprimante des étiquettes produits",
+  "tr_title": "Tâches du magasin en retard",
+  "tr_description": "Certaines tâches du magasin ont dépassé leur échéance.",
+  "tr_count": "Nombre de tâches en retard",
+  "tr_task": "Tâche",
+  "tr_due": "Échéance",
+  "tr_instruction": "Veuillez effectuer ces tâches dans Kitchen sur la tablette. Ce rappel réapparaîtra à la prochaine page tant que des tâches restent en retard.",
+  "tr_confirm": "Confirmer et continuer"
 }

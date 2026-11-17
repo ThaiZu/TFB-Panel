@@ -80,6 +80,7 @@ class Controller
             'idShop' => $user ? $user->getIdShop() : null,
         ];
         $data['permissions'] = $this->getCurrentUserPermissions();
+        $data['task_reminder_enabled'] = $user && (int)$user->getIdShop() > 0 && $moduleName !== 'login';
 
         $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";
         $themeConfig = [];
@@ -89,6 +90,7 @@ class Controller
             $themeConfig = json_decode($rawConfig, true) ?? [];
         }
 
+        $data['task_reminder_asset'] = substr(hash('sha256', file_get_contents(__DIR__.'/../public/assets/js/task-reminders.js').file_get_contents(__DIR__.'/../public/assets/css/task-reminders.css')), 0, 12);
         $data['theme'] = $themeConfig;
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
@@ -141,6 +143,9 @@ class Controller
             echo $twig->render($twigTemplate, $data);
             return;
         }
+
+        $reminderTwig = new Environment(new FilesystemLoader($baseViewPath), ['autoescape'=>'html']);
+        $data['task_reminder_markup'] = $reminderTwig->render('page_components/task_reminder.twig', $data);
 
         // Fallback: klasyczny widok .view.php
         if (!empty($data)) {

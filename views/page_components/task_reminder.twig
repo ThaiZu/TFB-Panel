@@ -1,0 +1,10 @@
+{% if task_reminder_enabled|default(false) %}
+<dialog id="shop-task-reminder" class="shop-task-reminder" aria-labelledby="shop-task-reminder-title" aria-describedby="shop-task-reminder-description" data-endpoint="{{ root }}/ajax/shops/task-reminders">
+    <header><span class="shop-task-reminder-icon" aria-hidden="true">!</span><div><h1 id="shop-task-reminder-title">{{ translations.tr_title }}</h1><p id="shop-task-reminder-description">{{ translations.tr_description }}</p></div></header>
+    <p class="shop-task-reminder-count">{{ translations.tr_count }}: <strong data-task-count></strong></p>
+    <div class="shop-task-reminder-list"><table><thead><tr><th scope="col">{{ translations.tr_task }}</th><th scope="col">{{ translations.tr_due }}</th></tr></thead><tbody data-task-list></tbody></table></div>
+    <footer><p>{{ translations.tr_instruction }}</p><button type="button" data-task-dismiss>{{ translations.tr_confirm }}</button></footer>
+</dialog>
+<link rel="stylesheet" href="{{ root }}/assets/css/task-reminders.css?v={{ task_reminder_asset }}">
+<script src="{{ root }}/assets/js/task-reminders.js?v={{ task_reminder_asset }}" defer></script>
+{% endif %}

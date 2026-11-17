@@ -421,6 +421,7 @@
         function pjaxNavigate(href) {
             if (busy) return;
             busy = true;
+            window.dispatchEvent(new Event('panel:navigation-start'));
             showSkeleton();
             updateNav(href);
             fetch(href, { credentials: 'include', headers: { 'X-PJAX': '1' } })
@@ -437,6 +438,7 @@
                     document.title = doc.title || document.title;
                     injectStyles(doc);
                     runScripts(html);
+                    window.dispatchEvent(new Event('panel:navigation-complete'));
                 })
                 .catch(function() { location.href = href; })
                 .finally(function() { busy = false; });
@@ -581,5 +583,6 @@
 
 </script>
 {% include 'login/session_deadline.twig' %}
+{% include 'page_components/task_reminder.twig' %}
 </body>
 </html>
