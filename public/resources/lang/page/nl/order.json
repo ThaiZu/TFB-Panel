@@ -327,5 +327,14 @@
   "product_view_table": "Tabel",
   "product_view_cards": "Producten met afbeeldingen",
   "no_image": "Geen afbeelding",
-  "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd."
+  "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd.",
+  "pallet_preview": "Palletoverzicht",
+  "pallet": "Pallet",
+  "all_order_items": "Alle bestelregels",
+  "unassigned_pallet": "Geen pallet toegewezen",
+  "pallet_preview_notice": "De selectie wijzigt alleen het overzicht. Opslaan ontvangt de volledige bestelling, ook de regels die door het filter verborgen zijn.",
+  "pallet_data_missing": "De leverancier heeft voor deze levering geen palletnummers doorgegeven.",
+  "visible_order_items": "Zichtbare regels",
+  "whole_order_value": "Waarde van de volledige bestelling",
+  "accept_entire_order": "Volledige bestelling ontvangen"
 }

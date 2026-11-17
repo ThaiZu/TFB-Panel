@@ -327,5 +327,14 @@
   "product_view_table": "Table",
   "product_view_cards": "Products with images",
   "no_image": "No image",
-  "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked."
+  "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked.",
+  "pallet_preview": "Pallet preview",
+  "pallet": "Pallet",
+  "all_order_items": "All order items",
+  "unassigned_pallet": "No pallet assigned",
+  "pallet_preview_notice": "Selecting a pallet only changes the preview. Saving receives the entire order, including items hidden by the filter.",
+  "pallet_data_missing": "The supplier has not provided pallet numbers for this delivery.",
+  "visible_order_items": "Visible items",
+  "whole_order_value": "Whole order value",
+  "accept_entire_order": "Receive entire order"
 }

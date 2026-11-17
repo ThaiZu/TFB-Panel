@@ -1,3 +1,12 @@
+<?php
+$palletIds=[]; $hasUnassigned=false;
+foreach ($order->getProducts() as $item) {
+    $id=$item->getPalletId();
+    if ($id===null) { $hasUnassigned=true; } else { $palletIds[$id]=$id; }
+}
+$palletIds=array_values($palletIds); usort($palletIds,'strnatcmp');
+$palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF-8');
+?>
 <style>
     #sticky-bar {
         position: sticky;
@@ -98,6 +107,18 @@
             </div>
         </div>
 
+        <div class="card mb-3"><div class="card-body py-3">
+            <label for="pallet-preview" class="form-label"><?= $palletEscape($translations['pallet_preview'] ?? 'Podgląd palety') ?></label>
+            <select id="pallet-preview" class="form-select form-select-sm" onchange="applyPalletPreview()" aria-describedby="pallet-preview-notice">
+                <option value=""><?= $palletEscape($translations['all_order_items'] ?? 'Wszystkie pozycje zamówienia') ?></option>
+                <?php foreach ($palletIds as $palletId): ?><option value="<?= $palletEscape($palletId) ?>"><?= $palletEscape(($translations['pallet'] ?? 'Paleta').' '.$palletId) ?></option><?php endforeach; ?>
+                <?php if ($hasUnassigned): ?><option value="_unassigned"><?= $palletEscape($translations['unassigned_pallet'] ?? 'Bez przypisanej palety') ?></option><?php endif; ?>
+            </select>
+            <p id="pallet-preview-notice" class="small text-muted mt-2 mb-1"><?= $palletEscape($translations['pallet_preview_notice'] ?? 'Wybór palety służy tylko do podglądu. Zapis przyjmie całe zamówienie, również pozycje ukryte przez filtr.') ?></p>
+            <?php if (!$palletIds): ?><p class="small text-muted mb-1"><?= $palletEscape($translations['pallet_data_missing'] ?? 'Dostawca nie przekazał numerów palet dla tej dostawy.') ?></p><?php endif; ?>
+            <div class="small" role="status" aria-live="polite"><?= $palletEscape($translations['visible_order_items'] ?? 'Widoczne pozycje') ?>: <span id="pallet-preview-count"><?= count($order->getProducts()) ?>/<?= count($order->getProducts()) ?></span></div>
+        </div></div>
+
         <!-- Tabela produktów -->
         <div class="card fb-card">
             <div class="card-body p-0">
@@ -141,6 +162,7 @@
                                 }
                             ?>
                             <tr data-price-managed="<?= $priceManaged ? '1':'0' ?>" class="<?= $rowClass ?>"
+                                data-pallet-id="<?= $palletEscape($product->getPalletId() ?? '') ?>"
                                 data-pack-size="<?= $packSize ?>"
                                 data-pack-price="<?= $packPrice ?>"
                                 data-original-price="<?= $packPrice ?>"
@@ -154,6 +176,7 @@
 
                                 <td class="align-middle fw-semibold small">
                                     <?= htmlspecialchars($product->getMaterialName()) ?>
+                                    <div class="small text-muted"><?= $palletEscape($product->getPalletId()===null ? ($translations['unassigned_pallet'] ?? 'Bez przypisanej palety') : ($translations['pallet'] ?? 'Paleta').' '.$product->getPalletId()) ?></div>
                                 </td>
                                 <td class="align-middle text-muted small">
                                     <?= htmlspecialchars($product->getSupplierSku()) ?>
@@ -219,7 +242,7 @@
 <div id="sticky-bar">
     <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
         <div>
-            <span class="grand-total-label"><?= $translations['total_price'] ?>:</span>
+            <span class="grand-total-label"><?= $palletEscape($translations['whole_order_value'] ?? 'Wartość całego zamówienia') ?>:</span>
             <span class="ms-2" id="grand-total">0,00</span>
             <span class="currency"><?= APP_CURRENCY_SYMBOL ?></span>
         </div>
@@ -228,7 +251,7 @@
                 ← <?= $translations['back'] ?>
             </a>
             <button class="btn btn-success btn-sm px-4" onclick="saveOrder(this)">
-                <?= $translations['save'] ?>
+                <?= $palletEscape($translations['accept_entire_order'] ?? 'Przyjmij całe zamówienie') ?>
             </button>
         </div>
     </div>
@@ -463,8 +486,23 @@
             total.toFixed(2).replace(`.`, `,`).replace(/\B(?=(\d{3})+(?!\d))/g, ` `);
     }
 
+    // Preview only: keep every row in the DOM. Totals and saveOrder always use ALL rows.
+    function applyPalletPreview() {
+        const select=document.getElementById('pallet-preview');
+        if (!select) return;
+        const rows=Array.from(document.querySelectorAll('#delivery-table tbody tr'));
+        let visible=0;
+        rows.forEach(row=>{
+            const id=row.dataset.palletId || '';
+            row.hidden=select.value!=='' && (select.value==='_unassigned' ? id!=='' : id!==select.value);
+            if (!row.hidden) visible++;
+        });
+        document.getElementById('pallet-preview-count').textContent=`${visible}/${rows.length}`;
+    }
+
     /* ── init ────────────────────────────────── */
     document.addEventListener(`DOMContentLoaded`, () => {
+        applyPalletPreview();
         document.querySelectorAll(`#delivery-table tbody tr`).forEach(row => updateRow(row));
     });
 

@@ -3,6 +3,8 @@ namespace App\User\Models\Material;
 
 class DeliveredOrderItemModel implements \JsonSerializable
 {
+    private ?string $pallet_id=null;
+    public function getPalletId(): ?string { return $this->pallet_id; }
     private $id_material;
     private $id_order;
     private $material_name;
@@ -18,6 +20,7 @@ class DeliveredOrderItemModel implements \JsonSerializable
 
     public function __construct($data)
     {
+        $this->pallet_id=isset($data['pallet_id']) && (string)$data['pallet_id']!=='' ? (string)$data['pallet_id'] : null;
         $this->id_material = $data['id_material'] ?? null;
         $this->id_order = $data['id_order'] ?? null;
         $this->material_name = $data['material_name'] ?? null;
