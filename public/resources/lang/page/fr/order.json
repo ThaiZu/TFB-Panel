@@ -327,5 +327,14 @@
   "product_view_table": "Tableau",
   "product_view_cards": "Produits avec photos",
   "no_image": "Aucune image",
-  "op_panel_hint": "Les prix OPEN sont définis dans Admin. Sans prix central, vous devez saisir un prix pour votre magasin lors de la réception ; une fois le prix défini dans Admin, la modification est bloquée."
+  "op_panel_hint": "Les prix OPEN sont définis dans Admin. Sans prix central, vous devez saisir un prix pour votre magasin lors de la réception ; une fois le prix défini dans Admin, la modification est bloquée.",
+  "pallet_preview": "Aperçu de la palette",
+  "pallet": "Palette",
+  "all_order_items": "Tous les articles de la commande",
+  "unassigned_pallet": "Sans palette attribuée",
+  "pallet_preview_notice": "La sélection ne modifie que l’aperçu. La validation réceptionne toute la commande, y compris les articles masqués par le filtre.",
+  "pallet_data_missing": "Le fournisseur n’a pas transmis de numéros de palette pour cette livraison.",
+  "visible_order_items": "Articles affichés",
+  "whole_order_value": "Valeur de toute la commande",
+  "accept_entire_order": "Réceptionner toute la commande"
 }

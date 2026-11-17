@@ -291,5 +291,14 @@
   "product_view_table": "Tabella",
   "product_view_cards": "Prodotti con immagini",
   "no_image": "Nessuna immagine",
-  "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata."
+  "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata.",
+  "pallet_preview": "Anteprima del pallet",
+  "pallet": "Pallet",
+  "all_order_items": "Tutti gli articoli dell’ordine",
+  "unassigned_pallet": "Nessun pallet assegnato",
+  "pallet_preview_notice": "La selezione modifica solo l’anteprima. Il salvataggio riceve l’intero ordine, inclusi gli articoli nascosti dal filtro.",
+  "pallet_data_missing": "Il fornitore non ha trasmesso i numeri dei pallet per questa consegna.",
+  "visible_order_items": "Articoli visibili",
+  "whole_order_value": "Valore dell’intero ordine",
+  "accept_entire_order": "Ricevi l’intero ordine"
 }

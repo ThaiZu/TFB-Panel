@@ -3,6 +3,8 @@ namespace App\User\Models\Material;
 
 class InTransitOrderItemModel
 {
+    private ?string $pallet_id=null;
+    public function getPalletId(): ?string { return $this->pallet_id; }
     private ?string $line_key=null;
     public function getLineKey(): ?string { return $this->line_key; }
     private $id_material;
@@ -17,6 +19,7 @@ class InTransitOrderItemModel
 
     public function __construct($data)
     {
+        $this->pallet_id=isset($data['pallet_id']) && (string)$data['pallet_id']!=='' ? (string)$data['pallet_id'] : null;
         $this->line_key=isset($data['line_key'])?(string)$data['line_key']:null;
         $this->id_material = $data['id_material'] ?? null;
         $this->material_name = $data['material_name'] ?? null;

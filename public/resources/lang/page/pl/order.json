@@ -327,5 +327,14 @@
   "product_view_table": "Tabela",
   "product_view_cards": "Produkty ze zdjęciami",
   "no_image": "Brak zdjęcia",
-  "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana."
+  "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana.",
+  "pallet_preview": "Podgląd palety",
+  "pallet": "Paleta",
+  "all_order_items": "Wszystkie pozycje zamówienia",
+  "unassigned_pallet": "Bez przypisanej palety",
+  "pallet_preview_notice": "Wybór palety służy tylko do podglądu. Zapis przyjmie całe zamówienie, również pozycje ukryte przez filtr.",
+  "pallet_data_missing": "Dostawca nie przekazał numerów palet dla tej dostawy.",
+  "visible_order_items": "Widoczne pozycje",
+  "whole_order_value": "Wartość całego zamówienia",
+  "accept_entire_order": "Przyjmij całe zamówienie"
 }
