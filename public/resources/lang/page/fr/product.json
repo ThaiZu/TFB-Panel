@@ -300,5 +300,6 @@
   "local_price": "Prix propre",
   "reference_price": "Prix de référence",
   "loading": "Chargement des détails du coût...",
-  "recipe_not_configured": "Le produit n’a pas de recette configurée."
+  "recipe_not_configured": "Le produit n’a pas de recette configurée.",
+  "sd_title": "Disponibilité à la vente"
 }

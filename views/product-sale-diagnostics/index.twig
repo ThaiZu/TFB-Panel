@@ -1,0 +1,17 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.sd_title }}{% endblock %}
+{% block page_heading %}<h1>{{ translations.sd_title }}</h1><p class="text-muted">{{ translations.sd_intro }}</p>{% endblock %}
+{% block content %}
+<a href="{{ root }}/products" class="btn btn-outline-secondary mb-3">{{ translations.sd_back }}</a>
+{% if diagnostics is null %}<div class="alert alert-danger" role="alert">{{ translations.sd_load_error }} <a href="{{ root }}/products/sale-diagnostics">{{ translations.sd_refresh }}</a></div>{% else %}
+<div class="fb-card"><div class="fb-card-body" id="sale-diagnostics" data-root="{{ root }}">
+<p><strong>{{ diagnostics.shop.name }}</strong> · {{ diagnostics.date }} ({{ diagnostics.timezone }}) <small class="text-muted d-block">{{ translations.sd_generated }}: {{ diagnostics.generated_at }}</small></p>
+<div class="d-flex flex-wrap align-items-end gap-3 mb-3"><label>{{ translations.sd_search }}<input type="search" class="form-control" data-sd-search></label><label>{{ translations.sd_status }}<select class="form-select" data-sd-filter><option value="">{{ translations.sd_all }}</option><option value="unavailable">{{ translations.sd_unavailable }}</option><option value="available">{{ translations.sd_available }}</option></select></label></div>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ translations.sd_product }}</th><th>{{ translations.sd_category }}</th><th>{{ translations.sd_status }}</th><th></th></tr></thead><tbody>
+{% for product in diagnostics.products %}<tr data-sd-row data-id="{{ product.id }}" data-name="{{ product.name|lower }}" data-available="{{ product.available ? 'available' : 'unavailable' }}"><td>{{ product.name }} <small class="text-muted">#{{ product.id }}</small></td><td>{{ product.category_name }}</td><td><span data-sd-state class="badge {{ product.available ? 'bg-success' : 'bg-warning text-dark' }}">{{ product.available ? translations.sd_available : translations.sd_unavailable }}</span><small class="d-block" data-sd-count>{{ translations.sd_blockers }}: {{ product.reasons|length }}</small></td><td class="text-end"><button type="button" class="btn btn-outline-primary" data-sd-inspect>{{ translations.sd_inspect }}</button></td></tr>{% endfor %}
+</tbody></table></div><p data-sd-empty hidden>{{ translations.sd_empty }}</p></div></div>
+{% endif %}
+<div class="modal fade" id="sale-diagnostic-modal" tabindex="-1" aria-labelledby="sale-diagnostic-title" aria-hidden="true"><div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable"><div class="modal-content"><div class="modal-header"><h2 id="sale-diagnostic-title" class="modal-title fs-5">{{ translations.sd_inspect }}</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.sd_close }}"></button></div><div class="modal-body"><p data-sd-modal-name class="fw-semibold"></p><div data-sd-detail role="status" aria-live="polite"></div></div><div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-sd-retry>{{ translations.sd_refresh }}</button><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">{{ translations.sd_close }}</button></div></div></div></div>
+<script type="application/json" id="sale-diagnostic-labels">{{ translations|json_encode(15)|raw }}</script>
+{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=1"></script>{% endblock %}

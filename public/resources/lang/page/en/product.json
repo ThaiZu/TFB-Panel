@@ -300,5 +300,6 @@
   "local_price": "Own price",
   "reference_price": "Reference price",
   "loading": "Loading cost details...",
-  "recipe_not_configured": "The product has no configured recipe."
+  "recipe_not_configured": "The product has no configured recipe.",
+  "sd_title": "Sale availability"
 }

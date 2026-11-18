@@ -300,5 +300,6 @@
   "local_price": "Cena własna",
   "reference_price": "Cena referencyjna",
   "loading": "Pobieranie szczegółów kosztu...",
-  "recipe_not_configured": "Produkt nie ma skonfigurowanej receptury."
+  "recipe_not_configured": "Produkt nie ma skonfigurowanej receptury.",
+  "sd_title": "Dostępność w sprzedaży"
 }

@@ -300,5 +300,6 @@
   "local_price": "Eigen prijs",
   "reference_price": "Referentieprijs",
   "loading": "Kostendetails laden...",
-  "recipe_not_configured": "Het product heeft geen geconfigureerd recept."
+  "recipe_not_configured": "Het product heeft geen geconfigureerd recept.",
+  "sd_title": "Beschikbaarheid voor verkoop"
 }
