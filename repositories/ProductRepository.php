@@ -39,6 +39,15 @@ class ProductRepository {
         return $objects;
     }
 
+    public function getSaleDiagnosticSummary(int $shopId): array
+    {
+        $response = $this->apiClient->get("/shops/$shopId/products/sale-diagnostics");
+
+        return !empty($response['success']) && is_array($response['data']['products'] ?? null)
+            ? $response['data']['products']
+            : [];
+    }
+
     public function updateSalesPrice($id_shop, $id_product, $data) {
         $response=$this->apiClient->patch("/shops/{$id_shop}/products/{$id_product}/price", $data);
         if (!empty($response['success'])) {
