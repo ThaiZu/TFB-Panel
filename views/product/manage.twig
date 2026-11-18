@@ -278,7 +278,6 @@
                 }
             });
             const settingsElement = document.querySelector('#catalog-settings');
-            const settings = bootstrap.Modal.getOrCreateInstance(settingsElement);
             const settingsForm = document.querySelector('#catalog-settings-form');
             const settingsPrice = document.querySelector('#catalog-settings-price');
             const settingsError = document.querySelector('#catalog-settings-error');
@@ -303,6 +302,7 @@
                 document.querySelector('#catalog-settings-product').textContent =
                     button.dataset.productName + ' · #' + button.dataset.productId;
                 settingsError.hidden = true;
+                const settings = bootstrap.Modal.getInstance(settingsElement) || new bootstrap.Modal(settingsElement);
                 settings.show(button);
             });
             settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
