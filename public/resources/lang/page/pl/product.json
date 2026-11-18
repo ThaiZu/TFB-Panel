@@ -302,4 +302,12 @@
   "loading": "Pobieranie szczegółów kosztu...",
   "recipe_not_configured": "Produkt nie ma skonfigurowanej receptury.",
   "sd_title": "Dostępność w sprzedaży"
+,
+  "sd_all": "Wszystkie",
+  "sd_available": "Dostępny",
+  "sd_unavailable": "Niedostępny",
+  "sd_inspect": "Sprawdź powody",
+  "sd_stock": "Stan fizyczny",
+  "sd_periods": "Okresy dostępności",
+  "catalog_unknown": "Nie sprawdzono"
 }
