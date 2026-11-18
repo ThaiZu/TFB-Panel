@@ -18,6 +18,8 @@ use Twig\Loader\FilesystemLoader;
 
 class Controller
 {
+    // Temporary switch: set to true to restore unfinished-task reminders.
+    private const TASK_REMINDERS_ENABLED = false;
 
 
     public $errors = []; // krytyczne błędy, blokują działanie
@@ -80,7 +82,7 @@ class Controller
             'idShop' => $user ? $user->getIdShop() : null,
         ];
         $data['permissions'] = $this->getCurrentUserPermissions();
-        $data['task_reminder_enabled'] = $user && (int)$user->getIdShop() > 0 && $moduleName !== 'login';
+        $data['task_reminder_enabled'] = self::TASK_REMINDERS_ENABLED && $user && (int)$user->getIdShop() > 0 && $moduleName !== 'login';
 
         $themeConfigPath = THEME_CONFIG_PATH . "/panel-theme-config.json";
         $themeConfig = [];
