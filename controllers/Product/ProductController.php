@@ -30,6 +30,10 @@ class ProductController extends Controller
     public function manage()
     {
         $data['products'] = $this->productService->getSortedByNameAvailableToSale();
+        $data['categories'] = array_values(array_filter(
+            $this->productService->getUniqueCategories($data['products']),
+            static fn (array $category): bool => $category['id'] !== null && !empty($category['name'])
+        ));
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
