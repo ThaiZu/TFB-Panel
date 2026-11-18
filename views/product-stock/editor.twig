@@ -1,4 +1,8 @@
+{% if stockInline|default(false) %}
+<section id="stockDialog" class="mt-3" aria-labelledby="stockDialogTitle" hidden>
+{% else %}
 <dialog id="stockDialog" aria-labelledby="stockDialogTitle" style="border:0;border-radius:16px;max-width:560px;width:calc(100% - 32px);padding:24px">
+{% endif %}
 <form id="stockForm">
 <h2 class="h5" id="stockDialogTitle"></h2><p class="text-muted">{{ translations.edit_help }}</p>
 <div id="stockError" class="alert alert-danger" role="alert" hidden></div>
@@ -9,19 +13,22 @@
 <p class="small text-muted">{{ translations.legacy_note }}</p>
 <label class="form-check mb-3"><input class="form-check-input" id="stockConfirmed" type="checkbox" required><span class="form-check-label">{{ translations.confirm }}</span></label>
 <div class="d-flex flex-wrap gap-2"><button class="btn btn-primary" id="stockSave" type="submit">{{ translations.save }}</button><button class="btn btn-outline-secondary" id="stockClose" type="button">{{ translations.close }}</button><a id="stockReload" href="{{ stockRefreshUrl|default(root ~ '/products/stock') }}" hidden>{{ translations.refresh }}</a></div>
-</form></dialog>
+</form>
+{% if stockInline|default(false) %}</section>{% else %}</dialog>{% endif %}
 <style>#stockDialog::backdrop{background:rgba(30,20,20,.45)}[hidden]{display:none!important}</style>
 <script>
 (()=>{
  const products={{ stockProducts|json_encode(constant('JSON_HEX_TAG'))|raw }}, messages={{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}, root={{ root|json_encode|raw }}, csrfFromPage={{ (csrf ?? null)|json_encode|raw }};
  const dialog=document.getElementById('stockDialog'), form=document.getElementById('stockForm'), qty=document.getElementById('stockQuantity'), save=document.getElementById('stockSave'), error=document.getElementById('stockError'), reload=document.getElementById('stockReload');
+ const inline = dialog.tagName !== 'DIALOG';
+ const isOpen = () => inline ? !dialog.hidden : dialog.open;
  let csrf=csrfFromPage, selected=null,pending=null,busy=false,noticeTimer;
  const notify=()=>{if(typeof window.showSnack==='function'){window.showSnack(true,messages.saved);return;}const notice=document.getElementById('stockNotice');clearTimeout(noticeTimer);notice.hidden=false;noticeTimer=setTimeout(()=>notice.hidden=true,5000);};
  const storagePrefix='stock-pending:'+root+':'+{{ user.idShop|default(0)|json_encode|raw }}+':';
  let storageKey='';
  const show=(key)=>{error.hidden=false;error.textContent=messages[key]||messages.failed;};
  function open(product){
-  if (!product || dialog.open) return;
+  if (!product || isOpen()) return;
   selected=product;storageKey=storagePrefix+product.id_product;form.reset();error.hidden=true;reload.hidden=true;save.disabled=false;
   document.getElementById('stockDialogTitle').textContent=product.name;
   const unsupported=Number(product.is_piece_based)!==1 || Number(product.is_divisible)===1;
@@ -29,12 +36,15 @@
   qty.value=product.inventory_initialized_at ? product.in_stock : '';qty.readOnly=false;pending=null;
   try{const stored=JSON.parse(sessionStorage.getItem(storageKey));if(stored && stored.product===Number(product.id_product))pending=stored;}catch(_){}
   if(pending){qty.value=pending.data.in_stock;qty.readOnly=true;document.getElementById('stockConfirmed').checked=true;show('uncertain');}
-  dialog.showModal();
+  if (inline) {
+   dialog.hidden = false;
+   (save.disabled ? document.getElementById('stockClose') : qty).focus();
+  } else dialog.showModal();
  }
  document.querySelectorAll('.stock-edit').forEach(b=>b.addEventListener('click',()=>open(products.find(p=>Number(p.id_product)===Number(b.dataset.id)))));
  let loadingProduct = false;
  document.addEventListener('catalog:edit-stock', async event => {
-  if (loadingProduct || dialog.open) return;
+  if (loadingProduct || isOpen()) return;
   loadingProduct = true;
   const trigger = event.detail;
   trigger.disabled = true;
@@ -49,7 +59,7 @@
    refreshUrl.searchParams.set('product', trigger.dataset.stockId);
    reload.href = refreshUrl.href;
    open(result.product);
-   dialog.addEventListener('close', () => trigger.focus(), {once:true});
+   if (!inline) dialog.addEventListener('close', () => trigger.focus(), {once:true});
   } catch (error) {
    window.showSnack?.(false,messages[error.message] || messages.failed);
   } finally {
@@ -57,14 +67,20 @@
    trigger.disabled = false;
   }
  });
- document.getElementById('stockClose').addEventListener('click',()=>{if(!busy)dialog.close();});
+ document.getElementById('stockClose').addEventListener('click',() => {
+  if (busy) return;
+  if (inline) {
+   dialog.hidden = true;
+   document.getElementById('catalog-settings-stock').focus();
+  } else dialog.close();
+ });
  dialog.addEventListener('cancel',event=>{if(busy)event.preventDefault();});
  const filter=()=>{let visible=0;const term=document.getElementById('stockSearch').value.toLocaleLowerCase(),state=document.getElementById('stockFilter').value;document.querySelectorAll('tr[data-product]').forEach(row=>{row.hidden=!row.dataset.name.toLocaleLowerCase().includes(term)||(state!=='all'&&row.dataset.tracking!==state);if(!row.hidden)visible++;});document.getElementById('stockEmpty').hidden=visible!==0;};
  document.getElementById('stockSearch')?.addEventListener('input',filter);document.getElementById('stockFilter')?.addEventListener('change',filter);
  form.addEventListener('submit',async event=>{
-  event.preventDefault();if(busy)return;
+  event.preventDefault();if(busy || (inline && document.querySelector('#catalog-settings-form [type=submit]').disabled))return;
   if(!pending){pending={product:Number(selected.id_product),data:{in_stock:qty.value,expected_in_stock:String(selected.in_stock),expected_initialized_at:selected.inventory_initialized_at,expected_movement_id:String(selected.last_movement_id),idempotency_key:crypto.randomUUID()}};}
-  busy=true;save.disabled=true;error.hidden=true;qty.readOnly=true;
+  busy=true;dialog.dataset.saving='true';save.disabled=true;error.hidden=true;qty.readOnly=true;
   try{
    sessionStorage.setItem(storageKey,JSON.stringify(pending));
    const response=await fetch(root+'/products/stock/'+pending.product,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...pending.data,_csrf:csrf})});
@@ -86,6 +102,7 @@
    sessionStorage.removeItem(storageKey);pending=null;busy=false;qty.readOnly=false;save.disabled=false;dialog.close();notify();filter();
   }catch(e){
    busy=false;
+   delete dialog.dataset.saving;
    if(e.status && e.status<500){sessionStorage.removeItem(storageKey);pending=null;show(e.message);reload.hidden=e.status===422;qty.readOnly=e.status!==422;save.disabled=e.status!==422;}
    else{show('uncertain');save.disabled=false;}
   }
