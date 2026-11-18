@@ -302,4 +302,12 @@
   "loading": "Chargement des détails du coût...",
   "recipe_not_configured": "Le produit n’a pas de recette configurée.",
   "sd_title": "Disponibilité à la vente"
+,
+  "sd_all": "Tous",
+  "sd_available": "Disponible",
+  "sd_unavailable": "Indisponible",
+  "sd_inspect": "Vérifier les raisons",
+  "sd_stock": "Stock physique",
+  "sd_periods": "Périodes de disponibilité",
+  "catalog_unknown": "Non évalué"
 }
