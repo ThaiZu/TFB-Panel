@@ -321,4 +321,20 @@
   "sd_close": "Zamknij"
 ,
   "catalog_quick_settings": "Szybkie ustawienia"
+,
+  "catalog_stock_edit": "Ustaw stan",
+  "catalog_stock_edit_help": "Wprowadź całkowitą ilość obecną w sklepie, a nie ilość do dodania. Zmiana zostanie zapisana jako korekta magazynu.",
+  "catalog_stock_weighted": "Śledzenie produktów sprzedawanych wagowo nie jest jeszcze obsługiwane.",
+  "catalog_stock_counted": "Rzeczywiście przeliczony zapas",
+  "catalog_stock_legacy_note": "Pierwsze przeliczenie ustanawia stan początkowy. Wpisz rzeczywisty zapas; nie przepisuj historycznego 999.",
+  "catalog_stock_confirm": "Potwierdzam, że podana ilość jest rzeczywistym stanem magazynu.",
+  "catalog_stock_save": "Zapisz stan",
+  "catalog_stock_close": "Zamknij",
+  "catalog_stock_refresh": "Odśwież dane",
+  "catalog_stock_failed": "Nie udało się pobrać lub zapisać magazynu. Spróbuj ponownie.",
+  "catalog_stock_denied": "Brak dostępu lub sesja wygasła. Odśwież stronę.",
+  "catalog_stock_invalid": "Sprawdź ilość i ustawienia śledzenia.",
+  "catalog_stock_conflict": "Stan zmienił się podczas edycji. Odśwież dane i ponownie sprawdź ilość.",
+  "catalog_stock_uncertain": "Nie mamy potwierdzenia zapisu. Kliknij ponownie „Zapisz stan” — ta sama operacja nie zostanie naliczona drugi raz.",
+  "catalog_stock_saved": "Stan magazynu został zapisany."
 }
