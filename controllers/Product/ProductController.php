@@ -30,6 +30,14 @@ class ProductController extends Controller
     public function manage()
     {
         $data['products'] = $this->productService->getSortedByNameAvailableToSale();
+        header('Cache-Control: private, no-store');
+        try {
+            $data['saleStatuses'] = $this->productService->getSaleStatuses();
+        } catch (\Exception $error) {
+            error_log('Panel catalog sale diagnostics unavailable');
+            $data['saleStatuses'] = [];
+        }
+
         $data['categories'] = array_values(array_filter(
             $this->productService->getUniqueCategories($data['products']),
             static fn (array $category): bool => $category['id'] !== null && !empty($category['name'])
