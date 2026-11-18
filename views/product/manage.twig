@@ -123,9 +123,6 @@
                     data-price="{{ product.getPortionPrice() }}" data-max-price="{{ product.getMaxPortionPrice() }}">
                 <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ translations.catalog_quick_settings }}
             </button>
-            <button type="button" class="btn btn-outline-secondary mb-3" data-stock-id="{{ product.id }}">
-                <i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ translations.catalog_stock_edit }}
-            </button>
             <dl class="catalog-facts">
                 <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
                     <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
@@ -147,32 +144,37 @@
     {{ parent() }}
     <div class="modal fade" id="catalog-settings" tabindex="-1" aria-labelledby="catalog-settings-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <form id="catalog-settings-form" class="modal-content">
+            <div class="modal-content">
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="catalog-settings-title">{{ translations.catalog_quick_settings }}</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.sd_close }}"></button>
                 </div>
                 <div class="modal-body">
                     <p id="catalog-settings-product" class="fw-semibold"></p>
+                    <form id="catalog-settings-form">
                     <label class="form-label" for="catalog-settings-price">{{ translations.catalog_gross }} ({{ currency_symbol }})</label>
                     <input type="number" class="form-control" id="catalog-settings-price" required min="0" step="0.01">
                     <p id="catalog-settings-error" class="text-danger mt-2 mb-0" role="alert" hidden></p>
-                </div>
-                <div class="modal-footer">
+                    <div class="d-flex flex-wrap gap-2 mt-3">
                     <a class="btn btn-outline-secondary me-auto" href="{{ root }}/products/price-list">{{ translations.nav_label_17 }}</a>
                     <button class="btn btn-primary" type="submit">{{ translations.save }}</button>
                 </div>
-            </form>
-        </div>
-    </div>
-{% endblock %}
-{% block scripts %}
+                    </form>
+                    <hr>
+                    <button type="button" class="btn btn-outline-primary" id="catalog-settings-stock">
+                        <i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ translations.catalog_stock_edit }}
+                    </button>
     {% set stockLabels = {} %}
     {% for key in ['edit_help','weighted','counted','legacy_note','confirm','save','close','refresh','failed','denied','invalid','conflict','uncertain','saved'] %}
         {% set stockLabels = stockLabels|merge({(key): translations['catalog_stock_' ~ key]}) %}
     {% endfor %}
-    {% include 'product-stock/editor.twig' with {stockProducts: [], translations: stockLabels, stockRefreshUrl: root ~ '/products'} %}
-
+    {% include 'product-stock/editor.twig' with {stockProducts: [], translations: stockLabels, stockInline: true, stockRefreshUrl: root ~ '/products'} %}
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
@@ -282,14 +284,17 @@
             const settingsPrice = document.querySelector('#catalog-settings-price');
             const settingsError = document.querySelector('#catalog-settings-error');
             const settingsSave = settingsForm.querySelector('[type="submit"]');
+            const stockTrigger = document.querySelector('#catalog-settings-stock');
+            const stockEditor = document.querySelector('#stockDialog');
             let editButton;
 
+            stockTrigger.addEventListener('click', () => {
+                if (!editButton) return;
+                stockTrigger.dataset.stockId = editButton.dataset.productId;
+                document.dispatchEvent(new CustomEvent('catalog:edit-stock', {detail: stockTrigger}));
+            });
+
             details.addEventListener('click', event => {
-                const stockButton = event.target.closest('[data-stock-id]');
-                if (stockButton) {
-                    document.dispatchEvent(new CustomEvent('catalog:edit-stock', {detail: stockButton}));
-                    return;
-                }
                 const button = event.target.closest('[data-catalog-edit]');
                 if (!button) return;
                 editButton = button;
@@ -306,14 +311,17 @@
                 settings.show(button);
             });
             settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
-            settingsElement.addEventListener('hidden.bs.modal', () => editButton?.focus());
+            settingsElement.addEventListener('hidden.bs.modal', () => {
+                stockEditor.hidden = true;
+                editButton?.focus();
+            });
             settingsElement.addEventListener('hide.bs.modal', event => {
-                if (settingsSave.disabled) event.preventDefault();
+                if (settingsSave.disabled || stockTrigger.disabled || stockEditor.dataset.saving === 'true') event.preventDefault();
             });
 
             settingsForm.addEventListener('submit', async event => {
                 event.preventDefault();
-                if (!editButton || settingsSave.disabled) return;
+                if (!editButton || settingsSave.disabled || stockEditor.dataset.saving === 'true') return;
                 const id = editButton.dataset.productId;
                 settingsSave.disabled = true;
                 settingsPrice.readOnly = true;
