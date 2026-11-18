@@ -42,7 +42,12 @@
    const response = await fetch(root+'/products/stock/'+encodeURIComponent(trigger.dataset.stockId), {cache:'no-store'});
    const result = await response.json();
    if (!response.ok || !result.success) throw new Error(result.reason || 'failed');
+   if (!trigger.isConnected) return;
+   if (String(result.product?.id_product) !== trigger.dataset.stockId || !result.csrf) throw new Error('failed');
    csrf = result.csrf;
+   const refreshUrl = new URL(window.location.href);
+   refreshUrl.searchParams.set('product', trigger.dataset.stockId);
+   reload.href = refreshUrl.href;
    open(result.product);
    dialog.addEventListener('close', () => trigger.focus(), {once:true});
   } catch (error) {
