@@ -17,8 +17,8 @@ class ProductService {
         return $this->productRepository->getAvailableToSale(\GlobalRegistry::get('user')->getIdShop(), $options);
     }
 
-    public function getSortedByNameAvailableToSale(){
-        $products = $this->getAvailableToSale();
+    public function getSortedByNameAvailableToSale(array $options = []){
+        $products = $this->getAvailableToSale($options);
         usort($products, function ($a, $b) {
             return strcmp($a->getName(), $b->getName());
         });
