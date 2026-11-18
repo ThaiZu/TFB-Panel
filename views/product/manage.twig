@@ -61,7 +61,7 @@
             </button>
         </div>
     </div>
-    <div class="catalog-grid">
+    <div class="catalog-grid" id="sale-diagnostics" data-root="{{ root }}">
         <div id="catalog-list">
             <div class="card fb-card">
                 <div class="table-responsive">
@@ -88,7 +88,7 @@
                                         {{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}
                                     </span>
                                     {% if status == 'unavailable' %}
-                                        <a class="d-block" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
+                                        <a class="d-block" data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
                                     {% endif %}
                                 </div></td>
                             </tr>
@@ -123,6 +123,21 @@
                     data-price="{{ product.getPortionPrice() }}" data-max-price="{{ product.getMaxPortionPrice() }}">
                 <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ translations.catalog_quick_settings }}
             </button>
+            <template data-catalog-portion-fields>
+                {% for portion in product.getPortions() %}
+                    {% set portionId = portion.product_portion_id ?? portion.id ?? null %}
+                    {% if portion.is_active and portionId %}
+                        {% set maxPrice = portion.max_shop_price_gross ?? portion.max_shop_price ?? null %}
+                        <div class="input-group mb-2">
+                            <label class="input-group-text" for="catalog-portion-{{ portionId }}">{{ portion.portion_label ?? portion.label ?? portion.portion_type }}</label>
+                            <input id="catalog-portion-{{ portionId }}" type="number" class="form-control"
+                                   min="0" step="0.01" required value="{{ portion.shop_price_gross ?? portion.shop_price ?? '' }}"
+                                   {% if maxPrice is not null %}max="{{ maxPrice }}"{% endif %}>
+                            <button class="btn btn-outline-primary" type="submit" formnovalidate data-portion-price="{{ portionId }}">{{ translations.save }}</button>
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </template>
             <dl class="catalog-facts">
                 <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
                     <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
@@ -130,11 +145,14 @@
                 <div><dt><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ translations.sd_periods }}</dt><dd data-catalog-periods>—</dd></div>
             </dl>
             <div class="list-group list-group-flush catalog-actions">
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}</a>
+                {% if product.getIdRecipe() is not null %}
+                    <a class="list-group-item list-group-item-action" data-catalog-modal="recipe" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/{{ product.id }}">{{ translations.recipe }}</a>
+                {% endif %}
+                <a class="list-group-item list-group-item-action" data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list"><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.catalog_pricing }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ translations.catalog_stock_link }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
+                <a class="list-group-item list-group-item-action" data-catalog-modal="periods" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/production"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ translations.catalog_production }}</a>
             </div>
         </template>
@@ -143,7 +161,7 @@
 {% block modals %}
     {{ parent() }}
     <div class="modal fade" id="catalog-settings" tabindex="-1" aria-labelledby="catalog-settings-title" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
                     <h2 class="modal-title fs-5" id="catalog-settings-title">{{ translations.catalog_quick_settings }}</h2>
@@ -157,8 +175,12 @@
                     <p id="catalog-settings-error" class="text-danger mt-2 mb-0" role="alert" hidden></p>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                     <a class="btn btn-outline-secondary me-auto" href="{{ root }}/products/price-list">{{ translations.nav_label_17 }}</a>
-                    <button class="btn btn-primary" type="submit">{{ translations.save }}</button>
+                    <button class="btn btn-primary" type="submit" formnovalidate>{{ translations.save }}</button>
                 </div>
+                    <div id="catalog-settings-portions" class="mt-3" hidden>
+                        <h3 class="h6">{{ translations.product_portion_price }}</h3>
+                        <div id="catalog-settings-portion-fields"></div>
+                    </div>
                     </form>
                     <hr>
                     <button type="button" class="btn btn-outline-primary" id="catalog-settings-stock">
@@ -173,8 +195,10 @@
             </div>
         </div>
     </div>
+    {% include 'product-sale-diagnostics/modal.twig' %}
 {% endblock %}
 {% block scripts %}
+    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=3"></script>
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
@@ -287,6 +311,7 @@
             const stockTrigger = document.querySelector('#catalog-settings-stock');
             const stockEditor = document.querySelector('#stockDialog');
             let editButton;
+            let savedProductId;
 
             stockTrigger.addEventListener('click', () => {
                 if (!editButton) return;
@@ -299,6 +324,9 @@
                 if (!button) return;
                 editButton = button;
                 settingsPrice.value = button.dataset.price;
+                const portionFields = document.querySelector('#catalog-settings-portion-fields');
+                portionFields.replaceChildren(details.querySelector('[data-catalog-portion-fields]').content.cloneNode(true));
+                document.querySelector('#catalog-settings-portions').hidden = !portionFields.childElementCount;
                 if (Number(button.dataset.maxPrice) > 0) {
                     settingsPrice.max = button.dataset.maxPrice;
                 } else {
@@ -313,6 +341,12 @@
             settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
             settingsElement.addEventListener('hidden.bs.modal', () => {
                 stockEditor.hidden = true;
+                if (savedProductId) {
+                    const destination = new URL(window.location.href);
+                    destination.searchParams.set('product', savedProductId);
+                    window.location.replace(destination);
+                    return;
+                }
                 editButton?.focus();
             });
             settingsElement.addEventListener('hide.bs.modal', event => {
@@ -323,23 +357,28 @@
                 event.preventDefault();
                 if (!editButton || settingsSave.disabled || stockEditor.dataset.saving === 'true') return;
                 const id = editButton.dataset.productId;
-                settingsSave.disabled = true;
-                settingsPrice.readOnly = true;
+                const portionId = event.submitter?.dataset.portionPrice;
+                const input = portionId ? document.getElementById('catalog-portion-' + portionId) : settingsPrice;
+                if (!input.reportValidity()) return;
+                const buttons = [...settingsForm.querySelectorAll('[type=submit]')];
+                buttons.forEach(button => button.disabled = true);
+                input.readOnly = true;
                 settingsError.hidden = true;
                 try {
-                    const response = await api('/ajax/products/' + encodeURIComponent(id) + '/price', {
+                    const endpoint = portionId ? '/ajax/product-portions/' + encodeURIComponent(portionId) + '/price' : '/ajax/products/' + encodeURIComponent(id) + '/price';
+                    const response = await api(endpoint, {
                         method: 'PATCH',
-                        data: { id_product: id, portion_price: settingsPrice.value }
+                        data: portionId ? { price: Number(input.value).toFixed(2) } : { id_product: id, portion_price: input.value }
                     });
                     if (!response.ok) throw new Error(response.description);
-                    const location = new URL(window.location.href);
-                    location.searchParams.set('product', id);
-                    window.location.replace(location);
+                    savedProductId = id;
+                    showSnack(true, '{{ translations.sale_price_saved|e("js") }}');
                 } catch (error) {
                     settingsError.textContent = error.message || '{{ translations.unexpected_error|e("js") }}';
                     settingsError.hidden = false;
-                    settingsSave.disabled = false;
-                    settingsPrice.readOnly = false;
+                } finally {
+                    buttons.forEach(button => button.disabled = false);
+                    input.readOnly = false;
                 }
             });
 
