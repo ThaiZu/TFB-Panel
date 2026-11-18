@@ -48,7 +48,7 @@
   "sd_detail_error": "Impossible de charger les raisons. Réessayez ; cela ne signifie pas que le produit est indisponible.",
   "sd_check_PRODUCT_ACTIVE": "Le produit est actif",
   "sd_check_ORDINARY_PRODUCT": "Le produit se vend seul",
-  "sd_check_CATEGORY_EXISTS": "La catégorie existe",
+  "sd_check_CATEGORY_EXISTS": "Le produit est associé à une catégorie existante",
   "sd_check_CATEGORY_ASSIGNED": "La catégorie est activée dans ce magasin",
   "sd_check_SHOP_SALE_ENABLED": "La vente du produit est activée",
   "sd_check_ACTIVE_PERIOD": "Une période active correspond à aujourd’hui",
@@ -65,5 +65,7 @@
   "sd_action_SHOP_STATE_PRESENT": "Demandez la configuration du produit pour votre magasin.",
   "sd_action_PRICE_CONFIGURED": "Vérifiez les prix du produit entier et des portions actives. Les prix nuls sont autorisés en caisse.",
   "sd_action_INVENTORY_INITIALIZED": "Saisissez un premier inventaire réel ou réceptionnez la production.",
-  "sd_action_STOCK_POSITIVE": "Vérifiez le stock physique et les réceptions de production."
+  "sd_action_STOCK_POSITIVE": "Vérifiez le stock physique et les réceptions de production.",
+  "sd_check_CATEGORY_GROUP_ASSIGNED": "La catégorie du produit appartient à un groupe",
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Demandez au franchiseur d’associer la catégorie du produit à un groupe de catégories existant. Sans groupe, le produit n’apparaît pas sur l’écran de vente du POS."
 }

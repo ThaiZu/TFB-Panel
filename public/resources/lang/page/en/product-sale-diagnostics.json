@@ -48,7 +48,7 @@
   "sd_detail_error": "Reasons could not be loaded. Try again; this does not mean the product is unavailable.",
   "sd_check_PRODUCT_ACTIVE": "Product is active",
   "sd_check_ORDINARY_PRODUCT": "Product is sold independently",
-  "sd_check_CATEGORY_EXISTS": "Category exists",
+  "sd_check_CATEGORY_EXISTS": "Product has an existing category assigned",
   "sd_check_CATEGORY_ASSIGNED": "Category is enabled in this shop",
   "sd_check_SHOP_SALE_ENABLED": "Product sale is enabled in this shop",
   "sd_check_ACTIVE_PERIOD": "An active period matches today",
@@ -65,5 +65,7 @@
   "sd_action_SHOP_STATE_PRESENT": "Ask for product configuration in your shop.",
   "sd_action_PRICE_CONFIGURED": "Check the shop prices for the whole product and active portions. Zero prices are allowed in POS.",
   "sd_action_INVENTORY_INITIALIZED": "Enter an initial actual stock count or receive production.",
-  "sd_action_STOCK_POSITIVE": "Check physical stock and production receipts."
+  "sd_action_STOCK_POSITIVE": "Check physical stock and production receipts.",
+  "sd_check_CATEGORY_GROUP_ASSIGNED": "Product category belongs to a group",
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Ask the franchisor to assign the product category to an existing category group. Without a group, the product will not appear on the POS sales screen."
 }

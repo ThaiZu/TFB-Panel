@@ -48,7 +48,7 @@
   "sd_detail_error": "De redenen konden niet worden geladen. Probeer opnieuw; dit betekent niet dat het product niet beschikbaar is.",
   "sd_check_PRODUCT_ACTIVE": "Product is actief",
   "sd_check_ORDINARY_PRODUCT": "Product wordt zelfstandig verkocht",
-  "sd_check_CATEGORY_EXISTS": "Categorie bestaat",
+  "sd_check_CATEGORY_EXISTS": "Het product heeft een bestaande categorie toegewezen",
   "sd_check_CATEGORY_ASSIGNED": "Categorie is actief in deze winkel",
   "sd_check_SHOP_SALE_ENABLED": "Productverkoop is ingeschakeld",
   "sd_check_ACTIVE_PERIOD": "Een actieve periode geldt vandaag",
@@ -65,5 +65,7 @@
   "sd_action_SHOP_STATE_PRESENT": "Vraag om het product voor uw winkel te configureren.",
   "sd_action_PRICE_CONFIGURED": "Controleer de winkelprijzen van het hele product en actieve porties. Nulprijzen zijn toegestaan in de kassa.",
   "sd_action_INVENTORY_INITIALIZED": "Voer een eerste werkelijke telling in of ontvang productie.",
-  "sd_action_STOCK_POSITIVE": "Controleer fysieke voorraad en productieontvangsten."
+  "sd_action_STOCK_POSITIVE": "Controleer fysieke voorraad en productieontvangsten.",
+  "sd_check_CATEGORY_GROUP_ASSIGNED": "De productcategorie behoort tot een groep",
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Vraag de franchisegever om de productcategorie aan een bestaande categoriegroep te koppelen. Zonder groep verschijnt het product niet op het POS-verkoopscherm."
 }
