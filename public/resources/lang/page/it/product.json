@@ -299,4 +299,12 @@
   "loading": "Caricamento dei dettagli del costo...",
   "recipe_not_configured": "Il prodotto non ha una ricetta configurata.",
   "sd_title": "Disponibilità alla vendita"
+,
+  "sd_all": "Tutti",
+  "sd_available": "Disponibile",
+  "sd_unavailable": "Non disponibile",
+  "sd_inspect": "Verifica motivi",
+  "sd_stock": "Scorta fisica",
+  "sd_periods": "Periodi di disponibilità",
+  "catalog_unknown": "Non valutato"
 }
