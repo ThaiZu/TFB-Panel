@@ -123,6 +123,9 @@
                     data-price="{{ product.getPortionPrice() }}" data-max-price="{{ product.getMaxPortionPrice() }}">
                 <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ translations.catalog_quick_settings }}
             </button>
+            <button type="button" class="btn btn-outline-secondary mb-3" data-stock-id="{{ product.id }}">
+                <i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ translations.catalog_stock_edit }}
+            </button>
             <dl class="catalog-facts">
                 <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
                     <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
@@ -164,6 +167,12 @@
     </div>
 {% endblock %}
 {% block scripts %}
+    {% set stockLabels = {} %}
+    {% for key in ['edit_help','weighted','counted','legacy_note','confirm','save','close','refresh','failed','denied','invalid','conflict','uncertain','saved'] %}
+        {% set stockLabels = stockLabels|merge({(key): translations['catalog_stock_' ~ key]}) %}
+    {% endfor %}
+    {% include 'product-stock/editor.twig' with {stockProducts: [], translations: stockLabels, stockRefreshUrl: root ~ '/products'} %}
+
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
@@ -277,6 +286,11 @@
             let editButton;
 
             details.addEventListener('click', event => {
+                const stockButton = event.target.closest('[data-stock-id]');
+                if (stockButton) {
+                    document.dispatchEvent(new CustomEvent('catalog:edit-stock', {detail: stockButton}));
+                    return;
+                }
                 const button = event.target.closest('[data-catalog-edit]');
                 if (!button) return;
                 editButton = button;
