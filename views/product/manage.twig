@@ -36,6 +36,10 @@
     </style>
 {% endblock %}
 {% block content %}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a class="btn btn-outline-secondary" href="{{ root }}/recipes"><i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ translations.nav_label_20 }}</a>
+        <a class="btn btn-outline-secondary" href="{{ root }}/subrecipes"><i class="bi bi-journals me-1" aria-hidden="true"></i>{{ translations.nav_label_21 }}</a>
+    </div>
     <div class="card fb-card mb-3">
         <div class="catalog-toolbar">
             <input id="catalog-search" type="search" class="form-control"
@@ -114,6 +118,11 @@
             <h4 class="pe-4">{{ product.getName() }}</h4>
             <p class="text-muted">#{{ product.id }}</p>
             {% set status = saleStatuses[product.id]|default('unknown') %}
+            <button type="button" class="btn btn-outline-primary mb-3" data-catalog-edit
+                    data-product-id="{{ product.id }}" data-product-name="{{ product.getName() }}"
+                    data-price="{{ product.getPortionPrice() }}" data-max-price="{{ product.getMaxPortionPrice() }}">
+                <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ translations.catalog_quick_settings }}
+            </button>
             <dl class="catalog-facts">
                 <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
                     <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
@@ -130,6 +139,29 @@
             </div>
         </template>
     {% endfor %}
+{% endblock %}
+{% block modals %}
+    {{ parent() }}
+    <div class="modal fade" id="catalog-settings" tabindex="-1" aria-labelledby="catalog-settings-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <form id="catalog-settings-form" class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="catalog-settings-title">{{ translations.catalog_quick_settings }}</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.sd_close }}"></button>
+                </div>
+                <div class="modal-body">
+                    <p id="catalog-settings-product" class="fw-semibold"></p>
+                    <label class="form-label" for="catalog-settings-price">{{ translations.catalog_gross }} ({{ currency_symbol }})</label>
+                    <input type="number" class="form-control" id="catalog-settings-price" required min="0" step="0.01">
+                    <p id="catalog-settings-error" class="text-danger mt-2 mb-0" role="alert" hidden></p>
+                </div>
+                <div class="modal-footer">
+                    <a class="btn btn-outline-secondary me-auto" href="{{ root }}/products/price-list">{{ translations.nav_label_17 }}</a>
+                    <button class="btn btn-primary" type="submit">{{ translations.save }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
 {% endblock %}
 {% block scripts %}
     <script>
@@ -236,8 +268,67 @@
                     button.disabled = false;
                 }
             });
+            const settingsElement = document.querySelector('#catalog-settings');
+            const settings = bootstrap.Modal.getOrCreateInstance(settingsElement);
+            const settingsForm = document.querySelector('#catalog-settings-form');
+            const settingsPrice = document.querySelector('#catalog-settings-price');
+            const settingsError = document.querySelector('#catalog-settings-error');
+            const settingsSave = settingsForm.querySelector('[type="submit"]');
+            let editButton;
+
+            details.addEventListener('click', event => {
+                const button = event.target.closest('[data-catalog-edit]');
+                if (!button) return;
+                editButton = button;
+                settingsPrice.value = button.dataset.price;
+                if (Number(button.dataset.maxPrice) > 0) {
+                    settingsPrice.max = button.dataset.maxPrice;
+                } else {
+                    settingsPrice.removeAttribute('max');
+                }
+                document.querySelector('#catalog-settings-product').textContent =
+                    button.dataset.productName + ' · #' + button.dataset.productId;
+                settingsError.hidden = true;
+                settings.show(button);
+            });
+            settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
+            settingsElement.addEventListener('hidden.bs.modal', () => editButton?.focus());
+            settingsElement.addEventListener('hide.bs.modal', event => {
+                if (settingsSave.disabled) event.preventDefault();
+            });
+
+            settingsForm.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (!editButton || settingsSave.disabled) return;
+                const id = editButton.dataset.productId;
+                settingsSave.disabled = true;
+                settingsPrice.readOnly = true;
+                settingsError.hidden = true;
+                try {
+                    const response = await api('/ajax/products/' + encodeURIComponent(id) + '/price', {
+                        method: 'PATCH',
+                        data: { id_product: id, portion_price: settingsPrice.value }
+                    });
+                    if (!response.ok) throw new Error(response.description);
+                    const location = new URL(window.location.href);
+                    location.searchParams.set('product', id);
+                    window.location.replace(location);
+                } catch (error) {
+                    settingsError.textContent = error.message || '{{ translations.unexpected_error|e("js") }}';
+                    settingsError.hidden = false;
+                    settingsSave.disabled = false;
+                    settingsPrice.readOnly = false;
+                }
+            });
+
             renderRows();
-            if (window.matchMedia('(min-width: 1200px)').matches && rows.length) {
+            const requestedProduct = new URLSearchParams(window.location.search).get('product');
+            const requestedIndex = rows.findIndex(row => row.querySelector('[data-product]').dataset.product === requestedProduct);
+            if (requestedIndex >= 0) {
+                page = Math.floor(requestedIndex / pageSize);
+                renderRows();
+                openPreview(rows[requestedIndex].querySelector('[data-product]'), false);
+            } else if (window.matchMedia('(min-width: 1200px)').matches && rows.length) {
                 openPreview(rows[0].querySelector('[data-product]'), false);
             }
         })();
