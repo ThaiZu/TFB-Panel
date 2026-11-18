@@ -31,8 +31,8 @@
         .catalog-facts > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem .65rem; padding:.7rem .8rem; }
         .catalog-facts > div + div { border-top:1px solid #e8e2df; }
         .catalog-facts dd { margin:0; overflow-wrap:anywhere; }
-        .catalog-actions a { display:flex; align-items:center; gap:.65rem; color:#86192a; padding-inline:0; }
-        .catalog-actions a::after { content:"›"; margin-inline-start:auto; }
+        .catalog-actions :is(a, button) { display:flex; align-items:center; gap:.65rem; color:#86192a; padding-inline:0; }
+        .catalog-actions :is(a, button)::after { content:"›"; margin-inline-start:auto; }
     </style>
 {% endblock %}
 {% block content %}
@@ -145,13 +145,17 @@
                 <div><dt><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ translations.sd_periods }}</dt><dd data-catalog-periods>—</dd></div>
             </dl>
             <div class="list-group list-group-flush catalog-actions">
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}</a>
-                {% if product.getIdRecipe() is not null %}
-                    <a class="list-group-item list-group-item-action" data-catalog-modal="recipe" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/{{ product.id }}">{{ translations.recipe }}</a>
-                {% endif %}
+                <a class="list-group-item list-group-item-action" data-catalog-modal="recipe" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/{{ product.id }}" data-has-recipe="{{ product.getIdRecipe() is not null ? '1' : '0' }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
+                <template data-catalog-product-facts>
+                    <dl class="catalog-facts">
+                        <div><dt>{{ translations.category }}</dt><dd>{{ product.getCategoryName()|default('—') }}</dd></div>
+                        <div><dt>{{ translations.catalog_gross }}</dt><dd>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</dd></div>
+                        <div><dt>{{ translations.catalog_sale }}</dt><dd>{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</dd></div>
+                    </dl>
+                </template>
                 <a class="list-group-item list-group-item-action" data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list"><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.catalog_pricing }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ translations.catalog_stock_link }}</a>
+                <button type="button" class="list-group-item list-group-item-action" data-catalog-settings-action="price"><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.catalog_pricing }}</button>
+                <button type="button" class="list-group-item list-group-item-action" data-catalog-settings-action="stock"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ translations.catalog_stock_link }}</button>
                 <a class="list-group-item list-group-item-action" data-catalog-modal="periods" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/production"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ translations.catalog_production }}</a>
             </div>
@@ -198,7 +202,7 @@
     {% include 'product-sale-diagnostics/modal.twig' %}
 {% endblock %}
 {% block scripts %}
-    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=3"></script>
+    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=4"></script>
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
@@ -311,6 +315,8 @@
             const stockTrigger = document.querySelector('#catalog-settings-stock');
             const stockEditor = document.querySelector('#stockDialog');
             let editButton;
+            let settingsTrigger;
+            let showStockFirst = false;
             let savedProductId;
 
             stockTrigger.addEventListener('click', () => {
@@ -320,8 +326,11 @@
             });
 
             details.addEventListener('click', event => {
-                const button = event.target.closest('[data-catalog-edit]');
-                if (!button) return;
+                const trigger = event.target.closest('[data-catalog-edit], [data-catalog-settings-action]');
+                if (!trigger) return;
+                const button = details.querySelector('[data-catalog-edit]');
+                settingsTrigger = trigger;
+                showStockFirst = trigger.dataset.catalogSettingsAction === 'stock';
                 editButton = button;
                 settingsPrice.value = button.dataset.price;
                 const portionFields = document.querySelector('#catalog-settings-portion-fields');
@@ -336,9 +345,16 @@
                     button.dataset.productName + ' · #' + button.dataset.productId;
                 settingsError.hidden = true;
                 const settings = bootstrap.Modal.getInstance(settingsElement) || new bootstrap.Modal(settingsElement);
-                settings.show(button);
+                settings.show(trigger);
             });
-            settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
+            settingsElement.addEventListener('shown.bs.modal', () => {
+                if (showStockFirst) {
+                    stockTrigger.focus();
+                    stockTrigger.click();
+                } else {
+                    settingsPrice.focus();
+                }
+            });
             settingsElement.addEventListener('hidden.bs.modal', () => {
                 stockEditor.hidden = true;
                 if (savedProductId) {
@@ -347,7 +363,7 @@
                     window.location.replace(destination);
                     return;
                 }
-                editButton?.focus();
+                settingsTrigger?.focus();
             });
             settingsElement.addEventListener('hide.bs.modal', event => {
                 if (settingsSave.disabled || stockTrigger.disabled || stockEditor.dataset.saving === 'true') event.preventDefault();

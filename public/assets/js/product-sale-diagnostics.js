@@ -40,11 +40,12 @@ function renderRecipe(recipe) {
   }
  }
  addElements(recipe.elements);
- detail.append(table([labels.material, labels.quantity], rows));
+ detail.append(node('h3', labels.recipe, 'h6'), table([labels.material, labels.quantity], rows));
 }
 async function load(){if(!selected)return;request?.abort();request=new AbortController();const current=++generation,row=selected, mode=row.dataset.catalogModal;detail.replaceChildren(node('p',text('loading'),'text-muted'));try{const response=await fetch(root.dataset.root+'/ajax/products/'+encodeURIComponent(row.dataset.id)+(mode==='recipe'?'/cost-breakdown':'/sale-diagnostics'),{credentials:'same-origin',signal:request.signal}),result=await response.json();if(current!==generation)return;if(!response.ok||!result.success)throw new Error(response.status===401||response.status===403?'denied':'error');if (mode === 'recipe') {
  detail.replaceChildren();
- renderRecipe(result.data?.recipe);
+ detail.append(row.parentElement.querySelector('[data-catalog-product-facts]').content.cloneNode(true));
+ renderRecipe((result.data?.data ?? result.data)?.recipe);
 } else if (mode === 'periods') {
  const product = result.data?.products?.[0];
  if (String(product?.id) !== row.dataset.id || !Array.isArray(product.periods)) throw new Error();
@@ -53,11 +54,17 @@ async function load(){if(!selected)return;request?.abort();request=new AbortCont
 } else renderDiagnostic(result.data,row);}catch(e){if(current!==generation||e.name==='AbortError')return;detail.replaceChildren(node('p',text(e.message==='denied'?'denied':'detail_error'),'alert alert-danger'));}}
 function open(trigger, row, name, title) {
  selected = row;
+ modalElement.querySelector('[data-sd-retry]').hidden = row.dataset.hasRecipe === '0';
  modalElement.querySelector('#sale-diagnostic-title').textContent = title;
  modalElement.querySelector('[data-sd-modal-name]').textContent = name;
  modalElement.addEventListener('hidden.bs.modal', () => trigger.focus(), {once:true});
  modal.show();
- load();
+ if (row.dataset.catalogModal === 'recipe' && row.dataset.hasRecipe === '0') {
+  detail.replaceChildren(row.parentElement.querySelector('[data-catalog-product-facts]').content.cloneNode(true));
+  renderRecipe(null);
+ } else {
+  load();
+ }
 }
 rows.forEach(row => {
  const trigger = row.querySelector('[data-sd-inspect]');
@@ -68,7 +75,7 @@ root.addEventListener('click', event => {
  if (!trigger || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
  event.preventDefault();
  open(trigger, trigger, trigger.dataset.name, trigger.textContent.trim());
-});modalElement.querySelector('[data-sd-retry]').addEventListener('click',load);modalElement.addEventListener('hidden.bs.modal',()=>{++generation;request?.abort();selected=null;});filter();
+});modalElement.querySelector('[data-sd-retry]').addEventListener('click',()=>{if(selected?.dataset.hasRecipe!=='0')load();});modalElement.addEventListener('hidden.bs.modal',()=>{++generation;request?.abort();selected=null;});filter();
 const requestedProduct = new URLSearchParams(window.location.search).get('product');
 rows.find(row => row.dataset.id === requestedProduct)?.querySelector('[data-sd-inspect]').click();
 })();
