@@ -319,4 +319,22 @@
   "catalog_stock_link": "Bekijk de voorraad",
   "catalog_production": "Bekijk in het productieplan",
   "sd_close": "Sluiten"
+,
+  "catalog_quick_settings": "Snelle instellingen"
+,
+  "catalog_stock_edit": "Voorraad instellen",
+  "catalog_stock_edit_help": "Voer de totale aanwezige voorraad in, niet de toe te voegen hoeveelheid. De wijziging wordt als voorraadcorrectie geregistreerd.",
+  "catalog_stock_weighted": "Voorraadbeheer voor producten op gewicht wordt nog niet ondersteund.",
+  "catalog_stock_counted": "Werkelijk getelde voorraad",
+  "catalog_stock_legacy_note": "De eerste telling bepaalt de beginvoorraad. Voer de werkelijke hoeveelheid in, niet een oude waarde 999.",
+  "catalog_stock_confirm": "Ik bevestig dat deze hoeveelheid de werkelijk getelde voorraad is.",
+  "catalog_stock_save": "Voorraad opslaan",
+  "catalog_stock_close": "Sluiten",
+  "catalog_stock_refresh": "Gegevens vernieuwen",
+  "catalog_stock_failed": "Voorraad laden of opslaan mislukt. Probeer opnieuw.",
+  "catalog_stock_denied": "Geen toegang of sessie verlopen. Vernieuw de pagina.",
+  "catalog_stock_invalid": "Controleer de hoeveelheid en instellingen.",
+  "catalog_stock_conflict": "De voorraad is gewijzigd. Vernieuw de gegevens en controleer de hoeveelheid.",
+  "catalog_stock_uncertain": "Geen bevestiging ontvangen. Klik opnieuw op “Voorraad opslaan”; dezelfde handeling wordt niet dubbel verwerkt.",
+  "catalog_stock_saved": "Voorraad opgeslagen."
 }

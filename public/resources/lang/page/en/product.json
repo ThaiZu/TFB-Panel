@@ -319,4 +319,22 @@
   "catalog_stock_link": "View stock",
   "catalog_production": "View in production plan",
   "sd_close": "Close"
+,
+  "catalog_quick_settings": "Quick settings"
+,
+  "catalog_stock_edit": "Set stock",
+  "catalog_stock_edit_help": "Enter the total quantity currently in the shop, not the quantity to add. The change is recorded as an inventory adjustment.",
+  "catalog_stock_weighted": "Tracking products sold by weight is not supported yet.",
+  "catalog_stock_counted": "Counted stock",
+  "catalog_stock_legacy_note": "The first count establishes opening stock. Enter the actual quantity; do not copy a legacy 999.",
+  "catalog_stock_confirm": "I confirm this quantity is the actual stock count.",
+  "catalog_stock_save": "Save stock",
+  "catalog_stock_close": "Close",
+  "catalog_stock_refresh": "Refresh data",
+  "catalog_stock_failed": "Unable to load or save inventory. Please try again.",
+  "catalog_stock_denied": "Access denied or session expired. Refresh the page.",
+  "catalog_stock_invalid": "Check the quantity and tracking settings.",
+  "catalog_stock_conflict": "Stock changed during editing. Refresh and check the quantity again.",
+  "catalog_stock_uncertain": "Save confirmation was not received. Click “Save stock” again; the same operation will not be applied twice.",
+  "catalog_stock_saved": "Inventory saved."
 }

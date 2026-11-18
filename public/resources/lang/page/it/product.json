@@ -316,4 +316,22 @@
   "catalog_stock_link": "Vedi la disponibilità a magazzino",
   "catalog_production": "Vedi nel piano di produzione",
   "sd_close": "Chiudi"
+,
+  "catalog_quick_settings": "Impostazioni rapide"
+,
+  "catalog_stock_edit": "Imposta scorte",
+  "catalog_stock_edit_help": "Inserisci la quantità totale presente nel negozio, non quella da aggiungere. La modifica sarà registrata come rettifica delle scorte.",
+  "catalog_stock_weighted": "Il controllo dei prodotti venduti a peso non è ancora supportato.",
+  "catalog_stock_counted": "Scorte effettivamente contate",
+  "catalog_stock_legacy_note": "Il primo conteggio stabilisce le scorte iniziali. Inserisci la quantità reale senza copiare il vecchio valore 999.",
+  "catalog_stock_confirm": "Confermo che questa quantità corrisponde alle scorte effettivamente contate.",
+  "catalog_stock_save": "Salva scorte",
+  "catalog_stock_close": "Chiudi",
+  "catalog_stock_refresh": "Aggiorna dati",
+  "catalog_stock_failed": "Impossibile caricare o salvare le scorte. Riprova.",
+  "catalog_stock_denied": "Accesso negato o sessione scaduta. Aggiorna la pagina.",
+  "catalog_stock_invalid": "Controlla quantità e impostazioni.",
+  "catalog_stock_conflict": "Le scorte sono cambiate. Aggiorna i dati e ricontrolla la quantità.",
+  "catalog_stock_uncertain": "Conferma non ricevuta. Premi nuovamente “Salva scorte”: la stessa operazione non sarà applicata due volte.",
+  "catalog_stock_saved": "Scorte salvate."
 }

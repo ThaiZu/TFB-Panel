@@ -59,6 +59,22 @@ class StockController extends Controller
         }
     }
 
+    public function read(int $id): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try {
+            foreach ($this->service->all($this->shop()) as $product) {
+                if ((int) $product['id_product'] === $id) {
+                    return $this->json(['success' => true, 'product' => $product, 'csrf' => FranchiseCsrf::token()], 200);
+                }
+            }
+            return $this->json(['success' => false, 'reason' => 'failed'], 404);
+        } catch (Throwable $error) {
+            $denied = in_array($error->getCode(), [401, 403], true);
+            return $this->json(['success' => false, 'reason' => $denied ? 'denied' : 'failed'], $denied ? $error->getCode() : 502);
+        }
+    }
+
     public function save(int $id): mixed
     {
         try {
