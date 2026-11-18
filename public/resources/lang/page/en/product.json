@@ -319,4 +319,6 @@
   "catalog_stock_link": "View stock",
   "catalog_production": "View in production plan",
   "sd_close": "Close"
+,
+  "catalog_quick_settings": "Quick settings"
 }
