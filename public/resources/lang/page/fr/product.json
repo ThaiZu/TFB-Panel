@@ -321,4 +321,20 @@
   "sd_close": "Fermer"
 ,
   "catalog_quick_settings": "Réglages rapides"
+,
+  "catalog_stock_edit": "Définir le stock",
+  "catalog_stock_edit_help": "Saisissez la quantité totale présente en magasin, pas la quantité à ajouter. La modification est enregistrée comme un ajustement de stock.",
+  "catalog_stock_weighted": "Le suivi des produits vendus au poids n’est pas encore pris en charge.",
+  "catalog_stock_counted": "Stock réellement compté",
+  "catalog_stock_legacy_note": "Le premier comptage établit le stock initial. Saisissez la quantité réelle sans recopier une ancienne valeur 999.",
+  "catalog_stock_confirm": "Je confirme que cette quantité correspond au stock réellement compté.",
+  "catalog_stock_save": "Enregistrer le stock",
+  "catalog_stock_close": "Fermer",
+  "catalog_stock_refresh": "Actualiser",
+  "catalog_stock_failed": "Impossible de charger ou enregistrer le stock. Réessayez.",
+  "catalog_stock_denied": "Accès refusé ou session expirée. Actualisez la page.",
+  "catalog_stock_invalid": "Vérifiez la quantité et les paramètres de suivi.",
+  "catalog_stock_conflict": "Le stock a changé pendant la modification. Actualisez et vérifiez la quantité.",
+  "catalog_stock_uncertain": "La confirmation manque. Cliquez à nouveau sur « Enregistrer le stock » : cette opération ne sera pas appliquée deux fois.",
+  "catalog_stock_saved": "Stock enregistré."
 }
