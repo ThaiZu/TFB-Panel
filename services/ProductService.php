@@ -26,6 +26,23 @@ class ProductService {
         return $products;
     }
 
+    public function getSaleStatuses(): array
+    {
+        $shopId = (int) \GlobalRegistry::get('user')->getIdShop();
+        if ($shopId <= 0) {
+            return [];
+        }
+
+        $statuses = [];
+        foreach ($this->productRepository->getSaleDiagnosticSummary($shopId) as $product) {
+            if (isset($product['id']) && is_bool($product['available'] ?? null)) {
+                $statuses[$product['id']] = $product['available'] ? 'available' : 'unavailable';
+            }
+        }
+
+        return $statuses;
+    }
+
     public function updateSalesPrice($id_product, $data) {
         return $this->productRepository->updateSalesPrice(\GlobalRegistry::get('user')->getIdShop(), $id_product, $data);
     }
