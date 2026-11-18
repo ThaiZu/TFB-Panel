@@ -302,4 +302,12 @@
   "loading": "Loading cost details...",
   "recipe_not_configured": "The product has no configured recipe.",
   "sd_title": "Sale availability"
+,
+  "sd_all": "All",
+  "sd_available": "Available",
+  "sd_unavailable": "Unavailable",
+  "sd_inspect": "Check reasons",
+  "sd_stock": "Physical stock",
+  "sd_periods": "Availability periods",
+  "catalog_unknown": "Not evaluated"
 }
