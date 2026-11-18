@@ -6,44 +6,67 @@
         <div class="alert alert-danger" role="alert">{{ errors|join('<br>')|raw }}</div>
     {% endif %}
 {% endblock %}
+{% block page_styles %}
+    {{ parent() }}
+    <style>
+        .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding: .75rem 1rem; }
+        .catalog-toolbar input { width:clamp(12rem, 22vw, 24rem); }
+        .catalog-toolbar select { width:auto; max-width:100%; }
+        .catalog-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start; }
+        @media (min-width: 1200px) {
+            .catalog-grid:has(#catalog-preview:not([hidden])) { grid-template-columns:minmax(0,2.1fr) minmax(19rem,1fr); }
+        }
+        #catalog-list, #catalog-preview { min-width:0; }
+        #catalog-list .table th, #catalog-list .table td { padding:.66rem .9rem; }
+        #catalog-list .table th { color:#86192a; }
+        #catalog-list .table-active > * { background:#f5e8eb; --bs-table-accent-bg:transparent; }
+        #catalog-list .table-active > td:first-child { box-shadow:inset 3px 0 #86192a; }
+        .catalog-price { white-space:nowrap; }
+        .catalog-status { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.4rem .75rem; }
+        .catalog-pill { display:inline-block; border-radius:99px; padding:.25rem .65rem; font-size:.8rem; font-weight:700; }
+        .catalog-pill--available { background:#e1f4e6; color:#15552e; }
+        .catalog-pill--unavailable { background:#f8e5e8; color:#86192a; }
+        .catalog-pill--unknown { background:#eeebea; color:#514b48; }
+        .catalog-facts { border:1px solid #e8e2df; border-radius:.65rem; overflow:hidden; }
+        .catalog-facts > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem .65rem; padding:.7rem .8rem; }
+        .catalog-facts > div + div { border-top:1px solid #e8e2df; }
+        .catalog-facts dd { margin:0; overflow-wrap:anywhere; }
+        .catalog-actions a { display:flex; align-items:center; gap:.65rem; color:#86192a; padding-inline:0; }
+        .catalog-actions a::after { content:"›"; margin-inline-start:auto; }
+    </style>
+{% endblock %}
 {% block content %}
     <div class="card fb-card mb-3">
-        <div class="card-body d-flex flex-wrap align-items-end gap-2">
-            <label>{{ translations.search_for_name }} / #
-                <input id="catalog-search" type="search" class="form-control">
-            </label>
-            <label>{{ translations.category }}
-                <select id="catalog-category" class="form-select">
-                    <option value="">{{ translations.all|default('—') }}</option>
+        <div class="catalog-toolbar">
+            <input id="catalog-search" type="search" class="form-control"
+                   aria-label="{{ translations.catalog_search }}" placeholder="{{ translations.catalog_search }}">
+                <select id="catalog-category" class="form-select" aria-label="{{ translations.category }}">
+                    <option value="">{{ translations.catalog_all_categories }}</option>
                     {% for category in categories %}
                         <option value="{{ category.id }}">{{ category.name }}</option>
                     {% endfor %}
                 </select>
-            </label>
-            <label>{{ translations.sd_title }}
-                <select id="catalog-status" class="form-select">
+                <select id="catalog-status" class="form-select" aria-label="{{ translations.catalog_sale }}">
                     <option value="">{{ translations.sd_all }}</option>
                     <option value="available">{{ translations.sd_available }}</option>
                     <option value="unavailable">{{ translations.sd_unavailable }}</option>
                     <option value="unknown">{{ translations.catalog_unknown }}</option>
                 </select>
-            </label>
-            <a href="{{ root }}/products/sale-diagnostics" class="btn btn-outline-primary">{{ translations.sd_title }}</a>
             <button id="catalog-pdf" class="btn btn-outline-primary ms-md-auto" type="button">
                 <i class="bi bi-download" aria-hidden="true"></i> {{ translations.get_allergen_summary }} (PDF)
             </button>
         </div>
     </div>
-    <div class="row g-3 align-items-start">
-        <div id="catalog-list" class="col">
+    <div class="catalog-grid">
+        <div id="catalog-list">
             <div class="card fb-card">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead><tr>
                             <th scope="col">{{ translations.product }}</th>
                             <th scope="col">{{ translations.category }}</th>
-                            <th scope="col">{{ translations.current_sale_price_gross }}</th>
-                            <th scope="col">{{ translations.sd_title }}</th>
+                            <th scope="col">{{ translations.catalog_gross }}</th>
+                            <th scope="col">{{ translations.catalog_sale }}</th>
                         </tr></thead>
                         <tbody>
                         {% for product in products %}
@@ -55,15 +78,15 @@
                                     <small class="d-block text-muted">#{{ product.id }}</small>
                                 </td>
                                 <td>{{ product.getCategoryName()|default('—') }}</td>
-                                <td>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
-                                <td>
-                                    <span class="badge {{ status == 'available' ? 'bg-success' : (status == 'unavailable' ? 'bg-warning text-dark' : 'bg-secondary') }}">
+                                <td class="catalog-price">{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
+                                <td><div class="catalog-status">
+                                    <span class="catalog-pill catalog-pill--{{ status }}">
                                         {{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}
                                     </span>
                                     {% if status == 'unavailable' %}
                                         <a class="d-block" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
                                     {% endif %}
-                                </td>
+                                </div></td>
                             </tr>
                         {% endfor %}
                         </tbody>
@@ -71,16 +94,16 @@
                 </div>
                 <p id="catalog-empty" class="p-3 mb-0" hidden>{{ translations.no_data_found }}</p>
                 <div class="card-body d-flex flex-wrap align-items-center gap-2">
-                    <button id="catalog-prev" type="button" class="btn btn-outline-secondary btn-sm" aria-label="‹">‹</button>
+                    <button id="catalog-prev" type="button" class="btn btn-outline-secondary btn-sm" aria-label="{{ translations.previous }}">‹</button>
                     <output id="catalog-count" aria-live="polite"></output>
-                    <button id="catalog-next" type="button" class="btn btn-outline-secondary btn-sm" aria-label="›">›</button>
+                    <button id="catalog-next" type="button" class="btn btn-outline-secondary btn-sm" aria-label="{{ translations.next }}">›</button>
                 </div>
             </div>
         </div>
-        <aside id="catalog-preview" class="col-12 col-lg-4" hidden>
+        <aside id="catalog-preview" aria-label="{{ translations.details }}" hidden>
             <div class="card fb-card">
                 <div class="card-body">
-                    <button id="catalog-close" type="button" class="btn-close float-end" aria-label="{{ translations.close|default('×') }}"></button>
+                    <button id="catalog-close" type="button" class="btn-close float-end" aria-label="{{ translations.sd_close|default(translations.close) }}"></button>
                     <div id="catalog-details"></div>
                 </div>
             </div>
@@ -90,25 +113,20 @@
         <template id="catalog-product-{{ product.id }}">
             <h4 class="pe-4">{{ product.getName() }}</h4>
             <p class="text-muted">#{{ product.id }}</p>
-            <dl>
-                <dt>{{ translations.category }}</dt>
-                <dd>{{ product.getCategoryName()|default('—') }}</dd>
-                <dt>{{ translations.current_sale_price_gross }}</dt>
-                <dd>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</dd>
+            {% set status = saleStatuses[product.id]|default('unknown') %}
+            <dl class="catalog-facts">
+                <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
+                    <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
+                <div><dt><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ translations.sd_stock }}</dt><dd data-catalog-stock>—</dd></div>
+                <div><dt><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ translations.sd_periods }}</dt><dd data-catalog-periods>—</dd></div>
             </dl>
-            <dl>
-                <dt>{{ translations.sd_stock }}</dt>
-                <dd data-catalog-stock>—</dd>
-                <dt>{{ translations.sd_periods }}</dt>
-                <dd data-catalog-periods>—</dd>
-            </dl>
-            <div class="list-group list-group-flush">
+            <div class="list-group list-group-flush catalog-actions">
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list">{{ translations.current_sale_price }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock">{{ translations.nav_label_23 }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list"><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.catalog_pricing }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ translations.catalog_stock_link }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/production">{{ translations.production }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/production"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ translations.catalog_production }}</a>
             </div>
         </template>
     {% endfor %}
@@ -186,10 +204,7 @@
                 }
             }
 
-            document.querySelector('#catalog-list').addEventListener('click', event => {
-                const link = event.target.closest('[data-product]');
-                if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-                event.preventDefault();
+            function openPreview(link, moveFocus) {
                 closePreview(false);
                 const template = document.getElementById('catalog-product-' + link.dataset.product);
                 details.replaceChildren(template.content.cloneNode(true));
@@ -197,8 +212,15 @@
                 link.setAttribute('aria-expanded', 'true');
                 link.closest('tr').classList.add('table-active');
                 preview.hidden = false;
-                close.focus();
+                if (moveFocus) close.focus();
                 loadPreviewFacts(link);
+            }
+
+            document.querySelector('#catalog-list').addEventListener('click', event => {
+                const link = event.target.closest('[data-product]');
+                if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                openPreview(link, true);
             });
             preview.addEventListener('keydown', event => {
                 if (event.key === 'Escape') closePreview(true);
@@ -215,6 +237,9 @@
                 }
             });
             renderRows();
+            if (window.matchMedia('(min-width: 1200px)').matches && rows.length) {
+                openPreview(rows[0].querySelector('[data-product]'), false);
+            }
         })();
     </script>
 {% endblock %}
