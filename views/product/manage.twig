@@ -20,6 +20,14 @@
                     {% endfor %}
                 </select>
             </label>
+            <label>{{ translations.sd_title }}
+                <select id="catalog-status" class="form-select">
+                    <option value="">{{ translations.sd_all }}</option>
+                    <option value="available">{{ translations.sd_available }}</option>
+                    <option value="unavailable">{{ translations.sd_unavailable }}</option>
+                    <option value="unknown">{{ translations.catalog_unknown }}</option>
+                </select>
+            </label>
             <a href="{{ root }}/products/sale-diagnostics" class="btn btn-outline-primary">{{ translations.sd_title }}</a>
             <button id="catalog-pdf" class="btn btn-outline-primary ms-md-auto" type="button">
                 <i class="bi bi-download" aria-hidden="true"></i> {{ translations.get_allergen_summary }} (PDF)
@@ -35,10 +43,12 @@
                             <th scope="col">{{ translations.product }}</th>
                             <th scope="col">{{ translations.category }}</th>
                             <th scope="col">{{ translations.current_sale_price_gross }}</th>
+                            <th scope="col">{{ translations.sd_title }}</th>
                         </tr></thead>
                         <tbody>
                         {% for product in products %}
-                            <tr data-catalog-row data-category="{{ product.getIdCategory() }}">
+                            {% set status = saleStatuses[product.id]|default('unknown') %}
+                            <tr data-status="{{ status }}" data-catalog-row data-category="{{ product.getIdCategory() }}">
                                 <td>
                                     <a data-product="{{ product.id }}" aria-controls="catalog-preview" aria-expanded="false"
                                        class="fw-bold" href="{{ root }}/products/{{ product.id }}">{{ product.getName() }}</a>
@@ -46,6 +56,14 @@
                                 </td>
                                 <td>{{ product.getCategoryName()|default('—') }}</td>
                                 <td>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
+                                <td>
+                                    <span class="badge {{ status == 'available' ? 'bg-success' : (status == 'unavailable' ? 'bg-warning text-dark' : 'bg-secondary') }}">
+                                        {{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}
+                                    </span>
+                                    {% if status == 'unavailable' %}
+                                        <a class="d-block" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
+                                    {% endif %}
+                                </td>
                             </tr>
                         {% endfor %}
                         </tbody>
@@ -78,9 +96,15 @@
                 <dt>{{ translations.current_sale_price_gross }}</dt>
                 <dd>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</dd>
             </dl>
+            <dl>
+                <dt>{{ translations.sd_stock }}</dt>
+                <dd data-catalog-stock>—</dd>
+                <dt>{{ translations.sd_periods }}</dt>
+                <dd data-catalog-periods>—</dd>
+            </dl>
             <div class="list-group list-group-flush">
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/products/sale-diagnostics">{{ translations.sd_title }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list">{{ translations.current_sale_price }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock">{{ translations.nav_label_23 }}</a>
                 <a class="list-group-item list-group-item-action" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
@@ -95,6 +119,7 @@
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
             const search = document.querySelector('#catalog-search');
             const category = document.querySelector('#catalog-category');
+            const status = document.querySelector('#catalog-status');
             const preview = document.querySelector('#catalog-preview');
             const details = document.querySelector('#catalog-details');
             const close = document.querySelector('#catalog-close');
@@ -103,9 +128,11 @@
             const pageSize = 15;
             let page = 0;
             let selected = null;
+            let diagnosticRequest;
 
             function closePreview(restoreFocus) {
                 if (!selected) return;
+                diagnosticRequest?.abort();
                 selected.setAttribute('aria-expanded', 'false');
                 selected.closest('tr').classList.remove('table-active');
                 preview.hidden = true;
@@ -116,6 +143,7 @@
             function renderRows() {
                 const query = search.value.trim().toLocaleLowerCase();
                 const matches = rows.filter(row => (!category.value || row.dataset.category === category.value)
+                    && (!status.value || row.dataset.status === status.value)
                     && row.cells[0].textContent.toLocaleLowerCase().includes(query));
                 rows.forEach(row => row.hidden = true);
                 const start = page * pageSize;
@@ -128,7 +156,7 @@
                     matches.length ? (start + 1) + '–' + Math.min(start + pageSize, matches.length) + ' / ' + matches.length : '0';
             }
 
-            for (const input of [search, category]) {
+            for (const input of [search, category, status]) {
                 input.addEventListener('input', () => {
                     page = 0;
                     renderRows();
@@ -137,6 +165,27 @@
             previous.addEventListener('click', () => { page--; renderRows(); });
             next.addEventListener('click', () => { page++; renderRows(); });
             close.addEventListener('click', () => closePreview(true));
+            async function loadPreviewFacts(link) {
+                const request = new AbortController();
+                diagnosticRequest = request;
+                const stock = details.querySelector('[data-catalog-stock]');
+                const periods = details.querySelector('[data-catalog-periods]');
+                try {
+                    const endpoint = '{{ root|e("js") }}/ajax/products/' + encodeURIComponent(link.dataset.product) + '/sale-diagnostics';
+                    const response = await fetch(endpoint, { signal: request.signal });
+                    if (!response.ok) return;
+                    const result = await response.json();
+                    const product = result.data?.products?.[0];
+                    if (request.signal.aborted || !result.success || String(product?.id) !== link.dataset.product) return;
+                    stock.textContent = product.inventory?.initialized ? (product.inventory.in_stock ?? '—') : '—';
+                    if (Array.isArray(product.periods)) {
+                        periods.textContent = product.periods.map(period => period.name).filter(Boolean).join(', ') || '—';
+                    }
+                } catch (error) {
+                    if (!request.signal.aborted) console.warn('Product diagnostics unavailable', error);
+                }
+            }
+
             document.querySelector('#catalog-list').addEventListener('click', event => {
                 const link = event.target.closest('[data-product]');
                 if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -149,6 +198,7 @@
                 link.closest('tr').classList.add('table-active');
                 preview.hidden = false;
                 close.focus();
+                loadPreviewFacts(link);
             });
             preview.addEventListener('keydown', event => {
                 if (event.key === 'Escape') closePreview(true);
