@@ -1,117 +1,170 @@
-{# views/product/manage.twig #}
 {% extends "layouts/operations.twig" %}
-
-{% block title %}{{ translations.product }}{% endblock %}
-
+{% block title %}{{ translations.nav_label_16|default(translations.product) }}{% endblock %}
 {% block page_heading %}
-    <div class="page-heading">
-        <h3>{{ translations.product }}</h3>
-    </div>
-
+    <div class="page-heading"><h3>{{ translations.nav_label_16|default(translations.product) }}</h3></div>
     {% if errors is not empty %}
-        <div class="row">
-            <div class="col-12 col-md-4 offset-md-4">
-                <div class="alert alert-danger text-center" role="alert">{{ errors|join('<br>')|raw }}</div>
-            </div>
-        </div>
+        <div class="alert alert-danger" role="alert">{{ errors|join('<br>')|raw }}</div>
     {% endif %}
 {% endblock %}
-
 {% block content %}
-    <a href="{{ root }}/products/sale-diagnostics" class="btn btn-outline-primary mb-3">{{ translations.sd_title }}</a>
-    <div class="page-content">
-        <div class="section">
+    <div class="card fb-card mb-3">
+        <div class="card-body d-flex flex-wrap align-items-end gap-2">
+            <label>{{ translations.search_for_name }} / #
+                <input id="catalog-search" type="search" class="form-control">
+            </label>
+            <label>{{ translations.category }}
+                <select id="catalog-category" class="form-select">
+                    <option value="">{{ translations.all|default('—') }}</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}">{{ category.name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <a href="{{ root }}/products/sale-diagnostics" class="btn btn-outline-primary">{{ translations.sd_title }}</a>
+            <button id="catalog-pdf" class="btn btn-outline-primary ms-md-auto" type="button">
+                <i class="bi bi-download" aria-hidden="true"></i> {{ translations.get_allergen_summary }} (PDF)
+            </button>
+        </div>
+    </div>
+    <div class="row g-3 align-items-start">
+        <div id="catalog-list" class="col">
             <div class="card fb-card">
-                <div class="card-header fb-card-header">
-                    <h4 class="card-title">{{ translations.product }}</h4>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead><tr>
+                            <th scope="col">{{ translations.product }}</th>
+                            <th scope="col">{{ translations.category }}</th>
+                            <th scope="col">{{ translations.current_sale_price_gross }}</th>
+                        </tr></thead>
+                        <tbody>
+                        {% for product in products %}
+                            <tr data-catalog-row data-category="{{ product.getIdCategory() }}">
+                                <td>
+                                    <a data-product="{{ product.id }}" aria-controls="catalog-preview" aria-expanded="false"
+                                       class="fw-bold" href="{{ root }}/products/{{ product.id }}">{{ product.getName() }}</a>
+                                    <small class="d-block text-muted">#{{ product.id }}</small>
+                                </td>
+                                <td>{{ product.getCategoryName()|default('—') }}</td>
+                                <td>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
+                            </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
                 </div>
-                <div class="card-content">
-                    <div class="card-body fb-card-body ">
-                        {% if errors is not empty %}
-                            <div class="row">
-
-                                <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
-                                    <div class="alert alert-danger text-center" role="alert">{{ errors|join('<br>')|raw }}</div>
-                                </div>
-                            </div>
-                        {% endif %}
-
-                        <div class="row">
-
-                            <div class="col-12 d-flex flex-wrap justify-content-end gap-2">
-                                <button class="btn btn-primary" type="button" onclick="displayProductAllergenSummaryDocument()">
-                                    {{ translations.get_allergen_summary }}
-                                </button>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-12">
-                                <div class="table-responsive" tabindex="0"><table class="table table-hover mt-3" id="table">
-                                    <thead>
-                                    <th style="width: 25%">{{ translations.name }}</th>
-                                    <th style="width: 10%" class="text-center">{{ translations.recipe }}</th>
-                                    <th style="width: 30%"></th>
-                                    </thead>
-                                    <tbody id="tbody_client">
-                                    {% if products is not empty %}
-                                        {% for product in products %}
-                                            <tr>
-                                                <td>{{ product.getName() }}</td>
-                                                <td class="text-center">
-                                                    {% if product.getIdRecipe() is not null %}
-                                                        <i class="icon dripicons-checkmark text-success"></i>
-                                                    {% else %}
-                                                        <i class="icon dripicons-minus text-danger"></i>
-                                                    {% endif %}
-                                                </td>
-                                                <td>
-                                                    <a href="{{ root }}/products/{{ product.id }}" class="btn btn-primary btn-sm float-end">
-                                                        {{ translations.details }}
-                                                    </a>
-                                                </td>
-                                            </tr>
-                                        {% endfor %}
-                                    {% endif %}
-                                    </tbody>
-                                </table></div>
-                            </div>
-                        </div>
-                    </div>
+                <p id="catalog-empty" class="p-3 mb-0" hidden>{{ translations.no_data_found }}</p>
+                <div class="card-body d-flex flex-wrap align-items-center gap-2">
+                    <button id="catalog-prev" type="button" class="btn btn-outline-secondary btn-sm" aria-label="‹">‹</button>
+                    <output id="catalog-count" aria-live="polite"></output>
+                    <button id="catalog-next" type="button" class="btn btn-outline-secondary btn-sm" aria-label="›">›</button>
                 </div>
             </div>
         </div>
+        <aside id="catalog-preview" class="col-12 col-lg-4" hidden>
+            <div class="card fb-card">
+                <div class="card-body">
+                    <button id="catalog-close" type="button" class="btn-close float-end" aria-label="{{ translations.close|default('×') }}"></button>
+                    <div id="catalog-details"></div>
+                </div>
+            </div>
+        </aside>
     </div>
+    {% for product in products %}
+        <template id="catalog-product-{{ product.id }}">
+            <h4 class="pe-4">{{ product.getName() }}</h4>
+            <p class="text-muted">#{{ product.id }}</p>
+            <dl>
+                <dt>{{ translations.category }}</dt>
+                <dd>{{ product.getCategoryName()|default('—') }}</dd>
+                <dt>{{ translations.current_sale_price_gross }}</dt>
+                <dd>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</dd>
+            </dl>
+            <div class="list-group list-group-flush">
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/{{ product.id }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/sale-diagnostics">{{ translations.sd_title }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/price-list">{{ translations.current_sale_price }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/products/stock">{{ translations.nav_label_23 }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
+                <a class="list-group-item list-group-item-action" href="{{ root }}/production">{{ translations.production }}</a>
+            </div>
+        </template>
+    {% endfor %}
 {% endblock %}
-
 {% block scripts %}
+    <script>
+        (() => {
+            const rows = [...document.querySelectorAll('[data-catalog-row]')];
+            const search = document.querySelector('#catalog-search');
+            const category = document.querySelector('#catalog-category');
+            const preview = document.querySelector('#catalog-preview');
+            const details = document.querySelector('#catalog-details');
+            const close = document.querySelector('#catalog-close');
+            const previous = document.querySelector('#catalog-prev');
+            const next = document.querySelector('#catalog-next');
+            const pageSize = 15;
+            let page = 0;
+            let selected = null;
 
-    <script src="{{ root }}/assets/vendors/simple-datatables/simple-datatables.js"></script>
-
-    <script type="text/javascript">
-
-        let table = document.querySelector('#table');
-        let dataTable = new simpleDatatables.DataTable(table, {
-            perPage: 25,
-            perPageSelect: false,
-            searchable: true,
-            sortable: true,
-            labels: {
-                placeholder: "{{ translations.search_for_name }}",
-                noRows: "{{ translations.no_data_found }}",
-                info: "{{ translations.showing }} {start} - {end} {{ translations.of }} {rows} {{ translations.entries }}",
-            },
-        });
-
-        async function displayProductAllergenSummaryDocument(){
-
-            try{
-                await downloadPdf(`/ajax/products/allergens/document`, {}, 'allergens.pdf');
+            function closePreview(restoreFocus) {
+                if (!selected) return;
+                selected.setAttribute('aria-expanded', 'false');
+                selected.closest('tr').classList.remove('table-active');
+                preview.hidden = true;
+                if (restoreFocus) selected.focus();
+                selected = null;
             }
-            catch (err) {
-                console.error(err);
-                showSnack(false, err.message || '{{ translations.unexpected_error|e("js") }}');
-            }
-        }
 
+            function renderRows() {
+                const query = search.value.trim().toLocaleLowerCase();
+                const matches = rows.filter(row => (!category.value || row.dataset.category === category.value)
+                    && row.cells[0].textContent.toLocaleLowerCase().includes(query));
+                rows.forEach(row => row.hidden = true);
+                const start = page * pageSize;
+                matches.slice(start, start + pageSize).forEach(row => row.hidden = false);
+                if (selected?.closest('tr').hidden) closePreview(false);
+                previous.disabled = page === 0;
+                next.disabled = start + pageSize >= matches.length;
+                document.querySelector('#catalog-empty').hidden = matches.length > 0;
+                document.querySelector('#catalog-count').textContent =
+                    matches.length ? (start + 1) + '–' + Math.min(start + pageSize, matches.length) + ' / ' + matches.length : '0';
+            }
+
+            for (const input of [search, category]) {
+                input.addEventListener('input', () => {
+                    page = 0;
+                    renderRows();
+                });
+            }
+            previous.addEventListener('click', () => { page--; renderRows(); });
+            next.addEventListener('click', () => { page++; renderRows(); });
+            close.addEventListener('click', () => closePreview(true));
+            document.querySelector('#catalog-list').addEventListener('click', event => {
+                const link = event.target.closest('[data-product]');
+                if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                event.preventDefault();
+                closePreview(false);
+                const template = document.getElementById('catalog-product-' + link.dataset.product);
+                details.replaceChildren(template.content.cloneNode(true));
+                selected = link;
+                link.setAttribute('aria-expanded', 'true');
+                link.closest('tr').classList.add('table-active');
+                preview.hidden = false;
+                close.focus();
+            });
+            preview.addEventListener('keydown', event => {
+                if (event.key === 'Escape') closePreview(true);
+            });
+            document.querySelector('#catalog-pdf').addEventListener('click', async event => {
+                const button = event.currentTarget;
+                button.disabled = true;
+                try {
+                    await downloadPdf('/ajax/products/allergens/document', {}, 'allergens.pdf');
+                } catch (error) {
+                    showSnack(false, error.message || '{{ translations.unexpected_error|e("js") }}');
+                } finally {
+                    button.disabled = false;
+                }
+            });
+            renderRows();
+        })();
     </script>
 {% endblock %}
