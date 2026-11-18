@@ -302,4 +302,12 @@
   "loading": "Kostendetails laden...",
   "recipe_not_configured": "Het product heeft geen geconfigureerd recept.",
   "sd_title": "Beschikbaarheid voor verkoop"
+,
+  "sd_all": "Alle",
+  "sd_available": "Beschikbaar",
+  "sd_unavailable": "Niet beschikbaar",
+  "sd_inspect": "Redenen bekijken",
+  "sd_stock": "Fysieke voorraad",
+  "sd_periods": "Beschikbaarheidsperiodes",
+  "catalog_unknown": "Niet beoordeeld"
 }
