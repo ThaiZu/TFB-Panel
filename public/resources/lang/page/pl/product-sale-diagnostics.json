@@ -48,7 +48,7 @@
   "sd_detail_error": "Nie można pobrać powodów. Spróbuj ponownie; nie oznacza to, że produkt jest niedostępny.",
   "sd_check_PRODUCT_ACTIVE": "Produkt jest aktywny",
   "sd_check_ORDINARY_PRODUCT": "Produkt jest sprzedawany samodzielnie",
-  "sd_check_CATEGORY_EXISTS": "Kategoria istnieje",
+  "sd_check_CATEGORY_EXISTS": "Produkt ma przypisaną istniejącą kategorię",
   "sd_check_CATEGORY_ASSIGNED": "Kategoria jest dostępna w tym sklepie",
   "sd_check_SHOP_SALE_ENABLED": "Sprzedaż produktu w sklepie jest włączona",
   "sd_check_ACTIVE_PERIOD": "Aktywny okres pasuje do dzisiejszej daty",
@@ -65,5 +65,7 @@
   "sd_action_SHOP_STATE_PRESENT": "Poproś o konfigurację produktu dla Twojego sklepu.",
   "sd_action_PRICE_CONFIGURED": "Sprawdź ceny całego produktu i aktywnych porcji w cenniku sklepu. Cena zerowa jest dozwolona w POS.",
   "sd_action_INVENTORY_INITIALIZED": "Wprowadź pierwszy rzeczywisty stan magazynu lub przyjmij produkcję.",
-  "sd_action_STOCK_POSITIVE": "Sprawdź stan fizyczny i przyjęcia produkcji."
+  "sd_action_STOCK_POSITIVE": "Sprawdź stan fizyczny i przyjęcia produkcji.",
+  "sd_check_CATEGORY_GROUP_ASSIGNED": "Kategoria produktu należy do grupy",
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Poproś franczyzodawcę o przypisanie kategorii produktu do istniejącej grupy kategorii. Bez grupy produkt nie pojawi się na ekranie sprzedaży POS."
 }

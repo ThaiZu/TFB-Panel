@@ -4,7 +4,7 @@ The Products overview links to `/products/sale-diagnostics`. The page shows the 
 
 Search and status filters operate locally. The list is fetched once; opening a product modal requests fresh details from `/ajax/products/{id}/sale-diagnostics`. The Panel proxy always derives the shop from the authenticated user. It does not accept a shop override.
 
-The API checks product activation, ordinary versus personalization product, category existence and shop assignment, shop sale switch, active availability period, shop product record, a priced active sale variant, inventory initialization and positive physical stock. Zero prices are valid. Uninitialized legacy stock is hidden. Every passed or failed check is shown, with central/shop responsibility and guidance for failed checks. Price and stock management links are included.
+The API checks product activation, ordinary versus personalization product, assigned category existence, its connection to at least one existing category group (required for POS display), and shop assignment, shop sale switch, active availability period, shop product record, a priced active sale variant, inventory initialization and positive physical stock. Zero prices are valid. Uninitialized legacy stock is hidden. Every passed or failed check is shown, with central/shop responsibility and guidance for failed checks. Price and stock management links are included.
 
 Availability uses the shop timezone and the existing calendar period rules. At least one priced active variant is sufficient. This is a current server snapshot, not a history or a diagnosis of POS device synchronization, requested quantities, weight, customer restrictions, promotions or webshop fulfillment.
 

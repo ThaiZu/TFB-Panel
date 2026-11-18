@@ -48,7 +48,7 @@
   "sd_detail_error": "Impossibile caricare i motivi. Riprova; ciò non significa che il prodotto non sia disponibile.",
   "sd_check_PRODUCT_ACTIVE": "Il prodotto è attivo",
   "sd_check_ORDINARY_PRODUCT": "Il prodotto si vende autonomamente",
-  "sd_check_CATEGORY_EXISTS": "La categoria esiste",
+  "sd_check_CATEGORY_EXISTS": "Il prodotto è associato a una categoria esistente",
   "sd_check_CATEGORY_ASSIGNED": "La categoria è attiva nel negozio",
   "sd_check_SHOP_SALE_ENABLED": "La vendita del prodotto è attiva",
   "sd_check_ACTIVE_PERIOD": "Un periodo attivo comprende oggi",
@@ -65,5 +65,7 @@
   "sd_action_SHOP_STATE_PRESENT": "Chiedi la configurazione del prodotto per il tuo negozio.",
   "sd_action_PRICE_CONFIGURED": "Controlla i prezzi del prodotto intero e delle porzioni attive. In cassa sono ammessi prezzi pari a zero.",
   "sd_action_INVENTORY_INITIALIZED": "Inserisci una prima conta fisica reale o ricevi la produzione.",
-  "sd_action_STOCK_POSITIVE": "Controlla la scorta fisica e le ricezioni di produzione."
+  "sd_action_STOCK_POSITIVE": "Controlla la scorta fisica e le ricezioni di produzione.",
+  "sd_check_CATEGORY_GROUP_ASSIGNED": "La categoria del prodotto appartiene a un gruppo",
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Chiedi al franchisor di associare la categoria del prodotto a un gruppo di categorie esistente. Senza un gruppo, il prodotto non compare nella schermata di vendita del POS."
 }
