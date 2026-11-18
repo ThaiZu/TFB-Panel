@@ -175,7 +175,7 @@
                     <p id="catalog-settings-error" class="text-danger mt-2 mb-0" role="alert" hidden></p>
                     <div class="d-flex flex-wrap gap-2 mt-3">
                     <a class="btn btn-outline-secondary me-auto" href="{{ root }}/products/price-list">{{ translations.nav_label_17 }}</a>
-                    <button class="btn btn-primary" type="submit">{{ translations.save }}</button>
+                    <button class="btn btn-primary" type="submit" formnovalidate>{{ translations.save }}</button>
                 </div>
                     <div id="catalog-settings-portions" class="mt-3" hidden>
                         <h3 class="h6">{{ translations.product_portion_price }}</h3>
@@ -311,6 +311,7 @@
             const stockTrigger = document.querySelector('#catalog-settings-stock');
             const stockEditor = document.querySelector('#stockDialog');
             let editButton;
+            let savedProductId;
 
             stockTrigger.addEventListener('click', () => {
                 if (!editButton) return;
@@ -340,6 +341,12 @@
             settingsElement.addEventListener('shown.bs.modal', () => settingsPrice.focus());
             settingsElement.addEventListener('hidden.bs.modal', () => {
                 stockEditor.hidden = true;
+                if (savedProductId) {
+                    const destination = new URL(window.location.href);
+                    destination.searchParams.set('product', savedProductId);
+                    window.location.replace(destination);
+                    return;
+                }
                 editButton?.focus();
             });
             settingsElement.addEventListener('hide.bs.modal', event => {
@@ -364,12 +371,12 @@
                         data: portionId ? { price: Number(input.value).toFixed(2) } : { id_product: id, portion_price: input.value }
                     });
                     if (!response.ok) throw new Error(response.description);
-                    const location = new URL(window.location.href);
-                    location.searchParams.set('product', id);
-                    window.location.replace(location);
+                    savedProductId = id;
+                    showSnack(true, '{{ translations.sale_price_saved|e("js") }}');
                 } catch (error) {
                     settingsError.textContent = error.message || '{{ translations.unexpected_error|e("js") }}';
                     settingsError.hidden = false;
+                } finally {
                     buttons.forEach(button => button.disabled = false);
                     input.readOnly = false;
                 }
