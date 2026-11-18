@@ -3,7 +3,8 @@
     <div class="page-heading">
         <h3><?=$translations['product']?></h3>
     </div>
-    <div class="page-content">
+    <a class="btn btn-outline-primary mb-3" href="<?= ROOT ?>/products/sale-diagnostics"><?= htmlspecialchars($translations['sd_title'] ?? 'Product sale availability', ENT_QUOTES, 'UTF-8') ?></a>
+<div class="page-content">
         <div class="section">
 
             <div class="card">
