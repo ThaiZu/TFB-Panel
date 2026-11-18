@@ -29,7 +29,7 @@ class ProductController extends Controller
 
     public function manage()
     {
-        $data['products'] = $this->productService->getSortedByNameAvailableToSale();
+        $data['products'] = $this->productService->getSortedByNameAvailableToSale(['include' => ['portions']]);
         header('Cache-Control: private, no-store');
         try {
             $data['saleStatuses'] = $this->productService->getSaleStatuses();
