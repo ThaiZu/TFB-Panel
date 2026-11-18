@@ -66,7 +66,12 @@ class StockController extends Controller
             if (!is_array($data)) throw new \RuntimeException('Invalid input',422);
             if (!FranchiseCsrf::validate($data['_csrf'] ?? null)) throw new \RuntimeException('Forbidden',403);
             $state=$this->service->save($this->shop(),$id,$data);
-            return $this->json(['success'=>true,'data'=>$state],200);
+            // Refresh the canonical row, including reservations and the exact BIGINT
+            // movement token needed for another adjustment without a page reload.
+            $product=null;
+            foreach($this->service->all($this->shop()) as $row) if((int)$row['id_product']===$id){$product=$row;break;}
+            if($product===null) throw new \RuntimeException('Inventory confirmation unavailable',502);
+            return $this->json(['success'=>true,'data'=>$state,'product'=>$product],200);
         } catch(Throwable $e) {
             $code=in_array($e->getCode(),[401,403,404,409,422],true)?$e->getCode():502;
             return $this->json(['success'=>false,'reason'=>match($code){409=>'conflict',401,403=>'denied',422=>'invalid',default=>'failed'}],$code);

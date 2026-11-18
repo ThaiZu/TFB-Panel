@@ -5,7 +5,7 @@
 {% block content %}
 <style>.fb-ui.fb-product-stock #main #main-content{max-width:none;width:100%}</style>
 <div class="fb-card mb-3"><div class="fb-card-body"><p>{{ translations.stock_intro }}</p><p class="mb-0 text-muted">{{ translations.stock_units }}</p></div></div>
-<div id="stockNotice" class="alert alert-success" role="status" hidden>{{ translations.saved }}</div>
+<div id="stockNotice" class="alert alert-success" role="status" aria-live="polite" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000;max-width:90vw;box-shadow:0 4px 20px #0002" hidden>{{ translations.saved }}</div>
 {% if error %}<div class="alert alert-danger" role="alert">{{ translations[errorKey|default('failed')] }} <a href="{{ root }}/products/stock">{{ translations.refresh }}</a></div>{% else %}
 <div class="fb-card"><div class="fb-card-body">
 <div class="d-flex flex-wrap gap-3 mb-3 align-items-end">
@@ -39,7 +39,8 @@
 (()=>{
  const products={{ products|json_encode(constant('JSON_HEX_TAG'))|raw }}, messages={{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}, root={{ root|json_encode|raw }}, csrf={{ csrf|json_encode|raw }};
  const dialog=document.getElementById('stockDialog'), form=document.getElementById('stockForm'), qty=document.getElementById('stockQuantity'), save=document.getElementById('stockSave'), error=document.getElementById('stockError'), reload=document.getElementById('stockReload');
- let selected=null,pending=null,busy=false;
+ let selected=null,pending=null,busy=false,noticeTimer;
+ const notify=()=>{if(typeof window.showSnack==='function'){window.showSnack(true,messages.saved);return;}const notice=document.getElementById('stockNotice');clearTimeout(noticeTimer);notice.hidden=false;noticeTimer=setTimeout(()=>notice.hidden=true,5000);};
  const storagePrefix='stock-pending:'+root+':'+{{ user.idShop|default(0)|json_encode|raw }}+':';
  let storageKey='';
  const show=(key)=>{error.hidden=false;error.textContent=messages[key]||messages.failed;};
@@ -67,14 +68,20 @@
    const response=await fetch(root+'/products/stock/'+pending.product,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({...pending.data,_csrf:csrf})});
    const data=await response.json();
    if(!response.ok||!data.success){const e=new Error(data.reason||'failed');e.status=response.status;throw e;}
-   sessionStorage.removeItem(storageKey);sessionStorage.setItem('stock-saved','1');location.reload();
+   const product=data.product;
+   if(!product||Number(product.id_product)!==Number(selected.id_product)||typeof product.last_movement_id!=='string'||!/^\d+$/.test(product.last_movement_id)||!Number.isFinite(Number(product.in_stock))||!Number.isFinite(Number(product.reserved_quantity)))throw new Error('failed');
+   Object.assign(selected,product);
+   const row=[...document.querySelectorAll('tr[data-product]')].find(row=>Number(row.dataset.product)===Number(product.id_product)),initialized=!!product.inventory_initialized_at;
+   row.dataset.tracking=initialized?'1':'0';const badge=row.cells[1].querySelector('.badge');badge.className='badge '+(initialized?'bg-success':'bg-secondary');badge.textContent=initialized?(Number(product.in_stock)>0?messages.enabled:messages.no_stock):messages.disabled;
+   row.cells[2].textContent=initialized?Number(product.in_stock):'—';row.cells[3].textContent=Number(product.reserved_quantity);row.cells[4].textContent=initialized?Math.max(0,Number(product.in_stock)-Number(product.reserved_quantity)):'—';
+   sessionStorage.removeItem(storageKey);pending=null;busy=false;qty.readOnly=false;save.disabled=false;dialog.close();notify();filter();
   }catch(e){
    busy=false;
-   if(e.status && e.status<500){sessionStorage.removeItem(storageKey);pending=null;show(e.message);reload.hidden=false;save.disabled=true;}
+   if(e.status && e.status<500){sessionStorage.removeItem(storageKey);pending=null;show(e.message);reload.hidden=e.status===422;qty.readOnly=e.status!==422;save.disabled=e.status!==422;}
    else{show('uncertain');save.disabled=false;}
   }
  });
- try{if(sessionStorage.getItem('stock-saved')){sessionStorage.removeItem('stock-saved');document.getElementById('stockNotice').hidden=false;}}catch(_){}
+
 })();
 </script>
 {% endif %}
