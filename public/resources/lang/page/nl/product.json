@@ -310,4 +310,13 @@
   "sd_stock": "Fysieke voorraad",
   "sd_periods": "Beschikbaarheidsperiodes",
   "catalog_unknown": "Niet beoordeeld"
+,
+  "catalog_search": "Naam of productnummer",
+  "catalog_all_categories": "Alle categorieën",
+  "catalog_gross": "Prijs incl. btw",
+  "catalog_sale": "Verkoop in de winkel",
+  "catalog_pricing": "Bekijk de prijs",
+  "catalog_stock_link": "Bekijk de voorraad",
+  "catalog_production": "Bekijk in het productieplan",
+  "sd_close": "Sluiten"
 }

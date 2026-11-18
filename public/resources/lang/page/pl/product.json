@@ -310,4 +310,13 @@
   "sd_stock": "Stan fizyczny",
   "sd_periods": "Okresy dostępności",
   "catalog_unknown": "Nie sprawdzono"
+,
+  "catalog_search": "Nazwa lub numer produktu",
+  "catalog_all_categories": "Wszystkie kategorie",
+  "catalog_gross": "Cena brutto",
+  "catalog_sale": "Sprzedaż w sklepie",
+  "catalog_pricing": "Zobacz cenę",
+  "catalog_stock_link": "Zobacz stan magazynowy",
+  "catalog_production": "Zobacz w planie produkcji",
+  "sd_close": "Zamknij"
 }

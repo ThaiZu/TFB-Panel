@@ -310,4 +310,13 @@
   "sd_stock": "Stock physique",
   "sd_periods": "Périodes de disponibilité",
   "catalog_unknown": "Non évalué"
+,
+  "catalog_search": "Nom ou référence",
+  "catalog_all_categories": "Toutes les catégories",
+  "catalog_gross": "Prix TTC",
+  "catalog_sale": "Vente en magasin",
+  "catalog_pricing": "Voir le tarif",
+  "catalog_stock_link": "Voir le stock",
+  "catalog_production": "Voir dans le plan de production",
+  "sd_close": "Fermer"
 }

@@ -307,4 +307,13 @@
   "sd_stock": "Scorta fisica",
   "sd_periods": "Periodi di disponibilità",
   "catalog_unknown": "Non valutato"
+,
+  "catalog_search": "Nome o codice prodotto",
+  "catalog_all_categories": "Tutte le categorie",
+  "catalog_gross": "Prezzo IVA inclusa",
+  "catalog_sale": "Vendita in negozio",
+  "catalog_pricing": "Vedi il prezzo",
+  "catalog_stock_link": "Vedi la disponibilità a magazzino",
+  "catalog_production": "Vedi nel piano di produzione",
+  "sd_close": "Chiudi"
 }

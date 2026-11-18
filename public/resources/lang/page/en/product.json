@@ -310,4 +310,13 @@
   "sd_stock": "Physical stock",
   "sd_periods": "Availability periods",
   "catalog_unknown": "Not evaluated"
+,
+  "catalog_search": "Name or product code",
+  "catalog_all_categories": "All categories",
+  "catalog_gross": "Price incl. tax",
+  "catalog_sale": "In-store sales",
+  "catalog_pricing": "View pricing",
+  "catalog_stock_link": "View stock",
+  "catalog_production": "View in production plan",
+  "sd_close": "Close"
 }
