@@ -428,5 +428,12 @@
   "print_history_empty": "Aucune carte générée pour ce bureau.",
   "print_created": "Création",
   "print_quantity": "Nombre de cartes",
-  "print_qr_validity": "Le lien QR restera valable au moins jusqu’à l’expiration des bons. La révocation manuelle de l’invitation désactive le lien."
+  "print_qr_validity": "Le lien QR restera valable au moins jusqu’à l’expiration des bons. La révocation manuelle de l’invitation désactive le lien.",
+  "company_loyalty": "Points entreprise",
+  "company_balance": "Solde de l’entreprise",
+  "company_recent": "Derniers gains dans ce magasin",
+  "company_order": "Commande",
+  "company_points": "Points",
+  "company_no_history": "Aucun gain dans ce magasin.",
+  "company_no_program": "L’entreprise ne dispose pas de programme de points."
 }

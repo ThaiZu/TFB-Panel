@@ -428,5 +428,12 @@
   "print_history_empty": "Er zijn nog geen kaarten voor dit kantoor gegenereerd.",
   "print_created": "Aangemaakt",
   "print_quantity": "Aantal kaarten",
-  "print_qr_validity": "De QR-link blijft minstens geldig tot de vervaldatum van de vouchers. Het handmatig intrekken van de uitnodiging schakelt de link uit."
+  "print_qr_validity": "De QR-link blijft minstens geldig tot de vervaldatum van de vouchers. Het handmatig intrekken van de uitnodiging schakelt de link uit.",
+  "company_loyalty": "Bedrijfspunten",
+  "company_balance": "Bedrijfssaldo",
+  "company_recent": "Recente punten in deze winkel",
+  "company_order": "Bestelling",
+  "company_points": "Punten",
+  "company_no_history": "Geen punten in deze winkel.",
+  "company_no_program": "Het bedrijf heeft geen puntenprogramma."
 }

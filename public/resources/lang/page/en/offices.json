@@ -428,5 +428,12 @@
   "print_history_empty": "No cards have been generated for this office yet.",
   "print_created": "Created",
   "print_quantity": "Card count",
-  "print_qr_validity": "The QR link will remain valid at least until the vouchers expire. Manually revoking the invitation disables the link."
+  "print_qr_validity": "The QR link will remain valid at least until the vouchers expire. Manually revoking the invitation disables the link.",
+  "company_loyalty": "Company points",
+  "company_balance": "Company balance",
+  "company_recent": "Recent points earned at this shop",
+  "company_order": "Order",
+  "company_points": "Points",
+  "company_no_history": "No points earned at this shop.",
+  "company_no_program": "The company has no points program."
 }

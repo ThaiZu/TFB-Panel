@@ -428,5 +428,12 @@
   "print_history_empty": "Nie wygenerowano jeszcze wizytówek dla tego biura.",
   "print_created": "Utworzono",
   "print_quantity": "Liczba kart",
-  "print_qr_validity": "Link QR pozostanie ważny co najmniej do terminu voucherów. Ręczne odwołanie zaproszenia wyłączy link."
+  "print_qr_validity": "Link QR pozostanie ważny co najmniej do terminu voucherów. Ręczne odwołanie zaproszenia wyłączy link.",
+  "company_loyalty": "Punkty firmowe",
+  "company_balance": "Saldo firmy",
+  "company_recent": "Ostatnie naliczenia w tym sklepie",
+  "company_order": "Zamówienie",
+  "company_points": "Punkty",
+  "company_no_history": "Brak naliczeń w tym sklepie.",
+  "company_no_program": "Firma nie ma programu punktowego."
 }
