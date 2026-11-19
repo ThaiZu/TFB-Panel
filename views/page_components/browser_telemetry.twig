@@ -1,0 +1,5 @@
+{# Config is generated solely from deployment settings and fixed screen categories. #}
+{% if panelTelemetryJson|default(null) %}
+<script id="panel-telemetry-config" type="application/json">{{ panelTelemetryJson|raw }}</script>
+<script src="{{ root }}/assets/js/panel-telemetry.js?v={{ panelTelemetryVersion|e('html_attr') }}" defer></script>
+{% endif %}

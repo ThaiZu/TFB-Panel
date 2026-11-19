@@ -1,0 +1,31 @@
+name: Panel browser diagnostics
+on:
+  push:
+    paths: ['src/telemetry/**', 'scripts/*telemetry*', 'tests/Telemetry/**', 'tests/telemetry-*', 'public/assets/js/panel-telemetry*', 'core/BrowserTelemetry.php', 'core/Controller.php', 'views/**', 'package*.json', '.github/workflows/browser-diagnostics.yml']
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  telemetry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run test:telemetry
+      - run: npm run build:telemetry
+      - name: Public bundle is reproducible and contains no map
+        run: |
+          git diff --exit-code -- public/assets/js/panel-telemetry.js public/assets/js/panel-telemetry-manifest.json
+          test ! -f public/assets/js/panel-telemetry.js.map
+      - run: npx playwright install --with-deps chromium
+      - name: Real browser privacy, wrappers and load guards
+        run: |
+          export CHROMIUM_PATH="$(node -p "require('@playwright/test').chromium.executablePath()")"
+          node tests/telemetry-browser.cjs
+      - name: PHP disabled and enabled configuration
+        run: php tests/Telemetry/configuration.php

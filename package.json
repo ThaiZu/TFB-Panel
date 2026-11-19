@@ -6,13 +6,21 @@
     "example": "example",
     "test": "tests"
   },
-  "scripts": {},
+  "scripts": {
+    "build:telemetry": "node scripts/build-telemetry.mjs",
+    "test:telemetry": "node --test tests/telemetry-unit.test.mjs",
+    "test:telemetry:browser": "node tests/telemetry-browser.cjs"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "description": "",
   "devDependencies": {
     "@playwright/test": "^1.64.1",
-    "@types/node": "^26.6.5"
+    "@types/node": "^26.6.5",
+    "esbuild": "0.28.2"
+  },
+  "dependencies": {
+    "@sentry/browser": "11.14.0"
   }
 }
