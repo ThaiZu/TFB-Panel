@@ -70,6 +70,10 @@ class Controller
 
         $data['panel_session_deadline'] = (int)($_COOKIE['panel_session_deadline'] ?? 0);
         $data['root'] = ROOT;
+        require_once __DIR__ . '/BrowserTelemetry.php';
+        $telemetry = \App\User\Core\BrowserTelemetry::configuration($name);
+        $data['panelTelemetryJson'] = $telemetry ? \App\User\Core\BrowserTelemetry::json($telemetry) : null;
+        $data['panelTelemetryVersion'] = $telemetry ? \App\User\Core\BrowserTelemetry::assetVersion() : null;
         $data['shared_files_url'] = SHARED_FILES_URL;
         $data['currency_symbol'] = APP_CURRENCY_SYMBOL;
 

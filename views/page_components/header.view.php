@@ -11,6 +11,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 <!DOCTYPE html>
 <html lang="<?= htmlspecialchars($langCode, ENT_QUOTES, 'UTF-8') ?>">
 <head>
+    <?php require __DIR__ . '/browser_telemetry.php'; ?>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
