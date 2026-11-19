@@ -428,5 +428,12 @@
   "print_history_empty": "Nessun biglietto generato per questo ufficio.",
   "print_created": "Creazione",
   "print_quantity": "Numero di biglietti",
-  "print_qr_validity": "Il link QR resterà valido almeno fino alla scadenza dei buoni. La revoca manuale dell’invito disattiva il link."
+  "print_qr_validity": "Il link QR resterà valido almeno fino alla scadenza dei buoni. La revoca manuale dell’invito disattiva il link.",
+  "company_loyalty": "Punti aziendali",
+  "company_balance": "Saldo aziendale",
+  "company_recent": "Ultimi punti in questo negozio",
+  "company_order": "Ordine",
+  "company_points": "Punti",
+  "company_no_history": "Nessun punto in questo negozio.",
+  "company_no_program": "L’azienda non ha un programma punti."
 }
