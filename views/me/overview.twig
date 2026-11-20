@@ -84,7 +84,7 @@
     {% set surname = employee.getSurname() ?? employee.surname ?? '' %}
     {% set initials = ((firstName|slice(0,1)) ~ (surname|slice(0,1)))|upper %}
 
-    {% set langCode = employee.getLangCode() ?? employee.lang_code ?? 'pl' %}
+    {% set langCode = employee.getLangCode() ?? employee.lang_code ?? lang_code ?? 'en' %}
     {% set phone = employee.getPhone() ?? employee.phone ?? null %}
     {% set email = employee.getEmail() ?? employee.email ?? null %}
     {% set login = employee.getLogin() ?? employee.login ?? null %}
@@ -238,13 +238,17 @@
                 </div>
 
                 <div class="card-body px-3 py-4-5">
-                    <div class="row g-3 align-items-end">
+                    {% if language_error|default(false) %}
+                        <div class="alert alert-danger" role="alert">{{ translations.undefined_error_occurred }}</div>
+                    {% endif %}
+                    <form class="row g-3 align-items-end" method="post" action="{{ root }}/me/settings">
+                        <input type="hidden" name="_csrf" value="{{ pin_csrf }}">
                         <div class="col-12 col-md-6">
                             <label class="form-label" for="lang_code">
                                 {{ translations.language ?? 'language' }}
                             </label>
 
-                            <select class="form-select" id="lang_code">
+                            <select class="form-select" id="lang_code" name="lang_code">
                                 {# dopasuj listę do tego co masz w systemie #}
                                 <option value="pl" {% if langCode == 'pl' %}selected{% endif %}>Polski (PL)</option>
                                 <option value="en" {% if langCode == 'en' %}selected{% endif %}>English (EN)</option>
@@ -259,11 +263,11 @@
                         </div>
 
                         <div class="col-12 col-md-6 d-flex justify-content-md-end gap-2 flex-wrap">
-                            <button class="btn btn-success" type="button" id="saveSettingsBtn">
+                            <button class="btn btn-success" type="submit" id="saveSettingsBtn">
                                 <i class="bi bi-check2"></i> {{ translations.save_changes ?? 'save_changes' }}
                             </button>
                         </div>
-                    </div>
+                    </form>
 
                     <hr class="my-4">
 
@@ -580,48 +584,6 @@
 
             applyCompSearch();
 
-            // -------------------------
-            // Save settings (language)
-            // -------------------------
-            const saveBtn = document.getElementById('saveSettingsBtn');
-            const langSel = document.getElementById('lang_code');
-
-            async function saveSettings(){
-                const payload = {
-                    lang_code: (langSel?.value || 'pl')
-                };
-
-                try {
-                    // Dostosuj endpoint do swojego backendu (wzorzec jak w innych widokach).
-                    const resp = await api(`/ajax/me/settings`, { method: "PUT", data: payload });
-
-                    if (resp?.success || resp?.ok) {
-                        Swal.fire({
-                            icon: 'success',
-                            title: '{{ translations.success ?? 'success' }}',
-                            text: '{{ translations.settings_saved ?? 'settings_saved' }}',
-                            timer: 1200,
-                            showConfirmButton: false
-                        });
-                        setTimeout(() => location.reload(), 700);
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: '{{ translations.error ?? 'error' }}',
-                            text: resp?.message || '{{ translations.undefined_error_occurred ?? 'undefined_error_occurred' }}'
-                        });
-                    }
-                } catch (e) {
-                    console.error(e);
-                    Swal.fire({
-                        icon: 'error',
-                        title: '{{ translations.error ?? 'error' }}',
-                        text: '{{ translations.no_api_connection ?? 'no_api_connection' }}'
-                    });
-                }
-            }
-
-            if (saveBtn) saveBtn.addEventListener('click', saveSettings);
         });
     </script>
 {% endblock %}
