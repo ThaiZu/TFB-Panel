@@ -28,7 +28,7 @@ class Auth extends Controller
                 else {
                     $result=match($action){'login'=>$this->authService->begin($_POST),'confirm'=>$this->authService->confirm(is_string($_POST['code'] ?? null)?$_POST['code']:''),'resend'=>$this->authService->resend(),default=>['status'=>422]};
                     $status=(int)($result['status'] ?? 503);
-                    if ($action==='confirm' && $status===200) {
+                    if (in_array($action, ['login', 'confirm'], true) && $status===200) {
                         redirect($this->authenticatedDestination($mobile));return;
                     }
                     if ($status===202 || ($action==='resend' && $status===200)) $notice='sent';
