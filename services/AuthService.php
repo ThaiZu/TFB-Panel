@@ -19,6 +19,12 @@ class AuthService
     public function begin(array $data): array
     {
         $result=$this->loginRepository->login(['phone'=>$data['phone'] ?? null,'pin'=>$data['pin'] ?? null]);
+        if (($result['status'] ?? 0)===200) {
+            if (!$this->save($result)) return ['status'=>503,'error'=>'PANEL_AUTH_UNAVAILABLE'];
+            $this->cancelChallenge();
+            FranchiseCsrf::clear();
+            return $result;
+        }
         if (($result['status'] ?? 0)===202 && is_string($result['challenge'] ?? null)) {
             $end=(int)($result['expires_at'] ?? time()+300);
             $this->cookie('panel_login_challenge',$result['challenge'],$end);
