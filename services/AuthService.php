@@ -44,7 +44,9 @@ class AuthService
         if (!$this->cookieManager->setAuthCookie($jwt,$this->jwtService->getExpiryTokenDate($jwt->getToken()))) return false;
         if (!$this->cookieManager->setRefreshCookie($jwt,date('Y-m-d H:i:s',$end))) return false;
         $this->cookie('panel_session_deadline',(string)$end,$end);
-        \GlobalRegistry::set('user',$this->jwtService->getLoggedUserObj());
+        $user = $this->jwtService->getLoggedUserObj();
+        \GlobalRegistry::set('user', $user);
+        if ($user) \GlobalRegistry::set('lang_code', $user->getLanguageCode());
         return true;
     }
     public function changePin(array $data): array
