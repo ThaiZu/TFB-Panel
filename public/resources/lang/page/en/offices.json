@@ -246,6 +246,7 @@
   "edit_copy_link": "Copy link",
   "edit_link_copied": "Link copied.",
   "invite_webshop_url": "Webshop URL",
+  "shop_webshop_url_receipts_hint": "This address is used in office invitations and receipt QR codes for this shop.",
   "invite_intro": "This link opens the webshop in the selected office context. It is not sent by email.",
   "invite_webshop_url_hint": "Enter the HTTPS storefront address. It is saved for this shop, not in the browser.",
   "invite_webshop_required": "Enter the webshop address first.",

@@ -246,6 +246,7 @@
   "edit_copy_link": "Kopiuj link",
   "edit_link_copied": "Link skopiowany.",
   "invite_webshop_url": "Adres webshop",
+  "shop_webshop_url_receipts_hint": "Ten adres Webshopu jest używany w zaproszeniach dla biur i kodach QR na paragonach tego sklepu.",
   "invite_intro": "Ten link otwiera sklep w kontekście wskazanego biura. Nie wysyłamy go e-mailem.",
   "invite_webshop_url_hint": "Podaj główny adres HTTPS sklepu. Zostanie zapisany dla tego sklepu, a nie w przeglądarce.",
   "invite_webshop_required": "Najpierw podaj adres webshop.",

@@ -137,6 +137,16 @@ async function copyText(value){
  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}
  const input=q('[data-office-invite-url]',fields);input.focus();input.select();if(!document.execCommand('copy'))throw Error(t.failed);
 }
+async function editShopWebshopUrl() {
+ try {
+  const config = await request('/webshop-url');
+  openModal(t.invite_webshop_url,
+   `<p class="office-hint">${esc(t.shop_webshop_url_receipts_hint)}</p><label class="office-wide">${esc(t.invite_webshop_url)}<input name="webshop_base_url" type="url" value="${esc(config.webshop_base_url)}" placeholder="https://webshop.example.com" required></label>`,
+   async data => { await request('/webshop-url', 'PUT', { webshop_base_url: data.webshop_base_url }); });
+ } catch (error) {
+  feedback(error.message, true);
+ }
+}
 async function inviteOffice(){
  const office=officeData();let config, state;
  try{[config,state]=await Promise.all([request('/webshop-url'),request('/'+current+'/invite')]);}catch(error){feedback(error.message,true);return;}
@@ -250,6 +260,7 @@ function deleteOffice(){
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
  if(btn.hasAttribute('data-new-office'))onboard();
+ if(btn.hasAttribute('data-shop-webshop-url'))editShopWebshopUrl();
  if(btn.hasAttribute('data-office-action')){const id=Number(btn.dataset.id),action=btn.dataset.officeAction;selectOffice(id).then(loaded=>{if(!loaded)return;if(action==='delete')deleteOffice();if(action==='edit')editOffice();if(action==='sites')manageSites();if(action==='settings')openDeliverySettings();if(action==='invite')inviteOffice();if(action==='brochure')openBrochure();if(action==='poster')openPoster();if(action==='cards')openCards();if(action==='loyalty')openCompanyLoyalty();});}
 
  if(btn.hasAttribute('data-select-office'))selectOffice(Number(btn.dataset.selectOffice));
