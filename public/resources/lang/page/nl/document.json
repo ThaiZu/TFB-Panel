@@ -209,6 +209,7 @@
   "select_date": "Datum selecteren",
   "select_day": "Dag selecteren",
   "select_invoices": "Facturen selecteren",
+  "webshop_invoice_separate": "Maak een aparte factuur voor de Webshop-transactie zodat de klant de PDF kan downloaden.",
   "select_ticket_keys": "Bonnetjes selecteren",
   "select_year": "Selecteer jaar",
   "selected": "Geselecteerd",

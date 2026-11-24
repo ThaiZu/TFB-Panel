@@ -209,6 +209,7 @@
   "select_date": "Wybierz datę",
   "select_day": "Wybierz dzień",
   "select_invoices": "Wybierz faktury",
+  "webshop_invoice_separate": "Wystaw osobną fakturę dla transakcji Webshop, aby klient mógł pobrać PDF.",
   "select_ticket_keys": "Wybierz paragony",
   "select_year": "Wybierz rok",
   "selected": "Zaznaczono",
