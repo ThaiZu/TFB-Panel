@@ -137,22 +137,12 @@ async function copyText(value){
  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(value);return;}
  const input=q('[data-office-invite-url]',fields);input.focus();input.select();if(!document.execCommand('copy'))throw Error(t.failed);
 }
-async function editShopWebshopUrl() {
- try {
-  const config = await request('/webshop-url');
-  openModal(t.invite_webshop_url,
-   `<p class="office-hint">${esc(t.shop_webshop_url_receipts_hint)}</p><label class="office-wide">${esc(t.invite_webshop_url)}<input name="webshop_base_url" type="url" value="${esc(config.webshop_base_url)}" placeholder="https://webshop.example.com" required></label>`,
-   async data => { await request('/webshop-url', 'PUT', { webshop_base_url: data.webshop_base_url }); });
- } catch (error) {
-  feedback(error.message, true);
- }
-}
 async function inviteOffice(){
  const office=officeData();let config, state;
  try{[config,state]=await Promise.all([request('/webshop-url'),request('/'+current+'/invite')]);}catch(error){feedback(error.message,true);return;}
  const render=()=>{
   const invite=state?.invite, url=invite?.url||'';
-  const configForm=config.webshop_base_url?`<p class="office-hint">${esc(t.invite_webshop_configured)} <strong>${esc(config.webshop_base_url)}</strong></p>`:`<div class="office-grid"><label class="office-wide">${esc(t.invite_webshop_url)}<input name="webshop_base_url" type="url" required placeholder="https://webshop.example.com"></label></div><p class="office-hint">${esc(t.invite_webshop_url_hint)}</p>`;
+  const configForm=config.webshop_base_url?`<p class="office-hint">${esc(t.invite_webshop_configured)} <strong>${esc(config.webshop_base_url)}</strong></p>`:`<p class="office-hint">${esc(t.invite_webshop_required)}</p>`;
   const active=invite?`<section class="office-invite-state"><p><strong>${esc(t.invite_active)}</strong></p><label class="office-wide">${esc(t.invite_link)}<input data-office-invite-url type="url" readonly value="${esc(url)}"></label><p class="office-hint">${esc(t.invite_expires)}: ${esc(invite.expires_at||'—')} · ${esc(t.invite_uses)}: ${esc(invite.uses??0)}</p><div class="office-actions"><button type="button" class="btn btn-outline-primary" data-office-invite-copy>${esc(t.edit_copy_link)}</button><button type="button" class="btn btn-outline-danger" data-office-invite-revoke>${esc(t.invite_revoke)}</button></div></section>`:`<p class="office-hint">${esc(t.invite_none)}</p>`;
   fields.innerHTML=`<p>${esc(t.invite_intro)}</p><p><strong>${esc(office.name)}</strong> · ${esc(office.tax_number)}</p>${configForm}${active}<section class="office-invite-state"><label class="office-wide">${esc(t.members_email)}<input type="email" data-office-invite-email autocomplete="email"></label><div class="office-actions"><button type="button" class="btn btn-outline-primary" data-office-invite-email-send>${esc(t.members_invite_email)}</button></div></section><div class="office-actions"><button type="button" class="btn btn-primary" data-office-invite-issue>${esc(invite?t.invite_rotate:t.invite_issue)}</button></div><p data-office-invite-result class="office-hint"></p>`;
  };
@@ -168,8 +158,6 @@ async function inviteOffice(){
    finally{button.disabled=false;}
   }
   if(button.hasAttribute('data-office-invite-issue')){
-   const value=q('[name=webshop_base_url]',fields)?.value?.trim();
-   if(value){config=await request('/webshop-url','PUT',{webshop_base_url:value});}
    if(!config.webshop_base_url)throw Error(t.invite_webshop_required);
    state=await request('/'+current+'/invite','POST');render();q('[data-office-invite-result]',fields).textContent=t.invite_issued;
   }
@@ -260,7 +248,6 @@ function deleteOffice(){
 app.addEventListener('click',e=>{
  const btn=e.target.closest('button');if(!btn)return;
  if(btn.hasAttribute('data-new-office'))onboard();
- if(btn.hasAttribute('data-shop-webshop-url'))editShopWebshopUrl();
  if(btn.hasAttribute('data-office-action')){const id=Number(btn.dataset.id),action=btn.dataset.officeAction;selectOffice(id).then(loaded=>{if(!loaded)return;if(action==='delete')deleteOffice();if(action==='edit')editOffice();if(action==='sites')manageSites();if(action==='settings')openDeliverySettings();if(action==='invite')inviteOffice();if(action==='brochure')openBrochure();if(action==='poster')openPoster();if(action==='cards')openCards();if(action==='loyalty')openCompanyLoyalty();});}
 
  if(btn.hasAttribute('data-select-office'))selectOffice(Number(btn.dataset.selectOffice));

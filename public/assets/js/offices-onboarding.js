@@ -9,8 +9,6 @@ window.OfficeOnboarding = function (config) {
     const geo = new WeakMap();
     const requestKey = crypto.randomUUID();
     let logo = '', viesSequence = 0, lookupSequence = 0;
-    let webshopUrl = ''; const urlStorageKey = 'office-document-shop-url-' + config.shopId;
-    try { webshopUrl = localStorage.getItem(urlStorageKey) || ''; } catch (error) {}
     const button = (action, text, extra = '') => `<button type="button" class="btn btn-outline-primary" data-onboard-action="${action}" ${extra}>${esc(text)}</button>`;
     const hint = text => `<p class="office-hint">${esc(text)}</p>`;
     const choice = (value, label) => ({value, label});
@@ -39,7 +37,7 @@ window.OfficeOnboarding = function (config) {
         section(t.csv_title, `<textarea rows="4" data-staff-csv aria-label="${esc(t.csv_title)}" placeholder="${esc(t.csv_placeholder)}"></textarea><p>${button('staff-csv', t.csv_load)}</p>${hint(t.csv_hint)}`) + '<div data-staff></div>';
     const summaryHtml = '<div data-summary class="office-grid"></div>' +
         section(t.notification_preferences, `<label class="office-fixed-switch"><input name="send_summary" type="checkbox"><span>${esc(t.send_summary)}</span></label><label class="office-fixed-switch"><input name="send_membership" type="checkbox"><span>${esc(t.send_membership)}</span></label>${hint(t.notification_hint)}`) +
-        `<div class="office-grid">${field('billing_mode', 'select', 'person', true, [choice('person', t.person), choice('company', t.company_pays)])}</div>${hint(t.membership_immediate)}${field('webshop_url', 'url', webshopUrl)}${hint(t.webshop_url_hint)}`;
+        `<div class="office-grid">${field('billing_mode', 'select', 'person', true, [choice('person', t.person), choice('company', t.company_pays)])}</div>${hint(t.membership_immediate)}`;
     const steps = [
         {title: t.company, html: companyHtml}, {title: t.contacts, html: contactHtml}, {title: t.sites, html: siteHtml},
         {title: t.departments, html: departmentHtml}, {title: t.webshop_setup, html: webshopHtml}, {title: t.members, html: staffHtml}, {title: t.summary, html: summaryHtml},
@@ -207,9 +205,8 @@ window.OfficeOnboarding = function (config) {
         const office = {id_company_client: Number(d.id_company_client), name: d.name, tax_number: d.tax_number, status: 'active', segment: d.segment || null, payment_terms: d.payment_terms || null, credit_limit: d.credit_limit === '' ? null : d.credit_limit,
             logo_data_url: logo || null, billing_mode: d.billing_mode, show_prices: d.show_prices, webshop_discount_percent: d.webshop_discount_percent === '' ? null : d.webshop_discount_percent, free_shipping_terms: d.free_shipping_terms || null,
             delivery_window_start: d.delivery_window_start || null, delivery_window_end: d.delivery_window_end || null, delivery_validation: d.delivery_validation || null, delivery_days: qa('[data-delivery-day]:checked').map(input => Number(input.value))};
-        const result = await request('/onboard', 'POST', {office, contact: {name: d.contact_name, email: d.contact_email, phone: d.contact_phone, function: d.contact_function, role: 'contact'}, sites: getSites().filter(site => site.address).map(site => ({...site, name: site.name || d.name})), departments, staff, voucher_ids: vouchers, request_key: requestKey, send_summary: d.send_summary === true, send_membership: d.send_membership === true, locale: document.documentElement.lang || 'en', webshop_url: d.webshop_url || null});
+        const result = await request('/onboard', 'POST', {office, contact: {name: d.contact_name, email: d.contact_email, phone: d.contact_phone, function: d.contact_function, role: 'contact'}, sites: getSites().filter(site => site.address).map(site => ({...site, name: site.name || d.name})), departments, staff, voucher_ids: vouchers, request_key: requestKey, send_summary: d.send_summary === true, send_membership: d.send_membership === true, locale: document.documentElement.lang || 'en'});
         const id = Number(result.office?.id || result.id); if (!id) throw Error(t.failed);
-        try { if (d.webshop_url) localStorage.setItem(urlStorageKey, d.webshop_url); } catch (error) {}
         setCurrent(id);
         if (result.onboarding?.idempotent) return t.onboard_replayed;
         if (result.onboarding?.notifications?.status === 'queued') return t.onboard_queued.replace('{count}', String(result.onboarding.notifications.membership ?? 0));

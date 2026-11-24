@@ -36,7 +36,7 @@ class OfficeService
             'POST' => preg_match('~^(?:|/onboard|/vies|/[1-9][0-9]*/(?:offers|members|members/invite|sites|departments|contacts|vouchers|staff|invite))$~D', $path),
             'PATCH' => preg_match('~^/[1-9][0-9]*(?:/editor|/(?:offers|sites|departments|contacts|staff)/[1-9][0-9]*)?$~D', $path),
             'DELETE' => preg_match('~^/[1-9][0-9]*(?:/invite|/(?:offers|members|sites|departments|contacts|vouchers|staff)/[1-9][0-9]*)?$~D', $path),
-            'PUT' => preg_match('~^(?:/webshop-url|/[1-9][0-9]*/(?:assortment|catalog|settings|delivery-settings|offers/[1-9][0-9]*/products))$~D', $path),
+            'PUT' => preg_match('~^(?:/[1-9][0-9]*/(?:assortment|catalog|settings|delivery-settings|offers/[1-9][0-9]*/products))$~D', $path),
             default => false,
         };
         if (!$valid) throw new RuntimeException('Invalid operation', 422);
