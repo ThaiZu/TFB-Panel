@@ -18,6 +18,7 @@ class TransactionModel implements \JsonSerializable {
     private $discount_total_value;
     private $id_employee;
     private $will_be_invoiced;
+    private bool $webshop_invoice_request;
     private $id_invoice;
     private $deferral_payment;
     private $id_payment_type;
@@ -44,6 +45,7 @@ class TransactionModel implements \JsonSerializable {
         $this->discount_total_value = $data['discount_total_value'] ?? null;
         $this->id_employee = $data['id_employee'] ?? null;
         $this->will_be_invoiced = $data['will_be_invoiced'] ?? null;
+        $this->webshop_invoice_request = (bool)($data['webshop_invoice_request'] ?? false);
         $this->id_invoice = $data['id_invoice'] ?? null;
         $this->deferral_payment = $data['deferral_payment'] ?? null;
         $this->id_payment_type = $data['id_payment_type'] ?? null;
@@ -86,6 +88,7 @@ class TransactionModel implements \JsonSerializable {
             'discount_total_value' => $this->discount_total_value,
             'id_employee' => $this->id_employee,
             'will_be_invoiced' => $this->will_be_invoiced,
+            'webshop_invoice_request' => $this->webshop_invoice_request,
             'id_invoice' => $this->id_invoice,
             'deferral_payment' => $this->deferral_payment,
             'id_payment_type' => $this->id_payment_type,

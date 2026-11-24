@@ -160,7 +160,7 @@
 
                     for (let i = 0; i < rows.length; i++) {
                         let input_checkbox = rows[i].cells[0].querySelector('input[type=checkbox]');
-                        input_checkbox.checked = chck.checked;
+                        input_checkbox.checked = chck.checked && input_checkbox.dataset.webshopInvoice !== "1";
                     }
                 }
 
@@ -192,6 +192,11 @@
                     if (elements.length == 0) {
                         alert("<?=$translations['select_ticket_keys']?>");
                         btn.disabled = false;
+                        return;
+                    }
+
+                    if (checked.length > 1 && [...checked].some(ticket => ticket.dataset.webshopInvoice === "1")) {
+                        alert(<?=json_encode($translations['webshop_invoice_separate'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)?>);
                         return;
                     }
 
@@ -332,8 +337,8 @@
 
                             for (let i = 0; i < res.length; i++) {
                                 const row = tbody.insertRow(tbody.rows.length);
-                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" data-transaction-date="${res[i].insert_timestamp}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
-                                row.insertCell(1).innerText = res[i].ticket_key;
+                                row.insertCell(0).innerHTML = `<input type="checkbox" class="form-check" value="${res[i].id}" data-transaction-date="${res[i].insert_timestamp}" data-webshop-invoice="${res[i].webshop_invoice_request ? 1 : 0}" onclick="uncheckSelectAll(this, 'selectAllB2B')">`;
+                                row.insertCell(1).innerText = res[i].ticket_key + (res[i].webshop_invoice_request ? " · Webshop" : "");
                                 row.insertCell(2).innerText = res[i].total_gross_amount_after_discount;
                                 row.insertCell(3).innerText = res[i].insert_timestamp;
 

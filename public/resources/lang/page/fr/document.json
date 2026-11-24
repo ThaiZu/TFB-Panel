@@ -209,6 +209,7 @@
   "select_date": "Sélectionner la date",
   "select_day": "Sélectionner le jour",
   "select_invoices": "Sélectionner les factures",
+  "webshop_invoice_separate": "Établissez une facture séparée pour la transaction Webshop afin que le client puisse télécharger le PDF.",
   "select_ticket_keys": "Sélectionner les reçus",
   "select_year": "Sélectionner l’année",
   "selected": "Sélectionné",
