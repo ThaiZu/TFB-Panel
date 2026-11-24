@@ -146,6 +146,14 @@
 
             <script type="text/javascript">
 
+                const pendingInvoiceClientSelect = document.getElementById('b2b_client');
+                const clientNameOrder = new Intl.Collator(document.documentElement.lang || undefined, {
+                    sensitivity: 'base'
+                });
+                const clientOptions = Array.from(pendingInvoiceClientSelect.options).slice(1);
+                clientOptions.sort((left, right) => clientNameOrder.compare(left.text.trim(), right.text.trim()));
+                pendingInvoiceClientSelect.append(...clientOptions);
+
                 function toggleSelectAll(chck, tbody_id) {
                     const rows = document.getElementById(tbody_id).rows;
                     hideInvoiceMonthWarning();
