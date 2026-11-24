@@ -249,7 +249,7 @@
   "shop_webshop_url_receipts_hint": "Questo indirizzo viene utilizzato negli inviti agli uffici e nei codici QR sugli scontrini del negozio.",
   "invite_intro": "Questo link apre il webshop nel contesto dell'ufficio selezionato. Non viene inviato via email.",
   "invite_webshop_url_hint": "Inserisci l'indirizzo HTTPS del negozio. Viene salvato per questo negozio, non nel browser.",
-  "invite_webshop_required": "Inserisci prima l'indirizzo del webshop.",
+  "invite_webshop_required": "L’amministratore della rete deve impostare l’indirizzo del Webshop.",
   "invite_webshop_configured": "Indirizzo webshop salvato per il negozio:",
   "invite_link": "Link di invito",
   "invite_active": "Link attivo",

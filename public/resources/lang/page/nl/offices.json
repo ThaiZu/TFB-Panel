@@ -249,7 +249,7 @@
   "shop_webshop_url_receipts_hint": "Dit adres wordt gebruikt in kantooruitnodigingen en QR-codes op kassabonnen van deze winkel.",
   "invite_intro": "Deze link opent de webshop in de context van het geselecteerde kantoor. Hij wordt niet per e-mail verstuurd.",
   "invite_webshop_url_hint": "Vul het HTTPS-adres van de webshop in. Het wordt voor deze winkel opgeslagen, niet in de browser.",
-  "invite_webshop_required": "Vul eerst het webshopadres in.",
+  "invite_webshop_required": "De netwerkbeheerder moet het webshopadres instellen.",
   "invite_webshop_configured": "Webshopadres opgeslagen voor deze winkel:",
   "invite_link": "Uitnodigingslink",
   "invite_active": "Actieve link",

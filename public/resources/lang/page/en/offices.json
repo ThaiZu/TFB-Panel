@@ -249,7 +249,7 @@
   "shop_webshop_url_receipts_hint": "This address is used in office invitations and receipt QR codes for this shop.",
   "invite_intro": "This link opens the webshop in the selected office context. It is not sent by email.",
   "invite_webshop_url_hint": "Enter the HTTPS storefront address. It is saved for this shop, not in the browser.",
-  "invite_webshop_required": "Enter the webshop address first.",
+  "invite_webshop_required": "The network administrator must set the Webshop address.",
   "invite_webshop_configured": "Webshop address saved for this shop:",
   "invite_link": "Invitation link",
   "invite_active": "Active link",
