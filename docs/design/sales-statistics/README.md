@@ -1,5 +1,7 @@
 # Dzienne podsumowanie sprzedaży — propozycje
 
+Opis działającego układu jest w [dokumentacji implementacji](IMPLEMENTATION.md). Zasady wspólne dla Panelu i zrzut aktualnego dashboardu są w [design systemie](../../design-system/README.md) oraz jego [materiałach wizualnych](../../design-system/references/README.md).
+
 Otwórz `index.html`, a następnie jedną z trzech makiet. Są to projekty do oceny,
 nie wdrożone warianty strony. Dane są fikcyjne, wspólne dla wariantów, bez połączeń
 z API. Działają filtry produktów, wyszukiwanie, sekcje szczegółów i symulacja
