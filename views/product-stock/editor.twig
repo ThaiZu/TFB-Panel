@@ -89,17 +89,21 @@
    const product=data.product;
    if(!product||Number(product.id_product)!==Number(selected.id_product)||typeof product.last_movement_id!=='string'||!/^\d+$/.test(product.last_movement_id)||!Number.isFinite(Number(product.in_stock))||!Number.isFinite(Number(product.reserved_quantity)))throw new Error('failed');
    Object.assign(selected,product);
-   const row=[...document.querySelectorAll('tr[data-product]')].find(row=>Number(row.dataset.product)===Number(product.id_product)),initialized=!!product.inventory_initialized_at;
-   if (!row) {
-    sessionStorage.removeItem(storageKey);
-    const destination = new URL(window.location.href);
-    destination.searchParams.set('product', product.id_product);
-    window.location.replace(destination);
-    return;
+   sessionStorage.removeItem(storageKey);pending=null;busy=false;qty.readOnly=false;save.disabled=false;
+   delete dialog.dataset.saving;
+   if (inline) {
+    dialog.hidden = true;
+    document.getElementById('catalog-settings-stock').focus();
+    document.dispatchEvent(new CustomEvent('catalog:stock-saved', {detail: product}));
+   } else {
+    const row=[...document.querySelectorAll('tr[data-product]')].find(row=>Number(row.dataset.product)===Number(product.id_product)),initialized=!!product.inventory_initialized_at;
+    if (row) {
+     row.dataset.tracking=initialized?'1':'0';const badge=row.cells[1].querySelector('.badge');badge.className='badge '+(initialized?'bg-success':'bg-secondary');badge.textContent=initialized?(Number(product.in_stock)>0?messages.enabled:messages.no_stock):messages.disabled;
+     row.cells[2].textContent=initialized?Number(product.in_stock):'—';row.cells[3].textContent=Number(product.reserved_quantity);row.cells[4].textContent=initialized?Math.max(0,Number(product.in_stock)-Number(product.reserved_quantity)):'—';
+    }
+    dialog.close();filter();
    }
-   row.dataset.tracking=initialized?'1':'0';const badge=row.cells[1].querySelector('.badge');badge.className='badge '+(initialized?'bg-success':'bg-secondary');badge.textContent=initialized?(Number(product.in_stock)>0?messages.enabled:messages.no_stock):messages.disabled;
-   row.cells[2].textContent=initialized?Number(product.in_stock):'—';row.cells[3].textContent=Number(product.reserved_quantity);row.cells[4].textContent=initialized?Math.max(0,Number(product.in_stock)-Number(product.reserved_quantity)):'—';
-   sessionStorage.removeItem(storageKey);pending=null;busy=false;qty.readOnly=false;save.disabled=false;dialog.close();notify();filter();
+   notify();
   }catch(e){
    busy=false;
    delete dialog.dataset.saving;
