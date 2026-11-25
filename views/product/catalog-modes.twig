@@ -1,0 +1,8 @@
+<nav class="d-flex flex-wrap gap-2 mb-3" aria-label="{{ translations.nav_label_16 }}">
+    <a class="btn {{ stockMode ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ root }}/products" {{ not stockMode ? 'aria-current="page"'|raw }}>
+        {{ translations.catalog_overview_mode }}
+    </a>
+    <a class="btn {{ stockMode ? 'btn-primary' : 'btn-outline-secondary' }}" href="{{ root }}/products/stock" {{ stockMode ? 'aria-current="page"'|raw }}>
+        {{ translations.catalog_stock_mode }}
+    </a>
+</nav>

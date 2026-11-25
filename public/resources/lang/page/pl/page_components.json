@@ -1,4 +1,7 @@
 {
+  "catalog_overview_mode": "Przegląd",
+  "catalog_stock_mode": "Magazyn",
+  "catalog_category_search": "Szukaj kategorii…",
   "franchise_campaigns": "Kampanie marketingowe",
   "franchise_dashboard": "Dashboard operacyjny",
   "franchise_routes": "Trasy dostaw",

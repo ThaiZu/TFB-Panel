@@ -14,7 +14,9 @@ function renderDiagnostic(data,row){const product=data.products?.[0];if(!product
  const portions={ONE_HALF:'1/2',ONE_QUARTER:'1/4',ONE_EIGHTH:'1/8',THREE_QUARTERS:'3/4',ONE_THIRD:'1/3',TWO_THIRDS:'2/3',ONE_SIXTH:'1/6'};
  detail.append(node('h3',text('variants'),'h6'),table([text('variant'),text('price'),text('result')],product.variants.map(v=>[v.portion_type==='WHOLE'?text('whole'):v.portion_type==='WEIGHT'?text('weight'):portions[v.portion_type]||v.portion_type,v.price===null?'—':v.price,v.ready?text('configured'):text('not_configured')])));
  renderPeriods(product.periods);
- const actions=node('div','','d-flex flex-wrap gap-2 mt-3');for(const [path,label] of [['/products/stock','stock_link'],['/products/price-list','price_link']]){const link=node('a',text(label),'btn btn-outline-secondary');link.href=root.dataset.root+path;actions.append(link);}detail.append(actions);
+ if (!root.hasAttribute('data-hide-diagnostic-shortcuts')) {
+  const actions=node('div','','d-flex flex-wrap gap-2 mt-3');for(const [path,label] of [['/products/stock','stock_link'],['/products/price-list','price_link']]){const link=node('a',text(label),'btn btn-outline-secondary');link.href=root.dataset.root+path;actions.append(link);}detail.append(actions);
+ }
  if (!row.matches('[data-sd-row]')) return;
  row.dataset.available=product.available?'available':'unavailable';row.querySelector('[data-sd-state]').textContent=product.available?text('available'):text('unavailable');row.querySelector('[data-sd-state]').className='badge '+(product.available?'bg-success':'bg-warning text-dark');row.querySelector('[data-sd-count]').textContent=text('blockers')+': '+product.reasons.length;filter();
 }

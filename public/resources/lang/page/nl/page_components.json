@@ -1,4 +1,7 @@
 {
+  "catalog_overview_mode": "Overzicht",
+  "catalog_stock_mode": "Voorraad",
+  "catalog_category_search": "Zoek een categorie…",
   "franchise_campaigns": "Marketingcampagnes",
   "franchise_dashboard": "Operationeel dashboard",
   "franchise_routes": "Bezorgroutes",

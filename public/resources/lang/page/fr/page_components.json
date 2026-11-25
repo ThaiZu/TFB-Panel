@@ -1,4 +1,7 @@
 {
+  "catalog_overview_mode": "Vue générale",
+  "catalog_stock_mode": "Stock",
+  "catalog_category_search": "Rechercher une catégorie…",
   "franchise_campaigns": "Campagnes marketing",
   "franchise_dashboard": "Tableau de bord opérationnel",
   "franchise_routes": "Tournées",

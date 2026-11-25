@@ -10,7 +10,9 @@
     {{ parent() }}
     <style>
         .catalog-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; padding: .75rem 1rem; }
-        .catalog-toolbar input { width:clamp(12rem, 22vw, 24rem); }
+        .catalog-toolbar > input { width:clamp(12rem, 22vw, 24rem); }
+        .catalog-toolbar .choices { width:clamp(12rem, 20vw, 18rem); max-width:100%; margin-bottom:0; }
+        #catalog-list [data-catalog-row] { cursor:pointer; }
         .catalog-toolbar select { width:auto; max-width:100%; }
         .catalog-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start; }
         @media (min-width: 1200px) {
@@ -36,6 +38,7 @@
     </style>
 {% endblock %}
 {% block content %}
+    {% include "product/catalog-modes.twig" with {stockMode: false} %}
     <div class="d-flex flex-wrap gap-2 mb-3">
         <a class="btn btn-outline-secondary" href="{{ root }}/recipes"><i class="bi bi-journal-text me-1" aria-hidden="true"></i>{{ translations.nav_label_20 }}</a>
         <a class="btn btn-outline-secondary" href="{{ root }}/subrecipes"><i class="bi bi-journals me-1" aria-hidden="true"></i>{{ translations.nav_label_21 }}</a>
@@ -61,7 +64,7 @@
             </button>
         </div>
     </div>
-    <div class="catalog-grid" id="sale-diagnostics" data-root="{{ root }}">
+    <div class="catalog-grid" id="sale-diagnostics" data-hide-diagnostic-shortcuts data-root="{{ root }}">
         <div id="catalog-list">
             <div class="card fb-card">
                 <div class="table-responsive">
@@ -78,18 +81,16 @@
                             <tr data-status="{{ status }}" data-catalog-row data-category="{{ product.getIdCategory() }}">
                                 <td>
                                     <a data-product="{{ product.id }}" aria-controls="catalog-preview" aria-expanded="false"
-                                       class="fw-bold" href="{{ root }}/products/{{ product.id }}">{{ product.getName() }}</a>
+                                       class="fw-bold" href="{{ root }}/products/{{ product.id }}">{{ product.getName() }} <i class="bi bi-chevron-right ms-1" aria-hidden="true"></i></a>
                                     <small class="d-block text-muted">#{{ product.id }}</small>
                                 </td>
                                 <td>{{ product.getCategoryName()|default('—') }}</td>
                                 <td class="catalog-price">{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
                                 <td><div class="catalog-status">
-                                    <span class="catalog-pill catalog-pill--{{ status }}">
+                                    <span data-catalog-sale-badge class="catalog-pill catalog-pill--{{ status }}">
                                         {{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}
                                     </span>
-                                    {% if status == 'unavailable' %}
-                                        <a class="d-block" data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
-                                    {% endif %}
+                                    <a {{ status != 'unavailable' ? 'hidden' }} data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
                                 </div></td>
                             </tr>
                         {% endfor %}
@@ -140,7 +141,7 @@
             </template>
             <dl class="catalog-facts">
                 <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
-                    <dd><span class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
+                    <dd><span data-catalog-sale-badge class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
                 <div><dt><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ translations.sd_stock }}</dt><dd data-catalog-stock>—</dd></div>
                 <div><dt><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ translations.sd_periods }}</dt><dd data-catalog-periods>—</dd></div>
             </dl>
@@ -202,12 +203,25 @@
     {% include 'product-sale-diagnostics/modal.twig' %}
 {% endblock %}
 {% block scripts %}
-    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=4"></script>
+    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=5"></script>
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
             const search = document.querySelector('#catalog-search');
             const category = document.querySelector('#catalog-category');
+            const sortCategories = new Intl.Collator(document.documentElement.lang || undefined, {sensitivity: 'base'});
+            const options = [...category.options].slice(1);
+            options.sort((left, right) => sortCategories.compare(left.text, right.text));
+            category.append(...options);
+            if (typeof Choices !== 'undefined') {
+                new Choices(category, {
+                    allowHTML: false,
+                    itemSelectText: '',
+                    searchPlaceholderValue: '{{ translations.catalog_category_search|e("js") }}',
+                    noResultsText: '{{ translations.no_data_found|e("js") }}',
+                    shouldSort: false
+                });
+            }
             const status = document.querySelector('#catalog-status');
             const preview = document.querySelector('#catalog-preview');
             const details = document.querySelector('#catalog-details');
@@ -235,6 +249,7 @@
                     && (!status.value || row.dataset.status === status.value)
                     && row.cells[0].textContent.toLocaleLowerCase().includes(query));
                 rows.forEach(row => row.hidden = true);
+                page = Math.min(page, Math.max(0, Math.ceil(matches.length / pageSize) - 1));
                 const start = page * pageSize;
                 matches.slice(start, start + pageSize).forEach(row => row.hidden = false);
                 if (selected?.closest('tr').hidden) closePreview(false);
@@ -245,12 +260,13 @@
                     matches.length ? (start + 1) + '–' + Math.min(start + pageSize, matches.length) + ' / ' + matches.length : '0';
             }
 
-            for (const input of [search, category, status]) {
-                input.addEventListener('input', () => {
-                    page = 0;
-                    renderRows();
-                });
-            }
+            const resetPage = () => {
+                page = 0;
+                renderRows();
+            };
+            search.addEventListener('input', resetPage);
+            category.addEventListener('change', resetPage);
+            status.addEventListener('change', resetPage);
             previous.addEventListener('click', () => { page--; renderRows(); });
             next.addEventListener('click', () => { page++; renderRows(); });
             close.addEventListener('click', () => closePreview(true));
@@ -288,11 +304,62 @@
             }
 
             document.querySelector('#catalog-list').addEventListener('click', event => {
-                const link = event.target.closest('[data-product]');
-                if (!link || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                const interactive = event.target.closest('a, button, input, select, textarea, label');
+                const row = event.target.closest('[data-catalog-row]');
+                const link = interactive ? interactive.closest('[data-product]') : row?.querySelector('[data-product]');
+                if (!link) return;
                 event.preventDefault();
                 openPreview(link, true);
             });
+            const saleLabels = {
+                available: '{{ translations.sd_available|e("js") }}',
+                unavailable: '{{ translations.sd_unavailable|e("js") }}',
+                unknown: '{{ translations.catalog_unknown|e("js") }}'
+            };
+            const saleRefreshes = new Map();
+            document.addEventListener('catalog:stock-saved', async event => {
+                const inventory = event.detail;
+                const id = String(inventory.id_product);
+                const template = document.getElementById('catalog-product-' + id);
+                const row = rows.find(row => row.querySelector('[data-product]').dataset.product === id);
+                if (!row) return;
+
+                if (selected?.dataset.product === id) {
+                    diagnosticRequest?.abort();
+                    details.querySelector('[data-catalog-stock]').textContent = inventory.in_stock;
+                }
+
+                const updateStatus = value => {
+                    row.dataset.status = value;
+                    for (const container of [row, template.content, selected?.dataset.product === id ? details : null]) {
+                        const badge = container?.querySelector('[data-catalog-sale-badge]');
+                        if (!badge) continue;
+                        badge.className = 'catalog-pill catalog-pill--' + value;
+                        badge.textContent = saleLabels[value];
+                    }
+                    row.querySelector('[data-catalog-modal="diagnostic"]').hidden = value !== 'unavailable';
+                    renderRows();
+                };
+
+                saleRefreshes.get(id)?.abort();
+                const request = new AbortController();
+                saleRefreshes.set(id, request);
+                try {
+                    const endpoint = '{{ root|e("js") }}/ajax/products/' + encodeURIComponent(id) + '/sale-diagnostics';
+                    const response = await fetch(endpoint, {cache: 'no-store', signal: request.signal});
+                    const result = await response.json();
+                    const product = result.data?.products?.[0];
+                    if (request.signal.aborted) return;
+                    updateStatus(response.ok && result.success && String(product?.id) === id && typeof product.available === 'boolean'
+                        ? (product.available ? 'available' : 'unavailable') : 'unknown');
+                } catch (_) {
+                    if (!request.signal.aborted) updateStatus('unknown');
+                } finally {
+                    if (saleRefreshes.get(id) === request) saleRefreshes.delete(id);
+                }
+            });
+
             preview.addEventListener('keydown', event => {
                 if (event.key === 'Escape') closePreview(true);
             });

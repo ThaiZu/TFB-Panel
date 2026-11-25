@@ -3,6 +3,7 @@
 {% block title %}{{ translations.stock_title }}{% endblock %}
 {% block page_heading %}<h1>{{ translations.stock_title }}</h1>{% endblock %}
 {% block content %}
+{% include "product/catalog-modes.twig" with {stockMode: true} %}
 <style>.fb-ui.fb-product-stock #main #main-content{max-width:none;width:100%}</style>
 <div class="fb-card mb-3"><div class="fb-card-body"><p>{{ translations.stock_intro }}</p><p class="mb-0 text-muted">{{ translations.stock_units }}</p></div></div>
 <div id="stockNotice" class="alert alert-success" role="status" aria-live="polite" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:2000;max-width:90vw;box-shadow:0 4px 20px #0002" hidden>{{ translations.saved }}</div>
