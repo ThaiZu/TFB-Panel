@@ -29,12 +29,20 @@
         .catalog-pill--available { background:#e1f4e6; color:#15552e; }
         .catalog-pill--unavailable { background:#f8e5e8; color:#86192a; }
         .catalog-pill--unknown { background:#eeebea; color:#514b48; }
-        .catalog-facts { border:1px solid #e8e2df; border-radius:.65rem; overflow:hidden; }
-        .catalog-facts > div { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.35rem .65rem; padding:.7rem .8rem; }
-        .catalog-facts > div + div { border-top:1px solid #e8e2df; }
-        .catalog-facts dd { margin:0; overflow-wrap:anywhere; }
-        .catalog-actions :is(a, button) { display:flex; align-items:center; gap:.65rem; color:#86192a; padding-inline:0; }
-        .catalog-actions :is(a, button)::after { content:"›"; margin-inline-start:auto; }
+        .catalog-price-trigger { border:0; padding:0; background:none; color:var(--fb-primary); font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
+        .catalog-panel-group { border:1px solid var(--fb-border); border-radius:var(--fb-radius); margin-bottom:1rem; }
+        .catalog-panel-sale { background:var(--fb-soft); }
+        .catalog-sale-head { padding:.8rem 1rem; }
+        .catalog-sale-head h5 { margin:0 0 .45rem; }
+        .catalog-sale-head a { margin-inline-start:.55rem; text-decoration:underline; }
+        .catalog-panel-row { display:flex; align-items:center; gap:.55rem; width:100%; text-align:start; background:none; border:0; padding:.75rem 1rem; font:inherit; color:var(--fb-text); }
+        .catalog-panel-row span { flex:1; }
+        .catalog-panel-row strong { overflow-wrap:anywhere; text-align:end; }
+        .catalog-panel-row::after { content:"›"; color:var(--fb-primary); }
+        .catalog-panel-group > :not(:first-child) { border-top:1px solid var(--fb-border); }
+        .catalog-panel-row:hover { background:var(--fb-soft); }
+        #catalog-settings .modal-body:has(#stockDialog:not([hidden])) #catalog-settings-stock { display:none; }
+        .catalog-panel-group summary, .catalog-recipe-content { padding:.75rem 1rem; }
     </style>
 {% endblock %}
 {% block content %}
@@ -85,12 +93,14 @@
                                     <small class="d-block text-muted">#{{ product.id }}</small>
                                 </td>
                                 <td>{{ product.getCategoryName()|default('—') }}</td>
-                                <td class="catalog-price">{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</td>
+                                <td class="catalog-price"><button type="button" class="catalog-price-trigger" data-catalog-table-price
+                                aria-label="{{ translations.catalog_gross }} · {{ product.getName() }}">
+                                {{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}
+                            </button></td>
                                 <td><div class="catalog-status">
                                     <span data-catalog-sale-badge class="catalog-pill catalog-pill--{{ status }}">
                                         {{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}
                                     </span>
-                                    <a {{ status != 'unavailable' ? 'hidden' }} data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
                                 </div></td>
                             </tr>
                         {% endfor %}
@@ -117,13 +127,11 @@
     {% for product in products %}
         <template id="catalog-product-{{ product.id }}">
             <h4 class="pe-4">{{ product.getName() }}</h4>
-            <p class="text-muted">#{{ product.id }}</p>
+            <p class="text-muted">#{{ product.id }}{% if product.getCategoryName() %} · {{ product.getCategoryName() }}{% endif %}</p>
             {% set status = saleStatuses[product.id]|default('unknown') %}
-            <button type="button" class="btn btn-outline-primary mb-3" data-catalog-edit
-                    data-product-id="{{ product.id }}" data-product-name="{{ product.getName() }}"
-                    data-price="{{ product.getPortionPrice() }}" data-max-price="{{ product.getMaxPortionPrice() }}">
-                <i class="bi bi-sliders me-1" aria-hidden="true"></i>{{ translations.catalog_quick_settings }}
-            </button>
+            <span hidden data-catalog-edit data-product-id="{{ product.id }}"
+                  data-product-name="{{ product.getName() }}" data-price="{{ product.getPortionPrice() }}"
+                  data-max-price="{{ product.getMaxPortionPrice() }}"></span>
             <template data-catalog-portion-fields>
                 {% for portion in product.getPortions() %}
                     {% set portionId = portion.product_portion_id ?? portion.id ?? null %}
@@ -139,27 +147,40 @@
                     {% endif %}
                 {% endfor %}
             </template>
-            <dl class="catalog-facts">
-                <div><dt><i class="bi bi-shop me-2" aria-hidden="true"></i>{{ translations.catalog_sale }}</dt>
-                    <dd><span data-catalog-sale-badge class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span></dd></div>
-                <div><dt><i class="bi bi-box-seam me-2" aria-hidden="true"></i>{{ translations.sd_stock }}</dt><dd data-catalog-stock>—</dd></div>
-                <div><dt><i class="bi bi-calendar3 me-2" aria-hidden="true"></i>{{ translations.sd_periods }}</dt><dd data-catalog-periods>—</dd></div>
-            </dl>
-            <div class="list-group list-group-flush catalog-actions">
-                <a class="list-group-item list-group-item-action" data-catalog-modal="recipe" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/{{ product.id }}" data-has-recipe="{{ product.getIdRecipe() is not null ? '1' : '0' }}">{{ translations.details }}{% if product.getIdRecipe() is not null %} · {{ translations.recipe }}{% endif %}</a>
-                <template data-catalog-product-facts>
-                    <dl class="catalog-facts">
-                        <div><dt>{{ translations.category }}</dt><dd>{{ product.getCategoryName()|default('—') }}</dd></div>
-                        <div><dt>{{ translations.catalog_gross }}</dt><dd>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</dd></div>
-                        <div><dt>{{ translations.catalog_sale }}</dt><dd>{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</dd></div>
-                    </dl>
-                </template>
-                <a class="list-group-item list-group-item-action" data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_title }}</a>
-                <button type="button" class="list-group-item list-group-item-action" data-catalog-settings-action="price"><i class="bi bi-tag" aria-hidden="true"></i>{{ translations.catalog_pricing }}</button>
-                <button type="button" class="list-group-item list-group-item-action" data-catalog-settings-action="stock"><i class="bi bi-box-seam" aria-hidden="true"></i>{{ translations.catalog_stock_link }}</button>
-                <a class="list-group-item list-group-item-action" data-catalog-modal="periods" data-id="{{ product.id }}" data-name="{{ product.getName() }}" href="{{ root }}/product-availability-periods">{{ translations.availability_periods }}</a>
-                <a class="list-group-item list-group-item-action" href="{{ root }}/production"><i class="bi bi-calendar3" aria-hidden="true"></i>{{ translations.catalog_production }}</a>
-            </div>
+            <section class="catalog-panel-group catalog-panel-sale">
+                <div class="catalog-sale-head">
+                    <h5>{{ translations.catalog_sale }}</h5>
+                    <span data-catalog-sale-badge class="catalog-pill catalog-pill--{{ status }}">{{ status == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ status] }}</span>
+                    <a data-catalog-modal="diagnostic" data-id="{{ product.id }}" data-name="{{ product.getName() }}"
+                       href="{{ root }}/products/sale-diagnostics?product={{ product.id|url_encode }}">{{ translations.sd_inspect }}</a>
+                </div>
+                <a class="catalog-panel-row" href="{{ root }}/product-availability-periods"
+                   data-catalog-modal="periods" data-id="{{ product.id }}" data-name="{{ product.getName() }}">
+                    <i class="bi bi-calendar3" aria-hidden="true"></i><span>{{ translations.sd_periods }}</span>
+                    <strong data-catalog-periods>—</strong>
+                </a>
+            </section>
+            <section class="catalog-panel-group">
+                <button type="button" class="catalog-panel-row" data-catalog-settings-action="price">
+                    <i class="bi bi-tag" aria-hidden="true"></i><span>{{ translations.catalog_gross }}</span>
+                    <strong>{{ product.getPortionPrice() is null ? '—' : product.getPortionPrice() ~ ' ' ~ currency_symbol }}</strong>
+                </button>
+                <button type="button" class="catalog-panel-row" data-catalog-settings-action="stock">
+                    <i class="bi bi-box-seam" aria-hidden="true"></i><span>{{ translations.catalog_stock_heading }}</span><strong data-catalog-stock>—</strong>
+                </button>
+            </section>
+            <section class="catalog-panel-group">
+                <a class="catalog-panel-row" href="{{ root }}/products/stock?product_id={{ product.id }}">
+                    <i class="bi bi-boxes" aria-hidden="true"></i><span>{{ translations.catalog_stock_link }}</span>
+                </a>
+                <details data-catalog-recipe data-id="{{ product.id }}" data-has-recipe="{{ product.getIdRecipe() is not null ? '1' : '0' }}">
+                    <summary><i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>{{ translations.details }}</summary>
+                    <div class="catalog-recipe-content">
+                        <div data-catalog-recipe-result aria-live="polite"></div>
+                        <a href="{{ root }}/products/{{ product.id }}">{{ translations.details }} ›</a>
+                    </div>
+                </details>
+            </section>
         </template>
     {% endfor %}
 {% endblock %}
@@ -169,7 +190,7 @@
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="catalog-settings-title">{{ translations.catalog_quick_settings }}</h2>
+                    <h2 class="modal-title fs-5" id="catalog-settings-title">{{ translations.catalog_gross }}</h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.sd_close }}"></button>
                 </div>
                 <div class="modal-body">
@@ -187,8 +208,7 @@
                         <div id="catalog-settings-portion-fields"></div>
                     </div>
                     </form>
-                    <hr>
-                    <button type="button" class="btn btn-outline-primary" id="catalog-settings-stock">
+                    <button hidden type="button" class="btn btn-outline-primary" id="catalog-settings-stock">
                         <i class="bi bi-box-seam me-1" aria-hidden="true"></i>{{ translations.catalog_stock_edit }}
                     </button>
     {% set stockLabels = {} %}
@@ -203,7 +223,7 @@
     {% include 'product-sale-diagnostics/modal.twig' %}
 {% endblock %}
 {% block scripts %}
-    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=5"></script>
+    <script src="{{ root }}/assets/js/product-sale-diagnostics.js?v=6"></script>
     <script>
         (() => {
             const rows = [...document.querySelectorAll('[data-catalog-row]')];
@@ -307,10 +327,12 @@
                 if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
                 const interactive = event.target.closest('a, button, input, select, textarea, label');
                 const row = event.target.closest('[data-catalog-row]');
-                const link = interactive ? interactive.closest('[data-product]') : row?.querySelector('[data-product]');
+                const price = event.target.closest('[data-catalog-table-price]');
+                const link = price ? row?.querySelector('[data-product]') : (interactive ? interactive.closest('[data-product]') : row?.querySelector('[data-product]'));
                 if (!link) return;
                 event.preventDefault();
-                openPreview(link, true);
+                openPreview(link, !price);
+                if (price) openSettings('price', price);
             });
             const saleLabels = {
                 available: '{{ translations.sd_available|e("js") }}',
@@ -338,7 +360,6 @@
                         badge.className = 'catalog-pill catalog-pill--' + value;
                         badge.textContent = saleLabels[value];
                     }
-                    row.querySelector('[data-catalog-modal="diagnostic"]').hidden = value !== 'unavailable';
                     renderRows();
                 };
 
@@ -393,11 +414,18 @@
             });
 
             details.addEventListener('click', event => {
-                const trigger = event.target.closest('[data-catalog-edit], [data-catalog-settings-action]');
-                if (!trigger) return;
+                const trigger = event.target.closest('[data-catalog-settings-action]');
+                if (trigger) openSettings(trigger.dataset.catalogSettingsAction, trigger);
+            });
+
+            function openSettings(mode, trigger) {
                 const button = details.querySelector('[data-catalog-edit]');
                 settingsTrigger = trigger;
-                showStockFirst = trigger.dataset.catalogSettingsAction === 'stock';
+                showStockFirst = mode === 'stock';
+                settingsForm.hidden = showStockFirst;
+                stockTrigger.hidden = !showStockFirst;
+                document.querySelector('#catalog-settings-title').textContent = showStockFirst
+                    ? '{{ translations.catalog_stock_heading|e("js") }}' : '{{ translations.catalog_gross|e("js") }}';
                 editButton = button;
                 settingsPrice.value = button.dataset.price;
                 const portionFields = document.querySelector('#catalog-settings-portion-fields');
@@ -413,10 +441,12 @@
                 settingsError.hidden = true;
                 const settings = bootstrap.Modal.getInstance(settingsElement) || new bootstrap.Modal(settingsElement);
                 settings.show(trigger);
+            }
+            document.querySelector('#stockClose').addEventListener('click', () => {
+                if (!stockEditor.dataset.saving) bootstrap.Modal.getInstance(settingsElement)?.hide();
             });
             settingsElement.addEventListener('shown.bs.modal', () => {
                 if (showStockFirst) {
-                    stockTrigger.focus();
                     stockTrigger.click();
                 } else {
                     settingsPrice.focus();
