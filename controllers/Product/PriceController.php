@@ -35,6 +35,12 @@ class PriceController extends Controller
         foreach ($data['categories'] as $category) {
             $data['category_price_coefficients'][$category->getId()] = $category->getPriceCoefficient();
         }
+        try {
+            $data['saleStatuses'] = $this->productService->getSaleStatuses();
+        } catch (\Exception $error) {
+            error_log('Panel price list sale diagnostics unavailable');
+            $data['saleStatuses'] = [];
+        }
         $data['periods']              = $this->availabilityPeriodService->getAll();
         $data['active_periods']              = $this->getActivePeriodsFromProducts($data['products']);
 
