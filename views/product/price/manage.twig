@@ -22,7 +22,13 @@
     .cat-toggle-icon { transition: transform .2s; }
     .cat-toggle-icon.open { transform: rotate(90deg); }
     /* === Wiersz produktu === */
-    .hideRow { display: none; }
+    .hideRow, .price-pos-hidden { display: none !important; }
+    .price-pos-detail > td { background: var(--fb-soft); }
+    .price-pos-heading { overflow-wrap: anywhere; }
+    [data-price-inspect][aria-expanded="true"] i { display: inline-block; transform: rotate(180deg); }
+    [data-pos-status="available"] .price-pos-status { color: var(--fb-success); background: #e6f3e9; }
+    [data-pos-status="unavailable"] .price-pos-status { color: var(--fb-primary); background: #f7eaec; }
+
     .highlight-zero { background-color: #fef3f2 !important; }
     .portion-row td { background: #faf7f3; font-size: .82rem; }
     .portion-row td:first-child { padding-left: 32px; border-left: 3px solid var(--fb-secondary); }
@@ -205,7 +211,7 @@
     .price-list-page .price-filter-bar { border-radius: var(--fb-radius); padding: 20px; }
     .price-list-page .availability-periods-bar { border-radius: var(--fb-radius); padding: 20px; }
     .price-list-page .table-responsive-sticky { border-radius: var(--fb-radius); }
-    .price-list-page .table-pricing { width: 100%; min-width: 950px; }
+    .price-list-page .table-pricing { width: 100%; min-width: 1120px; }
     .price-list-page .table-pricing th, .price-list-page .table-pricing td { padding: 12px; }
     .price-list-page .table-pricing thead th { color: var(--fb-text); box-shadow: none; border-bottom-width: 1px; }
     .price-list-page .period-badge { border-width: 1px; }
@@ -243,7 +249,7 @@
     {% endif %}
 {% endblock %}
 {% block content %}
-<div class="price-list-page">
+<div class="price-list-page" data-price-diagnostics data-root="{{ root }}">
 {# ── Pasek filtrów daty ── #}
 <div class="fb-card price-filter-bar d-flex align-items-end gap-3 flex-wrap">
     <div class="price-list-search flex-grow-1">
@@ -266,6 +272,15 @@
         <button class="btn btn-sm btn-primary" onclick="applyDateFilter()">
             <i class="bi bi-funnel me-1"></i>{{ translations.filter|default('Filtruj') }}
         </button>
+    </div>
+    <div>
+        <label for="price-pos-status" class="form-label">{{ translations.price_pos_status }}</label>
+        <select id="price-pos-status" class="form-select form-select-sm">
+            <option value="">{{ translations.sd_all }}</option>
+            <option value="available">{{ translations.sd_available }}</option>
+            <option value="unavailable">{{ translations.sd_unavailable }}</option>
+            <option value="unknown">{{ translations.catalog_unknown }}</option>
+        </select>
     </div>
     <div class="ms-auto">
         <button class="btn btn-sm btn-outline-secondary" type="button" onclick="runPriceListCategorySelectorModal()">
@@ -387,11 +402,16 @@
     </div>
 </div>
 
+<div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+    <span class="text-muted small">{{ translations.price_pos_scope }}</span>
+    <a href="{{ root }}/products/sale-diagnostics" class="btn btn-outline-secondary btn-sm">{{ translations.sd_title }}</a>
+</div>
+<p class="alert alert-info" data-price-no-matches hidden>{{ translations.sd_empty }}</p>
 {# ── Karta tabeli ── #}
 <div class="fb-card price-table-card">
     <div class="fb-card-body p-0">
         <div class="table-responsive-sticky">
-            <table class="table table-hover table-pricing table-sticky mb-0">
+            <table class="table table-hover table-pricing table-sticky mb-0" data-pricing-table>
                 <thead>
                 <tr>
                     <th style="width:22%">{{ translations.product }}</th>
@@ -409,6 +429,7 @@
                         </div>
                     </th>
                     <th class="text-center" style="width:18%">{{ translations.competitor_price|default('Cena konkurencji') }}</th>
+                    <th scope="col">{{ translations.price_pos_status }}</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -422,7 +443,7 @@
                             <tr class="cat-header-row category_row_header_{{ product.idCategory }}"
                                 data-cat-id="{{ product.idCategory }}"
                                 onclick="showHideRow('cat{{ product.idCategory }}')">
-                                <td colspan="7" class="cat-name-cell">
+                                <td colspan="8" class="cat-name-cell">
                                     <div class="d-flex align-items-center gap-2">
                                         <i class="bi bi-chevron-right cat-toggle-icon flex-shrink-0"></i>
                                         <span class="fw-semibold cat-name-text">{{ product.categoryName }}</span>
@@ -498,7 +519,8 @@
                             {% set iconSymbol  = '&#8596;' %}
                         {% endif %}
 
-                        <tr class="cat{{ product.idCategory }} hideRow {{ rowClass }}"
+                        {% set posStatus = saleStatuses[product.id]|default('unknown') %}
+                        <tr class="cat{{ product.idCategory }} hideRow {{ rowClass }}" data-price-row data-pos-status="{{ posStatus }}"
                             data-product-id="{{ product.id }}" data-product-name="{{ product.name|lower }}" data-cost-gross="{{ productCost }}"
                             data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
                             {# Nazwa #}
@@ -651,6 +673,13 @@
                                     </span>
                                 {% endif %}
                             </td>
+                            <td>
+                                <span data-price-pos-badge class="fb-badge price-pos-status">{{ posStatus == 'unknown' ? translations.catalog_unknown : translations['sd_' ~ posStatus] }}</span>
+                                <button type="button" class="btn btn-outline-secondary btn-sm mt-1" data-price-inspect aria-expanded="false"
+                                        aria-label="{{ translations.sd_inspect }} · {{ product.name }}">
+                                    <i class="bi bi-chevron-down me-1" aria-hidden="true"></i>{{ translations.sd_inspect }}
+                                </button>
+                            </td>
                         </tr>
 
                         {% for portion in product.getPortions() %}
@@ -671,7 +700,7 @@
                                         : (portionCostStatus == 'PARTIAL'
                                             ? translations.mc_partial
                                             : translations.mc_error)) %}
-                                <tr class="cat{{ product.idCategory }} hideRow portion-row"
+                                <tr class="cat{{ product.idCategory }} hideRow portion-row" data-price-row data-pos-status="{{ posStatus }}"
                                     data-product-id="{{ product.id }}" data-product-name="{{ (product.name ~ ' ' ~ portion.portion_label|default(portion.label|default(portion.portion_type)))|lower }}"
                                     data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}" data-cost-gross="{{ portionCost }}"
                                     data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
@@ -736,6 +765,7 @@
                                         {% endif %}
                                         <div class="text-muted small mt-1">{{ translations.product_portion_cost_explanation|default('Koszt porcji jest szacowany proporcjonalnie na podstawie kosztu produkcji całego produktu dla wybranego sklepu.') }}</div>
                                     </td>
+                                    <td></td>
                                 </tr>
                             {% endif %}
                         {% endfor %}
@@ -743,7 +773,7 @@
                     {% endfor %}
                 {% else %}
                     <tr>
-                        <td colspan="8" class="text-center text-muted py-5">
+                        <td colspan="9" class="text-center text-muted py-5">
                             <i class="bi bi-inbox fs-3 d-block mb-2"></i>
                             {{ translations.no_data|default('Brak danych') }}
                         </td>
@@ -851,6 +881,8 @@
 </div>
 {% endblock %}
 {% block scripts %}{{ parent() }}
+<script type="application/json" id="price-diagnostic-labels">{{ translations|json_encode(15)|raw }}</script>
+<script src="{{ root }}/assets/js/price-list-diagnostics.js?v=1" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     highlightZeroMaxPrices();
@@ -859,20 +891,21 @@ document.addEventListener('DOMContentLoaded', function () {
 let currentPeriodFilter = 'all';
 
 function refreshVisibleCategoryHeaders() {
-    document.querySelectorAll('.cat-header-row').forEach(headerRow => {
+    document.querySelectorAll('.price-table-card .cat-header-row').forEach(headerRow => {
         const catId = headerRow.dataset.catId;
         if (!catId) return;
 
-        const visibleProducts = document.querySelectorAll(`.cat${catId}:not(.hideRow):not(.search-hidden):not(.cat-header-row)`);
+        const visibleProducts = document.querySelectorAll(`.cat${catId}:not(.hideRow):not(.search-hidden):not(.price-pos-hidden)[data-price-row]`);
         headerRow.classList.toggle('hideRow', visibleProducts.length === 0);
     });
+    document.querySelector('[data-price-diagnostics]').dispatchEvent(new Event('price:list-visibility'));
 }
 
 function filterByProductName() {
     const searchInput = document.getElementById('price-list-search');
     const query = (searchInput?.value || '').trim().toLocaleLowerCase();
 
-    document.querySelectorAll('tbody tr:not(.cat-header-row)').forEach(row => {
+    document.querySelectorAll('[data-price-row]').forEach(row => {
         const productName = row.dataset.productName || '';
         row.classList.toggle('search-hidden', query !== '' && !productName.includes(query));
     });
@@ -895,7 +928,7 @@ function filterByPeriod(periodId) {
     }
 
     // Filtruj produkty
-    const allProductRows = document.querySelectorAll('tbody tr:not(.cat-header-row)');
+    const allProductRows = document.querySelectorAll('[data-price-row]');
     const categoriesToHide = new Set();
     const categoriesToShow = new Set();
 
@@ -1098,16 +1131,17 @@ function applyDateFilter() {
 }
 /* ── Pokaż/ukryj wiersze kategorii ── */
 function showHideRow(catClass) {
-    const rows   = document.querySelectorAll('tr.' + catClass + ':not(.cat-header-row)');
+    const rows   = document.querySelectorAll('[data-price-row].' + catClass);
     const header = document.querySelector('.category_row_header_' + catClass.replace('cat', ''));
     const icon   = header ? header.querySelector('.cat-toggle-icon') : null;
     const isHidden = rows.length > 0 && rows[0].classList.contains('hideRow');
     rows.forEach(r => r.classList.toggle('hideRow', !isHidden));
     if (icon) icon.classList.toggle('open', isHidden);
+    document.querySelector('[data-price-diagnostics]').dispatchEvent(new Event('price:list-visibility'));
 }
 /* ── Ostrzeżenia o zerowych cenach ── */
 function highlightZeroMaxPrices() {
-    const rows = document.querySelectorAll('tbody tr:not(.cat-header-row)');
+    const rows = document.querySelectorAll('[data-price-row]');
     let count = 0;
     const categoriesWithZero = new Set();
     rows.forEach(row => {
@@ -1255,6 +1289,7 @@ function saveEdit(btn) {
         if (row) {
             calcMarge(row, result);
             updateCurrentPriceCoefficient(row);
+            row.closest('[data-price-diagnostics]').dispatchEvent(new CustomEvent('price:saved', { detail: idProduct }));
         }
         highlightZeroMaxPrices();
     }).finally(function () {

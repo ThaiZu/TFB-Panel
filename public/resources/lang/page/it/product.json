@@ -395,5 +395,7 @@
   "sd_action_INVENTORY_INITIALIZED": "Inserisci una prima conta fisica reale o ricevi la produzione.",
   "sd_action_STOCK_POSITIVE": "Controlla la scorta fisica e le ricezioni di produzione.",
   "sd_check_CATEGORY_GROUP_ASSIGNED": "La categoria del prodotto appartiene a un gruppo",
-  "sd_action_CATEGORY_GROUP_ASSIGNED": "Chiedi al franchisor di associare la categoria del prodotto a un gruppo di categorie esistente. Senza un gruppo, il prodotto non compare nella schermata di vendita del POS."
+  "sd_action_CATEGORY_GROUP_ASSIGNED": "Chiedi al franchisor di associare la categoria del prodotto a un gruppo di categorie esistente. Senza un gruppo, il prodotto non compare nella schermata di vendita del POS.",
+  "price_pos_status": "Vendita in negozio",
+  "price_pos_scope": "Lo stato riguarda la vendita attuale in negozio. La data filtra il listino. La diagnosi completa include anche i prodotti fuori elenco."
 }
