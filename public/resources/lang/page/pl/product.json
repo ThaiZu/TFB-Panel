@@ -400,5 +400,10 @@
   "sd_check_CATEGORY_GROUP_ASSIGNED": "Kategoria produktu należy do grupy",
   "sd_action_CATEGORY_GROUP_ASSIGNED": "Poproś franczyzodawcę o przypisanie kategorii produktu do istniejącej grupy kategorii. Bez grupy produkt nie pojawi się na ekranie sprzedaży POS.",
   "price_pos_status": "Sprzedaż w POS",
-  "price_pos_scope": "Status dotyczy bieżącej sprzedaży w sklepie. Data filtruje cennik. Pełna diagnostyka obejmuje również produkty spoza tej listy."
+  "price_pos_scope": "Status dotyczy bieżącej sprzedaży w sklepie. Data filtruje cennik. Pełna diagnostyka obejmuje również produkty spoza tej listy.",
+  "price_detail": "Szczegóły",
+  "price_diagnosis": "Diagnostyka sprzedaży",
+  "price_conditions": "Warunki cenowe",
+  "price_edit_value": "Zmień cenę",
+  "price_no_blockers": "Brak blokad sprzedaży"
 }
