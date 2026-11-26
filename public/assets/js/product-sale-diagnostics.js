@@ -26,9 +26,9 @@ function renderPeriods(periods) {
  if(product.periods.length)detail.append(table([text('period'),text('range'),text('today')],product.periods.map(p=>{const md=v=>{const n=String(v).padStart(4,'0');return n.slice(0,2)+'-'+n.slice(2);};return [p.name,Number(p.is_recurring)?text('recurring')+' '+md(p.from_md)+' – '+md(p.to_md):(p.start_date||'').slice(0,10)+' – '+(p.end_date||'').slice(0,10),p.matches_today?text('yes'):text('no')];})));else detail.append(node('p',text('no_periods'),'text-muted'));
 
 }
-function renderRecipe(recipe) {
+function renderRecipe(recipe, target = detail) {
  if (!recipe || !Array.isArray(recipe.elements) || !recipe.elements.length) {
-  detail.append(node('p', labels.no_recipe, 'text-muted'));
+  target.append(node('p', labels.no_recipe, 'text-muted'));
   return;
  }
  const rows = [];
@@ -42,7 +42,7 @@ function renderRecipe(recipe) {
   }
  }
  addElements(recipe.elements);
- detail.append(node('h3', labels.recipe, 'h6'), table([labels.material, labels.quantity], rows));
+ target.append(node('h3', labels.recipe, 'h6'), table([labels.material, labels.quantity], rows));
 }
 async function load(){if(!selected)return;request?.abort();request=new AbortController();const current=++generation,row=selected, mode=row.dataset.catalogModal;detail.replaceChildren(node('p',text('loading'),'text-muted'));try{const response=await fetch(root.dataset.root+'/ajax/products/'+encodeURIComponent(row.dataset.id)+(mode==='recipe'?'/cost-breakdown':'/sale-diagnostics'),{credentials:'same-origin',signal:request.signal}),result=await response.json();if(current!==generation)return;if(!response.ok||!result.success)throw new Error(response.status===401||response.status===403?'denied':'error');if (mode === 'recipe') {
  detail.replaceChildren();
@@ -53,6 +53,9 @@ async function load(){if(!selected)return;request?.abort();request=new AbortCont
  if (String(product?.id) !== row.dataset.id || !Array.isArray(product.periods)) throw new Error();
  detail.replaceChildren();
  renderPeriods(product.periods);
+ const manage = node('a', labels.availability_periods || text('periods'), 'btn btn-outline-secondary mt-3');
+ manage.href = root.dataset.root + '/product-availability-periods';
+ detail.append(manage);
 } else renderDiagnostic(result.data,row);}catch(e){if(current!==generation||e.name==='AbortError')return;detail.replaceChildren(node('p',text(e.message==='denied'?'denied':'detail_error'),'alert alert-danger'));}}
 function open(trigger, row, name, title) {
  selected = row;
@@ -72,6 +75,30 @@ rows.forEach(row => {
  const trigger = row.querySelector('[data-sd-inspect]');
  trigger.addEventListener('click', () => open(trigger, row, row.cells[0].textContent.trim(), text('inspect')));
 });
+root.addEventListener('toggle', async event => {
+ const section = event.target;
+ if (!section.matches('[data-catalog-recipe]') || !section.open || section.dataset.loaded || section.dataset.loading) return;
+ const target = section.querySelector('[data-catalog-recipe-result]');
+ if (section.dataset.hasRecipe === '0') {
+  renderRecipe(null, target);
+  section.dataset.loaded = '1';
+  return;
+ }
+ section.dataset.loading = '1';
+ target.replaceChildren(node('p', text('loading'), 'text-muted'));
+ try {
+  const response = await fetch(root.dataset.root + '/ajax/products/' + encodeURIComponent(section.dataset.id) + '/cost-breakdown', {credentials:'same-origin'});
+  const result = await response.json();
+  if (!response.ok || !result.success) throw new Error();
+  target.replaceChildren();
+  renderRecipe((result.data?.data ?? result.data)?.recipe, target);
+  section.dataset.loaded = '1';
+ } catch (_) {
+  target.replaceChildren(node('p', text('detail_error'), 'alert alert-danger'));
+ } finally {
+  delete section.dataset.loading;
+ }
+}, true);
 root.addEventListener('click', event => {
  const trigger = event.target.closest('[data-catalog-modal]');
  if (!trigger || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

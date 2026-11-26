@@ -402,5 +402,6 @@
   "price_diagnosis": "Diagnosi di vendita",
   "price_conditions": "Condizioni di prezzo",
   "price_edit_value": "Modifica prezzo",
-  "price_no_blockers": "Nessun blocco alla vendita"
+  "price_no_blockers": "Nessun blocco alla vendita",
+  "catalog_stock_heading": "Giacenza"
 }

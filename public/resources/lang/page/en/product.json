@@ -405,5 +405,6 @@
   "price_diagnosis": "Sales diagnostics",
   "price_conditions": "Pricing conditions",
   "price_edit_value": "Change price",
-  "price_no_blockers": "No sales blockers"
+  "price_no_blockers": "No sales blockers",
+  "catalog_stock_heading": "Stock level"
 }
