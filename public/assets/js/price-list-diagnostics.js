@@ -59,11 +59,11 @@
 
     function renderDetail(cell, data, product, row) {
         const status = product.available ? 'available' : 'unavailable';
-        const heading = element('h4', labels.sd_title + ' · ' + product.name, 'h6 mb-2 price-pos-heading');
+        const heading = element('h4', labels.price_diagnosis, 'h6 mb-2 price-pos-heading');
         const availability = element('span', statusLabel(status), 'fb-badge price-pos-status');
+        cell.dataset.posStatus = status;
         const timestamp = [data.shop?.name, data.date, data.timezone, data.generated_at].filter(Boolean).join(' · ');
         cell.replaceChildren(heading, availability, element('p', timestamp, 'small text-muted mt-2 mb-2'));
-        cell.append(element('p', labels.sd_limitations, 'small text-muted mb-2'));
 
         const failedChecks = product.checks.filter(check => !check.passed);
         if (failedChecks.length) {
@@ -76,27 +76,61 @@
             }
             cell.append(list);
         } else {
-            cell.append(element('p', labels.sd_blockers + ' · 0', 'mb-2'));
+            cell.append(element('p', labels.price_no_blockers, 'mb-2'));
         }
-        const stock = product.inventory?.initialized ? product.inventory.in_stock ?? '—' : '—';
+        const qty = product.inventory?.in_stock;
+        const stock = product.inventory?.initialized && qty != null && qty !== '' && Number.isFinite(Number(qty))
+            ? new Intl.NumberFormat(document.documentElement.lang || 'pl', {maximumFractionDigits:4}).format(Number(qty)) : '—';
         cell.append(element('p', labels.sd_stock + ' · ' + stock, 'mb-2'));
 
         const actions = element('div', '', 'd-flex flex-wrap gap-2');
         const diagnostics = element('a', labels.sd_title, 'btn btn-outline-secondary btn-sm');
         diagnostics.href = root.dataset.root + '/products/sale-diagnostics?product=' + encodeURIComponent(row.dataset.productId);
-        const editor = row.querySelector('.input-group-price .btn-outline-secondary');
-        if (editor) {
-            const edit = element('button', labels.edit, 'btn btn-outline-secondary btn-sm');
-            edit.type = 'button';
-            edit.addEventListener('click', () => {
-                const field = row.querySelector('input[name="portion_price"]');
-                if (field.disabled) editor.click();
-                field.focus();
-            });
-            actions.append(edit);
-        }
         actions.append(diagnostics);
         cell.append(actions);
+    }
+
+    function pricingPanel(row, panel) {
+        const source = row.querySelector('[data-price-editor]');
+        const editor = source.cloneNode(true);
+        editor.hidden = false;
+        editor.classList.remove('mx-auto');
+        editor.classList.add('price-pos-editor');
+        const edit = editor.querySelector('.btn-outline-secondary');
+        const save = editor.querySelector('.btn-success');
+        edit.textContent = labels.price_edit_value;
+        edit.setAttribute('aria-label', labels.price_edit_value);
+        save.textContent = labels.save;
+
+        const heading = element('h4', labels.price_conditions, 'h6 mb-2');
+        const facts = element('dl', '', 'price-pos-facts mb-0');
+        const value = cell => cell?.textContent.trim().replace(/\s+/g, ' ') || '—';
+        function renderFacts() {
+            const costStatus = value(row.querySelector('[data-price-cost-status]')?.content);
+            facts.replaceChildren();
+            for (const [label, amount] of [
+                [labels.current_sale_price_gross, value(row.querySelector('[data-price-display]'))],
+                [labels.mc_manufacturing_gross, value(row.querySelector('[data-price-cost]'))],
+                [labels.tax_value_perc_short || 'VAT', value(row.cells[2])],
+                [labels.max_sale_price_gross, value(row.cells[5])],
+                [labels.mc_margin_net, value(row.cells[6].querySelector('.marge-real') ?? row.cells[6])],
+                [labels.current_price_coefficient, value(row.querySelector('[data-current-price-coefficient]'))],
+                [labels.cost_breakdown, costStatus],
+            ]) {
+                facts.append(element('dt', label, 'text-muted fw-normal'), element('dd', amount));
+            }
+        }
+        renderFacts();
+        save.removeAttribute('onclick');
+        save.addEventListener('click', async () => {
+            const field = editor.querySelector('input');
+            if (!field.reportValidity()) return;
+            if (await saveEdit(save, row)) renderFacts();
+        });
+        panel.append(heading, facts);
+        const hint = row.querySelector('.portion-price-hint');
+        if (hint) panel.append(element('p', hint.textContent.trim(), 'small text-muted mt-2 mb-0'));
+        panel.append(editor);
     }
 
     async function load() {
@@ -104,7 +138,7 @@
         request?.abort();
         const currentRequest = new AbortController();
         request = currentRequest;
-        const { row, cell } = open;
+        const { row, diagnostics: cell } = open;
         const id = row.dataset.productId;
         cell.replaceChildren(element('p', labels.sd_loading, 'text-muted mb-0'));
         cell.setAttribute('aria-busy', 'true');
@@ -122,7 +156,7 @@
             }
             if (currentRequest.signal.aborted) return;
             updateStatus(id, product.available ? 'available' : 'unavailable');
-            if (open?.cell === cell) renderDetail(cell, result.data, product, row);
+            if (open?.diagnostics === cell) renderDetail(cell, result.data, product, row);
         } catch (error) {
             if (currentRequest.signal.aborted) return;
             const message = element('p', labels[error.message === 'denied' ? 'sd_denied' : 'sd_detail_error'], 'alert alert-danger');
@@ -147,14 +181,24 @@
         const row = trigger.closest('[data-price-row]');
         const detail = element('tr', '', 'price-pos-detail');
         const cell = detail.insertCell();
-        cell.id = 'price-diagnostic-' + row.dataset.productId;
+        cell.id = 'price-diagnostic-' + row.dataset.productId + (row.classList.contains('portion-row') ? '-portion-' + row.dataset.portionId : '');
         cell.colSpan = table.tHead.rows[0].cells.length;
         cell.className = 'p-3';
-        cell.setAttribute('aria-live', 'polite');
-        open = { row, trigger, detail, cell };
+        const grid = element('div', '', 'price-pos-grid');
+        const diagnostics = element('section', '', 'price-pos-panel');
+        diagnostics.setAttribute('aria-live', 'polite');
+        const pricing = element('section', '', 'price-pos-panel');
+        pricingPanel(row, pricing);
+        grid.append(diagnostics, pricing);
+        cell.append(grid);
+        open = { row, trigger, detail, diagnostics };
         row.after(detail);
         trigger.setAttribute('aria-controls', cell.id);
         trigger.setAttribute('aria-expanded', 'true');
+        if (window.matchMedia('(max-width:767px)').matches) {
+            table.closest('.table-responsive-sticky').scrollLeft = 0;
+            cell.scrollIntoView({block:'nearest', inline:'nearest'});
+        }
         load();
     });
 

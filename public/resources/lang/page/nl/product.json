@@ -400,5 +400,10 @@
   "sd_check_CATEGORY_GROUP_ASSIGNED": "De productcategorie behoort tot een groep",
   "sd_action_CATEGORY_GROUP_ASSIGNED": "Vraag de franchisegever om de productcategorie aan een bestaande categoriegroep te koppelen. Zonder groep verschijnt het product niet op het POS-verkoopscherm.",
   "price_pos_status": "Verkoop in de winkel",
-  "price_pos_scope": "De status geldt voor de huidige winkelverkoop. De datum filtert de prijslijst. De volledige diagnose bevat ook producten buiten deze lijst."
+  "price_pos_scope": "De status geldt voor de huidige winkelverkoop. De datum filtert de prijslijst. De volledige diagnose bevat ook producten buiten deze lijst.",
+  "price_detail": "Details",
+  "price_diagnosis": "Verkoopdiagnose",
+  "price_conditions": "Prijsvoorwaarden",
+  "price_edit_value": "Prijs wijzigen",
+  "price_no_blockers": "Geen verkoopblokkades"
 }

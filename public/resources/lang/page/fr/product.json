@@ -400,5 +400,10 @@
   "sd_check_CATEGORY_GROUP_ASSIGNED": "La catégorie du produit appartient à un groupe",
   "sd_action_CATEGORY_GROUP_ASSIGNED": "Demandez au franchiseur d’associer la catégorie du produit à un groupe de catégories existant. Sans groupe, le produit n’apparaît pas sur l’écran de vente du POS.",
   "price_pos_status": "Vente en magasin",
-  "price_pos_scope": "Le statut concerne la vente actuelle en magasin. La date filtre le tarif. Le diagnostic complet couvre aussi les produits hors liste."
+  "price_pos_scope": "Le statut concerne la vente actuelle en magasin. La date filtre le tarif. Le diagnostic complet couvre aussi les produits hors liste.",
+  "price_detail": "Détails",
+  "price_diagnosis": "Diagnostic de vente",
+  "price_conditions": "Conditions tarifaires",
+  "price_edit_value": "Modifier le prix",
+  "price_no_blockers": "Aucun blocage de vente"
 }

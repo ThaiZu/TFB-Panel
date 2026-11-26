@@ -400,5 +400,10 @@
   "sd_check_CATEGORY_GROUP_ASSIGNED": "Product category belongs to a group",
   "sd_action_CATEGORY_GROUP_ASSIGNED": "Ask the franchisor to assign the product category to an existing category group. Without a group, the product will not appear on the POS sales screen.",
   "price_pos_status": "In-store sales",
-  "price_pos_scope": "Status reflects current in-store sales. The date filters the price list. Full diagnostics also covers products outside this list."
+  "price_pos_scope": "Status reflects current in-store sales. The date filters the price list. Full diagnostics also covers products outside this list.",
+  "price_detail": "Details",
+  "price_diagnosis": "Sales diagnostics",
+  "price_conditions": "Pricing conditions",
+  "price_edit_value": "Change price",
+  "price_no_blockers": "No sales blockers"
 }
