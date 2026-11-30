@@ -166,6 +166,14 @@
     justify-content: flex-end;
     margin-top: 1rem;
 }
+body:has([data-fb-assistant-toggle]) .production-reconciliation [data-actions] {
+    padding-inline-end: 6.5rem;
+}
+@media (max-width: 575px) {
+    body:has([data-fb-assistant-toggle]) .production-reconciliation [data-actions] {
+        padding-inline-end: 3rem;
+    }
+}
 .production-reconciliation .pr-dialog {
     width: min(40rem, calc(100% - 2rem));
     max-height: calc(100% - 2rem);
