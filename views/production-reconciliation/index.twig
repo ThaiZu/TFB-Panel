@@ -3,7 +3,7 @@
 {% block page_styles %}
     {{ parent() }}
     <link rel="stylesheet" href="{{ root }}/assets/css/production-navigation.css?v=1">
-    <link rel="stylesheet" href="{{ root }}/assets/css/production-reconciliation.css?v=1">
+    <link rel="stylesheet" href="{{ root }}/assets/css/production-reconciliation.css?v=2">
 {% endblock %}
 {% block content %}
     {% embed 'production-reconciliation/_content.twig' with {endpoint: root ~ '/ajax/production/reconciliation'} %}
