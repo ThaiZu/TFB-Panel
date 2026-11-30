@@ -1,4 +1,5 @@
-<nav class="production-navigation" aria-label="{{ translations.production_navigation }}">
-    <a href="{{ root }}/production?page=params"{% if page|default('') == 'params' %} aria-current="page"{% endif %}><span aria-hidden="true">1</span>{{ translations.production_nav_params }}</a>
-    <a href="{{ root }}/production/weekly-template"{% if page|default('') == 'weekly' %} aria-current="page"{% endif %}><span aria-hidden="true">2</span>{{ translations.production_nav_plan }}</a>
+<nav class="production-navigation" aria-label="{{ translations.production_navigation|default(translations.pr_navigation) }}">
+    <a href="{{ root }}/production?page=params"{% if page|default('') == 'params' %} aria-current="page"{% endif %}><span aria-hidden="true">1</span>{{ translations.production_nav_params|default(translations.pr_parameters) }}</a>
+    <a href="{{ root }}/production/weekly-template"{% if page|default('') == 'weekly' %} aria-current="page"{% endif %}><span aria-hidden="true">2</span>{{ translations.production_nav_plan|default(translations.pr_weekly_plan) }}</a>
+    <a href="{{ root }}/production/reconciliation"{% if page|default('') == 'reconciliation' %} aria-current="page"{% endif %}><span aria-hidden="true">3</span>{{ translations.pr_navigation }}</a>
 </nav>
