@@ -184,6 +184,38 @@
     </div>
 
 
+    <div class="card fb-card mb-4" id="shop-menu-availability"
+         data-endpoint="{{ root }}/ajax/shops/product-menu-availability"
+         data-csrf="{{ menu_availability_csrf }}"
+         data-loading="{{ translations.shop_menu_loading }}"
+         data-saved="{{ translations.shop_menu_saved }}"
+         data-error="{{ translations.shop_menu_error }}">
+        <div class="card-header">
+            <h4 class="card-title">{{ translations.shop_menu_title }}</h4>
+        </div>
+        <div class="card-body">
+            <p id="shop-menu-availability-help" class="text-muted">{{ translations.shop_menu_hint }}</p>
+            <form>
+                <fieldset aria-describedby="shop-menu-availability-help" class="mb-3" disabled>
+                    <legend class="visually-hidden">{{ translations.shop_menu_title }}</legend>
+                    <div class="row g-2">
+                        {% for key in ['shop_menu_monday', 'shop_menu_tuesday', 'shop_menu_wednesday', 'shop_menu_thursday', 'shop_menu_friday', 'shop_menu_saturday', 'shop_menu_sunday'] %}
+                            <div class="col-6 col-sm-4 col-lg">
+                                <div class="form-check">
+                                    <input type="checkbox" class="form-check-input" id="shop-menu-day-{{ loop.index }}" value="{{ loop.index }}">
+                                    <label class="form-check-label" for="shop-menu-day-{{ loop.index }}">{{ translations[key] }}</label>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </fieldset>
+                <button type="submit" class="btn btn-primary" disabled>{{ translations.shop_menu_save }}</button>
+                <button type="button" data-reload class="btn btn-outline-secondary" hidden>{{ translations.shop_menu_retry }}</button>
+            </form>
+            <p class="mt-2 mb-0" role="status" aria-live="polite" data-notice></p>
+        </div>
+    </div>
+
     <div class="row">
 
         <!-- SEKCJA 5 — PEPPOL -->
@@ -225,6 +257,7 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ root }}/assets/js/shop-menu-availability.js" defer></script>
 
     <script type="text/javascript">
 

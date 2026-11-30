@@ -95,5 +95,19 @@
   "lp_disabled": "No device selected — printing paused",
   "lp_loading": "Loading…",
   "lp_saved": "Product label printer settings saved.",
-  "lp_failed": "Unable to save or load settings. Reload and try again."
+  "lp_failed": "Unable to save or load settings. Reload and try again.",
+  "shop_menu_title": "Product menu availability",
+  "shop_menu_hint": "Choose the days when menus can be sold in POS and ordered for pickup or delivery in WebShop. Clear all days to disable menus.",
+  "shop_menu_save": "Save settings",
+  "shop_menu_retry": "Try again",
+  "shop_menu_loading": "Loading menu availability…",
+  "shop_menu_saved": "Menu availability saved.",
+  "shop_menu_error": "Could not load or save menu availability.",
+  "shop_menu_monday": "Monday",
+  "shop_menu_tuesday": "Tuesday",
+  "shop_menu_wednesday": "Wednesday",
+  "shop_menu_thursday": "Thursday",
+  "shop_menu_friday": "Friday",
+  "shop_menu_saturday": "Saturday",
+  "shop_menu_sunday": "Sunday"
 }

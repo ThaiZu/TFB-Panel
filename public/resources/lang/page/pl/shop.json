@@ -95,5 +95,19 @@
   "lp_disabled": "Nie wybrano urządzenia — druk wstrzymany",
   "lp_loading": "Wczytywanie…",
   "lp_saved": "Zapisano ustawienia drukowania etykiet.",
-  "lp_failed": "Nie udało się zapisać lub pobrać ustawień. Odśwież i spróbuj ponownie."
+  "lp_failed": "Nie udało się zapisać lub pobrać ustawień. Odśwież i spróbuj ponownie.",
+  "shop_menu_title": "Dostępność menu produktowych",
+  "shop_menu_hint": "Wybierz dni, w których można sprzedawać menu w POS oraz zamawiać je w WebShopie na odbiór lub dostawę. Odznacz wszystkie dni, aby wyłączyć menu.",
+  "shop_menu_save": "Zapisz ustawienia",
+  "shop_menu_retry": "Spróbuj ponownie",
+  "shop_menu_loading": "Wczytywanie dostępności menu…",
+  "shop_menu_saved": "Zapisano dostępność menu.",
+  "shop_menu_error": "Nie udało się wczytać lub zapisać dostępności menu.",
+  "shop_menu_monday": "Poniedziałek",
+  "shop_menu_tuesday": "Wtorek",
+  "shop_menu_wednesday": "Środa",
+  "shop_menu_thursday": "Czwartek",
+  "shop_menu_friday": "Piątek",
+  "shop_menu_saturday": "Sobota",
+  "shop_menu_sunday": "Niedziela"
 }
