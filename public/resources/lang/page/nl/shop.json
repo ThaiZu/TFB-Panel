@@ -95,5 +95,19 @@
   "lp_disabled": "Geen apparaat geselecteerd — afdrukken gepauzeerd",
   "lp_loading": "Laden…",
   "lp_saved": "Instellingen voor productetiketten opgeslagen.",
-  "lp_failed": "Instellingen laden of opslaan mislukt. Vernieuw en probeer opnieuw."
+  "lp_failed": "Instellingen laden of opslaan mislukt. Vernieuw en probeer opnieuw.",
+  "shop_menu_title": "Beschikbaarheid van menu’s",
+  "shop_menu_hint": "Kies op welke dagen menu’s aan de kassa kunnen worden verkocht en voor afhaling of levering in de webshop kunnen worden besteld. Vink alle dagen uit om menu’s uit te schakelen.",
+  "shop_menu_save": "Instellingen opslaan",
+  "shop_menu_retry": "Opnieuw proberen",
+  "shop_menu_loading": "Beschikbaarheid van menu’s laden…",
+  "shop_menu_saved": "Beschikbaarheid van menu’s opgeslagen.",
+  "shop_menu_error": "De beschikbaarheid van menu’s kon niet worden geladen of opgeslagen.",
+  "shop_menu_monday": "Maandag",
+  "shop_menu_tuesday": "Dinsdag",
+  "shop_menu_wednesday": "Woensdag",
+  "shop_menu_thursday": "Donderdag",
+  "shop_menu_friday": "Vrijdag",
+  "shop_menu_saturday": "Zaterdag",
+  "shop_menu_sunday": "Zondag"
 }

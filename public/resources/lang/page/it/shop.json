@@ -95,5 +95,19 @@
   "lp_disabled": "Nessun dispositivo selezionato — stampa sospesa",
   "lp_loading": "Caricamento…",
   "lp_saved": "Impostazioni etichette salvate.",
-  "lp_failed": "Impossibile caricare o salvare. Aggiorna e riprova."
+  "lp_failed": "Impossibile caricare o salvare. Aggiorna e riprova.",
+  "shop_menu_title": "Disponibilità dei menu",
+  "shop_menu_hint": "Scegli i giorni in cui i menu possono essere venduti in cassa e ordinati nel WebShop per il ritiro o la consegna. Deseleziona tutti i giorni per disattivare i menu.",
+  "shop_menu_save": "Salva impostazioni",
+  "shop_menu_retry": "Riprova",
+  "shop_menu_loading": "Caricamento della disponibilità dei menu…",
+  "shop_menu_saved": "Disponibilità dei menu salvata.",
+  "shop_menu_error": "Impossibile caricare o salvare la disponibilità dei menu.",
+  "shop_menu_monday": "Lunedì",
+  "shop_menu_tuesday": "Martedì",
+  "shop_menu_wednesday": "Mercoledì",
+  "shop_menu_thursday": "Giovedì",
+  "shop_menu_friday": "Venerdì",
+  "shop_menu_saturday": "Sabato",
+  "shop_menu_sunday": "Domenica"
 }

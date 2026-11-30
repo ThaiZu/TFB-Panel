@@ -95,5 +95,19 @@
   "lp_disabled": "Aucun appareil sélectionné — impression suspendue",
   "lp_loading": "Chargement…",
   "lp_saved": "Réglages des étiquettes enregistrés.",
-  "lp_failed": "Impossible de charger ou enregistrer les réglages. Actualisez et réessayez."
+  "lp_failed": "Impossible de charger ou enregistrer les réglages. Actualisez et réessayez.",
+  "shop_menu_title": "Disponibilité des menus",
+  "shop_menu_hint": "Choisissez les jours où les menus peuvent être vendus en caisse et commandés sur le WebShop pour retrait ou livraison. Décochez tous les jours pour désactiver les menus.",
+  "shop_menu_save": "Enregistrer les paramètres",
+  "shop_menu_retry": "Réessayer",
+  "shop_menu_loading": "Chargement de la disponibilité des menus…",
+  "shop_menu_saved": "Disponibilité des menus enregistrée.",
+  "shop_menu_error": "Impossible de charger ou d’enregistrer la disponibilité des menus.",
+  "shop_menu_monday": "Lundi",
+  "shop_menu_tuesday": "Mardi",
+  "shop_menu_wednesday": "Mercredi",
+  "shop_menu_thursday": "Jeudi",
+  "shop_menu_friday": "Vendredi",
+  "shop_menu_saturday": "Samedi",
+  "shop_menu_sunday": "Dimanche"
 }

@@ -2,6 +2,7 @@
 namespace App\User\Controllers\Shop;
 
 use App\User\Controllers\Controller;
+use App\User\Core\FranchiseCsrf;
 use App\User\Services\Peppol\PeppolService;
 use App\User\Services\ShopService;
 
@@ -16,6 +17,7 @@ class ShopController extends Controller
 
     public function currentInformation()
     {
+        $data['menu_availability_csrf'] = FranchiseCsrf::token();
         $data['shop'] = $this->shopService->getCurrent(['peppol_identifiers', 'employees']);
 
         $this->view("shop/current_information", $data);

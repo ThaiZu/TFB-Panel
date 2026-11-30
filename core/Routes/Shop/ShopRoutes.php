@@ -10,6 +10,10 @@ return function (RouteCollector $r) {
     $r->addRoute(['GET', 'PUT'], '/ajax/shops/devices', ['controller' => \App\User\Controllers\Shop\DeviceManagementController::class, 'method' => 'data']);
 
 
+    $r->addRoute(['GET', 'PUT'], '/ajax/shops/product-menu-availability', [
+        'controller' => \App\User\Controllers\Shop\MenuAvailabilityController::class,
+        'method' => 'data',
+    ]);
     $r->addRoute('GET', '/shops/me', [
         'controller' => \App\User\Controllers\Shop\ShopController::class,
         'method' => 'currentInformation'
