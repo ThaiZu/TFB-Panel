@@ -112,6 +112,7 @@ const product = (id, name, quantities, warnings = []) => ({
         const rows = page.locator('[data-lines] tr');
         const bread = rows.first();
         assert.equal(await rows.count(), 2);
+        assert.equal(await page.locator('[data-reconciliation]').getAttribute('lang'), 'pl');
         await page.locator('[data-filter]').check();
         assert.equal(await bread.isVisible(), false);
         assert.equal(await rows.last().isVisible(), true);

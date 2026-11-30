@@ -4,7 +4,8 @@
 
     const find = selector => root.querySelector(selector);
     const copy = JSON.parse(find('[data-pr-translations]').textContent);
-    const quantityFormat = new Intl.NumberFormat(document.documentElement.lang || undefined, { maximumFractionDigits: 4 });
+    const locale = root.lang || document.documentElement.lang || undefined;
+    const quantityFormat = new Intl.NumberFormat(locale, {maximumFractionDigits: 4});
     const scale = 10000;
     const maxQuantity = 999999999999;
     const feedback = find('[data-feedback]');
@@ -64,7 +65,7 @@
 
     function shopTime(value) {
         const timestamp = new Date(value);
-        return new Intl.DateTimeFormat(document.documentElement.lang || undefined,
+        return new Intl.DateTimeFormat(locale,
             {dateStyle: 'short', timeStyle: 'medium', timeZone: snapshot.timezone || 'UTC'}).format(timestamp);
     }
 

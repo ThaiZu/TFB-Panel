@@ -1,4 +1,4 @@
-<main class="production-reconciliation" data-reconciliation
+<main class="production-reconciliation" lang="{{ current_lang|default(lang_code|default('en')) }}" data-reconciliation
       data-shop-id="{{ shop_id }}" data-endpoint="{{ endpoint }}" data-csrf="{{ csrf }}">
     {% block reconciliation_navigation %}{% endblock %}
     <header class="fb-page-header mb-3">

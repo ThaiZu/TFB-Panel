@@ -25,7 +25,7 @@ foreach ($routes as [$method, $path, $action]) {
 }
 
 $layout = <<<'TWIG'
-<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="{{ root }}/assets/css/bootstrap.css">
 <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css">
 <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css">
@@ -52,4 +52,5 @@ echo $twig->render('production-reconciliation/index.twig', [
     'csrf' => 'test-proof',
     'asset_version' => 'test-version',
     'translations' => $translations['pl'],
+    $app === 'admin' ? 'current_lang' : 'lang_code' => 'pl',
 ]);
