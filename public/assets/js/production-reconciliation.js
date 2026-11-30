@@ -6,12 +6,15 @@
     const copy = JSON.parse(find('[data-pr-translations]').textContent);
     const locale = root.lang || document.documentElement.lang || undefined;
     const quantityFormat = new Intl.NumberFormat(locale, {maximumFractionDigits: 4});
+    const inputFormat = new Intl.NumberFormat(locale, {maximumFractionDigits: 4, useGrouping: false});
     const scale = 10000;
     const maxQuantity = 999999999999;
     const feedback = find('[data-feedback]');
     const form = find('[data-date-form]');
     const date = form.elements.date;
-    const filter = find('[data-filter]');
+    const search = find('[data-search]');
+    const range = find('[data-range]');
+    const statusFilter = find('[data-status-filter]');
     const body = find('[data-lines]');
     const dialog = find('[data-review-dialog]');
     const toggle = find('[data-pilot-toggle]');
@@ -21,6 +24,9 @@
     const reviewFeedback = find('[data-review-feedback]');
     const rows = new Map();
     const drafts = new Map();
+    const expanded = new Set();
+    const saleWarnings = new Set(['unmapped_sale', 'unmapped_portion']);
+    const missingWarnings = new Set(['missing_opening', 'missing_shop_product', ...saleWarnings]);
     let snapshot = null;
     let pending = null;
     let busy = false;
@@ -116,166 +122,269 @@
     }
 
     function onChange(row) {
-        const id = row.line.product_id;
-        drafts.set(id, {quantity: row.quantity.value, reason: row.reason.value});
+        drafts.set(row.line.product_id, {quantity: row.quantity.value, reason: row.reason.value});
         pending = null;
-        row.quantity.removeAttribute('aria-invalid');
-        row.quantity.removeAttribute('aria-describedby');
-        row.reason.removeAttribute('aria-invalid');
-        row.reason.removeAttribute('aria-describedby');
-        row.recount?.removeAttribute('aria-invalid');
-        row.recount?.removeAttribute('aria-describedby');
+        for (const control of [row.quantity, row.reason, row.recount]) {
+            control?.removeAttribute('aria-invalid');
+            control?.removeAttribute('aria-describedby');
+        }
         updateRow(row);
-        applyFilter();
+        applyFilter(true);
+    }
+
+    function formatSigned(amount) {
+        return amount > 0 ? '+' + format(amount) : format(amount);
     }
 
     function updateRow(row) {
-        const actual = row.quantity ? asUnits(row.quantity.value) : row.confirmed;
-        const expected = asUnits(row.line.expected_quantity);
-        const current = asUnits(row.line.current_quantity);
-        const variance = difference(actual, expected);
-        const correction = snapshot.status === 'approved' && row.previous
-            ? asUnits(row.previous.adjustment_quantity)
-            : row.quantity ? difference(targetStock(row.line, actual, row.recount?.checked), current) : asUnits(row.line.adjustment_quantity);
-        row.difference.textContent = format(variance);
+        const actual = row.quantity ? asUnits(row.quantity.value) : row.saved ?? row.counted;
+        const variance = difference(actual, asUnits(row.line.expected_quantity));
+        const recounted = row.recount?.checked === true;
+        const needsRecount = row.line.requires_recount && !recounted;
+        let adjustment = asUnits(row.line.adjustment_quantity);
+        if (snapshot.status === 'approved' && row.previous) {
+            adjustment = asUnits(row.previous.adjustment_quantity);
+        } else if (row.quantity) {
+            adjustment = needsRecount ? null : difference(targetStock(row.line, actual, recounted), asUnits(row.line.current_quantity));
+        }
+        row.difference.textContent = formatSigned(variance);
         row.difference.classList.toggle('pr-alert-value', variance !== null && variance !== 0);
-        row.adjustment.textContent = format(correction);
-        row.subsequent.textContent = format(row.recount?.checked ? 0 : asUnits(row.line.subsequent_quantity));
-        row.discrepancy = variance === null || variance !== 0 || (correction !== null && correction !== 0)
-            || (row.line.warnings?.length ?? 0) > 0;
+        row.adjustment.textContent = formatSigned(adjustment);
+        row.subsequent.textContent = formatSigned(recounted ? 0 : asUnits(row.line.subsequent_quantity));
 
+        row.mismatch = variance !== null && variance !== 0;
+        row.missing = actual === null || asUnits(row.line.current_quantity) === null
+            || asUnits(row.line.expected_quantity) === null || row.warnings.some(code => missingWarnings.has(code));
+        row.other = row.warnings.some(code => !missingWarnings.has(code) && code !== 'missing_count')
+            || (!row.mismatch && adjustment !== null && adjustment !== 0);
+
+        const status = needsRecount ? copy.pr_row_recount : row.missing ? copy.pr_row_missing
+            : row.other ? copy.pr_row_attention : '';
+        row.status.textContent = status;
+        row.status.hidden = !status;
         if (row.reason) {
-            row.reason.required = row.recount?.checked === true;
-            row.reason.placeholder = row.reason.required ? copy.pr_reason_required : copy.pr_reason_optional;
+            row.reason.required = recounted;
+            row.reason.placeholder = recounted ? copy.pr_reason_required : copy.pr_reason_optional;
+        }
+        if (row.quantity) {
+            row.confirmation.textContent = actual === null ? '' : !recounted && actual === row.saved ? copy.pr_previous_value
+                : !recounted && actual === row.counted ? copy.pr_from_kitchen : copy.pr_to_confirm;
+            row.confirmation.hidden = actual === null;
         }
     }
 
-    function applyFilter() {
+    function normalizeSearch(text) {
+        return String(text ?? '').toLocaleLowerCase(locale).normalize('NFD').replace(/\p{Diacritic}/gu, '').replaceAll('ł', 'l');
+    }
+
+    function applyFilter(keepFocus = false) {
+        const terms = normalizeSearch(search.value).trim().split(/\s+/).filter(Boolean);
         let visible = 0;
-        let discrepancies = 0;
+        let mismatches = 0;
+        let missing = 0;
         for (const row of rows.values()) {
-            if (row.discrepancy) discrepancies++;
-            row.element.hidden = filter.checked && !row.discrepancy;
+            if (row.mismatch) mismatches++;
+            if (row.missing) missing++;
+            const focused = keepFocus && (row.element.contains(document.activeElement) || row.detail.contains(document.activeElement));
+            const matches = (range.value === 'all' || row.activity) && (statusFilter.value === 'all' || row[statusFilter.value])
+                && terms.every(term => term.startsWith('#') ? String(row.line.product_id) === term.slice(1) : row.searchText.includes(term));
+            row.element.hidden = !matches && !focused;
+            row.detail.hidden = row.element.hidden || !expanded.has(row.line.product_id);
             if (!row.element.hidden) visible++;
         }
         find('[data-table]').hidden = visible === 0;
         const summary = find('[data-summary]');
-        summary.hidden = rows.size === 0;
-        summary.textContent = copy.pr_rows.replace('{total}', rows.size).replace('{mismatched}', discrepancies);
+        summary.hidden = !snapshot;
+        const counts = copy.pr_rows.replace('{visible}', visible).replace('{total}', rows.size)
+            .replace('{mismatched}', mismatches).replace('{missing}', missing);
+        if (summary.textContent !== counts) summary.textContent = counts;
         const empty = find('[data-empty]');
         empty.hidden = visible > 0;
-        empty.textContent = rows.size === 0 ? copy.pr_empty : copy.pr_no_discrepancies;
+        empty.textContent = rows.size === 0 ? copy.pr_empty : copy.pr_no_results;
     }
 
-    function renderLine(line, previous) {
-        const element = body.insertRow();
-        const product = cell(element, '', 'pr-product');
-        const name = document.createElement('strong');
-        name.textContent = line.name || '#' + line.product_id;
-        product.append(name);
-        const unit = document.createElement('small');
-        unit.className = 'd-block text-muted';
-        unit.textContent = [line.unit === 'piece' ? copy.pr_piece : line.unit, '#' + line.product_id].filter(Boolean).join(' · ');
-        product.append(unit);
-        if (line.warnings?.length) {
-            const warning = document.createElement('div');
-            warning.className = 'pr-line-warnings';
-            warning.textContent = line.warnings.map(warningText).join(' · ');
-            product.append(warning);
-        }
+    function resetFilters(scope = 'activity') {
+        search.value = '';
+        range.value = scope;
+        statusFilter.value = 'all';
+        applyFilter();
+    }
 
+    function setExpanded(row, open) {
+        if (open) expanded.add(row.line.product_id);
+        else expanded.delete(row.line.product_id);
+        row.button.setAttribute('aria-expanded', String(open));
+        row.detail.hidden = row.element.hidden || !open;
+    }
+
+    function note(text, className = 'd-block text-muted') {
+        const small = document.createElement('small');
+        small.className = className;
+        small.textContent = text;
+        return small;
+    }
+
+    function timestamp(value) {
+        const time = document.createElement('time');
+        time.dateTime = value;
+        time.className = 'd-block text-muted';
+        time.textContent = shopTime(value);
+        return time;
+    }
+
+    function detailQuantity(grid, label, value) {
+        const group = document.createElement('div');
+        const term = document.createElement('dt');
+        const quantity = document.createElement('dd');
+        term.textContent = label;
+        quantity.textContent = value;
+        group.append(term, quantity);
+        grid.append(group);
+        return quantity;
+    }
+
+    function renderDetails(row) {
+        const {line, previous, counted, name, detail, warnings} = row;
+        const container = detail.insertCell();
+        container.colSpan = 7;
+        const details = document.createElement('div');
+        details.className = 'pr-details';
+        details.id = 'pr-details-' + line.product_id;
+        container.append(details);
+        const grid = document.createElement('dl');
+        grid.className = 'pr-details-grid';
+        const opening = detailQuantity(grid, copy.pr_opening, format(asUnits(line.opening_quantity)));
         const beforeOpening = asUnits(line.before_opening_quantity);
-        for (const key of ['opening_quantity', 'production_quantity', 'other_quantity', 'sold_quantity', 'expected_quantity', 'counted_quantity']) {
-            const value = asUnits(line[key]);
-            const td = quantityCell(element, value);
-            if (key === 'opening_quantity' && beforeOpening) {
-                const note = document.createElement('small');
-                note.className = 'd-block text-muted';
-                note.textContent = copy.pr_before_opening.replace('{quantity}', format(beforeOpening));
-                td.append(note);
-            }
-            if (key === 'counted_quantity' && line.kitchen_counted_at_utc) {
-                const time = document.createElement('time');
-                time.className = 'd-block text-muted';
-                time.dateTime = line.kitchen_counted_at_utc;
-                time.textContent = shopTime(line.kitchen_counted_at_utc);
-                td.append(time);
-            }
-            if (key === 'expected_quantity' && value !== null && value < 0) td.classList.add('pr-alert-value');
-            if (key === 'sold_quantity') {
-                const refunded = asUnits(line.refunded_quantity);
-                const returned = asUnits(line.returned_quantity);
-                if (refunded || returned) {
-                    const details = document.createElement('small');
-                    details.className = 'd-block text-muted';
-                    details.textContent = copy.pr_refund_return.replace('{refunds}', format(refunded)).replace('{returns}', format(returned));
-                    td.append(details);
-                }
-            }
+        if (beforeOpening) opening.append(note(copy.pr_before_opening.replace('{quantity}', formatSigned(beforeOpening))));
+        detailQuantity(grid, copy.pr_other, formatSigned(asUnits(line.other_quantity)));
+        const count = detailQuantity(grid, copy.pr_counted, format(counted));
+        if (line.kitchen_counted_at_utc) count.append(timestamp(line.kitchen_counted_at_utc));
+        row.subsequent = detailQuantity(grid, copy.pr_subsequent, '');
+        row.adjustment = detailQuantity(grid, snapshot.status === 'approved' && previous ? copy.pr_saved_adjustment : copy.pr_adjustment, '');
+        details.append(grid);
+        details.append(note(copy.pr_formula, 'd-block text-muted pr-detail-note'));
+        const refunded = asUnits(line.refunded_quantity);
+        const returned = asUnits(line.returned_quantity);
+        if (refunded || returned) {
+            details.append(note(copy.pr_refund_return.replace('{refunds}', format(refunded)).replace('{returns}', format(returned)), 'd-block text-muted pr-detail-note'));
         }
+        if (previous?.counted_at_utc && line.counted_at_utc && line.counted_at_utc !== line.kitchen_counted_at_utc) {
+            details.append(note(copy.pr_confirmation_time.replace('{time}', shopTime(line.counted_at_utc)), 'd-block text-muted pr-detail-note'));
+        }
+        if (warnings.length) {
+            const list = document.createElement('ul');
+            list.className = 'pr-line-warnings';
+            for (const code of warnings) {
+                const item = document.createElement('li');
+                item.textContent = warningText(code);
+                list.append(item);
+            }
+            details.append(list);
+        }
+        if (!row.quantity) {
+            if (previous?.reason) details.append(note(copy.pr_reason + ' · ' + previous.reason, 'd-block pr-detail-note'));
+            return;
+        }
+        const controls = document.createElement('div');
+        controls.className = 'pr-detail-controls';
+        const label = document.createElement('label');
+        label.className = 'pr-reason';
+        const reason = document.createElement('input');
+        reason.type = 'text';
+        reason.className = 'form-control';
+        reason.maxLength = 500;
+        reason.value = drafts.get(line.product_id)?.reason ?? previous?.reason ?? '';
+        reason.setAttribute('aria-label', copy.pr_reason + ' · ' + name);
+        label.append(note(copy.pr_reason), reason);
+        controls.append(label);
+        row.reason = reason;
+        if (line.can_recount_now) {
+            const recountLabel = document.createElement('label');
+            recountLabel.className = 'pr-recount';
+            const recount = document.createElement('input');
+            recount.type = 'checkbox';
+            recount.className = 'form-check-input';
+            recount.setAttribute('aria-label', copy.pr_recount_now + ' · ' + name);
+            recountLabel.append(recount, copy.pr_recount_now);
+            controls.append(recountLabel);
+            row.recount = recount;
+        }
+        details.append(controls);
+    }
 
-        const confirmed = previous?.confirmed_quantity ?? line.counted_quantity;
+    function renderLine(line, previous, fragment) {
+        const element = document.createElement('tr');
+        const detail = document.createElement('tr');
+        element.dataset.productRow = '';
+        detail.className = 'pr-detail-row';
+        detail.dataset.detailRow = '';
+        detail.hidden = true;
+        const name = line.name || '#' + line.product_id;
+        const product = cell(element, '', 'pr-product');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'pr-product-name';
+        button.setAttribute('aria-label', copy.pr_product_details.replace('{name}', name));
+        button.setAttribute('aria-controls', 'pr-details-' + line.product_id);
+        const title = document.createElement('span');
+        title.textContent = name;
+        button.append(title);
+        const unit = line.unit === 'piece' ? copy.pr_piece : line.unit;
+        const status = note('', 'd-block pr-product-status text-muted');
+        product.append(button, note([line.sku || '#' + line.product_id, unit].filter(Boolean).join(' · ')), status);
+        quantityCell(element, asUnits(line.production_quantity));
+        quantityCell(element, asUnits(line.sold_quantity));
+        const expected = asUnits(line.expected_quantity);
+        if (expected < 0) quantityCell(element, expected).classList.add('pr-alert-value');
+        else quantityCell(element, expected);
+
         const inputCell = cell(element, '', 'pr-confirm');
+        const counted = asUnits(line.counted_quantity);
+        const saved = asUnits(previous?.confirmed_quantity);
+        const confirmation = note('');
         let quantity = null;
-        let reason = null;
-        let recount = null;
         if (canEdit()) {
-            const draft = drafts.get(line.product_id);
             quantity = document.createElement('input');
             quantity.type = 'text';
             quantity.className = 'form-control';
             quantity.inputMode = 'decimal';
             quantity.maxLength = 15;
             quantity.required = true;
-            quantity.value = draft?.quantity ?? confirmed ?? '';
-            quantity.setAttribute('aria-label', copy.pr_confirmed + ' · ' + name.textContent);
-            reason = document.createElement('input');
-            reason.type = 'text';
-            reason.className = 'form-control';
-            reason.maxLength = 500;
-            reason.value = draft?.reason ?? previous?.reason ?? '';
-            reason.setAttribute('aria-label', copy.pr_reason + ' · ' + name.textContent);
-            inputCell.append(quantity, reason);
-            if (line.can_recount_now) {
-                const label = document.createElement('label');
-                label.className = 'pr-recount';
-                recount = document.createElement('input');
-                recount.type = 'checkbox';
-                recount.className = 'form-check-input';
-                recount.setAttribute('aria-label', copy.pr_recount_now + ' · ' + name.textContent);
-                label.append(recount, copy.pr_recount_now);
-                inputCell.append(label);
-            }
+            const proposed = saved ?? counted;
+            quantity.value = drafts.get(line.product_id)?.quantity ?? (proposed === null ? '' : inputFormat.format(proposed / scale));
+            quantity.setAttribute('aria-label', copy.pr_to_confirm + ' · ' + name);
+            inputCell.append(quantity, confirmation);
         } else {
-            inputCell.textContent = format(asUnits(confirmed));
-            if (previous?.reason) {
-                const note = document.createElement('small');
-                note.className = 'd-block text-muted';
-                note.textContent = previous.reason;
-                inputCell.append(note);
+            inputCell.textContent = format(saved);
+            if (saved === null && counted !== null) {
+                confirmation.textContent = copy.pr_kitchen_pending.replace('{quantity}', format(counted));
+                inputCell.append(confirmation);
             }
         }
 
-        if (line.counted_at_utc && line.counted_at_utc !== line.kitchen_counted_at_utc && previous?.counted_at_utc) {
-            const time = document.createElement('time');
-            time.className = 'd-block text-muted';
-            time.dateTime = line.counted_at_utc;
-            time.textContent = shopTime(line.counted_at_utc);
-            inputCell.append(time);
-        }
-
+        const diffCell = quantityCell(element, null);
+        const variance = document.createElement('span');
+        diffCell.replaceChildren(variance);
+        if (!quantity && saved === null && counted !== null && expected !== null) diffCell.append(note(copy.pr_from_kitchen));
+        quantityCell(element, asUnits(line.current_quantity));
+        const warnings = line.warnings ?? [];
+        const activity = ['production_quantity', 'sold_quantity', 'gross_sold_quantity', 'refunded_quantity'].some(key => {
+            const value = asUnits(line[key]);
+            return value !== null && value !== 0;
+        }) || warnings.some(code => saleWarnings.has(code));
         const row = {
-            line, previous, element, quantity, reason, recount, confirmed: asUnits(confirmed),
-            difference: quantityCell(element, null),
-            current: quantityCell(element, asUnits(line.current_quantity)),
-            subsequent: quantityCell(element, asUnits(line.subsequent_quantity)),
-            adjustment: quantityCell(element, null),
+            line, previous, name, element, detail, button, quantity, counted, saved, confirmation, warnings, status, activity,
+            difference: variance, searchText: normalizeSearch([name, line.sku, line.product_id].join(' ')),
         };
+        renderDetails(row);
+        setExpanded(row, expanded.has(line.product_id));
+        button.addEventListener('click', () => setExpanded(row, !expanded.has(line.product_id)));
         quantity?.addEventListener('input', () => onChange(row));
-        reason?.addEventListener('input', () => onChange(row));
-        recount?.addEventListener('change', () => onChange(row));
+        row.reason?.addEventListener('input', () => onChange(row));
+        row.recount?.addEventListener('change', () => onChange(row));
         rows.set(line.product_id, row);
         updateRow(row);
+        fragment.append(element, detail);
     }
 
     function render(data) {
@@ -283,7 +392,6 @@
             throw new Error('Invalid shop reconciliation');
         }
         snapshot = data;
-        body.replaceChildren();
         rows.clear();
 
         date.value = data.date;
@@ -328,7 +436,9 @@
         }
 
         const previousLines = new Map((prior?.lines ?? []).map(line => [line.product_id, line]));
-        for (const line of data.lines) renderLine(line, previousLines.get(line.product_id));
+        const fragment = document.createDocumentFragment();
+        for (const line of data.lines) renderLine(line, previousLines.get(line.product_id), fragment);
+        body.replaceChildren(fragment);
         find('[data-actions]').hidden = !canEdit() || data.lines.length === 0;
         applyFilter();
         setBusy(busy);
@@ -345,7 +455,10 @@
         setFeedback(feedback, copy.pr_loading);
         try {
             const data = await request(day ? '?date=' + encodeURIComponent(day) : '');
-            if (!keepDraft) drafts.clear();
+            if (!keepDraft) {
+                drafts.clear();
+                expanded.clear();
+            }
             pending = null;
             stale = false;
             render(data);
@@ -373,8 +486,8 @@
             const badReason = row.reason.required && reason === '';
             if (needsRecount || badQuantity || badTarget || badReason) {
                 const field = needsRecount && row.recount ? row.recount : badReason && !badQuantity && !badTarget ? row.reason : row.quantity;
-                filter.checked = false;
-                applyFilter();
+                if (row.element.hidden) resetFilters('all');
+                if (row.detail.contains(field)) setExpanded(row, true);
                 field.setAttribute('aria-invalid', 'true');
                 field.setAttribute('aria-describedby', feedback.id);
                 field.focus();
@@ -412,7 +525,11 @@
         event.preventDefault();
         if (!busy) load(date.value, stale && snapshot?.date === date.value);
     });
-    filter.addEventListener('input', applyFilter);
+    search.addEventListener('input', () => applyFilter());
+    range.addEventListener('change', () => applyFilter());
+    statusFilter.addEventListener('change', () => applyFilter());
+    find('[data-reset-filters]').addEventListener('click', () => resetFilters());
+    body.addEventListener('focusout', () => requestAnimationFrame(() => applyFilter(true)));
 
     review.addEventListener('click', () => {
         if (busy || !canEdit()) return;

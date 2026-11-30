@@ -11,48 +11,53 @@
 
     <section class="card">
         <div class="card-body">
-            <div class="pr-toolbar">
+            <div class="pr-toolbar pr-day-toolbar">
                 <form class="pr-toolbar" data-date-form>
                     <label>{{ translations.pr_date }}<input name="date" type="date" class="form-control" required></label>
                     <button type="submit" class="btn btn-outline-secondary">{{ translations.pr_load }}</button>
                 </form>
-                <label class="form-check pr-filter">
-                    <input type="checkbox" class="form-check-input" data-filter>
-                    <span>{{ translations.pr_discrepancies }}</span>
-                </label>
                 <span class="fb-badge" data-day-status hidden></span>
                 {% if show_settings|default(false) %}
                     <button type="button" class="btn btn-outline-secondary" data-pilot-toggle hidden></button>
                 {% endif %}
             </div>
-            <p class="mb-0 text-muted" data-summary hidden></p>
-        </div>
-    </section>
+            <p class="alert" id="pr-feedback" data-feedback role="status" hidden></p>
+            <ul class="alert alert-warning" data-global-warnings hidden></ul>
+            <p class="text-muted pr-approval" data-approval hidden></p>
 
-    <p class="alert" id="pr-feedback" data-feedback role="status" aria-live="polite" hidden></p>
-    <ul class="alert alert-warning mb-3" data-global-warnings hidden></ul>
-
-    <section class="card">
-        <div class="card-body">
-            <p class="text-muted" data-description>{{ translations.pr_formula }}</p>
-            <p class="text-muted" data-approval hidden></p>
+            <div class="pr-toolbar pr-filters" aria-label="{{ translations.pr_filter_label }}" role="group">
+                <label class="pr-search">{{ translations.pr_search }}
+                    <input type="search" class="form-control" data-search placeholder="{{ translations.pr_search_placeholder }}" autocomplete="off">
+                </label>
+                <label>{{ translations.pr_range }}
+                    <select class="form-select" data-range>
+                        <option value="activity">{{ translations.pr_range_activity }}</option>
+                        <option value="all">{{ translations.pr_range_all }}</option>
+                    </select>
+                </label>
+                <label>{{ translations.pr_status_filter }}
+                    <select class="form-select" data-status-filter>
+                        <option value="all">{{ translations.pr_status_all }}</option>
+                        <option value="mismatch">{{ translations.pr_status_mismatch }}</option>
+                        <option value="missing">{{ translations.pr_status_missing }}</option>
+                        <option value="other">{{ translations.pr_status_other }}</option>
+                    </select>
+                </label>
+                <button type="button" class="btn btn-outline-secondary" data-reset-filters>{{ translations.pr_reset_filters }}</button>
+            </div>
+            <p class="pr-summary text-muted" data-summary role="status" hidden></p>
             <p class="fb-empty mb-0" data-empty hidden></p>
-            <div class="table-responsive pr-table" data-table hidden tabindex="0" role="region" aria-label="{{ translations.pr_title }}">
+            <div class="pr-table" data-table hidden tabindex="0" role="region" aria-label="{{ translations.pr_title }}">
                 <table class="table align-middle mb-0">
                     <thead>
                         <tr>
                             <th scope="col">{{ translations.pr_product }}</th>
-                            <th scope="col" class="text-end">{{ translations.pr_opening }}</th>
                             <th scope="col" class="text-end">{{ translations.pr_produced }}</th>
-                            <th scope="col" class="text-end">{{ translations.pr_other }}</th>
                             <th scope="col" class="text-end">{{ translations.pr_sold }}</th>
                             <th scope="col" class="text-end">{{ translations.pr_expected }}</th>
-                            <th scope="col" class="text-end">{{ translations.pr_counted }}</th>
                             <th scope="col">{{ translations.pr_confirmed }}</th>
                             <th scope="col" class="text-end">{{ translations.pr_difference }}</th>
                             <th scope="col" class="text-end">{{ translations.pr_current }}</th>
-                            <th scope="col" class="text-end">{{ translations.pr_subsequent }}</th>
-                            <th scope="col" class="text-end">{{ translations.pr_adjustment }}</th>
                         </tr>
                     </thead>
                     <tbody data-lines></tbody>
@@ -71,7 +76,7 @@
             <p class="alert" data-review-feedback role="status" aria-live="polite" hidden></p>
             <div class="table-responsive pr-preview">
                 <table class="table align-middle">
-                    <thead><tr><th scope="col">{{ translations.pr_product }}</th><th scope="col" class="text-end">{{ translations.pr_confirmed }}</th><th scope="col" class="text-end">{{ translations.pr_after_adjustment }}</th><th scope="col" class="text-end">{{ translations.pr_adjustment }}</th></tr></thead>
+                    <thead><tr><th scope="col">{{ translations.pr_product }}</th><th scope="col" class="text-end">{{ translations.pr_to_confirm }}</th><th scope="col" class="text-end">{{ translations.pr_after_adjustment }}</th><th scope="col" class="text-end">{{ translations.pr_adjustment }}</th></tr></thead>
                     <tbody data-preview></tbody>
                 </table>
             </div>
