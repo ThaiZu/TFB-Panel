@@ -22,6 +22,10 @@ return function (RouteCollector $r) {
         'controller' => \App\User\Controllers\Shop\ShopController::class,
         'method' => 'currentInformation'
     ]);
+    $r->addRoute('GET', '/sales/settings', [
+        'controller' => \App\User\Controllers\Shop\ShopController::class,
+        'method' => 'salesSettings',
+    ]);
 
     $r->addRoute('GET', '/ajax/shops/{id:\d+}/evaluations', [
         'controller' => \App\User\Controllers\Employee\EmployeeEvaluationController::class,
