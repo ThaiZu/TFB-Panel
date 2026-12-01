@@ -109,5 +109,15 @@
   "shop_menu_thursday": "Thursday",
   "shop_menu_friday": "Friday",
   "shop_menu_saturday": "Saturday",
-  "shop_menu_sunday": "Sunday"
+  "shop_menu_sunday": "Sunday",
+  "combined_product_title": "Combined products",
+  "combined_product_hint": "Set gross prices for prepared sets sold in POS at this shop.",
+  "combined_product_enabled": "Enable the pilot at this shop",
+  "combined_product_loading": "Loading settings…",
+  "combined_product_saved": "Combined product settings saved.",
+  "combined_product_error": "Could not load or save combined product settings.",
+  "combined_product_price_invalid": "Enter a positive price with up to two decimal places.",
+  "combined_product_pilot_already_enabled": "The pilot is already enabled at another shop.",
+  "combined_product_inventory_required": "An active stock ledger at this shop is required to enable the pilot.",
+  "combined_product_forbidden": "You need permission to manage this shop to change the settings."
 }

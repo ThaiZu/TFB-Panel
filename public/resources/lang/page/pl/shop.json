@@ -109,5 +109,15 @@
   "shop_menu_thursday": "Czwartek",
   "shop_menu_friday": "Piątek",
   "shop_menu_saturday": "Sobota",
-  "shop_menu_sunday": "Niedziela"
+  "shop_menu_sunday": "Niedziela",
+  "combined_product_title": "Produkty łączone",
+  "combined_product_hint": "Ustaw ceny brutto gotowych zestawów sprzedawanych w POS w tym sklepie.",
+  "combined_product_enabled": "Włącz pilotaż w tym sklepie",
+  "combined_product_loading": "Wczytywanie ustawień…",
+  "combined_product_saved": "Zapisano ustawienia produktów łączonych.",
+  "combined_product_error": "Nie udało się wczytać lub zapisać ustawień produktów łączonych.",
+  "combined_product_price_invalid": "Podaj dodatnią cenę z maksymalnie dwoma miejscami po przecinku.",
+  "combined_product_pilot_already_enabled": "Pilotaż jest już włączony w innym sklepie.",
+  "combined_product_inventory_required": "Włączenie pilotażu wymaga aktywnej ewidencji stanów magazynowych w tym sklepie.",
+  "combined_product_forbidden": "Zmiana ustawień wymaga uprawnień do zarządzania tym sklepem."
 }

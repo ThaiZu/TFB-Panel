@@ -14,6 +14,10 @@ return function (RouteCollector $r) {
         'controller' => \App\User\Controllers\Shop\MenuAvailabilityController::class,
         'method' => 'data',
     ]);
+    $r->addRoute(['GET', 'PUT'], '/ajax/shops/combined-product-settings', [
+        'controller' => \App\User\Controllers\Shop\CombinedProductSettingsController::class,
+        'method' => 'data',
+    ]);
     $r->addRoute('GET', '/shops/me', [
         'controller' => \App\User\Controllers\Shop\ShopController::class,
         'method' => 'currentInformation'

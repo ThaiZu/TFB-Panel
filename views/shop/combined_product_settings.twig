@@ -1,0 +1,41 @@
+<section class="card fb-card mb-4" id="shop-combined-products"
+         aria-labelledby="shop-combined-products-title"
+         data-endpoint="{{ root }}/ajax/shops/combined-product-settings"
+         data-csrf="{{ menu_availability_csrf }}"
+         data-loading="{{ translations.combined_product_loading }}"
+         data-saved="{{ translations.combined_product_saved }}"
+         data-error="{{ translations.combined_product_error }}"
+         data-price-invalid="{{ translations.combined_product_price_invalid }}"
+         data-pilot-already-enabled="{{ translations.combined_product_pilot_already_enabled }}"
+         data-inventory-required="{{ translations.combined_product_inventory_required }}"
+         data-forbidden="{{ translations.combined_product_forbidden }}">
+    <div class="card-header">
+        <h4 class="card-title" id="shop-combined-products-title">{{ translations.combined_product_title }}</h4>
+    </div>
+    <div class="card-body">
+        <p id="shop-combined-products-help" class="text-muted">{{ translations.combined_product_hint }}</p>
+        <p data-inventory-notice class="alert alert-warning" hidden>{{ translations.combined_product_inventory_required }}</p>
+        <p data-read-only-notice class="text-muted" hidden>{{ translations.combined_product_forbidden }}</p>
+        <form>
+            <fieldset aria-describedby="shop-combined-products-help" class="mb-3" disabled>
+                <legend class="visually-hidden">{{ translations.combined_product_title }}</legend>
+                <div class="form-check mb-3">
+                    <input type="checkbox" class="form-check-input" id="shop-combined-products-enabled" name="enabled">
+                    <label class="form-check-label" for="shop-combined-products-enabled">{{ translations.combined_product_enabled }}</label>
+                </div>
+                <div class="row g-3">
+                    {% for size in ['L', 'XL', 'XXL'] %}
+                        <div class="col-12 col-sm-4 col-xl-3">
+                            <label class="form-label" for="shop-combined-product-price-{{ size }}">{{ size }} ({{ currency_symbol }})</label>
+                            <input type="text" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxlength="16"
+                                   id="shop-combined-product-price-{{ size }}" data-size="{{ size }}" class="form-control">
+                        </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary" disabled hidden>{{ translations.shop_menu_save }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-reload hidden>{{ translations.shop_menu_retry }}</button>
+        </form>
+        <p class="mt-2 mb-0" role="status" aria-live="polite" data-notice></p>
+    </div>
+</section>

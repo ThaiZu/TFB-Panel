@@ -109,5 +109,15 @@
   "shop_menu_thursday": "Jeudi",
   "shop_menu_friday": "Vendredi",
   "shop_menu_saturday": "Samedi",
-  "shop_menu_sunday": "Dimanche"
+  "shop_menu_sunday": "Dimanche",
+  "combined_product_title": "Produits composés",
+  "combined_product_hint": "Définissez les prix TTC des assortiments préparés pour la vente en caisse dans ce magasin.",
+  "combined_product_enabled": "Activer le pilote dans ce magasin",
+  "combined_product_loading": "Chargement des paramètres…",
+  "combined_product_saved": "Paramètres des produits composés enregistrés.",
+  "combined_product_error": "Impossible de charger ou d’enregistrer les paramètres des produits composés.",
+  "combined_product_price_invalid": "Saisissez un prix positif avec deux décimales au maximum.",
+  "combined_product_pilot_already_enabled": "Le pilote est déjà actif dans un autre magasin.",
+  "combined_product_inventory_required": "L’activation du pilote nécessite un registre de stock actif dans ce magasin.",
+  "combined_product_forbidden": "Vous devez disposer des droits de gestion de ce magasin pour modifier les paramètres."
 }
