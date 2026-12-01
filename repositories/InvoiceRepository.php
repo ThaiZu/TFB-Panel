@@ -121,14 +121,14 @@ class InvoiceRepository
         return $invoices;
     }
 
-    public function getInvoicePDF($id_invoice)
+    public function getInvoicePDF($id_invoice, ?string $language = null)
     {
-        return $this->apiClient->get("/invoices/{$id_invoice}/document", false);
+        return $this->apiClient->get("/invoices/{$id_invoice}/document" . ($language === null ? "" : "?" . http_build_query(["lang" => $language])), false);
     }
 
-    public function getCorrectionPDF($id)
+    public function getCorrectionPDF($id, ?string $language = null)
     {
-        return $this->apiClient->get("/corrections/{$id}/document", false);
+        return $this->apiClient->get("/corrections/{$id}/document" . ($language === null ? "" : "?" . http_build_query(["lang" => $language])), false);
     }
 
     public function getInvoiceData($id_invoice)

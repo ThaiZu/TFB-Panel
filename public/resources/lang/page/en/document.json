@@ -167,6 +167,7 @@
   "payment_reminders": "Payment reminders",
   "payment_term": "Payment term",
   "payment_terms": "Payment terms",
+  "invoice_pdf_language": "Invoice PDF language",
   "pdf": "PDF",
   "peppol_status": "Peppol Status",
   "peppol_status_subtitle": "List of generated invoices with their sending status to the customer",

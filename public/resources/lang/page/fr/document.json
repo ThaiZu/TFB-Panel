@@ -167,6 +167,7 @@
   "payment_reminders": "Rappels de paiement",
   "payment_term": "Conditions de paiement",
   "payment_terms": "Délai de paiement",
+  "invoice_pdf_language": "Langue de la facture PDF",
   "pdf": "PDF",
   "peppol_status": "Statut Peppol",
   "peppol_status_subtitle": "Liste des factures générées avec leur statut d’envoi au client",

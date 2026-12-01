@@ -319,14 +319,14 @@ class InvoiceService
         echo $resp['data'];
     }
 
-    public function generateInvoicePDF($id)
+    public function generateInvoicePDF($id, ?string $language = null)
     {
-        return $this->invoiceRepository->getInvoicePDF($id);
+        return $this->invoiceRepository->getInvoicePDF($id, $language);
     }
 
-    public function generateCorrectionPDF($id)
+    public function generateCorrectionPDF($id, ?string $language = null)
     {
-        return $this->invoiceRepository->getCorrectionPDF($id);
+        return $this->invoiceRepository->getCorrectionPDF($id, $language);
     }
 
     public function displayDeferral($id_invoice)
