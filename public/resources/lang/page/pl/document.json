@@ -167,6 +167,7 @@
   "payment_reminders": "Przypomnienia o płatności",
   "payment_term": "Termin płatności",
   "payment_terms": "Termin płatności",
+  "invoice_pdf_language": "Język faktury PDF",
   "pdf": "PDF",
   "peppol_status": "Status Peppol",
   "peppol_status_subtitle": "Lista wygenerowanych faktur wraz ze statusem wysłania do klienta",

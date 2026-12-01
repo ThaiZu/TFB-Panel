@@ -167,6 +167,7 @@
   "payment_reminders": "Promemoria di pagamento",
   "payment_term": "Termine di pagamento",
   "payment_terms": "Termini di pagamento",
+  "invoice_pdf_language": "Lingua della fattura PDF",
   "pdf": "PDF",
   "peppol_status": "Stato Peppol",
   "peppol_status_subtitle": "Elenco delle fatture generate con lo stato di invio al cliente",

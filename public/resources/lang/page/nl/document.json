@@ -167,6 +167,7 @@
   "payment_reminders": "Betalingsherinneringen",
   "payment_term": "Betalingstermijn",
   "payment_terms": "Betalingstermijn",
+  "invoice_pdf_language": "Taal van de factuur-PDF",
   "pdf": "PDF",
   "peppol_status": "Peppol-status",
   "peppol_status_subtitle": "Lijst met gegenereerde facturen met de verzendstatus naar de klant",

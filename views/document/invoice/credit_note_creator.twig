@@ -313,6 +313,7 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ root }}/assets/js/offer-pdf-language.js?v=2"></script>
     <script>
         // ========== DATA ==========
         // invoiceData jest modelem -> json_encode da strukturę jak z API (invoice/lines/vat_summary)
@@ -810,11 +811,12 @@
                             confirmButtonText: '{{ translations.ok }}'
                         });
 
-                        await downloadPdf(
-                            `/ajax/invoices/${payload.id_invoice}/pdf`,
-                            {},
-                            `invoice.pdf`
-                        );
+                        await downloadPdfInLanguage(`/ajax/invoices/${payload.id_invoice}/pdf`, 'invoice.pdf', {
+                            title: {{ translations.invoice_pdf_language|json_encode(constant('JSON_HEX_TAG'))|raw }},
+                            language: {{ lang_code|default('fr')|json_encode|raw }},
+                            download: {{ translations.pdf|json_encode(constant('JSON_HEX_TAG'))|raw }},
+                            cancel: {{ translations.cancel|json_encode(constant('JSON_HEX_TAG'))|raw }}
+                        });
 
                         location.href = `/panel/invoices/generated`;
                         return;

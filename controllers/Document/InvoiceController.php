@@ -145,7 +145,12 @@ class InvoiceController extends Controller
 
     public function ajaxGenerateInvoice($idInvoice)
     {
-        $resp = $this->invoiceService->generateInvoicePDF($idInvoice);
+        $language = $_GET['lang'] ?? null;
+        if ($language !== null && (!is_string($language) || !in_array($language, ['pl', 'fr', 'nl', 'en', 'it'], true))) {
+            return $this->json(['success' => false, 'message' => 'INVALID_INVOICE_LANGUAGE'], 422);
+        }
+
+        $resp = $this->invoiceService->generateInvoicePDF($idInvoice, $language);
 
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu
@@ -168,7 +173,12 @@ class InvoiceController extends Controller
 
     public function ajaxGenerateCorrection($id)
     {
-        $resp = $this->invoiceService->generateCorrectionPDF($id);
+        $language = $_GET['lang'] ?? null;
+        if ($language !== null && (!is_string($language) || !in_array($language, ['pl', 'fr', 'nl', 'en', 'it'], true))) {
+            return $this->json(['success' => false, 'message' => 'INVALID_INVOICE_LANGUAGE'], 422);
+        }
+
+        $resp = $this->invoiceService->generateCorrectionPDF($id, $language);
 
         if (!$resp['success']) {
             // jeżeli coś poszło nie tak, zwracamy JSON z kodem błędu

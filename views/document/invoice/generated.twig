@@ -530,10 +530,20 @@
 {% endblock %}
 
 {% block scripts %}
+    <script src="{{ root }}/assets/js/offer-pdf-language.js?v=2"></script>
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="{{ root }}/assets/js/datatables/jquery.dataTables.min.js"></script>
 
     <script>
+        function downloadInvoiceDocument(url, filename) {
+            return downloadPdfInLanguage(url, filename, {
+                title: {{ translations.invoice_pdf_language|json_encode(constant('JSON_HEX_TAG'))|raw }},
+                language: {{ lang_code|default('fr')|json_encode|raw }},
+                download: {{ translations.pdf|json_encode|raw }},
+                cancel: {{ translations.cancel|json_encode|raw }}
+            });
+        }
+
         const payment_modal               = new bootstrap.Modal(document.getElementById('payment_modal'));
         const issued_documents_modal      = new bootstrap.Modal(document.getElementById('issued_documents_modal'));
         const edit_invoice_client_data_modal = new bootstrap.Modal(document.getElementById('edit_invoice_client_data_modal'));
@@ -1020,7 +1030,7 @@
             row.insertCell(1).innerText  = d.number;
             row.insertCell(2).innerText  = d.date;
             row.insertCell(3).innerText  = d.total;
-            row.insertCell(4).innerHTML  = `<button class="btn btn-info btn-sm" onclick="downloadPdf('${d.pdfUrl}', {}, '${d.pdfName}')">{{ translations.pdf }}</button>`;
+            row.insertCell(4).innerHTML  = `<button class="btn btn-info btn-sm" onclick="downloadInvoiceDocument('${d.pdfUrl}', '${d.pdfName}')">{{ translations.pdf }}</button>`;
             row.insertCell(5).innerHTML  = d.peppol === 1
                 ? `<span class="badge bg-success">{{ translations.sent }}</span>`
                 : `<button class="btn btn-outline-dark btn-sm" onclick="${d.peppolFn}">{{ translations.send_by_peppol }}</button>`;
