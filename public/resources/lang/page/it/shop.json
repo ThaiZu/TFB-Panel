@@ -112,12 +112,10 @@
   "shop_menu_sunday": "Domenica",
   "combined_product_title": "Prodotti combinati",
   "combined_product_hint": "Imposta i prezzi lordi dei set preparati per la vendita al POS in questo negozio.",
-  "combined_product_enabled": "Attiva il progetto pilota in questo negozio",
   "combined_product_loading": "Caricamento delle impostazioni…",
   "combined_product_saved": "Impostazioni dei prodotti combinati salvate.",
   "combined_product_error": "Impossibile caricare o salvare le impostazioni dei prodotti combinati.",
   "combined_product_price_invalid": "Inserisci un prezzo positivo con un massimo di due decimali.",
-  "combined_product_pilot_already_enabled": "Il progetto pilota è già attivo in un altro negozio.",
-  "combined_product_inventory_required": "Per attivare il progetto pilota è necessario un registro di magazzino attivo in questo negozio.",
+  "combined_product_inventory_required": "Per vendere in questo negozio serve un registro di magazzino attivo. Puoi salvare i prezzi anche ora.",
   "combined_product_forbidden": "Per modificare le impostazioni occorrono i permessi di gestione del negozio."
 }

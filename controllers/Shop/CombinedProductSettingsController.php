@@ -11,11 +11,6 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 final class CombinedProductSettingsController extends Controller
 {
     private const SIZES = ['L', 'XL', 'XXL'];
-    private const ERRORS = [
-        'COMBINED_PRODUCT_PILOT_ALREADY_ENABLED',
-        'COMBINED_PRODUCT_PRICE_INVALID',
-        'COMBINED_PRODUCT_INVENTORY_REQUIRED',
-    ];
 
     public function __construct(private ApiClient $api) {}
 
@@ -36,12 +31,11 @@ final class CombinedProductSettingsController extends Controller
                     return $this->json(['success' => false], 403);
                 }
                 $prices = $this->parsePrices($input->prices ?? null);
-                if (!is_bool($input->enabled ?? null) || $prices === null
-                    || ($input->enabled && in_array(null, $prices, true))) {
+                if ($prices === null || in_array(null, $prices, true)) {
                     return $this->json(['success' => false, 'error' => 'COMBINED_PRODUCT_PRICE_INVALID'], 422);
                 }
 
-                $response = $this->api->put($path, ['enabled' => $input->enabled, 'prices' => $prices]);
+                $response = $this->api->put($path, ['prices' => $prices]);
             } else {
                 $response = $this->api->get($path);
             }
@@ -50,13 +44,13 @@ final class CombinedProductSettingsController extends Controller
                 $status = (int) ($response['code'] ?? 0);
                 $error = $response['description'] ?? null;
                 return $this->json(
-                    ['success' => false, 'error' => in_array($error, self::ERRORS, true) ? $error : null],
+                    ['success' => false, 'error' => $error === 'COMBINED_PRODUCT_PRICE_INVALID' ? $error : null],
                     in_array($status, [401, 403, 404, 409, 422], true) ? $status : 502
                 );
             }
 
             $data = $response['data'];
-            if (!is_bool($data['enabled'] ?? null) || !is_bool($data['can_manage'] ?? null)
+            if (!is_bool($data['can_manage'] ?? null)
                 || !is_bool($data['inventory_ready'] ?? null) || !is_array($data['prices'] ?? null)
                 || $this->parsePrices((object) $data['prices']) === null) {
                 return $this->json(['success' => false], 502);
@@ -80,7 +74,7 @@ final class CombinedProductSettingsController extends Controller
                 return null;
             }
             $value = $input->{$size};
-            if ($value !== null && (!is_string($value) || preg_match('/\A[0-9]+(?:\.[0-9]{1,2})?\z/', $value) !== 1
+            if ($value !== null && (!is_string($value) || preg_match('/\A[0-9]{1,8}(?:\.[0-9]{1,2})?\z/', $value) !== 1
                 || strspn($value, '0.') === strlen($value))) {
                 return null;
             }
