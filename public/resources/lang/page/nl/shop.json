@@ -109,5 +109,13 @@
   "shop_menu_thursday": "Donderdag",
   "shop_menu_friday": "Vrijdag",
   "shop_menu_saturday": "Zaterdag",
-  "shop_menu_sunday": "Zondag"
+  "shop_menu_sunday": "Zondag",
+  "combined_product_title": "Samengestelde producten",
+  "combined_product_hint": "Stel de brutoprijzen in voor samengestelde pakketten die in deze winkel via de kassa worden verkocht.",
+  "combined_product_loading": "Instellingen laden…",
+  "combined_product_saved": "Instellingen voor samengestelde producten opgeslagen.",
+  "combined_product_error": "De instellingen voor samengestelde producten konden niet worden geladen of opgeslagen.",
+  "combined_product_price_invalid": "Voer een positieve prijs met maximaal twee decimalen in.",
+  "combined_product_inventory_required": "Voor verkoop in deze winkel moet de voorraadadministratie actief zijn. Je kunt de prijzen nu al opslaan.",
+  "combined_product_forbidden": "Je hebt toestemming nodig om deze winkel te beheren en de instellingen te wijzigen."
 }

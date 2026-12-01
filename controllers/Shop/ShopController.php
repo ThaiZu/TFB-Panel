@@ -17,10 +17,14 @@ class ShopController extends Controller
 
     public function currentInformation()
     {
-        $data['menu_availability_csrf'] = FranchiseCsrf::token();
         $data['shop'] = $this->shopService->getCurrent(['peppol_identifiers', 'employees']);
 
         $this->view("shop/current_information", $data);
+    }
+
+    public function salesSettings(): void
+    {
+        $this->view('shop/sales_settings', ['sales_settings_csrf' => FranchiseCsrf::token()]);
     }
 
     public function ajaxGetPeppolParticipants()
