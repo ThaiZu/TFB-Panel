@@ -1,4 +1,11 @@
 {
+  "shop_context_denied": "Non hai accesso al negozio selezionato.",
+  "shop_context_active": "Negozio attivo",
+  "shop_context_switch": "Cambia negozio",
+  "shop_context_discard": "Uscire da questo negozio? Le modifiche non salvate potrebbero andare perse.",
+  "shop_context_changed": "Il negozio attivo o la sessione sono cambiati. Apri il negozio attuale per continuare.",
+  "shop_context_open": "Apri il negozio attuale",
+  "shop_context_error": "Impossibile cambiare negozio. Verifica la connessione e riprova.",
   "pr_navigation": "Riconciliazione giornaliera",
   "catalog_overview_mode": "Panoramica",
   "catalog_stock_mode": "Magazzino",

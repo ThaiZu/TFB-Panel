@@ -1,4 +1,11 @@
 {
+  "shop_context_denied": "You do not have access to the selected shop.",
+  "shop_context_active": "Active shop",
+  "shop_context_switch": "Switch shop",
+  "shop_context_discard": "Leave this shop? Unsaved changes on this page may be lost.",
+  "shop_context_changed": "The active shop or session has changed. Open the current shop to continue.",
+  "shop_context_open": "Open current shop",
+  "shop_context_error": "Could not switch shops. Check the connection and try again.",
   "pr_navigation": "Daily reconciliation",
   "catalog_overview_mode": "Overview",
   "catalog_stock_mode": "Stock",

@@ -1,4 +1,11 @@
 {
+  "shop_context_denied": "Brak dostępu do wybranego sklepu.",
+  "shop_context_active": "Aktywny sklep",
+  "shop_context_switch": "Zmień sklep",
+  "shop_context_discard": "Opuścić ten sklep? Niezapisane zmiany na tej stronie mogą zostać utracone.",
+  "shop_context_changed": "Aktywny sklep lub sesja uległy zmianie. Otwórz aktualny sklep, aby kontynuować.",
+  "shop_context_open": "Otwórz aktualny sklep",
+  "shop_context_error": "Nie udało się przełączyć sklepu. Sprawdź połączenie i spróbuj ponownie.",
   "pr_navigation": "Rozliczenie dnia",
   "catalog_overview_mode": "Przegląd",
   "catalog_stock_mode": "Magazyn",

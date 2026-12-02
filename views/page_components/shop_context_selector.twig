@@ -1,0 +1,18 @@
+{% if shopContext.is_supervisor %}
+<details class="position-relative ms-auto" data-shop-selector>
+    <summary class="btn btn-sm btn-outline-secondary dropdown-toggle text-truncate" style="max-width:min(16rem,32vw)" title="{{ shopContext.shop_name }}" aria-label="{{ translations.shop_context_active }}: {{ shopContext.shop_name }}">{{ shopContext.shop_name }}</summary>
+    <form method="post" action="{{ root }}/shop-context/switch" class="dropdown-menu dropdown-menu-end show p-2" style="min-width:min(16rem,85vw);right:0">
+        <input type="hidden" name="_csrf" value="{{ shopContextCsrf }}">
+        <input type="hidden" name="_panel_context" value="{{ shopContext.marker }}">
+        <label class="d-block mb-2">
+            {{ translations.shop_context_switch }}
+            <select name="shop_id" class="form-select form-select-sm">
+                {% for shop in shopContext.shops %}
+                    <option value="{{ shop.id }}"{% if shop.id == shopContext.shop_id %} selected{% endif %}>{{ shop.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn btn-sm btn-primary" type="submit">{{ translations.shop_context_switch }}</button>
+    </form>
+</details>
+{% endif %}

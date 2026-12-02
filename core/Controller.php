@@ -85,6 +85,12 @@ class Controller
             'role' => $user ? $user->getRole() : null,
             'idShop' => $user ? $user->getIdShop() : null,
         ];
+        $data['shopContext'] = GlobalRegistry::get('panel_shop_context');
+        if ($data['shopContext'] && ($data['shopContext']['is_supervisor'] || $data['shopContext']['context_version'] > 1)) {
+            $data['shopContextScript'] = substr(hash_file('sha256', __DIR__.'/../public/assets/js/shop-context.js'), 0, 12);
+            $data['shopContextHome'] = GlobalRegistry::get('appMode') === 'pwa' ? 'pwa' : 'statistics/sales';
+            if ($data['shopContext']['is_supervisor']) $data['shopContextCsrf'] = \App\User\Core\FranchiseCsrf::token();
+        }
         $data['permissions'] = $this->getCurrentUserPermissions();
         $data['task_reminder_enabled'] = self::TASK_REMINDERS_ENABLED && $user && (int)$user->getIdShop() > 0 && $moduleName !== 'login';
 
@@ -151,6 +157,8 @@ class Controller
         }
 
         $reminderTwig = new Environment(new FilesystemLoader($baseViewPath), ['autoescape'=>'html']);
+        $data['shopContextHead'] = $reminderTwig->render('page_components/shop_context_head.twig', $data);
+        $data['shopContextSelector'] = $reminderTwig->render('page_components/shop_context_selector.twig', $data);
         $data['task_reminder_markup'] = $reminderTwig->render('page_components/task_reminder.twig', $data);
 
         // Fallback: klasyczny widok .view.php

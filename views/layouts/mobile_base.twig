@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="{{ lang_code|default('en') }}">
 <head>
+    {% include 'page_components/shop_context_head.twig' %}
     {% include 'page_components/browser_telemetry.twig' %}
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -289,6 +290,7 @@
         {% endif %}
     </div>
     <div class="pwa-topbar-actions d-flex align-items-center gap-2">
+        {% include 'page_components/shop_context_selector.twig' %}
         <div id="pjax-topbar-actions" style="display:contents;">{% block topbar_actions %}{% endblock %}</div>
         <a href="{{ root }}/pwa/notifications" id="notif-bell-btn"
            class="pwa-topbar-icon-btn position-relative" style="text-decoration:none;"

@@ -19,8 +19,13 @@ namespace {
   public function request(string $operation,array $data=[]):array {$this->calls[]=[$operation,$data];return $this->answer;}
  };
  $jwt=new class extends App\User\Core\JwtService {
-  public function getExpiryTokenDate($token){return date('Y-m-d H:i:s',$GLOBALS['sessionNow']+300);}
-  public function getLoggedUserObj(){return (object)['id'=>7];}
+  public function getTokenData($token) {return ['logged_user'=>$this->getLoggedUserObj(), 'expiry_token_date'=>$this->getExpiryTokenDate($token)];}
+        public function getExpiryTokenDate($token){return date('Y-m-d H:i:s',$GLOBALS['sessionNow']+300);}
+  public function getLoggedUserObj(){return new class {
+   public function getIdShop(){return $GLOBALS['fixtureShop'] ?? 17;}
+   public function getPanelSessionId(){return 4;}
+   public function getLanguageCode(){return 'pl';}
+  };}
  };
  $service=new App\User\Services\AuthService($repo,new App\User\Core\CookieManager(),$jwt);
  $screen=new class($service) extends App\User\Controllers\Auth {
@@ -55,5 +60,26 @@ namespace {
  $check($_COOKIE['user_refresh_token']===$refresh,'API failure must retain refresh cookie');
  unset($_COOKIE['user_refresh_token']);$calls=count($repo->calls);http_response_code(200);$screen->run();
  $check(count($repo->calls)===$calls,'New visitor does not call API session endpoint');
+ // The authoritative context belongs to this login; a page marker fences forms across shops and sessions.
+ $shops=[['id'=>17,'name'=>'A'],['id'=>23,'name'=>'B']];
+ $initial=['shop_id'=>17,'shop_name'=>'A','shops'=>$shops,'context_version'=>1,'is_supervisor'=>true];
+ $GLOBALS['sessionNow']=time();$repo->answer=['status'=>200,'token'=>'a','refresh_token'=>str_repeat('a',64),'expires_at'=>$end,'context'=>$initial];
+ $check($service->confirm('123456')['status']===200,'Supervisor gets initial context');
+ $marker=GlobalRegistry::get('panel_shop_context')['marker'];
+ $GLOBALS['fixtureShop']=23;
+ $repo->answer['context']=array_replace($initial,['shop_id'=>23,'shop_name'=>'B','context_version'=>2]);
+ $check($service->switchShop(23,1)===200,'Switch accepts newly issued access token');
+ $context=GlobalRegistry::get('panel_shop_context');
+ $check($repo->calls[array_key_last($repo->calls)]===['switch-shop',['refresh_token'=>str_repeat('a',64),'shop_id'=>23,'context_version'=>1]],'Switch requires refresh proof and expected version');
+ $check($context['shop_name']==='B'&&$context['marker']!==$marker,'Caption and marker change together');
+ $check(!App\User\Core\PanelShopContext::acceptsRequest($context,'POST',$marker),'Old form rejected');
+ $check(!App\User\Core\PanelShopContext::acceptsRequest($context,'POST',null),'Unmarked supervisor form rejected');
+ $check(!App\User\Core\PanelShopContext::acceptsRequest($context,'GET',$marker),'Old async read rejected');
+ $check(App\User\Core\PanelShopContext::acceptsRequest($context,'POST',$context['marker']),'Fresh write accepted');
+ $check(App\User\Core\PanelShopContext::acceptsRequest(array_replace($context,['is_supervisor'=>false,'context_version'=>1]),'POST',null),'Ordinary existing clients supported');
+ $repo->answer=['status'=>403];
+ $check($service->switchShop(99,2)===403&&GlobalRegistry::get('panel_shop_context')===$context,'Denied switch preserves active shop');
+ $repo->answer=['status'=>409];
+ $check($service->switchShop(17,1)===409&&GlobalRegistry::get('panel_shop_context')===$context,'Conflicting switch is not retried');
  echo "PASS: $checks persistent-cookie and desktop/PWA session resume checks\n";
 }

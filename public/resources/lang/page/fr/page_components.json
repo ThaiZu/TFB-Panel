@@ -1,4 +1,11 @@
 {
+  "shop_context_denied": "Vous n’avez pas accès à la boutique sélectionnée.",
+  "shop_context_active": "Boutique active",
+  "shop_context_switch": "Changer de boutique",
+  "shop_context_discard": "Quitter cette boutique ? Les modifications non enregistrées sur cette page peuvent être perdues.",
+  "shop_context_changed": "La boutique active ou la session a changé. Ouvrez la boutique actuelle pour continuer.",
+  "shop_context_open": "Ouvrir la boutique actuelle",
+  "shop_context_error": "Impossible de changer de boutique. Vérifiez la connexion et réessayez.",
   "pr_navigation": "Rapprochement journalier",
   "catalog_overview_mode": "Vue générale",
   "catalog_stock_mode": "Stock",

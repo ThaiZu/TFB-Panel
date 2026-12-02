@@ -1,4 +1,11 @@
 {
+  "shop_context_denied": "Je hebt geen toegang tot de gekozen winkel.",
+  "shop_context_active": "Actieve winkel",
+  "shop_context_switch": "Winkel wisselen",
+  "shop_context_discard": "Deze winkel verlaten? Niet-opgeslagen wijzigingen op deze pagina kunnen verloren gaan.",
+  "shop_context_changed": "De actieve winkel of sessie is gewijzigd. Open de huidige winkel om verder te gaan.",
+  "shop_context_open": "Huidige winkel openen",
+  "shop_context_error": "Wisselen van winkel is mislukt. Controleer de verbinding en probeer het opnieuw.",
   "pr_navigation": "Dagafstemming",
   "catalog_overview_mode": "Overzicht",
   "catalog_stock_mode": "Voorraad",
