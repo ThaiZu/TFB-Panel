@@ -1,0 +1,6 @@
+{% if shopContext and (shopContext.is_supervisor or shopContext.context_version > 1) %}
+<script src="{{ root }}/assets/js/shop-context.js?v={{ shopContextScript }}" data-marker="{{ shopContext.marker }}"
+        data-root="{{ root }}" data-home="{{ root }}/{{ shopContextHome }}" data-supervisor="{{ shopContext.is_supervisor ? '1' : '0' }}"
+        data-discard="{{ translations.shop_context_discard }}" data-changed="{{ translations.shop_context_changed }}"
+        data-open="{{ translations.shop_context_open }}" data-denied="{{ translations.shop_context_denied }}" data-error="{{ translations.shop_context_error }}"></script>
+{% endif %}

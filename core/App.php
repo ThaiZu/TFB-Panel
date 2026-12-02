@@ -51,8 +51,9 @@ class App {
                 // $handler to ['controller'=>..., 'method'=>...]
                 $controllerFQCN = $handler['controller'];
                 $action         = $handler['method'];
-                // Wciąż możesz wstrzyknąć ServiceFactory
-                $serviceFactory = new ServiceFactory();
+                if (!in_array($controllerFQCN, [Auth::class, PwaAuthController::class])) {
+                    $this->middleware->handle();
+                }
 
                 try {
                     // $container zawiera zarówno ServiceFactory jak i wszystkie nowe serwisy
@@ -64,10 +65,6 @@ class App {
                 }
 
 //                $controller     = new $controllerFQCN($serviceFactory);
-                // jeżeli potrzebujesz middleware:
-                if (!in_array($controllerFQCN, [Auth::class, PwaAuthController::class])) {
-                    $this->middleware->handle();
-                }
                 // wywołaj z parametrami z {shopId}, {supplierId}
                 $result = call_user_func_array([$controller, $action], $vars);
                 if ($result instanceof Response) {

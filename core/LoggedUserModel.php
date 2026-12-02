@@ -4,6 +4,7 @@
 class LoggedUserModel{
     private $id;
     private $id_shop;
+    private $panelSessionId;
     private $display_name;
     private $role;
     private $lang_code;
@@ -12,6 +13,7 @@ class LoggedUserModel{
     public function __construct($data)
     {
         $this->id = $data['id_owner'];
+        $this->panelSessionId = (int)($data['panel_session_id'] ?? 0);
         $this->id_shop = $data['owner_id_shop'];
         $this->display_name = $data['owner_name'];
         $this->role = $data['owner_role'];
@@ -29,6 +31,8 @@ class LoggedUserModel{
     public function getId() {
         return $this->id;
     }
+
+    public function getPanelSessionId(): int { return $this->panelSessionId; }
 
     public function getIdShop() {
         return $this->id_shop;

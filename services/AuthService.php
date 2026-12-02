@@ -46,15 +46,39 @@ class AuthService
     private function save(array $result): bool
     {
         if (!is_string($result['token'] ?? null) || !is_string($result['refresh_token'] ?? null) || (int)($result['expires_at'] ?? 0)<=time()) return false;
-        $jwt=new JWTModel($result);$end=$jwt->getSessionExpiresAt();
-        if (!$this->cookieManager->setAuthCookie($jwt,$this->jwtService->getExpiryTokenDate($jwt->getToken()))) return false;
-        if (!$this->cookieManager->setRefreshCookie($jwt,date('Y-m-d H:i:s',$end))) return false;
-        $this->cookie('panel_session_deadline',(string)$end,$end);
-        $user = $this->jwtService->getLoggedUserObj();
+        $jwt = new JWTModel($result);
+        $end = $jwt->getSessionExpiresAt();
+        $decoded = $this->jwtService->getTokenData($jwt->getToken());
+        $user = $decoded['logged_user'] ?? null;
+        if (!$user || empty($decoded['expiry_token_date'])) return false;
+        $context = null;
+        if (isset($result['context'])) {
+            require_once __DIR__.'/../core/PanelShopContext.php';
+            $snapshot = $result['context'];
+            if (!is_array($snapshot) || $user->getPanelSessionId() < 1 || (int)$user->getIdShop() !== (int)($snapshot['shop_id'] ?? 0)
+                || !isset($snapshot['context_version'], $snapshot['shop_name'], $snapshot['is_supervisor'])
+                || !is_array($snapshot['shops'] ?? null)) return false;
+            $context = \App\User\Core\PanelShopContext::fromSession($snapshot, $user->getPanelSessionId());
+        }
+        if (!$this->cookieManager->setAuthCookie($jwt, $decoded['expiry_token_date'])) return false;
+        if (!$this->cookieManager->setRefreshCookie($jwt, date('Y-m-d H:i:s', $end))) return false;
+        $this->cookie('panel_session_deadline', (string)$end, $end);
+        \GlobalRegistry::set('panel_shop_context', $context);
         \GlobalRegistry::set('user', $user);
-        if ($user) \GlobalRegistry::set('lang_code', $user->getLanguageCode());
+        \GlobalRegistry::set('lang_code', $user->getLanguageCode());
         return true;
     }
+    public function switchShop(int $shop, int $version): int
+    {
+        $result = $this->loginRepository->request('switch-shop', [
+            'refresh_token' => $this->cookieManager->getRefreshToken(),
+            'shop_id' => $shop,
+            'context_version' => $version,
+        ]);
+        if (($result['status'] ?? 503) !== 200) return (int)($result['status'] ?? 503);
+        return isset($result['context']) && $this->save($result) ? 200 : 503;
+    }
+
     public function changePin(array $data): array
     {
         $result=$this->loginRepository->request('change-pin',[

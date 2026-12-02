@@ -18,6 +18,21 @@ class ApiClient
         $this->userHeaderProvider = $userHeaderProvider;
     }
 
+    /** A switch can complete between the Panel session check and a downstream API call. */
+    private function execute($ch)
+    {
+        $raw = curl_exec($ch);
+        if (is_string($raw) && curl_getinfo($ch, CURLINFO_HTTP_CODE) === 409) {
+            $body = str_starts_with($raw, 'HTTP/') ? substr($raw, curl_getinfo($ch, CURLINFO_HEADER_SIZE)) : $raw;
+            $error = json_decode($body, true);
+            if (($error['code'] ?? null) === 'PANEL_CONTEXT_CHANGED') {
+                require_once __DIR__.'/PanelShopContext.php';
+                PanelShopContext::rejectStaleRequest();
+            }
+        }
+        return $raw;
+    }
+
     private function getHeaders() {
         $headers = [];
         // The access token can be refreshed by AuthMiddleware after this
@@ -84,7 +99,7 @@ class ApiClient
             curl_setopt($ch, CURLOPT_TIMEOUT, max(1, $timeoutSeconds));
         }
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
 
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
@@ -134,7 +149,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
 
 
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
@@ -168,7 +183,7 @@ class ApiClient
     /** Dedicated MFA transport; does not change shared endpoint or token handling. */
     public function panelAuth(string $operation, array $data): array
     {
-        if (!in_array($operation, ['login','confirm','resend','session','refresh','logout','change-pin'], true)) throw new \InvalidArgumentException('Unknown authentication operation');
+        if (!in_array($operation, ['login','confirm','resend','session','refresh','logout','change-pin','switch-shop'], true)) throw new \InvalidArgumentException('Unknown authentication operation');
         $ch = curl_init($this->baseUrl . '/panel/auth/' . $operation);
         curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_POST=>true,
             CURLOPT_POSTFIELDS=>json_encode($data), CURLOPT_HTTPHEADER=>['Content-Type: application/json'],
@@ -191,7 +206,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
-        $response = curl_exec($ch);
+        $response = $this->execute($ch);
 
         curl_close($ch);
 
@@ -215,7 +230,7 @@ class ApiClient
             curl_setopt($ch, CURLOPT_TIMEOUT_MS, $timeoutMs);
         }
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
 
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -257,7 +272,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "DELETE");
 
-        $response = curl_exec($ch);
+        $response = $this->execute($ch);
 
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
         curl_close($ch);
@@ -285,7 +300,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PUT");
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
 
         $response_code = curl_getinfo($ch)['http_code'];
         $transportError = $result === false ? curl_error($ch) : '';
@@ -326,7 +341,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, "PATCH");
         curl_setopt($ch, CURLOPT_HTTPHEADER, array_merge($headers, ['Content-Type: application/json']));
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
         $response_code = curl_getinfo($ch)['http_code'];
         $response['message'] = "";
         $response['inserted_id'] = -1;
@@ -418,7 +433,7 @@ class ApiClient
         curl_setopt($ch, CURLOPT_POSTFIELDS, $payload);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
 
-        $result = curl_exec($ch);
+        $result = $this->execute($ch);
 
         $response_code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
 

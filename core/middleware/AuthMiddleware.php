@@ -21,7 +21,19 @@ class AuthMiddleware
         try { $valid = $this->authService->ensureValidSession(); }
         catch (\RuntimeException) { http_response_code(503);header('Cache-Control: no-store');echo 'Service temporarily unavailable';exit; }
         if ($valid) {
-            // TODO: odkomentowac po wdrozeniu billing-service
+            $uri = '/' . trim($_GET['url'] ?? '', '/');
+            $context = \GlobalRegistry::get('panel_shop_context');
+            $expected = $_SERVER['HTTP_X_PANEL_CONTEXT'] ?? $_POST['_panel_context'] ?? $_GET['_panel_context'] ?? null;
+            require_once __DIR__.'/../PanelShopContext.php';
+            if (!\App\User\Core\PanelShopContext::acceptsRequest($context, $_SERVER['REQUEST_METHOD'], $expected)) {
+                \App\User\Core\PanelShopContext::rejectStaleRequest();
+            }
+            unset($_POST['_panel_context'], $_GET['_panel_context'], $_REQUEST['_panel_context']);
+            if ($context) {
+                header('X-Panel-Context: ' . $context['marker']);
+                header('Cache-Control: private, no-store');
+            }
+            if (in_array($uri, ['/shop-context', '/shop-context/switch'], true)) return;
             $this->checkLicense();
             $this->checkRoyaltyBlocking();
             return;
