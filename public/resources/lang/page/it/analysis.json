@@ -234,5 +234,7 @@
   "download_products_pdf": "Scarica il report PDF",
   "download_raw_planogram": "Scarica il planogramma grezzo",
   "full_product_equivalent": "Equivalente del prodotto intero",
-  "full_product_equivalent_sold": "Equivalente del prodotto intero venduto"
+  "full_product_equivalent_sold": "Equivalente del prodotto intero venduto",
+  "analysis_load_error": "Impossibile caricare i dati, quindi nessun valore è mostrato. Controlla la connessione e riprova.",
+  "analysis_retry": "Riprova"
 }

@@ -34,6 +34,8 @@
         </div>
     </div>
 </div>
+{% include 'analysis/_load_error.twig' with {load_error_id: 'rd-load-error', load_content_id: 'rd-content'} %}
+<div id="rd-content">
 {# ── Wiersz KPI ────────────────────────────────────────────────────── #}
 <div class="row g-3 mb-3">
     <div class="col-6 col-md-3">
@@ -345,6 +347,7 @@
         </div>
     </div>
 </div>
+</div>{# /#rd-content #}
 {% endblock %}
 {% block scripts %}
 <script src="{{ root }}/assets/vendors/chartjs/Chart.bundle.min.js"></script>
@@ -1270,7 +1273,7 @@ async function loadData(dateFrom, dateTo) {
         return { current: json.current ?? [], prev: json.previous ?? [] };
     } catch (e) {
         console.error('Błąd ładowania danych:', e);
-        return { current: [], prev: [] };
+        return { current: [], prev: [], failed: true };
     } finally {
         spinner.classList.add('d-none');
     }
@@ -1293,6 +1296,7 @@ async function applyFilter(filter, customFrom = null, customTo = null) {
         label    = range.label;
     }
     document.getElementById('rd-period-label').textContent = label;
+    FbAnalysisLoad.start('rd-load-error');
     showSkeletons();
 
     // Iteracja 5 — ładuj targety roczne dla zakresu (równolegle z danymi)
@@ -1301,6 +1305,12 @@ async function applyFilter(filter, customFrom = null, customTo = null) {
         loadData(dateFrom, dateTo),
         ...years.map(y => loadYearlyTargets(y))
     ]);
+
+    if (data.failed) {
+        // Błąd sieci ≠ brak sprzedaży: nie renderuj zer, pokaż błąd z ponowieniem.
+        FbAnalysisLoad.fail('rd-load-error', () => applyFilter(filter, customFrom, customTo));
+        return;
+    }
 
     // Scalamy targety roczne do RD.targetsByMonth
     for (const map of yearlyTargetsMaps) {

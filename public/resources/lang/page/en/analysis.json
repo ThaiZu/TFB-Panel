@@ -236,5 +236,7 @@
     "full_product_equivalent": "Full product equivalent",
     "full_product_equivalent_sold": "Full product equivalent sold",
     "metric_waste_pct": "Waste cost (% of revenue)",
-    "waste_pct_note": "Waste value (gross recipe cost) / net revenue × 100. Based on waste records."
+    "waste_pct_note": "Waste value (gross recipe cost) / net revenue × 100. Based on waste records.",
+    "analysis_load_error": "The data could not be loaded, so no figures are shown. Check your connection and try again.",
+    "analysis_retry": "Try again"
 }

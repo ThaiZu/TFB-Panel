@@ -19,6 +19,7 @@
                         <p class="text-subtitle text-muted mb-0">{{ translations.manual_stocktaking_subtitle }}</p>
                     </div>
                     <div class="d-flex align-items-center gap-2">
+                        <small class="text-muted" id="id_draft_status" aria-live="polite"></small>
                         <span class="badge bg-secondary fs-6" id="id_badge_modified">
                             <i class="bi bi-pencil-square"></i> <span id="id_modified_count">0</span> {{ translations.entries }}
                         </span>
@@ -26,6 +27,17 @@
                 </div>
 
                 <div class="card-body fb-card-body">
+
+                    {# Szkic przywrócony z tego urządzenia (localStorage) #}
+                    {# hidden na zewnętrznym elemencie: .d-flex nadpisałoby [hidden] #}
+                    <div class="alert alert-info fb-stk-draft" id="id_draft_notice" role="status" hidden>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <span><i class="bi bi-clock-history me-1" aria-hidden="true"></i><span id="id_draft_notice_text"></span></span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" onclick="discardDraft()">
+                                {{ translations.stocktaking_draft_discard }}
+                            </button>
+                        </div>
+                    </div>
 
                     {# ── Pasek narzędzi ── #}
                     <div class="row g-2 mb-3 align-items-end">
@@ -171,14 +183,27 @@
                 </div>
                 <div class="modal-body p-0">
 
-                    {# Alert o zerach #}
-                    <div class="alert alert-warning rounded-0 mb-0 d-flex gap-2 align-items-start border-0 border-bottom">
-                        <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1"></i>
-                        <div>
-                            <strong>{{ translations.warning }}:</strong> {{ translations.warning_zero_qty }}
-                            <span id="id_summary_zero_info" class="ms-1"></span>
+                    {# Niepoliczone pozycje: nigdy nie zapisujemy ich po cichu jako 0 #}
+                    <div class="alert alert-warning rounded-0 mb-0 border-0 border-bottom" id="id_summary_uncounted" hidden>
+                        <div class="d-flex flex-wrap gap-2 align-items-start">
+                            <i class="bi bi-exclamation-triangle-fill flex-shrink-0 mt-1" aria-hidden="true"></i>
+                            <div class="flex-grow-1">
+                                <strong id="id_summary_uncounted_title"></strong>
+                                <div>{{ translations.stocktaking_uncounted_hint }}</div>
+                                <div class="form-check mt-2 mb-0">
+                                    <input class="form-check-input" type="checkbox" id="id_summary_zero_uncounted" onchange="updateAcceptState()">
+                                    <label class="form-check-label fw-semibold" for="id_summary_zero_uncounted" id="id_summary_zero_uncounted_label"></label>
+                                </div>
+                            </div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary fb-stk-btn" onclick="setSummaryMode('uncounted')">
+                                <i class="bi bi-funnel"></i> {{ translations.stocktaking_show_uncounted }}
+                            </button>
                         </div>
                     </div>
+                    <div class="alert alert-success rounded-0 mb-0 border-0 border-bottom" id="id_summary_all_counted" hidden>
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>{{ translations.stocktaking_all_counted }}
+                    </div>
+                    <div class="px-3 py-2 border-bottom small text-muted" id="id_summary_zero_info" hidden></div>
 
                     {# Pasek filtrowania #}
                     <div class="p-3 border-bottom bg-light d-flex flex-wrap gap-2 align-items-center">
@@ -191,9 +216,9 @@
                         <div class="d-flex gap-2 ms-auto align-items-center flex-wrap">
                             <div class="form-check form-switch mb-0">
                                 <input class="form-check-input" type="checkbox" id="id_summary_only_filled"
-                                       onchange="filterSummary(document.getElementById('id_summary_search').value)">
+                                       onchange="setSummaryMode(this.checked ? 'counted' : 'all')">
                                 <label class="form-check-label" for="id_summary_only_filled">
-                                    <small>{{ translations.filter_only_filled }}</small>
+                                    <small>{{ translations.stocktaking_filter_only_counted }}</small>
                                 </label>
                             </div>
                             <span class="badge bg-secondary" id="id_summary_count">0 {{ translations.total_items }}</span>
@@ -257,6 +282,12 @@
         .pack-btns .btn-pack:hover  { background:#0d6efd; color:#fff; }
         .pack-btns .btn-pack:active { background:#0a58ca; color:#fff; }
 
+        .qty-group .inp-qty::placeholder { color:#adb5bd; }
+
+        /* ── Szkic i podsumowanie ── */
+        .fb-stk-draft .btn, .fb-stk-btn { border-radius:8px; }
+        .fb-stk-uncounted { color:var(--fb-warning, #6b4420); font-weight:600; white-space:nowrap; }
+
         /* ── Row states ── */
         tr.row-inventory { border-left:4px solid #198754; }
         tr.row-manual    { border-left:4px solid #ffc107; }
@@ -297,7 +328,17 @@
             filledLabel:                      {{ translations.entries|json_encode|raw }},
             uzupelniono:                      {{ translations.entries|json_encode|raw }},
             pozycji:                          {{ translations.total_items|json_encode|raw }},
+            notCounted:                       {{ translations.stocktaking_not_counted|json_encode|raw }},
+            uncountedTitle:                   {{ translations.stocktaking_uncounted_title|json_encode|raw }},
+            uncountedConfirmZero:             {{ translations.stocktaking_uncounted_confirm_zero|json_encode|raw }},
+            countedZeroInfo:                  {{ translations.stocktaking_counted_zero_info|json_encode|raw }},
+            saving:                           {{ translations.stocktaking_saving|json_encode|raw }},
+            addPack:                          {{ translations.stocktaking_add_pack|json_encode|raw }},
+            draftRestored:                    {{ translations.stocktaking_draft_restored|json_encode|raw }},
+            draftSaved:                       {{ translations.stocktaking_draft_saved|json_encode|raw }},
+            draftDiscardConfirm:              {{ translations.stocktaking_draft_discard_confirm|json_encode|raw }},
         };
+        const SHOP_ID = {{ user.idShop|json_encode|raw }};
 
         /* ──────────────────────────────────────────────────
            1. DANE Z BACKENDU
@@ -314,7 +355,7 @@
                         name: {{ m.getMaterialName()|json_encode|raw }},
                         id_category: {{ m.getIdCategory() }},
                         category_name: {{ m.getCategoryName()|json_encode|raw }},
-                        remaining_qty: 0,
+                        remaining_qty: null,
                         current_qty: {{ m.getCurrentQuantity() is not null ? m.getCurrentQuantity() : 'null' }},
                         unit: {{ m.getUnitName() is not null ? m.getUnitName()|json_encode|raw : '""' }},
                         _source: 'inventory'
@@ -333,7 +374,7 @@
                 id_category: {{ m.getIdCategory() }},
                 category_name: {{ m.getCategoryName()|json_encode|raw }},
                 unit: {{ m.getUnitName()|json_encode|raw }},
-                remaining_qty: 0,
+                remaining_qty: null,
                 _source: 'manual'
             }{% if not loop.last %},{% endif %}
             {% endfor %}
@@ -357,7 +398,7 @@
            2. STAN APLIKACJI
         ────────────────────────────────────────────────── */
         const invIndex           = new Map();  // id_category -> catData
-        const origValues         = new Map();  // id_material -> { remaining_qty }
+        const origValues         = new Map();  // id_material -> { remaining_qty } (null = niepoliczone)
         const inventoryMaterialIds = new Set();
         let modifiedSet    = new Set();
         let currentSort    = { field: null, dir: 1 };
@@ -474,8 +515,8 @@
             if (currentSort.field) {
                 const f = currentSort.field, d = currentSort.dir;
                 rows.sort((a, b) => {
-                    const va = f === 'name' ? a[f].toLowerCase() : (a[f] ?? 0);
-                    const vb = f === 'name' ? b[f].toLowerCase() : (b[f] ?? 0);
+                    const va = f === 'name' ? a[f].toLowerCase() : (a[f] ?? -1);
+                    const vb = f === 'name' ? b[f].toLowerCase() : (b[f] ?? -1);
                     return va < vb ? -d : va > vb ? d : 0;
                 });
             }
@@ -553,7 +594,7 @@
                 ? `<div class="pack-btns">${packs.map(sz =>
                     `<button type="button" class="btn-pack"
                         onclick="incByPack(${m.id_material},${sz})"
-                        title="Dodaj ${sz} ${escapeHtml(m.unit || 'szt')}">+${sz}</button>`
+                        title="${escapeHtml(T.addPack.replace('{size}', sz).replace('{unit}', m.unit || '').trim())}">+${sz}</button>`
                   ).join('')}</div>`
                 : '';
 
@@ -565,7 +606,8 @@
                     <div class="qty-group">
                         <button type="button" class="btn-qty" onclick="inc(${m.id_material},-1)">−</button>
                         <input type="number" min="0" inputmode="decimal" class="inp-qty"
-                               data-field="remaining_qty" value="${m.remaining_qty ?? 0}"
+                               data-field="remaining_qty" value="${m.remaining_qty ?? ''}"
+                               placeholder="—" aria-label="${escapeHtml(m.name)}"
                                onchange="syncModel(${m.id_material},this.value)">
                         <span class="unit-badge">${escapeHtml(m.unit || '')}</span>
                         <button type="button" class="btn-qty" onclick="inc(${m.id_material},1)">+</button>
@@ -586,12 +628,18 @@
             return allMaterials.find(m => m.id_material === idMaterial) || null;
         }
 
+        /** Puste pole = pozycja niepoliczona (null). 0 jest zapisywane tylko, gdy użytkownik je wpisze. */
         function syncModel(idMaterial, value) {
-            let val = parseFloat(value);
-            if (isNaN(val) || val < 0) val = 0;
-
             const item = _findItem(idMaterial);
             if (!item) return;
+
+            const raw = String(value ?? '').trim();
+            let val = raw === '' ? null : parseFloat(raw);
+            if (val !== null && (isNaN(val) || val < 0)) {
+                const inp = document.querySelector(`tr[data-id='${idMaterial}'] input[data-field='remaining_qty']`);
+                if (inp) inp.value = item.remaining_qty ?? '';
+                return;
+            }
 
             item.remaining_qty = val;
 
@@ -601,6 +649,7 @@
 
             updateModifiedBadge();
             updateProgressFromCurrentCategory();
+            saveDraft();
             const tr = document.querySelector(`tr[data-id='${idMaterial}']`);
             if (tr) tr.classList.toggle('row-modified', modifiedSet.has(idMaterial));
         }
@@ -634,7 +683,7 @@
             const wrap = document.getElementById('id_progress_wrap');
             if (!allMats.length) { wrap.style.display = 'none'; return; }
             wrap.style.display = 'block';
-            const filled = allMats.filter(m => m.remaining_qty > 0).length;
+            const filled = allMats.filter(isCounted).length;
             const pct    = Math.round(filled / allMats.length * 100);
             document.getElementById('id_progress_label').textContent =
                 `${T.filledOf} ${filled} / ${allMats.length} ${T.pozycji}`;
@@ -684,6 +733,7 @@
                     : modifiedSet.add(m.id_material);
             });
             updateModifiedBadge();
+            saveDraft();
             render();
         }
 
@@ -701,27 +751,57 @@
             return all;
         }
 
+        /** 'counted' | 'all' | 'uncounted' */
+        let summaryMode = 'counted';
+
+        function uncountedInventory() {
+            const r = [];
+            materialsInInventory.forEach(c => c.materials.forEach(m => { if (!isCounted(m)) r.push(m); }));
+            return r;
+        }
+
         function openSummary() {
             document.getElementById('id_summary_search').value = '';
+            document.getElementById('id_summary_zero_uncounted').checked = false;
+            summaryMode = 'counted';
             document.getElementById('id_summary_only_filled').checked = true;
-            renderSummary('', true);
+            renderSummaryState();
+            renderSummary('', summaryMode);
             new bootstrap.Modal(document.getElementById('summaryModal')).show();
         }
 
-        function renderSummary(q, onlyFilled) {
+        function setSummaryMode(mode) {
+            summaryMode = mode;
+            document.getElementById('id_summary_only_filled').checked = mode === 'counted';
+            filterSummary(document.getElementById('id_summary_search').value);
+        }
+
+        /** Stan nad tabelą: liczba niepoliczonych pozycji z magazynu i jawna zgoda na zapis ich jako 0. */
+        function renderSummaryState() {
+            const uncounted = uncountedInventory().length;
+            const zeros = buildSummaryRows().filter(m => m.remaining_qty === 0).length;
+            document.getElementById('id_summary_uncounted').hidden = uncounted === 0;
+            document.getElementById('id_summary_all_counted').hidden = uncounted > 0;
+            document.getElementById('id_summary_uncounted_title').textContent = T.uncountedTitle.replace('{count}', uncounted);
+            document.getElementById('id_summary_zero_uncounted_label').textContent = T.uncountedConfirmZero.replace('{count}', uncounted);
+            const zeroInfo = document.getElementById('id_summary_zero_info');
+            zeroInfo.hidden = zeros === 0;
+            zeroInfo.textContent = T.countedZeroInfo.replace('{count}', zeros);
+            updateAcceptState();
+        }
+
+        function updateAcceptState() {
+            const blocked = uncountedInventory().length > 0
+                && !document.getElementById('id_summary_zero_uncounted').checked;
+            document.getElementById('id_saveAndGenPDF').disabled = blocked;
+        }
+
+        function renderSummary(q, mode) {
             const tbody = document.getElementById('id_summary_tbody');
             let rows = buildSummaryRows();
 
-            // Aktualizuj info o zerach w alercie
-            const zeroCount = rows.filter(m => m.remaining_qty === 0 || m.remaining_qty === null).length;
-            const zeroInfo  = document.getElementById('id_summary_zero_info');
-            if (zeroInfo) {
-                zeroInfo.innerHTML = zeroCount > 0
-                    ? `<span class="badge bg-warning text-dark">${zeroCount} ${T.zerosCount}</span>`
-                    : `<span class="badge bg-success">${T.allPositionsFilled}</span>`;
-            }
-
-            if (onlyFilled) rows = rows.filter(m => m.remaining_qty > 0);
+            if (mode === 'counted') rows = rows.filter(isCounted);
+            if (mode === 'uncounted') rows = rows.filter(m => !isCounted(m));
             if (q) rows = rows.filter(m => m.name.toLowerCase().includes(q.toLowerCase().trim()));
 
             tbody.innerHTML = '';
@@ -729,7 +809,7 @@
             rows.forEach((m, idx) => {
                 const tr = document.createElement('tr');
                 tr.style.borderLeft = m._source === 'inventory' ? '3px solid #198754' : '3px solid #ffc107';
-                if (m.remaining_qty > 0) tr.classList.add('table-info');
+                if (isCounted(m)) tr.classList.add('table-info');
 
                 const statusBadge = m._source === 'inventory'
                     ? `<span class="badge bg-success-subtle text-success border border-success-subtle">{{ translations.stock_system_short }}</span>`
@@ -741,9 +821,9 @@
                     : rawName;
 
                 const unit   = m.unit ? ` <small class="text-muted">${escapeHtml(m.unit)}</small>` : '';
-                const rqVal  = m.remaining_qty > 0
+                const rqVal  = isCounted(m)
                     ? `<strong>${m.remaining_qty}</strong>${unit}`
-                    : `<span class="text-muted">—</span>`;
+                    : `<span class="fb-stk-uncounted"><i class="bi bi-exclamation-triangle"></i> ${escapeHtml(T.notCounted)}</span>`;
                 const sysVal = (m._source === 'inventory' && m.current_qty !== null && m.current_qty !== undefined)
                     ? `<span class="text-muted">${m.current_qty}${m.unit ? ' ' + escapeHtml(m.unit) : ''}</span>`
                     : `<span class="text-muted">—</span>`;
@@ -760,7 +840,7 @@
             tbody.appendChild(frag);
 
             const allRows     = buildSummaryRows();
-            const filledCount = allRows.filter(m => m.remaining_qty > 0).length;
+            const filledCount = allRows.filter(isCounted).length;
             const invTotal    = allRows.filter(m => m._source === 'inventory').length;
             document.getElementById('id_summary_count').textContent = `${rows.length} ${T.totalItems}`;
             document.getElementById('id_summary_stats').textContent =
@@ -768,7 +848,7 @@
         }
 
         function filterSummary(q) {
-            renderSummary(q, document.getElementById('id_summary_only_filled').checked);
+            renderSummary(q, summaryMode);
         }
 
         /* ──────────────────────────────────────────────────
@@ -776,15 +856,18 @@
         ────────────────────────────────────────────────── */
         function saveAndGenPDF() {
             const btn = document.getElementById('id_saveAndGenPDF');
+            // Niepoliczone pozycje z magazynu trafiają do zapisu jako 0 wyłącznie po jawnym potwierdzeniu.
+            const zeroUncounted = document.getElementById('id_summary_zero_uncounted').checked;
+            if (uncountedInventory().length > 0 && !zeroUncounted) { updateAcceptState(); return; }
             btn.disabled = true;
-            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span> Zapisywanie\u2026';
+            btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> ${escapeHtml(T.saving)}`;
 
             const payload = [];
             materialsInInventory.forEach(c => {
                 c.materials.forEach(m => {
                     payload.push({
                         id_material:                   m.id_material,
-                        counted_quantity_in_base_unit: m.remaining_qty,
+                        counted_quantity_in_base_unit: isCounted(m) ? m.remaining_qty : 0,
                         currency:                      'EUR'
                     });
                 });
@@ -810,6 +893,7 @@
                         btn.innerHTML = `<i class="bi bi-check2-circle"></i> ${T.savedSuccess}`;
                         modifiedSet.clear();
                         updateModifiedBadge();
+                        clearDraft();
 
                         try {
                             downloadPdf(
@@ -842,8 +926,98 @@
         }
 
         /* ──────────────────────────────────────────────────
+           12b. SZKIC (localStorage) I OCHRONA PRZED WYJŚCIEM
+        ────────────────────────────────────────────────── */
+        const DRAFT_KEY     = 'tfb.manualStocktakingDraft.' + SHOP_ID;
+        const DRAFT_MAX_AGE = 3 * 24 * 60 * 60 * 1000;
+
+        function countableItems() {
+            const r = [];
+            materialsInInventory.forEach(c => c.materials.forEach(m => r.push(m)));
+            allMaterials.forEach(m => { if (!inventoryMaterialIds.has(m.id_material)) r.push(m); });
+            return r;
+        }
+
+        function formatDraftDate(ts, withDate) {
+            const opts = withDate ? { dateStyle: 'short', timeStyle: 'short' } : { timeStyle: 'short' };
+            try { return new Date(ts).toLocaleString(document.documentElement.lang || undefined, opts); }
+            catch (e) { return new Date(ts).toLocaleString(); }
+        }
+
+        function saveDraft() {
+            const values = {};
+            countableItems().forEach(m => { if (isCounted(m)) values[m.id_material] = m.remaining_qty; });
+            const status = document.getElementById('id_draft_status');
+            try {
+                if (!Object.keys(values).length) {
+                    localStorage.removeItem(DRAFT_KEY);
+                    status.textContent = '';
+                    return;
+                }
+                const savedAt = Date.now();
+                localStorage.setItem(DRAFT_KEY, JSON.stringify({ savedAt, values }));
+                status.textContent = T.draftSaved.replace('{time}', formatDraftDate(savedAt, false));
+            } catch (e) {
+                status.textContent = '';
+            }
+        }
+
+        function clearDraft() {
+            try { localStorage.removeItem(DRAFT_KEY); } catch (e) { /* brak dostępu do localStorage */ }
+            document.getElementById('id_draft_status').textContent = '';
+            document.getElementById('id_draft_notice').hidden = true;
+        }
+
+        function restoreDraft() {
+            let draft = null;
+            try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { draft = null; }
+            if (!draft || !draft.values || !draft.savedAt) return;
+            if (Date.now() - draft.savedAt > DRAFT_MAX_AGE) { clearDraft(); return; }
+
+            let restored = 0;
+            Object.entries(draft.values).forEach(([id, qty]) => {
+                const item = _findItem(parseInt(id, 10));
+                const val  = parseFloat(qty);
+                if (!item || isNaN(val) || val < 0) return;
+                item.remaining_qty = val;
+                modifiedSet.add(item.id_material);
+                restored++;
+            });
+            if (!restored) { clearDraft(); return; }
+
+            updateModifiedBadge();
+            document.getElementById('id_draft_notice_text').textContent = T.draftRestored
+                .replace('{count}', restored)
+                .replace('{date}', formatDraftDate(draft.savedAt, true));
+            document.getElementById('id_draft_notice').hidden = false;
+            document.getElementById('id_draft_status').textContent =
+                T.draftSaved.replace('{time}', formatDraftDate(draft.savedAt, false));
+        }
+
+        function discardDraft() {
+            if (!confirm(T.draftDiscardConfirm)) return;
+            countableItems().forEach(m => { m.remaining_qty = null; });
+            modifiedSet.clear();
+            updateModifiedBadge();
+            clearDraft();
+            if (currentCategoryId !== -1) render();
+        }
+
+        window.addEventListener('beforeunload', event => {
+            if (modifiedSet.size === 0) return;
+            event.preventDefault();
+            event.returnValue = '';
+        });
+
+        restoreDraft();
+
+        /* ──────────────────────────────────────────────────
            13. HELPERS
         ────────────────────────────────────────────────── */
+        function isCounted(m) {
+            return m.remaining_qty !== null && m.remaining_qty !== undefined;
+        }
+
         function escapeHtml(str) {
             return String(str).replace(/[&<>"']/g,
                 s => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[s]));

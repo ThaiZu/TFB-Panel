@@ -392,5 +392,19 @@
     "allergen.title2": "Alergeny",
     "allergen.names": "Alergeny: {names}",
     "scheduled_price": "Cena zaplanowana",
-    "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana."
+    "op_panel_hint": "Ceny OPEN ustala Admin. Jeśli cena centralna nie została ustalona, musisz podać cenę dla swojego sklepu przy przyjęciu; po jej ustaleniu w Adminie edycja jest zablokowana.",
+    "stocktaking_not_counted": "Nie policzono",
+    "stocktaking_uncounted_title": "Niepoliczone pozycje z magazynu: {count}",
+    "stocktaking_uncounted_hint": "Policz je albo potwierdź poniżej, że mają zostać zapisane ze stanem 0. Bez tego inwentaryzacji nie można zaakceptować.",
+    "stocktaking_uncounted_confirm_zero": "Zapisz te pozycje ({count}) ze stanem 0",
+    "stocktaking_show_uncounted": "Pokaż niepoliczone",
+    "stocktaking_all_counted": "Wszystkie pozycje z magazynu są policzone.",
+    "stocktaking_counted_zero_info": "Pozycje policzone jako 0: {count}. Ich stan zostanie zapisany jako 0.",
+    "stocktaking_filter_only_counted": "Tylko policzone",
+    "stocktaking_saving": "Zapisywanie…",
+    "stocktaking_add_pack": "Dodaj {size} {unit}",
+    "stocktaking_draft_restored": "Przywrócono szkic z {date}: {count} wprowadzonych ilości.",
+    "stocktaking_draft_saved": "Szkic zapisany na tym urządzeniu o {time}",
+    "stocktaking_draft_discard": "Odrzuć szkic",
+    "stocktaking_draft_discard_confirm": "Odrzucić szkic? Wprowadzone ilości zostaną usunięte, a pozycje znów będą niepoliczone."
 }

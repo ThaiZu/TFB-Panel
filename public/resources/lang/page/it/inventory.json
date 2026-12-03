@@ -10,5 +10,14 @@
   "minimum_quantity_day": "Quantità minima [1 giorno]",
   "product": "Prodotto",
   "save": "Salva",
-  "stock_erased": "Stock cancellato"
+  "stock_erased": "Stock cancellato",
+    "erase_stock_zone_title": "Cancella tutto lo stock dei materiali",
+    "erase_stock_zone_text": "Cancella le quantità attuali di tutti i materiali di questo negozio. Usalo solo prima di ricominciare un inventario completo.",
+    "erase_stock_open": "Cancella stock…",
+    "erase_stock_modal_title": "Cancellare lo stock dei materiali?",
+    "erase_stock_modal_text": "Le quantità attuali dei materiali elencati ({count}) verranno cancellate. L’operazione non può essere annullata dal Panel.",
+    "erase_stock_type_label": "Per confermare, digita {word}",
+    "erase_stock_word": "CANCELLA",
+    "erase_stock_submit": "Cancella stock",
+    "cancel": "Annulla"
 }

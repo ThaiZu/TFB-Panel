@@ -385,5 +385,19 @@
     "allergen.lupin": "Lupini",
     "allergen.molluscs": "Molluschi",
     "scheduled_price": "Prezzo programmato",
-    "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata."
+    "op_panel_hint": "I prezzi OPEN sono impostati in Admin. Senza prezzo centrale devi inserire un prezzo per il tuo negozio alla ricezione; dopo l’impostazione in Admin la modifica è bloccata.",
+    "stocktaking_not_counted": "Non contato",
+    "stocktaking_uncounted_title": "Materiali in magazzino non contati: {count}",
+    "stocktaking_uncounted_hint": "Contali, oppure conferma qui sotto che devono essere salvati con giacenza 0. Altrimenti l’inventario non può essere accettato.",
+    "stocktaking_uncounted_confirm_zero": "Salva questi materiali ({count}) con giacenza 0",
+    "stocktaking_show_uncounted": "Mostra non contati",
+    "stocktaking_all_counted": "Tutti i materiali in magazzino sono contati.",
+    "stocktaking_counted_zero_info": "Materiali contati come 0: {count}. La loro giacenza sarà salvata come 0.",
+    "stocktaking_filter_only_counted": "Solo contati",
+    "stocktaking_saving": "Salvataggio…",
+    "stocktaking_add_pack": "Aggiungi {size} {unit}",
+    "stocktaking_draft_restored": "Bozza del {date} ripristinata: {count} quantità inserite.",
+    "stocktaking_draft_saved": "Bozza salvata su questo dispositivo alle {time}",
+    "stocktaking_draft_discard": "Elimina bozza",
+    "stocktaking_draft_discard_confirm": "Eliminare la bozza? Le quantità inserite verranno cancellate e i materiali torneranno non contati."
 }

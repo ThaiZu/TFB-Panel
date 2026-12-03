@@ -392,5 +392,19 @@
     "allergen.title2": "Allergenen",
     "allergen.names": "Allergenen: {names}",
     "scheduled_price": "Geplande prijs",
-    "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd."
+    "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd.",
+    "stocktaking_not_counted": "Niet geteld",
+    "stocktaking_uncounted_title": "Niet getelde voorraadgrondstoffen: {count}",
+    "stocktaking_uncounted_hint": "Tel ze, of bevestig hieronder dat ze met een voorraad van 0 moeten worden opgeslagen. Anders kan de inventarisatie niet worden geaccepteerd.",
+    "stocktaking_uncounted_confirm_zero": "Deze grondstoffen ({count}) opslaan met voorraad 0",
+    "stocktaking_show_uncounted": "Niet getelde tonen",
+    "stocktaking_all_counted": "Alle voorraadgrondstoffen zijn geteld.",
+    "stocktaking_counted_zero_info": "Als 0 geteld: {count}. Hun voorraad wordt als 0 opgeslagen.",
+    "stocktaking_filter_only_counted": "Alleen getelde",
+    "stocktaking_saving": "Opslaan…",
+    "stocktaking_add_pack": "{size} {unit} toevoegen",
+    "stocktaking_draft_restored": "Concept van {date} hersteld: {count} ingevoerde hoeveelheden.",
+    "stocktaking_draft_saved": "Concept opgeslagen op dit apparaat om {time}",
+    "stocktaking_draft_discard": "Concept verwijderen",
+    "stocktaking_draft_discard_confirm": "Concept verwijderen? De ingevoerde hoeveelheden worden gewist en de grondstoffen zijn weer niet geteld."
 }

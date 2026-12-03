@@ -392,5 +392,19 @@
     "allergen.title2": "Allergènes",
     "allergen.names": "Allergènes : {names}",
     "scheduled_price": "Prix planifié",
-    "op_panel_hint": "Les prix OPEN sont définis dans Admin. Sans prix central, vous devez saisir un prix pour votre magasin lors de la réception ; une fois le prix défini dans Admin, la modification est bloquée."
+    "op_panel_hint": "Les prix OPEN sont définis dans Admin. Sans prix central, vous devez saisir un prix pour votre magasin lors de la réception ; une fois le prix défini dans Admin, la modification est bloquée.",
+    "stocktaking_not_counted": "Non compté",
+    "stocktaking_uncounted_title": "Matières du stock non comptées : {count}",
+    "stocktaking_uncounted_hint": "Comptez-les, ou confirmez ci-dessous qu’elles doivent être enregistrées avec un stock de 0. Sinon, l’inventaire ne peut pas être accepté.",
+    "stocktaking_uncounted_confirm_zero": "Enregistrer ces matières ({count}) avec un stock de 0",
+    "stocktaking_show_uncounted": "Afficher les non comptées",
+    "stocktaking_all_counted": "Toutes les matières du stock sont comptées.",
+    "stocktaking_counted_zero_info": "Matières comptées à 0 : {count}. Leur stock sera enregistré à 0.",
+    "stocktaking_filter_only_counted": "Uniquement les comptées",
+    "stocktaking_saving": "Enregistrement…",
+    "stocktaking_add_pack": "Ajouter {size} {unit}",
+    "stocktaking_draft_restored": "Brouillon du {date} restauré : {count} quantités saisies.",
+    "stocktaking_draft_saved": "Brouillon enregistré sur cet appareil à {time}",
+    "stocktaking_draft_discard": "Effacer le brouillon",
+    "stocktaking_draft_discard_confirm": "Effacer le brouillon ? Les quantités saisies seront supprimées et les matières redeviendront non comptées."
 }

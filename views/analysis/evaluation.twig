@@ -37,6 +37,8 @@
     </div>
 </div>
 
+{% include 'analysis/_load_error.twig' with {load_error_id: 'ev-load-error', load_content_id: 'ev-grid'} %}
+
 {# ── Siatka metryk ──────────────────────────────────────────────────── #}
 <div id="ev-grid">
     {# Skeleton placeholders #}
@@ -294,7 +296,7 @@ async function loadData(year, month) {
         return await resp.json();
     } catch (e) {
         console.error('Błąd ładowania ewaluacji:', e);
-        return [];
+        return null; // błąd ≠ brak danych
     } finally {
         spinner.classList.add('d-none');
     }
@@ -332,14 +334,23 @@ function exportCsv(data, year, month) {
 /* ── Inicjalizacja ─────────────────────────────────────────────── */
 let currentData = EV.data;
 
-document.getElementById('ev-apply').addEventListener('click', async () => {
-    const year  = parseInt(document.getElementById('ev-year').value);
-    const month = parseInt(document.getElementById('ev-month').value);
+async function loadAndRender(year, month) {
+    FbAnalysisLoad.start('ev-load-error');
     const skeletonCol = `<div class="col-12 col-md-6 col-xl-4"><div class="ev-card"><div class="ev-skeleton" style="height:100px"></div></div></div>`;
     document.getElementById('ev-grid-direct').innerHTML   = Array(3).fill(skeletonCol).join('');
     document.getElementById('ev-grid-indirect').innerHTML = Array(5).fill(skeletonCol).join('');
-    currentData = await loadData(year, month);
+    const data = await loadData(year, month);
+    if (data === null) {
+        currentData = [];
+        FbAnalysisLoad.fail('ev-load-error', () => loadAndRender(year, month));
+        return;
+    }
+    currentData = data;
     renderGrid(currentData);
+}
+
+document.getElementById('ev-apply').addEventListener('click', () => {
+    loadAndRender(parseInt(document.getElementById('ev-year').value), parseInt(document.getElementById('ev-month').value));
 });
 
 document.getElementById('ev-export-csv').addEventListener('click', () => {

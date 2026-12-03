@@ -53,6 +53,8 @@
     </div>
 </div>
 
+{% include 'analysis/_load_error.twig' with {load_error_id: 'b2b-load-error', load_content_id: 'b2b-monthly-content'} %}
+<div id="b2b-monthly-content">
 {# ── KPI ─────────────────────────────────────────────────────────── #}
 <div class="b2b-section-hdr" id="b2b-period-label">{{ translations.b2b_kpi_section ?? 'Wskaźniki bieżącego okresu' }}</div>
 <div id="b2b-kpi-grid" class="row g-3 mb-4">
@@ -81,6 +83,8 @@
         </div>
     </div>
 </div>
+
+</div>{# /#b2b-monthly-content #}
 
 {# ── Informacja kontekstowa (pełna szerokość) ───────────────────── #}
 <div class="d-flex align-items-start gap-3 mb-4 px-1" style="background:var(--b2b-sf2);border:0.5px solid var(--b2b-bd);border-radius:10px;padding:12px 16px">
@@ -113,6 +117,8 @@
     </div>
 </div>
 
+{% include 'analysis/_load_error.twig' with {load_error_id: 'b2b-chart-load-error', load_content_id: 'b2b-chart-content'} %}
+<div id="b2b-chart-content">
 <div class="card fb-card mb-4">
     <div class="fb-card-body card-body">
         <div class="d-flex align-items-center gap-3 mb-3 flex-wrap">
@@ -130,6 +136,7 @@
     </div>
 </div>
 
+</div>{# /#b2b-chart-content #}
 {% endblock %}
 {% block scripts %}
 <script src="{{ root }}/assets/vendors/chartjs/Chart.bundle.min.js"></script>
@@ -368,35 +375,45 @@ async function loadDashboard(year, month) {
 /* ── Zdarzenia ─────────────────────────────────────────────────── */
 
 // Sekcja 1 — KPI miesięczne
-document.getElementById('b2b-apply').addEventListener('click', async () => {
-    const year  = parseInt(document.getElementById('b2b-year').value);
-    const month = parseInt(document.getElementById('b2b-month').value);
-
+async function loadMonthly(year, month) {
+    FbAnalysisLoad.start('b2b-load-error');
     document.getElementById('b2b-kpi-grid').innerHTML = Array(6).fill(
         `<div class="col-6 col-md-4 col-xl-2"><div class="b2b-kpi-card"><div class="b2b-skeleton" style="height:90px"></div></div></div>`
     ).join('');
 
     const data = await loadDashboard(year, month);
-    if (data) {
-        renderKPI(data);
-        renderDonut(data);
+    if (!data) {
+        // Błąd sieci ≠ brak sprzedaży B2B: ukryj sekcję i zaproponuj ponowienie.
+        FbAnalysisLoad.fail('b2b-load-error', () => loadMonthly(year, month));
+        return;
     }
+    renderKPI(data);
+    renderDonut(data);
+}
+
+document.getElementById('b2b-apply').addEventListener('click', () => {
+    loadMonthly(parseInt(document.getElementById('b2b-year').value), parseInt(document.getElementById('b2b-month').value));
 });
 
 // Sekcja 2 — Wykres roczny (niezależny od sekcji 1)
-document.getElementById('b2b-chart-apply').addEventListener('click', async () => {
-    const year  = parseInt(document.getElementById('b2b-chart-year').value);
-    const month = parseInt(document.getElementById('b2b-month').value); // miesiąc do API, chart ignoruje
-
+async function loadChart(year, month) {
+    FbAnalysisLoad.start('b2b-chart-load-error');
     const spinner = document.getElementById('b2b-chart-spinner');
     spinner.classList.remove('d-none');
 
     const data = await loadDashboard(year, month);
     spinner.classList.add('d-none');
 
-    if (data) {
-        renderMonthlyChart(data, currentChartMetric);
+    if (!data) {
+        FbAnalysisLoad.fail('b2b-chart-load-error', () => loadChart(year, month));
+        return;
     }
+    renderMonthlyChart(data, currentChartMetric);
+}
+
+document.getElementById('b2b-chart-apply').addEventListener('click', () => {
+    // miesiąc do API, wykres go ignoruje
+    loadChart(parseInt(document.getElementById('b2b-chart-year').value), parseInt(document.getElementById('b2b-month').value));
 });
 
 document.getElementById('b2b-chart-metric').addEventListener('change', function () {

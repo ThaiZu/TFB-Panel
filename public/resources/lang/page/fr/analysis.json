@@ -236,5 +236,7 @@
     "full_product_equivalent": "Équivalent produit entier",
     "full_product_equivalent_sold": "Équivalent produit entier vendu",
     "metric_waste_pct": "Coût des pertes (% du chiffre d’affaires)",
-    "waste_pct_note": "Valeur des pertes (coût TTC de la recette) / chiffre d’affaires HT × 100. Données issues du registre des pertes."
+    "waste_pct_note": "Valeur des pertes (coût TTC de la recette) / chiffre d’affaires HT × 100. Données issues du registre des pertes.",
+    "analysis_load_error": "Impossible de charger les données : aucun chiffre n’est affiché. Vérifiez la connexion puis réessayez.",
+    "analysis_retry": "Réessayer"
 }

@@ -28,11 +28,6 @@
 
                         <div class="row">
                             <div class="col-12">
-                                <button class="btn btn-outline-danger float-end"
-                                        onclick="eraseStock()">{{ translations['erase_stock'] ?? "erase_stock" }}</button>
-                            </div>
-
-                            <div class="col-12 mt-5">
                                 <div class="table-responsive" tabindex="0"><table class="table table-hover border-top border-1">
                                     <thead class="stickyHeader">
                                     <th style="width: 40%">{{ translations['product'] }}</th>
@@ -74,6 +69,46 @@
                                 </table></div>
                             </div>
                         </div>
+
+                        {# Operacja nieodwracalna: poza głównym przepływem, na końcu widoku i z potwierdzeniem wpisanym słowem. #}
+                        {% if rows is not empty %}
+                            {% set material_count = 0 %}
+                            {% for category in rows %}{% set material_count = material_count + category['materials']|length %}{% endfor %}
+                            <section class="fb-inv-danger mt-4" aria-labelledby="erase-stock-title">
+                                <div>
+                                    <h5 class="fb-inv-danger__title" id="erase-stock-title">
+                                        <i class="bi bi-exclamation-octagon" aria-hidden="true"></i> {{ translations.erase_stock_zone_title }}
+                                    </h5>
+                                    <p class="mb-0 text-muted">{{ translations.erase_stock_zone_text }}</p>
+                                </div>
+                                <button type="button" class="btn btn-outline-danger" onclick="openEraseStock()">
+                                    {{ translations.erase_stock_open }}
+                                </button>
+                            </section>
+
+                            <div class="modal fade" id="eraseStockModal" tabindex="-1" aria-labelledby="eraseStockModalLabel" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <form class="modal-content" id="eraseStockForm" novalidate>
+                                        <div class="modal-header">
+                                            <h5 class="modal-title" id="eraseStockModalLabel">{{ translations.erase_stock_modal_title }}</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <p>{{ translations.erase_stock_modal_text|replace({'{count}': material_count}) }}</p>
+                                            <label class="form-label fw-semibold" for="eraseStockWord">
+                                                {{ translations.erase_stock_type_label|e|replace({'{word}': '<strong>' ~ translations.erase_stock_word|e ~ '</strong>'})|raw }}
+                                            </label>
+                                            <input type="text" class="form-control" id="eraseStockWord" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                                            <div class="alert alert-danger mt-3 mb-0" id="eraseStockError" role="alert" hidden></div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ translations.cancel }}</button>
+                                            <button type="submit" class="btn btn-danger" id="eraseStockSubmit" disabled>{{ translations.erase_stock_submit }}</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endif %}
                         <div class="row text-center">
                             <div class="col-12">
                                 <div class="spinner-border" style="width: 3rem; height: 3rem; visibility: hidden"
@@ -94,31 +129,69 @@
 </div>
 {% endblock %}
 {% block scripts %}
+<style>
+    .fb-inv-danger { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px;
+        padding:16px; border:1px solid rgba(141,29,44,.18); border-radius:10px; }
+    .fb-inv-danger__title { font-size:1rem; font-weight:600; margin:0 0 4px; color:var(--fb-primary, #8d1d2c); }
+    .fb-inv-danger .btn, #eraseStockModal .btn:not(.btn-close) { border-radius:8px; }
+</style>
 <script type="text/javascript">
 
                 const product_units = {{ units|json_encode(15)|raw }};
 
+                const ERASE_WORD = {{ translations.erase_stock_word|json_encode|raw }};
+                const normalizeEraseWord = value => String(value || '').trim().toLocaleUpperCase();
 
-                function eraseStock() {
-                    if (confirm("{{ translations['erase_stock_confirm'] ?? "erase_stock_confirm"|e("js") }}")) {
-
-                        api(`/ajax/materials/inventory/erase`, {
-                            method: "PATCH"
-                        })
-                            .then(function (res) {
-                                if (res.ok) {
-                                    showSnack(true, "{{ translations['stock_erased'] ?? "stock_erased"|e("js") }}");
-                                    location.reload();
-                                } else {
-                                    showSnack(false, res.description || res.message, "error");
-                                }
-                            })
-                            .catch(function (err) {
-                                console.error(err);
-                                showSnack(false, "{{ translations['error_occurred'] ?? "error_occurred"|e("js") }}", "error");
-                            });
-                    }
+                function openEraseStock() {
+                    const modal = document.getElementById('eraseStockModal');
+                    if (!modal) return;
+                    const input = document.getElementById('eraseStockWord');
+                    input.value = '';
+                    document.getElementById('eraseStockSubmit').disabled = true;
+                    document.getElementById('eraseStockError').hidden = true;
+                    modal.addEventListener('shown.bs.modal', () => input.focus(), { once: true });
+                    // Bootstrap w Panelu nie ma Modal.getOrCreateInstance.
+                    (bootstrap.Modal.getInstance(modal) || new bootstrap.Modal(modal)).show();
                 }
+
+                document.getElementById('eraseStockWord')?.addEventListener('input', event => {
+                    document.getElementById('eraseStockSubmit').disabled =
+                        normalizeEraseWord(event.target.value) !== normalizeEraseWord(ERASE_WORD);
+                });
+
+                document.getElementById('eraseStockForm')?.addEventListener('submit', event => {
+                    event.preventDefault();
+                    const submit = document.getElementById('eraseStockSubmit');
+                    const error = document.getElementById('eraseStockError');
+                    if (normalizeEraseWord(document.getElementById('eraseStockWord').value) !== normalizeEraseWord(ERASE_WORD)) return;
+                    const label = submit.innerHTML;
+                    submit.disabled = true;
+                    submit.innerHTML = '<span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>' + label;
+                    error.hidden = true;
+
+                    const fail = message => {
+                        error.textContent = message || {{ translations.error_occurred|json_encode|raw }};
+                        error.hidden = false;
+                        submit.innerHTML = label;
+                        submit.disabled = false;
+                    };
+
+                    api(`/ajax/materials/inventory/erase`, {
+                        method: "PATCH"
+                    })
+                        .then(function (res) {
+                            if (res.ok) {
+                                showSnack(true, {{ translations.stock_erased|json_encode|raw }});
+                                location.reload();
+                            } else {
+                                fail(res.description || res.message);
+                            }
+                        })
+                        .catch(function (err) {
+                            console.error(err);
+                            fail();
+                        });
+                });
 
                 function enableEdit(btn) {
                     const row = btn.parentNode.parentNode;

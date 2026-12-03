@@ -464,3 +464,6 @@
 .fb-analysis canvas{display:block;max-width:100%}
 .fb-analysis-filter-field{display:flex;align-items:center;gap:8px;max-width:100%}
 .fb-analysis .fb-analysis-filter-field label{margin:0;flex-shrink:0;width:auto}
+/* Load-error state shared by analysis sections (views/analysis/_load_error.twig). */
+.fb-analysis .fb-analysis-load-error{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.fb-analysis .fb-analysis-load-error .btn{margin-left:auto;border-radius:8px;min-height:36px}

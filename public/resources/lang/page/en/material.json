@@ -392,5 +392,19 @@
     "allergen.names": "Allergens: {names}",
     "allergen.title": "__14 major allergens__",
     "allergen.title2": "Allergens",
-    "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked."
+    "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked.",
+    "stocktaking_not_counted": "Not counted",
+    "stocktaking_uncounted_title": "Stock materials not counted: {count}",
+    "stocktaking_uncounted_hint": "Count them, or confirm below that they should be saved with a stock of 0. Otherwise the stocktaking cannot be accepted.",
+    "stocktaking_uncounted_confirm_zero": "Save these materials ({count}) with a stock of 0",
+    "stocktaking_show_uncounted": "Show uncounted",
+    "stocktaking_all_counted": "All stock materials are counted.",
+    "stocktaking_counted_zero_info": "Materials counted as 0: {count}. Their stock will be saved as 0.",
+    "stocktaking_filter_only_counted": "Counted only",
+    "stocktaking_saving": "Saving…",
+    "stocktaking_add_pack": "Add {size} {unit}",
+    "stocktaking_draft_restored": "Draft from {date} restored: {count} quantities entered.",
+    "stocktaking_draft_saved": "Draft saved on this device at {time}",
+    "stocktaking_draft_discard": "Discard draft",
+    "stocktaking_draft_discard_confirm": "Discard the draft? The quantities entered will be removed and the materials will be uncounted again."
 }

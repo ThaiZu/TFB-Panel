@@ -76,7 +76,9 @@
     const from = document.getElementById('dashboard-date-from');
     const to = document.getElementById('dashboard-date-to');
     if (!form || !from || !to) return;
-    const format = value => value.toISOString().slice(0, 10);
+    // Local calendar date: toISOString() would shift local midnight to the previous day east of UTC.
+    const pad = number => String(number).padStart(2, '0');
+    const format = value => `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}`;
     const showLoading = () => {
         if (!window.Swal) return;
         Swal.fire({

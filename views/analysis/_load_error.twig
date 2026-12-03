@@ -1,0 +1,31 @@
+{# Persistent load-error state for one analysis section.
+   A failed request must never look like "no data": the section content stays hidden
+   until a retry succeeds. Usage: include with load_error_id and load_content_id. #}
+<div class="alert alert-danger fb-analysis-load-error" id="{{ load_error_id }}" data-load-content="{{ load_content_id }}" role="alert" hidden>
+    <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+    <span>{{ translations.analysis_load_error ?? 'Nie udało się wczytać danych, więc liczby nie są wyświetlane. Sprawdź połączenie i spróbuj ponownie.' }}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-load-retry>{{ translations.analysis_retry ?? 'Spróbuj ponownie' }}</button>
+</div>
+<script>
+window.FbAnalysisLoad = window.FbAnalysisLoad || {
+    parts(alertId) {
+        const alert = document.getElementById(alertId);
+        return [alert, alert ? document.getElementById(alert.dataset.loadContent) : null];
+    },
+    /** Call before each request: shows the section again (skeletons) and clears a previous error. */
+    start(alertId) {
+        const [alert, content] = this.parts(alertId);
+        if (alert) alert.hidden = true;
+        if (content) content.hidden = false;
+    },
+    /** Call when the request failed: hides the section and offers a retry of the same request. */
+    fail(alertId, retry) {
+        const [alert, content] = this.parts(alertId);
+        if (content) content.hidden = true;
+        if (!alert) return;
+        const button = alert.querySelector('[data-load-retry]');
+        if (button) button.onclick = () => retry();
+        alert.hidden = false;
+    },
+};
+</script>

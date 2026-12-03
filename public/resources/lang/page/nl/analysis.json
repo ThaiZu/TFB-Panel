@@ -236,5 +236,7 @@
     "full_product_equivalent": "Equivalent van een volledig product",
     "full_product_equivalent_sold": "Verkocht equivalent van een volledig product",
     "metric_waste_pct": "Kosten van verlies (% van omzet)",
-    "waste_pct_note": "Waarde van verlies (receptkost incl. btw) / netto-omzet × 100. Gebaseerd op verliesregistraties."
+    "waste_pct_note": "Waarde van verlies (receptkost incl. btw) / netto-omzet × 100. Gebaseerd op verliesregistraties.",
+    "analysis_load_error": "De gegevens konden niet worden geladen, dus er worden geen cijfers getoond. Controleer de verbinding en probeer het opnieuw.",
+    "analysis_retry": "Opnieuw proberen"
 }

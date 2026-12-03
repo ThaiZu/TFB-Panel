@@ -10,5 +10,14 @@
   "minimum_quantity_day": "Minimumvoorraad [1 dag]",
   "product": "Product",
   "save": "Opslaan",
-  "stock_erased": "Voorraad verwijderd"
+  "stock_erased": "Voorraad verwijderd",
+    "erase_stock_zone_title": "Volledige materiaalvoorraad wissen",
+    "erase_stock_zone_text": "Wist de huidige hoeveelheden van alle materialen in deze winkel. Gebruik dit alleen voordat u opnieuw een volledige inventarisatie begint.",
+    "erase_stock_open": "Voorraad wissen…",
+    "erase_stock_modal_title": "Materiaalvoorraad wissen?",
+    "erase_stock_modal_text": "De huidige hoeveelheden van de vermelde materialen ({count}) worden gewist. Dit kan niet ongedaan worden gemaakt in het Panel.",
+    "erase_stock_type_label": "Typ {word} om te bevestigen",
+    "erase_stock_word": "WISSEN",
+    "erase_stock_submit": "Voorraad wissen",
+    "cancel": "Annuleren"
 }

@@ -10,5 +10,14 @@
   "minimum_quantity_day": "Quantité minimale [1 jour]",
   "product": "Produit",
   "save": "Enregistrer",
-  "stock_erased": "Stock supprimé"
+  "stock_erased": "Stock supprimé",
+    "erase_stock_zone_title": "Supprimer tout le stock de matières",
+    "erase_stock_zone_text": "Supprime les quantités actuelles de toutes les matières de ce magasin. À utiliser uniquement avant de recommencer un inventaire complet.",
+    "erase_stock_open": "Supprimer le stock…",
+    "erase_stock_modal_title": "Supprimer le stock de matières ?",
+    "erase_stock_modal_text": "Les quantités actuelles des matières listées ({count}) seront supprimées. Cette action ne peut pas être annulée depuis le Panel.",
+    "erase_stock_type_label": "Pour confirmer, saisissez {word}",
+    "erase_stock_word": "SUPPRIMER",
+    "erase_stock_submit": "Supprimer le stock",
+    "cancel": "Annuler"
 }

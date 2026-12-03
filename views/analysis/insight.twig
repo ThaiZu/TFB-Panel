@@ -34,6 +34,8 @@
     </div>
 </div>
 
+{% include 'analysis/_load_error.twig' with {load_error_id: 'ins-load-error', load_content_id: 'ins-content'} %}
+
 {# ── Treść ───────────────────────────────────────────────────────────── #}
 <div id="ins-content">
     {# #ins-grid jest zawsze obecny w DOM — stan zarządza JavaScript #}
@@ -199,10 +201,29 @@ async function loadInsight(year, month) {
         return await resp.json();
     } catch (e) {
         console.error('Błąd ładowania insightów:', e);
-        return undefined;
+        return undefined; // błąd sieci — odróżniony od 422 (null = za mało danych)
     } finally {
         spinner.classList.add('d-none');
     }
+}
+
+function showInsightSkeleton() {
+    const grid = document.getElementById('ins-grid');
+    if (grid) {
+        grid.innerHTML = Array(4).fill(
+            `<div class="col-12 col-lg-6"><div class="ins-card"><div class="ins-skeleton" style="height:160px"></div></div></div>`
+        ).join('');
+    }
+}
+
+async function loadAndRenderInsight(year, month) {
+    FbAnalysisLoad.start('ins-load-error');
+    const data = await loadInsight(year, month);
+    if (data === undefined) {
+        FbAnalysisLoad.fail('ins-load-error', () => { showInsightSkeleton(); loadAndRenderInsight(year, month); });
+        return;
+    }
+    renderInsight(data);
 }
 
 /* ── Inicjalizacja ──────────────────────────────────────────────── */
@@ -212,23 +233,15 @@ async function loadInsight(year, month) {
         // Brak przypisanego sklepu — komunikat już renderowany server-side.
         return;
     }
-    const data = await loadInsight(INS.year, INS.month);
-    renderInsight(data);
+    await loadAndRenderInsight(INS.year, INS.month);
 })();
 
 document.getElementById('ins-apply').addEventListener('click', async () => {
     const year  = parseInt(document.getElementById('ins-year').value);
     const month = parseInt(document.getElementById('ins-month').value);
 
-    const grid = document.getElementById('ins-grid');
-    if (grid) {
-        grid.innerHTML = Array(4).fill(
-            `<div class="col-12 col-lg-6"><div class="ins-card"><div class="ins-skeleton" style="height:160px"></div></div></div>`
-        ).join('');
-    }
-
-    const data = await loadInsight(year, month);
-    renderInsight(data);
+    showInsightSkeleton();
+    await loadAndRenderInsight(year, month);
 });
 </script>
 {% endblock %}

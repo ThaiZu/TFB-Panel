@@ -10,5 +10,14 @@
   "minimum_quantity_day": "Minimum magazynowe [1 dzień]",
   "product": "Produkt",
   "save": "Zapisz",
-  "stock_erased": "Stan magazynowy usunięty"
+  "stock_erased": "Stan magazynowy usunięty",
+    "erase_stock_zone_title": "Usuń cały stan magazynowy surowców",
+    "erase_stock_zone_text": "Usuwa bieżące ilości wszystkich surowców w tym sklepie. Używaj tylko przed rozpoczęciem pełnej inwentaryzacji od nowa.",
+    "erase_stock_open": "Usuń stan magazynowy…",
+    "erase_stock_modal_title": "Usunąć stan magazynowy surowców?",
+    "erase_stock_modal_text": "Bieżące ilości surowców z listy ({count}) zostaną usunięte. Tej operacji nie można cofnąć w Panelu.",
+    "erase_stock_type_label": "Aby potwierdzić, wpisz {word}",
+    "erase_stock_word": "USUŃ",
+    "erase_stock_submit": "Usuń stan magazynowy",
+    "cancel": "Anuluj"
 }

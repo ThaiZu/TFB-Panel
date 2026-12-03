@@ -236,5 +236,7 @@
     "download_products_pdf": "Pobierz raport PDF",
     "download_raw_planogram": "Pobierz raw planogram CSV",
     "full_product_equivalent": "Ekwiwalent pełnego produktu",
-    "full_product_equivalent_sold": "Sprzedany ekwiwalent pełnego produktu"
+    "full_product_equivalent_sold": "Sprzedany ekwiwalent pełnego produktu",
+    "analysis_load_error": "Nie udało się wczytać danych, więc liczby nie są wyświetlane. Sprawdź połączenie i spróbuj ponownie.",
+    "analysis_retry": "Spróbuj ponownie"
 }

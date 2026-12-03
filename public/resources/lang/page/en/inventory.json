@@ -10,5 +10,14 @@
   "minimum_quantity_day": "Minimum stock [1 day]",
   "product": "Product",
   "save": "Save",
-  "stock_erased": "Stock removed"
+  "stock_erased": "Stock removed",
+    "erase_stock_zone_title": "Erase all material stock",
+    "erase_stock_zone_text": "Removes the current quantities of all materials in this shop. Use it only before starting a full stocktaking again.",
+    "erase_stock_open": "Erase stock…",
+    "erase_stock_modal_title": "Erase material stock?",
+    "erase_stock_modal_text": "The current quantities of the listed materials ({count}) will be removed. This cannot be undone in the Panel.",
+    "erase_stock_type_label": "To confirm, type {word}",
+    "erase_stock_word": "ERASE",
+    "erase_stock_submit": "Erase stock",
+    "cancel": "Cancel"
 }
