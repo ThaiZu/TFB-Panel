@@ -1,0 +1,72 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% set heading = id ? translations.edit_unit : translations.new_unit %}
+{% block title %}{{ heading }}{% endblock %}
+{% block page_heading %}
+    <div class="page-heading fb-page-header">
+        <h3>{{ heading }}{% if id %} <small class="text-muted">#{{ id }}</small>{% endif %}</h3>
+        <a class="btn btn-outline-secondary" href="{{ root }}/equipment-rentals"><i class="bi bi-arrow-left" aria-hidden="true"></i> {{ translations.nav_equipment_rentals }}</a>
+    </div>
+{% endblock %}
+{% block content %}
+    {% if error_key %}<div class="alert alert-danger" role="alert">{{ translations[error_key] }}</div>{% endif %}
+    <section class="card fb-card" style="max-width:52rem">
+        <div class="card-body">
+            <form method="post" enctype="multipart/form-data" action="{{ root }}/equipment-rentals/{{ id ? id ~ '/edit' : 'new' }}">
+                <input type="hidden" name="_csrf" value="{{ csrf }}">
+                {% if id %}<input type="hidden" name="expected_version" value="{{ item.version }}">{% endif %}
+                <div class="mb-3">
+                    <label class="form-label" for="equipment-name">{{ translations.name }}</label>
+                    <input class="form-control" id="equipment-name" name="name" maxlength="150" value="{{ item.name }}" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="equipment-description">{{ translations.description }}</label>
+                    <textarea class="form-control" id="equipment-description" name="description" rows="2" maxlength="2000">{{ item.description }}</textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="equipment-photo">{{ translations.photo }}</label>
+                    {% if item.photo_url %}
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <img class="rounded" width="72" height="72" style="object-fit:cover" src="{{ item.photo_url }}" alt="{{ item.name }}">
+                            <label class="form-check-label"><input class="form-check-input me-1" type="checkbox" name="remove_photo" value="1"> {{ translations.remove_photo }}</label>
+                        </div>
+                    {% endif %}
+                    <input class="form-control" id="equipment-photo" type="file" name="photo" accept="image/jpeg,image/png" aria-describedby="photo-spec">
+                    <small id="photo-spec" class="text-muted">JPG / PNG · 2048 × 2048 px · 256 KiB</small>
+                </div>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label" for="equipment-deposit">{{ translations.deposit }}</label>
+                        <div class="input-group">
+                            <input class="form-control" id="equipment-deposit" name="deposit" inputmode="decimal" pattern="[0-9]{1,5}([,.][0-9]{1,2})?" maxlength="8" value="{{ deposit }}" required>
+                            <span class="input-group-text">€</span>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="equipment-duration">{{ translations.duration }}</label>
+                        <input class="form-control" id="equipment-duration" name="duration_value" type="number" min="1" max="365" step="1" value="{{ item.duration_value }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label" for="equipment-unit">{{ translations.time_unit }}</label>
+                        <select class="form-select" id="equipment-unit" name="duration_unit">
+                            {% for unit in ['hours','days','weeks'] %}<option value="{{ unit }}"{% if item.duration_unit == unit %} selected{% endif %}>{{ translations[unit] }}</option>{% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <button class="btn btn-primary mt-4" type="submit">{{ translations.save }}</button>
+            </form>
+        </div>
+    </section>
+    {% if id and item.status == 'inspection' %}
+        <section class="card fb-card" style="max-width:52rem">
+            <div class="card-body">
+                <h4>{{ translations.state_inspection }}</h4>
+                <form method="post" action="{{ root }}/equipment-rentals/{{ id }}/release-inspection">
+                    <input type="hidden" name="_csrf" value="{{ csrf }}">
+                    <input type="hidden" name="expected_version" value="{{ item.version }}">
+                    <label class="form-check-label d-block mb-3"><input class="form-check-input me-1" type="checkbox" name="inspected" value="1" required> {{ translations.confirm_inspection }}</label>
+                    <button class="btn btn-outline-primary" type="submit">{{ translations.release }}</button>
+                </form>
+            </div>
+        </section>
+    {% endif %}
+{% endblock %}

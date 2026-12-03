@@ -1,0 +1,7 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations.nav_equipment_rentals }}{% endblock %}
+{% block page_heading %}<div class="page-heading"><h3>{{ translations.nav_equipment_rentals }}</h3></div>{% endblock %}
+{% block content %}
+    <div class="alert alert-warning" role="alert">{{ translations[error_key] }}</div>
+    <a class="btn btn-outline-secondary" href="{{ root }}/equipment-rentals">{{ translations.back_to_list }}</a>
+{% endblock %}
