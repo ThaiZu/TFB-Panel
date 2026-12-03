@@ -1,0 +1,44 @@
+{% extends 'layouts/operations.twig' %}
+{% block title %}{{ translations.nav_equipment_rentals }}{% endblock %}
+{% block page_heading %}
+    <div class="page-heading fb-page-header">
+        <h3>{{ translations.nav_equipment_rentals }}</h3>
+        <a class="btn btn-primary" href="{{ root }}/equipment-rentals/new"><i class="bi bi-plus-lg" aria-hidden="true"></i> {{ translations.new_unit }}</a>
+    </div>
+{% endblock %}
+{% block content %}
+    <section class="card fb-card" aria-label="{{ translations.nav_equipment_rentals }}">
+        {% if items is empty %}
+            <div class="card-body"><p class="mb-0">{{ translations.empty_units }}</p></div>
+        {% else %}
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead><tr>
+                        <th scope="col">{{ translations.unit }}</th><th scope="col">{{ translations.deposit }}</th>
+                        <th scope="col">{{ translations.duration }}</th><th scope="col">{{ translations.status }}</th>
+                        <th scope="col"><span class="visually-hidden">{{ translations.edit_unit }}</span></th>
+                    </tr></thead>
+                    <tbody>
+                    {% set states = {available:'bg-success', reserved:'bg-warning text-dark', on_loan:'bg-secondary', return_pending:'bg-warning text-dark', inspection:'bg-danger'} %}
+                    {% for item in items %}
+                        <tr>
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    {% if item.photo_url %}<img width="48" height="48" style="object-fit:cover" class="rounded" src="{{ item.photo_url }}" alt="" loading="lazy">{% endif %}
+                                    <div><strong>{{ item.name }}</strong> <small class="text-muted">ID {{ item.id }}</small>
+                                        {% if item.description %}<small class="d-block text-muted fw-normal">{{ item.description|length > 78 ? item.description|slice(0, 76) ~ '…' : item.description }}</small>{% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td class="text-nowrap">{{ (item.deposit_cents / 100)|number_format(2, lang_code == 'en' ? '.' : ',', ' ') }} €</td>
+                            <td class="text-nowrap">{{ item.duration_value }} {{ translations['short_' ~ item.duration_unit] }}</td>
+                            <td><span class="badge {{ states[item.status]|default('bg-secondary') }}">{{ translations['state_' ~ item.status]|default(translations.state_unknown) }}</span></td>
+                            <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ root }}/equipment-rentals/{{ item.id }}/edit">{{ translations.edit }}<span class="visually-hidden"> {{ item.name }} #{{ item.id }}</span></a></td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% endif %}
+    </section>
+{% endblock %}

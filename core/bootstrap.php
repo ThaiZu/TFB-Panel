@@ -52,6 +52,7 @@ require_once __DIR__ . '/../repositories/Shop/OrderPrinterRepository.php';
 require_once __DIR__ . '/../controllers/Shop/DeviceManagementController.php';
 require_once __DIR__ . '/../controllers/Shop/MenuAvailabilityController.php';
 require_once __DIR__ . '/../controllers/Shop/CombinedProductSettingsController.php';
+require_once __DIR__ . '/../controllers/Rental/EquipmentRentalController.php';
 
 // Team management also works with the existing cached Composer classmap.
 require_once __DIR__ . '/../repositories/Employee/TeamManagementRepository.php';
