@@ -85,6 +85,10 @@ final class EquipmentRentalController extends Controller
             foreach (['name', 'description', 'duration_value', 'duration_unit'] as $field) {
                 $item[$field] = is_string($_POST[$field] ?? null) ? trim($_POST[$field]) : '';
             }
+            if (($_POST['open_ended'] ?? '') === '1') {
+                $item['duration_value'] = null;
+                $item['duration_unit'] = null;
+            }
             $deposit = is_string($_POST['deposit'] ?? null) ? trim($_POST['deposit']) : '';
             try {
                 $payload = self::configuration($item, $deposit);
@@ -116,11 +120,16 @@ final class EquipmentRentalController extends Controller
 
     private static function configuration(array $item, string $deposit): array
     {
-        $duration = filter_var($item['duration_value'], FILTER_VALIDATE_INT, [
-            'options' => ['min_range' => 1, 'max_range' => 365],
-        ]);
-        if ($duration === false || !in_array($item['duration_unit'], ['hours', 'days', 'weeks'], true)
-            || $item['name'] === '' || mb_strlen($item['name']) > 150 || mb_strlen($item['description']) > 2000) {
+        $duration = $item['duration_value'];
+        if ($duration !== null || $item['duration_unit'] !== null) {
+            $duration = filter_var($duration, FILTER_VALIDATE_INT, [
+                'options' => ['min_range' => 1, 'max_range' => 365],
+            ]);
+            if ($duration === false || !in_array($item['duration_unit'], ['hours', 'days', 'weeks'], true)) {
+                throw new InvalidArgumentException('error_422');
+            }
+        }
+        if ($item['name'] === '' || mb_strlen($item['name']) > 150 || mb_strlen($item['description']) > 2000) {
             throw new InvalidArgumentException('error_422');
         }
 

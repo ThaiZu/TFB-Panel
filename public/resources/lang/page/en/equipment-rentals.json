@@ -31,7 +31,8 @@
   "error_403": "Access denied or form expired. Reopen the list.",
   "error_404": "This unit was not found in the active shop.",
   "error_409": "This unit changed while you were editing. Open the latest details from the list before saving again.",
-  "error_422": "Check the name, deposit and rental period. The deposit must be positive and the period must be between 1 and 365 selected units.",
+  "error_422": "Check the name and deposit. The deposit must be positive. For a fixed-term rental, enter a period of 1 to 365 units.",
   "error_502": "Could not reach the equipment service. Try again.",
-  "error_photo": "Choose a JPG or PNG up to 256 KiB and 2048 × 2048 px."
+  "error_photo": "Choose a JPG or PNG up to 256 KiB and 2048 × 2048 px.",
+  "open_ended": "Open-ended"
 }

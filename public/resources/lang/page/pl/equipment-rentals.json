@@ -31,7 +31,8 @@
   "error_403": "Brak dostępu lub formularz wygasł. Otwórz listę ponownie.",
   "error_404": "Nie znaleziono egzemplarza w aktywnym sklepie.",
   "error_409": "Egzemplarz zmienił się podczas edycji. Otwórz aktualne dane z listy przed ponownym zapisem.",
-  "error_422": "Sprawdź nazwę, kaucję i okres wypożyczenia. Kaucja musi być większa od zera, a okres musi wynosić od 1 do 365 wybranych jednostek.",
+  "error_422": "Sprawdź nazwę i kaucję. Kaucja musi być większa od zera. Przy wypożyczeniu terminowym podaj okres od 1 do 365 wybranych jednostek.",
   "error_502": "Nie udało się połączyć z usługą sprzętu. Spróbuj ponownie.",
-  "error_photo": "Wybierz zdjęcie JPG lub PNG do 256 KiB o wymiarach do 2048 × 2048 px."
+  "error_photo": "Wybierz zdjęcie JPG lub PNG do 256 KiB o wymiarach do 2048 × 2048 px.",
+  "open_ended": "Bezterminowo"
 }

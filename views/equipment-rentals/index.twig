@@ -31,7 +31,7 @@
                                 </div>
                             </td>
                             <td class="text-nowrap">{{ (item.deposit_cents / 100)|number_format(2, lang_code == 'en' ? '.' : ',', ' ') }} €</td>
-                            <td class="text-nowrap">{{ item.duration_value }} {{ translations['short_' ~ item.duration_unit] }}</td>
+                            <td class="text-nowrap">{% if item.duration_value is null %}{{ translations.open_ended }}{% else %}{{ item.duration_value }} {{ translations['short_' ~ item.duration_unit] }}{% endif %}</td>
                             <td><span class="badge {{ states[item.status]|default('bg-secondary') }}">{{ translations['state_' ~ item.status]|default(translations.state_unknown) }}</span></td>
                             <td class="text-end"><a class="btn btn-sm btn-outline-secondary" href="{{ root }}/equipment-rentals/{{ item.id }}/edit">{{ translations.edit }}<span class="visually-hidden"> {{ item.name }} #{{ item.id }}</span></a></td>
                         </tr>

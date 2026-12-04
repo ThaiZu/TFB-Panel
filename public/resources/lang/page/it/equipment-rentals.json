@@ -31,7 +31,8 @@
   "error_403": "Accesso negato o modulo scaduto. Riapri l’elenco.",
   "error_404": "Esemplare non trovato nel negozio attivo.",
   "error_409": "Questo esemplare è cambiato durante la modifica. Riapri i dati aggiornati dall’elenco prima di salvare.",
-  "error_422": "Controlla nome, cauzione e durata. La cauzione deve essere positiva e la durata compresa tra 1 e 365 unità.",
+  "error_422": "Controlla il nome e la cauzione. La cauzione deve essere positiva. Per un noleggio a termine, indica una durata da 1 a 365 unità.",
   "error_502": "Il servizio delle attrezzature non è disponibile. Riprova.",
-  "error_photo": "Scegli una foto JPG o PNG fino a 256 KiB e 2048 × 2048 px."
+  "error_photo": "Scegli una foto JPG o PNG fino a 256 KiB e 2048 × 2048 px.",
+  "open_ended": "Senza scadenza"
 }
