@@ -31,7 +31,8 @@
   "error_403": "Accès refusé ou formulaire expiré. Rouvrez la liste.",
   "error_404": "Cet exemplaire est introuvable dans le magasin actif.",
   "error_409": "Cet exemplaire a changé pendant la modification. Rouvrez sa fiche depuis la liste avant de réessayer.",
-  "error_422": "Vérifiez le nom, la caution et la durée. La caution doit être positive et la durée comprise entre 1 et 365 unités.",
+  "error_422": "Vérifiez le nom et la caution. La caution doit être positive. Pour une location à durée déterminée, indiquez une durée de 1 à 365 unités.",
   "error_502": "Le service du matériel est indisponible. Réessayez.",
-  "error_photo": "Choisissez une image JPG ou PNG de 256 Kio et 2048 × 2048 px maximum."
+  "error_photo": "Choisissez une image JPG ou PNG de 256 Kio et 2048 × 2048 px maximum.",
+  "open_ended": "Sans échéance"
 }

@@ -31,7 +31,8 @@
   "error_403": "Geen toegang of het formulier is verlopen. Open de lijst opnieuw.",
   "error_404": "Dit exemplaar is niet gevonden in de actieve winkel.",
   "error_409": "Dit exemplaar is tijdens het bewerken gewijzigd. Open de actuele gegevens vanuit de lijst.",
-  "error_422": "Controleer naam, waarborg en uitleentermijn. De waarborg moet positief zijn en de termijn tussen 1 en 365 eenheden liggen.",
+  "error_422": "Controleer de naam en de waarborg. De waarborg moet positief zijn. Kies voor een vaste termijn een duur van 1 tot 365 eenheden.",
   "error_502": "De materiaalservice is niet bereikbaar. Probeer het opnieuw.",
-  "error_photo": "Kies een JPG- of PNG-afbeelding van maximaal 256 KiB en 2048 × 2048 px."
+  "error_photo": "Kies een JPG- of PNG-afbeelding van maximaal 256 KiB en 2048 × 2048 px.",
+  "open_ended": "Zonder einddatum"
 }

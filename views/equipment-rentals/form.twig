@@ -41,17 +41,28 @@
                             <span class="input-group-text">€</span>
                         </div>
                     </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="equipment-duration">{{ translations.duration }}</label>
-                        <input class="form-control" id="equipment-duration" name="duration_value" type="number" min="1" max="365" step="1" value="{{ item.duration_value }}" required>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label" for="equipment-unit">{{ translations.time_unit }}</label>
-                        <select class="form-select" id="equipment-unit" name="duration_unit">
-                            {% for unit in ['hours','days','weeks'] %}<option value="{{ unit }}"{% if item.duration_unit == unit %} selected{% endif %}>{{ translations[unit] }}</option>{% endfor %}
-                        </select>
+                    <div class="col-md-8 align-self-end">
+                        <div class="form-check">
+                            <input class="form-check-input" id="equipment-open-ended" type="checkbox" name="open_ended" value="1"
+                                   aria-controls="equipment-term" {% if item.duration_value is null %}checked{% endif %}>
+                            <label class="form-check-label" for="equipment-open-ended">{{ translations.open_ended }}</label>
+                        </div>
                     </div>
                 </div>
+                <fieldset id="equipment-term" class="mt-3" {% if item.duration_value is null %}hidden disabled{% endif %}>
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="equipment-duration">{{ translations.duration }}</label>
+                            <input class="form-control" id="equipment-duration" name="duration_value" type="number" min="1" max="365" step="1" value="{{ item.duration_value }}" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="equipment-unit">{{ translations.time_unit }}</label>
+                            <select class="form-select" id="equipment-unit" name="duration_unit">
+                                {% for unit in ['hours','days','weeks'] %}<option value="{{ unit }}"{% if item.duration_unit == unit %} selected{% endif %}>{{ translations[unit] }}</option>{% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </fieldset>
                 <button class="btn btn-primary mt-4" type="submit">{{ translations.save }}</button>
             </form>
         </div>
@@ -69,4 +80,19 @@
             </div>
         </section>
     {% endif %}
+{% endblock %}
+
+{% block scripts %}
+    {{ parent() }}
+    <script>
+        const openEndedRental = document.getElementById('equipment-open-ended');
+        const rentalTerm = document.getElementById('equipment-term');
+        function updateRentalTerm() {
+            rentalTerm.hidden = openEndedRental.checked;
+            rentalTerm.disabled = openEndedRental.checked;
+        }
+        openEndedRental.addEventListener('change', updateRentalTerm);
+        window.addEventListener('pageshow', updateRentalTerm);
+        updateRentalTerm();
+    </script>
 {% endblock %}

@@ -75,4 +75,11 @@ $controller->releaseInspection(7);
 if ($api->writes[2] !== ['/shops/73/rental-equipment/7/release-inspection', ['expected_version' => 5]]) {
     throw new RuntimeException('Release must target the inspected item and revision.');
 }
+$_POST['open_ended'] = '1';
+unset($_POST['duration_value'], $_POST['duration_unit']);
+$controller->edit();
+$payload = $api->writes[3][1];
+if ($payload['duration_value'] !== null || $payload['duration_unit'] !== null || $payload['deposit_cents'] !== 3005) {
+    throw new RuntimeException('An open-ended rental must save without duration controls and retain its deposit.');
+}
 echo "PASS: shop-scoped equipment form, cents, revisions, photo retention/removal and inspection release\n";
