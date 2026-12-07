@@ -74,6 +74,11 @@ return function (RouteCollector $r) {
         'method' => 'getMonthlyReportNew'
     ]);
 
+    $r->addRoute('GET', '/ajax/reports/sales/monthly/payment-breakdown', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getMonthlyPaymentBreakdown'
+    ]);
+
     $r->addRoute('GET', '/ajax/reports/sales/monthly/csv', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,
         'method' => 'getMonthlyReportCSV'

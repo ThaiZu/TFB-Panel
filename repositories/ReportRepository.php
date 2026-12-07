@@ -70,6 +70,12 @@ class ReportRepository {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly/new?month_year={$year}-{$month}", false);
     }
 
+    public function getMonthlyPaymentBreakdown(string $yearMonth, int $shopId): array
+    {
+        $query = http_build_query(['month_year' => $yearMonth]);
+        return $this->apiClient->get("/shops/{$shopId}/reports/sales/monthly/payment-breakdown?{$query}", false);
+    }
+
     public function getSalesMonthYearReportCSV($year, $month, $id_shop)
     {
         return $this->apiClient->get("/shops/{$id_shop}/reports/sales/monthly/csv?month_year={$year}-{$month}", false);

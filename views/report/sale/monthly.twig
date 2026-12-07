@@ -70,6 +70,12 @@
                                             <span class="visually-hidden">{{ translations.loading }}</span>
                                         </div>
                                     </button>
+                                    {% if showPaymentBreakdown %}
+                                        <button class="btn btn-outline-primary" type="button" onclick="getPaymentBreakdownPDF(this)">
+                                            {{ translations.monthly_payment_breakdown_pdf }}
+                                            <span class="spinner-border spinner-border-sm d-none" aria-hidden="true"></span>
+                                        </button>
+                                    {% endif %}
                                 </div>
                             </div>
                         </div>
@@ -416,6 +422,32 @@
                 } finally {
                     document.getElementById('btn_string_content_pdf_new').style.display = "block";
                     document.getElementById('loading_spinner_pdf_new').style.display = "none";
+                    btn.disabled = false;
+                }
+            }
+
+            async function getPaymentBreakdownPDF(btn) {
+                const month = document.getElementById('report_month_year');
+                if (!month.value || !month.reportValidity()) {
+                    month.focus();
+                    return;
+                }
+                const month_year = month.value;
+                const spinner = btn.querySelector('.spinner-border');
+                btn.disabled = true;
+                btn.setAttribute('aria-busy', 'true');
+                spinner.classList.remove('d-none');
+                try {
+                    await downloadPdf(
+                        '/ajax/reports/sales/monthly/payment-breakdown',
+                        { month_year },
+                        `ventes_documents_paiements_${month_year}.pdf`
+                    );
+                } catch (err) {
+                    showSnack(false, err.message || correctionReportTranslations.genericError);
+                } finally {
+                    spinner.classList.add('d-none');
+                    btn.removeAttribute('aria-busy');
                     btn.disabled = false;
                 }
             }

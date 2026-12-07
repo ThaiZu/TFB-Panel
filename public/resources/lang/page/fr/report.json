@@ -59,5 +59,6 @@
     "invoice_period_transfers_to_month": "Au mois",
     "invoice_period_transfers_generic_error": "Une erreur s’est produite.",
     "report_new_format": "Nouveau format",
+    "monthly_payment_breakdown_pdf": "Ventes par document et moyen de paiement [PDF]",
     "report_split_cash_flow": "Répartition des flux de trésorerie"
 }

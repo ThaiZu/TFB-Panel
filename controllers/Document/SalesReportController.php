@@ -6,6 +6,7 @@ use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
+use App\User\Services\ShopService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -13,10 +14,12 @@ class SalesReportController extends Controller
 {
     private ReportService $reportService;
     private SalesStatisticsService $salesStatisticsService;
+    private ShopService $shopService;
 
     public function __construct(ServiceFactory $serviceFactory) {
         $this->reportService = $serviceFactory->createReportService();
         $this->salesStatisticsService = $serviceFactory->createSalesStatisticsService();
+        $this->shopService = $serviceFactory->createShopService();
     }
 
     public function legacyMargin()
@@ -112,6 +115,7 @@ class SalesReportController extends Controller
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
+        $data['showPaymentBreakdown'] = $this->shopService->getCurrent()?->getCountryCode() === 'BE';
         $this->view("report/sale/monthly", $data);
     }
 
@@ -276,6 +280,26 @@ class SalesReportController extends Controller
                 'Content-Length'      => strlen($pdfData),
             ]
         );
+    }
+
+    public function getMonthlyPaymentBreakdown(): Response
+    {
+        $monthYear = Request::createFromGlobals()->query->all()['month_year'] ?? null;
+        if (!is_string($monthYear) || !preg_match('/\A[1-9][0-9]{3}-(?:0[1-9]|1[0-2])\z/', $monthYear)) {
+            return $this->json([], 422);
+        }
+
+        $report = $this->reportService->getMonthlyPaymentBreakdown($monthYear);
+        if (empty($report['success']) || !is_string($report['data']) || !str_starts_with($report['data'], '%PDF-')) {
+            $status = (int)($report['code'] ?? 0);
+            return $this->json([], $status >= 400 && $status <= 599 ? $status : 502);
+        }
+
+        return new Response($report['data'], 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "attachment; filename=ventes_documents_paiements_{$monthYear}.pdf",
+            'Content-Length' => strlen($report['data']),
+        ]);
     }
 
     public function getMonthlyReportCSV()

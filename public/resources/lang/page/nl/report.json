@@ -59,5 +59,6 @@
     "invoice_period_transfers_to_month": "Naar maand",
     "invoice_period_transfers_generic_error": "Er is iets misgegaan.",
     "report_new_format": "Nieuw formaat",
+    "monthly_payment_breakdown_pdf": "Verkoop per document en betaalwijze [PDF]",
     "report_split_cash_flow": "Uitsplitsing van kasstromen"
 }

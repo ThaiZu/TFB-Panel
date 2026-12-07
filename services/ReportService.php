@@ -80,6 +80,11 @@ class ReportService {
         $yearMonth = explode("-", $yearMonth);
         return $this->reportRepository->getSalesMonthYearReportPDFNew($yearMonth[0], $yearMonth[1], \GlobalRegistry::get('user')->getIdShop());
     }
+    public function getMonthlyPaymentBreakdown(string $yearMonth): array
+    {
+        return $this->reportRepository->getMonthlyPaymentBreakdown($yearMonth, \GlobalRegistry::get('user')->getIdShop());
+    }
+
     public function getSaleMonthlyReportDocumentCSV($yearMonth)
     {
         $yearMonth = explode("-", $yearMonth);
