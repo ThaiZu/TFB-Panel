@@ -123,8 +123,6 @@
         renderFacts();
         save.removeAttribute('onclick');
         save.addEventListener('click', async () => {
-            const field = editor.querySelector('input');
-            if (!field.reportValidity()) return;
             if (await saveEdit(save, row)) renderFacts();
         });
         panel.append(heading, facts);
