@@ -898,10 +898,27 @@
     </div>
 </div>
 </div>
+<div class="modal" id="priceLimitModal" tabindex="-1" aria-labelledby="priceLimitTitle" aria-describedby="priceLimitMessage priceLimitAmount" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title fs-5" id="priceLimitTitle">{{ translations.max_sale_price_gross }}</h2>
+            </div>
+            <div class="modal-body">
+                <p id="priceLimitMessage">{{ translations.sale_price_limit_message }}</p>
+                <p class="text-center fs-2 fw-bold mb-0"><span id="priceLimitAmount"></span>&nbsp;{{ currency_symbol|default('€') }}</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">{{ translations.sale_price_limit_cancel }}</button>
+                <button type="button" class="btn btn-primary" id="priceLimitConfirm">{{ translations.sale_price_limit_save }}</button>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 {% block scripts %}{{ parent() }}
 <script type="application/json" id="price-diagnostic-labels">{{ translations|json_encode(15)|raw }}</script>
-<script src="{{ root }}/assets/js/price-list-diagnostics.js?v=2" defer></script>
+<script src="{{ root }}/assets/js/price-list-diagnostics.js?v=3" defer></script>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     highlightZeroMaxPrices();
@@ -1281,27 +1298,46 @@ function disableEdit(btn) {
     if (editBtn) editBtn.classList.remove('d-none');
     if (saveBtn) saveBtn.classList.add('d-none');
 }
-function saveEdit(btn, sourceRow) {
+function confirmMaximumPrice(maxPrice) {
+    const element = document.getElementById('priceLimitModal');
+    const modal = bootstrap.Modal.getInstance(element) || new bootstrap.Modal(element);
+    const confirmButton = document.getElementById('priceLimitConfirm');
+    document.getElementById('priceLimitAmount').textContent = maxPrice.toLocaleString(document.documentElement.lang || 'pl', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+
+    return new Promise(resolve => {
+        let confirmed = false;
+        const confirm = () => {
+            confirmed = true;
+            modal.hide();
+        };
+        confirmButton.addEventListener('click', confirm, {once: true});
+        element.addEventListener('shown.bs.modal', () => element.querySelector('[data-bs-dismiss]').focus(), {once: true});
+        element.addEventListener('hidden.bs.modal', () => {
+            confirmButton.removeEventListener('click', confirm);
+            resolve(confirmed);
+        }, {once: true});
+        modal.show();
+    });
+}
+async function saveEdit(btn, sourceRow) {
     const group     = btn.closest('.input-group');
     const input     = group.querySelector('input');
     const idProduct = group.dataset.productId;
-    let p;
-    if (input.name === 'portion_shop_price') {
-        const maxPrice = parseFloat(group.dataset.maxPrice || 0);
-        if (maxPrice > 0 && parseFloat(input.value) > maxPrice) {
-            input.value = maxPrice.toFixed(2);
-            showSnack(false, '{{ translations.portion_price_exceeds_max|default('Cena porcji nie może być wyższa od maksymalnej ceny.') }}');
-            return;
+    const maxPrice = Number(group.dataset.maxPrice);
+    if (maxPrice > 0 && input.valueAsNumber > maxPrice) {
+        if (!await confirmMaximumPrice(maxPrice)) {
+            input.focus();
+            return false;
         }
-        p = updatePortionPrice(group.dataset.portionId, input);
-    } else if (input.name === 'portion_price') {
-        const maxPrice = parseFloat(group.dataset.maxPrice || 0);
-        if (maxPrice > 0 && parseFloat(input.value) > maxPrice) {
-            input.value = maxPrice;
-        }
-        p = updatePrice(idProduct, input);
-
+        input.value = maxPrice.toFixed(2);
     }
+    if (!input.reportValidity()) return false;
+    const p = input.name === 'portion_shop_price'
+        ? updatePortionPrice(group.dataset.portionId, input)
+        : updatePrice(idProduct, input);
     const previous = input.dataset.savedValue ?? input.defaultValue;
     btn.disabled = true;
     return Promise.resolve(p).then(function (result) {
@@ -1325,6 +1361,7 @@ function saveEdit(btn, sourceRow) {
     }).finally(function () {
         btn.disabled = false;
         disableEdit(btn);
+        group.querySelector('.btn-outline-secondary').focus();
     });
 }
 function updatePrice(idProduct, control) {
