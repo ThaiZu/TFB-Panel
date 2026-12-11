@@ -1,50 +1,131 @@
 (() => {
   'use strict';
-  const root = document.querySelector('[data-order-printer]');
+  const root = document.querySelector('[data-print-assignments]');
   if (!root) return;
   const messages = JSON.parse(root.querySelector('[data-messages]').textContent);
-  const select = root.querySelector('[data-device]');
-  const save = root.querySelector('[data-save]');
+  const forms = Array.from(root.querySelectorAll('form[data-type]'));
   const reload = root.querySelector('[data-reload]');
   const notice = root.querySelector('[data-notice]');
+  const automatic = root.querySelector('#auto-receipts');
+  let settings;
   let busy = false;
-  async function request(device) {
+  let loaded = false;
+  const dirty = new Set();
+
+  function updateSupport(form) {
+    const type = form.dataset.type;
+    const value = form.querySelector('select').value;
+    const inherited = value === 'inherit_webshop';
+    const id = inherited
+      ? settings.assignments.find(item => item.type === 'webshop_order')?.device_id
+      : value;
+    const device = settings.devices.find(item => String(item.id) === String(id));
+    const hints = [];
+    if (!value && dirty.has(type)) hints.push(messages.pa_device_unavailable);
+    if (device) {
+      if (inherited) hints.push(device.name);
+      const supported = device.supported_types;
+      const ready = device.ready_types;
+      if (Array.isArray(supported) && !supported.includes(type)) {
+        hints.push(messages.pa_unsupported);
+      } else if (Array.isArray(supported) && Array.isArray(ready) && !ready.includes(type)) {
+        hints.push(messages.pa_configure_printer);
+      } else if (Array.isArray(supported) && !Array.isArray(ready)) {
+        hints.push(messages.pa_readiness_unknown);
+      } else if (!Array.isArray(supported) && ['recipe_ticket', 'order_list', 'order_product_list'].includes(type)) {
+        // Old POS versions handle labels and WebShop without reporting capabilities.
+        hints.push(messages.pa_unknown);
+      }
+    }
+    form.querySelector('[data-support]').textContent = hints.join(' · ');
+  }
+
+  function render(data, savedType) {
+    settings = data;
+    const devices = data.devices.filter(d => String(d.type).toUpperCase() === 'POS');
+    for (const form of forms) {
+      const type = form.dataset.type;
+      const assignment = data.assignments.find(item => item.type === type);
+      if (!assignment) throw new Error('Missing print assignment');
+      const select = form.querySelector('select');
+      const keepDraft = dirty.has(type) && type !== savedType;
+      const selection = keepDraft ? select.value
+        : assignment.mode === 'device' ? String(assignment.device_id) : assignment.mode;
+      select.replaceChildren();
+      if (type !== 'webshop_order') select.add(new Option(messages.pa_paused, 'paused'));
+      if (type === 'recipe_ticket') select.add(new Option(messages.pa_inherit_webshop, 'inherit_webshop'));
+      if (type === 'order_list' || type === 'order_product_list') select.add(new Option(messages.pa_local, 'local'));
+      for (const device of devices) select.add(new Option(device.name, String(device.id)));
+      // An unavailable draft has no matching option and must be replaced before saving.
+      select.value = selection;
+      if (!keepDraft) {
+        dirty.delete(type);
+        if (type === 'product_label') automatic.checked = data.auto_receipts === true;
+      }
+      updateSupport(form);
+    }
+    const tbody = root.querySelector('[data-devices]');
+    tbody.replaceChildren();
+    for (const device of data.devices) {
+      const tr = tbody.insertRow();
+      const lastSeen = device.last_seen ? device.last_seen + ' UTC' : '—';
+      for (const text of [device.name, device.type, lastSeen]) tr.insertCell().textContent = text;
+    }
+  }
+
+  function enableControls() {
+    reload.disabled = busy;
+    for (const form of forms) {
+      const select = form.querySelector('select');
+      select.disabled = busy || !loaded || select.options.length === 0;
+      form.querySelector('button').disabled = select.disabled || !select.value;
+    }
+    automatic.disabled = busy || !loaded;
+  }
+
+  async function request(change) {
     if (busy) return;
-    busy = true; save.disabled = true; select.disabled = true; reload.disabled = true;
+    busy = true;
+    enableControls();
     notice.textContent = messages.od_loading;
     try {
-      const options = {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'}};
-      if (device !== undefined) {
-        options.method = 'PUT'; options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify({device_id: device, _csrf: root.dataset.csrf});
+      const options = {credentials: 'same-origin', cache: 'no-store', headers: {Accept: 'application/json'}};
+      if (change) {
+        options.method = 'PUT';
+        options.headers['Content-Type'] = 'application/json';
+        options.body = JSON.stringify({...change, _csrf: root.dataset.csrf});
       }
       const response = await fetch(root.dataset.endpoint, options);
       const body = await response.json();
-      if (!response.ok || body.success !== true || !Array.isArray(body.data?.devices)) throw new Error('Request failed');
-      select.replaceChildren();
-      const tbody = root.querySelector('[data-devices]'); tbody.replaceChildren();
-      for (const device of body.data.devices) {
-        const tr = document.createElement('tr');
-        for (const value of [device.name, device.type]) {
-          const td = document.createElement('td'); td.textContent = value; tr.append(td);
-        }
-        tbody.append(tr);
-        if (String(device.type).toUpperCase() === 'POS') {
-          const option = document.createElement('option'); option.value = device.id; option.textContent = device.name;
-          option.selected = Number(device.id) === Number(body.data.device_id); select.append(option);
-        }
-      }
-      // Do not silently display another default when the configured device is no longer available.
-      if (!Array.from(select.options).some(o => Number(o.value) === Number(body.data.device_id))) select.selectedIndex = -1;
-      notice.textContent = select.options.length === 0 ? messages.od_empty : (device === undefined ? '' : messages.od_saved);
-      select.disabled = select.options.length === 0;
-      save.disabled = select.options.length === 0;
-    } catch (error) { notice.textContent = messages.od_failed; }
-    finally { busy = false; reload.disabled = false; }
+      if (!response.ok || !body.success || !Array.isArray(body.data?.assignments) || !Array.isArray(body.data.devices)) throw new Error('Assignment request failed');
+      render(body.data, change?.type);
+      loaded = true;
+      notice.textContent = change ? messages.od_saved : body.data.devices.some(d => String(d.type).toUpperCase() === 'POS') ? '' : messages.od_empty;
+    } catch (error) {
+      notice.textContent = messages.od_failed;
+    } finally {
+      busy = false;
+      enableControls();
+    }
   }
-  root.querySelector('[data-form]').addEventListener('submit', event => {
-    event.preventDefault(); const id = Number(select.value); if (Number.isInteger(id) && id > 0) request(id);
-  });
+  for (const form of forms) {
+    form.addEventListener('change', () => {
+      dirty.add(form.dataset.type);
+      updateSupport(form);
+      enableControls();
+    });
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      const type = form.dataset.type;
+      const value = form.querySelector('select').value;
+      if (!value) return;
+      const id = Number(value);
+      const mode = Number.isSafeInteger(id) && id > 0 ? 'device' : value;
+      const change = {type, mode, device_id: mode === 'device' ? id : null};
+      if (type === 'product_label') change.auto_receipts = automatic.checked;
+      request(change);
+    });
+  }
   reload.addEventListener('click', () => request());
   request();
 })();

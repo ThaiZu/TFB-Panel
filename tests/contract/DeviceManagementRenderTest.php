@@ -8,10 +8,14 @@ $twig = new Twig\Environment(new Twig\Loader\ChainLoader([
 foreach (['pl','en','fr','nl','it'] as $lang) {
     $translations = json_decode(file_get_contents($root.'/public/resources/lang/page/'.$lang.'/shop.json'), true, 512, JSON_THROW_ON_ERROR);
     $html = $twig->render('shop/devices.twig', ['root'=>'/panel','csrf'=>'<test-token>','asset_version'=>'test','translations'=>$translations]);
-    if (!str_contains($html, 'data-order-printer') || !str_contains($html, 'data-devices') || !str_contains($html,'/panel/assets/js/shop-devices.js?v=test')) throw new RuntimeException('Missing device form');
+    if (!str_contains($html, 'data-print-assignments') || !str_contains($html, 'data-devices') || !str_contains($html,'/panel/assets/js/shop-devices.js?v=test')) throw new RuntimeException('Missing device form');
     if (str_contains($html, 'data-csrf="<test-token>"')) throw new RuntimeException('CSRF attribute must be escaped');
     $dom = new DOMDocument(); @$dom->loadHTML($html); $xpath = new DOMXPath($dom);
-    if ($xpath->query('//select[@id="order-printer-device"]')->length !== 1 || $xpath->query('//p[@role="status"]')->length !== 1) throw new RuntimeException('Form accessibility contract');
+    if ($xpath->query('//form[@data-type]//select[@required]')->length !== 5 || $xpath->query('//p[@role="status"]')->length !== 1) throw new RuntimeException('Form accessibility contract');
+    foreach (['product_label','webshop_order','recipe_ticket','order_list','order_product_list'] as $type) {
+        if ($xpath->query('//form[@data-type="'.$type.'"]//label[@for="device-'.$type.'"]')->length !== 1) throw new RuntimeException('Missing print type');
+    }
+    if ($lang === 'pl' && getenv('PANEL_PRINT_HTML')) file_put_contents(getenv('PANEL_PRINT_HTML'), $html);
     $nav = json_decode(file_get_contents($root.'/public/resources/lang/page/'.$lang.'/page_components.json'), true, 512, JSON_THROW_ON_ERROR);
     if (empty($nav['od_title'])) throw new RuntimeException('Missing navigation translation');
 }
