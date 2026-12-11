@@ -81,6 +81,8 @@
   "pa_inherit_webshop": "Use the WebShop order register",
   "pa_unsupported": "Update this register to handle this print type.",
   "pa_unknown": "This register has yet to confirm support for this print type.",
+  "pa_configure_printer": "Configure the printer for this document on the selected register.",
+  "pa_readiness_unknown": "This register has yet to report printer readiness.",
   "pa_last_seen": "Last print queue connection",
   "od_title": "Devices",
   "od_printer": "Automatic order printing",

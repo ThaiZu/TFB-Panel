@@ -23,7 +23,11 @@ const assert = require('node:assert/strict');
   try {
     for (const width of [1920, 390]) {
       const page = await browser.newPage({viewport:{width,height:width===1920 ? 1080 : 844}});
-      const devices = [{id:1,name:'First',type:'POS'}, {id:2,name:'Second',type:'pos'}, {id:4,name:'Kitchen',type:'kitchen'}];
+      const devices = [
+        {id:1,name:'First',type:'POS',supported_types:['product_label','recipe_ticket','order_list'],ready_types:['product_label']},
+        {id:2,name:'Second',type:'pos',supported_types:null,ready_types:null},
+        {id:4,name:'Kitchen',type:'kitchen_tablet',supported_types:null,ready_types:null}
+      ];
       const choices = [
         ['webshop_order','device',2], ['product_label','paused',null], ['recipe_ticket','inherit_webshop',2],
         ['order_list','local',null], ['order_product_list','local',null]
@@ -48,16 +52,28 @@ const assert = require('node:assert/strict');
       const recipe = page.locator('#device-recipe_ticket');
       const label = page.locator('#device-product_label');
       const button = type => page.locator('form[data-type="'+type+'"] button');
+      const support = type => page.locator('form[data-type="'+type+'"] [data-support]');
       assert.equal(await recipe.inputValue(), 'inherit_webshop');
       assert.equal(await page.locator('[data-devices] tr').count(), 3);
-      assert.equal(await label.locator('option[value="4"]').count(), 0);
+      assert.match(await page.locator('[data-devices]').textContent(), /Kitchen/);
+      assert.equal(await page.locator('form[data-type] option[value="4"]').count(), 0);
       assert.equal(await page.locator('form[data-type=recipe_ticket] [data-support]').textContent(), 'Second · '+messages.pa_unknown);
+      await page.locator('#device-order_product_list').selectOption('1');
+      assert.equal(await support('order_product_list').textContent(), messages.pa_unsupported);
+      await page.locator('#device-order_product_list').selectOption('local');
+      assert.equal(await support('order_product_list').textContent(), '');
       await recipe.selectOption('1');
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_configure_printer);
+      await label.selectOption('1');
+      assert.equal(await support('product_label').textContent(), '');
       await label.selectOption('2');
+      assert.equal(await support('product_label').textContent(), '');
+      assert.equal(writes.length,0);
       await page.check('#auto-receipts');
       await button('product_label').click();
       await page.getByText(messages.od_saved,{exact:true}).waitFor();
       assert.equal(await recipe.inputValue(),'1');
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_configure_printer);
       await button('recipe_ticket').click();
       await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
       assert.deepEqual(writes,[{type:'product_label',mode:'device',device_id:2},{type:'recipe_ticket',mode:'device',device_id:1}]);
@@ -65,6 +81,15 @@ const assert = require('node:assert/strict');
       await page.reload();
       assert.equal(await recipe.inputValue(),'1');
       assert.equal(await page.locator('#auto-receipts').isChecked(),true);
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_configure_printer);
+      devices[0].ready_types.push('recipe_ticket');
+      await page.locator('[data-reload]').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.equal(await support('recipe_ticket').textContent(),'');
+      devices[0].ready_types = null;
+      await page.locator('[data-reload]').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.equal(await support('recipe_ticket').textContent(),messages.pa_readiness_unknown);
       await page.locator('#device-order_list').selectOption('paused');
       error = true;
       await button('order_list').click();
@@ -76,6 +101,6 @@ const assert = require('node:assert/strict');
       assert.deepEqual(writes.at(-1),{type:'order_list',mode:'paused',device_id:null});
       await page.close();
     }
-    console.log('PASS: five roles, two viewport widths, device filtering, edits, CSRF, save, reload, failure and retry');
+    console.log('PASS: five roles, two viewport widths, complete inventory, POS selectors, per-role draft warnings, printer readiness, edits, CSRF, save, reload, failure and retry');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

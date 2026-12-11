@@ -81,6 +81,8 @@
   "pa_inherit_webshop": "Stessa cassa degli ordini WebShop",
   "pa_unsupported": "Aggiorna questa cassa per gestire questo tipo di stampa.",
   "pa_unknown": "Questa cassa non ha ancora confermato il supporto per questo tipo di stampa.",
+  "pa_configure_printer": "Configura la stampante per questo documento sulla cassa selezionata.",
+  "pa_readiness_unknown": "Questa cassa non ha ancora comunicato lo stato della stampante.",
   "pa_last_seen": "Ultima connessione alla coda di stampa",
   "od_title": "Dispositivi",
   "od_printer": "Stampa automatica degli ordini",

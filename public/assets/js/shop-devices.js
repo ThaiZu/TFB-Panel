@@ -7,17 +7,49 @@
   const reload = root.querySelector('[data-reload]');
   const notice = root.querySelector('[data-notice]');
   const automatic = root.querySelector('#auto-receipts');
+  let settings;
   let busy = false;
   let loaded = false;
   const dirty = new Set();
 
+  function updateSupport(form) {
+    const type = form.dataset.type;
+    const value = form.querySelector('select').value;
+    const inherited = value === 'inherit_webshop';
+    const id = inherited
+      ? settings.assignments.find(item => item.type === 'webshop_order')?.device_id
+      : value;
+    const device = settings.devices.find(item => String(item.id) === String(id));
+    const hints = [];
+    if (device) {
+      if (inherited) hints.push(device.name);
+      const supported = device.supported_types;
+      const ready = device.ready_types;
+      if (Array.isArray(supported) && !supported.includes(type)) {
+        hints.push(messages.pa_unsupported);
+      } else if (Array.isArray(supported) && Array.isArray(ready) && !ready.includes(type)) {
+        hints.push(messages.pa_configure_printer);
+      } else if (Array.isArray(supported) && !Array.isArray(ready)) {
+        hints.push(messages.pa_readiness_unknown);
+      } else if (!Array.isArray(supported) && ['recipe_ticket', 'order_list', 'order_product_list'].includes(type)) {
+        // Old POS versions handle labels and WebShop without reporting capabilities.
+        hints.push(messages.pa_unknown);
+      }
+    }
+    form.querySelector('[data-support]').textContent = hints.join(' · ');
+  }
+
   function render(data, savedType) {
+    settings = data;
     const devices = data.devices.filter(d => String(d.type).toUpperCase() === 'POS');
     for (const form of forms) {
       const type = form.dataset.type;
       const assignment = data.assignments.find(item => item.type === type);
       if (!assignment) throw new Error('Missing print assignment');
-      if (savedType && savedType !== type && dirty.has(type)) continue;
+      if (savedType && savedType !== type && dirty.has(type)) {
+        updateSupport(form);
+        continue;
+      }
       const select = form.querySelector('select');
       select.replaceChildren();
       if (type !== 'webshop_order') select.add(new Option(messages.pa_paused, 'paused'));
@@ -26,12 +58,7 @@
       for (const device of devices) select.add(new Option(device.name, String(device.id)));
       select.value = assignment.mode === 'device' ? String(assignment.device_id) : assignment.mode;
       if (type === 'product_label') automatic.checked = data.auto_receipts === true;
-      const support = form.querySelector('[data-support]');
-      // Old POS versions handle labels and webshop jobs without reporting capabilities.
-      const needsNewClient = ['recipe_ticket', 'order_list', 'order_product_list'].includes(type);
-      const warning = needsNewClient && assignment.device_id && ['unknown', 'unsupported'].includes(assignment.capability);
-      const inherited = assignment.mode === 'inherit_webshop' && devices.find(d => Number(d.id) === Number(assignment.device_id));
-      support.textContent = [inherited && inherited.name, warning && messages['pa_' + assignment.capability]].filter(Boolean).join(' · ');
+      updateSupport(form);
       dirty.delete(type);
     }
     const tbody = root.querySelector('[data-devices]');
@@ -81,7 +108,7 @@
   for (const form of forms) {
     form.addEventListener('change', () => {
       dirty.add(form.dataset.type);
-      form.querySelector('[data-support]').textContent = '';
+      updateSupport(form);
       enableControls();
     });
     form.addEventListener('submit', event => {

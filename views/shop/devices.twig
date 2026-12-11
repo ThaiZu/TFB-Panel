@@ -13,7 +13,7 @@
         <form data-type="{{ type }}" class="border-bottom py-3">
             <label class="form-label" for="device-{{ type }}">{{ translations['pa_' ~ type] }}</label>
             <div class="d-flex flex-wrap gap-2">
-                <select id="device-{{ type }}" class="form-select w-auto mw-100 flex-grow-1" required disabled></select>
+                <select id="device-{{ type }}" aria-describedby="device-hint-{{ type }}" class="form-select w-auto mw-100 flex-grow-1" required disabled></select>
                 <button class="btn btn-primary" type="submit" disabled>{{ translations.od_save }}</button>
             </div>
             {% if type == 'product_label' %}
@@ -22,7 +22,7 @@
                 <label for="auto-receipts" class="form-check-label">{{ translations.lp_auto }}</label>
             </div>
             {% endif %}
-            <small class="text-muted" data-support></small>
+            <small id="device-hint-{{ type }}" class="text-muted" aria-live="polite" data-support></small>
         </form>
         {% endfor %}
         <p data-notice class="mt-3 mb-0" role="status" aria-live="polite"></p>

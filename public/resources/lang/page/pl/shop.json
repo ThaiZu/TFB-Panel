@@ -81,6 +81,8 @@
   "pa_inherit_webshop": "Ta sama kasa co do zamówień WebShop",
   "pa_unsupported": "Ta kasa wymaga aktualizacji do obsługi tego wydruku.",
   "pa_unknown": "Kasa nie potwierdziła jeszcze obsługi tego wydruku.",
+  "pa_configure_printer": "Skonfiguruj drukarkę dla tego wydruku na wybranej kasie.",
+  "pa_readiness_unknown": "Kasa nie zgłosiła jeszcze gotowości drukarki.",
   "pa_last_seen": "Ostatnie połączenie z kolejką",
   "od_title": "Urządzenia",
   "od_printer": "Automatyczny druk zamówień",

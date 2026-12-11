@@ -81,6 +81,8 @@
   "pa_inherit_webshop": "Même caisse que pour les commandes WebShop",
   "pa_unsupported": "Mettez cette caisse à jour pour ce type d’impression.",
   "pa_unknown": "Cette caisse n’a pas encore confirmé la prise en charge de cette impression.",
+  "pa_configure_printer": "Configurez l’imprimante de ce document sur la caisse sélectionnée.",
+  "pa_readiness_unknown": "Cette caisse n’a pas encore indiqué si l’imprimante est prête.",
   "pa_last_seen": "Dernière connexion à la file d’impression",
   "od_title": "Appareils",
   "od_printer": "Impression automatique des commandes",
