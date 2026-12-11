@@ -83,6 +83,7 @@
   "pa_unknown": "Kasa nie potwierdziła jeszcze obsługi tego wydruku.",
   "pa_configure_printer": "Skonfiguruj drukarkę dla tego wydruku na wybranej kasie.",
   "pa_readiness_unknown": "Kasa nie zgłosiła jeszcze gotowości drukarki.",
+  "pa_device_unavailable": "Wybrana kasa nie jest już dostępna. Przed zapisem wybierz inne ustawienie.",
   "pa_last_seen": "Ostatnie połączenie z kolejką",
   "od_title": "Urządzenia",
   "od_printer": "Automatyczny druk zamówień",

@@ -83,6 +83,7 @@
   "pa_unknown": "Questa cassa non ha ancora confermato il supporto per questo tipo di stampa.",
   "pa_configure_printer": "Configura la stampante per questo documento sulla cassa selezionata.",
   "pa_readiness_unknown": "Questa cassa non ha ancora comunicato lo stato della stampante.",
+  "pa_device_unavailable": "La cassa selezionata non è più disponibile. Scegli un’altra impostazione prima di salvare.",
   "pa_last_seen": "Ultima connessione alla coda di stampa",
   "od_title": "Dispositivi",
   "od_printer": "Stampa automatica degli ordini",

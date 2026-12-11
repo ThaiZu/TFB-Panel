@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
   const browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {})});
   try {
     for (const width of [1920, 390]) {
-      const page = await browser.newPage({viewport:{width,height:width===1920 ? 1080 : 844}});
+      const page = await browser.newPage({viewport:{width,height:width===1920 ? 1080 : 844}, hasTouch:width===390});
       const devices = [
         {id:1,name:'First',type:'POS',supported_types:['product_label','recipe_ticket','order_list'],ready_types:['product_label']},
         {id:2,name:'Second',type:'pos',supported_types:null,ready_types:null},
@@ -99,8 +99,42 @@ const assert = require('node:assert/strict');
       await button('order_list').click();
       await page.getByText(messages.od_saved,{exact:true}).waitFor();
       assert.deepEqual(writes.at(-1),{type:'order_list',mode:'paused',device_id:null});
+      await recipe.selectOption('2');
+      await label.selectOption('1');
+      await page.uncheck('#auto-receipts');
+      const products = page.locator('#device-order_product_list');
+      await products.selectOption('1');
+      devices[1].type = 'kitchen_tablet';
+      devices[0].name = 'Renamed register';
+      devices.push({id:8,name:'New register',type:'POS'});
+      const writesBeforeRefresh = writes.length;
+      await page.locator('#device-order_list').selectOption('local');
+      await button('order_list').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.equal(writes.length, writesBeforeRefresh + 1);
+      assert.equal(choices.find(item=>item.type==='recipe_ticket').device_id, 1);
+      assert.equal(await page.locator('[data-devices] tr').count(), 4);
+      assert.equal(await page.locator('form[data-type] option[value="2"]').count(), 0);
+      assert.equal(await page.locator('form[data-type] option[value="8"]').count(), 5);
+      assert.equal(await recipe.inputValue(), '');
+      assert.equal(await button('recipe_ticket').isDisabled(), true);
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_device_unavailable);
+      assert.equal(await products.inputValue(), '1');
+      assert.equal(await products.locator('option:checked').textContent(), 'Renamed register');
+      assert.equal(await label.inputValue(), '1');
+      assert.equal(await page.locator('#auto-receipts').isChecked(), false);
+      await page.locator('[data-reload]').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.equal(await button('recipe_ticket').isDisabled(), true);
+      assert.equal(await label.inputValue(), '1');
+      assert.equal(await page.locator('#auto-receipts').isChecked(), false);
+      await recipe.selectOption('8');
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_unknown);
+      await button('recipe_ticket').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.deepEqual(writes.at(-1), {type:'recipe_ticket',mode:'device',device_id:8});
       await page.close();
     }
-    console.log('PASS: five roles, two viewport widths, complete inventory, POS selectors, per-role draft warnings, printer readiness, edits, CSRF, save, reload, failure and retry');
+    console.log('PASS: five roles, two viewport widths, complete inventory, POS selectors, refreshed options and retained eligible drafts, invalidated draft recovery, printer readiness, edits, CSRF, save, reload, failure and retry');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

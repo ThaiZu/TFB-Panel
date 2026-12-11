@@ -83,6 +83,7 @@
   "pa_unknown": "Deze kassa heeft ondersteuning voor dit type afdruk nog niet bevestigd.",
   "pa_configure_printer": "Stel de printer voor dit document in op de geselecteerde kassa.",
   "pa_readiness_unknown": "Deze kassa heeft de printerstatus nog niet doorgegeven.",
+  "pa_device_unavailable": "De geselecteerde kassa is niet meer beschikbaar. Kies een andere instelling voordat je opslaat.",
   "pa_last_seen": "Laatste verbinding met de afdrukwachtrij",
   "od_title": "Apparaten",
   "od_printer": "Automatisch bestellingen afdrukken",

@@ -83,6 +83,7 @@
   "pa_unknown": "Cette caisse n’a pas encore confirmé la prise en charge de cette impression.",
   "pa_configure_printer": "Configurez l’imprimante de ce document sur la caisse sélectionnée.",
   "pa_readiness_unknown": "Cette caisse n’a pas encore indiqué si l’imprimante est prête.",
+  "pa_device_unavailable": "La caisse sélectionnée n’est plus disponible. Choisissez un autre réglage avant d’enregistrer.",
   "pa_last_seen": "Dernière connexion à la file d’impression",
   "od_title": "Appareils",
   "od_printer": "Impression automatique des commandes",

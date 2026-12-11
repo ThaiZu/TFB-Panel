@@ -21,6 +21,7 @@
       : value;
     const device = settings.devices.find(item => String(item.id) === String(id));
     const hints = [];
+    if (!value && dirty.has(type)) hints.push(messages.pa_device_unavailable);
     if (device) {
       if (inherited) hints.push(device.name);
       const supported = device.supported_types;
@@ -46,20 +47,22 @@
       const type = form.dataset.type;
       const assignment = data.assignments.find(item => item.type === type);
       if (!assignment) throw new Error('Missing print assignment');
-      if (savedType && savedType !== type && dirty.has(type)) {
-        updateSupport(form);
-        continue;
-      }
       const select = form.querySelector('select');
+      const keepDraft = dirty.has(type) && type !== savedType;
+      const selection = keepDraft ? select.value
+        : assignment.mode === 'device' ? String(assignment.device_id) : assignment.mode;
       select.replaceChildren();
       if (type !== 'webshop_order') select.add(new Option(messages.pa_paused, 'paused'));
       if (type === 'recipe_ticket') select.add(new Option(messages.pa_inherit_webshop, 'inherit_webshop'));
       if (type === 'order_list' || type === 'order_product_list') select.add(new Option(messages.pa_local, 'local'));
       for (const device of devices) select.add(new Option(device.name, String(device.id)));
-      select.value = assignment.mode === 'device' ? String(assignment.device_id) : assignment.mode;
-      if (type === 'product_label') automatic.checked = data.auto_receipts === true;
+      // An unavailable draft has no matching option and must be replaced before saving.
+      select.value = selection;
+      if (!keepDraft) {
+        dirty.delete(type);
+        if (type === 'product_label') automatic.checked = data.auto_receipts === true;
+      }
       updateSupport(form);
-      dirty.delete(type);
     }
     const tbody = root.querySelector('[data-devices]');
     tbody.replaceChildren();
