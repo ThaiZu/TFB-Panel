@@ -54,13 +54,13 @@ class InvoiceService
 
         if(!empty($data['b2b_client'])){
             usort($data['b2b_client'], function($a, $b) {
-                return strcmp($a->getCompanyName(), $b->getCompanyName());
+                return strcmp($a->getCompanyName() ?? '', $b->getCompanyName() ?? '');
             });
         }
 
         if(!empty($data['b2c_client'])){
             usort($data['b2c_client'], function($a, $b) {
-                return strcmp($a->getName(), $b->getName());
+                return strcmp($a->getName() ?? '', $b->getName() ?? '');
             });
         }
 
@@ -103,7 +103,7 @@ class InvoiceService
         }
 
         // Sortuj rosnąco po nazwie
-        usort($result, fn($a, $b) => strcmp($a['company_name'], $b['company_name']));
+        usort($result, fn($a, $b) => strcmp($a['company_name'] ?? '', $b['company_name'] ?? ''));
 
         return $result;
     }
