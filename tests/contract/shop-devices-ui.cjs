@@ -2,51 +2,80 @@ const { chromium } = require('playwright');
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
+
 (async () => {
+  let view;
+  if (process.env.PANEL_PRINT_HTML) {
+    view = fs.readFileSync(process.env.PANEL_PRINT_HTML, 'utf8');
+  } else {
+    const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'panel-print-'));
+    const output = path.join(dir,'devices.html');
+    try {
+      require('node:child_process').execFileSync(process.env.PHP_BINARY || 'php', [path.join(__dirname,'DeviceManagementRenderTest.php')], {
+        env: {...process.env, PANEL_PRINT_HTML:output}
+      });
+      view = fs.readFileSync(output,'utf8');
+    } finally { fs.rmSync(dir,{recursive:true,force:true}); }
+  }
+  const js = fs.readFileSync(path.join(__dirname, '../../public/assets/js/shop-devices.js'));
+  const messages = require('../../public/resources/lang/page/pl/shop.json');
   const browser = await chromium.launch({headless:true, ...(process.env.CHROMIUM_PATH ? {executablePath:process.env.CHROMIUM_PATH} : {})});
   try {
-    const page = await browser.newPage();
-    const fixture = process.env.ORDER_PRINT_RESPONSE_FIXTURE;
-    const data = fixture ? JSON.parse(fs.readFileSync(fixture,'utf8')).data : {
-      device_id:2, devices:[{id:1,name:'First',type:'pos'},{id:2,name:'Second',type:'pos'},{id:4,name:'Kitchen',type:'kitchen_tablet'}]
-    };
-    const messages = JSON.parse(fs.readFileSync(path.join(__dirname,'../../public/resources/lang/page/pl/shop.json'),'utf8'));
-    let mode = 'normal';
-    let writes = 0;
-    await page.route('http://panel.test/**', async route => {
-      const request = route.request();
-      if (request.url().endsWith('/ajax/shops/devices')) {
-        if (request.method() === 'PUT') {
-          const body = request.postDataJSON();
-          assert.equal(body._csrf,'test-csrf');
-          assert.equal(body.device_id,1);
-          data.device_id = body.device_id; writes++;
+    for (const width of [1920, 390]) {
+      const page = await browser.newPage({viewport:{width,height:width===1920 ? 1080 : 844}});
+      const devices = [{id:1,name:'First',type:'POS'}, {id:2,name:'Second',type:'pos'}, {id:4,name:'Kitchen',type:'kitchen'}];
+      const choices = [
+        ['webshop_order','device',2], ['product_label','paused',null], ['recipe_ticket','inherit_webshop',2],
+        ['order_list','local',null], ['order_product_list','local',null]
+      ].map(([type,mode,device_id]) => ({type,mode,device_id,capability:'unknown'}));
+      const data = {devices,assignments:choices,auto_receipts:false};
+      const writes = [];
+      let error = false;
+      await page.route('http://panel.test/**', async route => {
+        if (route.request().url().includes('shop-devices.js')) return route.fulfill({contentType:'text/javascript',body:js});
+        if (!route.request().url().endsWith('/ajax/shops/devices')) return route.fulfill({contentType:'text/html; charset=utf-8',body:view});
+        if (error) return route.fulfill({status:502, json:{success:false}});
+        if (route.request().method()==='PUT') {
+          const {_csrf,auto_receipts,...update} = route.request().postDataJSON();
+          assert.equal(_csrf,'<test-token>');
+          Object.assign(choices.find(item=>item.type===update.type), update);
+          if (auto_receipts !== undefined) data.auto_receipts = auto_receipts;
+          writes.push(update);
         }
-        await route.fulfill({status:mode==='error'?502:200,contentType:'application/json',body:JSON.stringify(mode==='error'?{success:false}:{success:true,data:mode==='empty'?{device_id:null,devices:[]}:data})});
-      } else await route.fulfill({contentType:'text/html; charset=utf-8',body:`<div data-order-printer data-endpoint="/ajax/shops/devices" data-csrf="test-csrf"><script type="application/json" data-messages>${JSON.stringify(messages)}</script><form data-form><select data-device></select><button data-save>Save</button></form><button data-reload>Reload</button><p data-notice></p><table><tbody data-devices></tbody></table></div>`});
-    });
-    await page.goto('http://panel.test/shops/devices');
-    await page.addScriptTag({path:path.join(__dirname,'../../public/assets/js/shop-devices.js')});
-    await page.waitForFunction(() => document.querySelector('[data-device]').options.length===2);
-    assert.equal(await page.locator('[data-device]').inputValue(),'2');
-    assert.equal(await page.locator('[data-devices] tr').count(),3);
-    assert.equal(await page.locator('[data-device]').isEnabled(),true);
-    await page.selectOption('[data-device]','1');
-    await page.click('[data-save]');
-    await page.waitForFunction(message => document.querySelector('[data-notice]').textContent===message,messages.od_saved);
-    assert.equal(writes,1);
-    await page.click('[data-reload]');
-    await page.waitForFunction(() => !document.querySelector('[data-reload]').disabled);
-    assert.equal(await page.locator('[data-device]').inputValue(),'1');
-    mode='empty'; await page.click('[data-reload]');
-    await page.waitForFunction(message => document.querySelector('[data-notice]').textContent===message,messages.od_empty);
-    assert.equal(await page.locator('[data-device] option').count(),0);
-    assert.equal(await page.locator('[data-save]').isDisabled(),true);
-    mode='error'; await page.click('[data-reload]');
-    await page.waitForFunction(message => document.querySelector('[data-notice]').textContent===message,messages.od_failed);
-    mode='normal'; await page.click('[data-reload]');
-    await page.waitForFunction(() => document.querySelector('[data-device]').options.length===2);
-    assert.equal(await page.locator('[data-device]').isEnabled(),true);
-    console.log('PASS: POS options without is_active, selection, save with CSRF, reload, empty list and error recovery');
+        await route.fulfill({json:{success:true,data}});
+      });
+      await page.goto('http://panel.test/panel/shops/devices');
+      const recipe = page.locator('#device-recipe_ticket');
+      const label = page.locator('#device-product_label');
+      const button = type => page.locator('form[data-type="'+type+'"] button');
+      assert.equal(await recipe.inputValue(), 'inherit_webshop');
+      assert.equal(await page.locator('[data-devices] tr').count(), 3);
+      assert.equal(await label.locator('option[value="4"]').count(), 0);
+      assert.equal(await page.locator('form[data-type=recipe_ticket] [data-support]').textContent(), 'Second · '+messages.pa_unknown);
+      await recipe.selectOption('1');
+      await label.selectOption('2');
+      await page.check('#auto-receipts');
+      await button('product_label').click();
+      await page.getByText(messages.od_saved,{exact:true}).waitFor();
+      assert.equal(await recipe.inputValue(),'1');
+      await button('recipe_ticket').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.deepEqual(writes,[{type:'product_label',mode:'device',device_id:2},{type:'recipe_ticket',mode:'device',device_id:1}]);
+      assert.equal(data.auto_receipts,true);
+      await page.reload();
+      assert.equal(await recipe.inputValue(),'1');
+      assert.equal(await page.locator('#auto-receipts').isChecked(),true);
+      await page.locator('#device-order_list').selectOption('paused');
+      error = true;
+      await button('order_list').click();
+      await page.getByText(messages.od_failed,{exact:true}).waitFor();
+      assert.equal(await page.locator('#device-order_list').inputValue(),'paused');
+      error = false;
+      await button('order_list').click();
+      await page.getByText(messages.od_saved,{exact:true}).waitFor();
+      assert.deepEqual(writes.at(-1),{type:'order_list',mode:'paused',device_id:null});
+      await page.close();
+    }
+    console.log('PASS: five roles, two viewport widths, device filtering, edits, CSRF, save, reload, failure and retry');
   } finally { await browser.close(); }
-})().catch(error => {console.error(error);process.exitCode=1;});
+})().catch(error=>{console.error(error);process.exitCode=1;});
