@@ -133,6 +133,25 @@ const assert = require('node:assert/strict');
       await button('recipe_ticket').click();
       await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
       assert.deepEqual(writes.at(-1), {type:'recipe_ticket',mode:'device',device_id:8});
+      // A stale saved selection needs the same warning as a draft, including inherited destinations.
+      assert.equal(await support('webshop_order').textContent(), messages.pa_device_unavailable);
+      assert.equal(await button('webshop_order').isDisabled(), true);
+      await recipe.selectOption('inherit_webshop');
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_device_unavailable);
+      assert.equal(await button('recipe_ticket').isDisabled(), true);
+      devices.splice(devices.findIndex(item => item.id === 8), 1);
+      await page.reload();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      assert.equal(await recipe.inputValue(), '');
+      assert.equal(await support('recipe_ticket').textContent(), messages.pa_device_unavailable);
+      assert.equal(await button('recipe_ticket').isDisabled(), true);
+      devices[1].type = 'pos';
+      devices[1].last_seen = '2020-01-01 10:00:00';
+      await page.locator('[data-reload]').click();
+      await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      await recipe.selectOption('inherit_webshop');
+      assert.equal(await support('recipe_ticket').textContent(), 'Second · '+messages.pa_last_seen+' 2020-01-01 10:00:00 UTC · '+messages.pa_unknown);
+      assert.equal(await button('recipe_ticket').isEnabled(), true);
       await page.close();
     }
     console.log('PASS: five roles, two viewport widths, complete inventory, POS selectors, refreshed options and retained eligible drafts, invalidated draft recovery, printer readiness, edits, CSRF, save, reload, failure and retry');
