@@ -12,6 +12,7 @@
   let loaded = false;
   const dirty = new Set();
 
+  const isPos = device => String(device.type).toUpperCase() === 'POS';
   function updateSupport(form) {
     const type = form.dataset.type;
     const value = form.querySelector('select').value;
@@ -19,11 +20,17 @@
     const id = inherited
       ? settings.assignments.find(item => item.type === 'webshop_order')?.device_id
       : value;
-    const device = settings.devices.find(item => String(item.id) === String(id));
+    const device = settings.devices.find(item => isPos(item) && String(item.id) === String(id));
     const hints = [];
-    if (!value && dirty.has(type)) hints.push(messages.pa_device_unavailable);
+    // A formerly assigned POS can disappear or be re-registered as a tablet.
+    const unavailable = !value || (inherited && !device);
+    form.querySelector('select').setCustomValidity(unavailable ? messages.pa_device_unavailable : '');
+    if (unavailable) hints.push(messages.pa_device_unavailable);
     if (device) {
       if (inherited) hints.push(device.name);
+      if (device.last_seen && Date.parse(device.last_seen.replace(' ', 'T') + 'Z') < Date.now() - 120000) {
+        hints.push(messages.pa_last_seen + ' ' + device.last_seen + ' UTC');
+      }
       const supported = device.supported_types;
       const ready = device.ready_types;
       if (Array.isArray(supported) && !supported.includes(type)) {
@@ -42,7 +49,7 @@
 
   function render(data, savedType) {
     settings = data;
-    const devices = data.devices.filter(d => String(d.type).toUpperCase() === 'POS');
+    const devices = data.devices.filter(isPos);
     for (const form of forms) {
       const type = form.dataset.type;
       const assignment = data.assignments.find(item => item.type === type);
@@ -56,7 +63,7 @@
       if (type === 'recipe_ticket') select.add(new Option(messages.pa_inherit_webshop, 'inherit_webshop'));
       if (type === 'order_list' || type === 'order_product_list') select.add(new Option(messages.pa_local, 'local'));
       for (const device of devices) select.add(new Option(device.name, String(device.id)));
-      // An unavailable draft has no matching option and must be replaced before saving.
+      // An unavailable assignment or draft has no matching option and must be replaced before saving.
       select.value = selection;
       if (!keepDraft) {
         dirty.delete(type);
@@ -78,7 +85,7 @@
     for (const form of forms) {
       const select = form.querySelector('select');
       select.disabled = busy || !loaded || select.options.length === 0;
-      form.querySelector('button').disabled = select.disabled || !select.value;
+      form.querySelector('button').disabled = select.disabled || !select.validity.valid;
     }
     automatic.disabled = busy || !loaded;
   }
@@ -100,7 +107,7 @@
       if (!response.ok || !body.success || !Array.isArray(body.data?.assignments) || !Array.isArray(body.data.devices)) throw new Error('Assignment request failed');
       render(body.data, change?.type);
       loaded = true;
-      notice.textContent = change ? messages.od_saved : body.data.devices.some(d => String(d.type).toUpperCase() === 'POS') ? '' : messages.od_empty;
+      notice.textContent = change ? messages.od_saved : body.data.devices.some(isPos) ? '' : messages.od_empty;
     } catch (error) {
       notice.textContent = messages.od_failed;
     } finally {
