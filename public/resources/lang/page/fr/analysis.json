@@ -56,6 +56,8 @@
     "col_desc_b2b_revenue": "CA brut total généré par les transactions des clients B2B.",
     "col_desc_b2b_txn": "Nombre de transactions réalisées par des clients B2B. Le chiffre inférieur (uniq.) correspond au nombre de clients B2B uniques.",
     "col_desc_food_pct": "Coût des matières premières (food cost) en % du CA brut. Seuil d'alerte : 40 %. La couleur indique un dépassement.",
+    "revenue_corrections": "Corrections",
+    "col_desc_revenue_corrections": "Effet des corrections et de leurs annulations du mois. Ce montant est déjà inclus dans le chiffre d’affaires TVAC.",
     "col_desc_income": "Chiffre d'affaires brut total du mois. Δ m/m — variation en % par rapport au mois précédent.",
     "col_desc_labor_pct": "Coût du travail en % du CA brut. Seuil d'alerte : 20 %.",
     "col_desc_net_income": "CA brut moins TVA, food cost, coût du travail et charges fixes. Le pourcentage en dessous est la marge nette.",

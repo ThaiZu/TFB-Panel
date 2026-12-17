@@ -145,8 +145,8 @@
                 <div class="d-flex align-items-start justify-content-between mb-3 flex-wrap gap-2">
                     <span class="rd-section-title" id="chart-title">{{ translations.revenue_chart_title ?? 'Przychód miesięczny: bieżący rok vs rok poprzedni' }}</span>
                     <div class="rd-legend">
-                        <div class="rd-leg"><div class="rd-leg-sq" style="background:var(--fb-primary)"></div><span id="chart-legend-current">{{ current_year }}</span></div>
                         <div class="rd-leg"><div class="rd-leg-sq" style="background:var(--fb-secondary)"></div><span id="chart-legend-prev">{{ prev_year }}</span></div>
+                        <div class="rd-leg"><div class="rd-leg-sq" style="background:var(--fb-primary)"></div><span id="chart-legend-current">{{ current_year }}</span></div>
                     </div>
                 </div>
                 <div class="rd-chart-wrap" style="position:relative">
@@ -177,6 +177,7 @@
                     <col style="width:8%">   {# Retail #}
                     <col style="width:6%">   {# B2B rev #}
                     <col style="width:5%">   {# Przychód #}
+                    <col style="width:6%">   {# Korekty #}
                     <col style="width:8%">   {# Śr. paragon #}
                     <col style="width:4%">   {# P/t #}
                     <col style="width:6%">   {# Food % #}
@@ -191,7 +192,7 @@
                 </colgroup>
                 <thead>
                     <tr>
-                        <th colspan="17" style="padding:0;border:0">
+                        <th colspan="18" style="padding:0;border:0">
                             {% if b2b_min_transaction_value > 0 %}
                             <div style="background:var(--rd-wn-bg);border:1px solid var(--rd-wn-bd);color:var(--rd-wn);font-size:0.7rem;font-weight:500;padding:4px 10px;border-radius:6px 6px 0 0;margin-bottom:2px">
                                 ⚠ {{ translations.b2b_threshold_banner ?? 'Dane B2B filtrowane przez próg minimalnej wartości transakcji:' }}
@@ -208,22 +209,23 @@
                         <th data-col="4" title="{{ translations.retail_sales_col_title ?? 'Sprzedaż detaliczna (bez transakcji B2B)' }}">{{ translations.retail_abbr ?? 'Retail' }}<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
                         <th data-col="5" title="{{ translations.b2b_revenue_col_title ?? 'Przychód brutto z transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.income ?? 'Przychód' }}</span></th>
                         <th data-col="6">{{ translations.income ?? 'Przychód' }}<br><span style="font-weight:400;opacity:.7">{{ translations.delta_mom ?? 'Δ m/m' }}</span></th>
-                        <th data-col="7">{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</th>
-                        <th data-col="8">{{ translations.avg_products_abbr ?? 'P/t' }}</th>
-                        <th data-col="9">{{ translations.food_cost_pct ?? 'Food %' }}</th>
-                        <th data-col="10">{{ translations.labor_cost_pct ?? 'Labor %' }}</th>
-                        <th data-col="11">{{ translations.shop_cost_pct ?? 'Shop %' }}</th>
-                        <th data-col="12">{{ translations.waste_pct ?? 'Waste %' }}</th>
-                        <th data-col="13">{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
-                        <th data-col="14">{{ translations.status ?? 'Status' }}</th>
-                        <th data-col="15" title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.transaction_short }}</span></th>
-                        <th data-col="16" title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_pickup }}</span></th>
-                        <th data-col="17" title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_delivery }}</span></th>
+                        <th data-col="7" title="{{ translations.col_desc_revenue_corrections }}">{{ translations.revenue_corrections }}</th>
+                        <th data-col="8">{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</th>
+                        <th data-col="9">{{ translations.avg_products_abbr ?? 'P/t' }}</th>
+                        <th data-col="10">{{ translations.food_cost_pct ?? 'Food %' }}</th>
+                        <th data-col="11">{{ translations.labor_cost_pct ?? 'Labor %' }}</th>
+                        <th data-col="12">{{ translations.shop_cost_pct ?? 'Shop %' }}</th>
+                        <th data-col="13">{{ translations.waste_pct ?? 'Waste %' }}</th>
+                        <th data-col="14">{{ translations.net_income ?? 'Wynik netto' }}<br><span style="font-weight:400;opacity:.7">{{ translations.margin ?? 'marża' }}</span></th>
+                        <th data-col="15">{{ translations.status ?? 'Status' }}</th>
+                        <th data-col="16" title="{{ translations.b2b_txn_col_title ?? 'Liczba transakcji B2B' }}{% if b2b_min_transaction_value > 0 %} · {{ translations.b2b_threshold_note ?? 'min.' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}{% endif %}">B2B<br><span style="font-weight:400;opacity:.7">{{ translations.transaction_short }}</span></th>
+                        <th data-col="17" title="{{ translations.webshop_pickup_col_title ?? 'Zamówienia webshop bez dostawy' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_pickup }}</span></th>
+                        <th data-col="18" title="{{ translations.webshop_delivery_col_title ?? 'Zamówienia webshop z dostawą' }}">Web<br><span style="font-weight:400;opacity:.7">{{ translations.channel_delivery }}</span></th>
                     </tr>
                 </thead>
                 <tbody id="rd-tbody">
                          <tr>
-                        <td colspan="17" class="text-center text-muted py-4">
+                        <td colspan="18" class="text-center text-muted py-4">
                             <div class="spinner-border spinner-border-sm me-2"></div>
                             {{ translations.loading ?? 'Ładowanie danych&#8230;' }}
                         </td>
@@ -273,48 +275,54 @@
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
                     <div class="d-flex gap-2 rd-legend-item" data-col="7">
+                        <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.revenue_corrections }}</span>
+                        <span>{{ translations.col_desc_revenue_corrections }}</span>
+                    </div>
+                </div>
+                <div class="col-12 col-md-6 col-xl-4">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="8">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.avg_ticket_abbr ?? 'Śr. paragon' }}</span>
                         <span>{{ translations.col_desc_avg_ticket ?? 'Średnia wartość brutto jednej transakcji (przychód ÷ liczba transakcji).' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="8">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="9">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.avg_products_abbr ?? 'P/t' }}</span>
                         <span>{{ translations.col_desc_avg_products ?? 'Średnia liczba produktów sprzedanych w jednej transakcji.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="9">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="10">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.food_cost_pct ?? 'Food %' }}</span>
                         <span>{{ translations.col_desc_food_pct ?? 'Koszt surowców (food cost) jako % przychodu brutto. Próg ostrzegawczy: 40%. Wyświetlany kolor sygnalizuje przekroczenie.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="10">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="11">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.labor_cost_pct ?? 'Labor %' }}</span>
                         <span>{{ translations.col_desc_labor_pct ?? 'Koszt pracowniczy jako % przychodu brutto. Próg ostrzegawczy: 20%.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="11">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="12">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.shop_cost_pct ?? 'Shop %' }}</span>
                         <span>{{ translations.col_desc_shop_pct ?? 'Stałe koszty sklepu (najem, media itp.) jako % przychodu brutto.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="12">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="13">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.waste_pct ?? 'Waste %' }}</span>
                         <span>{{ translations.col_desc_waste_pct ?? 'Koszt odpadów i strat produkcyjnych jako % przychodu brutto. Im niższy, tym lepiej.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="13">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="14">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.net_income ?? 'Wynik netto' }}</span>
                         <span>{{ translations.col_desc_net_income ?? 'Przychód brutto minus podatek VAT, food cost, labor cost i shop cost. Procent pod wartością to marża netto.' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="14">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="15">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.status ?? 'Status' }}</span>
                         <span>
                             <span style="color:var(--rd-ok);font-weight:700">✓ OK</span> — {{ translations.col_desc_status_ok ?? 'food i labor w normie.' }}
@@ -324,19 +332,19 @@
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="15">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="16">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.b2b_txn_label ?? 'B2B txn' }}</span>
                         <span>{{ translations.col_desc_b2b_txn ?? 'Liczba transakcji zrealizowanych przez klientów B2B. Mniejsza liczba pod spodem (uniq.) to liczba unikalnych klientów B2B.' }}{% if b2b_min_transaction_value > 0 %} <strong style="color:var(--rd-wn)">{{ translations.b2b_threshold_active ?? 'Aktywny próg:' }} {{ b2b_min_transaction_value|number_format(2, '.', '') }} {{ currency_symbol }}</strong>{% endif %}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="16">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="17">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.webshop_pickup_label ?? 'Web pickup' }}</span>
                         <span>{{ translations.col_desc_webshop_pickup ?? 'Zamówienia złożone przez webshop (płatność typ 15) z odbiorem własnym lub spożyciem na miejscu (sposób podania: eat-in / take away).' }}</span>
                     </div>
                 </div>
                 <div class="col-12 col-md-6 col-xl-4">
-                    <div class="d-flex gap-2 rd-legend-item" data-col="17">
+                    <div class="d-flex gap-2 rd-legend-item" data-col="18">
                         <span style="min-width:90px;font-weight:700;color:var(--rd-t1)">{{ translations.webshop_delivery_label ?? 'Web delivery' }}</span>
                         <span>{{ translations.col_desc_webshop_delivery ?? 'Zamówienia złożone przez webshop (płatność typ 15) z dostawą do klienta (sposób podania: delivery).' }}</span>
                     </div>
@@ -955,58 +963,43 @@ function renderChart(current, prev) {
     if (chartSkeleton) chartSkeleton.style.display = 'none';
     const { labels, curValues, prevValues } = buildChartData(current, prev);
     const ctx = document.getElementById('rd-revenue-chart').getContext('2d');
-    const shortenLabel = p => {
-        const [y, m] = p.split('-');
-        const names = rdTrans.months_short;
-        return names[parseInt(m) - 1] + " '" + y.slice(2);
-    };
+    const monthName = period => rdTrans.months_short[Number(period.slice(5)) - 1];
+    const years = [...new Set(labels.map(period => Number(period.slice(0, 4))))];
+    const yearLabel = offset => years.length
+        ? [...new Set([years[0] + offset, years[years.length - 1] + offset])].join('–')
+        : String(RD.currentYear + offset);
+    const series = [
+        { key: 'prev', offset: -1, values: prevValues, color: '--fb-secondary' },
+        { key: 'current', offset: 0, values: curValues, color: '--fb-primary' },
+    ];
+    const datasets = series.map(({ key, offset, values, color }) => {
+        const label = yearLabel(offset);
+        document.getElementById('chart-legend-' + key).textContent = label;
+        return {
+            label,
+            data: values,
+            periods: labels.map(period => monthName(period) + ' ' + (Number(period.slice(0, 4)) + offset)),
+            backgroundColor: getComputedStyle(document.body).getPropertyValue(color).trim(),
+        };
+    });
+    const data = { labels: labels.map(monthName), datasets };
     if (revenueChart) {
-        revenueChart.data.labels           = labels.map(shortenLabel);
-        revenueChart.data.datasets[0].data = curValues;
-        revenueChart.data.datasets[1].data = prevValues;
+        revenueChart.data = data;
         revenueChart.update();
         return;
     }
     revenueChart = new Chart(ctx, {
         type: 'bar',
-        data: {
-            labels: labels.map(shortenLabel),
-            datasets: [
-                {
-                    label: String(RD.currentYear),
-                    data: curValues,
-                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-primary').trim(),
-                    borderRadius: 3,
-                    borderSkipped: false,
-                },
-                {
-                    label: String(RD.prevYear),
-                    data: prevValues,
-                    backgroundColor: getComputedStyle(document.body).getPropertyValue('--fb-secondary').trim(),
-                    borderRadius: 3,
-                    borderSkipped: false,
-                }
-            ]
-        },
+        data,
         options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-                legend: { display: false },
-                tooltip: {
-                    callbacks: {
-                        label: ctx => ` ${ctx.dataset.label}: ${ctx.raw !== null ? fmt(ctx.raw) : '—'}`
-                    }
-                }
-            },
-            scales: {
-                x: { grid: { display: false }, ticks: { font: { size: 9 } } },
-                y: {
-                    ticks: {
-                        callback: v => Math.round(v / 1000) + 'k',
-                        font: { size: 9 }
-                    },
-                    grid: { color: 'rgba(0,0,0,0.04)' }
+            legend: { display: false },
+            // Chart.js 2.9 uses the hovered bar's dataset and category index.
+            tooltips: {
+                callbacks: {
+                    title: ([item], data) => data.datasets[item.datasetIndex].periods[item.index],
+                    label: (item, data) => fmt(data.datasets[item.datasetIndex].data[item.index])
                 }
             }
         }
@@ -1070,10 +1063,14 @@ function deltaTag(curr, prev) {
     const cls = g > 0 ? 'rd-delta-pos' : (g < 0 ? 'rd-delta-neg' : 'rd-delta-neu');
     return `<span class="${cls}">${g >= 0 ? '+' : ''}${g.toFixed(1)}%</span>`;
 }
+function formatCorrections(value) {
+    if (value == null || !Number.isFinite(Number(value))) return '—';
+    return (Number(value) > 0 ? '+' : '') + fmtK(value);
+}
 function renderTable(rows) {
     const tbody = document.getElementById('rd-tbody');
     if (!rows || !rows.length) {
-        tbody.innerHTML = `<tr><td colspan="17" class="text-center text-muted py-4">${rdTrans.no_data_for_period}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="18" class="text-center text-muted py-4">${rdTrans.no_data_for_period}</td></tr>`;
         return;
     }
     // Sortujemy po okreście
@@ -1081,7 +1078,7 @@ function renderTable(rows) {
     const html = sorted.map((r, idx) => {
         const prev      = idx > 0 ? sorted[idx - 1] : null;
         const noData    = !r.total_sales || Number(r.total_sales) === 0;
-        if (noData) {
+        if (noData && !Number(r.corrections_net_effect)) {
             return `<tr class="rd-row-partial">
                 <td>${r.period}</td>
                 <td colspan="17" class="text-center text-muted">—</td>
@@ -1119,6 +1116,7 @@ function renderTable(rows) {
             <td class="text-end">${retailSales > 0 ? fmtK(retailSales) : '<span class="rd-neu">—</span>'}</td>
             <td class="text-end">${b2bSales > 0 ? fmtK(b2bSales) : '<span class="rd-neu">—</span>'}</td>
             <td class="text-end"><strong>${fmtK(r.total_sales)}</strong><br><span class="rd-sub">${delta}</span></td>
+            <td class="text-end">${formatCorrections(r.corrections_net_effect)}</td>
             <td class="text-end">${fmtK(r.avg_ticket_value)}</td>
             <td class="text-end">${Number(r.avg_products_per_transaction).toFixed(1)}</td>
             <td class="text-end">${incomplete ? '—' : costInline(foodPct, 'material_cost_pct', RD.foodThreshold, fmtK(r.material_cost), foodThr)}</td>
@@ -1135,6 +1133,9 @@ function renderTable(rows) {
     // Wiersz sumaryczny (tylko pełne miesiące)
     const full = sorted.filter(r => Number(r.total_sales) > 0);
     if (full.length > 1) {
+        const tCorrections = full.every(r => r.corrections_net_effect != null)
+            ? full.reduce((sum, r) => sum + Math.round(Number(r.corrections_net_effect) * 100), 0) / 100
+            : null;
         const tRev      = full.reduce((s, r) => s + Number(r.total_sales), 0);
         const tNet      = full.some(r=>r.net_income==null)?NaN:full.reduce((s, r) => s + Number(r.net_income), 0);
         const tTxn      = full.reduce((s, r) => s + Number(r.transactions_count), 0);
@@ -1163,6 +1164,7 @@ function renderTable(rows) {
             <td class="text-end">${tRetailSales > 0 ? fmtK(tRetailSales) : '—'}</td>
             <td class="text-end">${tB2bSales > 0 ? fmtK(tB2bSales) : '—'}</td>
             <td class="text-end"><strong>${fmtK(tRev)}</strong></td>
+            <td class="text-end">${formatCorrections(tCorrections)}</td>
             <td class="text-end">&#8212;</td>
             <td class="text-end">&#8212;</td>
             <td class="text-end">${costInline(tFP, 'material_cost_pct', RD.foodThreshold,   fmtK(tMat))}</td>
@@ -1246,7 +1248,7 @@ function showSkeletons() {
     if (chartSkeleton) chartSkeleton.style.display = 'block';
     // Tabela
     const tbody = document.getElementById('rd-tbody');
-    if (tbody) tbody.innerHTML = `<tr><td colspan="17" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div></td></tr>`;
+    if (tbody) tbody.innerHTML = `<tr><td colspan="18" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm me-2"></div></td></tr>`;
     // Pozycja względem targetów
     const tpMetrics = document.getElementById('tp-metrics');
     if (tpMetrics) tpMetrics.innerHTML = Array(7).fill(
