@@ -15,4 +15,13 @@ if($legacy->getShipmentRevision()!==0 || $legacy->getProducts()[0]->getLineKey()
 $received=new App\User\Models\Material\DeliveredOrderItemModel(['pallet_id'=>'123']);
 $oldReceived=new App\User\Models\Material\DeliveredOrderItemModel([]);
 if ($received->getPalletId()!=='123' || $oldReceived->getPalletId()!==null) throw new RuntimeException('Received pallet metadata lost');
+$waiting=['status'=>'NEW','erp_progress'=>'PREPARING'];
+foreach (['PREPARING','READY'] as $progress) {
+    $row = new App\User\Models\Material\OrderModel(array_replace($waiting, ['erp_progress'=>$progress]));
+    if ($row->getErpProgress()!==$progress) throw new RuntimeException('ERP progress lost');
+}
+foreach (['status'=>'IN_TRANSIT','supplier_fulfillment_status'=>'CANCELLED','erp_progress'=>'INVALID'] as $key=>$value) {
+    $row = new App\User\Models\Material\OrderModel(array_replace($waiting, [$key=>$value]));
+    if ($row->getErpProgress()!==null) throw new RuntimeException('Outdated or invalid ERP progress');
+}
 echo "PASS: Panel shipment version, paid/gift lines and legacy hydration\n";

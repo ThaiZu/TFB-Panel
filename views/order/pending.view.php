@@ -133,7 +133,12 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                         <td><?= date("d-m-Y", strtotime($order->getOrderDate())) ?></td>
                                                         <td><?= $order->getExpectedDate() ?></td>
                                                         <td>
-                                                            <?= $supplierFulfillmentBadge($order->getSupplierFulfillmentStatus()) ?>
+                                                            <?php if ($progress = $order->getErpProgress()): ?>
+                                                                <span class="badge <?= $progress === 'READY' ? 'bg-success' : 'bg-info' ?>"><?= htmlspecialchars($translations['erp_progress_' . $progress] ?? $progress, ENT_QUOTES) ?></span>
+                                                            <?php endif; ?>
+                                                            <?php if (empty($progress) || $order->getSupplierFulfillmentStatus() !== 'NEW'): ?>
+                                                                <?= $supplierFulfillmentBadge($order->getSupplierFulfillmentStatus()) ?>
+                                                            <?php endif; ?>
                                                             <?php if ($order->hasSupplierFulfillmentChanges()): ?>
                                                                 <span class="badge bg-warning text-dark ms-1"><?= $translations['supplier_fulfillment_changed'] ?? 'Zmiany' ?></span>
                                                             <?php endif; ?>

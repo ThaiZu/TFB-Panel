@@ -1,4 +1,6 @@
 {
+  "erp_progress_PREPARING": "In voorbereiding",
+  "erp_progress_READY": "Klaar voor verzending",
   "acceptance_date": "Acceptatiedatum",
   "add": "Toevoegen",
   "add_at_least_one_product": "Voeg ten minste één product toe aan de bestelling voordat u verder gaat.",

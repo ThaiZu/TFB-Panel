@@ -12,6 +12,7 @@ class OrderModel implements \JsonSerializable
     private $expected_date;
     private $delivered_on;
     private $status;
+    private ?string $erpProgress = null;
     private $sending_email_date;
     private $supplier_name;
     private $integrated_supplier;
@@ -51,6 +52,7 @@ class OrderModel implements \JsonSerializable
         $this->expected_date = $data['in_transit_expected_date'] ?? $data['expected_date'] ?? null;
         $this->delivered_on = $data['delivered_on'] ?? null;
         $this->status = $data['status'] ?? null;
+        $this->erpProgress = $data['erp_progress'] ?? null;
         $this->sending_email_date = $data['sending_email_date'] ?? null;
         $this->supplier_name = $data['supplier_name'] ?? null;
         $this->integrated_supplier = $data['integrated_supplier'] ?? null;
@@ -82,6 +84,14 @@ class OrderModel implements \JsonSerializable
     protected function createProductModel(array $product): mixed
     {
         return new OrderItemModel($product);
+    }
+
+    public function getErpProgress(): ?string
+    {
+        if ($this->status !== 'NEW' || in_array($this->supplier_fulfillment_status, ['REJECTED','CANCELLED'], true)) {
+            return null;
+        }
+        return in_array($this->erpProgress, ['PREPARING','READY'], true) ? $this->erpProgress : null;
     }
 
     public function jsonSerialize(): mixed
