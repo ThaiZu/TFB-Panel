@@ -42,6 +42,11 @@ class CreditNoteInvoiceModel implements JsonSerializable
     // extra fields (u Ciebie były w JSON):
     private $peppol_status;
     private $was_sent_peppol;
+    private $peppol_phase;
+    private $peppol_response;
+    private $peppol_validation_code;
+    private $peppol_future_code;
+    private $peppol_provider_code;
     private $peppol_error;
 
     public function __construct(array $data = [])

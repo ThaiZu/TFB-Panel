@@ -199,7 +199,12 @@ class Document extends Controller
 
     public function getInvoicesByDate($date)
     {
-        $response = $this->invoiceService->getClientInvoicesByDate($date);
+        try {
+            $response = $this->invoiceService->getClientInvoicesByDate($date);
+        } catch (\RuntimeException $error) {
+            http_response_code(502);
+            $response = ['error'=>'INVOICE_LIST_UNAVAILABLE'];
+        }
 
         header('Content-Type: application/json');
         echo json_encode($response);

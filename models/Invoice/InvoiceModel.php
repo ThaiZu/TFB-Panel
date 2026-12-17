@@ -38,6 +38,12 @@ class InvoiceModel implements \JsonSerializable {
     private $id_original_invoice;
     private $was_sent_peppol;
     private $peppol_status;
+    private bool $issued_immutable;
+    private $peppol_phase;
+    private $peppol_response;
+    private $peppol_validation_code;
+    private $peppol_future_code;
+    private $peppol_provider_code;
     private $peppol_error;
     private $total_gross;
     private $total_tax;
@@ -78,7 +84,13 @@ class InvoiceModel implements \JsonSerializable {
         $this->correction_number = $data['correction_number'] ?? null;
         $this->id_original_invoice = $data['id_original_invoice'] ?? null;
         $this->was_sent_peppol = $data['was_sent_peppol'] ?? null;
+        $this->issued_immutable = !empty($data['issued_immutable']);
         $this->peppol_status = $data['peppol_status'] ?? null;
+        $this->peppol_phase = $data['peppol_phase'] ?? null;
+        $this->peppol_response = $data['peppol_response'] ?? null;
+        $this->peppol_validation_code = $data['peppol_validation_code'] ?? null;
+        $this->peppol_future_code = $data['peppol_future_code'] ?? null;
+        $this->peppol_provider_code = $data['peppol_provider_code'] ?? null;
         $this->peppol_error = $data['peppol_error'] ?? null;
         $this->total_gross = $data['total_gross'] ?? null;
         $this->total_tax = $data['total_tax'] ?? null;
@@ -121,7 +133,13 @@ class InvoiceModel implements \JsonSerializable {
             'correction_number' => $this->correction_number,
             'id_original_invoice' => $this->id_original_invoice,
             'was_sent_peppol' => $this->was_sent_peppol,
+            'issued_immutable' => $this->issued_immutable,
             'peppol_status' => $this->peppol_status,
+            'peppol_phase' => $this->peppol_phase,
+            'peppol_response' => $this->peppol_response,
+            'peppol_validation_code' => $this->peppol_validation_code,
+            'peppol_future_code' => $this->peppol_future_code,
+            'peppol_provider_code' => $this->peppol_provider_code,
             'peppol_error' => $this->peppol_error,
             'corrections' => $this->corrections,
             'total_gross' => $this->total_gross,

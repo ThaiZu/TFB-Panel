@@ -234,6 +234,9 @@ class InvoiceRepository
     {
         $response = $this->apiClient->get("/shops/{$id_shop}/invoices?date={$date}");
 
+        if (empty($response['success']) || !is_array($response['data'] ?? null)) {
+            throw new \RuntimeException('INVOICE_LIST_UNAVAILABLE');
+        }
         $invoices = [];
 
         if(isset($response['data'])){
