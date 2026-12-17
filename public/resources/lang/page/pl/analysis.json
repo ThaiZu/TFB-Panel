@@ -56,6 +56,8 @@
     "col_desc_b2b_revenue": "Łączny przychód brutto wygenerowany przez transakcje klientów B2B.",
     "col_desc_b2b_txn": "Liczba transakcji zrealizowanych przez klientów B2B. Mniejsza liczba pod spodem (uniq.) to liczba unikalnych klientów B2B.",
     "col_desc_food_pct": "Koszt surowców (food cost) jako % przychodu brutto. Próg ostrzegawczy: 40%. Wyświetlany kolor sygnalizuje przekroczenie.",
+    "revenue_corrections": "Korekty",
+    "col_desc_revenue_corrections": "Łączny wpływ korekt i ich anulowań w tym miesiącu. Kwota jest już uwzględniona w przychodzie brutto.",
     "col_desc_income": "Łączny przychód brutto w miesiącu. Δ m/m — zmiana procentowa względem poprzedniego miesiąca.",
     "col_desc_labor_pct": "Koszt pracowniczy jako % przychodu brutto. Próg ostrzegawczy: 20%.",
     "col_desc_net_income": "Przychód brutto minus podatek VAT, food cost, labor cost i shop cost. Procent pod wartością to marża netto.",

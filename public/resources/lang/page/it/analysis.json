@@ -56,6 +56,8 @@
   "col_desc_b2b_revenue": "Ricavi lordi totali generati dalle transazioni dei clienti B2B.",
   "col_desc_b2b_txn": "Numero di transazioni effettuate da clienti B2B. Il numero più piccolo in basso (uniq.) è il numero di clienti B2B unici.",
   "col_desc_food_pct": "Costo delle materie prime (food cost) in % dei ricavi lordi. Soglia di allerta: 40%. Il colore indica il superamento della soglia.",
+  "revenue_corrections": "Rettifiche",
+  "col_desc_revenue_corrections": "Saldo delle rettifiche e dei relativi annullamenti del mese. Questo importo è già incluso nei ricavi lordi.",
   "col_desc_income": "Ricavi lordi totali del mese. Δ m/m — variazione percentuale rispetto al mese precedente.",
   "col_desc_labor_pct": "Costo del lavoro in % dei ricavi lordi. Soglia di allerta: 20%.",
   "col_desc_net_income": "Ricavi lordi meno IVA, food cost, costo del lavoro e costi fissi. La percentuale sottostante è il margine netto.",
