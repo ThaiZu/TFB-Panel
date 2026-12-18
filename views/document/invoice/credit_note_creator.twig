@@ -314,6 +314,7 @@
 
 {% block scripts %}
     <script src="{{ root }}/assets/js/offer-pdf-language.js?v=2"></script>
+    {% include "document/invoice/feedback.twig" %}
     <script>
         // ========== DATA ==========
         // invoiceData jest modelem -> json_encode da strukturę jak z API (invoice/lines/vat_summary)
@@ -350,19 +351,20 @@
             return Math.min(Math.max(v, min), max);
         }
 
-        // group_key format: "id_product|12.90|6"
+        // Current keys include the portion ID. Older keys contain only product, price and VAT.
         function buildGroupKey(idProduct, unitGross, taxPerc) {
             const u = num(unitGross, 2).toFixed(2);
             const t = parseInt(taxPerc, 10);
-            return `${idProduct}|${u}|${t}`;
+            return `${idProduct}|0|${u}|${t}`;
         }
 
         function parseGroupKey(groupKey) {
             const parts = String(groupKey).split('|');
             return {
                 id_product: parseInt(parts[0], 10) || 0,
-                unit_gross_price: num(parts[1], 2),
-                item_tax_perc: parseInt(parts[2], 10) || 0,
+                id_product_portion: parts.length === 4 ? Number(parts[1]) || null : null,
+                unit_gross_price: num(parts.at(-2), 2),
+                item_tax_perc: parseInt(parts.at(-1), 10) || 0,
             };
         }
 
@@ -734,8 +736,11 @@
 
                 const gross = computeGross(unit, qty, discount);
 
+                const original = originalLines.find(line => line.group_key === groupKey);
                 desiredLines.push({
                     group_key: groupKey,
+                    id_product_portion: original?.id_product_portion ?? parseGroupKey(groupKey).id_product_portion,
+                    product_portion_type: original?.product_portion_type ?? null,
                     id_product: idProduct,
                     product_name: row.children[1].innerText,
                     unit_gross_price: num(unit, 2),
@@ -748,6 +753,7 @@
 
             return {
                 id_invoice: invoiceId,
+                revision: invoiceData.revision,
                 correction_reason: reason,
                 desired_lines: desiredLines
             };
@@ -784,6 +790,12 @@
         async function saveCorrection(btn) {
             const payload = collectCorrectionData();
 
+            const grossCents = payload.desired_lines.reduce((sum, line) =>
+                sum + Math.round(100 * line.total_gross_value_after_discount), 0);
+            if (grossCents > Math.round(100 * sumOriginalGross())) {
+                invoiceFailure({description:'INVOICE_CREDIT_DIRECTION_INVALID'});
+                return;
+            }
             if (!hasAnyChanges(payload)) {
                 Swal.fire({
                     icon: 'info',
@@ -794,7 +806,7 @@
                 return;
             }
 
-            // btn.disabled = true;
+            btn.disabled = true;
             const prevHtml = btn.innerHTML;
             btn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> ' + btn.innerText;
 
@@ -803,7 +815,7 @@
                 data: payload
             })
                 .then(async function (res) {
-                    if (res.ok) {
+                    if (res.ok && res.success !== false && (res.success || res.inserted_id > 0)) {
                         await Swal.fire({
                             icon: 'success',
                             title: '{{ translations.correction_saved }}',
@@ -825,17 +837,12 @@
                     btn.disabled = false;
                     btn.innerHTML = prevHtml;
 
-                    Swal.fire({
-                        icon: 'error',
-                        title: '{{ translations.error }}',
-                        text: res.message || '{{ translations.correction_save_error }}',
-                        confirmButtonText: '{{ translations.ok }}'
-                    });
+                    invoiceFailure(res);
                 })
                 .catch(err => {
                     btn.disabled = false;
                     btn.innerHTML = prevHtml;
-                    alert("{{ translations.connection_error|e("js") }}: " + err);
+                    invoiceFailure(err);
                 });
         }
 

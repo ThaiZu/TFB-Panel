@@ -1,3 +1,4 @@
+<?php require_once __DIR__ . "/invoice-feedback.php"; ?>
 
 
 <div class="page-heading">
@@ -144,6 +145,7 @@
 
 
 
+
             <script type="text/javascript">
 
                 const pendingInvoiceClientSelect = document.getElementById('b2b_client');
@@ -242,15 +244,15 @@
                                 showSnack(res.success)
                                 setTimeout(() => location.reload(), 1000);
 
-                                // location.reload();
+                            } else {
+                                btn.disabled = false;
+                                invoiceFailure(res);
                             }
-
-                            // if(res.success){
-                            //     location.href = `download/${res.inserted_id}`;
-                            // }
-                            // btn.disabled = false;
                         })
-                        .catch();
+                        .catch(err => {
+                            btn.disabled = false;
+                            invoiceFailure(err);
+                        });
                 }
 
                 function getTransactionsOutsideInvoiceMonth(checked, invoiceDateInputId) {
@@ -1096,9 +1098,7 @@
                                         ? "<?=$translations['paid']?>"
                                         : `<button class="btn btn-outline-success btn-sm" onclick="RunPaidDeferralModal(${inv.id})"><?=$translations['payment']?></button>`,
                                     `<a href="<?=ROOT?>/invoices/${inv.id}/credit-note" class="btn btn-info btn-sm"><?=$translations['credit_note']?></a>`,
-                                    inv.was_sent_peppol === 1
-                                        ? "<?=$translations['sent']?>"
-                                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})"><?=$translations['send_by_peppol']?></button>`
+                                    peppolTableCell(inv)
                                 ];
                             });
 
@@ -1221,9 +1221,7 @@
                                         : `<button class=\"btn btn-outline-success btn-sm\" onclick=\"RunPaidDeferralModal(${inv.id})\"><?= $translations['payment'] ?></button>`,
                                     `<button class=\"btn btn-outline-warning btn-sm\" onclick=\"sendInvoiceByEmail(${inv.id}, this)\"><?= $translations['email'] ?></button>`,
                                     `<a href=\"<?=ROOT?>/invoices/${inv.id}/credit-note\" class=\"btn btn-info btn-sm\"><?= $translations['credit_note'] ?></a>`,
-                                    inv.was_sent_peppol === 1
-                                        ? "<?=$translations['sent']?>"
-                                        : `<button class="btn btn-outline-dark btn-sm" onclick="SendByPeppol(${inv.id})"><?=$translations['send_by_peppol']?></button>`
+                                    peppolTableCell(inv)
                                 ];
                             });
 

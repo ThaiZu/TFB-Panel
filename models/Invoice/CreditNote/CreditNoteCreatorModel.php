@@ -4,6 +4,7 @@ use JsonSerializable;
 
 class CreditNoteCreatorModel implements JsonSerializable
 {
+    private int $revision;
     private ?CreditNoteInvoiceModel $invoice = null;
 
     /** @var CreditNoteLineModel[] */
@@ -14,6 +15,7 @@ class CreditNoteCreatorModel implements JsonSerializable
 
     public function __construct(array $data = [])
     {
+        $this->revision = (int)($data['revision'] ?? 0);
         // invoice
         if (!empty($data['invoice']) && is_array($data['invoice'])) {
             $this->invoice = new CreditNoteInvoiceModel($data['invoice']);
@@ -44,6 +46,7 @@ class CreditNoteCreatorModel implements JsonSerializable
     public function jsonSerialize(): array
     {
         return [
+            'revision' => $this->revision,
             'invoice' => $this->invoice,
             'lines' => $this->lines,
             'vat_summary' => $this->vat_summary,

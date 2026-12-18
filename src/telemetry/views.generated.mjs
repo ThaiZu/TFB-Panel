@@ -49,6 +49,7 @@ export const VIEW_IDS = Object.freeze([
   "document/docx",
   "document/invoice",
   "document/invoice/credit_note_creator",
+  "document/invoice/feedback",
   "document/invoice/generated",
   "document/invoice/generated_sections/all",
   "document/invoice/generated_sections/b2b",
