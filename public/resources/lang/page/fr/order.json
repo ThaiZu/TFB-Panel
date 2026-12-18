@@ -1,4 +1,6 @@
 {
+  "erp_progress_PREPARING": "En préparation",
+  "erp_progress_READY": "Prête à expédier",
   "acceptance_date": "Date d'acceptation",
   "add": "Ajouter",
   "add_at_least_one_product": "Ajoutez au moins un produit à la commande avant de continuer.",

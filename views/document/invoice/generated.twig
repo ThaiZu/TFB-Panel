@@ -531,6 +531,7 @@
 
 {% block scripts %}
     <script src="{{ root }}/assets/js/offer-pdf-language.js?v=2"></script>
+    {% include "document/invoice/feedback.twig" %}
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="{{ root }}/assets/js/datatables/jquery.dataTables.min.js"></script>
 
@@ -736,9 +737,9 @@
             } else if (cardFilter === 'paid') {
                 list = allInvoices.filter(inv => inv.was_paid === 1);
             } else if (cardFilter === 'peppol') {
-                list = allInvoices.filter(inv => inv.was_sent_peppol === 1);
+                list = allInvoices.filter(inv => peppolState(inv).sent);
             } else if (cardFilter === 'no-peppol') {
-                list = allInvoices.filter(inv => inv.is_b2b_client && inv.was_sent_peppol !== 1);
+                list = allInvoices.filter(inv => inv.is_b2b_client && !peppolState(inv).sent);
             } else if (cardFilter === 'all') {
                 list = allInvoices.slice();
             }
@@ -767,9 +768,9 @@
                     : `<span class="inv-badge inv-badge-unpaid">{{ translations.unpaid|default('Nieopłacona') }}</span>`;
 
                 const badgePeppol = inv.is_b2b_client
-                    ? (inv.was_sent_peppol === 1
-                        ? `<span class="inv-badge inv-badge-peppol-ok">Peppol</span>`
-                        : `<span class="inv-badge inv-badge-peppol-no">Peppol</span>`)
+                    ? (peppolState(inv).sent && !peppolState(inv).attention
+                        ? `<span class="inv-badge inv-badge-peppol-ok">Peppol · ${peppolLabel(inv)}</span>`
+                        : `<span class="inv-badge inv-badge-peppol-no">Peppol · ${peppolLabel(inv)}</span>`)
                     : '';
 
                 const badgeEmail = inv.date_last_emailed
@@ -830,8 +831,8 @@
             const total    = allInvoices.length;
             const unpaid   = allInvoices.filter(i => i.was_paid === 0).length;
             const paid     = allInvoices.filter(i => i.was_paid === 1).length;
-            const peppol   = allInvoices.filter(i => i.was_sent_peppol === 1).length;
-            const noPeppol = allInvoices.filter(i => i.is_b2b_client && i.was_sent_peppol !== 1).length;
+            const peppol   = allInvoices.filter(i => peppolState(i).sent).length;
+            const noPeppol = allInvoices.filter(i => i.is_b2b_client && !peppolState(i).sent).length;
 
             document.getElementById('stat-total').textContent    = total;
             document.getElementById('stat-unpaid').textContent   = unpaid;
@@ -1000,8 +1001,10 @@
                         total:   invoice.total_gross,
                         pdfUrl:  `/ajax/invoices/${invoice.id}/pdf`,
                         pdfName: `invoice_${invoice.invoice_number}`,
-                        peppol:  invoice.was_sent_peppol,
-                        peppolFn: `SendInvoiceByPeppol(${invoice.id}, this)`,
+                        document: invoice, correction: false,
+
+                        locked: invoice.issued_immutable,
+
                         editFn:  `openEditInvoiceClientDataModal(${invoice.id}, 'invoice')`
                     });
 
@@ -1013,8 +1016,10 @@
                             total:   c.total_gross,
                             pdfUrl:  `/ajax/corrections/${c.id}/pdf`,
                             pdfName: `correction_${c.correction_number}`,
-                            peppol:  c.was_sent_peppol,
-                            peppolFn: `SendCorrectionByPeppol(${c.id}, this)`,
+                            document: c, correction: true,
+
+                            locked: c.issued_immutable,
+
                             editFn:  `openEditInvoiceClientDataModal(${c.id}, 'correction')`
                         });
                     }
@@ -1031,10 +1036,9 @@
             row.insertCell(2).innerText  = d.date;
             row.insertCell(3).innerText  = d.total;
             row.insertCell(4).innerHTML  = `<button class="btn btn-info btn-sm" onclick="downloadInvoiceDocument('${d.pdfUrl}', '${d.pdfName}')">{{ translations.pdf }}</button>`;
-            row.insertCell(5).innerHTML  = d.peppol === 1
-                ? `<span class="badge bg-success">{{ translations.sent }}</span>`
-                : `<button class="btn btn-outline-dark btn-sm" onclick="${d.peppolFn}">{{ translations.send_by_peppol }}</button>`;
-            row.insertCell(6).innerHTML  = `<button class="btn btn-warning btn-sm" onclick="${d.editFn}">{{ translations.edit_client_data }}</button>`;
+            const delivery = row.insertCell(5);
+            renderPeppol(d.document, delivery, delivery, d.correction);
+            row.insertCell(6).innerHTML = d.locked ? "—" : `<button class="btn btn-warning btn-sm" onclick="${d.editFn}">{{ translations.edit_client_data }}</button>`;
         }
 
         /* ─────────────────────────────────────────
@@ -1079,64 +1083,6 @@
         /* ─────────────────────────────────────────
            Peppol
         ───────────────────────────────────────── */
-        function SendInvoiceByPeppol(id, btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span>`;
-
-            api(`/ajax/invoices/${id}/send-by-peppol`, { method: 'POST', data: { id_invoice: id } })
-                .then(function (res) {
-                    showSnack(res.success);
-                    if (res.success) {
-                        /* Zaktualizuj przycisk w modalu */
-                        btn.parentNode.innerHTML = `<span class="badge bg-success">{{ translations.sent }}</span>`;
-
-                        /* 1. Zaktualizuj cache */
-                        const inv = window._allInvoices.find(i => i.id === id);
-                        if (inv) inv.was_sent_peppol = 1;
-
-                        /* 2. Zaktualizuj statystyki */
-                        updateStats(window._allInvoices);
-
-                        /* 3. Re-render jeśli filtr kafelka dotyczy peppol */
-                        if (window._statCardFilter === 'peppol' || window._statCardFilter === 'no-peppol') {
-                            renderTable(window._allInvoices);
-                            return;
-                        }
-
-                        /* 4. Aktualizuj badge peppol w wierszu tabeli bez re-renderu */
-                        const row = document.querySelector(`input[type="checkbox"][value="${id}"]`)?.closest('tr');
-                        if (row) {
-                            const noBadge = row.querySelector('.inv-badge-peppol-no');
-                            if (noBadge) {
-                                noBadge.className = 'inv-badge inv-badge-peppol-ok';
-                                noBadge.textContent = 'Peppol';
-                            }
-                        }
-                    } else {
-                        btn.disabled = false;
-                        btn.innerHTML = '{{ translations.send_by_peppol }}';
-                    }
-                })
-                .catch();
-        }
-
-        function SendCorrectionByPeppol(id, btn) {
-            btn.disabled = true;
-            btn.innerHTML = `<span class="spinner-border spinner-border-sm"></span>`;
-
-            api(`/ajax/corrections/${id}/send-by-peppol`, { method: 'POST', data: { id_invoice: id } })
-                .then(function (res) {
-                    showSnack(res.success);
-                    if (res.success) {
-                        btn.parentNode.innerHTML = `<span class="badge bg-success">{{ translations.sent }}</span>`;
-                    } else {
-                        btn.disabled = false;
-                        btn.innerHTML = '{{ translations.send_by_peppol }}';
-                    }
-                })
-                .catch();
-        }
-
         /* ─────────────────────────────────────────
            Edit client data modal
         ───────────────────────────────────────── */
@@ -1236,8 +1182,9 @@
                 }
             })
             .then(function (res) {
-                showSnack(res.ok || res.success);
-                if (res.ok || res.success) edit_invoice_client_data_modal.hide();
+                if (!res.ok || !res.success) return invoiceFailure(res);
+                showSnack(true);
+                edit_invoice_client_data_modal.hide();
             })
             .catch(err => {
                 console.error(err);
