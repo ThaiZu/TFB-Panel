@@ -52,6 +52,8 @@
   "opening_hours": "Opening Hours",
   "opening_time": "Opening",
   "peppol_id_deleted_successfully": "The PEPPOL identifier has been successfully deleted.",
+  "peppol_confirm_register": "Check this shop’s identifiers and register missing ones with Digiteal?",
+  "peppol_unconfirmed": "Some identifiers could not be confirmed. Check each status after refresh.",
   "peppol_ids": "Peppol Identifiers",
   "peppol_ids_generated_successfully": "PEPPOL identifiers have been successfully generated.",
   "period": "Period",

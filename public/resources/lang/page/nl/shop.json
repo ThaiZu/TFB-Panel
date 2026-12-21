@@ -52,6 +52,8 @@
   "opening_hours": "Openingstijden",
   "opening_time": "Opening",
   "peppol_id_deleted_successfully": "De PEPPOL-identificator is succesvol verwijderd.",
+  "peppol_confirm_register": "De identificaties van deze winkel controleren en ontbrekende bij Digiteal registreren?",
+  "peppol_unconfirmed": "Niet alle identificaties zijn bevestigd. Controleer elke status na het vernieuwen.",
   "peppol_ids": "Peppol-identificatoren",
   "peppol_ids_generated_successfully": "PEPPOL-identificatoren zijn succesvol gegenereerd.",
   "period": "Periode",

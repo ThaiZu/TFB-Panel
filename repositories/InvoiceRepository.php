@@ -281,6 +281,16 @@ class InvoiceRepository
         return $this->apiClient->get("/shops/$idShop/invoices/summary?period=$year-$month", false);
     }
 
+    public function invoiceDeliveryChannel(int $id): array
+    {
+        return $this->apiClient->invoiceDeliveryChannel($id);
+    }
+
+    public function peppolArchive(int $id, ?int $attempt = null): array
+    {
+        return $this->apiClient->peppolArchive($id, $attempt);
+    }
+
     public function sendInvoiceByPeppol($id)
     {
         return $this->apiClient->post("/invoices/$id/send/peppol", []);

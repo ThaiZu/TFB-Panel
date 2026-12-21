@@ -243,6 +243,53 @@ class InvoiceController extends Controller
         return $this->json($resp);
     }
 
+    public function ajaxInvoiceDeliveryChannel(int $id): Response
+    {
+        $result = $this->invoiceService->invoiceDeliveryChannel($id);
+        $channel = $result['data']['channel'] ?? null;
+        if (!$result['success'] || !in_array($channel, ['PEPPOL', 'PDF', 'REVIEW'], true)) {
+            return $this->archiveError($result);
+        }
+        $response = $this->json(['success'=>true, 'data'=>['channel'=>$channel]]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
+    }
+
+    public function ajaxPeppolHistory(int $id): Response
+    {
+        $result = $this->invoiceService->peppolArchive($id);
+        if (!$result['success'] || !is_array($result['data']) || !array_is_list($result['data'])) {
+            return $this->archiveError($result);
+        }
+        $response = $this->json(['success'=>true, 'data'=>$result['data']]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
+    }
+
+    private function archiveError(array $result): Response
+    {
+        $code = $result['code'] ?? 0;
+        $status = in_array($code, [401, 403, 404], true) ? $code : 503;
+        $response = $this->json(['success'=>false, 'data'=>[]], $status);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
+    }
+
+    public function downloadPeppolXml(int $id, int $attempt): Response
+    {
+        $result = $this->invoiceService->peppolArchive($id, $attempt);
+        if (!$result['success'] || !is_string($result['data']) || trim($result['data']) === ''
+            || ($result['filename'] ?? '') !== "peppol-$id-$attempt.xml") {
+            return $this->archiveError($result);
+        }
+        return new Response($result['data'], 200, [
+            'Content-Type'=>'application/xml',
+            'Content-Disposition'=>'attachment; filename="peppol-'.$id.'-'.$attempt.'.xml"',
+            'Cache-Control'=>'private, no-store',
+            'X-Content-Type-Options'=>'nosniff'
+        ]);
+    }
+
     public function ajaxSendInvoiceByPeppol($id)
     {
         $resp = $this->invoiceService->sendInvoiceByPeppol($id);

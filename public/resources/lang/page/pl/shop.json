@@ -52,6 +52,8 @@
   "opening_hours": "Godziny otwarcia",
   "opening_time": "Otwarcie",
   "peppol_id_deleted_successfully": "Identyfikator PEPPOL został pomyślnie usunięty.",
+  "peppol_confirm_register": "Sprawdzić identyfikatory sklepu i zarejestrować brakujące w Digiteal?",
+  "peppol_unconfirmed": "Nie potwierdzono wszystkich identyfikatorów. Po odświeżeniu sprawdź status każdego wpisu.",
   "peppol_ids": "Identyfikatory Peppol",
   "peppol_ids_generated_successfully": "Identyfikatory PEPPOL zostały pomyślnie wygenerowane.",
   "period": "Okres",

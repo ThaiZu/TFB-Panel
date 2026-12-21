@@ -106,6 +106,81 @@
         const state = window.peppolState(doc);
         return !state.retry && !state.sent;
     };
+    const archiveDownload = (base, id, attempt) => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm btn-outline-secondary';
+        button.textContent = dg.downloadXml;
+        button.setAttribute('aria-label', dg.downloadXml + ' · ' + dg.attempt + ' #' + attempt);
+        button.onclick = async () => {
+            button.disabled = true;
+            try {
+                const response = await fetch('/panel' + base + '/' + attempt + '/xml', {cache:'no-store'});
+                if (!response.ok || response.headers.get('Content-Type')?.split(';')[0] !== 'application/xml') {
+                    throw new Error('archive');
+                }
+                const link = document.createElement('a');
+                link.href = URL.createObjectURL(await response.blob());
+                link.download = 'peppol-' + id + '-' + attempt + '.xml';
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+            } catch {
+                window.alert(dg.archiveError);
+            } finally {
+                button.disabled = false;
+            }
+        };
+        return button;
+    };
+    const archiveHistory = id => {
+        const base = '/ajax/invoices/' + id + '/peppol-history';
+        const details = document.createElement('details');
+        details.className = 'mt-2 text-break small';
+        const summary = document.createElement('summary');
+        summary.textContent = dg.history;
+        const body = document.createElement('div');
+        body.setAttribute('aria-live','polite');
+        details.append(summary,body);
+        let loading = false;
+        details.ontoggle = async () => {
+            if (!details.open || loading) return;
+            loading = true;
+            body.textContent = dg.archiveLoading;
+            try {
+                const result = await api(base);
+                if (!result.success || !Array.isArray(result.data)) throw new Error('history');
+                body.textContent = result.data.length ? '' : dg.emptyHistory;
+                for (const attempt of result.data) {
+                    const state = window.peppolState(attempt);
+                    const block = document.createElement('div');
+                    block.className = 'border-top py-2';
+                    const title = document.createElement('strong');
+                    title.className = 'd-block';
+                    title.textContent = [dg.attempt + ' #' + attempt.id,attempt.created_at,state.title].filter(Boolean).join(' · ');
+                    block.appendChild(title);
+                    if (state.help) {
+                        const help = document.createElement('div');
+                        help.textContent = state.help;
+                        block.appendChild(help);
+                    }
+                    for (const event of attempt.events) {
+                        const line = document.createElement('div');
+                        line.className = 'mb-1';
+                        line.textContent = [event.executed_at || event.received_at,event.event_type,event.outcome,event.event_code]
+                            .filter(Boolean).join(' · ');
+                        block.appendChild(line);
+                    }
+                    block.appendChild(archiveDownload(base,id,Number(attempt.id)));
+                    body.appendChild(block);
+                }
+            } catch {
+                body.textContent = dg.archiveError;
+            } finally {
+                loading = false;
+            }
+        };
+        return details;
+    };
     // Use text nodes for all labels and rule codes. The same renderer serves invoices and credit notes.
     window.renderPeppol = (doc, cell, actionCell = cell, correction = false) => {
         const state = window.peppolState(doc);
@@ -123,6 +198,7 @@
             detail.textContent = state.help;
             actionCell.appendChild(detail);
         }
+        if (state.phase !== 'READY' && dg.history) cell.appendChild(archiveHistory(Number(doc.id)));
         if (!state.retry) return;
         const button = document.createElement('button');
         button.type = 'button';
@@ -130,6 +206,18 @@
         button.textContent = labels.send;
         button.onclick = () => window.submitPeppol(doc,button,cell,actionCell,correction);
         actionCell.appendChild(button);
+        if (correction || doc.invoice_type === 'CORRECTION' || doc.date_last_emailed || state.phase !== 'READY' || !dg.channelCheck) return;
+
+        const check = document.createElement('button');
+        check.type = 'button';
+        check.dataset.deliveryChannel = String(Number(doc.id));
+        check.className = 'btn btn-sm btn-outline-secondary';
+        check.textContent = dg.channelCheck;
+        check.setAttribute('aria-label', dg.channelCheck + ' · ' + (doc.invoice_number || '#' + doc.id));
+        const result = document.createElement('small');
+        result.className = 'd-block text-break';
+        result.setAttribute('role','status');
+        actionCell.append(check, result);
     };
     window.submitPeppol = async (doc, button, cell, actionCell, correction) => {
         const id = Number(doc.id);
@@ -213,6 +301,29 @@
         }
         return cell.innerHTML;
     };
+    // Delegation also covers DataTables cells recreated from serialized HTML.
+    document.addEventListener?.('click', async event => {
+        const button = event.target.closest?.('button[data-delivery-channel]');
+        if (!button || button.disabled) return;
+        const id = Number(button.dataset.deliveryChannel);
+        if (!Number.isSafeInteger(id) || id < 1 || pending.has(id)) return;
+        const result = button.nextElementSibling;
+        result.textContent = dg.archiveLoading;
+        button.disabled = true;
+        let message = dg.channelReview;
+        try {
+            const response = await api('/ajax/invoices/' + id + '/delivery-channel');
+            if (response?.success === true) {
+                if (response.data?.channel === 'PEPPOL') message = dg.channelPeppol;
+                if (response.data?.channel === 'PDF') message = dg.channelPdf;
+            }
+        } catch {
+            // An unavailable directory never implies PDF delivery.
+        } finally {
+            result.textContent = pending.has(id) ? '' : message;
+            button.disabled = false;
+        }
+    });
     document.addEventListener?.('click', event => {
         const button = event.target.closest?.('button[data-peppol-invoice]');
         if (button) window.submitPeppol({id:button.dataset.peppolInvoice,invoice_number:button.dataset.peppolNumber},button,button.parentNode,button.parentNode,false);

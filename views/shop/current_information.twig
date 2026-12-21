@@ -197,24 +197,19 @@
                     <div class="info-row mb-2">
                         <span class="info-label">{{ translations.peppol_ids }}:</span>
                         <span class="info-value" id="peppol_participants">
-                        {% if shop.getPeppolIdentifiers() is not empty %}
+                            {% set canRegister = shop.getPeppolIdentifiers() is empty %}
                             {% for pid in shop.getPeppolIdentifiers() %}
-                                {% if(pid.IsActive()) %}
-                                    <span class="badge bg-light-primary me-1">
-                                        {{ pid.getIdentifier }}
-                                    </span>
-                                {% else %}
-                                    <span class="badge bg-light-secondary me-1">
-                                        {{ pid.getIdentifier }}
-                                    </span>
-                                {% endif %}
+                                {% if not pid.isActive() %}{% set canRegister = true %}{% endif %}
+                                <span class="badge text-wrap text-break me-1 {{ pid.isActive() ? 'bg-light-primary' : 'bg-light-secondary' }}">
+                                    {{ pid.getIdentifier()|e }} · {{ pid.isActive() ? translations.active : translations.inactive }}
+                                </span>
                             {% endfor %}
-                        {% else %}
-                            <button class="btn btn-primary" onclick="generatePeppolParticipants();">
-                                {{ translations.generate_peppol_ids }}
-                            </button>
-                        {% endif %}
-                    </span>
+                            {% if canRegister %}
+                                <button type="button" class="btn btn-primary btn-sm" id="register-peppol">
+                                    {{ translations.generate_peppol_ids }}
+                                </button>
+                            {% endif %}
+                        </span>
                     </div>
                 </div>
             </div>
@@ -227,90 +222,28 @@
 {% block scripts %}
     <script type="text/javascript">
 
-        function generatePeppolParticipants() {
-            // 🔵 Spinner + blokada okna
-            Swal.fire({
-                title: '{{ translations.generating_peppol_ids }}',
-                html: `
-                            <div class="text-center">
-                                <p class="mt-3">{{ translations.please_wait_dont_close_window }}</p>
-                            </div>
-                        `,
-                showConfirmButton: false,
-                allowOutsideClick: false,
-                allowEscapeKey: false,
-                didOpen: () => {
-                    Swal.showLoading();
-                }
+        document.getElementById('register-peppol')?.addEventListener('click', async event => {
+            const button = event.currentTarget;
+            if (button.disabled || !window.confirm('{{ translations.peppol_confirm_register|e('js') }}')) return;
+            button.disabled = true;
+            button.textContent = '{{ translations.generating_peppol_ids|e('js') }}';
+            let result;
+            try {
+                result = await api('/ajax/peppol-participants/generate', {
+                    method: 'POST',
+                    headers: {'X-CSRF-Token':'{{ peppol_csrf|e('js') }}', 'X-Shop-Id':'{{ shop.getId()|e('js') }}'}
+                });
+            } catch {
+                result = null;
+            }
+            const success = result?.ok && result.success && result.data?.complete && result.data?.saved;
+            await Swal.fire({
+                icon: success ? 'success' : 'warning',
+                text: success ? '{{ translations.peppol_ids_generated_successfully|e('js') }}'
+                    : '{{ translations.peppol_unconfirmed|e('js') }}'
             });
-
-            api(`/ajax/peppol-participants/generate`, {
-                method: "POST"
-            })
-                .then(function (genRes) {
-
-                    if (!genRes.success) {
-                        throw new Error('Generation failed');
-                    }
-
-                    // Zamiana spinnera na sukces
-                    Swal.fire({
-                        title: '{{ translations.generated }}',
-                        text: '{{ translations.peppol_ids_generated_successfully }}',
-                        icon: 'success'
-                    }).then(() => {
-                        showPeppolParticipants();
-                    });
-
-                })
-                .catch(function () {
-
-                    Swal.fire(
-                        '{{ translations.error }}',
-                        '{{ translations.cant_generate_peppol_ids_try_again }}',
-                        'error'
-                    );
-
-                });
-        }
-
-        function showPeppolParticipants() {
-
-            api(`/ajax/peppol-participants`, {
-                method: "GET"
-            })
-                .then(function (res) {
-                    let peppol_participants = document.getElementById('peppol_participants');
-                    peppol_participants.innerHTML = '';
-
-                    if (res.length === 0) {
-
-                        Swal.fire(
-                            '{{ translations.no_peppol_ids_found }}',
-                            '',
-                            'info'
-                        );
-                        return;
-
-                    } else {
-                        res.data.forEach(function (item) {
-                            if (item.is_active) {
-                                peppol_participants.innerHTML += `
-                                    <span class="badge bg-light-primary me-1">
-                                        ${item.identifier}
-                                    </span>
-                                `;
-                            } else {
-                                peppol_participants.innerHTML += `
-                                    <span class="badge bg-light-secondary me-1">
-                                        ${item.identifier}
-                                    </span>
-                                `;
-                            }
-                        });
-                    }
-                });
-        }
+            // A partial result can change local state. Refresh the read-only view, never repeat the POST.
+            window.location.reload();
+        });
     </script>
-
 {% endblock %}

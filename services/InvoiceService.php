@@ -393,6 +393,16 @@ class InvoiceService
         return $invoices;
     }
 
+    public function invoiceDeliveryChannel(int $id): array
+    {
+        return $this->invoiceRepository->invoiceDeliveryChannel($id);
+    }
+
+    public function peppolArchive(int $id, ?int $attempt = null): array
+    {
+        return $this->invoiceRepository->peppolArchive($id, $attempt);
+    }
+
     public function sendInvoiceByPeppol($id)
     {
         return $this->invoiceRepository->sendInvoiceByPeppol($id);

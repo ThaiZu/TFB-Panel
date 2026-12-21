@@ -147,7 +147,7 @@
                             </thead>
                             <tbody>
                             {% for line in invoiceData.getLines() %}
-                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity()) - line.getGross() %}
+                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity())|round(2) - line.getGross() %}
                                 <tr>
                                     <td>{{ line.getDisplayProductName() }}</td>
                                     <td>
@@ -196,7 +196,7 @@
 
                             <tbody id="after-corrections-body">
                             {% for line in invoiceData.getLines() %}
-                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity()) - line.getGross() %}
+                                {% set discount = (line.getUnitGrossPrice() * line.getQuantity())|round(2) - line.getGross() %}
                                 <tr id="product-row-{{ line.getGroupKey()|e('html_attr') }}"
                                     data-group-key="{{ line.getGroupKey()|e('html_attr') }}"
                                     data-product-id="{{ line.getIdProduct() }}"
@@ -373,7 +373,7 @@
             const unit = num(l.unit_gross_price, 2);
             const qty = num(l.quantity, 3);
             const gross = num(l.gross, 2);
-            const discount = clamp(num(unit * qty - gross, 2), 0, unit * qty);
+            const discount = Math.max(0, grossCents(unit, qty) - Math.round(gross * 100)) / 100;
 
             return {
                 group_key: l.group_key,
@@ -393,10 +393,15 @@
             return num(sum, 2);
         }
 
+        function grossCents(unit, qty) {
+            const priceCents = Math.round(num(unit, 2) * 100);
+            const thousandths = Math.round(num(qty, 3) * 1000);
+            return Math.floor((priceCents * thousandths + 500) / 1000);
+        }
+
         function computeGross(unit, qty, discount) {
-            const grossBefore = num(unit, 2) * num(qty, 3);
-            const disc = clamp(num(discount, 2), 0, grossBefore);
-            return clamp(num(grossBefore - disc, 2), 0, grossBefore);
+            const before = grossCents(unit, qty);
+            return (before - clamp(Math.round(num(discount, 2) * 100), 0, before)) / 100;
         }
 
         // ========== RECALC ==========
@@ -420,7 +425,7 @@
 
             const unit = num(unitValue, 2);
             const qty = clamp(num(qtyValue, 3), 0, 999999);
-            const maxDiscount = unit * qty;
+            const maxDiscount = grossCents(unit, qty) / 100;
             const discount = clamp(num(discountValue, 2), 0, maxDiscount);
 
             // Formatuj i ustaw wartości
@@ -732,7 +737,7 @@
 
                 const unit = num(row.querySelector('[data-field="unit_price"]').value, 2);
                 const qty = clamp(num(row.querySelector('[data-field="quantity"]').value, 3), 0, 999999);
-                const discount = clamp(num(row.querySelector('[data-field="discount"]').value, 2), 0, unit * qty);
+                const discount = clamp(num(row.querySelector('[data-field="discount"]').value, 2), 0, grossCents(unit, qty) / 100);
 
                 const gross = computeGross(unit, qty, discount);
 

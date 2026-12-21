@@ -82,15 +82,30 @@ class ApiClient
         return $this->getWithTimeout('/shops/'.$shop.'/task-reminders', true, 5);
     }
 
-    private function getWithTimeout($endpoint, $decode_json, ?int $timeoutSeconds) {
+    public function invoiceDeliveryChannel(int $invoice): array
+    {
+        return $this->getWithTimeout("/invoices/$invoice/delivery-channel", true, 35, 'application/json');
+    }
+
+    public function peppolArchive(int $invoice, ?int $attempt = null): array
+    {
+        $path = "/invoices/$invoice/peppol-history";
+        return $attempt === null
+            ? $this->getWithTimeout($path, true, 15, 'application/json')
+            : $this->getWithTimeout("$path/$attempt/xml", false, 30, 'application/xml');
+    }
+
+    private function getWithTimeout($endpoint, $decode_json, ?int $timeoutSeconds, ?string $expectedType = null) {
         $endpoint = $this->appendShopIdQueryParam($endpoint);
 
         $url = $this->baseUrl . $endpoint;
 
         $headers = $this->getHeaders();
         $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        $verifyPeppol = str_contains($endpoint, '/peppol') || str_contains($endpoint, 'peppol_identifiers')
+            || str_contains($endpoint, '/delivery-channel');
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verifyPeppol);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verifyPeppol ? 2 : 0);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         curl_setopt($ch, CURLOPT_HEADER, true); // Pobierz nagłówki
@@ -102,6 +117,13 @@ class ApiClient
         $result = $this->execute($ch);
 
         $response_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        if ($expectedType !== null && $response_code >= 200 && $response_code < 300) {
+            $type = strtolower(trim(explode(';', (string)curl_getinfo($ch, CURLINFO_CONTENT_TYPE))[0]));
+            if ($response_code !== 200 || $type !== $expectedType || !is_string($result)) {
+                curl_close($ch);
+                return ['success'=>false, 'data'=>null, 'code'=>503];
+            }
+        }
         $header_size = curl_getinfo($ch, CURLINFO_HEADER_SIZE);
         $header = substr($result, 0, $header_size);
         $body = substr($result, $header_size);
@@ -217,8 +239,9 @@ class ApiClient
         $url = $this->baseUrl . $endpoint;
         $headers = $this->getHeaders();
         $ch = curl_init($url);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, false);
+        $verifyPeppol = str_contains($endpoint, '/peppol');
+        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, $verifyPeppol);
+        curl_setopt($ch, CURLOPT_SSL_VERIFYHOST, $verifyPeppol ? 2 : 0);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
