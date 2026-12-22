@@ -448,5 +448,10 @@
   "tr_task": "Taak",
   "tr_due": "Deadline",
   "tr_instruction": "Voer deze taken uit in Kitchen op de tablet. Deze melding verschijnt opnieuw op de volgende pagina zolang er achterstallige taken zijn.",
-  "tr_confirm": "Bevestigen en doorgaan"
+  "tr_confirm": "Bevestigen en doorgaan",
+  "nav_group_daily": "Dagelijks",
+  "nav_group_management": "Beheer",
+  "nav_group_help": "Hulp en instellingen",
+  "nav_sale_availability": "Beschikbaarheid voor verkoop",
+  "nav_availability_periods": "Beschikbaarheidsperiodes"
 }
