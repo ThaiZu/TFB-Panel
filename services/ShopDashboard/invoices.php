@@ -1,0 +1,1262 @@
+<?php
+declare(strict_types=1);
+
+namespace App\User\Services\ShopDashboard;
+
+use InvalidArgumentException;
+
+/*
+ * Ported from the shop dashboard (consultant_BO: panel/src/factures.php).
+ * Same rules and same answers; every call to TF Buddy goes through gateway.php.
+ */
+
+/** Les langues d'un PDF de facture (`/invoices/{id}/document?lang=`, comme le panel) ; pl et it : l'original de TF Buddy. */
+const FAC_LANGUES = ['fr', 'nl', 'en', 'pl', 'it'];
+
+/** Les notes de crédit d'une liste se lisent par facture : au plus 60 lectures (4 de front) par liste. */
+const FAC_NOTES_MAX = 60;
+
+/** Le ZIP des factures cochées : au plus 100 à la fois (TF Buddy compose chaque PDF). */
+const FAC_ZIP_MAX = 100;
+
+/**
+ * Le délai d'un paiement différé, en jours : celui du client, sinon 14 (comme le panel). Saisi, 120 au plus ; un client
+ * dont les conditions sont plus longues va jusqu'à son délai (le panel n'a pas de plafond ; Confort 4 de l'audit).
+ */
+const FAC_DELAI = 14;
+
+const FAC_DELAI_MAX = 120;
+
+/** Le délai d'un envoi par Peppol (UBL, PDF, point d'accès) : 120 s (le panel n'en met pas ; 60 s coupaient un envoi lent). */
+const FAC_DELAI_PEPPOL = 120;
+
+/** Les refus nommés de TF Buddy sur les factures : dits au magasin. */
+const FAC_ERREURS = [
+    'TRANSACTIONS_ALREADY_INVOICED' => 'un des tickets est déjà facturé',
+    'TRANSACTION_ALREADY_INVOICED' => 'un des tickets est déjà facturé',
+    'INVOICE_ALREADY_PAID' => 'cette facture est déjà payée',
+    'CLIENT_NOT_FOUND' => 'ce client n’est plus dans TF Buddy',
+    'CLIENT_NOT_B2B' => 'ce client n’est pas une entreprise',
+    'PEPPOL_PARTICIPANT_NOT_FOUND' => 'l’entreprise n’est pas inscrite sur Peppol',
+    'RECIPIENT_NOT_IN_PEPPOL' => 'le destinataire n’est pas inscrit sur Peppol',
+    'PEPPOL_ALREADY_SENT' => 'ce document est déjà envoyé par Peppol',
+    'CLIENT_EMAIL_MISSING' => 'le client n’a pas d’adresse e-mail',
+];
+
+/**
+ * Les statuts Peppol d'un document : les valeurs réelles de TF Buddy ne sont pas toutes
+ * connues ; un statut inconnu, sans envoi ni refus, se lit « en cours » (pas de bouton : pas de second envoi).
+ */
+const FAC_PEPPOL_EN_COURS = ['PENDING', 'QUEUED', 'SENDING', 'PROCESSING', 'SUBMITTED', 'IN_PROGRESS', 'WAITING', 'SCHEDULED', 'RETRYING'];
+
+const FAC_PEPPOL_ECHEC = ['ERROR', 'FAILED', 'FAILURE', 'REJECTED', 'REFUSED', 'INVALID', 'BOUNCED'];
+
+const FAC_PEPPOL_REMIS = ['DELIVERED', 'SENT', 'ACCEPTED', 'SUCCESS', 'SUCCEEDED', 'OK', 'ACKNOWLEDGED', 'COMPLETED', 'RECEIVED'];
+
+const FAC_PEPPOL_RIEN = ['', 'NOT_SENT', 'NONE', 'NEW', 'DRAFT', 'UNSENT', 'READY'];
+
+/** Un client à facturer (`/shops/{s}/clients/invoice-pending`, `deferral-pending`). */
+function facClient(array $c): array
+{
+    $nom = pclTexte($c['company_name'] ?? '') ?: trim(pclTexte($c['name'] ?? '') . ' ' . pclTexte($c['surname'] ?? ''));
+    $delai = is_numeric($c['payment_terms'] ?? null) && (int) $c['payment_terms'] > 0 ? (int) $c['payment_terms'] : null;
+    return ['id' => (int) ($c['id'] ?? 0), 'nom' => $nom !== '' ? $nom : 'client n° ' . (int) ($c['id'] ?? 0), 'tva' => pclTexte($c['tax_number'] ?? '') ?: null,
+        'ville' => pclTexte($c['city'] ?? '') ?: null, 'delai' => $delai, 'remisePerso' => round((float) ($c['personal_discount_percent'] ?? 0), 2),
+        'differe' => !empty($c['can_deferral']), 'peppol' => pclTexte($c['peppol_identifier'] ?? '') !== '', 'email' => pclTexte($c['email'] ?? '') !== ''];
+}
+
+/**
+ * L'état Peppol d'un document (facture ou note de crédit) : 'envoyee', 'encours', 'erreur', 'non' (une entreprise, pas
+ * envoyé) ou null (un particulier). Un statut d'échec l'emporte sur `was_sent_peppol` (envoyé puis refusé) ; un ancien
+ * `peppol_error` ne compte plus si l'envoi a réussi depuis ; un statut en cours (ou inconnu) n'est ni envoyé ni à envoyer.
+ * Fonction pure.
+ */
+function facPeppolEtat(array $x, bool $b2b): ?string
+{
+    $s = strtoupper(pclTexte($x['peppol_status'] ?? ''));
+    $envoye = (int) ($x['was_sent_peppol'] ?? 0) === 1;
+    if (in_array($s, FAC_PEPPOL_ECHEC, true)) { return 'erreur'; }
+    if (in_array($s, FAC_PEPPOL_EN_COURS, true)) { return 'encours'; }
+    if ($envoye || in_array($s, FAC_PEPPOL_REMIS, true)) { return 'envoyee'; }
+    if (pclTexte($x['peppol_error'] ?? '') !== '') { return 'erreur'; }
+    if (!in_array($s, FAC_PEPPOL_RIEN, true)) { return 'encours'; }
+    return $b2b ? 'non' : null;
+}
+
+/** Les textes, valeurs et clés d'une réponse décodée, mis bout à bout (pour y chercher les codes du refus). */
+function facPeppolPlat(mixed $v, int $prof = 0): string
+{
+    if ($prof > 6) { return ''; }
+    if (is_scalar($v)) { return (string) $v; }
+    if (!is_array($v)) { return ''; }
+    $o = [];
+    foreach ($v as $k => $x) { $o[] = (is_string($k) ? $k . ' ' : '') . facPeppolPlat($x, $prof + 1); }
+    return implode(' ', $o);
+}
+
+/**
+ * Le refus Peppol d'un document, dit au magasin (le JSON de TF Buddy ou du point d'accès n'est jamais montré) :
+ * ['code' => adresse|destinataire|pdf|ligne|reference|magasin|autre, 'texte' => …, 'fiche' => bool (la fiche de
+ * l'entreprise est à compléter)] ; null sans refus. Les refus vus en ligne (2026) : PEPPOL-EN16931-R008 sur
+ * cbc:StreetName, cbc:CityName, cbc:PostalZone (l'adresse vide), R008 sur EmbeddedDocumentBinaryObject (le PDF vide),
+ * R120 (une ligne), RECIPIENT_NOT_IN_PEPPOL. Sinon le message court de TF Buddy. Fonction pure.
+ */
+function facPeppolRaison(mixed $err): ?array
+{
+    $j = is_array($err) ? $err : null;
+    $brut = is_scalar($err) ? trim((string) $err) : '';
+    if ($j === null && $brut !== '' && ($brut[0] === '{' || $brut[0] === '[')) { $d = json_decode($brut, true); if (is_array($d)) { $j = $d; } }
+    $plat = $j !== null ? facPeppolPlat($j) : $brut;
+    if (trim($plat) === '') { return null; }
+    $U = strtoupper($plat);
+    if (preg_match('/RECIPIENT_NOT_IN_PEPPOL|PARTICIPANT_NOT_FOUND|NOT_IN_PEPPOL|NOT REGISTERED|UNKNOWN_RECIPIENT|RECEIVER_NOT_FOUND|PAS INSCRIT/', $U)) {
+        return ['code' => 'destinataire', 'texte' => 'Le destinataire n’est pas inscrit sur Peppol : vérifiez son identifiant Peppol dans sa fiche, sinon envoyez la facture par e-mail.', 'fiche' => true];
+    }
+    $r008 = str_contains($U, 'R008');
+    $parts = array_keys(array_filter(['rue' => str_contains($U, 'STREETNAME'), 'ville' => str_contains($U, 'CITYNAME'), 'code postal' => str_contains($U, 'POSTALZONE')]));
+    if ($r008 && $parts !== []) {
+        if (str_contains($U, 'ACCOUNTINGSUPPLIERPARTY') && !str_contains($U, 'ACCOUNTINGCUSTOMERPARTY')) {
+            return ['code' => 'magasin', 'texte' => 'L’adresse du magasin est vide dans TF Buddy (' . implode(', ', $parts) . ') : signalez-le au réseau.', 'fiche' => false];
+        }
+        return ['code' => 'adresse', 'fiche' => true, 'texte' => count($parts) === 3 ? 'L’adresse de l’entreprise est vide (rue, ville, code postal) : complétez la fiche.'
+            : 'L’adresse de l’entreprise est incomplète (' . implode(', ', $parts) . ' vide) : complétez la fiche.'];
+    }
+    if ($r008 && str_contains($U, 'EMBEDDEDDOCUMENTBINARYOBJECT')) {
+        return ['code' => 'pdf', 'texte' => 'Le PDF joint à la facture était vide : renvoyez-la ; si le refus revient, signalez-le au réseau.', 'fiche' => false];
+    }
+    if (preg_match('/\bR120\b|-R120/', $U)) {
+        return ['code' => 'ligne', 'texte' => 'Une ligne de la facture ne retombe pas sur quantité × prix − remise (un arrondi) : signalez-le au réseau, ou corrigez la ligne par une note de crédit.', 'fiche' => false];
+    }
+    if (preg_match('/\bR003\b|-R003/', $U)) {
+        return ['code' => 'reference', 'texte' => 'La facture n’a ni référence de l’acheteur ni bon de commande : ajoutez sa référence (détail de la facture), puis renvoyez.', 'fiche' => false];
+    }
+    // Le message court de TF Buddy : son texte, jamais une structure.
+    $m = '';
+    if ($j !== null) {
+        foreach (['message', 'description', 'detail', 'error', 'reason', 'title'] as $k) { if (is_string($j[$k] ?? null) && trim($j[$k]) !== '') { $m = $j[$k]; break; } }
+        if ($m === '' && is_array($j['errors'] ?? null)) {
+            foreach ($j['errors'] as $e) { $e = is_array($e) ? ($e['message'] ?? $e['text'] ?? $e['description'] ?? null) : $e; if (is_string($e) && trim($e) !== '') { $m = $e; break; } }
+        }
+    } else { $m = $brut; }
+    $m = trim((string) preg_replace('/\s+/u', ' ', strip_tags($m)));
+    if ($m !== '' && $m[0] !== '{' && $m[0] !== '[') {
+        return ['code' => 'autre', 'texte' => mb_strlen($m) > 160 ? rtrim(mb_substr($m, 0, 157)) . '…' : $m, 'fiche' => false];
+    }
+    preg_match_all('/PEPPOL-[A-Z0-9]+-R\d{3}|[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+/', $U, $cc);
+    $codes = array_slice(array_values(array_unique($cc[0])), 0, 3);
+    return ['code' => 'autre', 'texte' => 'Peppol refuse le document' . ($codes ? ' (' . implode(', ', $codes) . ')' : ', sans raison lisible') . '.', 'fiche' => false];
+}
+
+/** Un refus dans le corps d'une réponse 2xx à un envoi Peppol (`status`, `data.status`, `errors`, `peppol_error`) ; null sinon. */
+function facPeppolReponseEchec(mixed $c): ?array
+{
+    if (!is_array($c)) { return null; }
+    $d = is_array($c['data'] ?? null) ? $c['data'] : [];
+    $defaut = ['code' => 'autre', 'texte' => 'Peppol refuse le document.', 'fiche' => false];
+    foreach ([$c['status'] ?? null, $d['status'] ?? null, $c['peppol_status'] ?? null, $d['peppol_status'] ?? null] as $s) {
+        if (is_string($s) && in_array(strtoupper($s), FAC_PEPPOL_ECHEC, true)) { return facPeppolRaison($c['peppol_error'] ?? $d['peppol_error'] ?? $c['errors'] ?? $c) ?? $defaut; }
+    }
+    foreach ([$c['errors'] ?? null, $d['errors'] ?? null, $c['peppol_error'] ?? null, $d['peppol_error'] ?? null] as $e) {
+        if ((is_array($e) && $e !== []) || (is_string($e) && trim($e) !== '')) { return facPeppolRaison($e) ?? $defaut; }
+    }
+    return null;
+}
+
+/** Un identifiant Peppol bien écrit : `schéma:valeur` (0208 : un numéro d'entreprise belge à 10 chiffres ; 9925 : BE + 10). */
+function facPeppolForme(string $id): bool
+{
+    try { return pclPeppol($id) !== null; } catch (InvalidArgumentException $e) { return false; }
+}
+
+/** L'avertissement d'une entreprise sans identifiant Peppol : l'envoi part quand même, TF Buddy la cherche par sa TVA. */
+const FAC_PEPPOL_SANS_ID = 'Pas d’identifiant Peppol dans sa fiche : TF Buddy cherchera l’entreprise par son numéro de TVA';
+
+/**
+ * Une entreprise vue par Peppol (sa fiche de TF Buddy, `/shops/{s}/clients/{c}`) : son identifiant (`peppol_identifier`,
+ * `peppol_verified`), son adresse (rue, code postal, ville ; ou l'adresse de facturation entière) et ce qui bloque l'envoi
+ * (`manques`) : 'peppol_forme' (un identifiant mal écrit), 'tva' (ni identifiant ni numéro de TVA : TF Buddy ne peut pas
+ * la trouver), 'rue', 'cp', 'ville' (Peppol refuse une adresse vide, R008). Sans identifiant, rien ne bloque : `sansId` et
+ * `avertissement` le disent, discrètement. Le contrôle de complétude de Clients (pclManques) n'est pas changé : il est lu,
+ * pas repris. Fonction pure.
+ */
+function facClientPeppol(array $c): array
+{
+    $t = static fn ($k) => pclTexte($c[$k] ?? '');
+    $id = $t('peppol_identifier');
+    $M = [];
+    if ($id !== '' && !facPeppolForme($id)) { $M[] = 'peppol_forme'; }
+    if ($id === '' && $t('tax_number') === '') { $M[] = 'tva'; }
+    $facturation = $t('invoice_address') !== '' && $t('invoice_postal_code') !== '' && $t('invoice_city') !== '';
+    if (!$facturation) {
+        if ($t('street') === '') { $M[] = 'rue'; }
+        if ($t('zip') === '') { $M[] = 'cp'; }
+        if ($t('city') === '') { $M[] = 'ville'; }
+    }
+    $v = $c['peppol_verified'] ?? null;
+    $nom = $t('company_name') ?: trim($t('name') . ' ' . $t('surname'));
+    return ['id' => (int) ($c['id'] ?? 0), 'nom' => $nom, 'peppolId' => $id !== '' ? $id : null, 'verifie' => $v === null || $v === '' ? null : (bool) (int) $v,
+        'manques' => $M, 'texte' => facManquesTexte($M), 'sansId' => $id === '', 'avertissement' => $id === '' && $M === [] ? FAC_PEPPOL_SANS_ID : null];
+}
+
+/** Ce qui bloque l'envoi Peppol d'une entreprise, en une phrase courte ; null si rien. Fonction pure. */
+function facManquesTexte(array $M): ?string
+{
+    $o = [];
+    if (in_array('peppol_forme', $M, true)) { $o[] = 'identifiant Peppol mal écrit (0208:0123456789)'; }
+    if (in_array('tva', $M, true)) { $o[] = 'pas de numéro de TVA ni d’identifiant Peppol'; }
+    $a = array_values(array_intersect(['rue', 'cp', 'ville'], $M));
+    if (count($a) === 3) { $o[] = 'adresse vide (rue, ville, code postal)'; }
+    elseif ($a) { $o[] = 'adresse incomplète (' . implode(', ', array_map(static fn ($x) => ['rue' => 'rue', 'cp' => 'code postal', 'ville' => 'ville'][$x], $a)) . ' vide)'; }
+    return $o ? implode(', ', $o) : null;
+}
+
+/** Les participants Peppol du magasin (`/shops/{s}/peppol-participants` : `{id, idShop, identifier, is_active}`). Fonction pure. */
+function facParticipants(mixed $d): array
+{
+    $L = [];
+    foreach (achListe($d) as $x) {
+        if (!is_array($x) || pclTexte($x['identifier'] ?? '') === '') { continue; }
+        $L[] = ['identifiant' => pclTexte($x['identifier']), 'actif' => !array_key_exists('is_active', $x) || (bool) (int) $x['is_active']];
+    }
+    return ['participants' => $L, 'actif' => (bool) array_filter($L, static fn ($p) => $p['actif'])];
+}
+
+/** Un ticket à facturer (`…/transactions/invoice-pending`, `deferral-pending`), avec ses produits s'il les porte. */
+function facTicket(array $t): array
+{
+    $ts = pclTexte($t['insert_timestamp'] ?? $t['insert_time'] ?? '');
+    $remise = 0.0; $P = [];
+    foreach ((array) ($t['products'] ?? []) as $p) {
+        if (!is_array($p)) { continue; }
+        $remise += (float) ($p['item_discount_value'] ?? 0) + (float) ($p['personal_discount_value'] ?? 0);
+        $por = pclTexte($p['product_portion_label'] ?? '');
+        $P[] = ['id' => (int) ($p['id_product'] ?? 0), 'nom' => pclTexte($p['product_name'] ?? '') . ($por !== '' ? ' · ' . $por : ''), 'pu' => round((float) ($p['unit_gross_price'] ?? 0), 2),
+            'q' => round((float) ($p['quantity'] ?? 0), 3), 'remise' => round((float) ($p['item_discount_value'] ?? 0), 2), 'remisePerso' => round((float) ($p['personal_discount_value'] ?? 0), 2)];
+    }
+    return ['id' => (int) ($t['id'] ?? 0), 'cle' => pclTexte($t['ticket_key'] ?? ''), 'jour' => caiJour($ts), 'h' => caiHeure($ts),
+        'total' => round((float) ($t['total_gross_amount_after_discount'] ?? 0), 2), 'remise' => round($remise, 2),
+        'webshop' => !empty($t['webshop_invoice_request']), 'commande' => !empty($t['order_transaction']),
+        'po' => (pclTexte($t['order_ref'] ?? '') ?: pclTexte($t['po_hash'] ?? '')) ?: null, 'remarque' => pclTexte($t['remark'] ?? '') ?: null, 'produits' => $P];
+}
+
+/** Le refus Peppol d'un document, ou un refus générique si TF Buddy n'en dit pas plus. */
+function facRaisonDe(array $x): array
+{
+    return facPeppolRaison($x['peppol_error'] ?? null) ?? ['code' => 'autre', 'texte' => 'Peppol refuse le document.', 'fiche' => false];
+}
+
+function facPayee(array $f): bool
+{
+    if (isset($f['was_paid']) && $f['was_paid'] !== '') { return (int) $f['was_paid'] === 1; }
+    if (pclTexte($f['date_of_payment'] ?? '') !== '') { return true; }
+    $d = $f['deferral_invoice'] ?? null;
+    return $d !== null && $d !== '' && (int) $d === 0;
+}
+
+/**
+ * Ce qu'une note de crédit retire de sa facture, en positif. TF Buddy ne le donne pas tel quel : le `total_gross` d'une
+ * note est le total de la facture APRÈS elle. D'abord la somme de ses lignes (`products`, en négatif), sinon le total
+ * d'avant elle ($avant : la facture, ou la note précédente) moins le sien. Un `total_gross` négatif est déjà le montant
+ * retiré. Fonction pure.
+ */
+function facAvoirCredite(array $c, float $avant): float
+{
+    $P = array_filter((array) ($c['products'] ?? []), 'is_array');
+    if ($P !== []) { return round(-array_sum(array_map(static fn ($p) => (float) ($p['total_gross_value_after_discount'] ?? 0), $P)), 2); }
+    $tg = $c['total_gross'] ?? $c['invoice_value'] ?? null;
+    if (!is_numeric($tg)) { return 0.0; }
+    return (float) $tg < 0 ? round(-(float) $tg, 2) : round($avant - (float) $tg, 2);
+}
+
+/** Une facture (`/shops/{s}/invoices`, `/invoices/{id}`). $noms : [id_client => nom] pour une liste qui ne le porte pas. */
+function facFacture(array $f, array $noms = [], ?string $aujourdhui = null): array
+{
+    $aujourdhui = $aujourdhui ?? date('Y-m-d');
+    $payee = facPayee($f);
+    $ech = caiJour($f['due_date'] ?? '') ?: null;
+    // Le montant dû, après les notes de crédit : `invoice_value_after_corrections` (la liste), sinon `after_corrections`
+    // (`/invoices/{id}?with_corrections=1`, qui n'a pas le premier) ; l'éditeur de note montrait le total d'avant (Confort 3).
+    $apres = $f['invoice_value_after_corrections'] ?? (is_array($f['after_corrections'] ?? null) ? ($f['after_corrections']['total_gross'] ?? null) : null);
+    $montant = round((float) (is_numeric($apres) ? $apres : ($f['invoice_value'] ?? $f['total_gross'] ?? 0)), 2);
+    // Entièrement créditée (ou à 0 €) : ni à payer ni en retard (Confort 2 ; en ligne, 260407 « à payer, en retard » à 0 €).
+    $credite = !$payee && $montant <= 0.004;
+    $b2b = !empty($f['is_b2b_client']) || pclTexte($f['consignee_tax_number'] ?? '') !== '';
+    $peppol = facPeppolEtat($f, $b2b);
+    $raison = $peppol === 'erreur' ? facRaisonDe($f) : null;
+    $idc = (int) ($f['id_client'] ?? 0);
+    $nom = pclTexte($f['consignee_name'] ?? '') ?: ($noms[$idc] ?? ($idc > 0 ? 'client n° ' . $idc : '—'));
+    // Les notes de crédit dans l'ordre où elles ont été faites : chacune part du total laissé par la précédente.
+    $N = array_values(array_filter((array) ($f['corrections'] ?? []), 'is_array'));
+    $ordre = array_keys($N);
+    usort($ordre, static fn ($a, $b) => [caiJour($N[$a]['invoiced_date'] ?? ''), (int) ($N[$a]['id'] ?? 0)] <=> [caiJour($N[$b]['invoiced_date'] ?? ''), (int) ($N[$b]['id'] ?? 0)]);
+    $retire = []; $avant = round((float) ($f['invoice_value'] ?? $f['total_gross'] ?? 0), 2);
+    foreach ($ordre as $i) {
+        $retire[$i] = facAvoirCredite($N[$i], $avant);
+        $avant = round($avant - $retire[$i], 2);
+    }
+    $C = [];
+    foreach ($N as $i => $c) {
+        // L'état Peppol d'une note de crédit se lit comme celui d'une facture : un refus se dit, traduit.
+        $eC = facPeppolEtat($c, $b2b);
+        $rC = $eC === 'erreur' ? facRaisonDe($c) : null;
+        $C[] = ['id' => (int) ($c['id'] ?? 0), 'numero' => pclTexte($c['correction_number'] ?? $c['invoice_number'] ?? $c['document_number'] ?? ''),
+            'date' => caiJour($c['invoiced_date'] ?? '') ?: null, 'montant' => -$retire[$i] + 0.0,
+            'peppol' => $eC, 'peppolErreur' => $rC['texte'] ?? null, 'peppolFiche' => !empty($rC['fiche'])];
+    }
+    return ['id' => (int) ($f['id'] ?? 0), 'numero' => pclTexte($f['invoice_number'] ?? $f['document_number'] ?? '') ?: ('n° ' . (int) ($f['id'] ?? 0)),
+        'client' => ['id' => $idc, 'nom' => $nom, 'tva' => pclTexte($f['consignee_tax_number'] ?? '') ?: null], 'b2b' => $b2b,
+        'destinataire' => ['nom' => pclTexte($f['consignee_name'] ?? ''), 'adresse1' => pclTexte($f['consignee_address_1'] ?? ''),
+            'adresse2' => pclTexte($f['consignee_address_2'] ?? ''), 'tva' => pclTexte($f['consignee_tax_number'] ?? '')],
+        'date' => caiJour($f['invoiced_date'] ?? '') ?: null, 'echeance' => $ech, 'differee' => (int) ($f['deferral_invoice'] ?? 0) === 1,
+        'montant' => $montant, 'avant' => round((float) ($f['invoice_value'] ?? $f['total_gross'] ?? 0), 2), 'credite' => $credite,
+        'ht' => isset($f['total_net']) ? round((float) $f['total_net'], 2) : null, 'tva' => isset($f['total_tax']) ? round((float) $f['total_tax'], 2) : null,
+        'payee' => $payee, 'payeeLe' => caiJour($f['date_of_payment'] ?? '') ?: null,
+        'retard' => !$payee && !$credite && $ech !== null && $ech < $aujourdhui, 'peppol' => $peppol, 'peppolErreur' => $raison['texte'] ?? null, 'peppolFiche' => !empty($raison['fiche']),
+        'emailLe' => caiJour($f['date_last_emailed'] ?? '') ?: null, 'reference' => pclTexte($f['reference_comment'] ?? '') ?: null, 'corrections' => $C];
+}
+
+/** Le résumé des factures d'une période. */
+function facResume(array $F): array
+{
+    $r = ['n' => count($F), 'total' => 0.0, 'payees' => 0, 'aPayer' => 0, 'montantAPayer' => 0.0, 'enRetard' => 0, 'montantEnRetard' => 0.0, 'differees' => 0, 'peppolNon' => 0, 'peppolErreur' => 0, 'peppolEncours' => 0];
+    foreach ($F as $f) {
+        $r['total'] += $f['montant'];
+        if ($f['payee']) { $r['payees']++; } elseif (empty($f['credite'])) { $r['aPayer']++; $r['montantAPayer'] += $f['montant']; }
+        if ($f['retard']) { $r['enRetard']++; $r['montantEnRetard'] += $f['montant']; }
+        if ($f['differee']) { $r['differees']++; }
+        if ($f['peppol'] === 'non') { $r['peppolNon']++; }
+        if ($f['peppol'] === 'erreur') { $r['peppolErreur']++; }
+        if ($f['peppol'] === 'encours') { $r['peppolEncours']++; }
+    }
+    foreach (['total', 'montantAPayer', 'montantEnRetard'] as $k) { $r[$k] = round($r[$k], 2); }
+    return $r;
+}
+
+/**
+ * Émises montre les factures des entreprises, comme la liste par date du panel (`client_type=b2b`,
+ * InvoiceRepository::getB2BInvoicesByDate) ; celles des particuliers restent dans Documents et le récapitulatif du mois,
+ * comptées à part. Le tri se fait ici, sur la liste entière : `client_type`
+ * n'est pas dans la spécification de TF Buddy, et Documents a besoin de tout.
+ * → [résumé des entreprises (facResume), particuliers {n, total, aPayer}]. Fonction pure.
+ */
+function facEmisesEntreprises(array $F): array
+{
+    $E = array_values(array_filter($F, static fn ($f) => !empty($f['b2b'])));
+    $P = array_values(array_filter($F, static fn ($f) => empty($f['b2b'])));
+    $aPayer = count(array_filter($P, static fn ($f) => empty($f['payee']) && empty($f['credite'])));
+    return [facResume($E), ['n' => count($P), 'total' => round(array_sum(array_column($P, 'montant')), 2), 'aPayer' => $aPayer]];
+}
+
+/** Une période : AAAA-MM (un mois) ou AAAA (une année) → [valeur, du, au] ; par défaut le mois en cours. */
+function facPeriode($v, string $aujourdhui): array
+{
+    $v = trim((string) $v);
+    if (preg_match('/^(\d{4})$/', $v, $m) && (int) $m[1] >= 2020 && (int) $m[1] <= (int) substr($aujourdhui, 0, 4)) { return [$v, $v . '-01-01', $v . '-12-31']; }
+    [$mois, $du, $au] = caiMois($v, $aujourdhui);
+    return [$mois, $du, $au];
+}
+
+/** Le mois d'une facture et ceux de ses tickets : les tickets d'un autre mois (le panel demande alors confirmation). */
+function facHorsMois(array $tickets, string $date): array
+{
+    return array_values(array_filter($tickets, static fn ($t) => $t['jour'] !== '' && substr($t['jour'], 0, 7) !== substr($date, 0, 7)));
+}
+
+/** La date proposée : celle du dernier ticket choisi s'ils sont tous du même mois, sinon aujourd'hui. */
+function facDatePropose(array $tickets, string $aujourdhui): string
+{
+    $j = array_values(array_filter(array_column($tickets, 'jour')));
+    if ($j === []) { return $aujourdhui; }
+    sort($j);
+    return substr($j[0], 0, 7) === substr(end($j), 0, 7) ? min(end($j), $aujourdhui) : $aujourdhui;
+}
+
+/**
+ * Le bon de commande commun d'un paiement différé : [po | null, erreur | null]. Les tickets choisis portent tous le même
+ * bon, ou aucun (comme le panel, qui grise les autres).
+ */
+function facPo(array $tickets): array
+{
+    $P = array_values(array_unique(array_map(static fn ($t) => (string) ($t['po'] ?? ''), $tickets)));
+    if (count($P) > 1) { return [null, 'les tickets choisis portent des bons de commande différents : un bon par facture']; }
+    return [$P === [] || $P[0] === '' ? null : $P[0], null];
+}
+
+/** Les lignes d'une facture, pour une note de crédit (`/invoices/{id}?target=credit_note`). */
+function facLignesAvoir(array $base): array
+{
+    $L = [];
+    foreach ((array) ($base['lines'] ?? []) as $l) {
+        if (!is_array($l)) { continue; }
+        $q = round((float) ($l['quantity'] ?? 0), 3); $pu = round((float) ($l['unit_gross_price'] ?? 0), 2);
+        $brut = round((float) ($l['gross'] ?? $pu * $q), 2);
+        $nom = pclTexte($l['product_name'] ?? '');
+        $por = pclTexte($l['product_portion_label'] ?? '');
+        $L[] = ['cle' => pclTexte($l['group_key'] ?? ''), 'idProduit' => (int) ($l['id_product'] ?? 0), 'nom' => $nom . ($por !== '' ? ' · ' . $por : ''), 'nomTfb' => $nom,
+            'pu' => $pu, 'q' => $q, 'tva' => (int) round((float) ($l['vat_rate'] ?? 6)), 'remise' => max(0.0, round($pu * $q - $brut, 2)), 'total' => $brut];
+    }
+    return $L;
+}
+
+/** Les produits en vente (`/shops/{s}/products/available`), pour une ligne ajoutée à une note de crédit : [id => {nom, pu, tva}]. */
+function facProduits(mixed $d): array
+{
+    $P = [];
+    foreach (achListe($d) as $p) {
+        if (!is_array($p) || (int) ($p['id'] ?? 0) <= 0 || pclTexte($p['name'] ?? '') === '') { continue; }
+        $pu = $p['suggested_sale_price'] ?? $p['portion_price_gross'] ?? $p['portion_price'] ?? $p['price'] ?? null;
+        $P[(int) $p['id']] = ['id' => (int) $p['id'], 'nom' => pclTexte($p['name']), 'pu' => is_numeric($pu) ? round((float) $pu, 2) : 0.0,
+            'tva' => (int) round((float) ($p['tax_val_perc'] ?? $p['tax_value_percent'] ?? 6))];
+    }
+    uasort($P, static fn ($a, $b) => strcoll(mb_strtolower($a['nom']), mb_strtolower($b['nom'])));
+    return $P;
+}
+
+/** Un nombre lu d'une saisie (virgule ou point), arrondi ; null s'il est mal écrit ou négatif. */
+function facNb(mixed $v, int $dec): ?float
+{
+    if (is_string($v)) { $v = str_replace(',', '.', trim($v)); }
+    return is_numeric($v) && (float) $v >= 0 ? round((float) $v, $dec) : null;
+}
+
+/**
+ * Les lignes voulues d'une note de crédit (`desired_lines` : l'état final complet de la facture, comme l'éditeur du panel,
+ * credit_note_creator.twig ; une ligne retirée en est absente) : [lignes, erreur | null, montant de la note].
+ * $choix : [group_key => quantité] ou [group_key => {q, pu, remise}] (le prix unitaire TTC, la remise de la ligne en €) ;
+ * sans remise donnée, elle suit la quantité. $ajouts : [{produit, q, pu, remise}], un produit en vente ($produits :
+ * facProduits), sa clé `id|prix|tva` comme le panel. La note réduit la facture : un total après plus haut que l'avant
+ * est refusé (facturer plus, c'est une nouvelle facture).
+ */
+function facAvoirLignes(array $L, array $choix, array $ajouts = [], array $produits = []): array
+{
+    $out = []; $change = false; $avant = 0.0; $apres = 0.0; $cles = [];
+    foreach (array_keys($choix) as $k) { if (!in_array((string) $k, array_column($L, 'cle'), true)) { return [[], 'une ligne n’est pas de cette facture', 0.0]; } }
+    foreach ($L as $l) {
+        $avant += $l['total'];
+        $cles[$l['cle']] = true;
+        $q = $l['q']; $pu = $l['pu']; $remise = $l['remise'];
+        if (array_key_exists($l['cle'], $choix)) {
+            $c = $choix[$l['cle']];
+            $c = is_array($c) ? $c : ['q' => $c];
+            $q = array_key_exists('q', $c) ? facNb($c['q'], 3) : $l['q'];
+            $pu = array_key_exists('pu', $c) ? facNb($c['pu'], 2) : $l['pu'];
+            if ($q === null) { return [[], $l['nom'] . ' : une quantité est mal écrite', 0.0]; }
+            if ($pu === null || $pu > 10000) { return [[], $l['nom'] . ' : un prix est mal écrit', 0.0]; }
+            if (array_key_exists('remise', $c) && $c['remise'] !== null && $c['remise'] !== '') {
+                $remise = facNb($c['remise'], 2);
+                if ($remise === null) { return [[], $l['nom'] . ' : une remise est mal écrite', 0.0]; }
+            } else { $remise = $l['q'] > 0 ? round($l['remise'] * $q / $l['q'], 2) : 0.0; }
+            if ($remise > round($pu * $q, 2) + 1e-9) { return [[], $l['nom'] . ' : la remise dépasse la ligne', 0.0]; }
+            if (abs($q - $l['q']) > 1e-9 || abs($pu - $l['pu']) > 0.004 || abs($remise - ($l['q'] > 0 ? round($l['remise'] * $q / $l['q'], 2) : 0.0)) > 0.004) { $change = true; }
+        }
+        if ($q <= 0) { continue; }
+        $tot = round($pu * $q - $remise, 2);
+        $apres += $tot;
+        $out[] = ['group_key' => $l['cle'], 'id_product' => $l['idProduit'], 'product_name' => $l['nomTfb'], 'unit_gross_price' => $pu,
+            'quantity' => $q, 'item_tax_perc' => $l['tva'], 'item_discount_value' => $remise, 'total_gross_value_after_discount' => $tot];
+    }
+    foreach ($ajouts as $a) {
+        $id = (int) (is_array($a) ? ($a['produit'] ?? 0) : 0);
+        $p = $produits[$id] ?? null;
+        if ($p === null) { return [[], 'un produit ajouté n’est pas en vente dans ce magasin', 0.0]; }
+        $q = facNb($a['q'] ?? 1, 3); $pu = facNb($a['pu'] ?? $p['pu'], 2); $remise = facNb($a['remise'] ?? 0, 2);
+        if ($q === null || $q <= 0) { return [[], $p['nom'] . ' : une quantité est mal écrite', 0.0]; }
+        if ($pu === null || $pu > 10000) { return [[], $p['nom'] . ' : un prix est mal écrit', 0.0]; }
+        if ($remise === null || $remise > round($pu * $q, 2) + 1e-9) { return [[], $p['nom'] . ' : la remise est mal écrite', 0.0]; }
+        $cle = $id . '|' . number_format($pu, 2, '.', '') . '|' . $p['tva'];
+        if (isset($cles[$cle])) { return [[], $p['nom'] . ' : déjà sur la facture à ce prix, changez sa ligne', 0.0]; }
+        $cles[$cle] = true; $change = true;
+        $tot = round($pu * $q - $remise, 2);
+        $apres += $tot;
+        $out[] = ['group_key' => $cle, 'id_product' => $id, 'product_name' => $p['nom'], 'unit_gross_price' => $pu, 'quantity' => $q, 'item_tax_perc' => $p['tva'],
+            'item_discount_value' => $remise, 'total_gross_value_after_discount' => $tot];
+    }
+    if (!$change) { return [[], 'rien ne change : choisissez ce que la note de crédit retire', 0.0]; }
+    $montant = round($avant - $apres, 2);
+    if ($montant <= 0) { return [[], 'une note de crédit réduit la facture (ici, elle l’augmenterait de ' . number_format(-$montant, 2, ',', ' ') . ' €) : pour facturer plus, établissez une nouvelle facture', 0.0]; }
+    return [$out, null, $montant];
+}
+
+/** Les clients à facturer : [liste | null, réponse]. */
+function facClientsEnAttente(int $shop, string $type): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/clients/' . ($type === 'differe' ? 'deferral' : 'invoice') . '-pending', 25);
+    if ($d === null) { return [null, $r]; }
+    $C = array_values(array_filter(array_map(facClient(...), achListe($d)), static fn ($c) => $c['id'] > 0));
+    usort($C, static fn ($a, $b) => strcoll(mb_strtolower($a['nom']), mb_strtolower($b['nom'])));
+    return [$C, $r];
+}
+
+/** Les tickets d'un client à facturer : [liste | null, réponse]. */
+function facTicketsEnAttente(int $shop, int $client, string $type): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/clients/' . $client . '/transactions/' . ($type === 'differe' ? 'deferral' : 'invoice') . '-pending' . ($type === 'differe' ? '?include=products' : ''), 25);
+    if ($d === null) { return [null, $r]; }
+    $T = array_values(array_filter(array_map(facTicket(...), achListe($d)), static fn ($t) => $t['id'] > 0));
+    usort($T, static fn ($a, $b) => [$a['jour'], $a['h'], $a['id']] <=> [$b['jour'], $b['h'], $b['id']]);
+    return [$T, $r];
+}
+
+function facType(): string { return ($_GET['type'] ?? '') === 'differe' ? 'differe' : 'facture'; }
+
+/** GET /dashboard/factures/a-facturer?type= — les clients, chacun avec ses tickets en attente (nombre, montant). */
+function ep_factures_a_facturer(int $shop): array
+{
+    $type = facType();
+    [$C, $r] = facClientsEnAttente($shop, $type);
+    if ($C === null) { return achIllisible($r, $type === 'differe' ? 'les paiements différés' : 'les clients à facturer'); }
+    $tronque = count($C) > 60;
+    $C = array_slice($C, 0, 60);
+    $ch = [];
+    foreach ($C as $c) { $ch[$c['id']] = '/shops/' . $shop . '/clients/' . $c['id'] . '/transactions/' . ($type === 'differe' ? 'deferral' : 'invoice') . '-pending'; }
+    $D = achParallele($ch, 25);
+    $total = 0.0; $n = 0;
+    foreach ($C as &$c) {
+        $T = $D[$c['id']] === null ? null : array_map(facTicket(...), achListe($D[$c['id']]));
+        $c['tickets'] = $T === null ? null : count($T);
+        $c['montant'] = $T === null ? null : round(array_sum(array_column($T, 'total')), 2);
+        $c['depuis'] = $T ? min(array_filter(array_column($T, 'jour')) ?: ['']) : null;
+        if ($T !== null) { $n += count($T); $total += $c['montant']; }
+    }
+    unset($c);
+    $C = array_values(array_filter($C, static fn ($c) => $c['tickets'] !== 0));
+    return ['ok' => true, 'type' => $type, 'clients' => $C, 'resume' => ['clients' => count($C), 'tickets' => $n, 'montant' => round($total, 2)], 'tronque' => $tronque, 'magasin' => caiMagasin()];
+}
+
+/** GET /dashboard/factures/tickets?client=&type= — les tickets d'un client à facturer, la date proposée. */
+function ep_factures_tickets(int $shop): array
+{
+    $type = facType(); $cl = (int) ($_GET['client'] ?? 0);
+    if ($cl <= 0) { http_response_code(400); return ['error' => 'client manquant']; }
+    [$C, $r] = facClientsEnAttente($shop, $type);
+    if ($C === null) { return achIllisible($r, 'les clients à facturer'); }
+    $client = null;
+    foreach ($C as $c) { if ($c['id'] === $cl) { $client = $c; } }
+    if ($client === null) { return ['ok' => true, 'client' => null, 'tickets' => [], 'date' => date('Y-m-d')]; }
+    [$T, $r] = facTicketsEnAttente($shop, $cl, $type);
+    if ($T === null) { return achIllisible($r, 'les tickets de ce client'); }
+    $sansWeb = array_values(array_filter($T, static fn ($t) => !$t['webshop']));
+    return ['ok' => true, 'type' => $type, 'client' => $client, 'tickets' => $T, 'date' => facDatePropose($sansWeb ?: $T, date('Y-m-d')),
+        'delai' => $client['delai'] ?? FAC_DELAI, 'magasin' => caiMagasin()];
+}
+
+/** Les noms des clients du magasin, pour une liste de factures qui ne porte que leur numéro. */
+function facNoms(int $shop): array
+{
+    $N = [];
+    foreach (['b2b', 'b2c'] as $t) {
+        foreach ((pclListe($shop, $t) ?? []) as $id => $c) {
+            $N[(int) $id] = is_array($c) ? (pclTexte($c['company_name'] ?? '') ?: trim(pclTexte($c['name'] ?? '') . ' ' . pclTexte($c['surname'] ?? ''))) : '';
+        }
+    }
+    return array_filter($N);
+}
+
+/**
+ * Les factures d'une période : [liste | null, réponse, nombre de factures dont les notes de crédit n'ont pas été lues].
+ * $notes : lire leurs notes de crédit (facNotesDe) ; le contrôle du ZIP s'en passe.
+ */
+function facFacturesDe(int $shop, string $periode, bool $notes = true): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/invoices?date=' . $periode, 40);
+    if ($d === null) { return [null, $r, 0]; }
+    $L = array_values(array_filter(achListe($d), static fn ($f) => achAMoi($f, $shop) && (int) ($f['id'] ?? 0) > 0));
+    [$L, $nonLues] = $notes ? facNotesDe($shop, $L) : [$L, 0];
+    $sansNom = array_filter($L, static fn ($f) => pclTexte($f['consignee_name'] ?? '') === '');
+    $noms = $sansNom !== [] ? facNoms($shop) : [];
+    $F = array_map(static fn ($f) => facFacture($f, $noms), $L);
+    usort($F, static fn ($a, $b) => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);
+    return [$F, $r, $nonLues];
+}
+
+/**
+ * Les notes de crédit des factures d'une liste : la liste de
+ * TF Buddy ne les porte jamais (0 facture sur 1 239 en 2026), et Documents, Peppol et le récapitulatif les perdaient.
+ * Elles se lisent par facture (`/invoices/{id}?with_corrections=1`, comme « Documents émis » du panel), pour celles que
+ * leurs notes ont réduites (`invoice_value_after_corrections` ≠ `invoice_value`), FAC_NOTES_MAX au plus.
+ * → [liste complétée, nombre de factures réduites dont les notes n'ont pas été lues].
+ */
+function facNotesDe(int $shop, array $L): array
+{
+    $ids = [];
+    foreach ($L as $i => $f) {
+        if (!empty($f['corrections']) || !is_numeric($f['invoice_value_after_corrections'] ?? null) || !is_numeric($f['invoice_value'] ?? null)) { continue; }
+        if (abs((float) $f['invoice_value_after_corrections'] - (float) $f['invoice_value']) > 0.004) { $ids['f' . $i] = (int) $f['id']; }
+    }
+    if ($ids === []) { return [$L, 0]; }
+    $lus = array_slice($ids, 0, FAC_NOTES_MAX, true);
+    $D = achParallele(array_map(static fn ($id) => '/invoices/' . $id . '?with_corrections=1', $lus), 25);
+    $nonLues = count($ids) - count($lus);
+    foreach ($lus as $k => $id) {
+        $o = achObjet($D[$k] ?? null);
+        $C = $o === null ? null : ($o['corrections'] ?? ($o['invoice']['corrections'] ?? null));
+        if (!is_array($C) || (int) ($o['invoice']['id'] ?? $o['id'] ?? $id) !== $id) { $nonLues++; continue; }
+        $L[(int) substr($k, 1)]['corrections'] = array_values(array_filter($C, static fn ($c) => is_array($c) && achAMoi($c, $shop)));
+    }
+    return [$L, $nonLues];
+}
+
+/** GET /dashboard/factures/emises?periode= — les factures d'un mois ou d'une année. */
+function ep_factures_emises(int $shop): array
+{
+    [$p] = facPeriode($_GET['periode'] ?? '', date('Y-m-d'));
+    [$F, $r, $nonLues] = facFacturesDe($shop, $p);
+    if ($F === null) { return achIllisible($r, 'les factures'); }
+    // Toutes les factures (Documents, Peppol, le récapitulatif) ; le résumé des entreprises et le compte des particuliers
+    // pour Émises (facEmisesEntreprises).
+    [$resE, $part] = facEmisesEntreprises($F);
+    return ['ok' => true, 'periode' => $p, 'factures' => $F, 'resume' => facResume($F), 'resumeEntreprises' => $resE, 'particuliers' => $part,
+        'notesNonLues' => $nonLues, 'magasin' => caiMagasin()];
+}
+
+/** Une facture du magasin : [objet brut | null, réponse]. */
+function facFactureBrute(int $shop, int $id, string $requete = ''): array
+{
+    [$d, $r] = achLire('/invoices/' . $id . $requete, 25);
+    $o = achObjet($d);
+    if ($o !== null && is_array($o['invoice'] ?? null)) { $o = $o['invoice'] + ['after_corrections' => $o['after_corrections'] ?? null, 'corrections' => $o['corrections'] ?? ($o['invoice']['corrections'] ?? [])]; }
+    return [$o !== null && achAMoi($o, $shop) ? $o : null, $r + ['autre' => $o !== null && !achAMoi($o, $shop)]];
+}
+
+/** GET /dashboard/factures/facture?id= — une facture, ses lignes (après corrections), ses tickets, ses corrections. */
+function ep_factures_facture(int $shop): array
+{
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) { http_response_code(400); return ['error' => 'facture manquante']; }
+    [$o, $r] = facFactureBrute($shop, $id, '?include=products&with_corrections=1');
+    if ($o === null) { return !empty($r['autre']) ? caiPasAMoi('Cette facture n’est pas celle du magasin.') : achIllisible($r, 'cette facture'); }
+    $f = facFacture($o);
+    $G = is_array($o['after_corrections']['grouped_products'] ?? null) ? $o['after_corrections']['grouped_products'] : (array) ($o['grouped_products'] ?? $o['products'] ?? []);
+    $lignes = [];
+    foreach ($G as $p) {
+        if (!is_array($p)) { continue; }
+        $q = (float) ($p['quantity_after_corrections'] ?? $p['quantity'] ?? 0);
+        $lignes[] = ['nom' => pclTexte($p['product_name'] ?? '') . (pclTexte($p['product_portion_label'] ?? '') !== '' ? ' · ' . pclTexte($p['product_portion_label']) : ''),
+            'q' => round($q, 3), 'avant' => isset($p['quantity_original']) ? round((float) $p['quantity_original'], 3) : null, 'pu' => round((float) ($p['unit_gross_price'] ?? 0), 2),
+            'tva' => (int) round((float) ($p['item_tax_perc'] ?? 0)), 'total' => round((float) ($p['total_gross_value_after_discount'] ?? 0), 2)];
+    }
+    [$d] = achLire('/invoices/' . $id . '/transactions', 20);
+    $T = array_map(static function ($t) {
+        $ts = pclTexte($t['insert_timestamp'] ?? $t['insert_time'] ?? '');
+        return ['id' => (int) ($t['id'] ?? 0), 'cle' => pclTexte($t['ticket_key'] ?? ''), 'jour' => caiJour($ts), 'h' => caiHeure($ts),
+            'total' => round((float) ($t['total_gross_amount_after_discount'] ?? 0), 2), 'remarque' => pclTexte($t['remark'] ?? '') ?: null,
+            'po' => (pclTexte($t['order_ref'] ?? '') ?: pclTexte($t['po_hash'] ?? '')) ?: null];
+    }, achListe($d));
+    $e = $f['b2b'] && $f['client']['id'] > 0 ? facEntreprise($shop, $f['client']['id']) : null;
+    return ['ok' => true, 'facture' => $f, 'lignes' => $lignes, 'tickets' => $T, 'entreprise' => $e !== null ? facClientPeppol($e) : null, 'magasin' => caiMagasin()];
+}
+
+/** La fiche d'un client du magasin dans TF Buddy (`/shops/{s}/clients/{c}` : `{client, profile}` ou la fiche seule) ; null si illisible. */
+function facEntreprise(int $shop, int $client): ?array
+{
+    [$d] = achLire('/shops/' . $shop . '/clients/' . $client, 20);
+    $c = is_array($d['client'] ?? null) ? $d['client'] : (is_array($d) ? (achObjet($d) ?? $d) : null);
+    return is_array($c) && (int) ($c['id'] ?? $client) === $client ? $c + ['id' => $client] : null;
+}
+
+/** L'inscription Peppol du magasin : ['lu' => bool, 'participants' => […], 'actif' => bool]. */
+function facMagasinPeppol(int $shop): array
+{
+    [$d] = achLire('/shops/' . $shop . '/peppol-participants', 20);
+    return $d === null ? ['lu' => false, 'participants' => [], 'actif' => false] : ['lu' => true] + facParticipants($d);
+}
+
+/**
+ * GET /dashboard/factures/peppol?clients=1,2 — l'onglet Peppol : l'inscription du magasin et, pour les entreprises des
+ * documents listés (au plus 80), ce qui manque à leur fiche pour l'envoi (identifiant, adresse).
+ */
+function ep_factures_peppol(int $shop): array
+{
+    $ids = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($_GET['clients'] ?? ''))), static fn ($x) => $x > 0))), 0, 80);
+    $ch = ['m' => '/shops/' . $shop . '/peppol-participants'];
+    foreach ($ids as $id) { $ch['c' . $id] = '/shops/' . $shop . '/clients/' . $id; }
+    $D = achParallele($ch, 25);
+    $E = [];
+    foreach ($ids as $id) {
+        $d = $D['c' . $id] ?? null;
+        $c = is_array($d['client'] ?? null) ? $d['client'] : (is_array($d) ? (achObjet($d) ?? $d) : null);
+        $E[$id] = is_array($c) ? facClientPeppol($c + ['id' => $id]) : null;
+    }
+    $m = $D['m'] === null ? ['lu' => false, 'participants' => [], 'actif' => false] : ['lu' => true] + facParticipants($D['m']);
+    return ['ok' => true, 'magasinPeppol' => $m, 'entreprises' => (object) $E];
+}
+
+/** GET /dashboard/factures/produits — les produits en vente, pour une ligne ajoutée à une note de crédit. */
+function ep_factures_produits(int $shop): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/products/available', 40);
+    if ($d === null) { return achIllisible($r, 'les produits en vente'); }
+    return ['ok' => true, 'produits' => array_values(facProduits($d))];
+}
+
+/**
+ * GET /dashboard/factures/impayes-clients — les entreprises qui ont des factures à payer (`/shops/{s}/unpaid-invoices/clients`,
+ * puis les impayés de chacune, comme la fenêtre « Relances » du panel), chacune comptée comme sa fiche (facImpayesResume) ;
+ * l'échu d'abord.
+ */
+function ep_factures_impayes_clients(int $shop): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/unpaid-invoices/clients', 25);
+    if ($d === null) { return achIllisible($r, 'les entreprises aux factures impayées'); }
+    $C = [];
+    foreach (achListe($d) as $c) {
+        if (!is_array($c) || (int) ($c['id'] ?? 0) <= 0 || (isset($c['is_b2b']) && !(int) $c['is_b2b'])) { continue; }
+        $C[(int) $c['id']] = facClient($c);
+    }
+    $C = array_slice($C, 0, 80, true);
+    $ch = [];
+    foreach (array_keys($C) as $id) { $ch[$id] = '/shops/' . $shop . '/clients/' . $id . '/unpaid-invoices'; }
+    $D = achParallele($ch, 25);
+    $out = []; $tot = ['n' => 0, 'montant' => 0.0, 'echu' => 0.0];
+    foreach ($C as $id => $c) {
+        $F = $D[$id] === null ? null : array_values(array_filter(array_map(static fn ($f) => facFacture($f), array_filter(achListe($D[$id]), static fn ($f) => achAMoi($f, $shop))), static fn ($f) => !$f['payee'] && !$f['credite'] && $f['id'] > 0));
+        $res = $F === null ? null : facImpayesResume($F);
+        if ($res !== null && $res['n'] === 0) { continue; }
+        $out[] = ['id' => $id, 'nom' => $c['nom'], 'tva' => $c['tva'], 'resume' => $res];
+        if ($res !== null) { $tot['n'] += $res['n']; $tot['montant'] += $res['montant']; $tot['echu'] += $res['echu']['montant']; }
+    }
+    usort($out, static fn ($a, $b) => [-($a['resume']['echu']['montant'] ?? 0), -($a['resume']['montant'] ?? 0), $a['nom']] <=> [-($b['resume']['echu']['montant'] ?? 0), -($b['resume']['montant'] ?? 0), $b['nom']]);
+    return ['ok' => true, 'clients' => $out, 'total' => ['entreprises' => count($out), 'n' => $tot['n'], 'montant' => round($tot['montant'], 2), 'echu' => round($tot['echu'], 2)], 'magasin' => caiMagasin()];
+}
+
+/** GET /dashboard/factures/client?client= — toutes les factures d'un client, payées comprises (`/shops/{s}/clients/{c}/invoices`). */
+function ep_factures_client(int $shop): array
+{
+    $cl = (int) ($_GET['client'] ?? 0);
+    if ($cl <= 0) { http_response_code(400); return ['error' => 'client manquant']; }
+    [$d, $r] = achLire('/shops/' . $shop . '/clients/' . $cl . '/invoices', 30);
+    if ($d === null) { return achIllisible($r, 'les factures de ce client'); }
+    $F = array_values(array_filter(array_map(static fn ($f) => facFacture($f), array_filter(achListe($d), static fn ($f) => achAMoi($f, $shop) && (int) ($f['id'] ?? 0) > 0)),
+        static fn ($f) => $f['client']['id'] === $cl || $f['client']['id'] === 0));
+    usort($F, static fn ($a, $b) => [$b['date'], $b['id']] <=> [$a['date'], $a['id']]);
+    return ['ok' => true, 'client' => $cl, 'factures' => $F, 'resume' => facResume($F), 'magasin' => caiMagasin()];
+}
+
+/** Les pays de l'Union dont un numéro de TVA se reconnaît dans la recherche d'Émises (préfixe VIES ; EL pour la Grèce). */
+const FAC_TVA_PAYS = ['AT', 'BE', 'BG', 'CY', 'CZ', 'DE', 'DK', 'EE', 'EL', 'ES', 'FI', 'FR', 'HR', 'HU', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PL', 'PT', 'RO', 'SE', 'SI', 'SK', 'XI'];
+
+function facTvaForme(string $q): ?string
+{
+    $s = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $q));
+    if (preg_match('/^(?:BE)?([01]\d{9})$/', $s, $m)) { return 'BE' . $m[1]; }
+    if (preg_match('/^([A-Z]{2})[0-9A-Z]{8,12}$/', $s, $m) && $m[1] !== 'BE' && in_array($m[1], FAC_TVA_PAYS, true)
+        && preg_match_all('/\d/', $s) >= 7) {
+        return $s;
+    }
+    return null;
+}
+
+/**
+ * Les entreprises du magasin qui portent ce numéro de TVA, par liste blanche `{id, nom, tva, ville}` (cinq au plus) ;
+ * `$liste` : celle de pclListe (`[id => pclCourt]`). Fonction pure.
+ */
+function facEntreprisesTva(array $liste, string $tva): array
+{
+    $out = [];
+    foreach ($liste as $c) {
+        if (!is_array($c) || (int) ($c['id'] ?? 0) <= 0 || facTvaForme((string) ($c['tva'] ?? '')) !== $tva) { continue; }
+        $out[] = ['id' => (int) $c['id'], 'nom' => (string) ($c['nom'] ?? ''), 'tva' => $tva, 'ville' => (string) ($c['ville'] ?? '')];
+        if (count($out) >= 5) { break; }
+    }
+    return $out;
+}
+
+/**
+ * GET /dashboard/factures/par-tva?tva= — l'entreprise du magasin qui porte ce numéro de TVA : la liste des
+ * entreprises de TF Buddy (`/shops/{s}/clients?type=b2b`, gardée un quart d'heure comme dans Clients), rien d'autre ; pas
+ * de VIES (il chercherait hors du magasin). Une lecture, aucune écriture. Ses factures : `/dashboard/factures/client`.
+ */
+function ep_factures_par_tva(int $shop): array
+{
+    $tva = facTvaForme((string) ($_GET['tva'] ?? ''));
+    if ($tva === null) { http_response_code(400); return ['error' => 'numéro de TVA illisible']; }
+    $L = pclListe($shop, 'b2b');
+    if ($L === null) { return ['ok' => false, 'refus' => false, 'motif' => 'TF Buddy ne rend pas les entreprises du magasin.']; }
+    return ['ok' => true, 'tva' => $tva, 'entreprises' => facEntreprisesTva($L, $tva), 'magasin' => caiMagasin()];
+}
+
+/** GET /dashboard/factures/avoir?id= — les lignes d'une facture, pour une note de crédit. */
+function ep_factures_avoir(int $shop): array
+{
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id <= 0) { http_response_code(400); return ['error' => 'facture manquante']; }
+    // Avec ses notes : le montant d'en-tête est celui d'après elles (`after_corrections`, Confort 3).
+    [$o, $r] = facFactureBrute($shop, $id, '?with_corrections=1');
+    if ($o === null) { return !empty($r['autre']) ? caiPasAMoi('Cette facture n’est pas celle du magasin.') : achIllisible($r, 'cette facture'); }
+    [$d, $r] = achLire('/invoices/' . $id . '?target=credit_note', 25);
+    $b = achObjet($d);
+    if ($b === null) { return achIllisible($r, 'les lignes de cette facture'); }
+    return ['ok' => true, 'facture' => facFacture($o), 'lignes' => facLignesAvoir($b), 'magasin' => caiMagasin()];
+}
+
+/** Les factures non payées d'un client du magasin : [liste | null, réponse]. */
+function facImpayees(int $shop, int $client): array
+{
+    [$d, $r] = achLire('/shops/' . $shop . '/clients/' . $client . '/unpaid-invoices', 25);
+    if ($d === null) { return [null, $r]; }
+    $F = array_values(array_filter(array_map(static fn ($f) => facFacture($f), array_filter(achListe($d), static fn ($f) => achAMoi($f, $shop))), static fn ($f) => !$f['payee'] && !$f['credite'] && $f['id'] > 0));
+    usort($F, static fn ($a, $b) => [$a['echeance'] ?? $a['date'], $a['id']] <=> [$b['echeance'] ?? $b['date'], $b['id']]);
+    return [$F, $r];
+}
+
+/**
+ * Les impayés d'un client, comptés une seule fois pour Factures et pour la fiche Client : le total,
+ * l'échu (l'échéance est passée : `retard` de facFacture) et l'à échoir (échéance à venir ou sans échéance), à part.
+ * Fonction pure.
+ */
+function facImpayesResume(array $F): array
+{
+    $r = ['n' => 0, 'montant' => 0.0, 'echu' => ['n' => 0, 'montant' => 0.0], 'aEchoir' => ['n' => 0, 'montant' => 0.0]];
+    foreach ($F as $f) {
+        if (!is_array($f) || !empty($f['payee']) || !empty($f['credite'])) { continue; }
+        $k = !empty($f['retard']) ? 'echu' : 'aEchoir';
+        $m = (float) ($f['montant'] ?? 0);
+        $r['n']++; $r['montant'] += $m; $r[$k]['n']++; $r[$k]['montant'] += $m;
+    }
+    $r['montant'] = round($r['montant'], 2);
+    foreach (['echu', 'aEchoir'] as $k) { $r[$k]['montant'] = round($r[$k]['montant'], 2); }
+    return $r;
+}
+
+/** GET /dashboard/factures/impayees?client= — les impayés d'un client : la relance, la vue d'un client, sa fiche. */
+function ep_factures_impayees(int $shop): array
+{
+    $cl = (int) ($_GET['client'] ?? 0);
+    if ($cl <= 0) { http_response_code(400); return ['error' => 'client manquant']; }
+    [$F, $r] = facImpayees($shop, $cl);
+    if ($F === null) { return achIllisible($r, 'les factures non payées de ce client'); }
+    return ['ok' => true, 'client' => $cl, 'factures' => $F, 'resume' => facImpayesResume($F), 'magasin' => caiMagasin()];
+}
+
+/** GET /dashboard/factures/compte — le nombre de clients à facturer (factures et paiements différés), pour le rail. */
+function ep_factures_compte(int $shop): array
+{
+    $D = achParallele(['f' => '/shops/' . $shop . '/clients/invoice-pending', 'd' => '/shops/' . $shop . '/clients/deferral-pending'], 15);
+    if ($D['f'] === null && $D['d'] === null) { return ['ok' => true, 'aFacturer' => null]; }
+    $ids = [];
+    foreach (['f', 'd'] as $k) { foreach (achListe($D[$k]) as $c) { if ((int) ($c['id'] ?? 0) > 0) { $ids[(int) $c['id']] = true; } } }
+    return ['ok' => true, 'aFacturer' => count($ids)];
+}
+
+/** La langue d'un PDF demandée : une de FAC_LANGUES, sinon le français. */
+function facLangue(mixed $v): string { return in_array($v, FAC_LANGUES, true) ? (string) $v : 'fr'; }
+
+/**
+ * Le ZIP des factures cochées. Rien ne s'écrit. Chaque id doit être une facture du magasin,
+ * contrôlée dans la liste relue d'où elle a été cochée : les factures d'un client (`client`, payées comprises) ou d'une
+ * période (`periode`, un mois ou une année) ; un seul id étranger, et rien ne part. Le fichier de TF Buddy est rendu tel
+ * quel (un ZIP : « PK »), sa langue en `Accept-Language` (`lang`). → ['ok', 'octets', 'nom', 'n'] ou le refus (code HTTP posé).
+ */
+function facZip(int $shop, array $b): array
+{
+    $ids = array_values(array_unique(array_filter(array_map('intval', is_array($b['ids'] ?? null) ? $b['ids'] : []), static fn ($i) => $i > 0)));
+    if ($ids === []) { http_response_code(400); return ['error' => 'Cochez au moins une facture.']; }
+    if (count($ids) > FAC_ZIP_MAX) { http_response_code(422); return ['error' => 'Au plus ' . FAC_ZIP_MAX . ' factures par ZIP : cochez-en moins.']; }
+    $cl = (int) ($b['client'] ?? 0);
+    if ($cl > 0) {
+        [$d, $r] = achLire('/shops/' . $shop . '/clients/' . $cl . '/invoices', 30);
+        $L = $d === null ? null : array_filter(achListe($d), static fn ($f) => is_array($f) && achAMoi($f, $shop));
+        $etiquette = 'client-' . $cl;
+    } else {
+        [$p] = facPeriode($b['periode'] ?? '', date('Y-m-d'));
+        [$F, $r] = facFacturesDe($shop, $p, false);
+        $L = $F;
+        $etiquette = $p;
+    }
+    if ($L === null) { http_response_code(!empty($r['refus']) ? 403 : 502); return ['error' => 'TF Buddy ne rend pas les factures à contrôler : rien n’est demandé. Relisez dans un instant.']; }
+    $connues = array_map(static fn ($f) => (int) ($f['id'] ?? 0), $L);
+    if (array_diff($ids, $connues) !== []) { return caiPasAMoi('Une facture cochée n’est pas une facture du magasin pour cette liste : relisez, puis cochez de nouveau.'); }
+    $lang = facLangue($b['lang'] ?? '');
+    [$code, $raw] = tfaBinairePost('/invoices/zip', array_map('strval', $ids), 120, $lang);
+    $zip = facZipDe($code, $raw);
+    if ($zip === null) {
+        http_response_code($code === 0 ? 504 : 502);
+        return ['error' => $code === 0 ? 'TF Buddy n’a pas rendu le ZIP à temps : réessayez avec moins de factures.' : 'TF Buddy ne rend pas le ZIP de ces factures (HTTP ' . $code . ').'];
+    }
+    $n = count($ids);
+    return ['ok' => true, 'octets' => $zip, 'n' => $n, 'nom' => dmFichier('Factures', $etiquette, $n . ($n > 1 ? '-factures' : '-facture')) . '.zip'];
+}
+
+/** Un ZIP de TF Buddy : les octets tels quels (« PK »), ou ceux d'une enveloppe JSON en base64 ; null sinon. */
+function facZipDe(int $code, mixed $raw): ?string
+{
+    if ($code !== 200 || !is_string($raw) || $raw === '') { return null; }
+    if (str_starts_with($raw, 'PK')) { return $raw; }
+    $j = json_decode($raw, true);
+    $z = is_array($j) ? base64_decode((string) ($j['data'] ?? $j['file'] ?? ''), true) : false;
+    return is_string($z) && str_starts_with($z, 'PK') ? $z : null;
+}
+
+function facEcrire(string $methode, string $chemin, array $corps, int $timeout = 60): array { return tfaEcrireMagasin($methode, $chemin, $corps, $timeout); }
+
+/**
+ * Le refus d'une écriture des Factures, dit au magasin : sans compte du magasin, « connectez-le » ; sans réponse, l'issue
+ * incertaine (202 : relire, ne pas renvoyer en aveugle) ; la session expirée ou d'un autre magasin ; un droit refusé ; sinon
+ * les refus nommés de TF Buddy (tfaEchec).
+ */
+function facEchec(array $r, string $quoi, string $pour): array
+{
+    if (!empty($r['sansMagasin'])) { return achSansMagasin($pour); }
+    if (!empty($r['incertain'])) {
+        http_response_code(202);
+        return ['ok' => false, 'incertain' => true, 'relire' => true,
+            'texte' => 'Issue incertaine : TF Buddy n’a pas répondu à temps pour ' . $quoi . ', qui a pu se faire. Relisez dans un instant avant de recommencer.'];
+    }
+    $nom = tfaNomErreur($r);
+    if ((int) ($r['code'] ?? 0) === 409 && str_contains($nom, 'PANEL_CONTEXT')) {
+        return tfaRefusMagasin('La session TF Buddy connectée a changé de magasin : reconnectez le compte de ce magasin, puis recommencez.') + ['magasinExpire' => true];
+    }
+    if (!empty($r['refus'])) {
+        $t = !empty($r['magasinExpire']) ? 'La session TF Buddy du magasin a expiré : reconnectez-vous, puis recommencez.'
+            : 'TF Buddy refuse ' . $quoi . ' au compte connecté (' . pclMotif($r) . ').';
+        return tfaRefusMagasin($t) + ['magasinExpire' => !empty($r['magasinExpire'])];
+    }
+    return tfaEchec($r, $quoi, FAC_ERREURS);
+}
+
+/** Le compte du magasin, le bon, et son employé (TF Buddy signe à son nom) : null si tout y est, le refus sinon. */
+function facBonCompte(int $shop, string $pour): ?array
+{
+    if (!tfaAvecMagasin() || achEmploye() === null) { return achSansMagasin($pour); }
+    return btqBonMagasin($shop, $pour);
+}
+
+/** Une facture du magasin à écrire : [facture lue (facFacture), objet brut] ou le refus. */
+function facPourEcrire(int $shop, int $id, string $requete = ''): array
+{
+    [$o, $r] = facFactureBrute($shop, $id, $requete);
+    if ($o === null) { return [null, !empty($r['autre']) ? caiPasAMoi('Cette facture n’est pas celle du magasin.') : achEchec($r, 'la lecture de la facture')]; }
+    return [facFacture($o), $o];
+}
+
+/**
+ * Peppol : ce qui empêche l'envoi, lu avant — l'entreprise et l'inscription du magasin. L'envoi comme le
+ * renvoi. Bloquent un identifiant mal écrit, l'adresse vide ou incomplète, et sans identifiant, pas de numéro de TVA ;
+ * l'identifiant absent ne bloque plus. Null si rien ; sinon le
+ * refus (422), avec ce qui manque et l'entreprise à compléter.
+ */
+function facPeppolAvant(int $shop, array $f): ?array
+{
+    $cl = $f['client']['id'];
+    $e = $cl > 0 ? facEntreprise($shop, $cl) : null;
+    if ($cl > 0 && $e === null) {
+        http_response_code(502);
+        return ['error' => 'TF Buddy ne rend pas la fiche de ' . $f['client']['nom'] . ' : son adresse et son numéro de TVA ne se contrôlent pas, rien n’est envoyé. Relisez dans un instant.'];
+    }
+    if ($e !== null) {
+        $p = facClientPeppol($e);
+        $nom = $p['nom'] !== '' ? $p['nom'] : $f['client']['nom'];
+        if ($p['manques'] !== []) {
+            http_response_code(422);
+            return ['error' => 'Peppol : ' . $nom . ' — ' . $p['texte'] . ' : complétez la fiche de l’entreprise, puis envoyez.', 'manques' => $p['manques'],
+                'fiche' => ['id' => $cl, 'nom' => $nom]];
+        }
+    }
+    $m = facMagasinPeppol($shop);
+    if ($m['lu'] && !$m['actif']) {
+        http_response_code(422);
+        return ['error' => 'Le magasin n’est pas inscrit sur Peppol : rien ne peut partir. Inscrivez-le dans Factures › Peppol (« Inscrire le magasin »).', 'magasinPeppol' => false];
+    }
+    return null;
+}
+
+/** POST /dashboard/factures/{action}. */
+function wr_factures(string $action): array
+{
+    $b = body();
+    $shop = achShop($b);
+    if ($shop <= 0) { return achMauvaisShop(); }
+    $mal = static function (string $m): array { http_response_code(400); return ['error' => $m]; };
+    $quoi = ['etablir' => 'établir une facture', 'payee' => 'marquer une facture payée', 'email' => 'envoyer une facture par e-mail', 'peppol' => 'envoyer par Peppol',
+        'avoir' => 'établir une note de crédit', 'relance' => 'relancer un client', 'destinataire' => 'corriger le destinataire d’une facture',
+        'reference' => 'changer la référence d’une facture', 'ticket' => 'modifier un ticket', 'ticket-remise' => 'changer la remise d’un ticket',
+        'peppol-inscrire' => 'inscrire le magasin sur Peppol'][$action] ?? null;
+    if ($quoi === null) { http_response_code(404); return ['error' => 'action inconnue']; }
+    // Le compte TF Buddy connecté doit être celui de ce magasin, avec son employé : TF Buddy ne compare pas toujours le
+    if (($x = facBonCompte($shop, $quoi)) !== null) { return $x; }
+    $emp = achEmploye();
+    @set_time_limit(90);
+    $id = (int) ($b['id'] ?? 0);
+    $auj = date('Y-m-d');
+    switch ($action) {
+        case 'etablir': {
+            $type = ($b['type'] ?? '') === 'differe' ? 'differe' : 'facture';
+            $cl = (int) ($b['client'] ?? 0);
+            $choix = array_values(array_unique(array_filter(array_map('intval', is_array($b['tickets'] ?? null) ? $b['tickets'] : []), static fn ($x) => $x > 0)));
+            $date = achDate($b['date'] ?? '');
+            if ($cl <= 0) { return $mal('choisissez un client'); }
+            if ($choix === []) { return $mal('cochez au moins un ticket'); }
+            if ($date === null || $date > $auj) { return $mal('une date de facture, aujourd’hui ou avant'); }
+            [$C, $r] = facClientsEnAttente($shop, $type);
+            if ($C === null) { return achEchec($r, 'la lecture des clients à facturer'); }
+            $client = null;
+            foreach ($C as $c) { if ($c['id'] === $cl) { $client = $c; } }
+            if ($client === null) { http_response_code(409); return ['error' => 'Ce client n’a plus de ticket à facturer.', 'relire' => true]; }
+            [$T, $r] = facTicketsEnAttente($shop, $cl, $type);
+            if ($T === null) { return achEchec($r, 'la lecture des tickets du client'); }
+            $parId = array_column($T, null, 'id');
+            $pris = [];
+            foreach ($choix as $t) {
+                if (!isset($parId[$t])) { http_response_code(409); return ['error' => 'Un des tickets n’est plus à facturer (déjà facturé ?).', 'relire' => true]; }
+                $pris[] = $parId[$t];
+            }
+            if (count($pris) > 1 && array_filter($pris, static fn ($t) => $t['webshop'])) { return $mal('une demande de facture du webshop se facture seule'); }
+            $hors = facHorsMois($pris, $date);
+            if ($hors !== [] && empty($b['confirmeMois'])) {
+                http_response_code(409);
+                return ['error' => count($hors) . ' ' . (count($hors) > 1 ? 'tickets ne sont pas' : 'ticket n’est pas') . ' du mois de la facture : confirmez pour les y mettre.', 'mois' => true, 'hors' => array_column($hors, 'id')];
+            }
+            if ($type === 'differe') {
+                $delai = (int) ($b['delai'] ?? ($client['delai'] ?? FAC_DELAI));
+                // Jusqu'à 120 jours, ou jusqu'au délai du client s'il est plus long (ses conditions dans TF Buddy).
+                $max = max(FAC_DELAI_MAX, (int) ($client['delai'] ?? 0));
+                if ($delai < 1 || $delai > $max) { return $mal('un délai de paiement de 1 à ' . $max . ' jours'); }
+                [$po, $err] = facPo($pris);
+                if ($err !== null) { return $mal($err); }
+                $corps = ['id_client' => $cl, 'id_shop' => $shop, 'transactions' => $choix, 'invoiced_date' => $date, 'term_payment' => $delai,
+                    'include_personal_discount' => !empty($b['remisePerso']) ? 1 : 0];
+                if ($po !== null) { $corps['po_hash'] = $po; }
+                $chemin = '/shops/' . $shop . '/clients/' . $cl . '/transactions/generate-deferral';
+            } else {
+                $corps = ['id_client' => $cl, 'id_shop' => $shop, 'transactions' => $choix, 'invoiced_date' => $date];
+                $chemin = '/shops/' . $shop . '/clients/' . $cl . '/transactions/generate-invoice';
+            }
+            [$ok, $r] = facEcrire('POST', $chemin, $corps, 60);
+            if (!$ok) { return facEchec($r, 'cette facture', $quoi); }
+            $c = is_array($r['corps'] ?? null) ? $r['corps'] : [];
+            $nouv = (int) ($c['inserted_id'] ?? $c['data']['inserted_id'] ?? $c['data']['id'] ?? $c['id'] ?? 0);
+            $numero = null;
+            if ($nouv > 0) { [$o] = facFactureBrute($shop, $nouv); $numero = $o !== null ? facFacture($o)['numero'] : null; }
+            tfaJournal('factures', $shop, ($type === 'differe' ? 'paiement différé' : 'facture') . ' ' . ($numero ?? $nouv) . ' pour ' . $client['nom'] . ' (' . count($choix) . ' ticket(s), ' . $date . ')');
+            return ['ok' => true, 'facture' => ['id' => $nouv, 'numero' => $numero], 'client' => $client['nom'], 'montant' => round(array_sum(array_column($pris, 'total')), 2)];
+        }
+        case 'payee': {
+            if ($id <= 0) { return $mal('facture manquante'); }
+            $date = achDate($b['date'] ?? '') ?? null;
+            if ($date === null || $date > $auj) { return $mal('une date de paiement, aujourd’hui ou avant'); }
+            [$f, $x] = facPourEcrire($shop, $id);
+            if ($f === null) { return $x; }
+            if ($f['payee']) { http_response_code(409); return ['error' => 'Cette facture est déjà payée.', 'relire' => true]; }
+            if ($f['date'] !== null && $date < $f['date']) { return $mal('le paiement ne peut pas précéder la facture (' . $f['date'] . ')'); }
+            [$ok, $r] = facEcrire('PATCH', '/invoices/' . $id, ['id' => $id, 'date_of_payment' => $date], 30);
+            if (!$ok) { return facEchec($r, 'ce paiement', $quoi); }
+            tfaJournal('factures', $shop, 'facture ' . $f['numero'] . ' payée le ' . $date);
+            return ['ok' => true, 'id' => $id, 'numero' => $f['numero'], 'date' => $date];
+        }
+        case 'email': {
+            if ($id <= 0) { return $mal('facture manquante'); }
+            [$f, $x] = facPourEcrire($shop, $id);
+            if ($f === null) { return $x; }
+            [$ok, $r] = facEcrire('POST', '/invoices/' . $id . '/email', ['id_shop' => $shop, 'id_employee' => $emp], 60);
+            if (!$ok) { return facEchec($r, 'l’e-mail de cette facture', $quoi); }
+            tfaJournal('factures', $shop, 'facture ' . $f['numero'] . ' envoyée par e-mail');
+            return ['ok' => true, 'id' => $id, 'numero' => $f['numero'], 'le' => $auj];
+        }
+        case 'peppol': {
+            if ($id <= 0) { return $mal('facture manquante'); }
+            $cor = (int) ($b['correction'] ?? 0);
+            [$f, $x] = facPourEcrire($shop, $id, '?with_corrections=1');
+            if ($f === null) { return $x; }
+            if (!$f['b2b']) { return $mal('Peppol ne sert qu’aux entreprises (un client avec un numéro de TVA)'); }
+            $doc = $f;
+            if ($cor > 0) {
+                $doc = array_values(array_filter($f['corrections'], static fn ($c) => $c['id'] === $cor))[0] ?? null;
+                if ($doc === null) { return caiPasAMoi('Cette note de crédit n’est pas de cette facture.'); }
+            }
+            $nomDoc = ($cor > 0 ? 'Cette note de crédit' : 'Cette facture');
+            // `docs/maquettes/peppol-renvoyer`) : seulement confirmé (`confirme: true`), l'entreprise le recevra deux fois.
+            $renvoi = $doc['peppol'] === 'envoyee';
+            if ($renvoi && ($b['confirme'] ?? null) !== true) { http_response_code(409); return ['error' => $nomDoc . ' est déjà envoyée par Peppol : la renvoyer demande une confirmation.', 'confirmer' => true, 'relire' => true]; }
+            if ($doc['peppol'] === 'encours') { http_response_code(409); return ['error' => $nomDoc . ' est en cours d’envoi par Peppol : relisez dans un instant.', 'relire' => true]; }
+            if (($x = facPeppolAvant($shop, $f)) !== null) { return $x; }
+            @set_time_limit(FAC_DELAI_PEPPOL + 30);
+            $num = $doc['numero'];
+            [$ok, $r] = facEcrire('POST', ($cor > 0 ? '/corrections/' . $cor : '/invoices/' . $id) . '/send/peppol', [], FAC_DELAI_PEPPOL);
+            if (!$ok) {
+                $rai = $r['code'] >= 400 && $r['code'] < 500 && empty($r['refus']) ? facPeppolRaison($r['corps'] ?? null) : null;
+                if ($rai !== null && $rai['code'] !== 'autre') { http_response_code(422); return ['error' => $rai['texte'], 'fiche' => $rai['fiche'] ? ['id' => $f['client']['id'], 'nom' => $f['client']['nom']] : null, 'relire' => true]; }
+                return facEchec($r, 'l’envoi par Peppol', $quoi);
+            }
+            // TF Buddy répond parfois 200 avec un refus dans le corps ; puis la facture est relue : son état fait foi.
+            $rai = facPeppolReponseEchec($r['corps'] ?? null);
+            if ($renvoi && $rai !== null) {
+                // Le document reste remis (le premier envoi) : le refus du renvoi est dit, l'état ne change pas.
+                tfaJournal('factures', $shop, ($cor > 0 ? 'note de crédit ' : 'facture ') . $doc['numero'] . ' : renvoi Peppol refusé');
+                http_response_code(422); return ['error' => 'Peppol refuse le renvoi : ' . $rai['texte'], 'relire' => true];
+            }
+            [$o2] = facFactureBrute($shop, $id, '?with_corrections=1');
+            $f2 = $o2 !== null ? facFacture($o2) : null;
+            $d2 = $f2 === null ? null : ($cor > 0 ? (array_values(array_filter($f2['corrections'], static fn ($c) => $c['id'] === $cor))[0] ?? null) : $f2);
+            $etat = $d2['peppol'] ?? ($rai !== null ? 'erreur' : 'encours');
+            if ($etat === 'non') { $etat = $rai !== null ? 'erreur' : 'encours'; }   // pas encore relu comme envoyé : en cours, sans second envoi
+            $texte = $etat === 'erreur' ? ($d2['peppolErreur'] ?? ($rai['texte'] ?? 'Peppol refuse le document.')) : null;
+            tfaJournal('factures', $shop, ($cor > 0 ? 'note de crédit ' : 'facture ') . $num . ($renvoi ? ' renvoyée' : ' envoyée') . ' par Peppol (' . $etat . ')');
+            return ['ok' => true, 'id' => $id, 'correction' => $cor ?: null, 'numero' => $num, 'etat' => $etat, 'raison' => $texte, 'renvoi' => $renvoi,
+                'fiche' => $etat === 'erreur' && (!empty($d2['peppolFiche']) || !empty($rai['fiche'])) ? ['id' => $f['client']['id'], 'nom' => $f['client']['nom']] : null];
+        }
+        case 'peppol-inscrire': {
+            // Comme le panel (Infos du magasin, « Générer les identifiants Peppol ») : seulement s'il n'y en a aucun d'actif.
+            $m = facMagasinPeppol($shop);
+            if (!$m['lu']) { http_response_code(502); return ['error' => 'TF Buddy ne rend pas l’inscription Peppol du magasin : rien n’est envoyé. Relisez dans un instant.']; }
+            if ($m['actif']) { http_response_code(409); return ['error' => 'Le magasin est déjà inscrit sur Peppol.', 'relire' => true]; }
+            [$ok, $r] = facEcrire('POST', '/shops/' . $shop . '/peppol-participants', [], 60);
+            if (!$ok) { return facEchec($r, 'l’inscription du magasin sur Peppol', $quoi); }
+            $m = facMagasinPeppol($shop);
+            tfaJournal('factures', $shop, 'magasin inscrit sur Peppol' . ($m['participants'] ? ' (' . implode(', ', array_column($m['participants'], 'identifiant')) . ')' : ''));
+            return ['ok' => true, 'magasinPeppol' => $m];
+        }
+        case 'avoir': {
+            if ($id <= 0) { return $mal('facture manquante'); }
+            $motif = achTxt($b['motif'] ?? '', 500);
+            if (mb_strlen($motif) < 3) { return $mal('le motif est obligatoire'); }
+            [$f, $x] = facPourEcrire($shop, $id);
+            if ($f === null) { return $x; }
+            [$d, $r] = achLire('/invoices/' . $id . '?target=credit_note', 25);
+            $base = achObjet($d);
+            if ($base === null) { return achEchec($r, 'la lecture des lignes de la facture'); }
+            $ajouts = is_array($b['ajouts'] ?? null) ? array_values($b['ajouts']) : [];
+            $produits = [];
+            if ($ajouts !== []) {
+                [$dp, $rp] = achLire('/shops/' . $shop . '/products/available', 40);
+                if ($dp === null) { return achEchec($rp, 'la lecture des produits en vente'); }
+                $produits = facProduits($dp);
+            }
+            [$lignes, $err, $montant] = facAvoirLignes(facLignesAvoir($base), is_array($b['lignes'] ?? null) ? $b['lignes'] : [], $ajouts, $produits);
+            if ($err !== null) { return $mal($err); }
+            [$ok, $r] = facEcrire('POST', '/invoices/' . $id . '/corrections', ['id_invoice' => $id, 'correction_reason' => $motif, 'desired_lines' => $lignes], 60);
+            if (!$ok) { return facEchec($r, 'cette note de crédit', $quoi); }
+            tfaJournal('factures', $shop, 'note de crédit sur la facture ' . $f['numero'] . ' (− ' . number_format($montant, 2, ',', ' ') . ' €) : ' . $motif);
+            // La note établie (`inserted_id`, comme Établir) : son PDF s'ouvre ensuite (« Différent » 8) ; sans id, celui de la facture.
+            $c = is_array($r['corps'] ?? null) ? $r['corps'] : [];
+            $note = (int) ($c['inserted_id'] ?? $c['data']['inserted_id'] ?? 0);
+            return ['ok' => true, 'id' => $id, 'numero' => $f['numero'], 'montant' => $montant, 'note' => $note > 0 && $note !== $id ? $note : null];
+        }
+        case 'relance': {
+            $cl = (int) ($b['client'] ?? 0);
+            $ton = ($b['ton'] ?? '') === 'ferme' ? 'hard' : 'soft';
+            $choix = array_values(array_unique(array_filter(array_map('intval', is_array($b['factures'] ?? null) ? $b['factures'] : []), static fn ($x) => $x > 0)));
+            if ($cl <= 0) { return $mal('client manquant'); }
+            if ($choix === []) { return $mal('cochez au moins une facture'); }
+            [$F, $r] = facImpayees($shop, $cl);
+            if ($F === null) { return achEchec($r, 'la lecture des factures non payées'); }
+            $ids = array_column($F, 'id');
+            foreach ($choix as $x) { if (!in_array($x, $ids, true)) { http_response_code(409); return ['error' => 'Une des factures n’est plus à payer.', 'relire' => true]; } }
+            [$ok, $r] = facEcrire('POST', '/client/' . $cl . '/invoices/reminders/' . $ton, ['id_client' => $cl, 'invoice_ids' => $choix, 'id_shop' => $shop, 'id_employee' => $emp], 60);
+            if (!$ok) { return facEchec($r, 'cette relance', $quoi); }
+            tfaJournal('factures', $shop, 'relance ' . ($ton === 'hard' ? 'ferme' : 'aimable') . ' du client ' . $cl . ' (' . count($choix) . ' facture(s))');
+            return ['ok' => true, 'client' => $cl, 'n' => count($choix), 'ton' => $ton === 'hard' ? 'ferme' : 'aimable'];
+        }
+        case 'destinataire': {
+            // Le destinataire d'une facture (nom, adresse, TVA), comme la fenêtre du panel (generated.twig) ; la TVA se
+            // vérifie par VIES à l'écran (/dashboard/clients/tva). Une facture déjà remise par Peppol ne change plus.
+            if ($id <= 0) { return $mal('facture manquante'); }
+            $nom = achTxt($b['nom'] ?? '', 200); $a1 = achTxt($b['adresse1'] ?? '', 200); $a2 = achTxt($b['adresse2'] ?? '', 200);
+            $tva = strtoupper((string) preg_replace('/[\s.\-]+/', '', achTxt($b['tva'] ?? '', 30)));
+            if ($nom === '') { return $mal('le nom du destinataire est obligatoire'); }
+            if ($tva !== '' && !preg_match('/^[A-Z]{2}[0-9A-Z]{2,14}$/', $tva)) { return $mal('un numéro de TVA (BE0123456789) est attendu'); }
+            [$f, $x] = facPourEcrire($shop, $id);
+            if ($f === null) { return $x; }
+            if (in_array($f['peppol'], ['envoyee', 'encours'], true)) { http_response_code(409); return ['error' => 'Cette facture est remise par Peppol : son destinataire ne change plus. Établissez une note de crédit.', 'relire' => true]; }
+            $corps = ['consignee_name' => $nom, 'consignee_address_1' => $a1, 'consignee_address_2' => $a2, 'consignee_tax_number' => $tva];
+            [$ok, $r] = facEcrire('PATCH', '/invoices/' . $id, $corps, 30);
+            if (!$ok) { return facEchec($r, 'ce destinataire', $quoi); }
+            tfaJournal('factures', $shop, 'facture ' . $f['numero'] . ' : destinataire corrigé (' . $nom . ($tva !== '' ? ', ' . $tva : '') . ')');
+            return ['ok' => true, 'id' => $id, 'numero' => $f['numero']];
+        }
+        case 'reference': {
+            // La référence de la facture (`reference_comment`) : la référence de l'acheteur ou son bon de commande, que Peppol
+            // exige (PEPPOL-EN16931-R003).
+            if ($id <= 0) { return $mal('facture manquante'); }
+            $ref = achTxt($b['reference'] ?? '', 200);
+            [$f, $x] = facPourEcrire($shop, $id);
+            if ($f === null) { return $x; }
+            if (in_array($f['peppol'], ['envoyee', 'encours'], true)) { http_response_code(409); return ['error' => 'Cette facture est remise par Peppol : sa référence ne change plus.', 'relire' => true]; }
+            [$ok, $r] = facEcrire('PATCH', '/invoices/' . $id, ['id' => $id, 'reference_comment' => $ref], 30);
+            if (!$ok) { return facEchec($r, 'cette référence', $quoi); }
+            tfaJournal('factures', $shop, 'facture ' . $f['numero'] . ' : référence « ' . $ref . ' »');
+            return ['ok' => true, 'id' => $id, 'numero' => $f['numero'], 'reference' => $ref !== '' ? $ref : null];
+        }
+        case 'ticket': {
+            // Le bon de commande (`order_ref`) ou la remarque (`remark`) d'un ticket : un ticket encore à facturer d'un client
+            // du magasin (`client`, `type`), ou un ticket d'une facture du magasin (`facture` : la remarque seule).
+            $t = (int) ($b['ticket'] ?? 0);
+            $champ = ($b['champ'] ?? '') === 'bon' ? 'bon' : (($b['champ'] ?? '') === 'remarque' ? 'remarque' : null);
+            $val = achTxt($b['valeur'] ?? '', $champ === 'bon' ? 60 : 500);
+            if ($t <= 0 || $champ === null) { return $mal('ticket ou champ manquant'); }
+            $fac = (int) ($b['facture'] ?? 0); $cl = (int) ($b['client'] ?? 0);
+            if ($fac > 0) {
+                if ($champ !== 'remarque') { return $mal('le bon de commande d’une facture émise se change par sa référence'); }
+                [$f, $x] = facPourEcrire($shop, $fac);
+                if ($f === null) { return $x; }
+                [$d] = achLire('/invoices/' . $fac . '/transactions', 20);
+                if (!in_array($t, array_map(static fn ($x) => (int) ($x['id'] ?? 0), achListe($d)), true)) { return caiPasAMoi('Ce ticket n’est pas de cette facture.'); }
+            } elseif ($cl > 0) {
+                $type = ($b['type'] ?? '') === 'differe' ? 'differe' : 'facture';
+                [$T, $r] = facTicketsEnAttente($shop, $cl, $type);
+                if ($T === null) { return achEchec($r, 'la lecture des tickets du client'); }
+                if (!in_array($t, array_column($T, 'id'), true)) { http_response_code(409); return ['error' => 'Ce ticket n’est plus à facturer.', 'relire' => true]; }
+            } else { return $mal('le ticket d’une facture ou d’un client'); }
+            $corps = $champ === 'bon' ? ['order_ref' => $val] : ['id' => $t, 'remark' => $val];
+            [$ok, $r] = facEcrire('PATCH', '/transactions/' . $t, $corps, 30);
+            if (!$ok) { return facEchec($r, $champ === 'bon' ? 'ce bon de commande' : 'cette remarque', $quoi); }
+            tfaJournal('factures', $shop, 'ticket ' . $t . ' : ' . ($champ === 'bon' ? 'bon de commande' : 'remarque') . ' « ' . $val . ' »');
+            return ['ok' => true, 'ticket' => $t, 'champ' => $champ, 'valeur' => $val !== '' ? $val : null];
+        }
+        case 'ticket-remise': {
+            // La remise par produit d'un ticket différé (`PATCH /transactions/{t}/products` `[{id_product, item_discount_value}]`,
+            $t = (int) ($b['ticket'] ?? 0); $cl = (int) ($b['client'] ?? 0);
+            $R = is_array($b['remises'] ?? null) ? $b['remises'] : [];
+            if ($t <= 0 || $cl <= 0 || $R === []) { return $mal('ticket, client ou remises manquants'); }
+            [$T, $r] = facTicketsEnAttente($shop, $cl, 'differe');
+            if ($T === null) { return achEchec($r, 'la lecture des tickets du client'); }
+            $tk = array_values(array_filter($T, static fn ($x) => $x['id'] === $t))[0] ?? null;
+            if ($tk === null) { http_response_code(409); return ['error' => 'Ce ticket n’est plus à facturer.', 'relire' => true]; }
+            $P = array_column($tk['produits'], null, 'id');
+            $corps = [];
+            foreach ($R as $pid => $v) {
+                $p = $P[(int) $pid] ?? null;
+                if ($p === null) { return $mal('un produit n’est pas de ce ticket'); }
+                $v = facNb($v, 2);
+                if ($v === null || $v > round($p['pu'] * $p['q'], 2) + 1e-9) { return $mal($p['nom'] . ' : une remise de 0 à ' . number_format($p['pu'] * $p['q'], 2, ',', ' ') . ' €'); }
+                if (abs($v - $p['remise']) > 0.004) { $corps[] = ['id_product' => $p['id'], 'item_discount_value' => $v]; }
+            }
+            if ($corps === []) { return $mal('rien ne change'); }
+            [$ok, $r] = facEcrire('PATCH', '/transactions/' . $t . '/products', $corps, 30);
+            if (!$ok) { return facEchec($r, 'cette remise', $quoi); }
+            tfaJournal('factures', $shop, 'ticket ' . $t . ' : remise de ' . count($corps) . ' produit(s)');
+            return ['ok' => true, 'ticket' => $t, 'n' => count($corps)];
+        }
+    }
+    http_response_code(404);
+    return ['error' => 'action inconnue'];
+}
+
+function facRoute(string $method, string $path): ?array
+{
+    if (!str_starts_with($path, '/dashboard/factures/')) { return null; }
+    if ($method === 'GET' && preg_match('#^/dashboard/factures/(a-facturer|tickets|emises|facture|avoir|impayees|compte|peppol|produits|impayes-clients|client|par-tva)$#', $path, $m)) {
+        $shop = achShop();
+        if ($shop <= 0) { return achMauvaisShop(); }
+        return match ($m[1]) {
+            'a-facturer' => ep_factures_a_facturer($shop), 'tickets' => ep_factures_tickets($shop), 'emises' => ep_factures_emises($shop),
+            'facture' => ep_factures_facture($shop), 'avoir' => ep_factures_avoir($shop), 'impayees' => ep_factures_impayees($shop),
+            'compte' => ep_factures_compte($shop), 'peppol' => ep_factures_peppol($shop), 'produits' => ep_factures_produits($shop),
+            'impayes-clients' => ep_factures_impayes_clients($shop), 'client' => ep_factures_client($shop),
+            'par-tva' => ep_factures_par_tva($shop),
+        };
+    }
+    if ($method === 'POST' && $path === '/dashboard/factures/zip') {
+        $b = body();
+        $shop = achShop($b);
+        if ($shop <= 0) { return achMauvaisShop(); }
+        @set_time_limit(150);
+        $z = facZip($shop, $b);
+        if (!empty($z['ok'])) { facZipSortie($z); }
+        return $z;
+    }
+    if ($method === 'POST' && preg_match('#^/dashboard/factures/(etablir|payee|email|peppol|avoir|relance|destinataire|reference|ticket|ticket-remise|peppol-inscrire)$#', $path, $m)) {
+        return wr_factures($m[1]);
+    }
+    http_response_code(404);
+    return ['error' => 'route inconnue'];
+}

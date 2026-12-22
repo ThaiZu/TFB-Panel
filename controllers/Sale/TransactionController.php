@@ -7,6 +7,7 @@ use App\User\Core\ServiceFactory;
 use App\User\Routing\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class TransactionController extends Controller
 {
@@ -28,6 +29,7 @@ class TransactionController extends Controller
     #[Route('GET', '/transactions')]
     public function manage()
     {
+        if ($screen = ShopDashboardScreen::data('till', 'pdb_till', 'tickets')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['b2b_clients'] = $this->clientService->getB2BClients();
         $data['b2c_clients'] = $this->clientService->getB2CClients();
 

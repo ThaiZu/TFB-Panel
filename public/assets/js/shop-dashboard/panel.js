@@ -78,15 +78,30 @@
   /** Links between the screens: each one is a page of the Panel. */
   function aller(vue, id) {
     const url = config.urls[vue];
-    if (url) { window.location.href = url + (id && vue === 'tournees' ? '&route=' + encodeURIComponent(id) : ''); }
+    if (!url) { return; }
+    // Caisse: which corrections to show; the till checks these values itself.
+    const suite = vue === 'tournees' && id ? '&route=' + encodeURIComponent(id) : vue === 'caisse' && id ? '?' + new URLSearchParams(id) : '';
+    window.location.href = url + suite;
+  }
+
+  /** A tab of the screen is a page of the Panel: its address follows, so a reload or a shared link opens the same tab. */
+  function onOnglet(onglet) {
+    const url = config.tabs[onglet];
+    if (url && new URL(url, window.location.href).pathname !== window.location.pathname) { window.history.replaceState(null, '', url); }
   }
 
   document.addEventListener('DOMContentLoaded', () => {
     const o = { apiBase: config.api, aller, date: config.date || undefined };
+    const tabs = { onglet: config.page, onOnglet, intention: Object.assign(Object.fromEntries(new URLSearchParams(window.location.search)), { onglet: config.page }) };
     const screen = {
       orders: () => window.DashCommandes.racine(config.shop, o),
       deliveries: () => window.DashLivraison.racine(config.shop, Object.assign(o, { page: config.page, intention: config.route || null })),
       production: () => window.DashProdTfb.racine(config.shop, Object.assign(o, { onglet: config.page })),
+      till: () => window.DashCaisse.racine(config.shop, Object.assign(o, tabs)),
+      invoices: () => window.DashFactures.racine(config.shop, Object.assign(o, tabs)),
+      reports: () => window.DashRapports.racine(config.shop, Object.assign(o, tabs)),
+      costs: () => window.DashFrais.racine(config.shop, o),
+      royalties: () => window.DashRedevances.racine(config.shop, o),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
     if (config.new) { host.querySelector('[data-act="nouvelle"]')?.click(); }

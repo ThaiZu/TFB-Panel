@@ -4,6 +4,7 @@ namespace App\User\Controllers\Royalty;
 
 use App\User\Controllers\Controller;
 use App\User\Repositories\Royalty\RoyaltyRepository;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
  * Kontroler UI panelu dla faktur royalties franczyzobiorcy.
@@ -16,6 +17,7 @@ class RoyaltyController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('royalties', 'pdb_c_royalties', '')) { $this->view('shop-dashboard/index', $screen); return; }
         $result = $this->safeFetch(
             [$this->royaltyRepository, 'getInvoices'],
             $this->warnings,

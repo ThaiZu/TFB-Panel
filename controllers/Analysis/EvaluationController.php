@@ -4,6 +4,7 @@ namespace App\User\Controllers\Analysis;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use Symfony\Component\HttpFoundation\Request;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
  * Widok porównawczy target vs realizacja.
@@ -24,6 +25,7 @@ class EvaluationController extends Controller
      */
     public function index()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'objectifs')) { $this->view('shop-dashboard/index', $screen); return; }
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
 

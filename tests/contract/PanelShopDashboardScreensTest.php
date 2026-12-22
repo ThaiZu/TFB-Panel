@@ -1,5 +1,5 @@
 <?php
-/** Orders, deliveries and production screens of the new shell: behind the switch, French only, one shop, protected writes. */
+/** Orders, deliveries, production, till, invoices, costs, royalties and reports screens of the new shell: behind the switch, French only, one shop, protected writes. */
 $root = dirname(__DIR__, 2);
 define('ROOT', '/panel');
 require $root . '/public/vendor/autoload.php';
@@ -24,7 +24,9 @@ foreach (['nl', 'en', 'it', 'pl'] as $lang) {
 }
 GlobalRegistry::set('lang_code', 'fr'); $_GET['classic'] = '1';
 $check(Screen::data('orders', 'pdb_orders') === null, 'The previous page stays reachable');
-unset($_GET['classic']); GlobalRegistry::set('user', $user(0));
+$_GET = ['date_from' => '2026-12-01', 'date_to' => '2026-12-22'];
+$check(Screen::data('reports', 'pdb_reports', 'marge') === null, 'The forms of the previous pages keep their own answer');
+$_GET = []; GlobalRegistry::set('user', $user(0));
 $check(Screen::data('orders', 'pdb_orders') === null, 'No screen without a shop');
 GlobalRegistry::set('user', $user(3));
 
@@ -34,7 +36,7 @@ $data = Screen::deliveries('sites');
 $check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'] === 3, 'Page and shop come from the server');
 $check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
 $check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
-foreach (['orders', 'deliveries', 'production'] as $screen) {
+foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports'] as $screen) {
     foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
         $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
     }
@@ -56,4 +58,15 @@ $check(!preg_match('~\$_(GET|POST|REQUEST)\[.shop~', $gateway . $controller), 'T
 foreach (glob($root . '/public/assets/js/shop-dashboard/*.js') as $file) {
     $check(!str_contains(file_get_contents($file), 'api/cockpit'), 'No call to the dashboard server: ' . basename($file));
 }
+
+// 5. Every previous page of the till, invoices, costs, royalties and reports hands over to its new screen.
+foreach ([
+    'Sale/TransactionController' => ['till', 1], 'Sale/SalesCorrectionController' => ['till', 1], 'Sale/SalesAnomalyController' => ['till', 1],
+    'Shop' => ['costs', 1], 'Royalty/RoyaltyController' => ['royalties', 1], 'Document/SalesReportController' => ['reports', 4],
+    'Analysis/RevenueController' => ['reports', 1], 'Analysis/EvaluationController' => ['reports', 1], 'Analysis/InsightController' => ['reports', 1],
+] as $file => [$screen, $times]) {
+    $source = file_get_contents($root . "/controllers/$file.php");
+    $check(substr_count($source, "ShopDashboardScreen::data('$screen'") === $times, "$file opens $screen");
+}
+$check(str_contains(file_get_contents($root . '/public/assets/js/shop-dashboard/reports.js'), 'data-act="export"'), 'The detailed sales export stays reachable');
 echo "PASS\n";

@@ -5,7 +5,7 @@
 {% for style in screenStyles %}<link rel="stylesheet" href="{{ root }}/assets/{{ style }}">
 {% endfor %}{% endblock %}
 {% block content %}
-<div id="sd">
+<div id="sd"{% if screenConfig.tabs %} data-tabs{% endif %}>
     <div data-sd-screen><p class="sd-wait">{{ translations.pdb_loading }}</p></div>
     <p class="sd-classic"><a href="?{{ screenClassic }}">{{ translations.pdb_previous_page }}</a></p>
 </div>

@@ -9,8 +9,15 @@
 #sd .sd-soon-card{padding:18px 20px;color:var(--muted);opacity:.75}
 #sd .sd-soon-card h2{margin:0 0 6px;font:400 15px var(--fb-font);color:inherit}
 #sd .sd-soon-card p{margin:0;font-size:12.5px}
+/* These screens draw their own tabs, one per page of the menu */
+body:has(#sd[data-tabs]) .fb-page-tabs{display:none}
+/* The shell draws every svg as an icon: a chart is not one */
+#sd .rpt-g-svg{stroke:none}
+/* Costs: the message stands clear of the card below it, and the month total has nothing to correct under it */
+#sd .fx>.frl-msg{margin:0 0 12px}
+#sd .fx .ac-cle:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
 /* An open window or drawer owns the screen: the assistant button would cover its actions */
-body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale)) .fb-assistant{display:none}
+body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale,.rpt-g-voile)) .fb-assistant{display:none}
 /* Phone: long actions wrap and the filters scroll on their own, so the page itself never moves sideways */
 @media (max-width:700px){
 #sd .cai{grid-template-columns:minmax(0,1fr)}
@@ -18,6 +25,13 @@ body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale)) .fb-assistant{di
 #sd .lv-page .ml-tir>*{min-width:0}
 #sd .lv-page .ml-tir>div:has(>table){overflow-x:auto}
 #sd .pco-corr-b{max-width:100%;height:auto;flex-wrap:wrap;white-space:normal;text-align:left}
+#sd .cai-tete{min-width:0;flex-wrap:wrap;gap:8px}
+#sd .cai-tete>.page-tabs,#sd .cai-tete>.cai-outils{flex:0 0 100%;max-width:100%}
+#sd .cai-outils{justify-content:flex-start}
+#sd .rpt-2{grid-template-columns:minmax(0,1fr)}
+#sd .rpt-sens{min-width:0;overflow-x:auto}
+#sd .page-tabs{flex-wrap:nowrap;max-width:100%;min-width:0;overflow-x:auto;scrollbar-width:none}
+#sd .page-tabs__tab{flex:none}
 #sd .seg{max-width:100%;overflow-x:auto}
 #sd .seg button{flex:none;white-space:nowrap}
 }

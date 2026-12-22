@@ -2,6 +2,8 @@
 session_save_path(sys_get_temp_dir());
 // Local-only executable contract test: no HTTP, database or container bootstrap.
 require_once dirname(__DIR__, 2) . '/public/vendor/autoload.php';
+require_once dirname(__DIR__, 2) . '/core/PanelDashboard.php';
+require_once dirname(__DIR__, 2) . '/services/ShopDashboard/ShopDashboardScreen.php';
 require_once dirname(__DIR__, 2) . '/core/ApiClient.php';
 require_once dirname(__DIR__, 2) . '/core/Controller.php';
 require_once dirname(__DIR__, 2) . '/core/GlobalRegistry.php';

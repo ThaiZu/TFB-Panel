@@ -2,6 +2,7 @@
 namespace App\User\Controllers;
 
 use App\User\Core\ServiceFactory;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class Shop extends Controller
 {
@@ -16,6 +17,7 @@ class Shop extends Controller
 
     public function maintenance($action = null, $id = null)
     {
+        if ($screen = ShopDashboardScreen::data('costs', 'pdb_c_costs', '')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['action'] = $action;
 
         $data['cost_types'] = $this->costService->getAll();

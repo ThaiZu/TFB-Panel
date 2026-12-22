@@ -7,7 +7,7 @@ use App\User\Core\ApiClient;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -22,7 +22,8 @@ final class ShopDashboard
 
     public static function open(ApiClient $api, int $shop, ?int $employee, array $body = []): void
     {
-        foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production'] as $module) {
+        foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
+            'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'files'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -42,12 +43,24 @@ final class ShopDashboard
     /** The answer to one call of a screen; the HTTP code is set with http_response_code(). */
     public static function handle(string $method, string $path): array
     {
-        foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...)] as $module) {
+        foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
+            caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
         http_response_code(404);
         return ['error' => 'route inconnue'];
+    }
+
+    /** Each of these sends its file and ends the request, or answers with the error to show. */
+    private static function documents(string $method, string $path): ?array
+    {
+        return match ($method . ' ' . $path) {
+            'GET /dashboard/caisse/document' => tillDocument(self::$shop),
+            'GET /dashboard/factures/document' => invoiceDocument(self::$shop),
+            'GET /dashboard/rapports/document' => reportDocument(self::$shop),
+            default => null,
+        };
     }
 
     private static function offices(string $method, string $path): ?array

@@ -9,6 +9,7 @@ use App\User\Services\InvoiceService;
 use App\User\Services\ProductService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class InvoiceController extends Controller
 {
@@ -21,6 +22,7 @@ class InvoiceController extends Controller
 
     public function generated()
     {
+        if ($screen = ShopDashboardScreen::data('invoices', 'pdb_invoices', 'emises')) { $this->view('shop-dashboard/index', $screen); return; }
         $clients = $this->invoiceService->getSplittedClientsWithInvoice();
 
         $data['unique_b2b_clients'] = $clients['b2b_client'];
@@ -36,6 +38,7 @@ class InvoiceController extends Controller
 
     public function peppolStatusOverview()
     {
+        if ($screen = ShopDashboardScreen::data('invoices', 'pdb_invoices', 'peppol')) { $this->view('shop-dashboard/index', $screen); return; }
         $invoice_dates = $this->invoiceService->getInvoiceDates();
         $data['invoice_years'] = $invoice_dates['years'];
 
