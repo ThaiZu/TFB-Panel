@@ -3,6 +3,7 @@ namespace App\User\Controllers\Analysis;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use Symfony\Component\HttpFoundation\Request;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 class RevenueController extends Controller
 {
     private $salesStatisticsService;
@@ -19,6 +20,7 @@ class RevenueController extends Controller
      */
     public function dashboard()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'efficacite')) { $this->view('shop-dashboard/index', $screen); return; }
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
         $prevYear     = $currentYear - 1;

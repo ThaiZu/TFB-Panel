@@ -129,3 +129,77 @@ function pclChercher(array $liste, string $q): array
 }
 
 function analyseListe(mixed $r): array { return is_array($r) ? pclItems($r) : []; }
+
+/** The same call as tfaMagasin(); a write without an answer is marked uncertain. */
+function btqMagasin(string $m, string $chemin, ?array $corps = null, int $timeout = 30): ?array
+{
+    $r = tfaMagasin($m, $chemin, $corps, $timeout);
+    return $m !== 'GET' && $r['code'] === 0 ? $r + ['incertain' => true] : $r;
+}
+
+/** The VAT rate of each product on sale: [product => %]. Empty when TF Buddy does not answer. */
+function phTvaProduits(int $shop): array
+{
+    static $lus = [];
+    if (isset($lus[$shop])) { return $lus[$shop]; }
+    [$d] = tfaLire('/shops/' . $shop . '/products/available', 40);
+    $out = [];
+    foreach (achListe($d) as $l) {
+        $id = (int) ($l['id'] ?? $l['product_id'] ?? $l['id_product'] ?? 0);
+        $t = $l['tax_value_percent'] ?? $l['tax_val_perc'] ?? null;
+        if ($id > 0 && is_numeric($t) && $t >= 0 && $t <= 30) { $out[$id] = (float) $t; }
+    }
+    return $lus[$shop] = $out;
+}
+
+/* Files */
+
+/** A file of TF Buddy: [code, bytes, content type]. */
+function tfaBinaire(string $chemin, int $timeout = 60): array
+{
+    $r = ShopDashboard::api()->exchange('GET', $chemin, null, $timeout, false);
+    return [$r['code'], $r['data'], $r['type']];
+}
+
+function tfaBinairePost(string $chemin, array $corps, int $timeout = 90, ?string $langue = null): array
+{
+    $r = ShopDashboard::api()->exchange('POST', $chemin, $corps, $timeout, false, $langue);
+    return [$r['code'], $r['data'], $r['type']];
+}
+
+/** Sends a file and ends the request. */
+function sendFile(string $bytes, string $type, string $name, bool $inline = false): never
+{
+    http_response_code(200);
+    header('Content-Type: ' . $type);
+    header('Content-Length: ' . strlen($bytes));
+    header('X-Content-Type-Options: nosniff');
+    header('Content-Disposition: ' . ($inline ? 'inline' : 'attachment') . '; filename="' . $name . '"');
+    echo $bytes;
+    exit;
+}
+
+function dmCsvSortie(string $csv, string $fichier): void { sendFile($csv, 'text/csv; charset=utf-8', $fichier . '.csv'); }
+function facZipSortie(array $z): void { sendFile($z['octets'], 'application/zip', $z['nom']); }
+
+/** A document written here: a page, which the document viewer shows and prints. */
+function dmSortie(string $html, string $fichier, string $pied, string $lang, bool $paysage = false): void 
+{
+    $page = '<style>@page{size:A4' . ($paysage ? ' landscape' : '') . ';margin:14mm}@media screen{body{padding:28px 32px}}</style></head>';
+    sendFile(preg_replace('~</head>~', $page, $html, 1), 'text/html; charset=utf-8', $fichier . '.html', true);
+}
+
+function dmLogo(): string
+{
+    return 'data:image/png;base64,' . base64_encode((string) file_get_contents(__DIR__ . '/../../public/assets/images/document-logo.png'));
+}
+
+/** The fonts of a document written here: the Panel's, at their address. */
+function dmPolices(): string
+{
+    $css = '';
+    foreach (['Gotham_Light.otf' => 200, 'Gotham_Medium.otf' => 500] as $file => $weight) {
+        $css .= "@font-face{font-family:'GothamDoc';src:url('" . ROOT . '/assets/fonts/franchise-ui/' . $file . "') format('opentype');font-weight:" . $weight . ';font-style:normal}';
+    }
+    return $css;
+}

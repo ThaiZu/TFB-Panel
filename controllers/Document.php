@@ -5,6 +5,7 @@ namespace App\User\Controllers;
 use App\User\Core\ServiceFactory;
 use App\User\Services\InvoiceService;
 use Symfony\Component\HttpFoundation\Request;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class Document extends Controller
 {
@@ -27,6 +28,8 @@ class Document extends Controller
 
     public function invoice($action = null, $id = null)
     {
+        $page = ['pending' => 'afacturer', 'overview' => 'documents'][$action] ?? null;
+        if ($page !== null && $screen = ShopDashboardScreen::data('invoices', 'pdb_invoices', $page)) { $this->view('shop-dashboard/index', $screen); return; }
         $data['action'] = $action;
 
         if($action == "pending"){
@@ -91,6 +94,7 @@ class Document extends Controller
 
     public function deferral($action = null, $id = null)
     {
+        if ($action === 'pending' && $screen = ShopDashboardScreen::data('invoices', 'pdb_invoices', 'differes')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['action'] = $action;
 
         if($action == "pending"){

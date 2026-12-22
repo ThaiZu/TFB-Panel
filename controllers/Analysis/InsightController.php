@@ -4,6 +4,7 @@ namespace App\User\Controllers\Analysis;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use Symfony\Component\HttpFoundation\Request;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
  * Widok benchmarku sklepu na tle sieci franczyzowej.
@@ -25,6 +26,7 @@ class InsightController extends Controller
      */
     public function index()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'reseau')) { $this->view('shop-dashboard/index', $screen); return; }
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
 

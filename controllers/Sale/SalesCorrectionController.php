@@ -7,6 +7,7 @@ use App\User\Core\ServiceFactory;
 use App\User\Routing\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class SalesCorrectionController extends Controller
 {
@@ -20,6 +21,7 @@ class SalesCorrectionController extends Controller
     #[Route('GET', '/sales-corrections')]
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('till', 'pdb_till', 'corrections')) { $this->view('shop-dashboard/index', $screen); return; }
         // TEMP: sales_corrections.view check disabled for testing.
         // if (!$this->hasPermission('sales_corrections.view')) {
         //     http_response_code(403);

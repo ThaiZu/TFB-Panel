@@ -154,7 +154,7 @@
     ].filter(Boolean).map(([k, v]) => `<div><span class="cai-lab">${k}</span><span>${v}</span></div>`).join('');
     const g = st.geste && st.geste.id === c.id ? st.geste : null;
     let actions = `<button type="button" class="btn btn--sm" data-act="doc-fiche" data-id="${c.id}">Fiche de préparation</button>`
-      + (c.ticket ? `<button type="button" class="btn btn--sm sd-soon" disabled title="En construction">${c.facture ? 'Facture' : 'Reçu'} <small>en construction</small></button>` : '');
+      + (c.ticket ? `<button type="button" class="btn btn--sm" data-act="doc-recu" data-id="${c.ticket}">${c.facture ? 'Facture' : 'Reçu'}</button>` : '');
     if (c.modifiable) {
       actions += `<button type="button" class="btn btn--sm" data-act="modifier" data-id="${c.id}">Modifier</button>
         <button type="button" class="btn btn--sm" data-act="g-client" data-id="${c.id}">Changer de client</button>
@@ -338,6 +338,8 @@
       case 'doc-production': doc({ type: 'production' }, 'Fiche de production du ' + fD(st.date)); break;
       case 'doc-fiches': doc({ type: 'fiches' }, 'Fiches de préparation du ' + fD(st.date)); break;
       case 'doc-fiche': doc({ type: 'fiche', id }, 'Fiche de préparation n° ' + id); break;
+      case 'doc-recu': window.DashDoc.ouvrir({ url: st.api + '/dashboard/caisse/document?' + new URLSearchParams({ shop: st.shop, type: 'recu', id }).toString(), entetes: tfb,
+        titre: 'Ticket de la commande', err: m => { st.msg = { err: m }; rendre(); } }); break;
       case 'doc-tournee': doc({ type: 'tournee', tournee: a.dataset.t }, 'Fiche de la tournée'); break;
       case 'doc-bureau': doc({ type: 'bureau', tournee: a.dataset.t, bureau: a.dataset.b, site: a.dataset.s }, 'Liste du bureau'); break;
       case 'doc-bureau-cmd': doc({ type: 'bureau-commandes', tournee: a.dataset.t, bureau: a.dataset.b, site: a.dataset.s }, 'Commandes du bureau'); break;

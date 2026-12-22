@@ -10,6 +10,7 @@ use App\User\Services\ReportService;
 use App\User\Services\SalesStatisticsService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class SalesReportController extends Controller
 {
@@ -33,6 +34,7 @@ class SalesReportController extends Controller
 
     public function margin()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'marge')) { $this->view('shop-dashboard/index', $screen); return; }
         $query = Request::createFromGlobals()->query;
         $from = $query->get('date_from', date('Y-m-d'));
         $to = $query->get('date_to', date('Y-m-d'));
@@ -92,6 +94,7 @@ class SalesReportController extends Controller
 
     public function daily()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'jour')) { $this->view('shop-dashboard/index', $screen); return; }
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
@@ -178,6 +181,7 @@ class SalesReportController extends Controller
 
     public function range()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'periode')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;
         $data['warnings'] = $this->warnings;
@@ -187,6 +191,7 @@ class SalesReportController extends Controller
 
     public function monthly()
     {
+        if ($screen = ShopDashboardScreen::data('reports', 'pdb_reports', 'mois')) { $this->view('shop-dashboard/index', $screen); return; }
 
         $data['errors'] = $this->errors;
         $data['information'] = $this->information;

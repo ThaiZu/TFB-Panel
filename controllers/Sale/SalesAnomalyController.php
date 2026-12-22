@@ -7,6 +7,7 @@ use App\User\Routing\Route;
 use App\User\Services\Sale\SalesAnomalyService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class SalesAnomalyController extends Controller
 {
@@ -17,6 +18,7 @@ class SalesAnomalyController extends Controller
     #[Route('GET', '/sales-anomalies')]
     public function index()
     {
+        if ($screen = ShopDashboardScreen::data('till', 'pdb_till', 'controle')) { $this->view('shop-dashboard/index', $screen); return; }
         $request = Request::createFromGlobals();
         $filters = $this->salesAnomalyService->normalizeFilters($request->query->all());
         $result = $this->salesAnomalyService->getAlerts($filters);

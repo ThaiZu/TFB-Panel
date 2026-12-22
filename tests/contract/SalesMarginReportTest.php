@@ -1,5 +1,7 @@
 <?php
 require dirname(__DIR__, 2) . '/public/vendor/autoload.php';
+require_once dirname(__DIR__, 2) . '/core/PanelDashboard.php';
+require_once dirname(__DIR__, 2) . '/services/ShopDashboard/ShopDashboardScreen.php';
 use App\User\Controllers\Document\SalesReportController;
 use App\User\Services\ReportService;
 
