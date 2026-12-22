@@ -77,22 +77,27 @@
     });
 
     // An entry with tabs points to its first tab; the tabs themselves decide which page is current.
-    const leaves = [...sidebar.querySelectorAll('.menu a[href]:not([data-nav-tabbed])')].filter(link => !link.getAttribute('href').startsWith('#'));
+    const leaves = [...sidebar.querySelectorAll('.menu a[href]:not([data-nav-tabbed]), [data-nav-extra] a[href]')].filter(link => !link.getAttribute('href').startsWith('#'));
     const path = window.location.pathname.replace(/\/$/, '');
     let best = null;
-    const teamTab = new URLSearchParams(window.location.search).get('tab') || 'responsibility';
+    const pageTab = new URLSearchParams(window.location.search).get('tab') || (/\/team\/manage$/.test(path) ? 'responsibility' : 'tournees');
     leaves.forEach(link => {
         const target = new URL(link.href);
         const href = target.pathname.replace(/\/$/, '');
-        // Team links share a path; select the actual tab, including the default map.
-        if (/\/team\/manage$/.test(href) && (target.searchParams.get('tab') || 'responsibility') !== teamTab) return;
+        // Team and delivery links share a path; select the actual tab, including the default one.
+        const linkTab = target.searchParams.get('tab');
+        if (href === path && linkTab && linkTab !== pageTab) return;
         if ((href === path || (href && path.startsWith(href + '/'))) && (!best || href.length > new URL(best.href).pathname.replace(/\/$/, '').length)) best = link;
     });
+    // A view of a shared page without an entry of its own keeps the page's first entry.
+    best ||= leaves.find(link => new URL(link.href).pathname.replace(/\/$/, '') === path) || null;
     const tabList = best?.closest('.fb-nav-tab-list');
     if (tabList) {
         const currentTab = best;
         best = tabList.parentElement.querySelector(':scope > .sidebar-link');
         showPageTabs(tabList, currentTab, best.textContent.trim());
+        // In the settings window the group title is only a title: the page itself is marked.
+        if (tabList.closest('[data-nav-extra]')) best = currentTab;
     }
     if (best) {
         best.setAttribute('aria-current', 'page');
@@ -125,9 +130,11 @@
         const tabs = document.createElement('nav');
         tabs.className = 'fb-page-tabs';
         tabs.setAttribute('aria-label', label);
-        list.querySelectorAll('a[href]').forEach(link => {
-            const tab = document.createElement('a');
-            tab.href = link.href;
+        list.querySelectorAll('a[href], [data-nav-soon]').forEach(link => {
+            // A page still under construction is named but cannot be opened.
+            const tab = document.createElement(link.matches('a') ? 'a' : 'span');
+            if (link.matches('a')) tab.href = link.href;
+            else { tab.className = 'is-soon'; tab.title = link.dataset.navSoon; }
             tab.textContent = link.textContent.trim();
             if (link === current) tab.setAttribute('aria-current', 'page');
             tabs.append(tab);

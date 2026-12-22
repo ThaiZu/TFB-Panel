@@ -1,0 +1,145 @@
+{# Menu of the new shell, in the order of the shop dashboard. Labels: pdb_* in page_components.json.
+   "url" opens an existing Panel page; without "url" the entry is not built yet and stays grey.
+   "tabs" are the pages of one entry, shown under the page title (franchise-ui.js). #}
+{% set icons = {
+  tdb: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
+  orders: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2 2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2M9 12h6M9 16h4',
+  oven: 'M3 4h18v16H3zM3 9h18M7 13h10v4H7zM7 6.5h.01M10 6.5h.01',
+  check: 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11',
+  flag: 'M4 22V4M4 4h12l-2 4 2 4H4',
+  clock: 'M12 8v4l3 3M3 12a9 9 0 1 0 9-9 9 9 0 0 0-9 9',
+  team: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  van: 'M10 17h4V5H2v12h3M20 17h2v-3.34a4 4 0 0 0-1.17-2.83L19 9h-5v8h1M7.5 17.5a2.5 2.5 0 1 0 0 .01M17.5 17.5a2.5 2.5 0 1 0 0 .01',
+  pin: 'M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5',
+  building: 'M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16M16 9h2a2 2 0 0 1 2 2v10M2 21h20M8 7h4M8 11h4M8 15h4',
+  people: 'M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M22 21v-2a4 4 0 0 0-3-3.9',
+  cal: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',
+  cal_days: 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01',
+  trend: 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  report: 'M6 3h9l4 4v14H6zM15 3v4h4M9 17v-3M12 17v-6M15 17v-4',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3',
+  invoice: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5M10 8h2',
+  wallet: 'M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h.5',
+  curve: 'M3 3v18h18M7 15l4-5 3 3 5-7',
+  box: 'M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8',
+  percent: 'M19 5L5 19M7 7a1.5 1.5 0 1 0 .01 0M17 17a1.5 1.5 0 1 0 .01 0',
+  clients: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
+  offer: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8M8 17h5',
+  bars: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  material: 'M4 7l8-4 8 4v10l-8 4-8-4zM4 7l8 4 8-4M12 11v10',
+  supplier: 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2 2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2M9 14l2 2 4-4',
+  stock: 'M3 3h18v4H3zM5 7v14h14V7M10 11h4',
+  alert: 'M12 9v4M12 17h.01M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  ads: 'M4 4h16v12H4zM2 20h20M9 8l4 2-4 2z',
+  bag: 'M4 7h16l-1.2 13H5.2zM8.5 7V5.5a3.5 3.5 0 0 1 7 0V7M9 11v1M15 11v1',
+  grid: 'M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18',
+  star: 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+  map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16',
+  sheet: 'M6 2h9l3 3v17H6zM9 8h6M9 12h6M9 16h4',
+  qr: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM6 6h1M17 6h1M6 17h1M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2',
+  card: 'M3 6h18v12H3zM6 10h5M6 13h8M15 10h3v3h-3z',
+  school: 'M2 9l10-5 10 5-10 5zM6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6',
+  headset: 'M4 13a8 8 0 0 1 16 0M4 13v3a2 2 0 0 0 2 2h1v-6H6a2 2 0 0 0-2 2M20 13v3a2 2 0 0 1-2 2h-1v-6h1a2 2 0 0 1 2 2M17 18c0 1.7-2 3-5 3',
+  mail: 'M3 5h18v14H3zM3 6l9 7 9-7',
+  bubble: 'M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z',
+  vault: 'M5 11h14v10H5zM8 11V7.5a4 4 0 0 1 8 0V11M12 15v2.5'
+} %}
+{% set rail = [
+  {key: 'g_day', items: [
+    {key: 'ops', icon: 'tdb', url: '/statistics/sales'},
+    {key: 'orders', icon: 'orders', url: '/client-orders'},
+    {key: 'production', icon: 'oven', url: '/production'},
+    {key: 'tasks', icon: 'check'},
+    {key: 'actions', icon: 'flag'},
+    {key: 'idle', icon: 'clock'},
+    {key: 'team', icon: 'team', tabs: [
+      {key: 'team_roles', url: '/team/manage?tab=responsibility'}, {key: 'team_schedule', url: '/team/manage?tab=schedule'},
+      {key: 'team_bonus'}, {key: 'team_people', url: '/team/manage?tab=employees'}]}
+  ]},
+  {key: 'g_delivery', items: [
+    {key: 'routes', icon: 'van', url: '/client-orders/delivery-routes?tab=tournees'},
+    {key: 'sites', icon: 'pin', url: '/client-orders/delivery-routes?tab=sites'},
+    {key: 'offices', icon: 'building', tabs: [{key: 'offices', url: '/offices'}, {key: 'offices_zone', url: '/webshop/delivery-interests'}]},
+    {key: 'members', icon: 'people', url: '/client-orders/delivery-routes?tab=clients'}
+  ]},
+  {key: 'g_figures', items: [
+    {key: 'briefing', icon: 'cal'},
+    {key: 'week', icon: 'cal'},
+    {key: 'month', icon: 'cal_days'},
+    {key: 'year', icon: 'trend'},
+    {key: 'reports', icon: 'report', tabs: [
+      {key: 'r_day', url: '/reports/sales/daily'}, {key: 'r_month', url: '/reports/sales/monthly'}, {key: 'r_range', url: '/reports/sales/range'},
+      {key: 'r_margin', url: '/reports/sales/margin'}, {key: 'r_revenue', url: '/analysis/revenue'}, {key: 'r_targets', url: '/analysis/targets'},
+      {key: 'r_network', url: '/analysis/insights'}]},
+    {key: 'till', icon: 'receipt', tabs: [
+      {key: 't_tickets', url: '/transactions'}, {key: 't_corrections', url: '/sales-corrections'}, {key: 't_control', url: '/sales-anomalies'}]},
+    {key: 'invoices', icon: 'invoice', tabs: [
+      {key: 'i_pending', url: '/Document/invoice/pending'}, {key: 'i_issued', url: '/invoices/generated'}, {key: 'i_deferred', url: '/Document/deferral/pending'},
+      {key: 'i_documents', url: '/Document/invoice/overview'}, {key: 'i_peppol', url: '/invoices/peppol-status'}]},
+    {key: 'cash', icon: 'wallet', tabs: [
+      {key: 'c_plan'}, {key: 'c_suppliers'}, {key: 'c_payments'}, {key: 'c_budget'},
+      {key: 'c_costs', url: '/Shop/maintenance'}, {key: 'c_royalties', url: '/royalties'}]}
+  ]},
+  {key: 'g_sell', items: [
+    {key: 'analysis', icon: 'curve'},
+    {key: 'products', icon: 'box', tabs: [
+      {key: 'p_list', url: '/products'}, {key: 'p_growth'}, {key: 'p_prices', url: '/products/price-list'}, {key: 'p_sale', url: '/products/sale-diagnostics'},
+      {key: 'p_periods', url: '/product-availability-periods'}, {key: 'p_waste', url: '/products/waste'}]},
+    {key: 'promos', icon: 'percent'},
+    {key: 'clients', icon: 'clients', tabs: [
+      {key: 'cl_people', url: '/clients/b2c'}, {key: 'cl_companies', url: '/b2b/clients'}, {key: 'cl_analysis', url: '/analysis/b2b'}]},
+    {key: 'offers', icon: 'offer', tabs: [{key: 'offers', url: '/Offer/manage'}, {key: 'rentals', url: '/equipment-rentals'}]},
+    {key: 'competition', icon: 'bars', tabs: [
+      {key: 'co_shops', url: '/benchmarks/competitors'}, {key: 'co_prices', url: '/benchmarks/analysis/my-products'}]}
+  ]},
+  {key: 'g_buying', items: [
+    {key: 'materials', icon: 'material', tabs: [
+      {key: 'm_list', url: '/materials'}, {key: 'm_prices', url: '/materials/price-list'}, {key: 'm_tenders'}]},
+    {key: 'supplier_orders', icon: 'supplier', url: '/material-orders/pending'},
+    {key: 'stock', icon: 'stock', tabs: [
+      {key: 's_stock', url: '/materials/inventory'}, {key: 's_manual', url: '/stocktakings/manual'},
+      {key: 's_scanner', url: '/stocktakings/scanner'}, {key: 's_history', url: '/stocktakings/history'}]},
+    {key: 'claims', icon: 'alert', url: '/material-complaints'}
+  ]},
+  {key: 'g_marketing', items: [
+    {key: 'marketing', icon: 'ads', url: '/franchise/campaigns'},
+    {key: 'webshop', icon: 'bag', tabs: [{key: 'w_settings', url: '/webshop/settings'}, {key: 'w_payments', url: '/webshop/payments'}]},
+    {key: 'social', icon: 'grid'},
+    {key: 'loyalty', icon: 'star'},
+    {key: 'catalogue', icon: 'map', tabs: [{key: 'catalogue'}, {key: 'k_support', url: '/marketing-materials'}]},
+    {key: 'order_form', icon: 'sheet'},
+    {key: 'qr', icon: 'qr'},
+    {key: 'cards', icon: 'card'}
+  ]},
+  {key: 'g_help', items: [
+    {key: 'training', icon: 'school', tabs: [{key: 'f_training'}, {key: 'f_knowledge', url: '/knowledge-base/resources'}]},
+    {key: 'support', icon: 'headset', tabs: [
+      {key: 'a_requests', url: '/cases/requests'}, {key: 'a_new', url: '/cases/new'}, {key: 'a_team', url: '/cases/team'}, {key: 'a_meetings', url: '/meetings/schedule'}]}
+  ]}
+] %}
+{% macro ico(path) %}<svg class="pdb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"></path></svg>{% endmacro %}
+{% macro entry(node, icons, t, root, folded) %}
+{% set first = node.tabs is defined ? node.tabs|filter(tab => tab.url is defined)|first : node %}
+<li class="sidebar-item{{ first.url is defined ? '' : ' pdb-soon' }}"{% if folded %} data-folded{% endif %} data-nav-label="{{ t['pdb_' ~ node.key] }}">
+{% if first.url is defined %}
+    <a href="{{ root ~ first.url }}" class="sidebar-link" data-nav-url="{{ first.url }}" data-nav-level="0"{% if node.tabs is defined %} data-nav-tabbed{% endif %}>{{ _self.ico(icons[node.icon]) }}<span>{{ t['pdb_' ~ node.key] }}</span></a>
+{% else %}
+    <span class="sidebar-link" aria-disabled="true">{{ _self.ico(icons[node.icon]) }}<span>{{ t['pdb_' ~ node.key] }}</span><small>{{ t.pdb_building }}</small></span>
+{% endif %}
+{% if node.tabs is defined %}
+    <ul class="fb-nav-tab-list" hidden>
+    {% for tab in node.tabs %}
+        <li class="submenu-item">{% if tab.url is defined %}<a href="{{ root ~ tab.url }}" class="sidebar-link" data-nav-url="{{ tab.url }}" data-nav-level="1"><span>{{ t['pdb_' ~ tab.key] }}</span></a>{% else %}<span class="sidebar-link" aria-disabled="true" data-nav-soon="{{ t.pdb_building }}">{{ t['pdb_' ~ tab.key] }}</span>{% endif %}</li>
+    {% endfor %}
+    </ul>
+{% endif %}
+</li>
+{% endmacro %}
+<ul class="menu">
+{{ _self.entry({key: 'mailbox', icon: 'mail'}, icons, translations, root, false) }}
+{{ _self.entry({key: 'assistant', icon: 'bubble'}, icons, translations, root, false) }}
+{% for group in rail %}
+<li class="fb-nav-heading"><button type="button" data-pdb-group="{{ group.key }}" aria-expanded="{{ loop.first ? 'true' : 'false' }}"><span>{{ translations['pdb_' ~ group.key] }}</span><i class="pdb-count">{{ group.items|length }}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></li>
+{% for node in group.items %}{{ _self.entry(node, icons, translations, root, not loop.parent.loop.first) }}{% endfor %}
+{% endfor %}
+</ul>

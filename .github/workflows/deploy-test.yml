@@ -109,6 +109,10 @@ jobs:
               echo "Basic directory permissions OK"
             '
 
+      # The production workflow does not create this file: the new shell stays off there.
+      - name: Switch the new dashboard shell on for TEST
+        run: touch config/new-dashboard.enabled
+
       - name: Deploy Panel code to TEST
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}

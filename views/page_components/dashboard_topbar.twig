@@ -1,0 +1,32 @@
+{# Top bar of the new shell: page title, three states, search, notifications. Behaviour: dashboard-shell.js.
+   #navbar-license-status and #navbar-royalty-status are filled by layouts/base.twig. #}
+{% set states = [
+  {id: 'navbar-license-status', label: 's_till', url: '/billing', icon: '<rect x="4" y="3.5" width="16" height="10.5" rx="2"/><path d="M12 14v3.5M7.5 20.5h9M3.5 20.5h17M8 17.5h8"/>'},
+  {id: 'navbar-royalty-status', label: 's_royalties', url: '/royalties', icon: '<circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/><path d="M19 5 5 19"/>'},
+  {id: 'pdb-payment-status', label: 's_payments', url: '/webshop/payments', icon: '<rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 14.5h4"/>'}
+] %}
+{% set labels = {} %}
+{% for key in ['search_hint', 'search_running', 'search_none', 'search_error', 'search_shop', 'all', 'type_client', 'type_offer', 'type_transaction', 'n_unread', 'n_none', 'n_history', 'n_open', 'n_read', 'n_urgent', 'n_important', 's_unknown', 's_pay_ok', 's_pay_todo'] %}{% set labels = labels|merge({(key): translations['pdb_' ~ key]}) %}{% endfor %}
+<div class="pdb-bar" data-pdb-bar data-root="{{ root }}" data-shop="{{ user.idShop|default('') }}" data-labels="{{ labels|json_encode|e('html_attr') }}">
+    <button class="fb-menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="{{ translations.ui_navigation|default('Navigation') }}"><i class="bi bi-list" aria-hidden="true"></i></button>
+    <div class="pdb-title"><p>{{ shopContext.shop_name|default('') }}</p><div data-pdb-title></div></div>
+    <div class="pdb-tools">
+        <div class="pdb-states">
+        {% for state in states %}
+            <a href="{{ root ~ state.url }}"><svg viewBox="0 0 24 24" aria-hidden="true">{{ state.icon|raw }}</svg><span class="pdb-tip"><b>{{ translations['pdb_' ~ state.label] }}</b><span id="{{ state.id }}" class="navbar-status-muted">{{ translations.pdb_s_reading }}</span></span></a>
+        {% endfor %}
+        </div>
+        {% include 'page_components/shop_context_selector.twig' %}
+        <button type="button" class="pdb-btn" data-pdb-open="search" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdb-search" aria-label="{{ translations.pdb_search }}" title="{{ translations.pdb_search }} (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>{{ translations.pdb_search }}</span></button>
+        <button type="button" class="pdb-btn" data-pdb-open="notes" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdb-notes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>{{ translations.pdb_notifications }}</span><b data-pdb-count hidden></b></button>
+    </div>
+    <section class="pdb-panel" id="pdb-search" role="dialog" aria-label="{{ translations.pdb_search }}" hidden>
+        <label class="pdb-field"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" autocomplete="off" spellcheck="false" aria-label="{{ translations.pdb_search }}" placeholder="{{ translations.pdb_search_placeholder }}"></label>
+        <div class="pdb-panel-body"><nav class="pdb-kinds" hidden></nav><p role="status" data-pdb-message>{{ translations.pdb_search_hint }}</p><ul data-pdb-results></ul></div>
+    </section>
+    <section class="pdb-panel pdb-panel--notes" id="pdb-notes" role="dialog" aria-label="{{ translations.pdb_notifications }}" hidden>
+        <div class="pdb-panel-body"><header><b>{{ translations.pdb_notifications }}</b><small data-pdb-unread></small></header>
+        <ul data-pdb-notes></ul><p data-pdb-none hidden>{{ translations.pdb_n_none }}</p>
+        <footer><a href="{{ root }}/notifications/history">{{ translations.pdb_n_history }} ›</a></footer></div>
+    </section>
+</div>
