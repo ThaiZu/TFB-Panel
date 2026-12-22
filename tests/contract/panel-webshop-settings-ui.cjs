@@ -1,5 +1,5 @@
 // Controlled API fixtures, no writes to business data.
-const {chromium}=require('/tmp/tfb-ui-browser/node_modules/playwright');
+const {chromium}=require(process.env.TFB_PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/public/resources/lang/page/pl/webshop-settings.json'));
 (async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{for(const width of [1440,390]){
@@ -13,6 +13,8 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
  if(p==='/panel/webshop/settings')return route.fulfill({contentType:'text/html',body:fs.readFileSync('/tmp/panel-webshop-settings-fixture.html')});
  if(p.startsWith('/panel/assets/')){const file=base+'/public/'+p.slice(7);if(fs.existsSync(file))return route.fulfill({contentType:file.endsWith('.js')?'application/javascript':'text/css',body:fs.readFileSync(file)});}return route.fulfill({status:404,body:'missing'});});
  await page.goto('https://panel.test/panel/webshop/settings');await page.locator('form').waitFor({state:'visible'});
+ // Sections are folded once the shop is configured; open them all to reach their fields.
+ assert.equal(await page.locator('details[data-section][open]').count(),0);await page.evaluate(()=>document.querySelectorAll('details[data-section]').forEach(d=>d.open=true));
  assert.equal(await page.locator('[name=timezone]').inputValue(),'America/New_York');
  await page.locator('[data-weekday-discount-minimum="1"]').waitFor({state:'visible'});
  await page.waitForFunction(()=>document.querySelector('[data-weekday-discount-minimum="1"]').value==='20.00');
@@ -37,6 +39,5 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
  failSave=true;await page.locator('[data-save=collect]').click();await page.waitForSelector('[name=collect_capacity_per_slot][aria-invalid=true]');await page.locator('[name=collect_capacity_per_slot]').fill('11');assert.equal(await page.locator('[name=collect_capacity_per_slot]').getAttribute('aria-invalid'),null);await page.locator('[data-save=collect]').click();await page.waitForFunction(()=>document.querySelector('[data-section=collect] [data-section-notice]').textContent.includes('zapisane'));
  // Shared timezone saves independently without losing another section's edits.
  await page.locator('[name=timezone]').selectOption('Europe/Warsaw');await page.locator('[data-save=timezone]').click();await page.waitForFunction(()=>document.querySelector('[data-section=timezone] [data-section-notice]').textContent.includes('zapisane'));assert.equal(writes.at(-1).scope,'timezone');assert.equal(await page.locator('[name=delivery_capacity_per_slot]').inputValue(),'0');
- await page.locator('[data-add-exception]').click();await page.locator('[data-save=exceptions]').click();assert.equal(await page.locator('[data-exception-field=exception_date]').getAttribute('aria-invalid'),'true');await page.locator('[data-exception-field=exception_date]').fill('2030-01-01');assert.equal(await page.locator('[data-exception-field=exception_date]').getAttribute('aria-invalid'),null);await page.locator('[data-save=exceptions]').click();await page.waitForFunction(()=>document.querySelector('[data-section=exceptions] [data-section-notice]').textContent.includes('zapisane'));assert.equal(writes.at(-1).scope,'exceptions');assert.equal(writes.at(-1).settings.collect_enabled,undefined);
- assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(`PASS ${width}: independent sections, inline errors and recovery, server field errors, unchanged drafts, timezone, exceptions, generator, no JS errors`);await page.close();
+ assert.deepEqual(errors,[]);assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));console.log(`PASS ${width}: independent sections, inline errors and recovery, server field errors, unchanged drafts, timezone, generator, no JS errors`);await page.close();
  }}finally{await browser.close();}})().catch(e=>{console.error(e);process.exit(1)});

@@ -48,22 +48,139 @@
  weekdaySection.querySelectorAll('[data-weekday-discount],[data-weekday-discount-minimum]').forEach(input=>{input.addEventListener('focus',()=>input.select());input.addEventListener('mouseup',event=>event.preventDefault());});
  weekdaySection.querySelector('[data-weekday-discount-save]').onclick=async()=>{if(weekdayBusy)return;const discounts=[];let invalid=false;for(let weekday=1;weekday<=7;weekday++){const percentInput=weekdaySection.querySelector(`[data-weekday-discount="${weekday}"]`),minimumInput=weekdaySection.querySelector(`[data-weekday-discount-minimum="${weekday}"]`),percent=Number(percentInput.value),minimum=Number(minimumInput.value),badPercent=!Number.isFinite(percent)||percent<0||percent>100,badMinimum=!Number.isFinite(minimum)||minimum<0||minimum>9999999999.99;percentInput.classList.toggle('is-invalid',badPercent);minimumInput.classList.toggle('is-invalid',badMinimum);if(badPercent||badMinimum)invalid=true;discounts.push({weekday,discount_percent:percent,minimum_cart_gross:minimum});}if(invalid){weekdayNotice('weekday_discounts_invalid');return;}weekdayBusy=true;const button=weekdaySection.querySelector('[data-weekday-discount-save]');button.disabled=true;weekdaySection.querySelector('[data-weekday-discount-notice]').hidden=true;try{renderWeekdayDiscounts(await weekdayRequest('PUT',{discounts}));weekdayNotice('weekday_discounts_saved','success');}catch(e){weekdayNotice(e.message);}finally{weekdayBusy=false;button.disabled=false;}};
  function slot(mode,data={}){const row=el('div',{class:'ws-slot'});for(const key of ['start','end']){const input=el('input',{type:'time',class:'form-control',required:'','aria-label':t['ws_'+(key==='start'?'hours_start':'hours_end')],['data-slot-'+key]:''});input.value=time(data[key]);input.required=field(mode+'_enabled').checked;row.append(input);}const remove=el('button',{type:'button',class:'btn btn-outline-danger','aria-label':t.ws_remove},'×');remove.onclick=()=>{row.remove();if(validated.has(mode))validate(mode);};row.append(remove);root.querySelector('[data-slots="'+mode+'"]').append(row);}
- function exception(data={}){const row=el('div',{class:'ws-exception'}),grid=el('div',{class:'row g-3'});row.append(grid);
- function control(name,label,type,options){const col=el('div',{class:'col-sm-6 col-lg-3'}),lbl=el('label',{class:'form-label'},label),input=el(options?'select':'input',{'data-exception-field':name,class:options?'form-select':'form-control'});if(options)options.forEach(([v,l])=>input.append(el('option',{value:v},l)));else input.type=type;
- if(name==='exception_date')input.required=true;if(name==='reason')input.maxLength=200;input.value=data[name]??(name==='type'?'closed':'');if(type==='time')input.value=time(data[name]);lbl.append(input);col.append(lbl);grid.append(col);return input;}
- control('exception_date',t.ws_date,'date');const type=control('type',t.ws_exception_type,null,[['closed',t.ws_closed],['custom',t.ws_custom]]);control('reason',t.ws_reason,'text');
- for(const mode of ['collect','delivery']){control(mode+'_enabled',t['ws_'+mode],null,[['',t.ws_inherit],['1',t.ws_open],['0',t.ws_closed]]);control(mode+'_hours_start',t['ws_'+mode]+' — '+t.ws_hours_start,'time');control(mode+'_hours_end',t['ws_'+mode]+' — '+t.ws_hours_end,'time');}
- const refresh=()=>row.querySelectorAll('[data-exception-field]').forEach(i=>{if(/^(collect|delivery)_/.test(i.dataset.exceptionField))i.disabled=type.value==='closed';});type.onchange=refresh;refresh();const remove=el('button',{type:'button',class:'btn btn-outline-danger mt-3'},t.ws_remove);remove.onclick=()=>{row.remove();if(validated.has('exceptions'))validate('exceptions');};row.append(remove);root.querySelector('[data-exceptions]').append(row);}
+ // Special days: one date per entry, always built on the last saved settings, never on unsaved form edits.
+ const MODES=['collect','delivery'],dialog=root.querySelector('[data-special-dialog]'),dq=selector=>dialog.querySelector(selector);
+ let server={settings:null,slots:[],exceptions:[]},day=null,dayBusy=false;
+ const minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3,5)),clock=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ const slotLabel=s=>s.start+'–'+s.end,flag=v=>v===null||v===undefined||v===''?'':String(Number(v));
+ const today=()=>{try{return new Intl.DateTimeFormat('en-CA',{timeZone:server.settings?.timezone||undefined,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}catch(_){return new Date().toISOString().slice(0,10);}};
+ const calendar=date=>new Date(date+'T12:00:00Z');
+ const dateText=(date,options)=>{const text=new Intl.DateTimeFormat(t.ws_locale,{...options,timeZone:'UTC'}).format(calendar(date));return t.ws_locale==='fr'?text.replace(/(^|\s)1(?=\s)/,'$11er'):text;};
+ const capital=text=>text.charAt(0).toUpperCase()+text.slice(1);
+ const dayTitle=date=>capital(dateText(date,{weekday:'long',day:'numeric',month:'long',...(date.slice(0,4)!==today().slice(0,4)?{year:'numeric'}:{})}));
+ function normalDay(row={}){const value={exception_date:String(row.exception_date||'').slice(0,10),type:row.type==='custom'?'custom':'closed',reason:row.reason||''};for(const m of MODES){value[m+'_enabled']=flag(row[m+'_enabled']);for(const edge of ['start','end'])value[m+'_hours_'+edge]=time(row[m+'_hours_'+edge]);}return value;}
+ const savedSlots=mode=>(server.slots||[]).filter(r=>r.mode===mode).map(r=>{const parts=r.label.split(/\s*[–-]\s*/);return{start:time(parts[0]),end:time(parts[1])};}).filter(s=>s.start&&s.end);
+ const usualHours=mode=>({start:time(server.settings?.[mode+'_hours_start']),end:time(server.settings?.[mode+'_hours_end'])});
+ const modeOff=mode=>Number(server.settings?.[mode+'_enabled'])!==1;
+ const choiceOf=(value,mode)=>value[mode+'_enabled']==='0'?'closed':value[mode+'_enabled']==='1'||value[mode+'_hours_start']||value[mode+'_hours_end']?'open':'inherit';
+ // What customers get on that date: slots that fit the hours, and the uncovered time outside the usual hours.
+ function dayMode(value,mode,slots=savedSlots(mode)){
+  const result={open:false,invalid:false,usuallyClosed:false,start:'',end:'',list:[],missing:[]},a=value[mode+'_hours_start'],b=value[mode+'_hours_end'];
+  if(value.type==='closed'||modeOff(mode)||value[mode+'_enabled']==='0')return result;
+  if(Boolean(a)!==Boolean(b)||(a&&a>=b))return{...result,invalid:true};
+  if(value[mode+'_enabled']===''){if(!value.exception_date)return result;const weekday=calendar(value.exception_date).getUTCDay()||7;if(!(server.settings[mode+'_open_days']||[]).map(Number).includes(weekday))return{...result,usuallyClosed:true};}
+  const usual=usualHours(mode);result.start=a||usual.start;result.end=b||usual.end;if(!result.start||!result.end)return{...result,invalid:choiceOf(value,mode)==='open'};
+  result.open=true;result.list=slots.filter(s=>s.start>=result.start&&s.end<=result.end).sort((x,y)=>x.start.localeCompare(y.start));
+  const step=Number(server.settings[mode+'_slot_duration_min'])||60,end=minutes(result.end),taken=slots.map(s=>[minutes(s.start),minutes(s.end)]).sort((x,y)=>x[0]-y[0]);
+  let at=minutes(result.start);
+  for(const [from,to] of [...taken,[end,end]]){for(;at+step<=Math.min(from,end);at+=step){const s={start:clock(at),end:clock(at+step)};if(!(usual.start&&s.start>=usual.start&&s.end<=usual.end))result.missing.push(s);}at=Math.max(at,to);}
+  return result;
+ }
+ function dayWarning(value){return MODES.map(m=>{const info=dayMode(value,m);if(!info.open)return'';return!info.list.length?replace(t.ws_special_no_slot,{mode:t['ws_'+m]}):info.missing.length?replace(t.ws_special_missing,{mode:t['ws_'+m],count:info.missing.length}):'';}).filter(Boolean).join('. ');}
+ const dayClosed=value=>value.type==='closed'||MODES.every(m=>!dayMode(value,m).open);
+ const icon=name=>el('i',{class:'bi bi-'+name+' me-1','aria-hidden':'true'});
+ function dayRow(value){
+  const title=dayTitle(value.exception_date),row=el('div',{class:'ws-special-row','data-special-date':value.exception_date}),name=el('div'),state=el('div'),edit=el('button',{type:'button',class:'btn btn-outline-secondary','aria-label':replace(t.ws_special_edit_day,{day:title})});
+  name.append(el('span',{},title),el('small',{},value.reason));
+  if(dayClosed(value))state.append(el('span',{class:'ws-tone-closed'},t.ws_special_state_closed));
+  else{const modes=el('div',{class:'ws-special-modes'});for(const m of MODES){const info=dayMode(value,m),cell=el('div'),label=el('small',{},t['ws_'+m]);label.prepend(icon(m==='collect'?'shop':'truck'));cell.append(label,el('span',{},info.open?info.start+'–'+info.end:t.ws_closed));if(info.open)cell.append(el('small',{},replace(t.ws_special_slots_count,{count:info.list.length})));modes.append(cell);}state.append(modes);const warning=value.exception_date>=today()?dayWarning(value):'';if(warning){const p=el('div',{class:'ws-tone-warn mt-2'},warning);p.prepend(icon('exclamation-triangle'));state.append(p);}}
+  edit.append(icon('pencil'),t.ws_edit);edit.onclick=()=>openDay(value.exception_date);row.append(name,state,edit);return row;
+ }
+ function renderSpecialDays(data){
+  server={settings:data.settings||null,slots:data.slots||[],exceptions:(data.exceptions||[]).map(normalDay).filter(v=>v.exception_date).sort((a,b)=>a.exception_date.localeCompare(b.exception_date))};
+  const now=today(),box=root.querySelector('[data-special-days]'),next=server.exceptions.filter(v=>v.exception_date>=now),past=server.exceptions.filter(v=>v.exception_date<now).reverse();
+  box.querySelector('[data-special-list]').replaceChildren(...next.map(dayRow));box.querySelector('[data-special-empty]').hidden=next.length>0;
+  box.querySelector('[data-special-past-list]').replaceChildren(...past.map(dayRow));box.querySelector('[data-special-past]').hidden=!past.length;
+  const year=Number(now.slice(0,4))-(now.slice(5)==='01-01'?1:0);
+  box.querySelector('[data-special-quick]').replaceChildren(...['12-24','12-25','12-26','12-31','01-01'].map(md=>{
+   const date=(md==='01-01'?year+1:year)+'-'+md,value=server.exceptions.find(v=>v.exception_date===date),[state,tone]=!value?['usual','usual']:dayClosed(value)?['closed','closed']:dayWarning(value)?['warn','warn']:['open','open'];
+   const tile=el('button',{type:'button',class:'ws-special-tile','data-special-tile':date}),name=el('span');name.append(el('small',{},capital(dateText(date,{weekday:'long'}))),el('b',{},dateText(date,{day:'numeric',month:'long'})));
+   tile.append(name,el('span',{class:'ws-tone-'+tone},state==='closed'?t.ws_closed:t['ws_special_state_'+state]));tile.disabled=date<now;tile.onclick=()=>openDay(date,t['ws_holiday_'+md.replace('-','')]);return tile;}));
+ }
+ function openDay(date='',reason=''){
+  const saved=server.exceptions.find(v=>v.exception_date===date);
+  day={original:saved?date:null,value:saved?{...saved}:normalDay({exception_date:date,reason}),slots:{},dirty:false,leaving:false,error:'',tried:false};
+  root.querySelector('[data-special-notice]').hidden=true;dq('[data-day-date]').value=day.value.exception_date;dq('[data-day-reason]').value=day.value.reason;dq('.ws-day-body').scrollTop=0;
+  renderDay();if(!dialog.open)dialog.showModal();(date?dq('[data-day-kind="'+day.value.type+'"]'):dq('[data-day-date]')).focus();
+ }
+ function closeDay(){day=null;dialog.close();}
+ function leaveDay(){if(!day||dayBusy)return;if(!day.dirty){closeDay();return;}day.leaving=true;renderDay();dq('[data-day-leaving] [data-day-save]').focus();}
+ function dayError(){
+  if(!day.value.exception_date)return'special_date_required';
+  if(server.exceptions.some(v=>v.exception_date===day.value.exception_date&&v.exception_date!==day.original))return'special_date_taken';
+  return MODES.some(m=>dayMode(day.value,m).invalid)?'hours_invalid':'';
+ }
+ function renderDay(){
+  const value=day.value,closed=value.type==='closed',set=(node,on)=>node.setAttribute('aria-pressed',String(on));
+  dq('[data-day-title]').textContent=value.exception_date?dayTitle(value.exception_date):t.ws_special_add;
+  dialog.querySelectorAll('[data-day-kind]').forEach(b=>set(b,b.dataset.dayKind===value.type));dq('[data-day-closed-note]').hidden=!closed;
+  for(const m of MODES){
+   const box=dq('[data-day-mode="'+m+'"]'),q=name=>box.querySelector('[data-day-'+name+']'),slots=day.slots[m]||savedSlots(m),info=dayMode(value,m,slots),choice=choiceOf(value,m),none=info.open&&!info.list.length;box.hidden=closed;
+   box.querySelectorAll('[data-day-choice]').forEach(b=>set(b,b.dataset.dayChoice===choice));
+   q('hours').hidden=choice!=='open';for(const edge of ['start','end']){const input=q(edge);if(input!==document.activeElement)input.value=value[m+'_hours_'+edge];input.setAttribute('aria-invalid',String(info.invalid&&day.tried));input.classList.toggle('is-invalid',info.invalid&&day.tried);}
+   q('hours-error').hidden=!(info.invalid&&day.tried);
+   q('mode-note').textContent=modeOff(m)?t.ws_mode_disabled:info.usuallyClosed?t.ws_special_usually_closed:'';q('mode-note').hidden=!q('mode-note').textContent;
+   q('preview').hidden=!info.list.length;q('slots').replaceChildren(...info.list.map(s=>el('span',{},slotLabel(s))));
+   q('gap').hidden=!(none||info.missing.length);q('fill').hidden=!info.missing.length;
+   const first=info.list[0],reason=none?t.ws_special_gap_none:first&&info.missing.length&&info.missing.every(s=>s.end<=first.start)?replace(t.ws_special_gap_first,{start:info.start,slot:first.start}):t.ws_special_gap_part;
+   q('gap-text').textContent=reason+' '+(info.missing.length?replace(t.ws_special_gap_shared,{slots:info.missing.map(s=>s.start+'\u2060–\u2060'+s.end).join(', ')}):replace(t.ws_special_no_usual_slots,{mode:t['ws_'+m]}));
+  }
+  dq('[data-day-remove]').hidden=!day.original;dq('[data-day-cancel]').hidden=Boolean(day.original);dq('[data-day-actions]').hidden=day.leaving;dq('[data-day-leaving]').hidden=!day.leaving;
+  const error=day.error||(day.tried&&dayError());dq('[data-day-error]').textContent=error?t['ws_'+error]||t.ws_special_save_failed:'';dq('[data-day-error]').hidden=!error;
+  dialog.querySelectorAll('[data-day-save],[data-day-remove],[data-day-discard]').forEach(b=>b.disabled=dayBusy);
+ }
+ function changeDay(values){Object.assign(day.value,values);day.dirty=true;day.leaving=false;day.error='';renderDay();}
+ function focusDay(node){node.focus();node.closest('.ws-day-body')&&node.closest('.ws-day-mode')?.scrollIntoView({block:'nearest'});}
+ dq('[data-day-date]').oninput=e=>changeDay({exception_date:e.target.value});dq('[data-day-reason]').oninput=e=>changeDay({reason:e.target.value});
+ dialog.querySelectorAll('[data-day-kind]').forEach(b=>b.onclick=()=>{changeDay({type:b.dataset.dayKind});focusDay(day.value.type==='closed'?dq('[data-day-actions] [data-day-save]'):dq('[data-day-mode="collect"] [data-day-choice]'));});
+ for(const m of MODES){const box=dq('[data-day-mode="'+m+'"]');
+  box.querySelectorAll('[data-day-choice]').forEach(b=>b.onclick=()=>{const choice=b.dataset.dayChoice,usual=usualHours(m),keep=choiceOf(day.value,m)==='open'&&choice==='open';
+   if(!keep)changeDay({[m+'_enabled']:{inherit:'',open:'1',closed:'0'}[choice],[m+'_hours_start']:choice==='open'?usual.start:'',[m+'_hours_end']:choice==='open'?usual.end:''});
+   focusDay(choice==='open'?box.querySelector('[data-day-start]'):m==='collect'?dq('[data-day-mode="delivery"] [data-day-choice]'):dq('[data-day-actions] [data-day-save]'));});
+  for(const edge of ['start','end'])box.querySelector('[data-day-'+edge+']').oninput=e=>changeDay({[m+'_hours_'+edge]:e.target.value});
+  box.querySelector('[data-day-fill]').onclick=()=>{const slots=day.slots[m]||savedSlots(m);day.slots[m]=[...slots,...dayMode(day.value,m,slots).missing].sort((x,y)=>x.start.localeCompare(y.start));changeDay({});focusDay(m==='collect'?dq('[data-day-mode="delivery"] [data-day-choice]'):dq('[data-day-actions] [data-day-save]'));};
+ }
+ function slotsPayload(mode,slots){const s=server.settings,settings={[mode+'_enabled']:Number(s[mode+'_enabled'])===1?1:0,[mode+'_open_days']:(s[mode+'_open_days']||[]).map(Number),[mode+'_hours_start']:time(s[mode+'_hours_start']),[mode+'_hours_end']:time(s[mode+'_hours_end']),[mode+'_cutoff']:s[mode+'_cutoff_hour']!=null?clock(Number(s[mode+'_cutoff_hour'])*60+Number(s[mode+'_cutoff_minute']||0)):''};for(const [key,fallback] of Object.entries({lead_hours:0,capacity_per_slot:10,slot_duration_min:60}))settings[mode+'_'+key]=Number(s[mode+'_'+key]??fallback);return{scope:mode,settings,slots:{[mode]:slots}};}
+ async function storeDays(exceptions,message){
+  dayBusy=true;renderDay();
+  try{
+   for(const m of MODES){const slots=day.slots[m];if(!slots||day.value.type==='closed'||!dayMode(day.value,m,slots).open)continue;const added=slots.filter(s=>!savedSlots(m).some(old=>old.start===s.start&&old.end===s.end));
+    const saved=await request(slotsPayload(m,slots));delete day.slots[m];renderSpecialDays(saved?.settings&&saved.slots?saved:await request());renderCutoffs(saved.pickup_cutoffs||cutoffData);
+    // Keep the section form in step, so that saving it later does not drop the new slots.
+    added.forEach(s=>slot(m,s));}
+   const saved=await request({scope:'exceptions',settings:{},slots:{},exceptions});renderSpecialDays(saved?.settings&&saved.exceptions?saved:await request());
+   closeDay();const n=root.querySelector('[data-special-notice]');n.textContent=message;n.hidden=false;
+  }catch(e){day.leaving=false;day.error=e.message==='invalid'?'exceptions_invalid':t['ws_'+e.message]&&e.message!=='failed'?e.message:'special_save_failed';}
+  finally{dayBusy=false;if(day)renderDay();}
+ }
+ function saveDay(){
+  if(dayBusy)return;day.tried=true;day.leaving=false;day.error='';renderDay();const error=dayError();
+  if(error){focusDay(error==='hours_invalid'?dq('[data-day-mode] [data-day-start][aria-invalid=true]'):dq('[data-day-date]'));return;}
+  const value=normalDay(day.value);if(value.type==='closed')for(const m of MODES)for(const key of ['enabled','hours_start','hours_end'])value[m+'_'+key]='';
+  storeDays([...server.exceptions.filter(v=>v.exception_date!==day.original),value].sort((a,b)=>a.exception_date.localeCompare(b.exception_date)),replace(t.ws_special_saved,{day:dayTitle(value.exception_date)}));
+ }
+ dialog.querySelectorAll('[data-day-save]').forEach(b=>b.onclick=saveDay);dq('[data-day-close]').onclick=leaveDay;dq('[data-day-cancel]').onclick=leaveDay;dq('[data-day-discard]').onclick=closeDay;
+ dq('[data-day-remove]').onclick=()=>{if(dayBusy)return;const title=dayTitle(day.original);if(!window.confirm(replace(t.ws_special_remove_confirm,{day:title})))return;day.slots={};storeDays(server.exceptions.filter(v=>v.exception_date!==day.original),replace(t.ws_special_removed,{day:title}));};
+ dialog.addEventListener('cancel',e=>{e.preventDefault();leaveDay();});dialog.addEventListener('close',()=>{day=null;});
+ root.querySelector('[data-special-add]').onclick=()=>openDay();
+ const warnUnsaved=e=>{if(!root.isConnected){window.removeEventListener('beforeunload',warnUnsaved);return;}if(day?.dirty)e.preventDefault();};window.addEventListener('beforeunload',warnUnsaved);
+ // Section links open the folded section, move to it and stay highlighted while scrolling.
+ const tabs=[...root.querySelectorAll('[data-ws-tab]')],tabTarget=a=>root.querySelector(a.getAttribute('href'));let tabHold=0;
+ const markTab=tab=>tabs.forEach(a=>a===tab?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
+ function goToSection(tab){const target=tabTarget(tab);if(target.matches('details'))target.open=true;tabHold=Date.now()+800;markTab(tab);target.scrollIntoView({block:'start'});(target.querySelector(':scope>summary')||target).focus({preventScroll:true});}
+ function openFromHash(){const tab=tabs.find(a=>a.getAttribute('href')===location.hash);if(tab)goToSection(tab);}
+ tabs.forEach(a=>a.onclick=e=>{e.preventDefault();history.replaceState(history.state,'',a.getAttribute('href'));goToSection(a);});
+ const followScroll=()=>{if(!root.isConnected){window.removeEventListener('scroll',followScroll);return;}if(form.hidden||Date.now()<tabHold)return;markTab(tabs.filter(a=>tabTarget(a).getBoundingClientRect().top<=150).pop()||tabs[0]);};window.addEventListener('scroll',followScroll,{passive:true});
  function summary(mode){root.querySelectorAll('[data-slots="'+mode+'"] input').forEach(i=>i.required=field(mode+'_enabled').checked);const days=[...form.querySelectorAll('[name="'+mode+'_day"]:checked')].map(i=>t['ws_day_'+i.value]);root.querySelector('[data-mode="'+mode+'"] [data-mode-summary]').textContent=field(mode+'_enabled').checked?(t.ws_open+': '+(days.join(', ')||t.ws_no_days)+'. '+t.ws_unchecked_closed):t.ws_mode_disabled;}
- function render(data){form.querySelectorAll('input').forEach(i=>i.setCustomValidity(''));root.querySelectorAll('[data-slots],[data-exceptions]').forEach(n=>n.replaceChildren());const s=data.settings||{};let zone=s.timezone;try{zone=zone||Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(_){}field('timezone').value=zone||'Europe/Brussels';if(!field('timezone').value)field('timezone').value='Europe/Brussels';
+ function render(data){form.querySelectorAll('input').forEach(i=>i.setCustomValidity(''));root.querySelectorAll('[data-slots]').forEach(n=>n.replaceChildren());const s=data.settings||{};let zone=s.timezone;try{zone=zone||Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(_){}field('timezone').value=zone||'Europe/Brussels';if(!field('timezone').value)field('timezone').value='Europe/Brussels';
  for(const mode of ['collect','delivery']){field(mode+'_enabled').checked=Number(s[mode+'_enabled'])===1;form.querySelectorAll('[name="'+mode+'_day"]').forEach(n=>n.checked=(s[mode+'_open_days']||[]).includes(Number(n.value)));for(const key of ['hours_start','hours_end'])field(mode+'_'+key).value=time(s[mode+'_'+key]);field(mode+'_cutoff').value=s[mode+'_cutoff_hour']!=null?String(s[mode+'_cutoff_hour']).padStart(2,'0')+':'+String(s[mode+'_cutoff_minute']||0).padStart(2,'0'):'';
  for(const [key,value] of Object.entries({lead_hours:0,capacity_per_slot:10,slot_duration_min:60}))field(mode+'_'+key).value=s[mode+'_'+key]??value;
  (data.slots||[]).filter(r=>r.mode===mode).forEach(r=>{const parts=r.label.split(/\s*[–-]\s*/);slot(mode,{start:parts[0],end:parts[1]});});summary(mode);}
- (data.exceptions||[]).forEach(exception);form.hidden=false;renderCutoffs(data.pickup_cutoffs);notice.hidden=true;if(!data.settings)msg('not_configured','warning');}
+ form.hidden=false;renderSpecialDays(data);renderCutoffs(data.pickup_cutoffs);notice.hidden=true;if(!data.settings){msg('not_configured','warning');for(const scope of ['timezone','collect','delivery'])section(scope).open=true;}openFromHash();}
  async function request(payload){const response=await fetch(root.dataset.endpoint,{method:payload?'POST':'GET',credentials:'same-origin',headers:{Accept:'application/json',...(payload?{'Content-Type':'application/json'}:{})},...(payload?{body:JSON.stringify({...payload,_csrf:root.dataset.csrf})}:{})});const body=await response.json();if(!response.ok||body.success!==true)throw Object.assign(new Error(body.reason||'failed'),{field:body.field,errors:body.errors||{}});return body.data;}
  async function load(){retry.hidden=true;msg('loading','info');try{render(await request());}catch(_){msg('failed');retry.hidden=false;}}
  root.addEventListener('change',e=>{if(e.target.name)for(const mode of ['collect','delivery'])summary(mode);});
- root.querySelectorAll('[data-add-slot]').forEach(b=>b.onclick=()=>slot(b.dataset.addSlot));root.querySelector('[data-add-exception]').onclick=()=>exception();retry.onclick=load;
+ root.querySelectorAll('[data-add-slot]').forEach(b=>b.onclick=()=>slot(b.dataset.addSlot));retry.onclick=load;
  root.querySelectorAll('[data-generate]').forEach(b=>b.onclick=()=>{const mode=b.dataset.generate,start=field(mode+'_hours_start').value,end=field(mode+'_hours_end').value,duration=Number(field(mode+'_slot_duration_min').value),minutes=v=>Number(v.slice(0,2))*60+Number(v.slice(3));if(!start||!end||start>=end||!Number.isInteger(duration)||duration<5||duration>1440){clearErrors(mode);errorAt(mode,field(mode+'_slot_duration_min'),'generate_invalid');validated.add(mode);return;}if(root.querySelector('[data-slots="'+mode+'"] .ws-slot')&&!window.confirm(t.ws_generate_confirm))return;root.querySelector('[data-slots="'+mode+'"]').replaceChildren();const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');for(let a=minutes(start);a<minutes(end);a+=duration)slot(mode,{start:fmt(a),end:fmt(Math.min(a+duration,minutes(end)))});clearErrors(mode);sectionNotice(mode,'generated','info');});
  const section=scope=>root.querySelector('[data-section="'+scope+'"]');
  function sectionNotice(scope,key,type='danger',values={}){const n=section(scope).querySelector('[data-section-notice]');n.textContent=replace(t['ws_'+key]||t.ws_failed,values);n.className='alert alert-'+type+' mt-3';n.hidden=false;}
@@ -73,7 +190,7 @@
  if(scope==='timezone')data.settings.timezone=field('timezone').value;
  if(['collect','delivery'].includes(scope)){const mode=scope;data.settings[mode+'_enabled']=field(mode+'_enabled').checked?1:0;data.settings[mode+'_open_days']=[...form.querySelectorAll('[name="'+mode+'_day"]:checked')].map(i=>Number(i.value));for(const key of ['hours_start','hours_end','cutoff'])data.settings[mode+'_'+key]=field(mode+'_'+key).value;for(const key of ['lead_hours','capacity_per_slot','slot_duration_min'])data.settings[mode+'_'+key]=field(mode+'_'+key).value===''?null:Number(field(mode+'_'+key).value);
  data.slots[mode]=[...root.querySelectorAll('[data-slots="'+mode+'"] .ws-slot')].map(row=>({start:row.querySelector('[data-slot-start]').value,end:row.querySelector('[data-slot-end]').value}));if(!data.settings[mode+'_enabled'])data.slots[mode]=data.slots[mode].filter(r=>r.start||r.end);}
- if(scope==='exceptions')data.exceptions=[...root.querySelectorAll('.ws-exception')].map(row=>{const value={};row.querySelectorAll('[data-exception-field]').forEach(i=>value[i.dataset.exceptionField]=i.disabled?'':i.value);return value;});return data;}
+ return data;}
  function validate(scope){clearErrors(scope);const data=payload(scope),s=data.settings;let valid=true;const fail=(target,key)=>{valid=false;errorAt(scope,target,key);};
  if(scope==='timezone'&&!s.timezone)fail(field('timezone'),'invalid');
  if(['collect','delivery'].includes(scope)){const m=scope,enabled=s[m+'_enabled'],a=s[m+'_hours_start'],b=s[m+'_hours_end'];
@@ -82,11 +199,10 @@
  for(const [key,min,max] of [['lead_hours',0,720],['capacity_per_slot',enabled?1:0,100000],['slot_duration_min',5,1440]]){const v=s[m+'_'+key];if(!Number.isInteger(v)||v<min||v>max)fail(field(m+'_'+key),key==='capacity_per_slot'?'capacity_invalid':'number_invalid');}
  const slots=data.slots[m],sorted=[...slots].sort((a,b)=>a.start.localeCompare(b.start));if((enabled&&!slots.length)||sorted.some((r,i)=>!r.start||!r.end||r.start>=r.end||(i&&r.start<sorted[i-1].end)))fail(root.querySelector('[data-slots="'+m+'"]'),'slots_invalid');
  }
- if(scope==='exceptions'){const seen=new Set();data.exceptions.forEach((ex,index)=>{const row=root.querySelectorAll('.ws-exception')[index],get=k=>row.querySelector('[data-exception-field="'+k+'"]');if(!ex.exception_date||seen.has(ex.exception_date))fail(get('exception_date'),'exceptions_invalid');seen.add(ex.exception_date);for(const m of ['collect','delivery']){const a=ex[m+'_hours_start'],b=ex[m+'_hours_end'];if(Boolean(a)!==Boolean(b)||(a&&a>=b))fail(get(m+'_hours_end'),'hours_invalid');}if(ex.reason.length>200)fail(get('reason'),'invalid');});}
  return {valid,data};}
  async function save(scope){if(busy)return;validated.add(scope);section(scope).querySelector('[data-section-notice]').hidden=true;const result=validate(scope);if(!result.valid){section(scope).querySelector('[aria-invalid]')?.focus();return;}busy=true;const button=root.querySelector('[data-save="'+scope+'"]');button.disabled=true;
- try{const saved=await request(result.data);if(['collect','delivery'].includes(scope))renderCutoffs(saved.pickup_cutoffs);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
- catch(e){if(e.message==='WEBSHOP_PICKUP_SLOT_IN_USE'){sectionNotice(scope,'pickup_slot_in_use','danger',{slot:e.errors.slot_label||'',products:(e.errors.products||[]).join(', ')});}else if(e.field){const target=field(e.field)||(e.field.endsWith('_open_days')?section(scope).querySelector('[name="'+scope+'_day"]').parentElement.parentElement:null)||(e.field.endsWith('_slots')?root.querySelector('[data-slots="'+scope+'"]'):section(scope).querySelector('[data-exceptions]'));if(target)errorAt(scope,target,e.field.endsWith('_slots')?'slots_invalid':e.field.endsWith('_open_days')?'days_required':'invalid');else sectionNotice(scope,e.message);}else sectionNotice(scope,e.message);}
+ try{const saved=await request(result.data);renderSpecialDays(saved?.settings&&saved.slots?saved:await request());if(['collect','delivery'].includes(scope))renderCutoffs(saved.pickup_cutoffs);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
+ catch(e){if(e.message==='WEBSHOP_PICKUP_SLOT_IN_USE'){sectionNotice(scope,'pickup_slot_in_use','danger',{slot:e.errors.slot_label||'',products:(e.errors.products||[]).join(', ')});}else if(e.field){const target=field(e.field)||(e.field.endsWith('_open_days')?section(scope).querySelector('[name="'+scope+'_day"]').parentElement.parentElement:null)||(e.field.endsWith('_slots')?root.querySelector('[data-slots="'+scope+'"]'):null);if(target)errorAt(scope,target,e.field.endsWith('_slots')?'slots_invalid':e.field.endsWith('_open_days')?'days_required':'invalid');else sectionNotice(scope,e.message);}else sectionNotice(scope,e.message);}
  finally{busy=false;button.disabled=false;}}
  root.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>save(b.dataset.save));
  cutoffSection.querySelector('[data-cutoff-save]').onclick=saveCutoff;cutoffSection.querySelector('[data-cutoff-cancel]').onclick=()=>resetCutoff();

@@ -7,6 +7,8 @@ foreach (['pl', 'en', 'fr', 'it', 'nl'] as $language) {
     $t = json_decode(file_get_contents($root . '/public/resources/lang/page/' . $language . '/webshop-settings.json'), true, 512, JSON_THROW_ON_ERROR);
     $html = $twig->render('webshop-settings/index.twig', ['root' => '/panel', 'csrf' => 'fixture-csrf', 'asset_version' => 'test', 'translations' => $t, 'timezones' => ['Europe/Brussels', 'Europe/Warsaw', 'America/New_York']]);
     if (!str_contains($html, $t['ws_day_7']) || !str_contains($html, $t['ws_exceptions_help']) || !str_contains($html, $t['ws_product_cutoffs']) || !str_contains($html, 'data-pickup-cutoffs')) throw new RuntimeException('Missing localized settings in ' . $language);
+    if (!str_contains($html, 'data-special-dialog') || !str_contains($html, $t['ws_special_season'])) throw new RuntimeException('Missing special days in ' . $language);
+    file_put_contents('/tmp/panel-webshop-settings-fixture-' . $language . '.html', $html);
     if ($language === 'pl') file_put_contents('/tmp/panel-webshop-settings-fixture.html', $html);
 }
 echo "PASS: webshop settings Twig renders with strict variables in five languages\n";
