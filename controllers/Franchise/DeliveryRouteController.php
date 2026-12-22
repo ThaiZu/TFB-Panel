@@ -3,11 +3,16 @@ namespace App\User\Controllers\Franchise;
 use App\User\Controllers\Controller;
 use App\User\Repositories\Franchise\DeliveryRouteRepository;
 use App\User\Core\FranchiseCsrf;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 class DeliveryRouteController extends Controller
 {
     public function __construct(private DeliveryRouteRepository $repository) {}
-    public function index(): void { $this->render(); }
+    public function index(): void
+    {
+        if($screen=ShopDashboardScreen::deliveries($_GET['tab']??null)) { $this->view('shop-dashboard/index',$screen); return; }
+        $this->render();
+    }
     public function printPlan(): void
     {
         header('Cache-Control: private, no-store');

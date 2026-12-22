@@ -1,0 +1,23 @@
+/* The dashboard screens inside the Panel: neutral ground first (dashboard.css follows the Panel styles), then what is Panel only. */
+#sd{max-width:none;padding:0 0 40px;min-height:0;font-family:var(--fb-font);color:var(--ink)}
+#sd .sd-wait{padding:40px 0;color:var(--muted)}
+#sd .sd-classic{margin:28px 0 0;font-size:12px}
+#sd .sd-classic a{color:var(--muted);text-decoration:underline}
+/* Not built yet: named, grey, and never a control that looks ready */
+#sd .sd-soon{opacity:.6;cursor:default}
+#sd .sd-soon small,#sd .sd-soon-card small{font-size:11px;color:var(--muted)}
+#sd .sd-soon-card{padding:18px 20px;color:var(--muted);opacity:.75}
+#sd .sd-soon-card h2{margin:0 0 6px;font:400 15px var(--fb-font);color:inherit}
+#sd .sd-soon-card p{margin:0;font-size:12.5px}
+/* An open window or drawer owns the screen: the assistant button would cover its actions */
+body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale)) .fb-assistant{display:none}
+/* Phone: long actions wrap and the filters scroll on their own, so the page itself never moves sideways */
+@media (max-width:700px){
+#sd .cai{grid-template-columns:minmax(0,1fr)}
+#sd .lv-page .ml-tir{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
+#sd .lv-page .ml-tir>*{min-width:0}
+#sd .lv-page .ml-tir>div:has(>table){overflow-x:auto}
+#sd .pco-corr-b{max-width:100%;height:auto;flex-wrap:wrap;white-space:normal;text-align:left}
+#sd .seg{max-width:100%;overflow-x:auto}
+#sd .seg button{flex:none;white-space:nowrap}
+}

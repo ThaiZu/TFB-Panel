@@ -4,7 +4,7 @@ session_save_path(sys_get_temp_dir());
 $root = dirname(__DIR__, 2);
 require_once $root . '/public/vendor/autoload.php';
 foreach (['core/ApiClient.php', 'core/Controller.php', 'core/GlobalRegistry.php', 'core/FranchiseCsrf.php',
-    'repositories/Franchise/FranchiseOrderRepository.php', 'controllers/Franchise/PreparationController.php'] as $file) require_once $root . '/' . $file;
+    'repositories/Franchise/FranchiseOrderRepository.php', 'core/PanelDashboard.php', 'services/ShopDashboard/ShopDashboardScreen.php', 'controllers/Franchise/PreparationController.php'] as $file) require_once $root . '/' . $file;
 if (!defined('ROOT')) define('ROOT', '/panel');
 
 use App\User\Core\ApiClient;

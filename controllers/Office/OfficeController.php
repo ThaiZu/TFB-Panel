@@ -4,6 +4,7 @@ namespace App\User\Controllers\Office;
 use App\User\Controllers\Controller;
 use App\User\Services\Office\OfficeService;
 use App\User\Services\Office\OfficeDocumentService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 use Throwable;
 
@@ -19,6 +20,7 @@ class OfficeController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::deliveries('offices')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
         $this->view('offices/index', [
             'shop_id' => $this->shop(),

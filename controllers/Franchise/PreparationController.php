@@ -7,6 +7,7 @@ use DateTimeImmutable;
 use GlobalRegistry;
 use Throwable;
 use App\User\Core\FranchiseCsrf;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class PreparationController extends Controller
 {
@@ -36,6 +37,7 @@ class PreparationController extends Controller
 
     public function dashboard(): void
     {
+        if ($screen = ShopDashboardScreen::data('orders', 'pdb_orders')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->overviewPage('franchise/dashboard');
     }
 

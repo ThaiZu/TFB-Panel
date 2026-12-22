@@ -6,6 +6,7 @@ use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
 use App\User\Repositories\Production\WeeklyTemplateRepository;
 use App\User\Repositories\Production\ProductionRepository;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 use RuntimeException;
 
@@ -14,6 +15,7 @@ final class WeeklyTemplateController extends Controller
     public function __construct(private WeeklyTemplateRepository $repository, private ProductionRepository $production) {}
     public function index(): void
     {
+        if ($screen=ShopDashboardScreen::data('production','pdb_production','modele')) { $this->view('shop-dashboard/index',$screen);return; }
         header('Cache-Control: private, no-store');$model=null;$error=false;$csrf='';
         try {
             $csrf=FranchiseCsrf::token();

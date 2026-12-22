@@ -48,7 +48,9 @@
   {key: 'g_day', items: [
     {key: 'ops', icon: 'tdb', url: '/statistics/sales'},
     {key: 'orders', icon: 'orders', url: '/client-orders'},
-    {key: 'production', icon: 'oven', url: '/production'},
+    {key: 'production', icon: 'oven', url: '/production/weekly-template', tabs: [
+      {key: 'pr_settings', url: '/production?page=params'}, {key: 'pr_week', url: '/production/weekly-template'}, {key: 'pr_plan', url: '/production?page=plan'},
+      {key: 'pr_closing', url: '/production?page=closing'}, {key: 'pr_returns', url: '/production/reconciliation'}, {key: 'pr_ovens', url: '/production?page=ovens'}]},
     {key: 'tasks', icon: 'check'},
     {key: 'actions', icon: 'flag'},
     {key: 'idle', icon: 'clock'},
@@ -119,7 +121,7 @@
 ] %}
 {% macro ico(path) %}<svg class="pdb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"></path></svg>{% endmacro %}
 {% macro entry(node, icons, t, root, folded) %}
-{% set first = node.tabs is defined ? node.tabs|filter(tab => tab.url is defined)|first : node %}
+{% set first = node.tabs is defined and node.url is not defined ? node.tabs|filter(tab => tab.url is defined)|first : node %}
 <li class="sidebar-item{{ first.url is defined ? '' : ' pdb-soon' }}"{% if folded %} data-folded{% endif %} data-nav-label="{{ t['pdb_' ~ node.key] }}">
 {% if first.url is defined %}
     <a href="{{ root ~ first.url }}" class="sidebar-link" data-nav-url="{{ first.url }}" data-nav-level="0"{% if node.tabs is defined %} data-nav-tabbed{% endif %}>{{ _self.ico(icons[node.icon]) }}<span>{{ t['pdb_' ~ node.key] }}</span></a>

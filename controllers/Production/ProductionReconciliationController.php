@@ -7,6 +7,7 @@ namespace App\User\Controllers\Production;
 use App\User\Controllers\Controller;
 use App\User\Core\ApiClient;
 use App\User\Core\FranchiseCsrf;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\JsonResponse;
 
@@ -18,6 +19,7 @@ final class ProductionReconciliationController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('production', 'pdb_production', 'retours')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('production-reconciliation/index', [
             'shop_id' => $this->shop(),
             'csrf' => FranchiseCsrf::token(),

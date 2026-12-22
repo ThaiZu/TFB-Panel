@@ -219,6 +219,7 @@ export const VIEW_IDS = Object.freeze([
   "sale/transaction",
   "sale/transaction_details",
   "sales/transactions",
+  "shop-dashboard/index",
   "shop-production/_nav",
   "shop-production/_resources",
   "shop-production/closing",

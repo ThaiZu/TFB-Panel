@@ -123,6 +123,30 @@ class ApiClient
         return $responses;
     }
 
+    /**
+     * One bounded call that keeps what TF Buddy answered: the HTTP code (0 = no answer) and the decoded body,
+     * errors included. With $decode = false the body stays as received (PDF, CSV). Nothing is ever sent twice.
+     */
+    public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true): array
+    {
+        if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) throw new \InvalidArgumentException('Unknown method');
+        $headers = $this->getHeaders();
+        $ch = curl_init($this->baseUrl . $this->appendShopIdQueryParam($endpoint));
+        curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_CUSTOMREQUEST => $method,
+            CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
+            CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => max(1, $timeoutSeconds)]);
+        if ($method !== 'GET' && $body !== null) {
+            $headers[] = 'Content-Type: application/json';
+            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body === [] ? new \stdClass() : $body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+        }
+        curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
+        $raw = $this->execute($ch);
+        // An answer cut on the way counts as no answer, even when its headers arrived.
+        $code = is_string($raw) ? (int)curl_getinfo($ch, CURLINFO_HTTP_CODE) : 0;
+        curl_close($ch);
+        return ['code' => $code, 'data' => !is_string($raw) ? null : ($decode ? json_decode($raw, true) : $raw)];
+    }
+
     /** Bounded reminder lookup; existing API calls retain their original behaviour. */
     public function taskReminders(int $shop): array {
         if ($shop < 1) throw new \InvalidArgumentException('Invalid shop');
