@@ -145,7 +145,7 @@
             rows.sort((a, b) => {
                 const at = getCellText(a, colIndex);
                 const bt = getCellText(b, colIndex);
-                return at.localeCompare(bt, 'pl', { numeric: true, sensitivity: 'base' }) * dirMul;
+                return at.localeCompare(bt, window.panelLocale, { numeric: true, sensitivity: 'base' }) * dirMul;
             });
 
             tbody.innerHTML = "";

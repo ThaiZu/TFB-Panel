@@ -22,7 +22,7 @@ class ClientAttributesController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $data = $this->service->getDictionaries($shopId);
@@ -33,7 +33,7 @@ class ClientAttributesController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $data = $this->service->getAttributes($shopId, $clientId);
@@ -44,14 +44,14 @@ class ClientAttributesController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $request = Request::createFromGlobals();
         $data    = $this->getJson($request);
 
         if (empty($data)) {
-            $this->json(['success' => false, 'message' => 'Brak danych.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_data')], 422)->send();
             return;
         }
 

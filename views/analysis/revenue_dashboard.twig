@@ -654,13 +654,13 @@ let revenueChart = null;
 /* ═══════════════════════════════════════════════════════════════
    NARZĘDZIA
 ═══════════════════════════════════════════════════════════════ */
-const fmt = (n, d = 2) => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString('pl-PL', {
+const fmt = (n, d = 2) => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toLocaleString(window.panelLocale, {
     minimumFractionDigits: d, maximumFractionDigits: d
 }) + ' ' + RD.currency;
 const fmtK = (v, d = 2) => {
     if (v == null || !Number.isFinite(Number(v))) return '—';
     v = Number(v);
-    return v.toLocaleString('pl-PL', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return v.toLocaleString(window.panelLocale, { minimumFractionDigits: d, maximumFractionDigits: d });
 };
 const fmtPct = (n, d = 1) => n == null || !Number.isFinite(Number(n)) ? '—' : Number(n).toFixed(d) + '%';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -861,8 +861,8 @@ function fmtTpVal(v, unit) {
     if (!Number.isFinite(v)) return '—';
     if (v === null || v === undefined) return '—';
     if (unit === 'pct')    return Number(v).toFixed(1) + '%';
-    if (unit === 'amount') return Math.round(v).toLocaleString('pl-PL') + ' ' + RD.currency;
-    if (unit === 'count')  return Math.round(v).toLocaleString('pl-PL');
+    if (unit === 'amount') return Math.round(v).toLocaleString(window.panelLocale) + ' ' + RD.currency;
+    if (unit === 'count')  return Math.round(v).toLocaleString(window.panelLocale);
     return String(v);
 }
 
@@ -1136,7 +1136,7 @@ function renderTable(rows) {
 
         return `<tr>
             <td><strong>${r.period}</strong></td>
-            <td class="text-end">${Number(r.transactions_count).toLocaleString('pl-PL')}</td>
+            <td class="text-end">${Number(r.transactions_count).toLocaleString(window.panelLocale)}</td>
             <td class="text-end">${Math.round(Number(r.avg_transactions_count))}</td>
             <td class="text-end">${retailSales > 0 ? fmtK(retailSales) : '<span class="rd-neu">—</span>'}</td>
             <td class="text-end">${b2bSales > 0 ? fmtK(b2bSales) : '<span class="rd-neu">—</span>'}</td>
@@ -1151,9 +1151,9 @@ function renderTable(rows) {
             <td class="text-end">${costInline(wastePct,  'waste_pct',          5,                 fmtK(r.waste_cost ?? 0), wasteThr)}</td>
             <td class="text-end"><strong class="${netClass}">${netVal >= 0 ? '+' : ''}${fmtK(netVal)}</strong><br><span class="rd-sub ${netClass}">${margin >= 0 ? '+' : ''}${fmtPct(margin)}</span></td>
             <td class="text-center">${incomplete ? '—' : statusBadge(foodPct, labourPct, foodThr, labourThr)}</td>
-            <td class="text-end">${b2bTxn > 0 ? `${b2bTxn.toLocaleString('pl-PL')}<br><span class="rd-sub rd-neu">${b2bUniq.toLocaleString('pl-PL')} ${rdTrans.b2b_unique_abbr}</span>` : '<span class="rd-neu">—</span>'}</td>
-            <td class="text-end">${wsPickupCnt > 0 ? `${wsPickupCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(wsPickupVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
-            <td class="text-end">${wsDelCnt > 0 ? `${wsDelCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(wsDelVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
+            <td class="text-end">${b2bTxn > 0 ? `${b2bTxn.toLocaleString(window.panelLocale)}<br><span class="rd-sub rd-neu">${b2bUniq.toLocaleString(window.panelLocale)} ${rdTrans.b2b_unique_abbr}</span>` : '<span class="rd-neu">—</span>'}</td>
+            <td class="text-end">${wsPickupCnt > 0 ? `${wsPickupCnt.toLocaleString(window.panelLocale)}<br><span class="rd-sub">${fmtK(wsPickupVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
+            <td class="text-end">${wsDelCnt > 0 ? `${wsDelCnt.toLocaleString(window.panelLocale)}<br><span class="rd-sub">${fmtK(wsDelVal)}</span>` : '<span class="rd-neu">—</span>'}</td>
         </tr>`;
     });
     // Wiersz sumaryczny (tylko pełne miesiące)
@@ -1187,7 +1187,7 @@ function renderTable(rows) {
         const tRetailSales = tRev - tB2bSales;
         html.push(`<tr class="rd-row-total">
             <td>\u03a3 ${reported.length} ${rdTrans.months_abbr}</td>
-            <td class="text-end">${tTxn.toLocaleString('pl-PL')}</td>
+            <td class="text-end">${tTxn.toLocaleString(window.panelLocale)}</td>
             <td class="text-end">&#8212;</td>
             <td class="text-end">${tRetailSales > 0 ? fmtK(tRetailSales) : '—'}</td>
             <td class="text-end">${tB2bSales > 0 ? fmtK(tB2bSales) : '—'}</td>
@@ -1202,9 +1202,9 @@ function renderTable(rows) {
             <td class="text-end">${costInline(tWP, 'waste_pct',          5,                 fmtK(tWaste))}</td>
             <td class="text-end"><strong class="${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNet >= 0 ? '+' : ''}${fmtK(tNet)}</strong><br><span class="rd-sub ${tNet >= 0 ? 'rd-pos' : 'rd-neg'}">${tNP >= 0 ? '+' : ''}${fmtPct(tNP)}</span></td>
             <td class="text-center">${statusBadge(tFP, tLP)}</td>
-            <td class="text-end">${tB2bTxn > 0 ? `${tB2bTxn.toLocaleString('pl-PL')}<br><span class="rd-sub rd-neu">${tB2bUniq.toLocaleString('pl-PL')} ${rdTrans.b2b_unique_abbr}</span>` : '—'}</td>
-            <td class="text-end">${tWsPickupCnt > 0 ? `${tWsPickupCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(tWsPickupVal)}</span>` : '—'}</td>
-            <td class="text-end">${tWsDelCnt > 0 ? `${tWsDelCnt.toLocaleString('pl-PL')}<br><span class="rd-sub">${fmtK(tWsDelVal)}</span>` : '—'}</td>
+            <td class="text-end">${tB2bTxn > 0 ? `${tB2bTxn.toLocaleString(window.panelLocale)}<br><span class="rd-sub rd-neu">${tB2bUniq.toLocaleString(window.panelLocale)} ${rdTrans.b2b_unique_abbr}</span>` : '—'}</td>
+            <td class="text-end">${tWsPickupCnt > 0 ? `${tWsPickupCnt.toLocaleString(window.panelLocale)}<br><span class="rd-sub">${fmtK(tWsPickupVal)}</span>` : '—'}</td>
+            <td class="text-end">${tWsDelCnt > 0 ? `${tWsDelCnt.toLocaleString(window.panelLocale)}<br><span class="rd-sub">${fmtK(tWsDelVal)}</span>` : '—'}</td>
         </tr>`);
     }
     tbody.innerHTML = html.join('');

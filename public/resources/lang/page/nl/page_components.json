@@ -453,5 +453,10 @@
   "nav_group_management": "Beheer",
   "nav_group_help": "Hulp en instellingen",
   "nav_sale_availability": "Beschikbaarheid voor verkoop",
-  "nav_availability_periods": "Beschikbaarheidsperiodes"
+  "nav_availability_periods": "Beschikbaarheidsperiodes",
+  "user_menu": "Mijn account",
+  "edit": "Bewerken",
+  "delete": "Verwijderen",
+  "save": "Opslaan",
+  "details": "Details"
 }

@@ -130,26 +130,21 @@ class MeetingModel implements \JsonSerializable
         return $dt !== null && $dt >= new \DateTime();
     }
 
-    /**
-     * Skrót nazwy miesiąca po polsku (3 litery, wielkie).
-     */
-    public function getPolishMonth(): string
+    /** Month and weekday names in the language of the shop. */
+    private function dateName(string $list, string $format, int $offset = 0): string
     {
         if (!$this->meeting_date) return '';
-        $months = [1=>'STY',2=>'LUT',3=>'MAR',4=>'KWI',5=>'MAJ',6=>'CZE',
-                   7=>'LIP',8=>'SIE',9=>'WRZ',10=>'PAŹ',11=>'LIS',12=>'GRU'];
-        return $months[(int)date('n', strtotime($this->meeting_date))] ?? '';
+        return explode(',', panelMessage($list))[(int)date($format, strtotime($this->meeting_date)) - $offset] ?? '';
     }
 
-    /**
-     * Pełna nazwa miesiąca po polsku.
-     */
-    public function getPolishMonthFull(): string
+    public function getMonthShort(): string
     {
-        if (!$this->meeting_date) return '';
-        $months = [1=>'stycznia',2=>'lutego',3=>'marca',4=>'kwietnia',5=>'maja',6=>'czerwca',
-                   7=>'lipca',8=>'sierpnia',9=>'września',10=>'października',11=>'listopada',12=>'grudnia'];
-        return $months[(int)date('n', strtotime($this->meeting_date))] ?? '';
+        return $this->dateName('months_short', 'n', 1);
+    }
+
+    public function getMonthFull(): string
+    {
+        return $this->dateName('months_full', 'n', 1);
     }
 
     /**
@@ -164,28 +159,8 @@ class MeetingModel implements \JsonSerializable
         return $meeting >= $today ? $diff : -$diff;
     }
 
-    /**
-     * Czytelna etykieta "za X dni" / "dzisiaj" / "X dni temu".
-     */
-    public function getDaysLabel(): string
-    {
-        $days = $this->getDaysUntil();
-        if ($days === null) return '';
-        if ($days === 0)    return 'dzisiaj';
-        if ($days === 1)    return 'jutro';
-        if ($days === -1)   return 'wczoraj';
-        if ($days > 1)      return "za {$days} dni";
-        return abs($days) . ' dni temu';
-    }
-
-    /**
-     * Nazwa dnia tygodnia po polsku.
-     */
     public function getDayOfWeek(): string
     {
-        if (!$this->meeting_date) return '';
-        $days = ['niedziela','poniedziałek','wtorek','środa','czwartek','piątek','sobota'];
-        return $days[(int)date('w', strtotime($this->meeting_date))] ?? '';
+        return $this->dateName('weekdays', 'w');
     }
 }
-

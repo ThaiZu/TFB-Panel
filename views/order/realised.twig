@@ -209,8 +209,8 @@
         function buildOrderRow(order) {
             const delivery = order.grouped?.delivery;
             const summary = delivery ? `<div>${escapeOrderText(delivery.label)} · ${Number(delivery.received)}/${Number(delivery.total)}</div>` : '';
-            const orderDate  = order.order_date  ? new Date(order.order_date).toLocaleDateString('pl-PL')  : '—';
-            const deliveredOn = order.delivered_on ? new Date(order.delivered_on).toLocaleDateString('pl-PL') : '—';
+            const orderDate  = order.order_date  ? new Date(order.order_date).toLocaleDateString(window.panelLocale)  : '—';
+            const deliveredOn = order.delivered_on ? new Date(order.delivered_on).toLocaleDateString(window.panelLocale) : '—';
             const value = order.approximate_value_net !== null
                 ? Number(order.approximate_value_net).toFixed(2) + ' ' + currencySymbol
                 : '—';

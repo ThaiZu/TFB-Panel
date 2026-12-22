@@ -40,7 +40,7 @@
                                 <!--                                </div>-->
                                 <div class="row mt-5">
                                     <div class="col-12">
-                                        <table class="table table-hover text-sm">
+                                        <div class="table-responsive"><table class="table table-hover text-sm">
                                             <thead>
                                             <tr>
                                                 <th style="width: 5%"></th>
@@ -104,7 +104,7 @@
                                                 <?php endforeach; ?>
                                             <?php endif; ?>
                                             </tbody>
-                                        </table>
+                                        </table></div>
 
                                     </div>
                                 </div>

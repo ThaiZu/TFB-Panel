@@ -203,7 +203,7 @@
                                     data-tax="{{ line.getVatRate() }}">
 
                                     <td>
-                                        <button class="btn btn-danger btn-sm remove-row-btn" type="button"
+                                        <button class="btn btn-danger btn-sm remove-row-btn" aria-label="{{ translations.delete }}" type="button"
                                                 data-remove-group="{{ line.getGroupKey()|e('html_attr') }}">
                                             <i class="bi bi-trash"></i>
                                         </button>
@@ -644,7 +644,7 @@
 
             const product = products.find(p => parseInt(p.id, 10) === productId);
             if (!product) {
-                alert("Nie znaleziono produktu.");
+                alert('{{ translations.credit_note_product_missing|e("js") }}');
                 return;
             }
 
@@ -675,7 +675,7 @@
 
             newRow.innerHTML = `
             <td>
-                <button class="btn btn-danger btn-sm remove-row-btn" type="button" data-remove-group="${groupKey}">
+                <button class="btn btn-danger btn-sm remove-row-btn" aria-label="{{ translations.delete }}" type="button" data-remove-group="${groupKey}">
                     <i class="bi bi-trash"></i>
                 </button>
             </td>
@@ -804,7 +804,7 @@
             if (!hasAnyChanges(payload)) {
                 Swal.fire({
                     icon: 'info',
-                    title: 'Brak zmian',
+                    title: '{{ translations.credit_note_nothing|e("js") }}',
                     text: '{{ translations.no_credit_note_changes|e("js") }}',
                     confirmButtonText: 'OK'
                 });

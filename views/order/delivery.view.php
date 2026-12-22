@@ -312,17 +312,17 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="catalogMappingMismatchTitle">Brak mapowania katalogowego</h5>
+                <h5 class="modal-title" id="catalogMappingMismatchTitle"><?= $translations['delivery_mapping_title'] ?></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="<?= $translations['close'] ?>"></button>
             </div>
             <div class="modal-body">
-                <p class="mb-2">Nie można bezpiecznie przyjąć części produktów, ponieważ ich pozycje nie mają poprawnego mapowania do katalogu dostawcy.</p>
-                <p class="text-muted small">Po potwierdzeniu dostawa zostanie zapisana tylko dla pozostałych, poprawnie zmapowanych produktów. Pozycje z poniższej listy nie zmienią stanu magazynowego ani ceny surowca.</p>
+                <p class="mb-2"><?= $translations['delivery_mapping_text'] ?></p>
+                <p class="text-muted small"><?= $translations['delivery_mapping_effect'] ?></p>
                 <div id="catalogMappingMismatchItems" class="table-responsive"></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Wróć do dostawy</button>
-                <button id="confirmExcludeUnmappedProducts" type="button" class="btn btn-warning">Przyjmij bez tych produktów</button>
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal"><?= $translations['delivery_mapping_back'] ?></button>
+                <button id="confirmExcludeUnmappedProducts" type="button" class="btn btn-warning"><?= $translations['delivery_mapping_confirm'] ?></button>
             </div>
         </div>
     </div>
@@ -515,20 +515,34 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
     });
 
     /* ── save ────────────────────────────────── */
+    const deliveryText = <?= json_encode([
+        'notInOrder' => $translations['delivery_mapping_not_in_order'],
+        'missing' => $translations['delivery_mapping_missing'],
+        'other' => $translations['delivery_mapping_other'],
+        'supplier' => $translations['delivery_mapping_supplier'],
+        'wrong' => $translations['delivery_mapping_wrong'],
+        'material' => $translations['manual_open_delivery_material'],
+        'problem' => $translations['delivery_mapping_problem'],
+        'receiving' => $translations['delivery_receiving'],
+        'receivingText' => $translations['delivery_receiving_text'],
+        'changed' => $translations['delivery_changed'],
+        'excluded' => $translations['delivery_excluded'],
+    ], JSON_HEX_TAG) ?>;
+
     function mappingReason(issue) {
         const labels = {
-            ORDER_ITEM_NOT_FOUND: `Brak pozycji w zamówieniu`,
-            MAPPING_NOT_FOUND: `Brak mapowania katalogowego`,
-            MAPPING_POINTS_TO_ANOTHER_MATERIAL: `Mapowanie wskazuje inny surowiec`,
-            SUPPLIER_NOT_INTEGRATED: `Dostawca nie jest zintegrowany`
+            ORDER_ITEM_NOT_FOUND: deliveryText.notInOrder,
+            MAPPING_NOT_FOUND: deliveryText.missing,
+            MAPPING_POINTS_TO_ANOTHER_MATERIAL: deliveryText.other,
+            SUPPLIER_NOT_INTEGRATED: deliveryText.supplier
         };
-        return labels[issue.reason] || `Niepoprawne mapowanie`;
+        return labels[issue.reason] || deliveryText.wrong;
     }
 
     function showCatalogMappingMismatch(issues, saveButton) {
         _deliverySaveButton = saveButton;
         const target = document.getElementById(`catalogMappingMismatchItems`);
-        target.innerHTML = `<table class="table table-sm align-middle mb-0"><thead><tr><th>Surowiec</th><th>SKU</th><th>Problem</th></tr></thead><tbody>${issues.map(issue => `<tr><td>${String(issue.material_name || `#${issue.material_id}`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${String(issue.supplier_sku || `—`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${mappingReason(issue)}</td></tr>`).join(``)}</tbody></table>`;
+        target.innerHTML = `<table class="table table-sm align-middle mb-0"><thead><tr><th>${deliveryText.material}</th><th>SKU</th><th>${deliveryText.problem}</th></tr></thead><tbody>${issues.map(issue => `<tr><td>${String(issue.material_name || `#${issue.material_id}`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${String(issue.supplier_sku || `—`).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]))}</td><td>${mappingReason(issue)}</td></tr>`).join(``)}</tbody></table>`;
         new bootstrap.Modal(document.getElementById(`catalogMappingMismatchModal`)).show();
     }
 
@@ -573,8 +587,8 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
 
             const id_order = document.getElementById(`id_order`).value;
             Swal.fire({
-                title: `Przyjmowanie dostawy`,
-                html: `Zapisywanie pozycji dostawy, aktualizacja cen i stanów magazynowych. To może potrwać chwilę.`,
+                title: deliveryText.receiving,
+                html: deliveryText.receivingText,
                 allowOutsideClick: false,
                 allowEscapeKey: false,
                 showConfirmButton: false,
@@ -600,7 +614,7 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
                 Swal.fire({
                     icon: `error`,
                     title: `<?= $translations['error'] ?? 'Błąd' ?>`,
-                    text: result.description === 'DELIVERY_SHIPMENT_UPDATED' ? 'Dane dostawy zostały zaktualizowane. Odśwież stronę i sprawdź pozycje przed przyjęciem.' : result.description || `<?= $translations['something_went_wrong'] ?>`,
+                    text: result.description === 'DELIVERY_SHIPMENT_UPDATED' ? deliveryText.changed : result.description || `<?= $translations['something_went_wrong'] ?>`,
                     confirmButtonText: `OK`
                 });
                 return;
@@ -612,7 +626,7 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
                 ? result.data.excluded_unmapped_products.length
                 : 0;
             const excludedNotice = excludedCount
-                ? `<br><span class="text-warning">⚠ Nie przyjęto produktów bez mapowania: ${excludedCount}.</span>`
+                ? `<br><span class="text-warning">${deliveryText.excluded.replace('{count}', excludedCount)}</span>`
                 : ``;
 
             if (deliveryOk && costsOk) {

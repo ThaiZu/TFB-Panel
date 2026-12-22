@@ -36,7 +36,7 @@ window.CASES_REQUESTS_CFG = {
     initialStats:   {{ stats|json_encode|raw }},
     statusOptions:  {{ statusOptions|json_encode|raw }},
     topics:         {{ topics|json_encode|raw }},
-    locale:         'pl-PL',
+    locale:         window.panelLocale,
     i18n: {
         err_loading:         {{ translations.cases_err_loading|json_encode|raw }},
         err_connection:      {{ translations.cases_err_connection|json_encode|raw }},

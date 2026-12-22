@@ -43,7 +43,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->errors[] = 'Brak identyfikatora sklepu.';
+            $this->errors[] = panelMessage('no_shop');
             $this->view('b2b/clients/details', [
                 'clientId'      => $clientId,
                 'client'        => [],
@@ -63,7 +63,7 @@ class ClientController extends Controller
         );
 
         if (empty($client)) {
-            $this->errors[] = 'Nie znaleziono klienta.';
+            $this->errors[] = panelMessage('client_not_found');
         }
 
         $profileModel = $this->safeFetch(
@@ -115,7 +115,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -148,7 +148,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -181,7 +181,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -193,7 +193,7 @@ class ClientController extends Controller
         );
 
         if ($profile === null) {
-            $this->json(['success' => false, 'message' => 'Brak profilu dla tego klienta.'], 404)->send();
+            $this->json(['success' => false, 'message' => panelMessage('client_profile_missing')], 404)->send();
             return;
         }
 
@@ -208,7 +208,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -216,7 +216,7 @@ class ClientController extends Controller
         $data    = $this->getJson($request);
 
         if (empty($data)) {
-            $this->json(['success' => false, 'message' => 'Brak danych w żądaniu.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_data')], 422)->send();
             return;
         }
 
@@ -232,7 +232,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -255,7 +255,7 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
 
@@ -263,7 +263,7 @@ class ClientController extends Controller
         $data    = $this->getJson($request);
 
         if (empty($data)) {
-            $this->json(['success' => false, 'message' => 'Brak danych w żądaniu.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_data')], 422)->send();
             return;
         }
 
@@ -289,14 +289,14 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $request   = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
         $data      = $this->getJson($request);
         $vatNumber = trim($data['vat_number'] ?? '');
         if (empty($vatNumber)) {
-            $this->json(['success' => false, 'message' => 'Podaj numer VAT.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('vat_required')], 422)->send();
             return;
         }
         $resp = $this->b2bClientService->viesFetch($shopId, $vatNumber);
@@ -311,14 +311,14 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $request   = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
         $data      = $this->getJson($request);
         $vatNumber = trim($data['vat_number'] ?? '');
         if (empty($vatNumber)) {
-            $this->json(['success' => false, 'message' => 'Podaj numer VAT.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('vat_required')], 422)->send();
             return;
         }
         if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,12}$/', $vatNumber)) {
@@ -336,14 +336,14 @@ class ClientController extends Controller
     {
         $shopId = $this->getShopId();
         if (!$shopId) {
-            $this->json(['success' => false, 'message' => 'Brak identyfikatora sklepu.'], 403)->send();
+            $this->json(['success' => false, 'message' => panelMessage('no_shop')], 403)->send();
             return;
         }
         $request   = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
         $data      = $this->getJson($request);
         $vatNumber = trim($data['vat_number'] ?? '');
         if (empty($vatNumber)) {
-            $this->json(['success' => false, 'message' => 'Podaj numer VAT.'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('vat_required')], 422)->send();
             return;
         }
         if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,12}$/', $vatNumber)) {

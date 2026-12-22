@@ -109,7 +109,7 @@ class RoyaltyController extends Controller
         $filename = preg_replace('/[^\w\-.]+/u', '_', $filename) ?: ('royalty_invoice_' . $id . '.pdf');
 
         if (!$pdfData) {
-            $this->errors[] = 'Nie udało się pobrać PDF.';
+            $this->errors[] = panelMessage('pdf_failed');
             $this->show($id);
             return;
         }
@@ -139,7 +139,7 @@ class RoyaltyController extends Controller
             exit;
         }
 
-        $this->errors[] = 'Nie udalo sie zainicjowac platnosci. Sprobuj ponownie.';
+        $this->errors[] = panelMessage('payment_failed');
         $this->show($id);
     }
 

@@ -350,5 +350,12 @@
     "rate": "Przekroczono limit żądań.",
     "technical": "Błąd techniczny podczas przetwarzania dokumentu.",
     "future": "Przyszłe reguły Peppol wymagają uwagi administratora."
-  }
+  },
+  "invoice_month_title": "Niektóre transakcje są z innego miesiąca.",
+  "invoice_month_text": "Faktura dotyczyłaby innego miesiąca niż jej data. Sprawdź przed kontynuacją.",
+  "invoice_month_check": "Potwierdzam, że chcę zafakturować te transakcje.",
+  "invoice_month_confirm": "Potwierdź i wystaw fakturę",
+  "invoice_month_details": "Miesiąc faktury: {invoice}. Miesiąc tych transakcji: {months}.",
+  "credit_note_product_missing": "Nie znaleziono produktu.",
+  "credit_note_nothing": "Brak zmian"
 }

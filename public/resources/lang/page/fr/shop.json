@@ -134,5 +134,7 @@
   "combined_product_error": "Impossible de charger ou d’enregistrer les paramètres des produits composés.",
   "combined_product_price_invalid": "Saisissez un prix positif avec deux décimales au maximum.",
   "combined_product_inventory_required": "La vente dans ce magasin nécessite un registre de stock actif. Vous pouvez enregistrer les prix dès maintenant.",
-  "combined_product_forbidden": "Vous devez disposer des droits de gestion de ce magasin pour modifier les paramètres."
+  "combined_product_forbidden": "Vous devez disposer des droits de gestion de ce magasin pour modifier les paramètres.",
+  "edit": "Modifier",
+  "delete": "Supprimer"
 }

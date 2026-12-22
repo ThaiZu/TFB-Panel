@@ -135,12 +135,12 @@ class EmployeeEvaluationController extends Controller
         $data    = $this->getJson($request);
 
         if (empty($data) || !isset($data['rating'])) {
-            return $this->json(['success' => false, 'message' => 'Brak wymaganych danych (rating).'], 400);
+            return $this->json(['success' => false, 'message' => panelMessage('rating_required')], 400);
         }
 
         $rating = (int)$data['rating'];
         if ($rating < 1 || $rating > 5) {
-            return $this->json(['success' => false, 'message' => 'Ocena musi być z zakresu 1–5.'], 422);
+            return $this->json(['success' => false, 'message' => panelMessage('rating_range')], 422);
         }
 
         $payload = [

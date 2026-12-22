@@ -40,7 +40,7 @@ class MaterialOrderService {
         $items      = $data['items'] ?? [];
 
         if (empty($items)) {
-            return ['ok' => false, 'code' => 400, 'message' => 'Brak produktów w zamówieniu.'];
+            return ['ok' => false, 'code' => 400, 'message' => panelMessage('order_empty')];
         }
 
         if ($delivMode === 2) {
@@ -51,7 +51,7 @@ class MaterialOrderService {
             $items2 = $this->buildOrderItems($items, 2);
 
             if (empty($items1) || empty($items2)) {
-                return ['ok' => false, 'code' => 400, 'message' => 'Nieprawidłowy podział dostawy — jeden z odcinków jest pusty.'];
+                return ['ok' => false, 'code' => 400, 'message' => panelMessage('order_split_empty')];
             }
 
             $payload1 = [
@@ -77,7 +77,7 @@ class MaterialOrderService {
                 return [
                     'ok'      => false,
                     'code'    => $response['code'] ?? 500,
-                    'message' => $response['description'] ?? 'Błąd tworzenia podzielonego zamówienia.',
+                    'message' => $response['description'] ?? panelMessage('order_split_failed'),
                 ];
             }
 
@@ -88,7 +88,7 @@ class MaterialOrderService {
             $items1 = $this->buildOrderItems($items, 1);
 
             if (empty($items1)) {
-                return ['ok' => false, 'code' => 400, 'message' => 'Brak produktów do zamówienia.'];
+                return ['ok' => false, 'code' => 400, 'message' => panelMessage('order_empty')];
             }
 
             $payload = [

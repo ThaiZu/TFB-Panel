@@ -33,7 +33,7 @@ export async function api(endpoint, { method = 'GET', data = null, headers = {} 
 }
 
 
-export async function downloadPdf(endpoint, payload = {}, defaultFilename = "plik.pdf", method = "GET") {
+export async function downloadPdf(endpoint, payload = {}, defaultFilename = "document.pdf", method = "GET") {
     try {
 
         let fetchOptions = {
@@ -105,13 +105,13 @@ export async function downloadPdf(endpoint, payload = {}, defaultFilename = "pli
     } catch (err) {
         Swal.fire({
             icon: "error",
-            title: "Błąd",
+            title: errorTitle(),
             text: err.message || "PDF_DOWNLOAD_ERROR"
         });
     }
 }
 
-export async function downloadCsv(endpoint, payload = {}, defaultFilename = "plik.csv", method = "GET") {
+export async function downloadCsv(endpoint, payload = {}, defaultFilename = "export.csv", method = "GET") {
     try {
         let fetchOptions = {
             method: method.toUpperCase(),
@@ -182,7 +182,7 @@ export async function downloadCsv(endpoint, payload = {}, defaultFilename = "pli
     } catch (err) {
         Swal.fire({
             icon: "error",
-            title: "Błąd",
+            title: errorTitle(),
             text: err.message || "CSV_DOWNLOAD_ERROR"
         });
     }
@@ -243,3 +243,7 @@ export async function downloadCsv(endpoint, payload = {}, defaultFilename = "pli
 //     // Clean up
 //     URL.revokeObjectURL(objectUrl);
 // }
+
+function errorTitle() {
+    return {fr: 'Erreur', nl: 'Fout', it: 'Errore', pl: 'B\u0142\u0105d'}[document.documentElement.lang] || 'Error';
+}

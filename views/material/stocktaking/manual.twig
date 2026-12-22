@@ -376,8 +376,8 @@
             const invRows   = [];
             materialsInInventory.forEach(c => c.materials.forEach(m => invRows.push(m)));
             const extraRows = allMaterials.filter(m => !inventoryMaterialIds.has(m.id_material));
-            invRows.sort((a, b)   => a.name.localeCompare(b.name, 'pl', { sensitivity: 'base' }));
-            extraRows.sort((a, b) => a.name.localeCompare(b.name, 'pl', { sensitivity: 'base' }));
+            invRows.sort((a, b)   => a.name.localeCompare(b.name, window.panelLocale, { sensitivity: 'base' }));
+            extraRows.sort((a, b) => a.name.localeCompare(b.name, window.panelLocale, { sensitivity: 'base' }));
             return [...invRows, ...extraRows];
         }
 
@@ -553,7 +553,7 @@
                 ? `<div class="pack-btns">${packs.map(sz =>
                     `<button type="button" class="btn-pack"
                         onclick="incByPack(${m.id_material},${sz})"
-                        title="Dodaj ${sz} ${escapeHtml(m.unit || 'szt')}">+${sz}</button>`
+                        title="+${sz} ${escapeHtml(m.unit || 'szt')}">+${sz}</button>`
                   ).join('')}</div>`
                 : '';
 
@@ -697,7 +697,7 @@
                 !inventoryMaterialIds.has(m.id_material) && m.remaining_qty > 0
             );
             const all = [...invRows, ...extraRows];
-            all.sort((a, b) => a.name.localeCompare(b.name, 'pl', { sensitivity: 'base' }));
+            all.sort((a, b) => a.name.localeCompare(b.name, window.panelLocale, { sensitivity: 'base' }));
             return all;
         }
 

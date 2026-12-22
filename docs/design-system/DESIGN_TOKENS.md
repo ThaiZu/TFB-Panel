@@ -27,7 +27,7 @@ Historyczne tło `body` w layoucie bazowym pochodzi z `theme.background_color`. 
 | `--fb-surface` | `#fff` | Białe karty, pola, powierzchnia nawigacji |
 | `--fb-soft` | `#fbf9f5` | Jasna powierzchnia filtrów, nagłówków tabel, pustych stanów |
 | `--fb-text` | `#1c1a17` | Tekst podstawowy |
-| `--fb-muted` | `#7a736a` | Tekst pomocniczy, etykiety, neutralne statusy |
+| `--fb-muted` | `#6b645c` | Tekst pomocniczy, etykiety, neutralne statusy |
 | `--fb-border` | `#e6e0d8` | Granice powierzchni i separatory |
 | `--fb-control-border` | `#e6e0d8` | Obramowanie kontrolek |
 | `--fb-success` | `#3f7a52` | Pozytywny status i komunikat |

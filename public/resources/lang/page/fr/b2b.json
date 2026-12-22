@@ -176,5 +176,7 @@
   "vies_status_no_vat": "Veuillez saisir un numéro TVA.",
   "vies_status_not_found": "Introuvable dans VIES. Vérifiez le numéro TVA.",
   "vies_status_ok": "Données récupérées avec succès.",
-  "incomplete_clear_filter": "Effacer le filtre"
+  "incomplete_clear_filter": "Effacer le filtre",
+  "previous": "Précédent",
+  "next": "Suivant"
 }

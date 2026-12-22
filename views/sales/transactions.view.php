@@ -348,7 +348,7 @@
                                     row.cells[5].innerHTML = `<i class="icon dripicons-user"></i>`;
                                     row.cells[6].innerHTML = select.options[select.selectedIndex].text;
                                 }
-                                row.cells[7].innerHTML = `<button class="btn btn-outline-edit" onclick="runAssignTicket(${id_transaction})"><i class="icon dripicons-document-edit"></i></button>`;
+                                row.cells[7].innerHTML = `<button class="btn btn-outline-edit" aria-label="<?= $translations['edit'] ?>" onclick="runAssignTicket(${id_transaction})"><i class="icon dripicons-document-edit"></i></button>`;
 
 
                                 assign_customer_modal.hide();
@@ -453,7 +453,7 @@
                                 assign_client = res[i].client_name;
 
                                 if(res[i].id_invoice == null){
-                                    edit_client = `<button class="btn btn-outline-edit" onclick="runAssignTicket(${res[i].id})"><i class="icon dripicons-document-edit"></i></button>`;
+                                    edit_client = `<button class="btn btn-outline-edit" aria-label="<?= $translations['edit'] ?>" onclick="runAssignTicket(${res[i].id})"><i class="icon dripicons-document-edit"></i></button>`;
                                 }
                             }
                             row.insertCell(6).innerHTML = assign_client;

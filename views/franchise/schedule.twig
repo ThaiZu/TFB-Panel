@@ -451,6 +451,8 @@
                 var calendarEl = document.getElementById('calendar');
                 calendarInstance = new FullCalendar.Calendar(calendarEl, {
                     initialView: 'dayGridWeek',
+                    locale: window.panelLocale,
+                    buttonText: { today: {{ translations.today|json_encode|raw }} },
                     height: '400px',
                     firstDay: 1,
                     selectable: true,
@@ -464,16 +466,16 @@
                         hour12: false
                     },
                     eventContent: function(arg) {
-                        let startTime = arg.event.start ? arg.event.start.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '';
-                        let endTime = arg.event.end ? arg.event.end.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}) : '';
+                        let startTime = arg.event.start ? arg.event.start.toLocaleTimeString(window.panelLocale, {hour: '2-digit', minute: '2-digit'}) : '';
+                        let endTime = arg.event.end ? arg.event.end.toLocaleTimeString(window.panelLocale, {hour: '2-digit', minute: '2-digit'}) : '';
 
                         return {
                             html: `
-                        <div style="text-align: center; font-weight: bold; font-size: 13px;">
-                            ${startTime} - ${endTime}
+                        <div class="schedule-hours">
+                            <span>${startTime}</span><span class="schedule-hours-dash"> – </span><span>${endTime}</span>
                         </div>
                         <div style="text-align: center; font-size: 12px;">
-                            ${arg.event.title}
+                            ${arg.event.title || ''}
                         </div>
                     `
                         };
@@ -620,7 +622,7 @@
                         const parsed_end_date = res.data[i].work_date + "T" + res.data[i].end_hour;
                         calendarInstance.addEvent({
                             id: res.data[i].id_schedule,
-                            title: res.data[i].display_name,
+                            title: res.data[i].display_name || '',
                             start: parsed_start_date,
                             end: parsed_end_date,
                             color: "#e8f4f8",

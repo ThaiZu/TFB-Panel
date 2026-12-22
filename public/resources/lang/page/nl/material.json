@@ -392,5 +392,7 @@
     "allergen.title2": "Allergenen",
     "allergen.names": "Allergenen: {names}",
     "scheduled_price": "Geplande prijs",
-    "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd."
+    "op_panel_hint": "OPEN-prijzen worden in Admin ingesteld. Zonder centrale prijs moet u bij ontvangst een prijs voor uw winkel invoeren; zodra Admin de prijs instelt, is bewerken geblokkeerd.",
+    "contact_add_failed": "Het contact kon niet worden toegevoegd.",
+    "language": "Taal"
 }

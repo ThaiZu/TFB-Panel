@@ -20,6 +20,6 @@
             <dt>{{ translations.franchise_departure }}</dt><dd>{{ route.start_time }}</dd>
             <dt>{{ translations.franchise_orders }}</dt><dd>{{ route.order_count }}</dd>
         </dl>
-    {% include 'page_components/print_products.twig' with {lines: production, whole: true} %}
+    {% include 'franchise/print_products.twig' with {lines: production, whole: true} %}
 {% endif %}
 {% endblock %}

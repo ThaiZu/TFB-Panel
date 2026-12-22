@@ -70,7 +70,7 @@ class B2BClientService
         $payload = array_filter($allowed, fn($v) => $v !== null);
 
         if (empty($payload)) {
-            return ['success' => false, 'code' => 422, 'message' => 'Brak danych do zapisania.'];
+            return ['success' => false, 'code' => 422, 'message' => panelMessage('nothing_to_save')];
         }
 
         return $this->repository->upsertProfile($shopId, $clientId, $payload);

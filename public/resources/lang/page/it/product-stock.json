@@ -75,5 +75,6 @@
   "movement_reason_quality": "Qualità",
   "movement_reason_other_waste": "Altro scarto",
   "movement_reason_tasting": "Degustazione",
-  "movement_reason_order_sale": "Vendita ordine"
+  "movement_reason_order_sale": "Vendita ordine",
+  "date": "Data"
 }

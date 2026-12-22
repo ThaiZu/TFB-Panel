@@ -1432,13 +1432,13 @@ ${finalPrice.toFixed(2)}<br><span class="text-muted text-sm">(—)</span>`;
                                                     </td>
                                                     <td>
                                                         <a href="<?= ROOT ?>/Offer/manage/edit/<?= $row->getId() ?>"
-                                                           class="btn btn-warning btn-sm">
+                                                           class="btn btn-warning btn-sm" aria-label="<?= $translations['edit'] ?>">
                                                             <i class="icon dripicons-document-edit"></i>
                                                         </a>
                                                     </td>
                                                     <td>
                                                         <a href="<?= ROOT ?>/Offer/manage/delete/<?= $row->getId() ?>"
-                                                           class="btn btn-danger btn-sm">
+                                                           class="btn btn-danger btn-sm" aria-label="<?= $translations['delete'] ?>">
                                                             <i class="icon dripicons-trash"></i>
                                                         </a>
                                                     </td>

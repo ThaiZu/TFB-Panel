@@ -11,6 +11,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 <!DOCTYPE html>
 <html lang="<?= htmlspecialchars($langCode, ENT_QUOTES, 'UTF-8') ?>">
 <head>
+    <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
     <?= $shopContextHead ?? '' ?>
     <?php require __DIR__ . '/browser_telemetry.php'; ?>
     <meta charset="UTF-8">
@@ -175,6 +176,13 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         .navbar-status-muted {
             background: #eef1f4;
             color: #5c6670;
+        }
+
+        /* The shortcuts and the status go to the next line instead of widening the page. */
+        @media (max-width: 1799px) {
+            .navbar .container-fluid, .navbar .navbar-collapse, .navbar .navbar-center, .navbar .navbar-nav, .navbar .quick-tags { flex-wrap: wrap; row-gap: 8px; }
+            .navbar .navbar-collapse, .navbar .navbar-center { min-width: 0; }
+            #main .navbar { height: auto; }
         }
     </style>
     

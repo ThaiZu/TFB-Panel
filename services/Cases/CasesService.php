@@ -237,11 +237,11 @@ class CasesService
     public function getStatusOptions(): array
     {
         return [
-            'NEW'         => ['label' => 'Nowe',       'color' => 'blue'],
-            'IN_PROGRESS' => ['label' => 'W toku',     'color' => 'yellow'],
-            'RESOLVED'    => ['label' => 'Rozwiązane', 'color' => 'green'],
-            'CLOSED'      => ['label' => 'Zamknięte',  'color' => 'gray'],
-            'CANCELLED'   => ['label' => 'Anulowane',  'color' => 'red'],
+            'NEW'         => ['label' => panelMessage('case_new'), 'color' => 'blue'],
+            'IN_PROGRESS' => ['label' => panelMessage('case_in_progress'), 'color' => 'yellow'],
+            'RESOLVED'    => ['label' => panelMessage('case_resolved'), 'color' => 'green'],
+            'CLOSED'      => ['label' => panelMessage('case_closed'), 'color' => 'gray'],
+            'CANCELLED'   => ['label' => panelMessage('case_cancelled'), 'color' => 'red'],
         ];
     }
 }

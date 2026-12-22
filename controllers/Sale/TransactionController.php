@@ -69,7 +69,7 @@ class TransactionController extends Controller
         $data['b2c_clients'] = $this->clientService->getB2CClients();
 
         if (empty($data['transaction'])) {
-            $this->errors[] = 'Transakcja nie została znaleziona.';
+            $this->errors[] = panelMessage('transaction_not_found');
         }
 
         $data['errors'] = $this->errors;

@@ -48,6 +48,11 @@
 .fb-operations .fc .fc-col-header-cell { background: var(--fb-soft); }
 .fb-operations #currentPeriodsContainer > .card-header { background: var(--fb-soft) !important; color: var(--fb-text) !important; }
 .fb-operations .btn-check:checked + .btn-outline-primary { background: var(--fb-primary-soft); border-color: var(--fb-primary); color: var(--fb-primary); }
+.fb-operations .schedule-hours { text-align: center; font-size: 13px; }
+@media (max-width: 767px) {
+ .fb-operations .schedule-hours span { display: block; line-height: 1.3; }
+ .fb-operations .schedule-hours .schedule-hours-dash { display: none; }
+}
 @media (max-width: 575px) {
  .fb-operations .fc .fc-toolbar { flex-wrap: wrap; gap: 12px; }
  .fb-operations .sched-stat-card { padding: 12px; gap: 8px; }

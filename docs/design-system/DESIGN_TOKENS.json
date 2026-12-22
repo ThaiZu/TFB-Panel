@@ -47,7 +47,7 @@
           "--fb-surface": "#fff",
           "--fb-soft": "#fbf9f5",
           "--fb-text": "#1c1a17",
-          "--fb-muted": "#7a736a",
+          "--fb-muted": "#6b645c",
           "--fb-border": "#e6e0d8",
           "--fb-control-border": "#e6e0d8",
           "--fb-success": "#3f7a52",

@@ -391,7 +391,7 @@
                                 row.insertCell(4).innerHTML = res[i].accepting_employee_display_name;
                                 row.insertCell(5).innerHTML = res[i].issuing_employee_display_name;
                                 row.insertCell(6).innerHTML = `<button class="btn btn-info" onclick="showOrderDetails(${res[i].id})"><?=$translations['details']?></button>`
-                                row.insertCell(7).innerHTML = `<a href="<?=ROOT?>/ClientOrder/manage/edit/${res[i].id}" role="button" class="btn btn-warning"><i class="icon dripicons-document-edit"></i></a>`
+                                row.insertCell(7).innerHTML = `<a href="<?=ROOT?>/ClientOrder/manage/edit/${res[i].id}" role="button" class="btn btn-warning" aria-label="<?= $translations['edit'] ?>"><i class="icon dripicons-document-edit"></i></a>`
                             }
 
                             const sortedClients = Array.from(uniqueClients).sort((a, b) => a.localeCompare(b));

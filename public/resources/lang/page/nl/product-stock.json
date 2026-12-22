@@ -75,5 +75,6 @@
   "movement_reason_quality": "Kwaliteit",
   "movement_reason_other_waste": "Ander verlies",
   "movement_reason_tasting": "Proeven",
-  "movement_reason_order_sale": "Bestellingsverkoop"
+  "movement_reason_order_sale": "Bestellingsverkoop",
+  "date": "Datum"
 }

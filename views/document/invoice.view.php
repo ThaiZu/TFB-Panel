@@ -90,21 +90,21 @@
                                 <div class="d-flex align-items-start gap-2">
                                     <i class="icon dripicons-warning mt-1"></i>
                                     <div class="w-100">
-                                        <div class="fw-semibold mb-1">Wybrano transakcje spoza bieżącego miesiąca.</div>
+                                        <div class="fw-semibold mb-1"><?= $translations['invoice_month_title'] ?></div>
                                         <div class="small mb-3">
-                                            Próbujesz wystawić fakturę dla niewłaściwego miesiąca. Zaznaczone transakcje mają datę z innego miesiąca niż bieżący. Czy na pewno chcesz kontynuować?
+                                            <?= $translations['invoice_month_text'] ?>
                                         </div>
                                         <div id="invoice_month_warning_details_b2b" class="small mb-3"></div>
                                         <div class="form-check mb-3">
                                             <input class="form-check-input" type="checkbox" id="confirm_invoice_month_warning_b2b"
                                                    onchange="toggleInvoiceMonthConfirmButton()">
                                             <label class="form-check-label" for="confirm_invoice_month_warning_b2b">
-                                                Potwierdzam, że chcę wystawić fakturę dla zaznaczonych transakcji.
+                                                <?= $translations['invoice_month_check'] ?>
                                             </label>
                                         </div>
                                         <button class="btn btn-warning" type="button" id="confirm_generate_invoice_b2b_btn"
                                                 disabled onclick="confirmPendingInvoiceGeneration()">
-                                            Potwierdzam i wygeneruj
+                                            <?= $translations['invoice_month_confirm'] ?>
                                         </button>
                                     </div>
                                 </div>
@@ -296,7 +296,8 @@
 
                     const uniqueMonths = [...new Set(invalidTransactions.map(transaction => transaction.yearMonth))].join(', ');
                     const invoiceYearMonth = invalidTransactions[0].invoiceYearMonth;
-                    details.innerHTML = `Miesiąc daty wystawienia: <strong>${invoiceYearMonth}</strong>. Miesiące w zaznaczonych transakcjach spoza tego okresu: <strong>${uniqueMonths}</strong>.`;
+                    details.textContent = <?= json_encode($translations['invoice_month_details'], JSON_HEX_TAG) ?>
+                        .replace('{invoice}', invoiceYearMonth).replace('{months}', uniqueMonths);
                     warning.classList.remove('d-none');
                     warning.scrollIntoView({behavior: 'smooth', block: 'center'});
                 }

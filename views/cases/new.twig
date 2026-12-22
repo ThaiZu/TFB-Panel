@@ -237,7 +237,7 @@ window.CASES_CONFIG = {
 
                                         <div class="meeting-tile-date">
                                             <div class="day">{{ meeting.getMeetingDate()|date('d') }}</div>
-                                            <span class="mon">{{ meeting.getPolishMonth() }}</span>
+                                            <span class="mon">{{ meeting.getMonthShort() }}</span>
                                         </div>
 
                                         <div class="meeting-info">
@@ -259,7 +259,7 @@ window.CASES_CONFIG = {
                                                 <span>
                                                     <i class="bi bi-clock me-1"></i>
                                                     {{ meeting.getDayOfWeek()|capitalize }},
-                                                    {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getPolishMonthFull() }}
+                                                    {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getMonthFull() }}
                                                     {{ meeting.getMeetingDate()|date('Y') }}
                                                     · {{ meeting.getMeetingTime()|slice(0, 5) }}
                                                 </span>

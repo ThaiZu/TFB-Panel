@@ -60,7 +60,7 @@ class App {
                     $controller = $container->get($controllerFQCN);
                 } catch (Exception $e) {
                     http_response_code(500);
-                    echo "Błąd DI: " . $e->getMessage();
+                    echo "Panel startup error: " . $e->getMessage();
                     exit;
                 }
 

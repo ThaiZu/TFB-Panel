@@ -350,5 +350,12 @@
     "rate": "Troppe richieste.",
     "technical": "Errore tecnico durante l’elaborazione.",
     "future": "Chiedi all’amministratore di verificare le future regole Peppol."
-  }
+  },
+  "invoice_month_title": "Alcune transazioni sono di un altro mese.",
+  "invoice_month_text": "La fattura riguarderebbe un mese diverso dalla sua data. Controlla prima di continuare.",
+  "invoice_month_check": "Confermo di voler fatturare queste transazioni.",
+  "invoice_month_confirm": "Conferma e crea la fattura",
+  "invoice_month_details": "Mese della fattura: {invoice}. Mese delle transazioni interessate: {months}.",
+  "credit_note_product_missing": "Prodotto non trovato.",
+  "credit_note_nothing": "Niente da correggere"
 }

@@ -134,5 +134,7 @@
   "combined_product_error": "Impossibile caricare o salvare le impostazioni dei prodotti combinati.",
   "combined_product_price_invalid": "Inserisci un prezzo positivo con un massimo di due decimali.",
   "combined_product_inventory_required": "Per vendere in questo negozio serve un registro di magazzino attivo. Puoi salvare i prezzi anche ora.",
-  "combined_product_forbidden": "Per modificare le impostazioni occorrono i permessi di gestione del negozio."
+  "combined_product_forbidden": "Per modificare le impostazioni occorrono i permessi di gestione del negozio.",
+  "edit": "Modifica",
+  "delete": "Elimina"
 }

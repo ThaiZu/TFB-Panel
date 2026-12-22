@@ -334,5 +334,10 @@
   "nav_group_management": "Gestione",
   "nav_group_help": "Aiuto e impostazioni",
   "nav_sale_availability": "Disponibilità alla vendita",
-  "nav_availability_periods": "Periodi di disponibilità"
+  "nav_availability_periods": "Periodi di disponibilità",
+  "user_menu": "Il mio account",
+  "edit": "Modifica",
+  "delete": "Elimina",
+  "save": "Salva",
+  "details": "Dettagli"
 }

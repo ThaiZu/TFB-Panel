@@ -134,5 +134,7 @@
   "combined_product_error": "Could not load or save combined product settings.",
   "combined_product_price_invalid": "Enter a positive price with up to two decimal places.",
   "combined_product_inventory_required": "Sales at this shop require an active stock ledger. You can save the prices now.",
-  "combined_product_forbidden": "You need permission to manage this shop to change the settings."
+  "combined_product_forbidden": "You need permission to manage this shop to change the settings.",
+  "edit": "Edit",
+  "delete": "Delete"
 }
