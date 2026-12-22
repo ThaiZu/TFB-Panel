@@ -7,19 +7,15 @@
 {% set isGroup   = meeting.isGroup() %}
 {% set daysUntil = meeting.getDaysUntil() %}
 {% if cancelled %}
-    {% set accentColor = '#adb5bd' %}
     {% set accentClass = 'bg-secondary' %}
     {% set dateTextClass = 'text-white' %}
 {% elseif isPast %}
-    {% set accentColor = '#dee2e6' %}
     {% set accentClass = 'bg-secondary bg-opacity-25' %}
     {% set dateTextClass = 'text-secondary' %}
 {% elseif daysUntil is not null and daysUntil <= 3 %}
-    {% set accentColor = '#ffc107' %}
     {% set accentClass = 'bg-warning' %}
     {% set dateTextClass = 'text-dark' %}
 {% else %}
-    {% set accentColor = '#0d6efd' %}
     {% set accentClass = 'bg-primary' %}
     {% set dateTextClass = 'text-white' %}
 {% endif %}
@@ -28,8 +24,7 @@
 <div class="meeting-item list-group-item p-0 border-0 mb-3"
      data-type="{{ isGroup ? 'group' : 'individual' }}"
      data-cancelled="{{ cancelled ? '1' : '0' }}">
-<div class="card border-0 shadow-sm overflow-hidden {{ cancelled ? 'opacity-75' : '' }}"
-     style="border-left: 4px solid {{ accentColor }} !important;">
+<div class="card overflow-hidden {{ cancelled ? 'opacity-75' : '' }}">
     <div class="card-body px-4 py-3">
         {# ==== WIERSZ 1 - naglowek ==== #}
         <div class="d-flex align-items-start justify-content-between gap-3 mb-2">
@@ -39,19 +34,19 @@
                     {{ meeting.getTitle() }}
                 </span>
                 {% if isGroup %}
-                    <span class="badge rounded-pill border px-2 py-1"
-                          style="background:#dbeafe; color:#1d4ed8; border-color:#bfdbfe !important; font-weight:500">
+                    <span class="badge p-0"
+                          style="background:none; color:var(--fb-muted)">
                         <i class="bi bi-people-fill me-1"></i>{{ translations.type_group }}
                     </span>
                 {% else %}
-                    <span class="badge rounded-pill border px-2 py-1"
-                          style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd !important; font-weight:500">
+                    <span class="badge p-0"
+                          style="background:none; color:var(--fb-muted)">
                         <i class="bi bi-person-fill me-1"></i>{{ translations.type_individual }}
                     </span>
                 {% endif %}
                 {% if cancelled %}
-                    <span class="badge rounded-pill border px-2 py-1"
-                          style="background:#fee2e2; color:#b91c1c; border-color:#fecaca !important; font-weight:500">
+                    <span class="badge p-0"
+                          style="background:none; color:var(--fb-danger)">
                         <i class="bi bi-x-circle me-1"></i>{{ translations.status_cancelled }}
                     </span>
                 {% endif %}
@@ -106,7 +101,7 @@
         {# ==== Agenda ==== #}
         {% if meeting.getAgenda() %}
             <p class="mb-2 text-secondary"
-               style="font-size:0.83rem; max-width:600px; border-left:3px solid #e9ecef; padding-left:.65rem">
+               style="font-size:0.83rem; max-width:600px;">
                 {{ meeting.getAgenda() }}
             </p>
         {% endif %}

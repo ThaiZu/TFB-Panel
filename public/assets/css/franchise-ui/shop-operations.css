@@ -184,7 +184,7 @@
     .task-desc   { font-size: .75rem; color: #6c757d; margin-top: .15rem; }
     .task-meta   { display: flex; gap: .5rem; margin-top: .25rem; flex-wrap: wrap; }
     .task-badge  {
-        border-radius: 999px; font-size: .65rem; font-weight: 700;
+        border-radius: 6px; font-size: .65rem; font-weight: 700;
         padding: .15rem .5rem; display: inline-block;
     }
     .task-badge.mandatory { background: #fef2f2; color: #dc2626; }

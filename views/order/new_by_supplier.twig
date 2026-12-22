@@ -45,7 +45,7 @@
 .tier-badge.free .tier-price{color:#198754}
 .tier-sub{font-size:10px;color:var(--fb-muted);margin-top:2px}
 .slider-row{display:flex;align-items:center;gap:12px}
-.sum-card{background:#fff;border:1.5px solid #e0e0e0;border-radius:8px;padding:14px 16px}
+.sum-card{background:#fff;border:1px solid var(--fb-border);border-radius:8px;padding:14px 16px}
 .sum-card-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--fb-muted);display:block;margin-bottom:5px}
 .sum-card-value{font-family:monospace;font-size:20px;font-weight:500}
 .param-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
@@ -871,7 +871,7 @@ function renderStep1Totals(){
     sc.style.display='';
     var si=function(lbl,val,color){
         return '<div class="col">'
-            +'<div class="sum-card" style="border-top:3px solid '+(color||'#6b7280')+'">'
+            +'<div class="sum-card">'
             +'<span class="sum-card-label">'+lbl+'</span>'
             +'<div class="sum-card-value" style="font-size:18px;color:'+(color||'var(--fb-text)')+'">'+val+'</div>'
             +'</div></div>';
@@ -1121,11 +1121,11 @@ function renderTotals(){
     if(sc){
         var fl=function(f){return f===0?'<span class="text-success">'+TRANS.port_short+'</span>':'<span class="text-warning">+'+fN(f,2)+' '+TRANS.port_short+'</span>';};
         if(isSplit){
-            sc.innerHTML='<div class="col-md-4"><div class="sum-card" style="border-top:3px solid var(--fb-primary)"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:var(--fb-primary)">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
-                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #198754"><span class="sum-card-label">'+TRANS.delivery_2+'</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
-                +'<div class="col-md-4"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
+            sc.innerHTML='<div class="col-md-4"><div class="sum-card"><span class="sum-card-label">'+TRANS.delivery_1+'</span><div class="sum-card-value" style="color:var(--fb-primary)">'+fN(tot1,2)+'</div>'+fl(f1)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card"><span class="sum-card-label">'+TRANS.delivery_2+'</span><div class="sum-card-value" style="color:#198754">'+fN(tot2,2)+'</div>'+fl(f2)+'</div></div>'
+                +'<div class="col-md-4"><div class="sum-card"><span class="sum-card-label">'+TRANS.total+'</span><div class="sum-card-value">'+fN(totG,2)+'</div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div>';
         } else {
-            sc.innerHTML='<div class="col-md-6"><div class="sum-card" style="border-top:3px solid #111"><span class="sum-card-label">'+TRANS.total_order+'</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div></div>';
+            sc.innerHTML='<div class="col-md-6"><div class="sum-card"><span class="sum-card-label">'+TRANS.total_order+'</span><div class="sum-card-value">'+fN(tot1,2)+'</div>'+fl(f1)+'<div><small class="text-muted">'+t.qty+' '+TRANS.carton_short+' · '+t.refs+' '+TRANS.refs_short+'</small></div></div></div>';
         }
     }
     var foot=document.getElementById('orderFoot');if(!foot)return;

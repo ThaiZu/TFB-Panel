@@ -48,7 +48,7 @@ Nagłówek tabeli ma tło `#fbf9f5`, font 10,5 px / 400, interlinię 1,5 i odst�
 
 - Porównywalne liczby układaj w kolumnach o stałym wyrównaniu. Raport sprzedaży używa cyfr tabelarycznych i wyrównania kwot do prawej. Wiersz ceny obejmuje jednoznaczną jednostkę lub walutę. Marża ma jednostkę procentową. Daty, ceny i ilości pokazuj zgodnie z językiem i znaczeniem danych.
 - Wyraźnie oznacz **brutto, netto, VAT, okres i zakres porównania**. Stan bez wyniku lub bez kompletnego kosztu może użyć kreski **—** z objaśnieniem. Zero pozostaje wartością liczbową. Kwota dzienna raportu i miara dla wybranej godziny mają osobne etykiety.
-- Wspólny status to słowo, którego kolor oznacza stan: szary neutralny, ochra planowany, zieleń pozytywny, bordo ujemny. Bez pastylek i bez kolorowych pasków na krawędzi karty. Miejscowe statusy katalogu i magazynu zachowują własne reguły. Przydzielaj kolor tylko wtedy, gdy jego znaczenie jest czytelne dla użytkownika.
+- Wspólny status to słowo, którego kolor oznacza stan: szary neutralny, ochra planowany, zieleń pozytywny, bordo ujemny. Bez pastylek i bez kolorowych pasków na krawędzi karty. Katalog, faktury, zgłoszenia i zespół stosują tę samą zasadę. Kolor trasy dostawy pokazuje mały kwadrat na karcie, bo łączy ją z linią na mapie. Przydzielaj kolor tylko wtedy, gdy jego znaczenie jest czytelne dla użytkownika.
 - Ostrzeżenie, błąd i pusty wynik mają różne znaczenia. Umieść błąd przy obszarze, którego dotyczy, i udostępnij ponowienie, jeśli wzorzec je wspiera. Komunikat po zawężeniu powinien ułatwiać powrót do listy. Podczas zapisu blokuj ponowne wysłanie tej samej akcji, zachowując kontekst strony.
 
 ## Układy do odtworzenia
