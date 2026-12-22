@@ -79,6 +79,16 @@ return function (RouteCollector $r) {
         'method' => 'getMonthlyReportCSV'
     ]);
 
+    $r->addRoute('GET', '/ajax/reports/sales/daily/export', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'getDailySalesExport'
+    ]);
+
+    $r->addRoute('GET', '/ajax/reports/sales/daily/export/day', [
+        'controller' => \App\User\Controllers\Document\SalesReportController::class,
+        'method' => 'readDailySalesExportDay'
+    ]);
+
     $r->addRoute('GET', '/ajax/reports/sales/daily/cash-flow/csv', [
         'controller' => \App\User\Controllers\Document\SalesReportController::class,
         'method' => 'getDailyCashFlowCSV'

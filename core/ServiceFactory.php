@@ -254,6 +254,10 @@ class ServiceFactory {
         return new ReportService($reportRepository);
     }
 
+    public function createDailySalesExportService() {
+        return new \App\User\Services\Report\DailySalesExportService(new \App\User\Repositories\Report\DailySalesExportRepository($this->apiClient), new \App\User\Services\Report\SalesExportStore());
+    }
+
     public function createShopCostService() {
         $shopCostRepository = new ShopCostRepository($this->apiClient);
         return new ShopCostService($shopCostRepository);
