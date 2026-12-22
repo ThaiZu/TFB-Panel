@@ -124,7 +124,7 @@ class SalesReportController extends Controller
         return $response;
     }
 
-    /** All sales of the days read before: the Excel workbook (eight sheets) or the CSV of the sold lines. */
+    /** All sales of the days read before: the Excel workbook (nine sheets) or the CSV of the sold lines. */
     public function getDailySalesExport(): Response
     {
         [$query, $labels, $language, $period, $key] = $this->dailySalesExportRequest();
@@ -136,7 +136,7 @@ class SalesReportController extends Controller
         $memory = ini_parse_quantity((string)ini_get('memory_limit'));
         if ($memory > 0 && $memory < 384 * 1024 * 1024) @ini_set('memory_limit', '384M');
         try {
-            $sales = $this->dailySalesExportService->sales((int)\GlobalRegistry::get('user')->getIdShop(), $key, $period, $labels);
+            $sales = $this->dailySalesExportService->sales((int)\GlobalRegistry::get('user')->getIdShop(), $key, $period, $labels, $format === 'xlsx');
         } catch (\RuntimeException $e) {
             return $this->dailySalesExportError($labels['dse_read_error'], in_array($e->getCode(), [403, 409], true) ? $e->getCode() : 502);
         }

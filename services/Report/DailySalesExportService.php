@@ -63,10 +63,11 @@ class DailySalesExportService
 
     /**
      * The sales of a period whose days were all read; null when nothing was sold.
+     * With $withOrders, also the orders planned in the period (null when unreadable).
      *
      * @throws \RuntimeException when a day is missing (code 409)
      */
-    public function sales(int $shop, string $key, array $period, array $labels): ?array
+    public function sales(int $shop, string $key, array $period, array $labels, bool $withOrders = false): ?array
     {
         if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
         $days = [];
@@ -75,7 +76,27 @@ class DailySalesExportService
             $days[$day] = $this->store->get(self::storeKey($shop, $key, $period), $day) ?? throw new \RuntimeException('Day not read', 409);
             $sold = $sold || $days[$day]['tickets'];
         }
-        return $sold ? self::compute($days, $this->repository->shop($shop), $labels) : null;
+        if (!$sold) return null;
+        $sales = self::compute($days, $this->repository->shop($shop), $labels);
+        return $withOrders ? $sales + ['orders' => $this->orders($shop, $period, $sales['tickets'], $labels)] : $sales;
+    }
+
+    /** An order has the number of its ticket only as an id: a ticket of another day is read on its own. */
+    private function orders(int $shop, array $period, array $tickets, array $labels): ?array
+    {
+        $rows = $this->repository->orders($shop, $period[0], end($period));
+        if ($rows === null) return null;
+        $rows = array_filter($rows, static fn ($row) => ($row['non_collection_id_reason'] ?? null) === null
+            && in_array(substr((string)($row['pick_up_datetime'] ?? ''), 0, 10), $period, true));
+        $tickets = array_column($tickets, null, 'id');
+        $elsewhere = array_diff(array_unique(array_filter(array_map(static fn ($row) => (int)($row['id_transaction'] ?? 0), $rows))), array_keys($tickets));
+        foreach ($this->repository->ticketDetails($shop, $elsewhere) as $id => $row) {
+            $day = substr((string)($row['insert_timestamp'] ?? $row['insert_time'] ?? ''), 0, 10);
+            $tickets[$id] = self::ticket(preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '', ['id' => $id] + $row, $labels);
+        }
+        $orders = array_map(static fn ($row) => self::order($row, $tickets, $labels), $rows);
+        usort($orders, static fn ($a, $b) => [$a['planned'], $a['id']] <=> [$b['planned'], $b['id']]);
+        return $orders;
     }
 
     private static function storeKey(int $shop, string $key, array $period): string
@@ -247,6 +268,52 @@ class DailySalesExportService
             'net' => null,
             'vat' => null,
         ];
+    }
+
+    /** An order of a past day. The ticket gives its number, its day and the payment. */
+    private static function order(array $row, array $tickets, array $labels): array
+    {
+        $ticketId = (int)($row['id_transaction'] ?? 0);
+        $ticket = $tickets[$ticketId] ?? null;
+        $client = is_array($row['client'] ?? null) ? $row['client'] : [];
+        $company = trim((string)($client['company_name'] ?? ''));
+        $customer = (int)($row['id_client'] ?? $client['id'] ?? 0) ?: null;
+        $name = $company !== '' ? $company : trim(($client['name'] ?? '') . ' ' . ($client['surname'] ?? ''));
+        $webshop = !empty($row['is_webshop']);
+        $paidOnline = $webshop && strtolower((string)($row['payment_status'] ?? '')) === 'paid';
+        if ($ticket !== null) $payment = $ticket['payment'];
+        elseif ($paidOnline) $payment = $labels['dse_webshop'];
+        else $payment = $ticketId > 0 ? self::payment(($row['id_payment_type'] ?? null) ?: null, $labels) : null;
+        return [
+            'id' => (int)$row['id'],
+            'planned' => substr(str_replace('T', ' ', (string)$row['pick_up_datetime']), 0, 16),
+            'customer' => $name !== '' ? $name : ($customer === null ? $labels['dse_counter'] : self::fill($labels['dse_customer_number'], $customer)),
+            'customerId' => $customer,
+            'typeLabel' => $labels[$company !== '' || !empty($client['is_b2b']) ? 'dse_business' : 'dse_private'],
+            'channel' => $labels[$webshop ? 'dse_webshop' : 'dse_counter'],
+            'state' => $labels['dse_order_' . self::orderState($row, $ticketId > 0 || $paidOnline)],
+            'payment' => $payment,
+            'hasTicket' => $ticketId > 0,
+            'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
+            'ticketDay' => ($ticket['day'] ?? '') ?: null,
+            'gross' => round((float)($row['total_value'] ?? 0), 2),
+        ];
+    }
+
+    /** Same rule as the orders of the franchisee dashboard: once paid, an order of a past day was handed over. */
+    private static function orderState(array $row, bool $paid): string
+    {
+        $status = strtolower((string)($row['order_status'] ?? ''));
+        $id = (int)($row['id_order_status'] ?? 0);
+        if (($row['issuing_timestamp'] ?? null) !== null || $status === 'picked_up' || $id === 3) return 'handed_over';
+        if ($status === 'unpicked' || $id === 4) return 'not_collected';
+        if ($paid) return 'handed_over';
+        if ($status === 'completed' || $id === 2 || ($row['completion_timestamp'] ?? null) !== null) return 'ready';
+        if ($status === 'in_production' || $id === 5) return 'in_production';
+        if ($status === 'new' || $id === 1 || ($status === '' && $id === 0)) {
+            return !empty($row['is_webshop']) && strtolower((string)($row['payment_status'] ?? '')) === 'pending' ? 'payment_pending' : 'new';
+        }
+        return 'unknown';
     }
 
     private static function payment(mixed $type, array $labels): string

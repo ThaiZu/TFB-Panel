@@ -2,10 +2,10 @@
 
 namespace App\User\Services\Report;
 
-/** The files of the sales export of a day or a period: the Excel workbook with eight sheets and the CSV of the sold lines. */
+/** The files of the sales export of a day or a period: the Excel workbook with nine sheets and the CSV of the sold lines. */
 class DailySalesWorkbook
 {
-    public const SHEETS = ['summary', 'tickets', 'lines', 'sellers', 'hours', 'products', 'customers', 'cash'];
+    public const SHEETS = ['summary', 'tickets', 'lines', 'sellers', 'hours', 'products', 'customers', 'cash', 'orders'];
     private const DECIMALS = ['en' => ['.', ','], 'nl' => [',', '.'], 'it' => [',', '.']];
 
     public function __construct(private array $labels, private string $currency, private string $language) {}
@@ -90,6 +90,7 @@ class DailySalesWorkbook
                 'after' => $this->correctionRows($sales['corrections'], $summary),
             ],
         ];
+        $sheets['orders'] = $this->orderSheet($sales['orders'] ?? null);
         $days = $summary['days'];
         $range = count($days) > 1;
         // Over several days, each ticket, line and correction starts with its date.
@@ -111,6 +112,24 @@ class DailySalesWorkbook
                 'headers' => [...($range && in_array($key, ['tickets', 'lines'], true) ? [$this->text('date_column')] : []), ...explode('|', $this->text("headers_$key"))]] + $sheets[$key];
         }
         return $named;
+    }
+
+    /** The orders planned in the period (null when unreadable), apart from the sales: those with a ticket are already in them. */
+    private function orderSheet(?array $orders): array
+    {
+        $sheet = ['formats' => [10 => 'money'], 'widths' => [13, 17, 24, 10, 12, 11, 15, 12, 12, 15, 14]];
+        if (!$orders) return $sheet + ['rows' => [], 'filter' => false, 'after' => [['type' => 'row', 'values' => [$this->text($orders === null ? 'orders_unreadable' : 'no_orders')]]]];
+        $sum = static fn (array $rows) => round((float)array_sum(array_column($rows, 'gross')), 2);
+        $with = array_filter($orders, static fn ($o) => $o['hasTicket']);
+        $without = array_filter($orders, static fn ($o) => !$o['hasTicket']);
+        $blank = array_fill(0, 9, null);
+        $line = fn (string $key, array $rows) => ['type' => 'row', 'values' => [$this->text($key, ['{n}' => (string)count($rows)]), ...$blank, ['value' => $sum($rows), 'format' => 'money']]];
+        return $sheet + [
+            'rows' => array_map(static fn ($o) => [$o['id'], self::moment($o['planned']), $o['customer'], $o['customerId'], $o['typeLabel'], $o['channel'], $o['state'], $o['payment'],
+                $o['ticket'], $o['ticketDay'] === null ? null : self::date($o['ticketDay']), $o['gross']], $orders),
+            'total' => [$this->text('total'), ...$blank, $sum($orders)],
+            'after' => [$line('orders_with_ticket', $with), $line('orders_without_ticket', $without)],
+        ];
     }
 
     /** Semicolons, decimal commas and a BOM: it opens as is in Excel. */

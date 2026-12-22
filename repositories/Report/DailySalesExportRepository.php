@@ -61,6 +61,16 @@ class DailySalesExportRepository
         return $details;
     }
 
+    /** Orders planned from $from to $to; null when they could not be read. */
+    public function orders(int $shop, string $from, string $to): ?array
+    {
+        $response = $this->read(['orders' => "/shops/$shop/client-orders?" . http_build_query(['date_from' => $from, 'date_to' => $to])], 40)['orders'];
+        // The API answers "none" with a 404.
+        if ($response['code'] === 404 && str_starts_with((string)($response['data']['description'] ?? ''), 'NO_ORDERS')) return [];
+        $orders = self::rowsOf($response);
+        return $orders === null ? null : array_values(array_filter($orders, static fn ($row) => (int)($row['id'] ?? 0) > 0 && self::ofShop($row, $shop)));
+    }
+
     /** Parallel reads; those that got no usable answer are asked once more. */
     private function read(array $endpoints, int $timeoutSeconds): array
     {
