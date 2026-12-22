@@ -65,7 +65,7 @@
     "dse_to": "Do",
     "dse_progress": "Dzień {n} z {total}",
     "dse_date_column": "Data",
-    "dse_invalid_period": "Wybierz miniony okres, najwyżej 31 dni, z ostatnich 400 dni.",
+    "dse_invalid_period": "Wybierz najwyżej 31 minionych dni, z ostatnich 400 dni. Dla zamówień do 60 dni naprzód.",
     "dse_read_error_day": "Nie udało się odczytać sprzedaży ({day}). Spróbuj ponownie.",
     "dse_note_summary_range": "Paragony z tego okresu, odczytane z TF Buddy.",
     "dse_note_cash_range": "Wpłaty z tego okresu według formy płatności.",

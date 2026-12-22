@@ -65,7 +65,7 @@
     "dse_to": "Tot en met",
     "dse_progress": "Dag {n} van {total}",
     "dse_date_column": "Datum",
-    "dse_invalid_period": "Kies een voorbije periode van hoogstens 31 dagen, binnen de laatste 400 dagen.",
+    "dse_invalid_period": "Kies hoogstens 31 voorbije dagen, binnen de laatste 400 dagen. Voor de bestellingen tot 60 dagen vooruit.",
     "dse_read_error_day": "De verkoop van {day} kon niet worden gelezen. Probeer opnieuw.",
     "dse_note_summary_range": "De tickets van de periode, gelezen in TF Buddy.",
     "dse_note_cash_range": "De ontvangsten van de periode per betaalwijze.",

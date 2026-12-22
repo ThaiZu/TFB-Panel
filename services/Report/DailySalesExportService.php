@@ -6,13 +6,17 @@ use App\User\Repositories\Report\DailySalesExportRepository;
 
 /**
  * All sales of a past day or period: tickets, sold lines and their totals by seller, hour, product, customer and payment.
+ * From today on a period has no sales yet, only the orders planned.
  * Same figures and rules as the daily sales export of the franchisee dashboard. A customer is a name and a number,
  * never an e-mail address or a phone number.
  */
 class DailySalesExportService
 {
     public const MAX_AGE_DAYS = 400;
+    /** Past days of a period: each of them is read ticket by ticket. */
     public const MAX_DAYS = 31;
+    /** How far ahead the orders go. */
+    public const MAX_AHEAD_DAYS = 60;
     private const PAYMENTS = [0 => 'dse_unpaid', 1 => 'dse_cash', 2 => 'dse_card', 7 => 'dse_payonic', 15 => 'dse_webshop'];
 
     public function __construct(private DailySalesExportRepository $repository, private SalesExportStore $store) {}
@@ -22,23 +26,28 @@ class DailySalesExportService
         return (new \DateTimeImmutable($day . ' 12:00:00'))->modify(sprintf('%+d day', $days))->format('Y-m-d');
     }
 
-    /** A day before today, at most MAX_AGE_DAYS old; null otherwise. */
+    /** A day at most MAX_AGE_DAYS old and at most MAX_AHEAD_DAYS ahead; null otherwise. */
     public static function validDay(string $day, string $today): ?string
     {
         $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $day);
-        return $date && $date->format('Y-m-d') === $day && $day < $today && $day >= self::shiftDay($today, -self::MAX_AGE_DAYS) ? $day : null;
+        return $date && $date->format('Y-m-d') === $day && $day <= self::shiftDay($today, self::MAX_AHEAD_DAYS) && $day >= self::shiftDay($today, -self::MAX_AGE_DAYS) ? $day : null;
     }
 
-    /** The past days from $from to $to, at most MAX_DAYS; null when the period is not valid. */
+    /** The days from $from to $to, at most MAX_DAYS of them past; null when the period is not valid. */
     public static function period(string $from, string $to, string $today): ?array
     {
         if (self::validDay($from, $today) === null || self::validDay($to, $today) === null || $from > $to) return null;
         $days = [];
         for ($day = $from; $day <= $to; $day = self::shiftDay($day, 1)) {
-            if (count($days) === self::MAX_DAYS) return null;
             $days[] = $day;
         }
-        return $days;
+        return count(self::pastDays($days, $today)) > self::MAX_DAYS ? null : $days;
+    }
+
+    /** The days of a period with sales to read: today is not over yet. */
+    public static function pastDays(array $period, string $today): array
+    {
+        return array_values(array_filter($period, static fn ($day) => $day < $today));
     }
 
     /** How far back the comparison is: whole weeks, so that the weekdays are the same and no day is in both periods. */
@@ -52,37 +61,42 @@ class DailySalesExportService
      *
      * @throws \RuntimeException when the tickets, or the lines of all of them, cannot be read
      */
-    public function readDay(int $shop, string $key, array $period, string $day): void
+    public function readDay(int $shop, string $key, array $period, string $day, ?string $today = null): void
     {
         if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
-        $data = $this->repository->day($shop, $day, self::shiftDay($day, -self::daysBack(count($period))));
+        $data = $this->repository->day($shop, $day, self::shiftDay($day, -self::daysBack(count(self::pastDays($period, $today ?? date('Y-m-d'))))));
         $data['details'] = $this->repository->ticketDetails($shop, array_column($data['tickets'], 'id'));
         if ($data['tickets'] && !$data['details']) throw new \RuntimeException('Ticket lines unavailable', 502);
         $this->store->put(self::storeKey($shop, $key, $period), $day, self::useful($data));
     }
 
     /**
-     * The sales of a period whose days were all read; null when nothing was sold.
-     * With $withOrders, also the orders planned in the period (null when unreadable).
+     * The sales of a period whose past days were all read; null when there is nothing to export.
+     * With $withOrders, also the orders planned in the period (null when unreadable), alone when nothing was sold.
      *
-     * @throws \RuntimeException when a day is missing (code 409)
+     * @throws \RuntimeException when a past day is missing (code 409), or when the orders are unreadable and nothing was sold
      */
-    public function sales(int $shop, string $key, array $period, array $labels, bool $withOrders = false): ?array
+    public function sales(int $shop, string $key, array $period, array $labels, bool $withOrders = false, ?string $today = null): ?array
     {
         if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
+        $today ??= date('Y-m-d');
         $days = [];
         $sold = false;
-        foreach ($period as $day) {
+        foreach (self::pastDays($period, $today) as $day) {
             $days[$day] = $this->store->get(self::storeKey($shop, $key, $period), $day) ?? throw new \RuntimeException('Day not read', 409);
             $sold = $sold || $days[$day]['tickets'];
         }
-        if (!$sold) return null;
+        if (!$sold) {
+            if (!$withOrders) return null;
+            $orders = $this->orders($shop, $period, [], $labels, $today) ?? throw new \RuntimeException('Orders unavailable', 502);
+            return $orders ? ['period' => $period, 'orders' => $orders] : null;
+        }
         $sales = self::compute($days, $this->repository->shop($shop), $labels);
-        return $withOrders ? $sales + ['orders' => $this->orders($shop, $period, $sales['tickets'], $labels)] : $sales;
+        return $withOrders ? $sales + ['period' => $period, 'orders' => $this->orders($shop, $period, $sales['tickets'], $labels, $today)] : $sales;
     }
 
     /** An order has the number of its ticket only as an id: a ticket of another day is read on its own. */
-    private function orders(int $shop, array $period, array $tickets, array $labels): ?array
+    private function orders(int $shop, array $period, array $tickets, array $labels, string $today): ?array
     {
         $rows = $this->repository->orders($shop, $period[0], end($period));
         if ($rows === null) return null;
@@ -94,7 +108,7 @@ class DailySalesExportService
             $day = substr((string)($row['insert_timestamp'] ?? $row['insert_time'] ?? ''), 0, 10);
             $tickets[$id] = self::ticket(preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '', ['id' => $id] + $row, $labels);
         }
-        $orders = array_map(static fn ($row) => self::order($row, $tickets, $labels), $rows);
+        $orders = array_map(static fn ($row) => self::order($row, $tickets, $labels, $today), $rows);
         usort($orders, static fn ($a, $b) => [$a['planned'], $a['id']] <=> [$b['planned'], $b['id']]);
         return $orders;
     }
@@ -270,8 +284,8 @@ class DailySalesExportService
         ];
     }
 
-    /** An order of a past day. The ticket gives its number, its day and the payment. */
-    private static function order(array $row, array $tickets, array $labels): array
+    /** An order planned in the period. The ticket gives its number, its day and the payment. */
+    private static function order(array $row, array $tickets, array $labels, string $today): array
     {
         $ticketId = (int)($row['id_transaction'] ?? 0);
         $ticket = $tickets[$ticketId] ?? null;
@@ -291,7 +305,7 @@ class DailySalesExportService
             'customerId' => $customer,
             'typeLabel' => $labels[$company !== '' || !empty($client['is_b2b']) ? 'dse_business' : 'dse_private'],
             'channel' => $labels[$webshop ? 'dse_webshop' : 'dse_counter'],
-            'state' => $labels['dse_order_' . self::orderState($row, $ticketId > 0 || $paidOnline)],
+            'state' => $labels['dse_order_' . self::orderState($row, ($ticketId > 0 || $paidOnline) && substr((string)$row['pick_up_datetime'], 0, 10) < $today)],
             'payment' => $payment,
             'hasTicket' => $ticketId > 0,
             'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
@@ -301,13 +315,13 @@ class DailySalesExportService
     }
 
     /** Same rule as the orders of the franchisee dashboard: once paid, an order of a past day was handed over. */
-    private static function orderState(array $row, bool $paid): string
+    private static function orderState(array $row, bool $paidAndPast): string
     {
         $status = strtolower((string)($row['order_status'] ?? ''));
         $id = (int)($row['id_order_status'] ?? 0);
         if (($row['issuing_timestamp'] ?? null) !== null || $status === 'picked_up' || $id === 3) return 'handed_over';
         if ($status === 'unpicked' || $id === 4) return 'not_collected';
-        if ($paid) return 'handed_over';
+        if ($paidAndPast) return 'handed_over';
         if ($status === 'completed' || $id === 2 || ($row['completion_timestamp'] ?? null) !== null) return 'ready';
         if ($status === 'in_production' || $id === 5) return 'in_production';
         if ($status === 'new' || $id === 1 || ($status === '' && $id === 0)) {

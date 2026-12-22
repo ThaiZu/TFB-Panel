@@ -98,7 +98,8 @@ class SalesReportController extends Controller
         $data['warnings'] = $this->warnings;
         $data['successes'] = $this->successes;
         $data['exportDateMin'] = DailySalesExportService::shiftDay(date('Y-m-d'), -DailySalesExportService::MAX_AGE_DAYS);
-        $data['exportDateMax'] = DailySalesExportService::shiftDay(date('Y-m-d'), -1);
+        $data['exportDateMax'] = DailySalesExportService::shiftDay(date('Y-m-d'), DailySalesExportService::MAX_AHEAD_DAYS);
+        $data['exportDate'] = DailySalesExportService::shiftDay(date('Y-m-d'), -1);
         $data['exportDaysMax'] = DailySalesExportService::MAX_DAYS;
         $data['exportKey'] = bin2hex(random_bytes(16));
         $this->view("report/sale/daily", $data);
@@ -109,7 +110,7 @@ class SalesReportController extends Controller
     {
         [$query, $labels, $language, $period, $key] = $this->dailySalesExportRequest();
         $day = (string)$query->get('date', '');
-        if ($period === null || !in_array($day, $period, true)) {
+        if ($period === null || !in_array($day, DailySalesExportService::pastDays($period, date('Y-m-d')), true)) {
             return $this->dailySalesExportError($labels['dse_invalid_period'], 422);
         }
         try {
@@ -124,7 +125,7 @@ class SalesReportController extends Controller
         return $response;
     }
 
-    /** All sales of the days read before: the Excel workbook (nine sheets) or the CSV of the sold lines. */
+    /** All sales of the past days read before, with the orders of the whole period: the Excel workbook or the CSV of the sold lines. */
     public function getDailySalesExport(): Response
     {
         [$query, $labels, $language, $period, $key] = $this->dailySalesExportRequest();
@@ -141,7 +142,8 @@ class SalesReportController extends Controller
             return $this->dailySalesExportError($labels['dse_read_error'], in_array($e->getCode(), [403, 409], true) ? $e->getCode() : 502);
         }
         if ($sales === null) {
-            return $this->dailySalesExportError($labels['dse_no_sales'], 404);
+            $past = DailySalesExportService::pastDays($period, date('Y-m-d'));
+            return $this->dailySalesExportError($labels[$past || $format === 'csv' ? 'dse_no_sales' : 'dse_no_orders'], 404);
         }
 
         $shop = (string)(\GlobalRegistry::get('panel_shop_context')['shop_name'] ?? '');

@@ -42,7 +42,7 @@
         function renderCell(cell, summary, metric, suffix) {
             const incomplete = summary.cost_complete === false;
             const value = incomplete ? summary.partial_economics?.[metric] : summary[metric];
-            cell.replaceChildren(textElement('span', value == null ? '—' : Number(value).toFixed(2) + suffix));
+            cell.replaceChildren(textElement('span', value == null ? '—' : typeof suffix === 'function' ? suffix(value) : Number(value).toFixed(2) + suffix));
             cell.style.color = '';
             if (incomplete) {
                 const button = textElement('button', '⚠', 'btn btn-link btn-sm text-warning p-1');

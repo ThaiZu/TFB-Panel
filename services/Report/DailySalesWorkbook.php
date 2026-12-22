@@ -2,7 +2,7 @@
 
 namespace App\User\Services\Report;
 
-/** The files of the sales export of a day or a period: the Excel workbook with nine sheets and the CSV of the sold lines. */
+/** The files of the sales export of a day or a period: the Excel workbook with nine sheets (the orders alone when nothing was sold) and the CSV of the sold lines. */
 class DailySalesWorkbook
 {
     public const SHEETS = ['summary', 'tickets', 'lines', 'sellers', 'hours', 'products', 'customers', 'cash', 'orders'];
@@ -24,6 +24,8 @@ class DailySalesWorkbook
 
     public function sheets(array $sales, string $shop): array
     {
+        // Nothing sold in the period, or not yet: the orders alone.
+        if (!isset($sales['summary'])) return [$this->named('orders', $sales['period'], $shop) + $this->orderSheet($sales['orders'])];
         $summary = $sales['summary'];
         $tickets = $sales['tickets'];
         $lines = $sales['lines'];
@@ -104,14 +106,21 @@ class DailySalesWorkbook
                 array_splice($sheets[$key]['total'], 1, 0, [null]);
             }
         }
-        $title = $this->dayLabel($days[0], true) . ($range ? ' – ' . $this->dayLabel(end($days), true) : '');
         $named = [];
         foreach (self::SHEETS as $key) {
-            $name = $this->text("sheet_$key");
-            $named[] = ['name' => $name, 'title' => ($shop !== '' ? "$shop · " : '') . "$title · $name", 'note' => $this->text($range && in_array($key, ['summary', 'cash'], true) ? "note_{$key}_range" : "note_$key"),
-                'headers' => [...($range && in_array($key, ['tickets', 'lines'], true) ? [$this->text('date_column')] : []), ...explode('|', $this->text("headers_$key"))]] + $sheets[$key];
+            // The orders go on after the last day with sales.
+            $named[] = $this->named($key, $key === 'orders' ? $sales['period'] ?? $days : $days, $shop) + $sheets[$key];
         }
         return $named;
+    }
+
+    private function named(string $key, array $days, string $shop): array
+    {
+        $range = count($days) > 1;
+        $name = $this->text("sheet_$key");
+        $title = $this->dayLabel($days[0], true) . ($range ? ' – ' . $this->dayLabel(end($days), true) : '');
+        return ['name' => $name, 'title' => ($shop !== '' ? "$shop · " : '') . "$title · $name", 'note' => $this->text($range && in_array($key, ['summary', 'cash'], true) ? "note_{$key}_range" : "note_$key"),
+            'headers' => [...($range && in_array($key, ['tickets', 'lines'], true) ? [$this->text('date_column')] : []), ...explode('|', $this->text("headers_$key"))]];
     }
 
     /** The orders planned in the period (null when unreadable), apart from the sales: those with a ticket are already in them. */

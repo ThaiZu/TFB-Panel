@@ -65,7 +65,7 @@
     "dse_to": "Al",
     "dse_progress": "Giorno {n} di {total}",
     "dse_date_column": "Data",
-    "dse_invalid_period": "Scelga un periodo passato di 31 giorni al massimo, negli ultimi 400 giorni.",
+    "dse_invalid_period": "Scelga al massimo 31 giorni passati, negli ultimi 400 giorni. Per gli ordini, fino a 60 giorni in anticipo.",
     "dse_read_error_day": "Non è stato possibile leggere le vendite di {day}. Riprovi.",
     "dse_note_summary_range": "Gli scontrini del periodo, letti in TF Buddy.",
     "dse_note_cash_range": "Gli incassi del periodo per metodo di pagamento.",
