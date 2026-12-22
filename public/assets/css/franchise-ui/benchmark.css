@@ -126,9 +126,6 @@
                     background: var(--fb-soft);
                     color: var(--fb-primary);
                     flex: 0 0 auto;}
-.fb-benchmark-analysis .info-icon.green {background: rgba(25,135,84,.10); color:#198754;}
-.fb-benchmark-analysis .info-icon.orange {background: rgba(255,193,7,.15); color:#b58100;}
-.fb-benchmark-analysis .info-icon.gray {background: rgba(108,117,125,.10); color:var(--fb-muted);}
 .fb-benchmark-analysis .info-title {font-weight: 800;
                     letter-spacing: .2px;
                     margin: 0;}

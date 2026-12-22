@@ -81,7 +81,7 @@
     <div class="col-6 col-md-4 col-xl-3">
         <div class="kpi-card kpi-active-all" data-kpi="all" role="button" tabindex="0"
              title="{{ translations.show_all ?? 'Pokaż wszystkie' }}">
-            <div class="kpi-icon text-primary"><i class="bi bi-list-check"></i></div>
+            <div class="kpi-icon text-muted"><i class="bi bi-list-check"></i></div>
             <div>
                 <div class="kpi-value">{{ total_count }}</div>
                 <div class="kpi-label">{{ translations.total_competencies ?? 'Wszystkich' }}</div>
@@ -92,7 +92,7 @@
     <div class="col-6 col-md-4 col-xl-3">
         <div class="kpi-card" data-kpi="owned" role="button" tabindex="0"
              title="{{ translations.show_owned ?? 'Pokaż posiadane' }}">
-            <div class="kpi-icon text-success"><i class="bi bi-check-circle"></i></div>
+            <div class="kpi-icon text-muted"><i class="bi bi-check-circle"></i></div>
             <div>
                 <div class="kpi-value text-success">{{ owned_count }}</div>
                 <div class="kpi-label">{{ translations.owned_competencies ?? 'Posiada' }}</div>
@@ -103,7 +103,7 @@
     <div class="col-6 col-md-4 col-xl-3">
         <div class="kpi-card" data-kpi="missing" role="button" tabindex="0"
              title="{{ translations.show_missing ?? 'Pokaż brakujące' }}">
-            <div class="kpi-icon text-danger"><i class="bi bi-x-circle"></i></div>
+            <div class="kpi-icon text-muted"><i class="bi bi-x-circle"></i></div>
             <div>
                 <div class="kpi-value text-danger">{{ missing_count }}</div>
                 <div class="kpi-label">{{ translations.missing_competencies ?? 'Brakuje' }}</div>
@@ -114,7 +114,7 @@
     <div class="col-6 col-md-4 col-xl-3">
         <div class="kpi-card" data-kpi="pct" role="button" tabindex="0"
              title="{{ translations.show_all ?? 'Pokaż wszystkie' }}">
-            <div class="kpi-icon text-warning"><i class="bi bi-percent"></i></div>
+            <div class="kpi-icon text-muted"><i class="bi bi-percent"></i></div>
             <div>
                 <div class="kpi-value">{{ pct }}%</div>
                 <div class="kpi-label">{{ translations.completion ?? 'Ukończenie' }}</div>

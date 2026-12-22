@@ -283,3 +283,15 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui .filter-badge:is(.active,.bg-primary){border-color:var(--fb-primary)!important;background:var(--fb-primary-soft)!important;color:var(--fb-primary)!important;outline:0;box-shadow:none}
 .fb-ui :is(.btn-warning,.btn-info){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-control-border)}
 .fb-ui :is(.btn-warning,.btn-info):hover{background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-text-2)}
+/* Green buttons: the main action is burgundy; outlined ones, and those repeated in table rows, are neutral. */
+.fb-ui .btn-success{background:var(--fb-primary);border-color:var(--fb-primary);color:white}
+.fb-ui .btn-success:is(:hover,:focus,:active){background:var(--fb-primary-hover);border-color:var(--fb-primary-hover);color:white}
+.fb-ui .btn-success:is(:disabled,.disabled){background:var(--fb-primary);border-color:var(--fb-primary);color:white}
+.fb-ui :is(.btn-outline-success,td .btn-success,td .btn-success:disabled){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-control-border)}
+.fb-ui :is(.btn-outline-success,td .btn-success):is(:hover,:focus,:active){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-text-2)}
+/* Decorative icons: grey, without a coloured tile. Colour stays on icons that state a result or a warning. */
+.fb-ui:not(.fb-print) :is(.stat-icon,.stats-icon,.kpi-icon,.team-stat-icon,.icon-bubble,.info-icon,.pos-header-icon,.rounded-circle.bg-opacity-10,.rounded-circle[class*=bg-light-]){width:22px!important;min-width:22px;padding:0!important;border:0!important;background:transparent!important;color:var(--fb-text-2)!important;font-size:18px!important;justify-content:center}
+.fb-ui:not(.fb-print) :is(.stat-icon,.stats-icon,.kpi-icon,.team-stat-icon,.icon-bubble,.info-icon,.pos-header-icon,.rounded-circle.bg-opacity-10,.rounded-circle[class*=bg-light-]) :is(i,svg){color:inherit!important}
+.fb-ui .stats-icon{float:none}
+.fb-ui .input-group-text{background:var(--fb-soft);color:var(--fb-text-2);border-color:var(--fb-control-border)}
+.fb-ui .pos-header-icon.available{color:var(--fb-success,#198754)!important}

@@ -302,7 +302,8 @@
             background: #f72585;
             flex-shrink: 0;
             margin-top: 5px;}
-.fb-cases-index .empty-state {background: #f8f9fc;
+.fb-cases-index .empty-state {background: var(--fb-surface);
+            border: 1px solid var(--fb-border);
             border-radius: 16px;
             padding: 3rem 1.5rem;
             text-align: center;

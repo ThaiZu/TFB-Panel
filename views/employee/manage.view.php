@@ -465,7 +465,7 @@
                     <div class="card stat-card border-0 shadow-sm h-100">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
                             <div class="stat-icon bg-primary bg-opacity-10 rounded-3 p-3">
-                                <i data-feather="users" class="text-primary" style="width:28px;height:28px"></i>
+                                <i data-feather="users" class="text-muted" style="width:28px;height:28px"></i>
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-total"><?=$stat_total?></div>
@@ -478,7 +478,7 @@
                     <div class="card stat-card border-0 shadow-sm h-100">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
                             <div class="stat-icon bg-success bg-opacity-10 rounded-3 p-3">
-                                <i data-feather="user-check" class="text-success" style="width:28px;height:28px"></i>
+                                <i data-feather="user-check" class="text-muted" style="width:28px;height:28px"></i>
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-active"><?=$stat_active?></div>
@@ -491,7 +491,7 @@
                     <div class="card stat-card border-0 shadow-sm h-100">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
                             <div class="stat-icon bg-warning bg-opacity-10 rounded-3 p-3">
-                                <i data-feather="dollar-sign" class="text-warning" style="width:28px;height:28px"></i>
+                                <i data-feather="dollar-sign" class="text-muted" style="width:28px;height:28px"></i>
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark"><?=$stat_wage_avg?> €/h</div>
@@ -504,7 +504,7 @@
                     <div class="card stat-card border-0 shadow-sm h-100">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
                             <div class="stat-icon bg-danger bg-opacity-10 rounded-3 p-3">
-                                <i data-feather="user-x" class="text-danger" style="width:28px;height:28px"></i>
+                                <i data-feather="user-x" class="text-muted" style="width:28px;height:28px"></i>
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-inactive"><?=$stat_inactive?></div>
@@ -517,7 +517,7 @@
                     <div class="card stat-card border-0 shadow-sm h-100">
                         <div class="card-body d-flex align-items-center gap-3 py-3">
                             <div class="stat-icon bg-info bg-opacity-10 rounded-3 p-3">
-                                <i data-feather="trending-up" class="text-info" style="width:28px;height:28px"></i>
+                                <i data-feather="trending-up" class="text-muted" style="width:28px;height:28px"></i>
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark"><?=number_format($stat_wage_total_monthly, 0, ',', ' ')?> €</div>
