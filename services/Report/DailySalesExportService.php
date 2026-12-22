@@ -17,6 +17,7 @@ class DailySalesExportService
     public const MAX_DAYS = 31;
     /** How far ahead the orders go. */
     public const MAX_AHEAD_DAYS = 60;
+    private const PORTIONS = ['ONE_HALF' => '1/2', 'ONE_THIRD' => '1/3', 'TWO_THIRDS' => '2/3', 'ONE_QUARTER' => '1/4', 'THREE_QUARTERS' => '3/4'];
     private const PAYMENTS = [0 => 'dse_unpaid', 1 => 'dse_cash', 2 => 'dse_card', 7 => 'dse_payonic', 15 => 'dse_webshop'];
 
     public function __construct(private DailySalesExportRepository $repository, private SalesExportStore $store) {}
@@ -306,11 +307,38 @@ class DailySalesExportService
             'typeLabel' => $labels[$company !== '' || !empty($client['is_b2b']) ? 'dse_business' : 'dse_private'],
             'channel' => $labels[$webshop ? 'dse_webshop' : 'dse_counter'],
             'state' => $labels['dse_order_' . self::orderState($row, ($ticketId > 0 || $paidOnline) && substr((string)$row['pick_up_datetime'], 0, 10) < $today)],
+            'paid' => self::paidLabel($row, $ticket, $paidOnline, $labels),
             'payment' => $payment,
             'hasTicket' => $ticketId > 0,
             'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
             'ticketDay' => ($ticket['day'] ?? '') ?: null,
             'gross' => round((float)($row['total_value'] ?? 0), 2),
+            'products' => array_values(array_map(self::orderedProduct(...), array_filter((array)($row['products'] ?? []), 'is_array'))),
+        ];
+    }
+
+    /** Yes, no, or deferred: whether the invoice of a deferred ticket was paid since is not known here. */
+    private static function paidLabel(array $row, ?array $ticket, bool $paidOnline, array $labels): string
+    {
+        if ($ticket !== null && $ticket['payment'] === $labels['dse_deferred']) return $labels['dse_deferred'];
+        if ($paidOnline) return $labels['dse_yes'];
+        if ((int)($row['id_transaction'] ?? 0) < 1) return $labels['dse_no'];
+        $type = $row['id_payment_type'] ?? null;
+        if ((int)$type > 0) return $labels['dse_yes'];
+        if ($ticket === null || $ticket['payment'] === '—') return '—';
+        return $labels[$ticket['payment'] === $labels['dse_unpaid'] ? 'dse_no' : 'dse_yes'];
+    }
+
+    private static function orderedProduct(array $item): array
+    {
+        $portion = self::PORTIONS[strtoupper((string)($item['product_portion_type'] ?? ''))] ?? '';
+        $grams = (float)($item['weight_grams'] ?? 0);
+        return [
+            'name' => implode(' · ', array_filter([trim((string)($item['name'] ?? $item['product_name'] ?? '')), $portion, $grams > 0 ? (string)round($grams) . ' g' : ''])),
+            'quantity' => (float)($item['quantity'] ?? 0),
+            'unitPrice' => round((float)($item['unit_gross_price'] ?? 0), 2),
+            'discount' => round((float)($item['item_discount_value'] ?? 0), 2),
+            'gross' => round((float)($item['total_gross_value_after_discount'] ?? 0), 2),
         ];
     }
 

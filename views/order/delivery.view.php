@@ -1,4 +1,12 @@
 <?php
+if (empty($order)) {
+    echo '<div class="alert alert-danger" role="alert">'.htmlspecialchars($translations['something_went_wrong']).'</div>';
+    return;
+}
+if (($grouped = $order->getGrouped()) !== null) {
+    require __DIR__.'/grouped_delivery.php';
+    return;
+}
 $palletIds=[]; $hasUnassigned=false;
 foreach ($order->getProducts() as $item) {
     $id=$item->getPalletId();

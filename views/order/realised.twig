@@ -85,7 +85,12 @@
                                     {% for order in realised_orders %}
                                         <tr>
                                             <td>{{ order.getSupplierName() }}</td>
-                                            <td>{{ order.getOrderKey() }}</td>
+                                            <td>{{ order.getOrderKey() }}
+                                                {% if order.getGrouped() %}
+                                                    {% set delivery = order.getGrouped().delivery %}
+                                                    <div>{{ delivery.label }} · {{ delivery.received }}/{{ delivery.total }}</div>
+                                                {% endif %}
+                                            </td>
                                             <td>{{ order.getOrderDate()|date("d-m-Y") }}</td>
                                             <td>{{ order.getDeliveredOnDate()|date("d-m-Y") }}</td>
                                             <td>{{ order.getApproximateValueNet() ~ constant('APP_CURRENCY_SYMBOL') }}</td>
@@ -95,11 +100,15 @@
                                                             onclick="getOrderSummary({{ order.getId() }})">
                                                         {{ translations.pdf }}
                                                     </button>
+                                                    {% if order.getGrouped() %}
+                                                    <a class="btn btn-outline-primary btn-sm" href="{{ root }}/material-orders/{{ order.getId() }}/delivery">{{ translations.details }}</a>
+                                                    {% else %}
                                                     <button class="btn btn-outline-primary btn-sm" type="button"
                                                             data-bs-toggle="modal" data-bs-target="#orderSummaryModal"
                                                             onclick="showOrderSummary({{ order.getId() }})">
                                                         {{ translations.details }}
                                                     </button>
+                                                    {% endif %}
                                                 </div>
                                             </td>
                                         </tr>
@@ -191,7 +200,15 @@
         const currencySymbol = '{{ app_currency_symbol }}';
         const root = '{{ root }}';
 
+        function escapeOrderText(value) {
+            const span = document.createElement('span');
+            span.textContent = value;
+            return span.innerHTML;
+        }
+
         function buildOrderRow(order) {
+            const delivery = order.grouped?.delivery;
+            const summary = delivery ? `<div>${escapeOrderText(delivery.label)} · ${Number(delivery.received)}/${Number(delivery.total)}</div>` : '';
             const orderDate  = order.order_date  ? new Date(order.order_date).toLocaleDateString(window.panelLocale)  : '—';
             const deliveredOn = order.delivered_on ? new Date(order.delivered_on).toLocaleDateString(window.panelLocale) : '—';
             const value = order.approximate_value_net !== null
@@ -199,8 +216,8 @@
                 : '—';
 
             return `<tr>
-                <td>${order.supplier_name ?? '—'}</td>
-                <td>${order.order_key ?? '—'}</td>
+                <td>${escapeOrderText(order.supplier_name ?? '—')}</td>
+                <td>${escapeOrderText(order.order_key ?? '—')}${summary}</td>
                 <td>${orderDate}</td>
                 <td>${deliveredOn}</td>
                 <td>${value}</td>
@@ -210,11 +227,13 @@
                                 onclick="getOrderSummary(${order.id})">
                             {{ translations.pdf }}
                         </button>
-                        <button class="btn btn-outline-primary btn-sm" type="button"
+                        ${delivery
+                            ? `<a class="btn btn-outline-primary btn-sm" href="${root}/material-orders/${Number(order.id)}/delivery">{{ translations.details }}</a>`
+                            : `<button class="btn btn-outline-primary btn-sm" type="button"
                                 data-bs-toggle="modal" data-bs-target="#orderSummaryModal"
                                 onclick="showOrderSummary(${order.id})">
                             {{ translations.details }}
-                        </button>
+                        </button>`}
                     </div>
                 </td>
             </tr>`;

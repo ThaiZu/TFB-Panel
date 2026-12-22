@@ -121,7 +121,12 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                             <?= $icon ?? '' ?>
                                                         </td>
                                                         <td>
-                                                            <?= $order->getSupplierName() ?>
+                                                            <?= htmlspecialchars($order->getSupplierName()) ?>
+                                                            <?php if ($group = $order->getGrouped()['delivery'] ?? null): ?>
+                                                                <div><?= htmlspecialchars($group['label']) ?></div>
+                                                                <small><?= htmlspecialchars($translations['receipt_'.$group['status']]) ?>
+                                                                    · <?= (int)$group['received'] ?>/<?= (int)$group['total'] ?></small>
+                                                            <?php endif; ?>
                                                             <?php if ($order->isSplitOrder()): ?>
                                                                 <span class="badge bg-primary ms-1"
                                                                       title="<?= $translations['split_badge'] ?? 'Split' ?> — batch key: <?= htmlspecialchars($order->getOrderBatchKey()) ?>">
@@ -170,9 +175,11 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                                class="btn btn-primary btn-sm"><?= $translations['delivery'] ?></a>
                                                         </td>
                                                         <td>
+                                                            <?php if (!$order->getGrouped()): ?>
                                                             <button class="btn btn-outline-danger btn-archive-order" data-id-order="<?= $order->getId() ?>" type="button">
                                                                 <?=$translations['archive']?>
                                                             </button>
+                                                            <?php endif; ?>
                                                         </td>
                                                     </tr>
                                                 <?php endforeach; ?>
@@ -330,7 +337,12 @@ $supplierFulfillmentBadge = function (?string $status) use ($translations): stri
                                                             <?= $icon ?? '' ?>
                                                         </td>
                                                         <td>
-                                                            <?= $order->getSupplierName() ?>
+                                                            <?= htmlspecialchars($order->getSupplierName()) ?>
+                                                            <?php if ($group = $order->getGrouped()['delivery'] ?? null): ?>
+                                                                <div><?= htmlspecialchars($group['label']) ?></div>
+                                                                <small><?= htmlspecialchars($translations['receipt_'.$group['status']]) ?>
+                                                                    · <?= (int)$group['received'] ?>/<?= (int)$group['total'] ?></small>
+                                                            <?php endif; ?>
                                                             <?php if ($order->isSplitOrder()): ?>
                                                                 <span class="badge bg-primary ms-1"
                                                                       title="<?= $translations['split_badge'] ?? 'Split' ?> — batch key: <?= htmlspecialchars($order->getOrderBatchKey()) ?>">

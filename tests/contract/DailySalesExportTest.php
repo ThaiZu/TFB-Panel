@@ -114,7 +114,7 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $language) {
     $workbook = new DailySalesWorkbook($texts, '€', $language);
     $localized = $read([$day], $texts);
     $files = $unzip($workbook->xlsx($localized, "L’Atelier & <Test>"));
-    $check(count(preg_grep('~^xl/worksheets/~', array_keys($files))) === 9, "$language: nine sheets");
+    $check(count(preg_grep('~^xl/worksheets/~', array_keys($files))) === 10, "$language: ten sheets");
     foreach ($files as $name => $content) $check((new DOMDocument())->loadXML($content), "$language: XML of $name");
     $all = implode('', $files) . $workbook->csv($localized);
     $check(!str_contains($all, 'delta.test') && !str_contains($all, '470000000'), "$language: no customer contact details");
@@ -199,7 +199,8 @@ $order = static fn (int $id, string $planned, array $more = []) => $more + ['id'
 $api->answers = $complete + ['/shops/3/client-orders' => ['data' => [
     $order(9, "$day 16:00:00", ['total_value' => 5.3, 'id_transaction' => 500]),
     $order(8, "$day 08:00:00", ['id_transaction' => 450, 'id_payment_type' => 0, 'id_client' => 900, 'client' => ['company_name' => 'Bureau Delta SRL', 'is_b2b' => 1]]),
-    $order(7, "$day 09:00:00", ['total_value' => 27.5]),
+    $order(7, "$day 09:00:00", ['total_value' => 27.5, 'products' => [['name' => 'Tarte aux pommes', 'quantity' => '2.000', 'product_portion_type' => 'ONE_HALF', 'unit_gross_price' => '11.90', 'item_discount_value' => '0.00', 'total_gross_value_after_discount' => '23.80'],
+        ['name' => 'Fromage', 'quantity' => '1.000', 'weight_grams' => 250, 'unit_gross_price' => '4.20', 'item_discount_value' => '0.50', 'total_gross_value_after_discount' => '3.70']]]),
     $order(6, "$day 10:00:00", ['id_transaction' => 451, 'id_payment_type' => 0, 'order_status' => 'unpicked', 'id_order_status' => 4]),
     $order(5, "$day 11:00:00", ['is_webshop' => true, 'payment_status' => 'pending']),
     $order(4, "$day 12:00:00", ['is_webshop' => true, 'payment_status' => 'paid']),
@@ -212,14 +213,19 @@ $sales = $read([$day], $labels);
 $orders = array_column($sales['orders'], null, 'id');
 $check(array_keys($orders) === [8, 7, 6, 5, 4, 9], 'Orders of this shop and period, not cancelled, by time');
 $check(array_column($orders, 'state', 'id') === [8 => 'Remise', 7 => 'Nouvelle', 6 => 'Pas retirée', 5 => 'Paiement en attente', 4 => 'Remise', 9 => 'Remise'], 'States of the orders');
+$check(array_column($orders, 'paid', 'id') === [8 => 'Différé', 7 => 'Non', 6 => '—', 5 => 'Non', 4 => 'Oui', 9 => 'Oui'] && $workbook->sheets($sales, 'Test')[8]['rows'][0][7] === 'Différé', 'Paid, not paid, deferred or unknown');
 $check([$orders[8]['ticket'], $orders[8]['ticketDay'], $orders[8]['payment'], $orders[8]['customer'], $orders[8]['typeLabel']] === ['T450', $before, 'Différé', 'Bureau Delta SRL', 'Entreprise'], 'Ticket of another day');
 $check([$orders[9]['ticket'], $orders[9]['ticketDay'], $orders[9]['payment']] === ['T500', $day, 'Espèces'] && count(preg_grep('~/transactions/500~', $api->read)) === 1, 'Ticket of the period, not read again');
 $check([$orders[6]['ticket'], $orders[6]['ticketDay'], $orders[6]['payment'], $orders[6]['hasTicket']] === ['—', null, '—', true], 'Unread ticket');
 $check($orders[7]['ticket'] === null && $orders[7]['payment'] === null && $orders[4]['payment'] === 'Webshop' && !$orders[4]['hasTicket'], 'No ticket');
 $check($sales['summary']['gross'] === 26.0 && count($sales['tickets']) === 3, 'Orders do not change the sales');
 $sheet = $workbook->sheets($sales, 'Test')[8];
-$check($sheet['name'] === 'Commandes' && $sheet['total'][10] === 72.8 && $sheet['after'][0]['values'][0] === 'Avec un ticket (3) : déjà dans les ventes' && $sheet['after'][0]['values'][10]['value'] === 25.3 && $sheet['after'][1]['values'][10]['value'] === 47.5, 'Totals of the orders');
+$check($sheet['name'] === 'Commandes' && $sheet['total'][11] === 72.8 && $sheet['after'][0]['values'][0] === 'Avec un ticket (3) : déjà dans les ventes' && $sheet['after'][0]['values'][11]['value'] === 25.3 && $sheet['after'][1]['values'][11]['value'] === 47.5, 'Totals of the orders');
 foreach ([...$sheet['rows'], $sheet['total'], $sheet['after'][0]['values']] as $row) $check(count($row) === count($sheet['headers']) && count($row) === count($sheet['widths']), 'Columns of the orders');
+$check($sheet['rows'][1][12] === '2 × Tarte aux pommes · 1/2, 1 × Fromage · 250 g' && $sheet['rows'][0][12] === '—' && count(preg_grep('~client-orders.*include=products~', $api->read)) === 1, 'Products in the orders');
+$ordered = $workbook->sheets($sales, 'Test')[9];
+$check(array_column($ordered['rows'], 0) === [7, 7] && $ordered['rows'][0][4] === 'Non' && $ordered['rows'][0][5] === 'Tarte aux pommes · 1/2' && $ordered['total'][6] === 3.0 && $ordered['total'][8] === 0.5 && $ordered['total'][9] === 27.5, 'One row per ordered product');
+foreach ([...$ordered['rows'], $ordered['total']] as $row) $check(count($row) === count($ordered['headers']) && count($row) === count($ordered['widths']), 'Columns of the ordered products');
 $check(!preg_match('/delta\.test|470000000/', implode('', $unzip($workbook->xlsx($sales, 'Test')))), 'Orders: no contact details');
 $api->answers['/shops/3/client-orders'] = ['status' => 'error', 'description' => 'NO_ORDERS_FOR_PICKUP_DATE'];
 $check(str_contains(implode('', $unzip($workbook->xlsx($read([$day], $labels), 'Test'))), 'Aucune commande prévue'), 'No orders');
@@ -236,16 +242,16 @@ $ahead = DailySalesExportService::shiftDay($today, 60);
 $api->answers = $complete + ['/shops/3/client-orders' => ['data' => [
     $order(21, "$day 09:00:00", ['is_webshop' => true, 'payment_status' => 'paid']),
     $order(22, "$ahead 09:00:00", ['is_webshop' => true, 'payment_status' => 'paid', 'total_value' => 40]),
-    $order(23, "$today 23:30:00", ['id_transaction' => 450, 'order_status' => 'in_production', 'id_order_status' => 5]),
+    $order(23, "$today 23:30:00", ['id_transaction' => 450, 'id_payment_type' => 2, 'order_status' => 'in_production', 'id_order_status' => 5]),
 ]], '/transactions/450' => ['id' => 450, 'id_shop' => 3, 'ticket_key' => 'T450', 'insert_timestamp' => "$before 10:00:00", 'id_payment_type' => 2, 'products' => []]];
 $api->read = [];
 $period = DailySalesExportService::period($today, $ahead, $today);
 $sales = $service->sales(3, 'key', $period, $labels, true);
-$check(!isset($sales['summary']) && array_column($sales['orders'], 'state', 'id') === [23 => 'En production', 22 => 'Nouvelle'] && !preg_grep('~/transactions\?|daily-summary|/employees~', $api->read), 'Coming orders, no sales read');
+$check(!isset($sales['summary']) && array_column($sales['orders'], 'state', 'id') === [23 => 'En production', 22 => 'Nouvelle'] && array_column($sales['orders'], 'paid') === ['Oui', 'Oui'] && !preg_grep('~/transactions\?|daily-summary|/employees~', $api->read), 'Coming orders, no sales read');
 $check(count(preg_grep('~client-orders.*' . $today . '.*' . $ahead . '~', $api->read)) === 1, 'Orders of the whole period in one read');
 $sheets = $workbook->sheets($sales, 'Test');
-$check(count($sheets) === 1 && $sheets[0]['name'] === 'Commandes' && $sheets[0]['total'][10] === 50.0 && str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)), 'Workbook with the orders alone');
-$check(count(preg_grep('~^xl/worksheets/~', array_keys($unzip($workbook->xlsx($sales, 'Test'))))) === 1, 'One sheet in the file');
+$check(count($sheets) === 2 && $sheets[0]['name'] === 'Commandes' && $sheets[1]['name'] === 'Produits commandés' && $sheets[0]['total'][11] === 50.0 && str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)), 'Workbook with the orders alone');
+$check(count(preg_grep('~^xl/worksheets/~', array_keys($unzip($workbook->xlsx($sales, 'Test'))))) === 2, 'Two sheets in the file');
 $check($service->sales(3, 'key', $period, $labels) === null, 'No line for the CSV');
 $period = DailySalesExportService::period($day, $ahead, $today);
 foreach (DailySalesExportService::pastDays($period, $today) as $one) {
@@ -255,7 +261,7 @@ foreach (DailySalesExportService::pastDays($period, $today) as $one) {
 $sales = $service->sales(3, 'key', $period, $labels, true);
 $sheets = $workbook->sheets($sales, 'Test');
 $check($sales['summary']['gross'] === 26.0 && end($sales['summary']['days']) === DailySalesExportService::shiftDay($today, -1) && array_column($sales['orders'], 'state', 'id') === [21 => 'Remise', 23 => 'En production', 22 => 'Nouvelle'], 'Past sales and coming orders together');
-$check(count($sheets) === 9 && !str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)) && str_contains($sheets[8]['title'], $workbook->dayLabel($ahead, true)), 'Each sheet names its own days');
+$check(count($sheets) === 10 && !str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)) && str_contains($sheets[8]['title'], $workbook->dayLabel($ahead, true)), 'Each sheet names its own days');
 $api->answers['/shops/3/client-orders'] = 503;
 $failed = 0;
 try { $service->sales(3, 'key', [$today], $labels, true); } catch (RuntimeException $e) { $failed = $e->getCode(); }
