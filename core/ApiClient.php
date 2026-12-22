@@ -76,6 +76,53 @@ class ApiClient
         return $this->getWithTimeout($endpoint, $decode_json, null);
     }
 
+    /**
+     * Several reads at once, at most $parallel at a time. Same keys as $endpoints; each response has success, data and code.
+     */
+    public function getMany(array $endpoints, int $timeoutSeconds, int $parallel = 4): array
+    {
+        $headers = $this->getHeaders();
+        $responses = array_fill_keys(array_keys($endpoints), ['success' => false, 'data' => null, 'code' => 0]);
+        $waiting = $endpoints;
+        $active = [];
+        $contextChanged = false;
+        $multi = curl_multi_init();
+        while ($waiting || $active) {
+            while ($waiting && count($active) < max(1, $parallel)) {
+                $key = array_key_first($waiting);
+                $handle = curl_init($this->baseUrl . $this->appendShopIdQueryParam($waiting[$key]));
+                unset($waiting[$key]);
+                curl_setopt_array($handle, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $headers,
+                    CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2, CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => $timeoutSeconds]);
+                curl_multi_add_handle($multi, $handle);
+                $active[spl_object_id($handle)] = [$key, $handle];
+            }
+            if (curl_multi_exec($multi, $running) !== CURLM_OK) break;
+            $finished = false;
+            while ($info = curl_multi_info_read($multi)) {
+                $finished = true;
+                $handle = $info['handle'];
+                [$key] = $active[spl_object_id($handle)];
+                unset($active[spl_object_id($handle)]);
+                $code = (int)curl_getinfo($handle, CURLINFO_HTTP_CODE);
+                $data = json_decode((string)curl_multi_getcontent($handle), true);
+                $complete = $info['result'] === CURLE_OK;
+                curl_multi_remove_handle($multi, $handle);
+                $contextChanged = $contextChanged || ($code === 409 && ($data['code'] ?? null) === 'PANEL_CONTEXT_CHANGED');
+                $responses[$key] = ['success' => $complete && $code === 200 && is_array($data), 'data' => $data, 'code' => $code];
+            }
+            if ($contextChanged) break;
+            if (!$finished && $active && curl_multi_select($multi, 1.0) === -1) usleep(1000);
+        }
+        foreach ($active as [, $handle]) curl_multi_remove_handle($multi, $handle);
+        curl_multi_close($multi);
+        if ($contextChanged) {
+            require_once __DIR__.'/PanelShopContext.php';
+            PanelShopContext::rejectStaleRequest();
+        }
+        return $responses;
+    }
+
     /** Bounded reminder lookup; existing API calls retain their original behaviour. */
     public function taskReminders(int $shop): array {
         if ($shop < 1) throw new \InvalidArgumentException('Invalid shop');
