@@ -11,6 +11,7 @@
   "ws_timezone_help": "Godziny dotyczą lokalnego czasu sklepu. Przy pierwszej konfiguracji proponujemy strefę z przeglądarki — sprawdź ją, jeżeli jesteś poza sklepem.",
   "ws_collect": "Odbiór osobisty",
   "ws_delivery": "Dostawa",
+  "ws_quick_order": "Zezwól na zamówienia bez konta z odbiorem i płatnością online",
   "ws_enabled": "Udostępnij tę formę realizacji",
   "ws_days": "Dni realizacji",
   "ws_day_1": "Poniedziałek",

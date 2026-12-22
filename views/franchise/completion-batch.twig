@@ -10,7 +10,7 @@
     <dt>{{ translations.franchise_client }}</dt><dd>{{ order.client_name }}</dd>
     <dt>{{ translations.franchise_pickup }}</dt><dd>{{ order.pick_up_datetime ? order.pick_up_datetime|date('d/m/Y H:i') }}</dd>
 </dl>
-{% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment }}</p>{% endif %}
+{% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment|e }}</p>{% endif %}
 <p class="document-muted">{{ translations.franchise_sheet_note }}</p>
 {% include 'franchise/print_products.twig' with {lines: order.products} %}
 </section>{% else %}<p>{{ translations.franchise_empty }}</p>{% endfor %}{% endif %}{% endblock %}

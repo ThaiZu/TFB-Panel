@@ -20,6 +20,12 @@
 {% for mode in ['collect','delivery'] %}
 <details class="fb-card" id="ws-{{ mode }}" data-mode="{{ mode }}" data-section="{{ mode }}"><summary class="fb-card-header">{{ translations['ws_'~mode] }}</summary><div class="fb-card-body">
 <label class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="{{ mode }}_enabled"><span class="form-check-label">{{ translations.ws_enabled }}</span></label>
+{% if mode == 'collect' %}
+<label class="form-check form-switch mb-3">
+    <input class="form-check-input" type="checkbox" name="quick_order_enabled">
+    <span class="form-check-label">{{ translations.ws_quick_order }}</span>
+</label>
+{% endif %}
 <p data-mode-summary class="alert alert-light small"></p>
 <label class="form-label">{{ translations.ws_days }}</label><div class="d-flex flex-wrap gap-3 mb-3">{% for day in 1..7 %}<label class="form-check"><input type="checkbox" class="form-check-input" name="{{ mode }}_day" value="{{ day }}"><span class="form-check-label">{{ translations['ws_day_'~day] }}</span></label>{% endfor %}</div>
 <div class="row g-3">

@@ -68,11 +68,11 @@
         </dl>
     </section>
 </div>
-{% if order.comment|default('') %}<div class="fb-order-detail-card mb-3"><h4>{{ translations.franchise_comment }}</h4><p class="mb-0 fb-order-product-note">{{ order.comment }}</p></div>{% endif %}
+{% if order.comment|default('') %}<div class="fb-order-detail-card mb-3"><h4>{{ translations.franchise_comment }}</h4><p class="mb-0 fb-order-product-note">{{ order.comment|e }}</p></div>{% endif %}
 <div class="table-responsive"><table class="table table-sm bg-white"><thead><tr><th>{{ translations.franchise_product }}</th><th>{{ translations.od_base_unit_price }}</th><th>{{ translations.franchise_quantity }}</th><th>{{ translations.od_line_discount }}</th><th>{{ translations.oe_value }}</th><th>{{ translations.od_vat_rate }}</th><th>{{ translations.od_vat_value }}</th><th>{{ translations.franchise_portion }}</th><th>{{ translations.franchise_weight }}</th></tr></thead><tbody>
 {% for product in order.products %}<tr>
     <td>{{ product.name }}
-        {% if product.note|default('') %}<p class="small fb-order-product-note mb-1"><strong>{{ translations.od_line_note }}:</strong> {{ product.note }}</p>{% endif %}
+        {% if product.note|default('') %}<p class="small fb-order-product-note mb-1"><strong>{{ translations.od_line_note }}:</strong> {{ product.note|e }}</p>{% endif %}
         {% if product.options|default([]) %}<ul class="small mb-0" aria-label="{{ translations.od_options }}">{% for option in product.options %}<li>{{ option.name }}{% if option.value|default('') %}: {{ option.value }}{% endif %}</li>{% endfor %}</ul>{% endif %}
     </td>
     <td class="text-nowrap">{{ product.unit_gross_price|default(0)|number_format(2, ',', ' ') }} {{ currency }}</td>

@@ -2,7 +2,7 @@
 const {chromium}=require(process.env.TFB_PLAYWRIGHT_MODULE||'playwright');
 const fs=require('fs'),path=require('path'),assert=require('assert/strict');
 const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/public/resources/lang/page/pl/webshop-settings.json'));
-(async()=>{const browser=await chromium.launch({headless:true,args:['--no-sandbox']});try{for(const width of [1440,390]){
+(async()=>{const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--no-sandbox']});try{for(const width of [1920,1440,390]){
  const page=await browser.newPage({viewport:{width,height:1000}}),errors=[],writes=[],weekdayWrites=[];page.on('pageerror',e=>errors.push(e.message));let failSave=false;
  const data={settings:{timezone:'America/New_York'},slots:[{mode:'collect',label:'08:00–09:00'}],exceptions:[]};
  const weekdayDiscounts={discounts:Array.from({length:7},(_,index)=>({weekday:index+1,discount_percent:index===0?'10.00':'0.00',minimum_cart_gross:index===0?'20.00':'0.00'}))};
@@ -28,8 +28,11 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
  assert(await page.locator('[data-weekday-discount-minimum="1"].is-invalid').count());
  assert.equal(weekdayWrites.length,1);
  // Invalid delivery draft cannot block a valid pickup save and must remain untouched.
+ const quick=page.locator('[name=quick_order_enabled]');
+ assert.equal(await quick.isChecked(),false);
+ await quick.focus(); await page.keyboard.press('Space'); assert.equal(await quick.isChecked(),true);
  await page.locator('[name=delivery_enabled]').check();await page.locator('[name=delivery_capacity_per_slot]').fill('0');await page.locator('[data-save=delivery]').click();assert.equal(writes.length,0);assert(await page.locator('[data-section=delivery] [data-field-error]').count()>0);
- await page.locator('[name=collect_day][value="7"]').check();await page.locator('[data-save=collect]').click();await page.waitForFunction(()=>document.querySelector('[data-section=collect] [data-section-notice]').textContent.includes('zapisane'));assert.equal(writes[0].scope,'collect');assert.equal(writes[0].settings.delivery_enabled,undefined);assert.equal(await page.locator('[name=delivery_capacity_per_slot]').inputValue(),'0');assert.equal(await page.locator('[name=delivery_enabled]').isChecked(),true);
+ await page.locator('[name=collect_day][value="7"]').check();await page.locator('[data-save=collect]').click();await page.waitForFunction(()=>document.querySelector('[data-section=collect] [data-section-notice]').textContent.includes('zapisane'));assert.equal(writes[0].scope,'collect');assert.equal(writes[0].settings.quick_order_enabled,1);assert.equal(writes[0].settings.delivery_enabled,undefined);assert.equal(await page.locator('[name=delivery_capacity_per_slot]').inputValue(),'0');assert.equal(await page.locator('[name=delivery_enabled]').isChecked(),true);
  // Errors appear inline and disappear after their fields/group are corrected.
  while(await page.locator('[name=collect_day]:checked').count())await page.locator('[name=collect_day]:checked').first().uncheck();await page.locator('[data-save=collect]').click();assert.equal(writes.length,1);assert((await page.locator('[data-section=collect]').textContent()).includes(t.ws_days_required));await page.locator('[name=collect_day][value="7"]').check();assert.equal(await page.locator('[data-section=collect] [data-field-error]').count(),0);
  await page.locator('[name=collect_hours_end]').fill('07:00');await page.locator('[data-save=collect]').click();assert.equal(await page.locator('[name=collect_hours_end]').getAttribute('aria-invalid'),'true');await page.locator('[name=collect_hours_start]').fill('06:00');assert.equal(await page.locator('[name=collect_hours_end]').getAttribute('aria-invalid'),null);

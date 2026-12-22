@@ -11,6 +11,7 @@
   "ws_timezone_help": "Tijden volgen de lokale winkeltijd. Bij de eerste instelling stellen we de browserzone voor. Controleer deze als u elders bent.",
   "ws_collect": "Afhalen",
   "ws_delivery": "Bezorgen",
+  "ws_quick_order": "Afhaalbestellingen zonder account met online betaling toestaan",
   "ws_enabled": "Deze afhandelmethode inschakelen",
   "ws_days": "Afhandeldagen",
   "ws_day_1": "Maandag",
