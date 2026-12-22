@@ -164,9 +164,9 @@ const MONTHS_SHORT = b2bTrans.months_short.split(',');
 function b2bFmt(v, unit) {
     if (v === null || v === undefined) return '—';
     const n = Number(v);
-    if (unit === 'amount') return n.toLocaleString('pl-PL', {minimumFractionDigits:0, maximumFractionDigits:0}) + ' ' + B2B.currency;
+    if (unit === 'amount') return n.toLocaleString(window.panelLocale, {minimumFractionDigits:0, maximumFractionDigits:0}) + ' ' + B2B.currency;
     if (unit === 'pct')   return n.toFixed(1) + '%';
-    return n.toLocaleString('pl-PL', {minimumFractionDigits:0, maximumFractionDigits:0});
+    return n.toLocaleString(window.panelLocale, {minimumFractionDigits:0, maximumFractionDigits:0});
 }
 
 function trendBadge(pct, momLabel) {

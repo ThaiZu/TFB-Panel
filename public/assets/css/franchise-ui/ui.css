@@ -119,6 +119,9 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui .table .btn-group{flex-wrap:wrap;gap:6px}
 .fb-ui .table .btn-group>.btn{margin-left:0;border-radius:var(--fb-radius-control)}
 .fb-ui .table tbody tr:hover{background:var(--fb-soft)}
+/* Hidden labels inside a scrolling table must not widen the page, and names must stay readable. */
+.fb-ui .table-responsive{position:relative}
+.fb-ui .table-responsive .table td{overflow-wrap:break-word}
 .fb-ui .table-responsive{border:1px solid var(--fb-border);border-radius:var(--fb-radius)}
 .fb-ui .table-responsive .table{min-width:580px}
 .fb-ui .alert{border:1px solid var(--fb-border);border-radius:10px;font-size:13px;padding:13px 16px;box-shadow:none}
@@ -281,8 +284,8 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui :is(.filter-badge,.fb-filter-chip){border:1px solid var(--fb-control-border)!important;border-radius:8px!important;padding:8px 13px;background:var(--fb-surface)!important;color:var(--fb-text-2)!important;font:400 12.5px/1.4 var(--fb-font);cursor:pointer;user-select:none}
 .fb-ui :is(.filter-badge,.fb-filter-chip):hover{border-color:var(--fb-text-2)!important}
 .fb-ui .filter-badge:is(.active,.bg-primary){border-color:var(--fb-primary)!important;background:var(--fb-primary-soft)!important;color:var(--fb-primary)!important;outline:0;box-shadow:none}
-.fb-ui :is(.btn-warning,.btn-info){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-control-border)}
-.fb-ui :is(.btn-warning,.btn-info):hover{background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-text-2)}
+.fb-ui :is(.btn-warning,.btn-info,.btn-outline-info,.btn-outline-warning){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-control-border)}
+.fb-ui :is(.btn-warning,.btn-info,.btn-outline-info,.btn-outline-warning):hover{background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-text-2)}
 /* Green buttons: the main action is burgundy; outlined ones, and those repeated in table rows, are neutral. */
 .fb-ui .btn-success{background:var(--fb-primary);border-color:var(--fb-primary);color:white}
 .fb-ui .btn-success:is(:hover,:focus,:active){background:var(--fb-primary-hover);border-color:var(--fb-primary-hover);color:white}

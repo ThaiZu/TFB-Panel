@@ -25,7 +25,7 @@ class Email extends Controller
             $template = $this->emailService->getInvoiceEmailTemplate();
 
             if(is_null($template)){
-                $data['errors'] = ['get_data_error' => "TRANS:Nie udało się załadować danych"];
+                $data['errors'] = ['get_data_error' => panelMessage('template_failed')];
             }
 
             $data['template'] = $template;
@@ -35,10 +35,10 @@ class Email extends Controller
             $data['hard_reminder_template'] = $this->emailService->getHardReminderEmailTemplate();
 
             if(is_null($data['soft_reminder_template'])){
-                $data['errors'][] = ['get_soft_reminder_template_error' => "TRANS:Nie udało się załadować danych"];
+                $data['errors'][] = ['get_soft_reminder_template_error' => panelMessage('template_failed')];
             }
             if(is_null($data['hard_reminder_template'])){
-                $data['errors'][] = ['get_hard_reminder_template_error' => "TRANS:Nie udało się załadować danych"];
+                $data['errors'][] = ['get_hard_reminder_template_error' => panelMessage('template_failed')];
             }
 
         } else {

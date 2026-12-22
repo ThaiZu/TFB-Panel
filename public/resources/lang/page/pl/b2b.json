@@ -176,5 +176,7 @@
   "vies_status_no_vat": "Podaj numer VAT.",
   "vies_status_not_found": "Nie znaleziono w VIES. Sprawdź numer VAT.",
   "vies_status_ok": "Dane pobrane pomyślnie.",
-  "incomplete_clear_filter": "Wyczyść filtr"
+  "incomplete_clear_filter": "Wyczyść filtr",
+  "previous": "Poprzednia",
+  "next": "Następna"
 }

@@ -176,5 +176,7 @@
   "vies_status_no_vat": "Inserire un numero IVA.",
   "vies_status_not_found": "Non trovato in VIES. Verifica il numero IVA.",
   "vies_status_ok": "Dati recuperati con successo.",
-  "incomplete_clear_filter": "Rimuovi filtro"
+  "incomplete_clear_filter": "Rimuovi filtro",
+  "previous": "Precedente",
+  "next": "Successiva"
 }

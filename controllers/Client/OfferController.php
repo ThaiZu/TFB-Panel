@@ -44,7 +44,7 @@ class OfferController extends Controller
         );
 
         if (!$data['offer']) {
-            $this->errors[] = 'Nie znaleziono oferty.';
+            $this->errors[] = panelMessage('offer_not_found');
         }
 
         $this->view("client/offer/details", $data);

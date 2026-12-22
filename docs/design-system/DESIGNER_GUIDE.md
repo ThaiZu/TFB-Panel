@@ -12,7 +12,7 @@ TFB-Panel obsługuje codzienną pracę sklepów i franczyzobiorców. Użytkownik
 | Tło obszaru roboczego | `#faf7f2` |
 | Karty, formularze, sidebar | `#ffffff` |
 | Ciche powierzchnie i nagłówki tabel | `#fbf9f5` |
-| Tekst i tekst drugorzędny | `#1c1a17` i `#7a736a` |
+| Tekst i tekst drugorzędny | `#1c1a17` i `#6b645c` |
 | Ramka powierzchni i mocniejsza ramka kontrolki | `#e6e0d8` w obu przypadkach |
 | Tekst powodzenia i ostrzeżenia | `#3f7a52` i `#7a5207` |
 | Informacja i ostrzeżenie we wspólnej palecie | Tło `#fbefe0`, ramka `#e8c9a0` |

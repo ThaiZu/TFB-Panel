@@ -92,7 +92,7 @@ class ComplaintController extends Controller
             $hasAttachments = !empty($files['attachments']['name'][0]);
 
             if ($retryComplaintId > 0 && $retryUploadRequired && !$hasAttachments) {
-                $this->errors[] = 'Wybierz ponownie załączniki przed ponowieniem wysyłki.';
+                $this->errors[] = panelMessage('attachments_again');
                 $data['retryComplaintId'] = $retryComplaintId;
                 $data['retryUploadRequired'] = true;
                 $this->view('order/complaint/non_product', $data);

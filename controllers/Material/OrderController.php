@@ -158,7 +158,7 @@ class OrderController extends Controller
         try {
             $orderConfig = $this->configRepo->getOrderConfig((int) $id);
         } catch (\Throwable $e) {
-            $this->warnings[] = 'Nie udało się pobrać konfiguracji zamówieniowej dostawcy.';
+            $this->warnings[] = panelMessage('supplier_config_failed');
         }
 
         $data['supplier']    = $supplier;
@@ -247,7 +247,7 @@ class OrderController extends Controller
         $data    = $this->getJson($request);
 
         if (empty($data)) {
-            return $this->json(['ok' => false, 'message' => 'Brak danych.'], 400);
+            return $this->json(['ok' => false, 'message' => panelMessage('no_data')], 400);
         }
 
         $resp = $this->materialOrderService->insertFromWizard((int) $id, $data);

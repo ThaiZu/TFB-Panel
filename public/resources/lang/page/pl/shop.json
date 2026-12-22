@@ -134,5 +134,7 @@
   "combined_product_error": "Nie udało się wczytać lub zapisać ustawień produktów łączonych.",
   "combined_product_price_invalid": "Podaj dodatnią cenę z maksymalnie dwoma miejscami po przecinku.",
   "combined_product_inventory_required": "Sprzedaż w tym sklepie wymaga aktywnej ewidencji stanów magazynowych. Ceny możesz zapisać już teraz.",
-  "combined_product_forbidden": "Zmiana ustawień wymaga uprawnień do zarządzania tym sklepem."
+  "combined_product_forbidden": "Zmiana ustawień wymaga uprawnień do zarządzania tym sklepem.",
+  "edit": "Edytuj",
+  "delete": "Usuń"
 }

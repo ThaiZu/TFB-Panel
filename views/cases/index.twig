@@ -181,7 +181,7 @@
                         <div class="meeting-tile-date">
                             <div class="meeting-tile-date-top {{ isToday ? 'bg-warning text-dark' : (meeting.isCancelled() ? 'bg-secondary text-white' : 'bg-primary text-white') }}">
                                 <div class="day">{{ meeting.getMeetingDate()|date('d') }}</div>
-                                <div class="mon">{{ meeting.getPolishMonth() }}</div>
+                                <div class="mon">{{ meeting.getMonthShort() }}</div>
                             </div>
                         </div>
 
@@ -214,7 +214,7 @@
                                 <span>
                                     <i class="bi bi-clock me-1 text-muted opacity-75"></i>
                                     {{ meeting.getDayOfWeek()|capitalize }},
-                                    {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getPolishMonthFull() }}
+                                    {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getMonthFull() }}
                                     {{ meeting.getMeetingTime()|slice(0, 5) }}
                                 </span>
                                 {% if meeting.getDurationMinutes() %}

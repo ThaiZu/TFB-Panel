@@ -750,7 +750,7 @@
 
                     // Daty zamówień
                     if (client.first_order_at) {
-                        const firstOrderDate = new Date(client.first_order_at).toLocaleDateString(`pl-PL`, {
+                        const firstOrderDate = new Date(client.first_order_at).toLocaleDateString(window.panelLocale, {
                             day: `2-digit`,
                             month: `2-digit`,
                             year: `numeric`
@@ -761,7 +761,7 @@
                     }
 
                     if (client.last_order_at) {
-                        const lastOrderDate = new Date(client.last_order_at).toLocaleDateString(`pl-PL`, {
+                        const lastOrderDate = new Date(client.last_order_at).toLocaleDateString(window.panelLocale, {
                             day: `2-digit`,
                             month: `2-digit`,
                             year: `numeric`

@@ -1079,13 +1079,13 @@ let pageState = { page: 1, size: 25 };     // bieżąca strona i rozmiar
 /* ── Formatage ─────────────────────────────────────────────── */
 function fmtAmt(v) {
     if (v == null) return '—';
-    return Number(v).toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+    return Number(v).toLocaleString(window.panelLocale, { minimumFractionDigits: 0, maximumFractionDigits: 0 })
         + ' ' + CL.currency;
 }
 function fmtAmtShort(v) {
     if (v == null || v === 0) return '0';
-    if (v >= 1000) return (v / 1000).toLocaleString('pl-PL', { maximumFractionDigits: 1 }) + 'k';
-    return Math.round(v).toLocaleString('pl-PL');
+    if (v >= 1000) return (v / 1000).toLocaleString(window.panelLocale, { maximumFractionDigits: 1 }) + 'k';
+    return Math.round(v).toLocaleString(window.panelLocale);
 }
 function escHtml(s) {
     return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -1329,9 +1329,9 @@ function renderPagination(total) {
             ${T.pagination_per_page}
         </div>
         <div class="cl-page-btns">
-            <button class="cl-page-btn" onclick="goPage(${p-1})" ${p <= 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>
+            <button class="cl-page-btn" aria-label="{{ translations.previous }}" onclick="goPage(${p-1})" ${p <= 1 ? 'disabled' : ''}><i class="bi bi-chevron-left"></i></button>
             ${btns}
-            <button class="cl-page-btn" onclick="goPage(${p+1})" ${p >= totalPages ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>
+            <button class="cl-page-btn" aria-label="{{ translations.next }}" onclick="goPage(${p+1})" ${p >= totalPages ? 'disabled' : ''}><i class="bi bi-chevron-right"></i></button>
         </div>
         <div style="font-size:.72rem;color:var(--cl-t3)">${T.pagination_page_of.replace('{p}', p).replace('{total}', totalPages)}</div>
     `;
@@ -1647,7 +1647,7 @@ function renderOrders(clientId, orders, isError) {
         };
         const statusId   = parseInt(o.id_order_status, 10);
         const statusHtml = statusMap[statusId] ?? `<span class="cl-chip">—</span>`;
-        const date = o.date ? new Date(o.date).toLocaleDateString('pl-PL') : '—';
+        const date = o.date ? new Date(o.date).toLocaleDateString(window.panelLocale) : '—';
         return `<tr>
             <td>#${o.id ?? '—'}</td>
             <td>${date}</td>
@@ -1881,7 +1881,7 @@ function renderInfoView(client) {
             ? `<span class="cl-info-badge active"><i class="bi bi-check-circle-fill"></i> ${T.info_yes}</span>`
             : `<span class="cl-info-badge inactive"><i class="bi bi-dash-circle"></i> ${T.info_no}</span>` },
         { label: T.info_field_created_at,     value: empty(client.create_timestamp
-            ? new Date(client.create_timestamp).toLocaleDateString('pl-PL', { day:'2-digit', month:'2-digit', year:'numeric' })
+            ? new Date(client.create_timestamp).toLocaleDateString(window.panelLocale, { day:'2-digit', month:'2-digit', year:'numeric' })
             : null) },
     ];
 

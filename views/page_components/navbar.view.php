@@ -1,7 +1,7 @@
 
 <nav class="navbar navbar-expand navbar-light ">
     <div class="container-fluid">
-        <a href="#" class="burger-btn d-block">
+        <a href="#" class="burger-btn d-block" aria-label="<?= $translations['toggle_navigation'] ?>">
             <i class="bi bi-justify fs-3"></i>
         </a>
 
@@ -28,7 +28,7 @@
                 <!--                </li>-->
 
                 <li class="nav-item dropdown me-3">
-                    <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false">
+                    <a class="nav-link active dropdown-toggle text-gray-600" href="#" data-bs-toggle="dropdown" data-bs-display="static" aria-expanded="false" aria-label="<?= $translations['notifications'] ?>">
                         <i class='bi bi-bell bi-sub fs-4 text-gray-600'></i>
                         <span class="badge badge-notification bg-danger" style="display:none;"></span>
                     </a>
@@ -41,7 +41,7 @@
 
             </ul>
             <div class="dropdown">
-                <a href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                <a href="#" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= $translations['user_menu'] ?>">
                     <div class="user-menu d-flex">
                         <div class="user-name text-end me-3">
                             <!--                            <h6 class="mb-0 text-gray-600">--><?//=$_SESSION['user_display_name']?><!--</h6>-->

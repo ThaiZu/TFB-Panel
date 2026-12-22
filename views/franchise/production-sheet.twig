@@ -8,5 +8,5 @@
 {% include 'page_components/print_header.twig' with {type: translations.franchise_production_sheet, reference: date ? date|date('d/m/Y') : ''} %}
 {% if errorKey %}<div class="alert alert-danger">{{ translations[errorKey] }}</div>{% else %}
 <p class="document-muted">{{ translations.franchise_production_note }}</p>
-{% include 'page_components/print_products.twig' with {lines: production, options: true} %}
+{% include 'franchise/print_products.twig' with {lines: production, options: true} %}
 {% endif %}{% endblock %}

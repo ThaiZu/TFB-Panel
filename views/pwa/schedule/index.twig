@@ -343,7 +343,7 @@
     }
     function fmtFull(dateStr) {
         const d = new Date(dateStr + 'T00:00:00');
-        return d.toLocaleDateString('{{ app.locale|default("pl-PL") }}', { day: 'numeric', month: 'long' });
+        return d.toLocaleDateString(window.panelLocale, { day: 'numeric', month: 'long' });
     }
     function timeToH(t) {
         if (!t) return 0;

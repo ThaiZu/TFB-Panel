@@ -58,7 +58,7 @@
                 </div>
                 <div class="small text-uppercase fw-semibold bg-black bg-opacity-10 py-1"
                      style="font-size:0.6rem; letter-spacing:.06em">
-                    {{ meeting.getPolishMonth() }}
+                    {{ meeting.getMonthShort() }}
                 </div>
             </div>
         </div>
@@ -67,7 +67,7 @@
             <span>
                 <i class="bi bi-calendar3 me-1 text-muted opacity-75"></i>
                 <span class="text-capitalize">{{ meeting.getDayOfWeek() }}</span>,
-                {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getPolishMonthFull() }} {{ meeting.getMeetingDate()|date('Y') }}
+                {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getMonthFull() }} {{ meeting.getMeetingDate()|date('Y') }}
             </span>
             <span>
                 <i class="bi bi-clock me-1 text-muted opacity-75"></i>

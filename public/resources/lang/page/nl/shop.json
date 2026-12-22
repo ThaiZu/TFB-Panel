@@ -134,5 +134,7 @@
   "combined_product_error": "De instellingen voor samengestelde producten konden niet worden geladen of opgeslagen.",
   "combined_product_price_invalid": "Voer een positieve prijs met maximaal twee decimalen in.",
   "combined_product_inventory_required": "Voor verkoop in deze winkel moet de voorraadadministratie actief zijn. Je kunt de prijzen nu al opslaan.",
-  "combined_product_forbidden": "Je hebt toestemming nodig om deze winkel te beheren en de instellingen te wijzigen."
+  "combined_product_forbidden": "Je hebt toestemming nodig om deze winkel te beheren en de instellingen te wijzigen.",
+  "edit": "Bewerken",
+  "delete": "Verwijderen"
 }

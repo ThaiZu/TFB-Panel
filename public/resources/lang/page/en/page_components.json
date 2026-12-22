@@ -453,5 +453,10 @@
   "nav_group_management": "Management",
   "nav_group_help": "Help and settings",
   "nav_sale_availability": "Sale availability",
-  "nav_availability_periods": "Availability periods"
+  "nav_availability_periods": "Availability periods",
+  "user_menu": "My account",
+  "edit": "Edit",
+  "delete": "Delete",
+  "save": "Save",
+  "details": "Details"
 }

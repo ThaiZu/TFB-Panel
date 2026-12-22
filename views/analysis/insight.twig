@@ -89,9 +89,9 @@ const insTrans = {
 function insFmt(value, unit) {
     if (value === null || value === undefined) return '—';
     const v = Number(value);
-    if (unit === 'currency') return v.toLocaleString('pl-PL', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + INS.currency;
-    if (unit === 'pct')      return v.toLocaleString('pl-PL', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
-    if (unit === 'count')    return v.toLocaleString('pl-PL', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+    if (unit === 'currency') return v.toLocaleString(window.panelLocale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + INS.currency;
+    if (unit === 'pct')      return v.toLocaleString(window.panelLocale, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '%';
+    if (unit === 'count')    return v.toLocaleString(window.panelLocale, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
     return String(v);
 }
 

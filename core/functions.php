@@ -97,6 +97,14 @@ function loadTranslations($type, $lang, $module = null, $defaultLang = 'en') {
     return $translations;
 }
 
+/** A message for the shop, in its own language, for controllers, services and models. */
+function panelMessage(string $key): string {
+    static $messages = [];
+    $lang = (string)GlobalRegistry::get('lang_code');
+    $messages[$lang] ??= loadTranslations('page', $lang, 'messages');
+    return $messages[$lang][$key] ?? $key;
+}
+
 function getUserLanguage() {
     // Sprawdź, czy istnieje nagłówek HTTP_ACCEPT_LANGUAGE
     $acceptLanguage = $_SERVER['HTTP_ACCEPT_LANGUAGE'] ?? 'en';

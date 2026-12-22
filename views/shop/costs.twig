@@ -316,8 +316,8 @@
                                 tr.insertCell(1).innerHTML = item.date;
                                 tr.insertCell(2).innerHTML = `<span>${item.amount}</span> <span>${internal_data.currency_symbol}</span>`;
                                 tr.insertCell(3).innerHTML = item.description;
-                                tr.insertCell(4).innerHTML = `<button class="btn btn-warning" onclick="showEditCostModal(${item.id}, this)"><i class="icon dripicons-document-edit"></i></button>`;
-                                tr.insertCell(5).innerHTML = `<button class="btn btn-danger" onclick="deleteCost(${item.id})">X</button>`;
+                                tr.insertCell(4).innerHTML = `<button class="btn btn-warning" aria-label="{{ translations.edit }}" onclick="showEditCostModal(${item.id}, this)"><i class="icon dripicons-document-edit"></i></button>`;
+                                tr.insertCell(5).innerHTML = `<button class="btn btn-danger" aria-label="{{ translations.delete }}" onclick="deleteCost(${item.id})">X</button>`;
 
                                 total_cost += parseFloat(item.amount);
                             });

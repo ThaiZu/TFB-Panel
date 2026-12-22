@@ -14,9 +14,6 @@
         .emp-row { transition: background .1s; }
         .emp-row[data-status="inactive"] td { opacity:.65; }
         .emp-row[data-status="inactive"]:hover td { opacity:1; }
-        .status-dot { width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0; }
-        .status-dot.active   { background:#198754; }
-        .status-dot.inactive { background:#adb5bd; }
 
         /* ── Gwiazdki ocen ── */
         .stars-filled { color:#fbbf24; letter-spacing:.05em; }
@@ -73,6 +70,9 @@
             padding: 2px 8px;
             white-space: nowrap;
         }
+
+        .employee-name { min-width: 11rem; }
+        .employee-to-fix { color: var(--fb-warning); }
 
         .swal2-container { z-index: 2000; }
     </style>
@@ -241,12 +241,16 @@
                                 </td>
 
                                 <td>
-                                    <a href="{{ root }}/employees/{{ employee.getId() }}" class="fw-semibold text-decoration-none d-flex align-items-center gap-2">
-                                        <span class="status-dot {{ isInactive ? 'inactive' : 'active' }}"></span>
+                                    <a href="{{ root }}/employees/{{ employee.getId() }}" class="employee-name d-block fw-semibold text-decoration-none">
                                         {{ employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()) }}
-                                        {% if employee.hasPhoneIssue() %}<span class="badge bg-warning text-dark">{{ translations.phone_fix_required ?? 'Popraw telefon' }}</span>{% endif %}
-                                        {% if not employee.hasPin() and not isInactive %}<span class="badge bg-warning text-dark">{{ translations.pin_reset_required ?? 'Ustaw PIN' }}</span>{% endif %}
                                     </a>
+                                    {% if employee.hasPhoneIssue() or (not employee.hasPin() and not isInactive) %}
+                                        <div class="employee-to-fix small">
+                                            {%- if employee.hasPhoneIssue() %}{{ translations.phone_fix_required ?? 'Fix phone' }}{% endif -%}
+                                            {%- if employee.hasPhoneIssue() and not employee.hasPin() and not isInactive %}, {% endif -%}
+                                            {%- if not employee.hasPin() and not isInactive %}{{ translations.pin_reset_required ?? 'Set PIN' }}{% endif -%}
+                                        </div>
+                                    {% endif %}
                                     {% if employee.getLogin() %}
                                         <div class="text-muted small">{{ employee.getLogin() }}</div>
                                     {% endif %}

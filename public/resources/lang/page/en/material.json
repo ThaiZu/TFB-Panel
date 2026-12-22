@@ -392,5 +392,7 @@
     "allergen.names": "Allergens: {names}",
     "allergen.title": "__14 major allergens__",
     "allergen.title2": "Allergens",
-    "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked."
+    "op_panel_hint": "OPEN prices are set in Admin. If no central price is configured, you must enter a price for your shop on receipt; once Admin sets the price, editing is locked.",
+    "contact_add_failed": "The contact could not be added.",
+    "language": "Language"
 }

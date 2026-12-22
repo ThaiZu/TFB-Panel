@@ -350,5 +350,12 @@
     "rate": "Limite de requêtes dépassée.",
     "technical": "Erreur technique lors du traitement du document.",
     "future": "Les futures règles Peppol nécessitent une vérification par l’administrateur."
-  }
+  },
+  "invoice_month_title": "Certaines transactions datent d’un autre mois.",
+  "invoice_month_text": "La facture porterait sur un mois différent de sa date. Vérifiez avant de continuer.",
+  "invoice_month_check": "Je confirme vouloir facturer ces transactions.",
+  "invoice_month_confirm": "Confirmer et créer la facture",
+  "invoice_month_details": "Mois de la facture : {invoice}. Mois des transactions concernées : {months}.",
+  "credit_note_product_missing": "Produit introuvable.",
+  "credit_note_nothing": "Rien à corriger"
 }

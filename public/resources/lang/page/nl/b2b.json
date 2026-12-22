@@ -176,5 +176,7 @@
   "vies_status_no_vat": "Voer een BTW-nummer in.",
   "vies_status_not_found": "Niet gevonden in VIES. Controleer het BTW-nummer.",
   "vies_status_ok": "Gegevens succesvol opgehaald.",
-  "incomplete_clear_filter": "Filter wissen"
+  "incomplete_clear_filter": "Filter wissen",
+  "previous": "Vorige",
+  "next": "Volgende"
 }

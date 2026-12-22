@@ -243,10 +243,10 @@
                                                     <a href="<?=ROOT?>/Offer/manage/new/<?=$client->getId()?>" class="btn btn-info"><?=$translations['prepare_offer']?></a>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-warning" onclick="runEditModal(this, <?=$client->getId()?>)"><i class="icon dripicons-document-edit"></i></button>
+                                                    <button class="btn btn-warning" onclick="runEditModal(this, <?=$client->getId()?>)" aria-label="<?= $translations['edit'] ?>"><i class="icon dripicons-document-edit"></i></button>
                                                 </td>
                                                 <td>
-                                                    <button class="btn btn-danger" onclick="deleteClient(this, <?=$client->getId()?>)">X</button>
+                                                    <button class="btn btn-danger" onclick="deleteClient(this, <?=$client->getId()?>)" aria-label="<?= $translations['delete'] ?>">X</button>
                                                 </td>
                                             </tr>
                                         <?php endforeach; ?>

@@ -350,5 +350,12 @@
     "rate": "Te veel verzoeken.",
     "technical": "Technische fout tijdens de verwerking.",
     "future": "Laat de beheerder de toekomstige Peppol-regels controleren."
-  }
+  },
+  "invoice_month_title": "Sommige transacties zijn van een andere maand.",
+  "invoice_month_text": "De factuur zou over een andere maand gaan dan haar datum. Controleer dit voor u doorgaat.",
+  "invoice_month_check": "Ik bevestig dat ik deze transacties wil factureren.",
+  "invoice_month_confirm": "Bevestigen en factuur aanmaken",
+  "invoice_month_details": "Maand van de factuur: {invoice}. Maand van de betrokken transacties: {months}.",
+  "credit_note_product_missing": "Product niet gevonden.",
+  "credit_note_nothing": "Niets te corrigeren"
 }

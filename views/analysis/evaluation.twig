@@ -159,8 +159,8 @@ function fmtValue(value, unit) {
     if (value === null || value === undefined) return '—';
     const v = Number(value);
     if (unit === 'pct')    return v.toFixed(1) + '%';
-    if (unit === 'amount') return v.toLocaleString('pl-PL', {minimumFractionDigits: 0, maximumFractionDigits: 0}) + ' ' + EV.currency;
-    if (unit === 'count')  return Math.round(v).toLocaleString('pl-PL');
+    if (unit === 'amount') return v.toLocaleString(window.panelLocale, {minimumFractionDigits: 0, maximumFractionDigits: 0}) + ' ' + EV.currency;
+    if (unit === 'count')  return Math.round(v).toLocaleString(window.panelLocale);
     return String(v);
 }
 

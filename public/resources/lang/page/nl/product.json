@@ -409,5 +409,7 @@
   "price_conditions": "Prijsvoorwaarden",
   "price_edit_value": "Prijs wijzigen",
   "price_no_blockers": "Geen verkoopblokkades",
-  "catalog_stock_heading": "Voorraad"
+  "catalog_stock_heading": "Voorraad",
+  "search": "Een product zoeken",
+  "clear": "Wissen"
 }

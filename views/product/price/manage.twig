@@ -266,12 +266,12 @@
 {# ── Pasek filtrów daty ── #}
 <div class="fb-card price-filter-bar d-flex align-items-end gap-3 flex-wrap">
     <div class="price-list-search flex-grow-1">
-        <label for="price-list-search" class="form-label">{{ translations.search|default('Szukaj produktu...') }}</label>
+        <label for="price-list-search" class="form-label">{{ translations.search }}</label>
         <div class="input-group input-group-sm">
             <span class="input-group-text"><i class="bi bi-search" aria-hidden="true"></i></span>
             <input type="search" id="price-list-search" class="form-control" autocomplete="off"
-                   placeholder="{{ translations.search|default('Szukaj produktu...') }}">
-            <button type="button" id="price-list-search-clear" class="btn btn-outline-secondary" aria-label="{{ translations.clear|default('Wyczyść') }}">
+                   placeholder="{{ translations.search }}">
+            <button type="button" id="price-list-search-clear" class="btn btn-outline-secondary" aria-label="{{ translations.clear }}">
                 <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </div>
@@ -1401,7 +1401,7 @@ function updatePortionPrice(idProductPortion, control) {
         if (control.dataset.savedValue !== undefined) {
             control.value = control.dataset.savedValue;
         }
-        showSnack(false, err?.message || '{{ translations.unexpected_error|default('Wystąpił błąd.') }}');
+        showSnack(false, err?.message || '{{ translations.unexpected_error|e('js') }}');
         return {ok: false};
     });
 }

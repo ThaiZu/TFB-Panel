@@ -350,5 +350,12 @@
     "rate": "Request limit exceeded.",
     "technical": "Technical error during processing.",
     "future": "Ask the administrator to check upcoming Peppol rules."
-  }
+  },
+  "invoice_month_title": "Some transactions are from another month.",
+  "invoice_month_text": "The invoice would cover a different month from its date. Check before you continue.",
+  "invoice_month_check": "I confirm that I want to invoice these transactions.",
+  "invoice_month_confirm": "Confirm and create the invoice",
+  "invoice_month_details": "Invoice month: {invoice}. Month of the transactions concerned: {months}.",
+  "credit_note_product_missing": "Product not found.",
+  "credit_note_nothing": "Nothing to correct"
 }

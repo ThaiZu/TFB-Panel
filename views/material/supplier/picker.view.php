@@ -24,7 +24,7 @@
                     <?php endif; ?>
                     <div class="row mt-4">
                         <div class="col-12">
-                            <table class="table table-hover">
+                            <div class="table-responsive"><table class="table table-hover">
                                 <thead>
                                 <th style="width: 5%"></th>
                                 <th style="width: 45%"><?= $translations['name_of_supplier'] ?></th>
@@ -66,7 +66,7 @@
                                 <?php endif; ?>
 
                                 </tbody>
-                            </table>
+                            </table></div>
                         </div>
                     </div>
                 </div>

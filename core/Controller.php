@@ -196,7 +196,7 @@ class Controller
             $errors[] = $e->getMessage();
             return $default;
         } catch (Exception $e) {
-            $errors[] = "Nieoczekiwany błąd: " . $e->getMessage();
+            $errors[] = panelMessage('unexpected_error') . $e->getMessage();
             error_log($e->getMessage());
             return $default;
         }

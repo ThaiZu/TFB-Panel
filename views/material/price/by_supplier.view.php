@@ -120,10 +120,10 @@
                                 <td>${packaging.pack_price_net}</td>
                                 <td>${packaging.pack_price_gross}</td>
                                 <td>
-                                    <button class="btn btn-warning float-end" onclick="enableEdit(this)">
+                                    <button class="btn btn-warning float-end" aria-label="<?= $translations['edit'] ?>" onclick="enableEdit(this)">
                                                             <i class="icon dripicons-document-edit"></i>
                                                         </button>
-                                    <button class="btn btn-success float-end" style="display: none" onclick="saveChanges(${packaging.id}, ${button.dataset.supplierId}, this)">
+                                    <button class="btn btn-success float-end" aria-label="<?= $translations['save'] ?>" style="display: none" onclick="saveChanges(${packaging.id}, ${button.dataset.supplierId}, this)">
                                                                                                 <i class="icon dripicons-checkmark"></i>
                                     </button>
                                 </td>

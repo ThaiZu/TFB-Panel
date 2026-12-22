@@ -140,7 +140,7 @@
         if (res.ok) {
             location.reload(); // lub dynamiczne dodanie wiersza do tabeli
         } else {
-            alert('Błąd dodawania kontaktu');
+            alert(<?= json_encode($translations['contact_add_failed'], JSON_HEX_TAG) ?>);
         }
     }
 

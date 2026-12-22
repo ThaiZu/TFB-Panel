@@ -409,5 +409,7 @@
   "price_conditions": "Warunki cenowe",
   "price_edit_value": "Zmień cenę",
   "price_no_blockers": "Brak blokad sprzedaży",
-  "catalog_stock_heading": "Stan magazynowy"
+  "catalog_stock_heading": "Stan magazynowy",
+  "search": "Szukaj produktu",
+  "clear": "Wyczyść"
 }

@@ -18,6 +18,6 @@
         </dl>
         {% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment }}</p>{% endif %}
         <p class="document-muted">{{ translations.franchise_sheet_note }}</p>
-        {% include 'page_components/print_products.twig' with {lines: order.products} %}
+        {% include 'franchise/print_products.twig' with {lines: order.products} %}
     {% endif %}
 {% endblock %}

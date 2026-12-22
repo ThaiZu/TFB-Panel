@@ -76,7 +76,33 @@
  const manualDeliveryTranslations = <?= json_encode([
    'saving' => $translations['manual_open_delivery_saving'],
    'confirmSave' => $translations['manual_open_delivery_confirm_save'],
- ]) ?>;
+   'summary' => $translations['manual_open_delivery_summary'],
+   'edit' => $translations['manual_open_delivery_edit'],
+   'remove' => $translations['manual_open_delivery_remove'],
+   'saveChanges' => $translations['manual_open_delivery_save_changes'],
+   'fieldsRequired' => $translations['manual_open_delivery_fields_required'],
+   'duplicate' => $translations['manual_open_delivery_duplicate'],
+   'vatRequired' => $translations['manual_open_delivery_vat_required'],
+   'viesLoading' => $translations['manual_open_delivery_vies_loading'],
+   'viesNotFound' => $translations['manual_open_delivery_vies_not_found'],
+   'viesEmpty' => $translations['manual_open_delivery_vies_empty'],
+   'viesDone' => $translations['manual_open_delivery_vies_done'],
+   'viesDown' => $translations['manual_open_delivery_vies_down'],
+   'supplierRequired' => $translations['manual_open_delivery_supplier_required'],
+   'supplierFailed' => $translations['manual_open_delivery_supplier_failed'],
+   'supplierAdded' => $translations['manual_open_delivery_supplier_added'],
+   'failed' => $translations['manual_open_delivery_failed'],
+   'unitMismatch' => $translations['manual_open_delivery_unit_mismatch'],
+   'saved' => $translations['manual_open_delivery_saved'],
+   'add' => $translations['add'],
+   'empty' => $translations['manual_open_delivery_no_items'],
+   'chooseSupplier' => $translations['manual_open_delivery_supplier_required_hint'],
+   'material' => $translations['manual_open_delivery_material'],
+   'supplier' => $translations['manual_open_delivery_supplier'],
+   'quantity' => $translations['manual_open_delivery_quantity'],
+   'price' => $translations['manual_open_delivery_package_price_net'],
+   'date' => $translations['delivery_date'],
+ ], JSON_HEX_TAG) ?>;
  const els = Object.fromEntries(['material','supplier','packageCount','packageSize','unit','sourcePrice','unitPrice','deliveryDate','comment','globalSupplier','globalDate','globalSupplierEnabled','globalDateEnabled','supplierField','items','save'].map(id => [id, document.getElementById(id)]));
  const today = '<?= date('Y-m-d') ?>'; let rows = [], editingIndex = null, lastGlobalDate = today;
  const text = id => document.querySelector(`#${id} option:checked`)?.textContent || '';
@@ -145,22 +171,22 @@
  const escapeHtml = value => String(value ?? '').replace(/[&<>'"]/g, character => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#039;','"':'&quot;'}[character]));
  const renderConfirmationSummary = () => {
    const orders = new Set(rows.map(row => `${row.id_supplier}|${row.delivery_date}`));
-   confirmSummary.innerHTML = `<p class="text-muted small">Pozycje: <strong>${rows.length}</strong> · zamówienia do utworzenia: <strong>${orders.size}</strong></p><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>Surowiec</th><th>Dostawca</th><th>Ilość</th><th>Cena/opak.</th><th>Data</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.material_name)}</td><td>${escapeHtml(row.supplier_name)}</td><td>${escapeHtml(row.package_count)} × ${escapeHtml(row.package_size)} ${escapeHtml(row.unit_name)}</td><td>${Number(row.source_price).toFixed(2)}</td><td>${escapeHtml(row.delivery_date)}</td></tr>`).join('')}</tbody></table></div>`;
+   confirmSummary.innerHTML = `<p class="text-muted small">${manualDeliveryTranslations.summary.replace('{rows}', rows.length).replace('{orders}', orders.size)}</p><div class="table-responsive"><table class="table table-sm align-middle mb-0"><thead><tr><th>${manualDeliveryTranslations.material}</th><th>${manualDeliveryTranslations.supplier}</th><th>${manualDeliveryTranslations.quantity}</th><th>${manualDeliveryTranslations.price}</th><th>${manualDeliveryTranslations.date}</th></tr></thead><tbody>${rows.map(row => `<tr><td>${escapeHtml(row.material_name)}</td><td>${escapeHtml(row.supplier_name)}</td><td>${escapeHtml(row.package_count)} × ${escapeHtml(row.package_size)} ${escapeHtml(row.unit_name)}</td><td>${Number(row.source_price).toFixed(2)}</td><td>${escapeHtml(row.delivery_date)}</td></tr>`).join('')}</tbody></table></div>`;
  };
- function render(){ els.items.innerHTML = rows.length ? rows.map((r,i)=>`<tr><td>${r.material_name}</td><td>${r.supplier_name}</td><td>${r.package_count}<br><span class="text-muted">${r.package_size} ${r.unit_name}</span></td><td>${Number(r.source_price).toFixed(2)}<br><span class="text-muted">${(r.source_price/r.package_size).toFixed(6)}</span></td><td>${r.delivery_date}</td><td><button class="btn btn-sm btn-outline-primary" data-edit="${i}">Edytuj</button> <button class="btn btn-sm btn-outline-danger" data-remove="${i}">Usuń</button></td></tr>`).join('') : '<tr><td colspan="6" class="text-center text-muted">Brak dodanych pozycji.</td></tr>';
+ function render(){ els.items.innerHTML = rows.length ? rows.map((r,i)=>`<tr><td>${r.material_name}</td><td>${r.supplier_name}</td><td>${r.package_count}<br><span class="text-muted">${r.package_size} ${r.unit_name}</span></td><td>${Number(r.source_price).toFixed(2)}<br><span class="text-muted">${(r.source_price/r.package_size).toFixed(6)}</span></td><td>${r.delivery_date}</td><td><button class="btn btn-sm btn-outline-primary" data-edit="${i}">${manualDeliveryTranslations.edit}</button> <button class="btn btn-sm btn-outline-danger" data-remove="${i}">${manualDeliveryTranslations.remove}</button></td></tr>`).join('') : `<tr><td colspan="6" class="text-center text-muted">${manualDeliveryTranslations.empty}</td></tr>`;
    els.save.disabled=!rows.length; document.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{const index=+b.dataset.remove; rows.splice(index,1); if(editingIndex===index)reset(); else if(editingIndex!==null&&editingIndex>index)editingIndex--; render()}); document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>load(+b.dataset.edit)); }
- function load(i){ const r=rows[i]; editingIndex=i; document.getElementById('addItem').textContent='Zapisz zmiany'; document.getElementById('cancelEdit').classList.remove('d-none'); els.material.value=r.id_material; materialChoices.setChoiceByValue(String(r.id_material)); updateAvailableUnits(); if(!els.globalSupplierEnabled.checked){els.supplier.value=r.id_supplier; supplierChoices.supplier.setChoiceByValue(String(r.id_supplier));} els.packageCount.value=r.package_count; els.packageSize.value=r.package_size; els.unit.value=r.id_unit; els.sourcePrice.value=r.source_price; els.deliveryDate.value=r.delivery_date; els.comment.value=r.comment ?? ''; price(); document.getElementById('itemForm').scrollIntoView({block:'center',behavior:'smooth'}); }
- function reset(){ editingIndex=null; document.getElementById('addItem').textContent='Dodaj'; document.getElementById('cancelEdit').classList.add('d-none'); els.material.value=''; materialChoices.removeActiveItems(); if(!els.globalSupplierEnabled.checked){els.supplier.value=''; supplierChoices.supplier.removeActiveItems();} els.packageCount.value='';els.packageSize.value='';els.unit.value='';els.sourcePrice.value='';els.unitPrice.value='';els.comment.value='';els.deliveryDate.value=els.globalDateEnabled.checked?els.globalDate.value:today; }
- document.getElementById('addItem').onclick=()=>{ const count=els.packageCount.value, size=els.packageSize.value, supplier=selectedSupplier(); if(!els.material.value||!supplier||!Number.isInteger(Number(count))||Number(count)<1||!(Number(size)>0)||!els.unit.value||els.sourcePrice.value===''||!(Number(els.sourcePrice.value)>=0)||!els.deliveryDate.value){showSnack(false,'Uzupełnij poprawnie wszystkie wymagane pola.');return;}
+ function load(i){ const r=rows[i]; editingIndex=i; document.getElementById('addItem').textContent=manualDeliveryTranslations.saveChanges; document.getElementById('cancelEdit').classList.remove('d-none'); els.material.value=r.id_material; materialChoices.setChoiceByValue(String(r.id_material)); updateAvailableUnits(); if(!els.globalSupplierEnabled.checked){els.supplier.value=r.id_supplier; supplierChoices.supplier.setChoiceByValue(String(r.id_supplier));} els.packageCount.value=r.package_count; els.packageSize.value=r.package_size; els.unit.value=r.id_unit; els.sourcePrice.value=r.source_price; els.deliveryDate.value=r.delivery_date; els.comment.value=r.comment ?? ''; price(); document.getElementById('itemForm').scrollIntoView({block:'center',behavior:'smooth'}); }
+ function reset(){ editingIndex=null; document.getElementById('addItem').textContent=manualDeliveryTranslations.add; document.getElementById('cancelEdit').classList.add('d-none'); els.material.value=''; materialChoices.removeActiveItems(); if(!els.globalSupplierEnabled.checked){els.supplier.value=''; supplierChoices.supplier.removeActiveItems();} els.packageCount.value='';els.packageSize.value='';els.unit.value='';els.sourcePrice.value='';els.unitPrice.value='';els.comment.value='';els.deliveryDate.value=els.globalDateEnabled.checked?els.globalDate.value:today; }
+ document.getElementById('addItem').onclick=()=>{ const count=els.packageCount.value, size=els.packageSize.value, supplier=selectedSupplier(); if(!els.material.value||!supplier||!Number.isInteger(Number(count))||Number(count)<1||!(Number(size)>0)||!els.unit.value||els.sourcePrice.value===''||!(Number(els.sourcePrice.value)>=0)||!els.deliveryDate.value){showSnack(false,manualDeliveryTranslations.fieldsRequired);return;}
    const r={id_material:+els.material.value,material_name:text('material'),id_supplier:+supplier,supplier_name:els.globalSupplierEnabled.checked?text('globalSupplier'):text('supplier'),package_count:+count,package_size:size,id_unit:+els.unit.value,unit_name:text('unit'),source_price:els.sourcePrice.value,comment:els.comment.value,delivery_date:els.deliveryDate.value};
-   const updateIndex=editingIndex; const duplicate=rows.some((x,n)=>n!==updateIndex&&x.id_material===r.id_material&&x.id_supplier===r.id_supplier&&x.package_size===r.package_size&&x.id_unit===r.id_unit&&x.source_price===r.source_price&&x.delivery_date===r.delivery_date); if(duplicate){showSnack(false,'Taka pozycja jest już na liście.');return;} if(updateIndex===null)rows.push(r);else rows[updateIndex]=r; reset();render(); };
+   const updateIndex=editingIndex; const duplicate=rows.some((x,n)=>n!==updateIndex&&x.id_material===r.id_material&&x.id_supplier===r.id_supplier&&x.package_size===r.package_size&&x.id_unit===r.id_unit&&x.source_price===r.source_price&&x.delivery_date===r.delivery_date); if(duplicate){showSnack(false,manualDeliveryTranslations.duplicate);return;} if(updateIndex===null)rows.push(r);else rows[updateIndex]=r; reset();render(); };
  document.getElementById('cancelEdit').onclick=reset;
  els.material.onchange=()=>{els.sourcePrice.value='';updateAvailableUnits();price();};
  els.unit.addEventListener('change',price);
  [els.packageSize,els.sourcePrice].forEach(e=>e.oninput=price);
  const updateGlobalSupplierDisplay = () => {
    const enabled = els.globalSupplierEnabled.checked;
-   const name = els.globalSupplier.value ? text('globalSupplier') : 'Wybierz dostawcę powyżej';
+   const name = els.globalSupplier.value ? text('globalSupplier') : manualDeliveryTranslations.chooseSupplier;
    const display = document.getElementById('globalSupplierDisplay');
    document.getElementById('supplierSelectActions').classList.toggle('d-none', enabled);
    display.classList.toggle('d-none', !enabled); display.textContent = name; display.title = name;
@@ -172,22 +198,22 @@
  document.querySelectorAll('[data-add-supplier]').forEach(button => button.onclick = () => { supplierTarget = button.dataset.addSupplier; document.getElementById('supplierVatLookup').value = ''; document.getElementById('supplierViesStatus').textContent = ''; document.getElementById('supplierDetails').classList.add('d-none'); document.getElementById('saveSupplier').disabled = true; supplierModal.show(); });
  document.getElementById('lookupSupplierVies').onclick = async () => {
    const vatNumber = document.getElementById('supplierVatLookup').value.trim(); const status = document.getElementById('supplierViesStatus');
-   if (!vatNumber) { status.textContent = 'Podaj numer VAT.'; return; }
-   status.textContent = 'Pobieranie danych z VIES…';
+   if (!vatNumber) { status.textContent = manualDeliveryTranslations.vatRequired; return; }
+   status.textContent = manualDeliveryTranslations.viesLoading;
    try { const result = await api('/ajax/material-orders/manual-open-suppliers/vies', {method:'POST', data:{vat_number:vatNumber}});
-     if (!result.ok && !result.success) { status.textContent = result.description || result.message || 'Nie znaleziono aktywnego numeru VAT w VIES.'; return; }
-     const data = result.data?.data || result.data; if (!data?.tax_number) { status.textContent = 'VIES nie zwrócił danych dostawcy.'; return; }
-     setSupplierDetails(data); document.getElementById('supplierDetails').classList.remove('d-none'); document.getElementById('saveSupplier').disabled = false; status.textContent = 'Dane pobrane z VIES. Możesz je poprawić przed zapisem.';
-   } catch (error) { status.textContent = 'VIES jest chwilowo niedostępny. Spróbuj ponownie później.'; }
+     if (!result.ok && !result.success) { status.textContent = result.description || result.message || manualDeliveryTranslations.viesNotFound; return; }
+     const data = result.data?.data || result.data; if (!data?.tax_number) { status.textContent = manualDeliveryTranslations.viesEmpty; return; }
+     setSupplierDetails(data); document.getElementById('supplierDetails').classList.remove('d-none'); document.getElementById('saveSupplier').disabled = false; status.textContent = manualDeliveryTranslations.viesDone;
+   } catch (error) { status.textContent = manualDeliveryTranslations.viesDown; }
  };
  document.getElementById('saveSupplier').onclick = async () => {
-   const data = getSupplierDetails(); if (!data.name || !data.tax_number) { showSnack(false, 'Nazwa i numer VAT są wymagane.'); return; }
+   const data = getSupplierDetails(); if (!data.name || !data.tax_number) { showSnack(false, manualDeliveryTranslations.supplierRequired); return; }
    const button = document.getElementById('saveSupplier'); button.disabled = true;
    try { const result = await api('/ajax/material-orders/manual-open-suppliers', {method:'POST', data});
-     if (!result.ok && !result.success) { showSnack(false, result.description || result.message || 'Nie udało się zapisać dostawcy.'); button.disabled = false; return; }
-     const id = result.data?.id ?? result.id; if (!id) { showSnack(false, 'Brak identyfikatora utworzonego dostawcy.'); button.disabled = false; return; }
-     refreshSupplierChoices(id, data.name, supplierTarget); supplierModal.hide(); showSnack(true, 'Dodano dostawcę.');
-   } catch (error) { showSnack(false, 'Błąd zapisu dostawcy.'); button.disabled = false; }
+     if (!result.ok && !result.success) { showSnack(false, result.description || result.message || manualDeliveryTranslations.supplierFailed); button.disabled = false; return; }
+     const id = result.data?.id ?? result.id; if (!id) { showSnack(false, manualDeliveryTranslations.supplierFailed); button.disabled = false; return; }
+     refreshSupplierChoices(id, data.name, supplierTarget); supplierModal.hide(); showSnack(true, manualDeliveryTranslations.supplierAdded);
+   } catch (error) { showSnack(false, manualDeliveryTranslations.supplierFailed); button.disabled = false; }
  };
  const submitManualOpenDelivery = async () => {
    if (saveInProgress) return;
@@ -195,13 +221,13 @@
    try {
      const result = await api('/ajax/material-orders/manual-open-delivery', {method:'POST', data:{creation_batch_uuid:batchUuid,items:rows}});
      if (!result.ok && !result.success) {
-       const message = result.description || result.message || 'Nie udało się zapisać dostawy.';
-       showSnack(false, message === 'MANUAL_DELIVERY_UNIT_NOT_SUPPORTED' ? 'Wybrana jednostka nie jest zgodna z jednostką bazową surowca.' : message);
+       const message = result.description || result.message || manualDeliveryTranslations.failed;
+       showSnack(false, message === 'MANUAL_DELIVERY_UNIT_NOT_SUPPORTED' ? manualDeliveryTranslations.unitMismatch : message);
        return;
      }
-     confirmModal.hide(); showSnack(true, `Zapisano ${rows.length} pozycji w ${result.data?.orders_created||'?'} zamówieniach.`);
+     confirmModal.hide(); showSnack(true, manualDeliveryTranslations.saved.replace('{rows}', rows.length).replace('{orders}', result.data?.orders_created||'?'));
      rows=[]; batchUuid=uuid(); reset(); render();
-   } catch (e) { showSnack(false,'Błąd połączenia podczas zapisu.'); }
+   } catch (e) { showSnack(false,manualDeliveryTranslations.failed); }
    finally { saveInProgress = false; confirmSaveButton.disabled = false; confirmSaveSpinner.classList.add('d-none'); confirmSaveLabel.textContent = manualDeliveryTranslations.confirmSave; els.save.disabled = !rows.length; }
  };
  els.save.onclick = () => { if (!rows.length || saveInProgress) return; renderConfirmationSummary(); confirmModal.show(); };
