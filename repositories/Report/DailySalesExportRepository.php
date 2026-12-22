@@ -61,10 +61,10 @@ class DailySalesExportRepository
         return $details;
     }
 
-    /** Orders planned from $from to $to; null when they could not be read. */
+    /** Orders planned from $from to $to, with their products; null when they could not be read. */
     public function orders(int $shop, string $from, string $to): ?array
     {
-        $response = $this->read(['orders' => "/shops/$shop/client-orders?" . http_build_query(['date_from' => $from, 'date_to' => $to])], 40)['orders'];
+        $response = $this->read(['orders' => "/shops/$shop/client-orders?" . http_build_query(['date_from' => $from, 'date_to' => $to, 'include' => 'products'])], 40)['orders'];
         // The API answers "none" with a 404.
         if ($response['code'] === 404 && str_starts_with((string)($response['data']['description'] ?? ''), 'NO_ORDERS')) return [];
         $orders = self::rowsOf($response);

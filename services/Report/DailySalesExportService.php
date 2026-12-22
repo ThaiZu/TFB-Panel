@@ -17,6 +17,7 @@ class DailySalesExportService
     public const MAX_DAYS = 31;
     /** How far ahead the orders go. */
     public const MAX_AHEAD_DAYS = 60;
+    private const PORTIONS = ['ONE_HALF' => '1/2', 'ONE_THIRD' => '1/3', 'TWO_THIRDS' => '2/3', 'ONE_QUARTER' => '1/4', 'THREE_QUARTERS' => '3/4'];
     private const PAYMENTS = [0 => 'dse_unpaid', 1 => 'dse_cash', 2 => 'dse_card', 7 => 'dse_payonic', 15 => 'dse_webshop'];
 
     public function __construct(private DailySalesExportRepository $repository, private SalesExportStore $store) {}
@@ -311,6 +312,20 @@ class DailySalesExportService
             'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
             'ticketDay' => ($ticket['day'] ?? '') ?: null,
             'gross' => round((float)($row['total_value'] ?? 0), 2),
+            'products' => array_values(array_map(self::orderedProduct(...), array_filter((array)($row['products'] ?? []), 'is_array'))),
+        ];
+    }
+
+    private static function orderedProduct(array $item): array
+    {
+        $portion = self::PORTIONS[strtoupper((string)($item['product_portion_type'] ?? ''))] ?? '';
+        $grams = (float)($item['weight_grams'] ?? 0);
+        return [
+            'name' => implode(' · ', array_filter([trim((string)($item['name'] ?? $item['product_name'] ?? '')), $portion, $grams > 0 ? (string)round($grams) . ' g' : ''])),
+            'quantity' => (float)($item['quantity'] ?? 0),
+            'unitPrice' => round((float)($item['unit_gross_price'] ?? 0), 2),
+            'discount' => round((float)($item['item_discount_value'] ?? 0), 2),
+            'gross' => round((float)($item['total_gross_value_after_discount'] ?? 0), 2),
         ];
     }
 
