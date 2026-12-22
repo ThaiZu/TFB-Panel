@@ -622,7 +622,7 @@
                         const parsed_end_date = res.data[i].work_date + "T" + res.data[i].end_hour;
                         calendarInstance.addEvent({
                             id: res.data[i].id_schedule,
-                            title: res.data[i].display_name,
+                            title: res.data[i].display_name || '',
                             start: parsed_start_date,
                             end: parsed_end_date,
                             color: "#e8f4f8",

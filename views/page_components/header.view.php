@@ -182,6 +182,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
         @media (max-width: 1799px) {
             .navbar .container-fluid, .navbar .navbar-collapse, .navbar .navbar-center, .navbar .navbar-nav, .navbar .quick-tags { flex-wrap: wrap; row-gap: 8px; }
             .navbar .navbar-collapse, .navbar .navbar-center { min-width: 0; }
+            #main .navbar { height: auto; }
         }
     </style>
     
