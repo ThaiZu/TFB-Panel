@@ -99,3 +99,31 @@
 .fb-material-orders .mo-product-card__footer b { font-family: monospace; font-size: 13px; }
 .fb-material-orders .mo-product-card__pieces b { color: #2563eb; }
 .fb-material-orders .mo-product-card__value b { color: var(--fb-success); }
+
+.fb-material-orders #grouped-receipt { overflow-wrap: anywhere; }
+.fb-material-orders #grouped-receipt [data-qty],
+.fb-material-orders #grouped-receipt [data-damage] { width: 7rem; }
+.fb-material-orders #grouped-receipt dialog {
+    max-width: min(38rem, 95vw); max-height: 85vh; padding: 24px;
+    color: var(--fb-text); background: var(--fb-surface);
+    border: 1px solid var(--fb-border); border-radius: var(--fb-radius);
+}
+.fb-material-orders #grouped-receipt dialog::backdrop { background: rgba(0,0,0,.4); }
+.fb-material-orders #grouped-receipt dialog .btn { flex-shrink: 1; white-space: normal; }
+.fb-material-orders #grouped-receipt th:first-child { width: 30%; }
+@media (max-width: 767px) {
+    .fb-material-orders #grouped-receipt table { min-width: 0; }
+    .fb-material-orders #grouped-receipt thead {
+        position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+    }
+    .fb-material-orders #grouped-receipt tbody, .fb-material-orders #grouped-receipt tr { display: block; }
+    .fb-material-orders #grouped-receipt td {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 6px; padding: 8px 12px;
+    }
+    .fb-material-orders #grouped-receipt td:first-child { display: block; background: var(--fb-soft); }
+    .fb-material-orders #grouped-receipt td:not(:first-child)::before {
+        content: attr(data-label); color: var(--fb-muted); font-size: 12px;
+    }
+    .fb-material-orders #grouped-receipt .btn { white-space: normal; max-width: 100%; }
+}

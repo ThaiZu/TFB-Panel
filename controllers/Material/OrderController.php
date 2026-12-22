@@ -126,6 +126,10 @@ class OrderController extends Controller
     public function delivery($idOrder)
     {
         $data['order'] = $this->safeFetch([$this->materialOrderService, 'getWithProductsAndInTransit'], $this->errors, $idOrder);
+        if (!$data['order'] || $data['order']->getGrouped() !== null) {
+            $this->view("order/delivery", $data);
+            return;
+        }
         $data['order']->sortProducts('material_name');
         $data['managed_open_prices']=[];
         foreach ($this->safeFetch([$this->materialService,'getByShop'],$this->errors,[]) as $material) {

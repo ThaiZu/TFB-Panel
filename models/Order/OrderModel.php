@@ -35,6 +35,13 @@ class OrderModel implements \JsonSerializable
     private $supplier_fulfillment_changed;
 
     private int $shipment_revision=0;
+    private ?array $grouped = null;
+
+    public function getGrouped(): ?array
+    {
+        return $this->grouped;
+    }
+
     protected $products = [];
 
     public function __construct(array $data)
@@ -44,6 +51,14 @@ class OrderModel implements \JsonSerializable
 
     protected function hydrate(array $data): void
     {
+        $this->grouped = $data['grouped'] ?? null;
+        if ($this->grouped !== null) {
+            $delivery = $this->grouped['delivery'];
+            $number = (string)$delivery['wdt_number'];
+            $type = (string)$delivery['document_type'];
+            $this->grouped['delivery']['label'] = str_starts_with(strtoupper($number), $type)
+                ? $number : $type.' '.$number;
+        }
         $this->shipment_revision=(int)($data['shipment_revision'] ?? 0);
         $this->id = $data['id'] ?? null;
         $this->id_shop = $data['id_shop'] ?? null;
@@ -98,6 +113,7 @@ class OrderModel implements \JsonSerializable
     {
         return [
             'id' => $this->id,
+            'grouped' => $this->grouped,
             'id_shop' => $this->id_shop,
             'id_supplier' => $this->id_supplier,
             'order_date' => $this->order_date,
