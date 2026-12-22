@@ -65,12 +65,12 @@
         {# ==== WIERSZ 2 - meta ==== #}
         <div class="d-flex flex-wrap align-items-center gap-3 text-muted mb-2" style="font-size:0.83rem">
             <span>
-                <i class="bi bi-calendar3 me-1 text-primary opacity-75"></i>
+                <i class="bi bi-calendar3 me-1 text-muted opacity-75"></i>
                 <span class="text-capitalize">{{ meeting.getDayOfWeek() }}</span>,
                 {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getPolishMonthFull() }} {{ meeting.getMeetingDate()|date('Y') }}
             </span>
             <span>
-                <i class="bi bi-clock me-1 text-primary opacity-75"></i>
+                <i class="bi bi-clock me-1 text-muted opacity-75"></i>
                 {{ meeting.getMeetingTime()|slice(0, 5) }}
                 {% if meeting.getDurationMinutes() %}
                     &middot; {{ meeting.getDurationMinutes() }} {{ translations.minutes }}
@@ -82,7 +82,7 @@
                 </span>
             {% elseif meeting.getShopName() %}
                 <span>
-                    <i class="bi bi-shop me-1 text-primary opacity-75"></i>{{ meeting.getShopName() }}
+                    <i class="bi bi-shop me-1 text-muted opacity-75"></i>{{ meeting.getShopName() }}
                 </span>
             {% endif %}
         </div>

@@ -448,5 +448,10 @@
   "tr_task": "Zadanie",
   "tr_due": "Termin wykonania",
   "tr_instruction": "Prosimy zrealizować zadania w aplikacji Kitchen na tablecie. Ten komunikat pojawi się ponownie przy przejściu na kolejną stronę, dopóki pozostają zaległości.",
-  "tr_confirm": "Potwierdź i kontynuuj"
+  "tr_confirm": "Potwierdź i kontynuuj",
+  "nav_group_daily": "Na co dzień",
+  "nav_group_management": "Zarządzanie",
+  "nav_group_help": "Pomoc i ustawienia",
+  "nav_sale_availability": "Dostępność w sprzedaży",
+  "nav_availability_periods": "Okresy dostępności"
 }

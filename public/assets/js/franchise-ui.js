@@ -76,7 +76,8 @@
         });
     });
 
-    const leaves = [...sidebar.querySelectorAll('.menu a[href]')].filter(link => !link.getAttribute('href').startsWith('#'));
+    // An entry with tabs points to its first tab; the tabs themselves decide which page is current.
+    const leaves = [...sidebar.querySelectorAll('.menu a[href]:not([data-nav-tabbed])')].filter(link => !link.getAttribute('href').startsWith('#'));
     const path = window.location.pathname.replace(/\/$/, '');
     let best = null;
     const teamTab = new URLSearchParams(window.location.search).get('tab') || 'responsibility';
@@ -87,6 +88,12 @@
         if (/\/team\/manage$/.test(href) && (target.searchParams.get('tab') || 'responsibility') !== teamTab) return;
         if ((href === path || (href && path.startsWith(href + '/'))) && (!best || href.length > new URL(best.href).pathname.replace(/\/$/, '').length)) best = link;
     });
+    const tabList = best?.closest('.fb-nav-tab-list');
+    if (tabList) {
+        const currentTab = best;
+        best = tabList.parentElement.querySelector(':scope > .sidebar-link');
+        showPageTabs(tabList, currentTab, best.textContent.trim());
+    }
     if (best) {
         best.setAttribute('aria-current', 'page');
         best.closest('li')?.classList.add('active');
@@ -99,12 +106,35 @@
             }
             parent = parent.parentElement;
         }
+        const scroller = sidebar.querySelector('.sidebar-menu');
+        if (scroller) {
+            const hiddenBy = best.getBoundingClientRect().bottom - scroller.getBoundingClientRect().bottom;
+            if (hiddenBy > 0) scroller.scrollTop += hiddenBy + 60;
+        }
     } else {
         try {
             const last = localStorage.getItem(storageKey);
             const group = topLevelGroups.find(item => item.querySelector(':scope > .sidebar-link')?.textContent.trim() === last);
             if (group) setGroupOpen(group, true, false);
         } catch (error) {}
+    }
+
+    function showPageTabs(list, current, label) {
+        const header = document.querySelector('.fb-page-header');
+        if (!header) return;
+        const tabs = document.createElement('nav');
+        tabs.className = 'fb-page-tabs';
+        tabs.setAttribute('aria-label', label);
+        list.querySelectorAll('a[href]').forEach(link => {
+            const tab = document.createElement('a');
+            tab.href = link.href;
+            tab.textContent = link.textContent.trim();
+            if (link === current) tab.setAttribute('aria-current', 'page');
+            tabs.append(tab);
+        });
+        header.after(tabs);
+        const active = tabs.querySelector('[aria-current]');
+        if (active) tabs.scrollLeft = active.offsetLeft - tabs.offsetLeft - 24;
     }
 
     const search = sidebar.querySelector('[data-fb-nav-search]');
@@ -124,20 +154,29 @@
             const link = item.querySelector(':scope > .sidebar-link');
             if (!link) return false;
             const label = parentLabel + ' ' + normalize(link.textContent);
-            const children = [...(item.querySelector(':scope > .submenu')?.children || [])];
+            const tabs = item.querySelector(':scope > .fb-nav-tab-list');
+            const children = [...((tabs || item.querySelector(':scope > .submenu'))?.children || [])];
             let visible;
             if (children.length) {
                 // Visit every child, even after finding the first match.
                 const matches = children.map(child => filterItem(child, label));
                 visible = matches.some(Boolean);
-                if (searching) setGroupOpen(item, visible, false);
+                // Pages kept as tabs stay reachable by search.
+                if (tabs) tabs.hidden = !searching;
+                else if (searching) setGroupOpen(item, visible, false);
             } else {
                 visible = !searching || words.every(word => label.includes(word));
             }
             item.hidden = !visible;
             return visible;
         }
-        const matches = [...menu.children].map(item => filterItem(item));
+        const entries = [...menu.children].filter(item => !item.classList.contains('fb-nav-heading'));
+        const matches = entries.map(item => filterItem(item));
+        menu.querySelectorAll('.fb-nav-heading').forEach(heading => {
+            let item = heading.nextElementSibling, any = false;
+            while (item && !item.classList.contains('fb-nav-heading')) { any ||= !item.hidden; item = item.nextElementSibling; }
+            heading.hidden = !any;
+        });
         if (empty) empty.hidden = !searching || matches.some(Boolean);
         if (!searching && groupsBeforeSearch) {
             groupsBeforeSearch.forEach((open, group) => setGroupOpen(group, open, false));

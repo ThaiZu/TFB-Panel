@@ -4,11 +4,8 @@
     <div class="sidebar-wrapper active">
         <button class="fb-nav-close" type="button" aria-label="{{ translations.ui_close_navigation|default('Close navigation') }}">×</button>
         <div class="sidebar-header">
-            <div class="d-flex justify-content-center">
-                <div class="logo">
-                    <a href="{{ root }}/statistics/sales" ><img class="mx-auto" style="width: 180px;" src="{{ shared_files_url }}/franchise-images/sidebar-logo.jpg" alt="{{ translations.logo_alt }}" srcset=""></a>
-                </div>
-            </div>
+            <a href="{{ root }}/statistics/sales"><img src="{{ shared_files_url }}/franchise-images/sidebar-logo.jpg" alt="{{ translations.logo_alt }}"></a>
+            {% if shopContext.shop_name|default('') %}<p class="fb-rail-shop">{{ shopContext.shop_name }}</p>{% endif %}
         </div>
         <div class="fb-rail-search">
             <input type="search" data-fb-nav-search aria-label="{{ translations.ui_search_navigation|default('Find a page') }}" placeholder="{{ translations.ui_search_navigation|default('Find a page') }}">
@@ -19,6 +16,16 @@
 {% include 'page_components/navigation_items.twig' %}
 
         </div>
+        {% if not isPwa %}
+        <div class="fb-rail-account">
+            <a class="fb-rail-user" href="{{ root }}/me" title="{{ translations.my_profile }}">
+                <span>{{ user.displayName|default(translations.my_profile) }}</span>
+                {% if user.role|default('') %}<small>{{ user.role }}</small>{% endif %}
+            </a>
+            <a class="fb-rail-logout" href="{{ root }}/Auth/logout" title="{{ translations.logout }}" aria-label="{{ translations.logout }}"
+               onclick="event.preventDefault(); clearUserStorage(); window.location.href=this.href;"><i class="bi bi-box-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        {% endif %}
         <button class="sidebar-toggler btn x"><i data-feather="x"></i></button>
     </div>
 </div>

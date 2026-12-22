@@ -448,5 +448,10 @@
   "tr_task": "Task",
   "tr_due": "Deadline",
   "tr_instruction": "Please complete these tasks in Kitchen on the tablet. This reminder will appear again on the next page while tasks remain overdue.",
-  "tr_confirm": "Confirm and continue"
+  "tr_confirm": "Confirm and continue",
+  "nav_group_daily": "Day to day",
+  "nav_group_management": "Management",
+  "nav_group_help": "Help and settings",
+  "nav_sale_availability": "Sale availability",
+  "nav_availability_periods": "Availability periods"
 }

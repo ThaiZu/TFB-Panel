@@ -3,11 +3,11 @@
     {% for att in attachments %}
     <li class="d-flex align-items-center gap-2 py-2 border-bottom">
         {% if att.getMimeType() starts with 'image/' %}
-            <i class="bi bi-file-image text-primary fs-5"></i>
+            <i class="bi bi-file-image text-muted fs-5"></i>
         {% elseif att.getMimeType() == 'application/pdf' %}
-            <i class="bi bi-file-earmark-pdf text-danger fs-5"></i>
+            <i class="bi bi-file-earmark-pdf text-muted fs-5"></i>
         {% elseif att.getMimeType() starts with 'video/' %}
-            <i class="bi bi-file-play text-warning fs-5"></i>
+            <i class="bi bi-file-play text-muted fs-5"></i>
         {% else %}
             <i class="bi bi-paperclip text-muted fs-5"></i>
         {% endif %}
