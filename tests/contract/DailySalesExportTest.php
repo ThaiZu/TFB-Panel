@@ -38,7 +38,7 @@ class DailySalesApi extends ApiClient
         foreach ($endpoints as $key => $endpoint) {
             $this->read[] = $endpoint;
             $data = $this->answers[strtok($endpoint, '?') . (str_contains($endpoint, '/transactions?') ? '?' . parse_url($endpoint, PHP_URL_QUERY) : '')] ?? null;
-            $out[$key] = ['success' => is_array($data), 'data' => is_array($data) ? $data : null, 'code' => is_array($data) ? 200 : ($data ?? 404)];
+            $out[$key] = ['success' => is_array($data) && !isset($data['description']), 'data' => is_array($data) ? $data : null, 'code' => is_array($data) && !isset($data['description']) ? 200 : (is_int($data) ? $data : 404)];
         }
         return $out;
     }
@@ -81,7 +81,7 @@ register_shutdown_function(static function () use ($directory): void {
 $service = new DailySalesExportService(new DailySalesExportRepository($api), new SalesExportStore($directory));
 $read = static function (array $period, array $labels) use ($service): ?array {
     foreach ($period as $day) $service->readDay(3, 'key', $period, $day);
-    return $service->sales(3, 'key', $period, $labels);
+    return $service->sales(3, 'key', $period, $labels, true);
 };
 $labels = loadTranslations('page', 'fr', 'report');
 $sales = $read([$day], $labels);
@@ -114,7 +114,7 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $language) {
     $workbook = new DailySalesWorkbook($texts, '€', $language);
     $localized = $read([$day], $texts);
     $files = $unzip($workbook->xlsx($localized, "L’Atelier & <Test>"));
-    $check(count(preg_grep('~^xl/worksheets/~', array_keys($files))) === 8, "$language: eight sheets");
+    $check(count(preg_grep('~^xl/worksheets/~', array_keys($files))) === 9, "$language: nine sheets");
     foreach ($files as $name => $content) $check((new DOMDocument())->loadXML($content), "$language: XML of $name");
     $all = implode('', $files) . $workbook->csv($localized);
     $check(!str_contains($all, 'delta.test') && !str_contains($all, '470000000'), "$language: no customer contact details");
@@ -192,6 +192,43 @@ unset($api->answers['/shops/3/sales-corrections'], $api->answers['/shops/3/trans
 $sales = $read($period, $labels);
 $check($sales['corrections'] === null && count($sales['summary']['unreadCorrections']) === 3 && $sales['summary']['grossBefore'] === null, 'Unread days: no partial comparison, no partial corrections');
 $check(str_contains(implode('', $unzip($workbook->xlsx($sales, 'Test'))), 'Corrections de vente illisibles'), 'Unread corrections are said');
+
+// The orders of the period: with a ticket of the period, of another day, unreadable or none.
+$order = static fn (int $id, string $planned, array $more = []) => $more + ['id' => $id, 'id_shop' => 3, 'id_client' => 31, 'pick_up_datetime' => $planned, 'id_order_status' => 1, 'order_status' => 'new', 'is_webshop' => false, 'total_value' => 10,
+    'client' => ['id' => 31, 'name' => 'Camille', 'surname' => 'Exemple', 'email' => 'camille@delta.test', 'phone' => '+32470000000', 'can_deferral' => 0]];
+$api->answers = $complete + ['/shops/3/client-orders' => ['data' => [
+    $order(9, "$day 16:00:00", ['total_value' => 5.3, 'id_transaction' => 500]),
+    $order(8, "$day 08:00:00", ['id_transaction' => 450, 'id_payment_type' => 0, 'id_client' => 900, 'client' => ['company_name' => 'Bureau Delta SRL', 'is_b2b' => 1]]),
+    $order(7, "$day 09:00:00", ['total_value' => 27.5]),
+    $order(6, "$day 10:00:00", ['id_transaction' => 451, 'id_payment_type' => 0, 'order_status' => 'unpicked', 'id_order_status' => 4]),
+    $order(5, "$day 11:00:00", ['is_webshop' => true, 'payment_status' => 'pending']),
+    $order(4, "$day 12:00:00", ['is_webshop' => true, 'payment_status' => 'paid']),
+    $order(3, "$day 13:00:00", ['non_collection_id_reason' => 2]),
+    $order(2, "$day 13:00:00", ['id_shop' => 4]),
+    $order(1, "$next 13:00:00"),
+]], '/transactions/450' => ['id' => 450, 'id_shop' => 3, 'ticket_key' => 'T450', 'insert_timestamp' => "$before 10:00:00", 'deferral_payment' => 1, 'id_payment_type' => 0, 'products' => []]];
+$api->read = [];
+$sales = $read([$day], $labels);
+$orders = array_column($sales['orders'], null, 'id');
+$check(array_keys($orders) === [8, 7, 6, 5, 4, 9], 'Orders of this shop and period, not cancelled, by time');
+$check(array_column($orders, 'state', 'id') === [8 => 'Remise', 7 => 'Nouvelle', 6 => 'Pas retirée', 5 => 'Paiement en attente', 4 => 'Remise', 9 => 'Remise'], 'States of the orders');
+$check([$orders[8]['ticket'], $orders[8]['ticketDay'], $orders[8]['payment'], $orders[8]['customer'], $orders[8]['typeLabel']] === ['T450', $before, 'Différé', 'Bureau Delta SRL', 'Entreprise'], 'Ticket of another day');
+$check([$orders[9]['ticket'], $orders[9]['ticketDay'], $orders[9]['payment']] === ['T500', $day, 'Espèces'] && count(preg_grep('~/transactions/500~', $api->read)) === 1, 'Ticket of the period, not read again');
+$check([$orders[6]['ticket'], $orders[6]['ticketDay'], $orders[6]['payment'], $orders[6]['hasTicket']] === ['—', null, '—', true], 'Unread ticket');
+$check($orders[7]['ticket'] === null && $orders[7]['payment'] === null && $orders[4]['payment'] === 'Webshop' && !$orders[4]['hasTicket'], 'No ticket');
+$check($sales['summary']['gross'] === 26.0 && count($sales['tickets']) === 3, 'Orders do not change the sales');
+$sheet = $workbook->sheets($sales, 'Test')[8];
+$check($sheet['name'] === 'Commandes' && $sheet['total'][10] === 72.8 && $sheet['after'][0]['values'][0] === 'Avec un ticket (3) : déjà dans les ventes' && $sheet['after'][0]['values'][10]['value'] === 25.3 && $sheet['after'][1]['values'][10]['value'] === 47.5, 'Totals of the orders');
+foreach ([...$sheet['rows'], $sheet['total'], $sheet['after'][0]['values']] as $row) $check(count($row) === count($sheet['headers']) && count($row) === count($sheet['widths']), 'Columns of the orders');
+$check(!preg_match('/delta\.test|470000000/', implode('', $unzip($workbook->xlsx($sales, 'Test')))), 'Orders: no contact details');
+$api->answers['/shops/3/client-orders'] = ['status' => 'error', 'description' => 'NO_ORDERS_FOR_PICKUP_DATE'];
+$check(str_contains(implode('', $unzip($workbook->xlsx($read([$day], $labels), 'Test'))), 'Aucune commande prévue'), 'No orders');
+$api->answers['/shops/3/client-orders'] = 503;
+$sales = $read([$day], $labels);
+$check($sales['orders'] === null && str_contains(implode('', $unzip($workbook->xlsx($sales, 'Test'))), 'Les commandes n’ont pas pu être lues'), 'Unread orders are not "none"');
+$count = count($api->read);
+$service->sales(3, 'key', [$day], $labels);
+$check(!preg_grep('~client-orders~', array_slice($api->read, $count)), 'The CSV does not read the orders');
 
 // A read without an answer is asked once more; a refusal is not.
 $flaky = new class extends DailySalesApi {
