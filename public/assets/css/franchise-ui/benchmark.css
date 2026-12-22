@@ -3,7 +3,7 @@
 .fb-benchmark-records .hero {border-radius:18px;
             background: var(--fb-soft);
             border: 1px solid rgba(0,0,0,.06);}
-.fb-benchmark-records .chip {border-radius:999px; padding:.2rem .55rem; font-weight:600; font-size:.78rem;}
+.fb-benchmark-records .chip {border-radius:8px; padding:.2rem .55rem; font-weight:600; font-size:.78rem;}
 .fb-benchmark-records .muted-mini {color:var(--fb-muted); font-size:.875rem;}
 .fb-benchmark-records .competitor-card {transition: transform .08s ease, box-shadow .08s ease;}
 .fb-benchmark-records .competitor-card:hover {transform: translateY(-1px); box-shadow: none;}
@@ -18,7 +18,7 @@
 .fb-benchmark-records .pill-soft {display:inline-flex;
             align-items:center;
             gap:.35rem;
-            border-radius:999px;
+            border-radius:8px;
             padding:.18rem .55rem;
             background: rgba(0,0,0,.04);
             border: 1px solid rgba(0,0,0,.06);
@@ -26,7 +26,7 @@
             font-size: .78rem;}
 .fb-benchmark-records .pill-warn {background: rgba(255,193,7,.14);
             border-color: rgba(255,193,7,.25);}
-.fb-benchmark-records .chip {border-radius:999px;
+.fb-benchmark-records .chip {border-radius:8px;
             padding:.18rem .50rem;
             font-weight:600;
             font-size:.74rem;}
@@ -34,11 +34,11 @@
 .fb-benchmark-records .item-card:hover {transform: translateY(-1px); box-shadow: none;}
 .fb-benchmark-records .table-mini td, .fb-benchmark-records .table-mini th {padding:.52rem .65rem; vertical-align: middle;}
 .fb-benchmark-records .price-pill {display:inline-flex; align-items:center; gap:.35rem;
-            border-radius:999px; padding:.25rem .55rem;
+            border-radius:8px; padding:.25rem .55rem;
             background: rgba(0,0,0,.04); border:1px solid rgba(0,0,0,.06);
             font-weight:700;}
 .fb-benchmark-records .promo-pill {display:inline-flex; align-items:center; gap:.35rem;
-            border-radius:999px; padding:.25rem .55rem;
+            border-radius:8px; padding:.25rem .55rem;
             background: rgba(255,193,7,.12); border:1px solid rgba(255,193,7,.25);
             font-weight:700;}
 .fb-benchmark-records .match-pill {display:flex;
@@ -61,7 +61,7 @@
 .fb-benchmark-records .nowrap {white-space: nowrap;}
 .fb-benchmark-records .card-header {padding: .9rem 1rem;}
 .fb-benchmark-records .card-body {padding: 1rem;}
-.fb-benchmark-records .price-pill, .fb-benchmark-records .promo-pill {border-radius:999px;
+.fb-benchmark-records .price-pill, .fb-benchmark-records .promo-pill {border-radius:8px;
             padding:.22rem .5rem;
             font-weight:700;
             font-size:.88rem;}
@@ -72,7 +72,7 @@
 .fb-benchmark-records .obs-card {transition: transform .08s ease, box-shadow .08s ease;}
 .fb-benchmark-records .obs-card:hover {transform: translateY(-1px); box-shadow: none;}
 .fb-benchmark-records .progress-soft {height: 10px;
-            border-radius: 999px;
+            border-radius: 8px;
             background: rgba(0,0,0,.06);
             overflow: hidden;}
 .fb-benchmark-records .progress-soft > div {height: 10px;}
@@ -81,7 +81,7 @@
 .fb-benchmark-analysis .kpi-value {font-size: 1.35rem; font-weight: 800; line-height: 1.05;}
 .fb-benchmark-analysis .kpi-label {color: var(--fb-muted); font-size: .88rem;}
 .fb-benchmark-analysis .chip {display: inline-flex; align-items: center; gap: 6px;
-            padding: .35rem .6rem; border-radius: 999px;
+            padding: .35rem .6rem; border-radius: 8px;
             border: 1px solid rgba(0,0,0,.08);
             background: rgba(255,255,255,.9);
             font-size: .82rem; font-weight: 600;
@@ -96,7 +96,7 @@
 .fb-benchmark-analysis .row-card-header {background: var(--fb-soft);
             border-bottom: 1px solid rgba(0,0,0,.06);}
 .fb-benchmark-analysis .price-badge {font-weight: 800;
-            border-radius: 999px;
+            border-radius: 8px;
             padding: .2rem .5rem;
             font-size: .82rem;
             border: 1px solid rgba(0,0,0,.08);
@@ -150,7 +150,7 @@
                     align-items:center;
                     gap:.35rem;
                     padding:.22rem .55rem;
-                    border-radius: 999px;
+                    border-radius: 8px;
                     border:1px solid rgba(0,0,0,.08);
                     background: rgba(0,0,0,.02);
                     font-size:.8rem;

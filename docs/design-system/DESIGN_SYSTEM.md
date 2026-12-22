@@ -1,6 +1,6 @@
 # Tożsamość i warstwy interfejsu
 
-**Standard potwierdzony.** Panel jest aplikacją operacyjną dla sklepów i franczyzobiorców. Rozbudowane listy, ceny, magazyn, obsługa zamówień, faktury i statystyki zajmują większość obszaru roboczego. Ciepłe beżowe tło oddziela powierzchnie, białe karty porządkują informacje, a bordo akcentuje akcje, bieżącą nawigację i aktywne wybory. Gotham obsługuje tekst roboczy, Vank nadaje charakter dużym tytułom w zakresie dostępnych glifów. Układ ma osobną powłokę nawigacyjną oraz wariant szeroki dla stron operacyjnych. [Tokeny](../../public/assets/css/franchise-ui/tokens.css) · [UI](../../public/assets/css/franchise-ui/ui.css) · [Operations](../../views/layouts/operations.twig)
+**Standard potwierdzony.** Panel jest aplikacją operacyjną dla sklepów i franczyzobiorców. Rozbudowane listy, ceny, magazyn, obsługa zamówień, faktury i statystyki zajmują większość obszaru roboczego. Papierowe tło oddziela powierzchnie, białe karty porządkują informacje, a bordo akcentuje akcje, bieżącą nawigację i aktywne wybory. Gotham obsługuje tekst i tytuły; Vank pozostaje w dokumentach do druku. Układ ma osobną powłokę nawigacyjną oraz wariant szeroki dla stron operacyjnych. [Tokeny](../../public/assets/css/franchise-ui/tokens.css) · [UI](../../public/assets/css/franchise-ui/ui.css) · [Operations](../../views/layouts/operations.twig)
 
 | Warstwa | Rola | Źródło |
 | --- | --- | --- |

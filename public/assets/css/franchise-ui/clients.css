@@ -16,7 +16,7 @@
 .fb-clients .client-form-table { min-width: 0; width: 100%; }
 .fb-clients .client-form-table td { padding: 10px; }
 .fb-clients .btn-group { flex-wrap: wrap; gap: 6px; }
-.fb-clients .btn-group > .btn { border-radius: 999px !important; margin-left: 0 !important; }
+.fb-clients .btn-group > .btn { border-radius: 8px !important; margin-left: 0 !important; }
 .fb-clients .form-control, .fb-clients .form-select { max-width: 100%; }
 .fb-clients .table-responsive { border-radius: 12px; }
 .fb-clients .table thead th { vertical-align: middle; }
@@ -30,7 +30,7 @@
  .fb-clients .card-header > .row { width: 100%; }
  .fb-clients .cl-filter-search-row { flex-wrap: wrap; }
 }
-.fb-clients .page-heading h3 { font-family: var(--fb-display); font-size: 30px; color: var(--fb-text); }
+.fb-clients .page-heading h3 { font-family: var(--fb-display); font-size: 26px; color: var(--fb-text); }
 .fb-clients .client-create-fields > .row { row-gap: 16px; }
 .fb-clients .client-create-fields textarea { min-height: 70px; }
 .fb-clients .invoice-stat-card { border: 1px solid var(--fb-border); box-shadow: none; }

@@ -1,9 +1,6 @@
-/* consultant_BO: public/assets/ds/global.css and templates.js::render.
- * Canonical copy: panel. Sync to admin with docs/ui/sync-franchise-ui.py. */
-@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Light.otf') format('opentype');font-weight:300;font-display:swap}
-@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Regular_New.otf') format('opentype');font-weight:400;font-display:swap}
-@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:500;font-display:swap}
-@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Regular.otf') format('opentype');font-weight:600;font-display:swap}
-@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Black.otf') format('opentype');font-weight:700 900;font-display:swap}
-@font-face{font-family:FB Vank;src:url('../../fonts/franchise-ui/GC_Vank.ttf') format('truetype');font-weight:400;font-display:swap;unicode-range:U+0020-007E}
-:root{--fb-primary:#8d1d2c;--fb-primary-hover:#6d1622;--fb-secondary:#f2c9a0;--fb-bg:#eae4dc;--fb-surface:#fff;--fb-soft:#f4efe8;--fb-text:#222;--fb-muted:#666;--fb-border:rgba(34,34,34,.10);--fb-control-border:rgba(34,34,34,.18);--fb-success:#2d7a3e;--fb-warning:#6b4420;--fb-font:'FB Gotham',Arial,sans-serif;--fb-display:'FB Vank','FB Gotham',Arial,sans-serif;--fb-rail:236px;--fb-radius:12px}
+/* Shared L'Atelier design system (consultant_BO: docs/DESIGN_SYSTEM.md, "Consultant" standard).
+ * The file names mislead: Gotham_Medium is the normal text weight, Gotham_Regular the accent.
+ * Printed documents keep their own values: see print.css. */
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:300 600;font-display:swap}
+@font-face{font-family:FB Gotham;src:url('../../fonts/franchise-ui/Gotham_Regular.otf') format('opentype');font-weight:700 900;font-display:swap}
+:root{--fb-primary:#8d1d2c;--fb-primary-hover:#6f1622;--fb-primary-soft:rgba(141,29,44,.05);--fb-primary-tint:rgba(141,29,44,.08);--fb-secondary:#f6e7ce;--fb-bg:#faf7f2;--fb-surface:#fff;--fb-soft:#fbf9f5;--fb-text:#1c1a17;--fb-text-2:#5c5852;--fb-muted:#7a736a;--fb-border:#e6e0d8;--fb-row-border:rgba(34,34,34,.06);--fb-control-border:#e6e0d8;--fb-success:#3f7a52;--fb-warning:#7a5207;--fb-danger:#b3261e;--fb-font:'FB Gotham',system-ui,sans-serif;--fb-display:var(--fb-font);--fb-rail:246px;--fb-radius:12px;--fb-radius-control:8px;--fb-shadow-float:0 6px 18px rgba(28,26,23,.12)}

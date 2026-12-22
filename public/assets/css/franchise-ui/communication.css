@@ -41,7 +41,7 @@
             border-radius: 10px;}
 .fb-cases-team .team-toolbar .label {font-size: .78rem; color: var(--fb-muted);}
 .fb-cases-team .team-pill {padding: 5px 14px;
-            border-radius: 999px;
+            border-radius: 8px;
             background: #fff;
             border: 1px solid var(--fb-border);
             font-size: .78rem;
@@ -105,7 +105,7 @@
             font-weight: 600;
             padding: 2px 8px;
             margin-left: 6px;
-            border-radius: 999px;
+            border-radius: 8px;
             background: #f3f4f6;
             color: var(--fb-muted);
             text-transform: uppercase;
@@ -139,7 +139,7 @@
 .fb-cases-team .card-areas-count {background: var(--fb-soft);
             color: var(--fb-primary);
             padding: 1px 7px;
-            border-radius: 999px;
+            border-radius: 8px;
             font-size: .65rem;
             font-weight: 700;
             letter-spacing: .03em;}
@@ -149,7 +149,7 @@
             background: var(--fb-soft);
             color: var(--fb-primary);
             border: 1px solid #c7d2fe;
-            border-radius: 999px;
+            border-radius: 8px;
             padding: 3px 10px;
             font-size: .72rem;
             font-weight: 600;}
@@ -272,7 +272,7 @@
             gap: .3rem;
             background: var(--fb-soft);
             color: var(--fb-primary);
-            border-radius: 999px;
+            border-radius: 8px;
             padding: .22rem .72rem;
             font-size: .76rem;
             font-weight: 600;
@@ -404,7 +404,7 @@
             align-items: center;
             gap: .35rem;
             padding: .25rem .75rem;
-            border-radius: 999px;
+            border-radius: 8px;
             font-size: .75rem;
             font-weight: 600;
             background: var(--fb-soft);
@@ -525,7 +525,7 @@
             font-size: .68rem;
             font-weight: 600;
             padding: .12rem .55rem;
-            border-radius: 999px;
+            border-radius: 8px;
             text-transform: uppercase;
             letter-spacing: .04em;}
 .fb-cases-new .meeting-tag.group {background: var(--fb-soft); color: var(--fb-primary);}
@@ -574,7 +574,7 @@
             gap: .3rem;
             background: #e0e7ff;
             color: var(--fb-primary);
-            border-radius: 999px;
+            border-radius: 8px;
             padding: .2rem .65rem;
             font-size: .76rem;
             font-weight: 600;}
@@ -642,7 +642,7 @@
             border-radius: 10px;
             margin-bottom: 16px;}
 .fb-cases-requests .filter-pill {padding: 5px 14px;
-            border-radius: 999px;
+            border-radius: 8px;
             background: #fff;
             border: 1px solid var(--fb-border);
             font-size: .8rem;
@@ -684,7 +684,7 @@
 .fb-cases-requests .cell-subject {color: var(--fb-text); font-weight: 500; max-width: 320px;}
 .fb-cases-requests .cell-empty {color: #9ca3af; font-style: italic; font-size: .78rem;}
 .fb-cases-requests .area-badge, .fb-cases-requests .status-badge {display: inline-flex; align-items: center; gap: 4px;
-            padding: 3px 10px; border-radius: 999px;
+            padding: 3px 10px; border-radius: 8px;
             font-size: .7rem; font-weight: 600;}
 .fb-cases-requests .area-badge {background: var(--fb-soft); color: var(--fb-primary); border: 1px solid #c7d2fe;}
 .fb-cases-requests .status-badge.s-blue {background: #dbeafe; color: var(--fb-primary);}
