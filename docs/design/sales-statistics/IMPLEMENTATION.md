@@ -31,6 +31,9 @@ potwierdzonej kompletności dziennego kosztu materiałów. Odpowiedź produktowa
 nie udostępnia wiarygodności kosztu per wiersz, dlatego ukrywamy wtedy także udziały
 kosztu produktu. Szczegóły finansowe zachowują istniejący mechanizm
 SalesCostWarnings: wartości częściowe są jawnie oznaczone, a modal pokazuje braki.
+Karta ekonomii używa tego samego mechanizmu dla kosztu materiałów: gdy brakuje kosztu
+choć jednego produktu, pokazuje znaną kwotę z oznaczeniem „koszt częściowy”.
+Wynik pozostaje wtedy ukryty.
 Braki nie są zamieniane na zera; wiarygodne zero pozostaje zerem. Nie ma wzrostu
 procentowego przy zerowej/nieznanej podstawie ani średniego paragonu przy zerowej
 liczbie transakcji. Typy obsługi są liczbą transakcji, nie udziałem kanałów sprzedaży.

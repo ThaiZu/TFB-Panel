@@ -65,7 +65,7 @@
     "dse_to": "Au",
     "dse_progress": "Jour {n} sur {total}",
     "dse_date_column": "Date",
-    "dse_invalid_period": "Choisissez une période passée de 31 jours au plus, dans les 400 derniers jours.",
+    "dse_invalid_period": "Choisissez 31 jours passés au plus, dans les 400 derniers jours. Pour les commandes, jusqu’à 60 jours à l’avance.",
     "dse_read_error_day": "Les ventes du {day} n’ont pas pu être lues. Réessayez.",
     "dse_note_summary_range": "Les montants en euros. Les tickets de la période, lus dans TF Buddy.",
     "dse_note_cash_range": "Les encaissements de la période par moyen de paiement.",

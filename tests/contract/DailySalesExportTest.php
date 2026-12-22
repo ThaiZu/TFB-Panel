@@ -230,6 +230,37 @@ $count = count($api->read);
 $service->sales(3, 'key', [$day], $labels);
 $check(!preg_grep('~client-orders~', array_slice($api->read, $count)), 'The CSV does not read the orders');
 
+// From today on: orders only, nothing to read by day. A paid order is not handed over before its day.
+$today = date('Y-m-d');
+$ahead = DailySalesExportService::shiftDay($today, 60);
+$api->answers = $complete + ['/shops/3/client-orders' => ['data' => [
+    $order(21, "$day 09:00:00", ['is_webshop' => true, 'payment_status' => 'paid']),
+    $order(22, "$ahead 09:00:00", ['is_webshop' => true, 'payment_status' => 'paid', 'total_value' => 40]),
+    $order(23, "$today 23:30:00", ['id_transaction' => 450, 'order_status' => 'in_production', 'id_order_status' => 5]),
+]], '/transactions/450' => ['id' => 450, 'id_shop' => 3, 'ticket_key' => 'T450', 'insert_timestamp' => "$before 10:00:00", 'id_payment_type' => 2, 'products' => []]];
+$api->read = [];
+$period = DailySalesExportService::period($today, $ahead, $today);
+$sales = $service->sales(3, 'key', $period, $labels, true);
+$check(!isset($sales['summary']) && array_column($sales['orders'], 'state', 'id') === [23 => 'En production', 22 => 'Nouvelle'] && !preg_grep('~/transactions\?|daily-summary|/employees~', $api->read), 'Coming orders, no sales read');
+$check(count(preg_grep('~client-orders.*' . $today . '.*' . $ahead . '~', $api->read)) === 1, 'Orders of the whole period in one read');
+$sheets = $workbook->sheets($sales, 'Test');
+$check(count($sheets) === 1 && $sheets[0]['name'] === 'Commandes' && $sheets[0]['total'][10] === 50.0 && str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)), 'Workbook with the orders alone');
+$check(count(preg_grep('~^xl/worksheets/~', array_keys($unzip($workbook->xlsx($sales, 'Test'))))) === 1, 'One sheet in the file');
+$check($service->sales(3, 'key', $period, $labels) === null, 'No line for the CSV');
+$period = DailySalesExportService::period($day, $ahead, $today);
+foreach (DailySalesExportService::pastDays($period, $today) as $one) {
+    $api->answers["/shops/3/transactions?date=$one"] ??= ['data' => []];
+    $service->readDay(3, 'key', $period, $one);
+}
+$sales = $service->sales(3, 'key', $period, $labels, true);
+$sheets = $workbook->sheets($sales, 'Test');
+$check($sales['summary']['gross'] === 26.0 && end($sales['summary']['days']) === DailySalesExportService::shiftDay($today, -1) && array_column($sales['orders'], 'state', 'id') === [21 => 'Remise', 23 => 'En production', 22 => 'Nouvelle'], 'Past sales and coming orders together');
+$check(count($sheets) === 9 && !str_contains($sheets[0]['title'], $workbook->dayLabel($ahead, true)) && str_contains($sheets[8]['title'], $workbook->dayLabel($ahead, true)), 'Each sheet names its own days');
+$api->answers['/shops/3/client-orders'] = 503;
+$failed = 0;
+try { $service->sales(3, 'key', [$today], $labels, true); } catch (RuntimeException $e) { $failed = $e->getCode(); }
+$check($failed === 502, 'Unread orders are an error when there is nothing else');
+
 // A read without an answer is asked once more; a refusal is not.
 $flaky = new class extends DailySalesApi {
     public int $calls = 0;
@@ -244,10 +275,11 @@ $flaky->answers = $complete;
 $check(array_keys((new DailySalesExportRepository($flaky))->ticketDetails(3, [500, 501, 502])) === [500, 501] && $flaky->calls === 2 && count($flaky->read) === 4, 'One more try');
 
 // The page actions.
-$check(DailySalesExportService::validDay(date('Y-m-d'), date('Y-m-d')) === null && DailySalesExportService::validDay('2026-02-30', '2026-12-22') === null
-    && DailySalesExportService::validDay('2025-11-17', '2026-12-22') === '2025-11-17' && DailySalesExportService::validDay('2025-11-16', '2026-12-22') === null, 'Past days, 400 at most');
+$check(DailySalesExportService::validDay('2027-02-20', '2026-12-22') === '2027-02-20' && DailySalesExportService::validDay('2027-02-21', '2026-12-22') === null && DailySalesExportService::validDay('2026-02-30', '2026-12-22') === null
+    && DailySalesExportService::validDay('2025-11-17', '2026-12-22') === '2025-11-17' && DailySalesExportService::validDay('2025-11-16', '2026-12-22') === null, 'Days, 400 back and 60 ahead at most');
 $check(DailySalesExportService::period('2026-11-01', '2026-12-01', '2026-12-22') !== null && DailySalesExportService::period('2026-10-31', '2026-12-01', '2026-12-22') === null
-    && DailySalesExportService::period('2026-12-02', '2026-12-01', '2026-12-22') === null && DailySalesExportService::period('2026-12-20', '2026-12-22', '2026-12-22') === null, '31 days at most, in order, all past');
+    && DailySalesExportService::period('2026-12-02', '2026-12-01', '2026-12-22') === null && count(DailySalesExportService::period('2026-11-21', '2027-02-20', '2026-12-22')) === 92
+    && DailySalesExportService::period('2026-11-20', '2027-02-20', '2026-12-22') === null && DailySalesExportService::pastDays(['2026-12-21', '2026-12-22', '2026-12-23'], '2026-12-22') === ['2026-12-21'], '31 past days at most, in order, then up to 60 days ahead');
 $route = FastRoute\simpleDispatcher(require dirname(__DIR__, 2) . '/core/Routes/routes.php')->dispatch('GET', '/ajax/reports/sales/daily/export');
 $check($route[0] === FastRoute\Dispatcher::FOUND && $route[1] === ['controller' => SalesReportController::class, 'method' => 'getDailySalesExport'], 'Route');
 $route = FastRoute\simpleDispatcher(require dirname(__DIR__, 2) . '/core/Routes/routes.php')->dispatch('GET', '/ajax/reports/sales/daily/export/day');
@@ -260,7 +292,7 @@ $controller = (new ReflectionClass(SalesReportController::class))->newInstanceWi
 (new ReflectionProperty(SalesReportController::class, 'dailySalesExportService'))->setValue($controller, $service);
 $request = static function (array $query, string $method = 'getDailySalesExport') use ($controller) { $_GET = $query; return $controller->$method(); };
 $message = static fn ($response) => json_decode($response->getContent(), true)['message'];
-$api->answers = $complete;
+$api->answers = $complete + ['/shops/3/client-orders' => ['status' => 'error', 'description' => 'NO_ORDERS_FOR_PICKUP_DATE']];
 $one = ['date_from' => $day, 'date_to' => $day, 'key' => 'page'];
 $check($request($one)->getStatusCode() === 409, 'Nothing read yet');
 $check($request($one + ['date' => $day], 'readDailySalesExportDay')->getStatusCode() === 200, 'Read a day');
@@ -268,12 +300,16 @@ $response = $request($one + ['shop' => '4']);
 $check($response->getStatusCode() === 200 && $response->headers->get('Content-Disposition') === "attachment; filename=\"Verkoop-Gosselies-$day.xlsx\"" && str_contains($response->headers->get('Cache-Control'), 'no-store'), 'Excel download');
 $check(str_starts_with($request($one + ['format' => 'csv'])->headers->get('Content-Type'), 'text/csv'), 'CSV download');
 $count = count($api->read);
-foreach ([[], ['date_from' => $day, 'date_to' => date('Y-m-d')], ['date_from' => $day, 'date_to' => $closed], $one + ['format' => 'pdf']] as $query) $check($request($query)->getStatusCode() === 422, 'Invalid request');
+foreach ([[], ['date_from' => $day, 'date_to' => DailySalesExportService::shiftDay(date('Y-m-d'), 61)], ['date_from' => $day, 'date_to' => $closed], $one + ['format' => 'pdf']] as $query) $check($request($query)->getStatusCode() === 422, 'Invalid request');
 $check($request($one + ['date' => $next], 'readDailySalesExportDay')->getStatusCode() === 422 && count($api->read) === $count, 'An invalid request reads nothing');
 $api->answers["/shops/3/transactions?date=$day"] = ['data' => []];
 $check($request($one + ['date' => $day], 'readDailySalesExportDay')->getStatusCode() === 200, 'A closed day is read');
 $response = $request($one);
 $check($response->getStatusCode() === 404 && $message($response) === 'Geen verkoop in deze periode.', 'No sales');
+$coming = ['date_from' => $today, 'date_to' => $ahead, 'key' => 'page'];
+$response = $request($coming);
+$check($response->getStatusCode() === 404 && $message($response) === 'Geen bestellingen gepland in deze periode.' && $message($request($coming + ['format' => 'csv'])) === 'Geen verkoop in deze periode.', 'No orders');
+$check($request($coming + ['date' => $today], 'readDailySalesExportDay')->getStatusCode() === 422, 'Today is not read by day');
 $log = ini_set('error_log', '/dev/null');
 $api->answers["/shops/3/transactions?date=$day"] = 503;
 $response = $request($one + ['date' => $day], 'readDailySalesExportDay');

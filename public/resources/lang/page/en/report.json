@@ -65,7 +65,7 @@
     "dse_to": "To",
     "dse_progress": "Day {n} of {total}",
     "dse_date_column": "Date",
-    "dse_invalid_period": "Choose a past period of 31 days at most, within the last 400 days.",
+    "dse_invalid_period": "Choose 31 past days at most, within the last 400 days. For the orders, up to 60 days ahead.",
     "dse_read_error_day": "The sales of {day} could not be read. Try again.",
     "dse_note_summary_range": "The tickets of the period, read from TF Buddy.",
     "dse_note_cash_range": "The payments of the period by payment method.",

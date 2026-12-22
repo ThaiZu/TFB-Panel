@@ -100,7 +100,7 @@
                                 {% for id, label in {export_from: translations.dse_from, export_to: translations.dse_to} %}
                                     <div class="col-12 col-md-6">
                                         <label class="form-label" for="{{ id }}">{{ label }}</label>
-                                        <input type="date" class="form-control" id="{{ id }}" value="{{ exportDateMax }}" min="{{ exportDateMin }}" max="{{ exportDateMax }}" required aria-describedby="export_content export_error">
+                                        <input type="date" class="form-control" id="{{ id }}" value="{{ exportDate }}" min="{{ exportDateMin }}" max="{{ exportDateMax }}" required aria-describedby="export_content export_error">
                                     </div>
                                 {% endfor %}
                             </div>
@@ -253,10 +253,11 @@
 
             function salesExportDays() {
                 const days = [];
+                // Past days only: from today on there are orders, and they are read with the file.
                 // Noon in UTC: a change to or from summer time never skips a day.
                 for (const day = new Date(`${salesExportFrom.value}T12:00:00Z`); days.length <= {{ exportDaysMax }}; day.setUTCDate(day.getUTCDate() + 1)) {
                     const date = day.toISOString().slice(0, 10);
-                    if (date > salesExportTo.value) break;
+                    if (date > salesExportTo.value || date > {{ exportDate|json_encode(15)|raw }}) break;
                     days.push(date);
                 }
                 return days;
@@ -270,12 +271,13 @@
                 salesExportTo.setCustomValidity('');
                 if (!salesExportFrom.reportValidity() || !salesExportTo.reportValidity()) return;
                 const days = salesExportDays();
-                if (!days.length || days.length > {{ exportDaysMax }}) {
-                    salesExportTo.setCustomValidity(days.length ? {{ translations.dse_invalid_period|json_encode(15)|raw }} : {{ translations.date_from_must_be_less_than_date_to|json_encode(15)|raw }});
+                const reversed = salesExportFrom.value > salesExportTo.value;
+                if (reversed || days.length > {{ exportDaysMax }}) {
+                    salesExportTo.setCustomValidity(reversed ? {{ translations.date_from_must_be_less_than_date_to|json_encode(15)|raw }} : {{ translations.dse_invalid_period|json_encode(15)|raw }});
                     salesExportTo.reportValidity();
                     return;
                 }
-                const period = { date_from: days[0], date_to: days[days.length - 1], key: {{ exportKey|json_encode(15)|raw }} };
+                const period = { date_from: salesExportFrom.value, date_to: salesExportTo.value, key: {{ exportKey|json_encode(15)|raw }} };
                 if (salesExportRead.period !== `${period.date_from} ${period.date_to}`) {
                     salesExportRead.period = `${period.date_from} ${period.date_to}`;
                     salesExportRead.days.clear();
