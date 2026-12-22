@@ -1,0 +1,59 @@
+<?php
+/** Orders, deliveries and production screens of the new shell: behind the switch, French only, one shop, protected writes. */
+$root = dirname(__DIR__, 2);
+define('ROOT', '/panel');
+require $root . '/public/vendor/autoload.php';
+require_once $root . '/core/PanelDashboard.php';
+require_once $root . '/core/GlobalRegistry.php';
+require_once $root . '/core/FranchiseCsrf.php';
+require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
+use App\User\Services\ShopDashboard\ShopDashboardScreen as Screen;
+$check = function (bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); };
+if (session_status() !== PHP_SESSION_ACTIVE) @session_start();
+$user = fn(int $shop) => new class($shop) { public function __construct(private int $shop) {} public function getIdShop(): int { return $this->shop; } };
+
+// 1. When the previous page stays.
+GlobalRegistry::set('user', $user(3)); GlobalRegistry::set('lang_code', 'fr'); GlobalRegistry::set('appMode', 'panel');
+putenv('PANEL_NEW_DASHBOARD=0');
+$check(Screen::data('orders', 'pdb_orders') === null, 'Switch off: previous page');
+putenv('PANEL_NEW_DASHBOARD=1');
+$check(is_array(Screen::data('orders', 'pdb_orders')), 'Switch on: new screen');
+foreach (['nl', 'en', 'it', 'pl'] as $lang) {
+    GlobalRegistry::set('lang_code', $lang);
+    $check(Screen::data('orders', 'pdb_orders') === null, "No French screen for $lang");
+}
+GlobalRegistry::set('lang_code', 'fr'); $_GET['classic'] = '1';
+$check(Screen::data('orders', 'pdb_orders') === null, 'The previous page stays reachable');
+unset($_GET['classic']); GlobalRegistry::set('user', $user(0));
+$check(Screen::data('orders', 'pdb_orders') === null, 'No screen without a shop');
+GlobalRegistry::set('user', $user(3));
+
+// 2. What the page receives.
+$_GET = ['date' => '2026-12-22"><script>', 'route' => '7x'];
+$data = Screen::deliveries('sites');
+$check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'] === 3, 'Page and shop come from the server');
+$check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
+$check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
+foreach (['orders', 'deliveries', 'production'] as $screen) {
+    foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
+        $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
+    }
+}
+
+// 3. The styles stay inside the screen.
+$css = preg_replace('~/\*.*?\*/~s', '', file_get_contents($root . '/public/assets/css/shop-dashboard/dashboard.css'));
+$css = preg_replace('~@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}~', '', $css);
+preg_match_all('~(?:^|[{}])\s*([^{}@]+)\{~', preg_replace('~@(?:media|supports|container)[^{]+\{~', '}', $css), $rules);
+foreach ($rules[1] as $selectors) {
+    foreach (preg_split('~,(?![^(]*\))~', $selectors) as $selector) $check(str_starts_with(trim($selector), '#sd'), 'Rule outside #sd: ' . trim($selector));
+}
+
+// 4. The data address: closed with the switch, protected writes, no way to pick another shop.
+$controller = file_get_contents($root . '/controllers/Franchise/ShopDashboardController.php');
+$check(str_contains($controller, 'PanelDashboard::enabled') && str_contains($controller, 'FranchiseCsrf'), 'Switch and form protection');
+$gateway = file_get_contents($root . '/services/ShopDashboard/gateway.php');
+$check(!preg_match('~\$_(GET|POST|REQUEST)\[.shop~', $gateway . $controller), 'The shop is never read from the request');
+foreach (glob($root . '/public/assets/js/shop-dashboard/*.js') as $file) {
+    $check(!str_contains(file_get_contents($file), 'api/cockpit'), 'No call to the dashboard server: ' . basename($file));
+}
+echo "PASS\n";

@@ -1,0 +1,15 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block title %}{{ translations[screenTitle] }}{% endblock %}
+{% block page_heading %}<h1>{{ translations[screenTitle] }}</h1>{% endblock %}
+{% block page_styles %}{{ parent() }}
+{% for style in screenStyles %}<link rel="stylesheet" href="{{ root }}/assets/{{ style }}">
+{% endfor %}{% endblock %}
+{% block content %}
+<div id="sd">
+    <div data-sd-screen><p class="sd-wait">{{ translations.pdb_loading }}</p></div>
+    <p class="sd-classic"><a href="?{{ screenClassic }}">{{ translations.pdb_previous_page }}</a></p>
+</div>
+<script type="application/json" id="sd-config">{{ screenConfig|json_encode(15)|raw }}</script>
+{% endblock %}
+{% block scripts %}{{ parent() }}{% for script in screenScripts %}<script src="{{ root }}/assets/{{ script }}" defer></script>
+{% endfor %}{% endblock %}

@@ -65,6 +65,10 @@ require_once __DIR__ . '/../controllers/Shop/TaskReminderController.php';
 
 require_once __DIR__.'/../controllers/Shop/PanelShopContextController.php';
 
+require_once __DIR__.'/../services/ShopDashboard/ShopDashboard.php';
+require_once __DIR__.'/../services/ShopDashboard/ShopDashboardScreen.php';
+require_once __DIR__.'/../controllers/Franchise/ShopDashboardController.php';
+
 $builder = new ContainerBuilder();
 
 //mapowanie innych serwisów i zależności które tego wymagają
