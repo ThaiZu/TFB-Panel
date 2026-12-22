@@ -8,12 +8,12 @@ namespace App\User\Services\Report;
  * A sheet: name, title (row 1), note (row 2), headers (row 3), rows, formats and widths by column, total (null for none),
  * filter (true by default) and after: rows below the total, [type => empty|section|header|row|note, values, formats, merge].
  * A value: null (empty cell), a number, a text, or [value, format] for a cell with its own format.
- * Formats: text (default), money, integer, percent (one decimal), rate (whole percent).
+ * Formats: text (default), money, integer, percent (one decimal), rate (whole percent), date and datetime (in the format of the reader's Excel).
  */
 class XlsxWriter
 {
-    private const STYLES = ['text' => 0, 'money' => 4, 'integer' => 5, 'percent' => 6, 'rate' => 7];
-    private const TOTAL_STYLES = ['text' => 8, 'money' => 9, 'integer' => 10, 'percent' => 11, 'rate' => 13];
+    private const STYLES = ['text' => 0, 'money' => 4, 'integer' => 5, 'percent' => 6, 'rate' => 7, 'date' => 14, 'datetime' => 15];
+    private const TOTAL_STYLES = ['text' => 8, 'money' => 9, 'integer' => 10, 'percent' => 11, 'rate' => 13, 'date' => 16, 'datetime' => 17];
     private const TITLE = 1;
     private const NOTE = 2;
     private const HEADER = 3;
@@ -112,7 +112,8 @@ class XlsxWriter
         $font = static fn (string $style) => '<font>' . $style . '<name val="Calibri"/></font>';
         // Number format, font, fill, border: the index is the style number used above.
         $styles = [[0, 0, 0, 0], [0, 2, 0, 0], [0, 3, 0, 0], [0, 1, 2, 1], [164, 0, 0, 0], [1, 0, 0, 0], [165, 0, 0, 0], [9, 0, 0, 0],
-            [0, 1, 0, 2], [164, 1, 0, 2], [1, 1, 0, 2], [165, 1, 0, 2], [0, 4, 0, 0], [9, 1, 0, 2]];
+            [0, 1, 0, 2], [164, 1, 0, 2], [1, 1, 0, 2], [165, 1, 0, 2], [0, 4, 0, 0], [9, 1, 0, 2],
+            [14, 0, 0, 0], [22, 0, 0, 0], [14, 1, 0, 2], [22, 1, 0, 2]];
         $cells = '';
         foreach ($styles as $i => [$number, $fontId, $fill, $border]) {
             $cells .= '<xf numFmtId="' . $number . '" fontId="' . $fontId . '" fillId="' . $fill . '" borderId="' . $border . '" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"'

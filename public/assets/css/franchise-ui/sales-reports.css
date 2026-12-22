@@ -5,6 +5,7 @@
 .fb-sales-reports .card-body { padding: 24px; }
 .fb-sales-reports .report-generator { max-width: 960px; }
 .fb-sales-reports .report-generator .form-control { max-width: 360px; }
+.fb-sales-reports .sales-export-period { max-width: 760px; }
 .fb-sales-reports .report-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .fb-sales-reports .report-actions .btn { margin: 0; }
 .fb-sales-reports .spinner-border { width: 1rem; height: 1rem; margin-left: 6px; }

@@ -96,8 +96,14 @@
                     </div>
                     <div class="card-content">
                         <div class="card-body fb-card-body report-generator">
-                            <label class="form-label" for="export_date">{{ translations.dse_day }}</label>
-                            <input type="date" class="form-control" id="export_date" value="{{ exportDateMax }}" min="{{ exportDateMin }}" max="{{ exportDateMax }}" required aria-describedby="export_content export_error">
+                            <div class="row g-3 sales-export-period">
+                                {% for id, label in {export_from: translations.dse_from, export_to: translations.dse_to} %}
+                                    <div class="col-12 col-md-6">
+                                        <label class="form-label" for="{{ id }}">{{ label }}</label>
+                                        <input type="date" class="form-control" id="{{ id }}" value="{{ exportDateMax }}" min="{{ exportDateMin }}" max="{{ exportDateMax }}" required aria-describedby="export_content export_error">
+                                    </div>
+                                {% endfor %}
+                            </div>
                             <p class="mt-3 mb-0" id="export_content">{{ [translations.dse_sheet_summary, translations.dse_sheet_tickets, translations.dse_sheet_lines, translations.dse_sheet_sellers, translations.dse_sheet_hours, translations.dse_sheet_products, translations.dse_sheet_customers, translations.dse_sheet_cash]|join(', ') }}</p>
                             <div class="report-actions mt-4">
                                 {% for format, label in {xlsx: translations.dse_download_xlsx, csv: translations.dse_download_csv} %}
@@ -107,6 +113,7 @@
                                     </button>
                                 {% endfor %}
                             </div>
+                            <p class="mt-3 mb-0" id="export_progress" role="status" hidden></p>
                             <div class="alert alert-warning mt-3 mb-0" id="export_error" role="alert" hidden></div>
                         </div>
                     </div>
@@ -230,23 +237,65 @@
             });
 
             const salesExportButtons = document.querySelectorAll('[data-sales-export]');
+            const salesExportFrom = document.getElementById('export_from');
+            const salesExportTo = document.getElementById('export_to');
+            // Days already read for this period: a second file, or a new try after an error, does not read them again.
+            const salesExportRead = { period: '', days: new Set() };
+
+            async function salesExportFetch(path, parameters) {
+                const response = await fetch(`{{ root }}/ajax/reports/sales/daily/export${path}?${new URLSearchParams(parameters)}`, { credentials: 'same-origin' });
+                if (!response.ok || response.redirected) {
+                    const answer = await response.json().catch(() => null);
+                    throw Object.assign(new Error(answer?.message || ''), { status: response.status });
+                }
+                return response;
+            }
+
+            function salesExportDays() {
+                const days = [];
+                // Noon in UTC: a change to or from summer time never skips a day.
+                for (const day = new Date(`${salesExportFrom.value}T12:00:00Z`); days.length <= {{ exportDaysMax }}; day.setUTCDate(day.getUTCDate() + 1)) {
+                    const date = day.toISOString().slice(0, 10);
+                    if (date > salesExportTo.value) break;
+                    days.push(date);
+                }
+                return days;
+            }
 
             async function exportSales(button) {
-                const input = document.getElementById('export_date');
                 const error = document.getElementById('export_error');
+                const progress = document.getElementById('export_progress');
                 const spinner = button.querySelector('.spinner-border');
                 error.hidden = true;
-                if (!input.reportValidity()) return;
-                salesExportButtons.forEach(item => item.disabled = true);
+                salesExportTo.setCustomValidity('');
+                if (!salesExportFrom.reportValidity() || !salesExportTo.reportValidity()) return;
+                const days = salesExportDays();
+                if (!days.length || days.length > {{ exportDaysMax }}) {
+                    salesExportTo.setCustomValidity(days.length ? {{ translations.dse_invalid_period|json_encode(15)|raw }} : {{ translations.date_from_must_be_less_than_date_to|json_encode(15)|raw }});
+                    salesExportTo.reportValidity();
+                    return;
+                }
+                const period = { date_from: days[0], date_to: days[days.length - 1], key: {{ exportKey|json_encode(15)|raw }} };
+                if (salesExportRead.period !== `${period.date_from} ${period.date_to}`) {
+                    salesExportRead.period = `${period.date_from} ${period.date_to}`;
+                    salesExportRead.days.clear();
+                }
+                [...salesExportButtons, salesExportFrom, salesExportTo].forEach(item => item.disabled = true);
                 spinner.classList.remove('d-none');
                 try {
-                    const query = new URLSearchParams({ date: input.value, format: button.dataset.salesExport });
-                    const response = await fetch(`{{ root }}/ajax/reports/sales/daily/export?${query}`, { credentials: 'same-origin' });
-                    const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1];
-                    if (!response.ok || !filename) {
-                        const answer = await response.json().catch(() => null);
-                        throw new Error(answer?.message || '');
+                    for (const [index, date] of days.entries()) {
+                        if (salesExportRead.days.has(date)) continue;
+                        if (days.length > 1) {
+                            progress.textContent = {{ translations.dse_progress|json_encode(15)|raw }}.replace('{n}', index + 1).replace('{total}', days.length);
+                            progress.hidden = false;
+                        }
+                        const answer = await (await salesExportFetch('/day', { ...period, date })).json();
+                        if (answer.date !== date) throw new Error('');
+                        salesExportRead.days.add(date);
                     }
+                    const response = await salesExportFetch('', { ...period, format: button.dataset.salesExport });
+                    const filename = /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') || '')?.[1];
+                    if (!filename) throw new Error('');
                     const url = URL.createObjectURL(await response.blob());
                     const link = document.createElement('a');
                     link.href = url;
@@ -256,15 +305,19 @@
                     link.remove();
                     setTimeout(() => URL.revokeObjectURL(url), 1000);
                 } catch (failure) {
+                    // The server keeps the days for an hour: too late, they are read again.
+                    if (failure.status === 409) salesExportRead.days.clear();
                     // Only a message of the server is shown; a network failure has none in the user's language.
                     error.textContent = failure.name === 'Error' && failure.message || {{ translations.dse_read_error|json_encode(15)|raw }};
                     error.hidden = false;
                 } finally {
                     spinner.classList.add('d-none');
-                    salesExportButtons.forEach(item => item.disabled = false);
+                    progress.hidden = true;
+                    [...salesExportButtons, salesExportFrom, salesExportTo].forEach(item => item.disabled = false);
                 }
             }
 
+            [salesExportFrom, salesExportTo].forEach(input => input.addEventListener('input', () => salesExportTo.setCustomValidity('')));
             salesExportButtons.forEach(button => button.addEventListener('click', () => exportSales(button)));
 
             async function getReport(btn){

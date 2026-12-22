@@ -5,16 +5,17 @@ namespace App\User\Services\Report;
 use App\User\Repositories\Report\DailySalesExportRepository;
 
 /**
- * All sales of a past day: tickets, sold lines and their totals by seller, hour, product, customer and payment.
+ * All sales of a past day or period: tickets, sold lines and their totals by seller, hour, product, customer and payment.
  * Same figures and rules as the daily sales export of the franchisee dashboard. A customer is a name and a number,
  * never an e-mail address or a phone number.
  */
 class DailySalesExportService
 {
     public const MAX_AGE_DAYS = 400;
+    public const MAX_DAYS = 31;
     private const PAYMENTS = [0 => 'dse_unpaid', 1 => 'dse_cash', 2 => 'dse_card', 7 => 'dse_payonic', 15 => 'dse_webshop'];
 
-    public function __construct(private DailySalesExportRepository $repository) {}
+    public function __construct(private DailySalesExportRepository $repository, private SalesExportStore $store) {}
 
     public static function shiftDay(string $day, int $days): string
     {
@@ -28,28 +29,106 @@ class DailySalesExportService
         return $date && $date->format('Y-m-d') === $day && $day < $today && $day >= self::shiftDay($today, -self::MAX_AGE_DAYS) ? $day : null;
     }
 
-    /**
-     * Reads and computes a day; null when nothing was sold.
-     *
-     * @throws \RuntimeException when the tickets cannot be read
-     */
-    public function read(int $shop, string $day, array $labels): ?array
+    /** The past days from $from to $to, at most MAX_DAYS; null when the period is not valid. */
+    public static function period(string $from, string $to, string $today): ?array
     {
-        if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
-        $data = $this->repository->day($shop, $day, self::shiftDay($day, -7));
-        if ($data['tickets'] === []) return null;
-        $data['details'] = $this->repository->ticketDetails($shop, array_column($data['tickets'], 'id'));
-        if ($data['details'] === []) throw new \RuntimeException('Ticket lines unavailable', 502);
-        return self::compute($day, $data, $labels);
+        if (self::validDay($from, $today) === null || self::validDay($to, $today) === null || $from > $to) return null;
+        $days = [];
+        for ($day = $from; $day <= $to; $day = self::shiftDay($day, 1)) {
+            if (count($days) === self::MAX_DAYS) return null;
+            $days[] = $day;
+        }
+        return $days;
     }
 
-    /** The sales of a day from the raw rows of the API. A null amount is unknown, never zero. */
-    public static function compute(string $day, array $data, array $labels): array
+    /** How far back the comparison is: whole weeks, so that the weekdays are the same and no day is in both periods. */
+    public static function daysBack(int $days): int
     {
-        $employees = self::employees($data['employees'] ?? []);
-        $products = self::products($data['catalogue'] ?? [], $data['soldProducts'] ?? []);
-        $tickets = array_map(static fn ($row) => self::ticket($row, $labels), $data['tickets']);
-        usort($tickets, static fn ($a, $b) => [$a['hour'], $a['id']] <=> [$b['hour'], $b['id']]);
+        return 7 * (int)ceil($days / 7);
+    }
+
+    /**
+     * Reads a day of the period and keeps it for file().
+     *
+     * @throws \RuntimeException when the tickets, or the lines of all of them, cannot be read
+     */
+    public function readDay(int $shop, string $key, array $period, string $day): void
+    {
+        if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
+        $data = $this->repository->day($shop, $day, self::shiftDay($day, -self::daysBack(count($period))));
+        $data['details'] = $this->repository->ticketDetails($shop, array_column($data['tickets'], 'id'));
+        if ($data['tickets'] && !$data['details']) throw new \RuntimeException('Ticket lines unavailable', 502);
+        $this->store->put(self::storeKey($shop, $key, $period), $day, self::useful($data));
+    }
+
+    /**
+     * The sales of a period whose days were all read; null when nothing was sold.
+     *
+     * @throws \RuntimeException when a day is missing (code 409)
+     */
+    public function sales(int $shop, string $key, array $period, array $labels): ?array
+    {
+        if ($shop < 1) throw new \RuntimeException('Unknown shop', 403);
+        $days = [];
+        $sold = false;
+        foreach ($period as $day) {
+            $days[$day] = $this->store->get(self::storeKey($shop, $key, $period), $day) ?? throw new \RuntimeException('Day not read', 409);
+            $sold = $sold || $days[$day]['tickets'];
+        }
+        return $sold ? self::compute($days, $this->repository->shop($shop), $labels) : null;
+    }
+
+    private static function storeKey(int $shop, string $key, array $period): string
+    {
+        return implode('|', [$key, $shop, $period[0], end($period)]);
+    }
+
+    /** Only the fields of the export are kept between two requests: no e-mail address, no phone number. */
+    private static function useful(array $data): array
+    {
+        $only = static fn (?array $rows, string $fields) => $rows === null ? null
+            : array_map(static fn ($row) => array_intersect_key($row, array_flip(explode(' ', $fields))), $rows);
+        $amounts = 'total_gross_amount_after_discount total_gross_amount';
+        return [
+            'tickets' => $only($data['tickets'], "id ticket_key insert_time insert_timestamp $amounts discount_total_value id_payment_type deferral_payment id_client client_name is_client_b2b id_employee id_device"),
+            'ticketsBefore' => $only($data['ticketsBefore'], $amounts),
+            'details' => array_map(static fn ($ticket) => ['products' => $only(array_filter((array)($ticket['products'] ?? []), 'is_array'),
+                'id_product product_id product_name product_portion_label quantity unit_gross_price item_discount_value total_gross_value_after_discount item_tax_perc')], $data['details']),
+            'summary' => ['sales_before_corrections' => self::registerTotal($data['summary'])],
+            'corrections' => $only($data['corrections'], 'id created_at original_ticket_key reason correction_reason id_refund_payment_type status gross_delta'),
+            'soldProducts' => $only($data['soldProducts'], 'product_id category_name group_name'),
+        ];
+    }
+
+    /**
+     * The sales of the days (day => raw rows of the API). A null amount is unknown, never zero.
+     *
+     * @param array $shop employees and catalogue of the shop, null when unreadable
+     */
+    public static function compute(array $days, array $shop, array $labels): array
+    {
+        $employees = self::employees($shop['employees'] ?? []);
+        $products = self::products($shop['catalogue'] ?? [], array_merge(...array_map(static fn ($data) => $data['soldProducts'] ?? [], array_values($days))));
+        $tickets = $corrections = $checks = $unreadCorrections = [];
+        $grossBefore = 0.0;
+        $ticketsBefore = 0;
+        foreach ($days as $day => $data) {
+            $ofDay = array_map(static fn ($row) => self::ticket($day, $row, $labels), $data['tickets']);
+            array_push($tickets, ...$ofDay);
+            $register = self::registerTotal($data['summary'] ?? null);
+            $checks[$day] = ['register' => $register, 'difference' => $register === null ? null : round(self::total($ofDay, 'gross') - $register, 2)];
+            if ($data['corrections'] === null) $unreadCorrections[] = $day;
+            else array_push($corrections, ...self::corrections($day, $data['corrections'], $labels));
+            // One unreadable day before: no comparison at all.
+            if ($data['ticketsBefore'] === null) $grossBefore = null;
+            if ($grossBefore === null) continue;
+            $ticketsBefore += count($data['ticketsBefore']);
+            foreach ($data['ticketsBefore'] as $row) $grossBefore += self::grossOf($row);
+        }
+        if ($unreadCorrections) $corrections = null;
+        if ($ticketsBefore === 0) $grossBefore = null;
+        usort($tickets, static fn ($a, $b) => [$a['moment'], $a['id']] <=> [$b['moment'], $b['id']]);
+        $details = array_replace(...array_map(static fn ($data) => $data['details'] ?? [], array_values($days)));
 
         $lines = [];
         $vat = [];
@@ -57,7 +136,7 @@ class DailySalesExportService
         foreach ($tickets as &$ticket) {
             $employee = $ticket['employee'];
             $ticket['seller'] = $employee === null ? '—' : ($employees[$employee] ?? self::fill($labels['dse_seller_number'], $employee));
-            $items = array_filter((array)($data['details'][$ticket['id']]['products'] ?? []), 'is_array');
+            $items = array_filter((array)($details[$ticket['id']]['products'] ?? []), 'is_array');
             if ($items === []) {
                 $withoutLines++;
                 continue;
@@ -73,7 +152,7 @@ class DailySalesExportService
                     $vat[$rate]['net'] = ($vat[$rate]['net'] ?? 0.0) + $line['net'];
                     $vat[$rate]['vat'] = ($vat[$rate]['vat'] ?? 0.0) + $line['gross'] - $line['net'];
                 }
-                $lines[] = ['ticket' => $ticket['key'], 'hour' => $ticket['hour'], 'seller' => $ticket['seller'],
+                $lines[] = ['day' => $ticket['day'], 'ticket' => $ticket['key'], 'hour' => $ticket['hour'], 'seller' => $ticket['seller'],
                     'customer' => $ticket['customer'], 'customerId' => $ticket['customerId']] + $line;
             }
             $ticket['net'] = $net;
@@ -87,11 +166,9 @@ class DailySalesExportService
         $netKnown = self::total($tickets, 'net');
         $share = static fn (float $amount) => $gross > 0 ? $amount / $gross : null;
         $hours = self::byHour($tickets, $share);
-        $corrections = $data['corrections'] === null ? null : self::corrections($day, $data['corrections'], $labels);
-        $register = self::registerTotal($data['summary'] ?? null);
-        $difference = $register === null ? null : round($gross - $register, 2);
-        $before = $data['ticketsBefore'] ?: null;
-        $grossBefore = $before === null ? null : array_sum(array_map(static fn ($row) => self::grossOf($row), $before));
+        $registers = array_column($checks, 'register');
+        $register = in_array(null, $registers, true) ? null : round(array_sum($registers), 2);
+        $wrong = array_filter($checks, static fn ($check) => $check['difference'] !== null && abs($check['difference']) >= 0.01);
         ksort($vat, SORT_NUMERIC);
         $rates = [];
         foreach ($vat as $rate => $amounts) $rates[] = ['rate' => (float)$rate, 'net' => round($amounts['net'], 2), 'vat' => round($amounts['vat'], 2)];
@@ -110,7 +187,7 @@ class DailySalesExportService
             'payments' => self::byPayment($tickets, $share),
             'corrections' => $corrections,
             'summary' => [
-                'day' => $day,
+                'days' => array_keys($days),
                 'gross' => round($gross, 2),
                 'net' => $netComplete ? round($netKnown, 2) : null,
                 'netKnown' => round($netKnown, 2),
@@ -122,14 +199,17 @@ class DailySalesExportService
                 'corrections' => $corrections === null ? null : round(self::total($corrections, 'amount'), 2),
                 'withoutLines' => $withoutLines,
                 'register' => $register,
-                'difference' => $difference,
-                'reconciled' => $difference !== null && abs($difference) < 0.01,
+                'difference' => $register === null ? null : round($gross - $register, 2),
+                'reconciled' => $register !== null && !$wrong,
+                'differences' => array_map(static fn ($check) => $check['difference'], $wrong),
+                'unreadRegisters' => array_keys(array_filter($checks, static fn ($check) => $check['register'] === null)),
+                'unreadCorrections' => $unreadCorrections,
                 'grossBefore' => $grossBefore === null ? null : round($grossBefore, 2),
-                'ticketsBefore' => $before === null ? null : count($before),
+                'ticketsBefore' => $grossBefore === null ? null : $ticketsBefore,
                 'change' => $grossBefore > 0 ? round($gross / $grossBefore - 1, 4) : null,
                 'busiestHour' => $busiest['label'] ?? null,
-                'first' => $tickets[0]['hour'],
-                'last' => $tickets[$count - 1]['hour'],
+                'first' => $tickets[0]['moment'],
+                'last' => $tickets[$count - 1]['moment'],
             ],
         ];
     }
@@ -139,17 +219,20 @@ class DailySalesExportService
         return (float)($row['total_gross_amount_after_discount'] ?? $row['total_gross_amount'] ?? 0);
     }
 
-    private static function ticket(array $row, array $labels): array
+    private static function ticket(string $day, array $row, array $labels): array
     {
         $id = (int)$row['id'];
         $key = (string)($row['ticket_key'] ?? '');
         $customer = (int)($row['id_client'] ?? 0) ?: null;
         $device = (int)($row['id_device'] ?? 0);
         $type = $customer === null ? 'counter' : (empty($row['is_client_b2b']) ? 'private' : 'business');
+        $hour = preg_match('/\d{2}:\d{2}/', (string)($row['insert_time'] ?? $row['insert_timestamp'] ?? ''), $match) ? $match[0] : '';
         return [
             'id' => $id,
+            'day' => $day,
+            'moment' => "$day $hour",
             'key' => $key !== '' ? $key : (string)$id,
-            'hour' => preg_match('/\d{2}:\d{2}/', (string)($row['insert_time'] ?? $row['insert_timestamp'] ?? ''), $match) ? $match[0] : '',
+            'hour' => $hour,
             'register' => $device > 0 ? self::fill($labels['dse_register_number'], $device) : '—',
             'employee' => (int)($row['id_employee'] ?? 0) ?: null,
             'customer' => $customer === null ? $labels['dse_counter']
@@ -256,10 +339,10 @@ class DailySalesExportService
         $sellers = [];
         foreach (self::group($tickets, 'seller') as $name => $group) {
             $gross = self::total($group, 'gross');
-            $hours = array_column($group, 'hour');
+            $moments = array_column($group, 'moment');
             $sellers[] = ['name' => (string)$name, 'tickets' => count($group), 'items' => self::total($group, 'items'), 'gross' => $gross,
                 'net' => in_array(null, array_column($group, 'net'), true) ? null : self::total($group, 'net'),
-                'average' => $gross / count($group), 'share' => $share($gross), 'first' => min($hours), 'last' => max($hours)];
+                'average' => $gross / count($group), 'share' => $share($gross), 'first' => min($moments), 'last' => max($moments)];
         }
         usort($sellers, static fn ($a, $b) => $b['gross'] <=> $a['gross'] ?: strcmp($a['name'], $b['name']));
         return $sellers;
@@ -325,7 +408,7 @@ class DailySalesExportService
             $gross = self::total($group, 'gross');
             $customers[] = ['name' => $first['customerId'] === null ? $labels['dse_counter_unknown'] : $first['customer'], 'id' => $first['customerId'],
                 'type' => $first['type'], 'typeLabel' => $first['typeLabel'], 'tickets' => count($group), 'gross' => $gross,
-                'average' => $gross / count($group), 'last' => max(array_column($group, 'hour'))];
+                'average' => $gross / count($group), 'last' => max(array_column($group, 'moment'))];
         }
         $order = ['business' => 0, 'private' => 1, 'counter' => 2];
         usort($customers, static fn ($a, $b) => $order[$a['type']] <=> $order[$b['type']] ?: $b['gross'] <=> $a['gross'] ?: strcmp($a['name'], $b['name']));
@@ -350,7 +433,7 @@ class DailySalesExportService
         foreach ($rows as $row) {
             $created = (string)($row['created_at'] ?? '');
             if ((int)($row['id'] ?? 0) < 1 || strtoupper((string)($row['status'] ?? '')) !== 'SETTLED' || substr($created, 0, 10) !== $day) continue;
-            $corrections[] = ['hour' => substr($created, 11, 5), 'ticket' => (string)($row['original_ticket_key'] ?? ''),
+            $corrections[] = ['day' => $day, 'hour' => substr($created, 11, 5), 'ticket' => (string)($row['original_ticket_key'] ?? ''),
                 'reason' => mb_substr(trim(strip_tags((string)($row['reason'] ?? $row['correction_reason'] ?? ''))), 0, 120),
                 'refund' => self::payment($row['id_refund_payment_type'] ?? null, $labels), 'amount' => round(abs((float)($row['gross_delta'] ?? 0)), 2)];
         }

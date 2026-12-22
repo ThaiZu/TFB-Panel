@@ -2,6 +2,7 @@
 export const ROUTE_LABELS = Object.freeze([
   "/ajax/reports/sales/cash-flow/splitted/csv",
   "/ajax/reports/sales/daily/cash-flow/csv",
+  "/ajax/reports/sales/daily/export/day",
   "/ajax/reports/sales/monthly/invoice-period-transfers/document",
   "/ajax/materials/stocktaking/accept-stocktaking/manual",
   "/ajax/materials/stocktaking/accept-stocktaking/scanner",

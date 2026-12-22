@@ -99,29 +99,46 @@ class SalesReportController extends Controller
         $data['successes'] = $this->successes;
         $data['exportDateMin'] = DailySalesExportService::shiftDay(date('Y-m-d'), -DailySalesExportService::MAX_AGE_DAYS);
         $data['exportDateMax'] = DailySalesExportService::shiftDay(date('Y-m-d'), -1);
+        $data['exportDaysMax'] = DailySalesExportService::MAX_DAYS;
+        $data['exportKey'] = bin2hex(random_bytes(16));
         $this->view("report/sale/daily", $data);
     }
 
-    /** All sales of a past day: the Excel workbook (eight sheets) or the CSV of the sold lines. */
+    /** Reads one day of the export and keeps it: a ticket is one read, a whole period does not fit in one request. */
+    public function readDailySalesExportDay(): Response
+    {
+        [$query, $labels, $language, $period, $key] = $this->dailySalesExportRequest();
+        $day = (string)$query->get('date', '');
+        if ($period === null || !in_array($day, $period, true)) {
+            return $this->dailySalesExportError($labels['dse_invalid_period'], 422);
+        }
+        try {
+            $this->dailySalesExportService->readDay((int)\GlobalRegistry::get('user')->getIdShop(), $key, $period, $day);
+        } catch (\RuntimeException $e) {
+            error_log('Sales export: day not read (HTTP ' . (int)$e->getCode() . ')');
+            $label = (new DailySalesWorkbook($labels, APP_CURRENCY_SYMBOL, $language))->dayLabel($day, false);
+            return $this->dailySalesExportError(str_replace('{day}', $label, $labels['dse_read_error_day']), in_array($e->getCode(), [401, 403], true) ? $e->getCode() : 502);
+        }
+        $response = $this->json(['date' => $day]);
+        $response->headers->set('Cache-Control', 'private, no-store');
+        return $response;
+    }
+
+    /** All sales of the days read before: the Excel workbook (eight sheets) or the CSV of the sold lines. */
     public function getDailySalesExport(): Response
     {
-        $query = Request::createFromGlobals()->query;
-        $language = strtolower(substr((string)\GlobalRegistry::get('lang_code'), 0, 2));
-        $labels = loadTranslations('page', $language, 'report');
-        $day = DailySalesExportService::validDay((string)$query->get('date', ''), date('Y-m-d'));
+        [$query, $labels, $language, $period, $key] = $this->dailySalesExportRequest();
         $format = $query->get('format', 'xlsx');
-        if ($day === null || !in_array($format, ['xlsx', 'csv'], true)) {
-            return $this->dailySalesExportError($labels['dse_invalid_day'], 422);
+        if ($period === null || !in_array($format, ['xlsx', 'csv'], true)) {
+            return $this->dailySalesExportError($labels['dse_invalid_period'], 422);
         }
-
-        // One read per ticket: do not keep the other pages of this session waiting.
-        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-        @set_time_limit(180);
+        // A busy month is some 30,000 lines: about 160 MB.
+        $memory = ini_parse_quantity((string)ini_get('memory_limit'));
+        if ($memory > 0 && $memory < 384 * 1024 * 1024) @ini_set('memory_limit', '384M');
         try {
-            $sales = $this->dailySalesExportService->read((int)\GlobalRegistry::get('user')->getIdShop(), $day, $labels);
+            $sales = $this->dailySalesExportService->sales((int)\GlobalRegistry::get('user')->getIdShop(), $key, $period, $labels);
         } catch (\RuntimeException $e) {
-            error_log('Daily sales export: read failed (HTTP ' . (int)$e->getCode() . ')');
-            return $this->dailySalesExportError($labels['dse_read_error'], in_array($e->getCode(), [401, 403], true) ? $e->getCode() : 502);
+            return $this->dailySalesExportError($labels['dse_read_error'], in_array($e->getCode(), [403, 409], true) ? $e->getCode() : 502);
         }
         if ($sales === null) {
             return $this->dailySalesExportError($labels['dse_no_sales'], 404);
@@ -132,9 +149,22 @@ class SalesReportController extends Controller
         $csv = $format === 'csv';
         return new Response($csv ? $workbook->csv($sales) : $workbook->xlsx($sales, $shop), 200, [
             'Content-Type' => $csv ? 'text/csv; charset=UTF-8' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'Content-Disposition' => 'attachment; filename="' . $workbook->filename($shop, $day, $format) . '"',
+            'Content-Disposition' => 'attachment; filename="' . $workbook->filename($shop, $period, $format) . '"',
             'Cache-Control' => 'private, no-store',
         ]);
+    }
+
+    /** Query, labels, language, days of the period (null when not valid) and key of the days kept for this page and session. */
+    private function dailySalesExportRequest(): array
+    {
+        $query = Request::createFromGlobals()->query;
+        $language = strtolower(substr((string)\GlobalRegistry::get('lang_code'), 0, 2));
+        $key = session_id() . '|' . $query->get('key', '');
+        // Long reads: do not keep the other pages of this session waiting.
+        if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
+        @set_time_limit(180);
+        return [$query, loadTranslations('page', $language, 'report'), $language,
+            DailySalesExportService::period((string)$query->get('date_from', ''), (string)$query->get('date_to', ''), date('Y-m-d')), $key];
     }
 
     private function dailySalesExportError(string $message, int $status): Response
