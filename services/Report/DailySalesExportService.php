@@ -307,6 +307,7 @@ class DailySalesExportService
             'typeLabel' => $labels[$company !== '' || !empty($client['is_b2b']) ? 'dse_business' : 'dse_private'],
             'channel' => $labels[$webshop ? 'dse_webshop' : 'dse_counter'],
             'state' => $labels['dse_order_' . self::orderState($row, ($ticketId > 0 || $paidOnline) && substr((string)$row['pick_up_datetime'], 0, 10) < $today)],
+            'paid' => self::paidLabel($row, $ticket, $paidOnline, $labels),
             'payment' => $payment,
             'hasTicket' => $ticketId > 0,
             'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
@@ -314,6 +315,18 @@ class DailySalesExportService
             'gross' => round((float)($row['total_value'] ?? 0), 2),
             'products' => array_values(array_map(self::orderedProduct(...), array_filter((array)($row['products'] ?? []), 'is_array'))),
         ];
+    }
+
+    /** Yes, no, or deferred: whether the invoice of a deferred ticket was paid since is not known here. */
+    private static function paidLabel(array $row, ?array $ticket, bool $paidOnline, array $labels): string
+    {
+        if ($ticket !== null && $ticket['payment'] === $labels['dse_deferred']) return $labels['dse_deferred'];
+        if ($paidOnline) return $labels['dse_yes'];
+        if ((int)($row['id_transaction'] ?? 0) < 1) return $labels['dse_no'];
+        $type = $row['id_payment_type'] ?? null;
+        if ((int)$type > 0) return $labels['dse_yes'];
+        if ($ticket === null || $ticket['payment'] === '—') return '—';
+        return $labels[$ticket['payment'] === $labels['dse_unpaid'] ? 'dse_no' : 'dse_yes'];
     }
 
     private static function orderedProduct(array $item): array
