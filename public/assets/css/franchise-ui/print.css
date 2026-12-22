@@ -1,3 +1,22 @@
+/* Printed documents keep the look they had before the screens moved to the Consultant standard. */
+@font-face{font-family:FB Document;src:url('../../fonts/franchise-ui/Gotham_Regular_New.otf') format('opentype');font-weight:400;font-display:swap}
+@font-face{font-family:FB Document;src:url('../../fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:500;font-display:swap}
+@font-face{font-family:FB Document;src:url('../../fonts/franchise-ui/Gotham_Regular.otf') format('opentype');font-weight:600;font-display:swap}
+@font-face{font-family:FB Document;src:url('../../fonts/franchise-ui/Gotham_Black.otf') format('opentype');font-weight:700 900;font-display:swap}
+@font-face{font-family:FB Vank;src:url('../../fonts/franchise-ui/GC_Vank.ttf') format('truetype');font-weight:400;font-display:swap;unicode-range:U+0020-007E}
+.fb-print{--fb-secondary:#f2c9a0;--fb-bg:#eae4dc;--fb-soft:#f4efe8;--fb-text:#222;--fb-muted:#666;--fb-border:rgba(34,34,34,.10);--fb-row-border:var(--fb-border);--fb-control-border:rgba(34,34,34,.18);--fb-success:#2d7a3e;--fb-warning:#6b4420;--fb-font:'FB Document',Arial,sans-serif;--fb-display:'FB Vank','FB Document',Arial,sans-serif}
+.fb-print h1{line-height:1.15;letter-spacing:normal}
+.fb-print h2{font-size:24px;line-height:1.2}
+.fb-print h4{font-size:16px;font-weight:500}
+.fb-print h5{font-weight:500}
+.fb-print h3,.fb-print h6{font-weight:700}
+.fb-print .fb-badge{font-size:11px;font-weight:500;padding:4px 10px;border-radius:999px}
+.fb-print .fb-badge[data-status]{background:var(--fb-soft)}
+.fb-print b,.fb-print strong{font-weight:bolder}
+.fb-print .table{font-size:12.5px}
+.fb-print .table th{font-size:11px;font-weight:500;padding:12px 14px}
+.fb-print .table th,.fb-print .table td{border-bottom-width:.5px}
+.fb-print .btn{font-weight:500;font-size:12px;border-width:.5px;border-radius:999px;min-height:33px}
 .fb-document{max-width:1050px;margin:28px auto;padding:32px;background:white;border:.5px solid var(--fb-border);border-radius:12px}
 .fb-document h1{margin:24px 0;font-size:28px}
 .fb-document h2{margin:24px 0 14px}

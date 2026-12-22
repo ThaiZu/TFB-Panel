@@ -36,65 +36,58 @@
         "scope": "global",
         "source": {
           "file": "tokens",
-          "line": 9,
+          "line": 6,
           "selector": ":root"
         },
         "values": {
           "--fb-primary": "#8d1d2c",
-          "--fb-primary-hover": "#6d1622",
-          "--fb-secondary": "#f2c9a0",
-          "--fb-bg": "#eae4dc",
+          "--fb-primary-hover": "#6f1622",
+          "--fb-secondary": "#f6e7ce",
+          "--fb-bg": "#faf7f2",
           "--fb-surface": "#fff",
-          "--fb-soft": "#f4efe8",
-          "--fb-text": "#222",
-          "--fb-muted": "#666",
-          "--fb-border": "rgba(34,34,34,.10)",
-          "--fb-control-border": "rgba(34,34,34,.18)",
-          "--fb-success": "#2d7a3e",
-          "--fb-warning": "#6b4420"
+          "--fb-soft": "#fbf9f5",
+          "--fb-text": "#1c1a17",
+          "--fb-muted": "#7a736a",
+          "--fb-border": "#e6e0d8",
+          "--fb-control-border": "#e6e0d8",
+          "--fb-success": "#3f7a52",
+          "--fb-warning": "#7a5207",
+          "--fb-primary-soft": "rgba(141,29,44,.05)",
+          "--fb-primary-tint": "rgba(141,29,44,.08)",
+          "--fb-text-2": "#5c5852",
+          "--fb-row-border": "rgba(34,34,34,.06)",
+          "--fb-danger": "#b3261e"
         }
       },
       "families": {
         "scope": "global",
         "source": {
           "file": "tokens",
-          "line": 9,
+          "line": 6,
           "selector": ":root"
         },
         "values": {
-          "--fb-font": "'FB Gotham',Arial,sans-serif",
-          "--fb-display": "'FB Vank','FB Gotham',Arial,sans-serif"
+          "--fb-font": "'FB Gotham',system-ui,sans-serif",
+          "--fb-display": "var(--fb-font)"
         }
       },
       "geometry": {
         "scope": "global",
         "source": {
           "file": "tokens",
-          "line": 9,
+          "line": 6,
           "selector": ":root"
         },
         "values": {
-          "--fb-rail": "236px",
-          "--fb-radius": "12px"
+          "--fb-rail": "246px",
+          "--fb-radius": "12px",
+          "--fb-radius-control": "8px",
+          "--fb-shadow-float": "0 6px 18px rgba(28,26,23,.12)"
         }
       }
     },
     "fonts": {
-      "gothamLight": {
-        "scope": "global",
-        "source": {
-          "file": "tokens",
-          "line": 3,
-          "selector": "@font-face"
-        },
-        "values": {
-          "font-family": "FB Gotham",
-          "font-weight": "300",
-          "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/Gotham_Light.otf"
-        }
-      },
-      "gothamRegular": {
+      "gothamText": {
         "scope": "global",
         "source": {
           "file": "tokens",
@@ -103,12 +96,12 @@
         },
         "values": {
           "font-family": "FB Gotham",
-          "font-weight": "400",
+          "font-weight": "300 600",
           "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/Gotham_Regular_New.otf"
+          "asset": "public/assets/fonts/franchise-ui/Gotham_Medium.otf"
         }
       },
-      "gothamMedium": {
+      "gothamAccent": {
         "scope": "global",
         "source": {
           "file": "tokens",
@@ -117,52 +110,9 @@
         },
         "values": {
           "font-family": "FB Gotham",
-          "font-weight": "500",
-          "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/Gotham_Medium.otf"
-        }
-      },
-      "gotham600": {
-        "scope": "global",
-        "source": {
-          "file": "tokens",
-          "line": 6,
-          "selector": "@font-face"
-        },
-        "values": {
-          "font-family": "FB Gotham",
-          "font-weight": "600",
-          "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/Gotham_Regular.otf"
-        }
-      },
-      "gothamBlack": {
-        "scope": "global",
-        "source": {
-          "file": "tokens",
-          "line": 7,
-          "selector": "@font-face"
-        },
-        "values": {
-          "font-family": "FB Gotham",
           "font-weight": "700 900",
           "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/Gotham_Black.otf"
-        }
-      },
-      "vank": {
-        "scope": "global",
-        "source": {
-          "file": "tokens",
-          "line": 8,
-          "selector": "@font-face"
-        },
-        "values": {
-          "font-family": "FB Vank",
-          "font-weight": "400",
-          "font-display": "swap",
-          "asset": "public/assets/fonts/franchise-ui/GC_Vank.ttf",
-          "unicode-range": "U+0020-007E"
+          "asset": "public/assets/fonts/franchise-ui/Gotham_Regular.otf"
         }
       }
     },
@@ -186,7 +136,7 @@
           "selector": ".fb-ui h1, .fb-ui .fb-page-header h3"
         },
         "values": {
-          "font": "400 30px/1.15 var(--fb-display)"
+          "font": "400 26px/1.2 var(--fb-display)"
         }
       },
       "h2": {
@@ -197,53 +147,53 @@
           "selector": ".fb-ui h2"
         },
         "values": {
-          "font": "400 24px/1.2 var(--fb-display)"
+          "font": "400 18px/1.35 var(--fb-display)"
         }
       },
       "h4": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 63,
+          "line": 64,
           "selector": ".fb-ui h4"
         },
         "values": {
-          "font": "500 16px/1.4 var(--fb-font)"
+          "font": "400 15px/1.4 var(--fb-font)"
         }
       },
       "h5": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 64,
+          "line": 65,
           "selector": ".fb-ui h5"
         },
         "values": {
-          "font": "500 14px/1.4 var(--fb-font)"
+          "font": "400 14px/1.4 var(--fb-font)"
         }
       },
       "label": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 86,
+          "line": 88,
           "selector": ".fb-ui label, .fb-ui .form-label"
         },
         "values": {
-          "font": "500 12px/1.5 var(--fb-font)"
+          "font": "400 12px/1.5 var(--fb-font)"
         }
       },
       "kpiValue": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 119,
+          "line": 124,
           "selector": ".fb-kpi strong"
         },
         "values": {
-          "font-size": "30px",
-          "font-weight": 500,
-          "line-height": 1.3,
+          "font-size": "24px",
+          "font-weight": 700,
+          "line-height": 1.15,
           "font-variant-numeric": "tabular-nums"
         }
       },
@@ -251,12 +201,12 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 204,
+          "line": 209,
           "selector": ".fb-shell #sidebar .menu .sidebar-title"
         },
         "values": {
-          "font": "700 11px/1.4 var(--fb-font)",
-          "letter-spacing": ".09em",
+          "font": "400 10px/1.4 var(--fb-font)",
+          "letter-spacing": ".14em",
           "text-transform": "uppercase"
         }
       }
@@ -271,7 +221,7 @@
         },
         "values": {
           "max-width": "1460px",
-          "padding": "26px 32px 60px",
+          "padding": "22px 24px 40px",
           "margin": "0"
         }
       },
@@ -283,15 +233,15 @@
           "selector": ".fb-ui #main>header .navbar"
         },
         "values": {
-          "padding": "10px 32px",
-          "border-bottom": ".5px solid var(--fb-border)"
+          "padding": "10px 24px",
+          "border-bottom": "1px solid var(--fb-border)"
         }
       },
       "navbarHeight": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 201,
+          "line": 206,
           "selector": ".fb-ui #main>header .navbar"
         },
         "values": {
@@ -308,7 +258,7 @@
         },
         "values": {
           "width": "var(--fb-rail)",
-          "border-right": ".5px solid var(--fb-border)",
+          "border-right": "1px solid var(--fb-border)",
           "box-shadow": "none",
           "z-index": 1040
         }
@@ -331,27 +281,27 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 19,
+          "line": 18,
           "selector": ".fb-shell #sidebar .menu>.sidebar-item>.sidebar-link"
         },
         "values": {
-          "font-size": "13.5px",
-          "font-weight": 500,
-          "min-height": "38px"
+          "font-size": "13px",
+          "font-weight": 400,
+          "min-height": "34px"
         }
       },
       "railNestedItem": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 26,
+          "line": 25,
           "selector": ".fb-shell #sidebar .menu .submenu a"
         },
         "values": {
           "font-size": "12.5px",
           "font-weight": 400,
-          "min-height": "36px",
-          "padding": "8px 10px"
+          "min-height": "32px",
+          "padding": "7px 10px"
         }
       },
       "railSearch": {
@@ -362,9 +312,9 @@
           "selector": ".fb-rail-search input"
         },
         "values": {
-          "height": "32px",
-          "border-radius": "9px",
-          "padding": "0 10px"
+          "height": "36px",
+          "border-radius": "8px",
+          "padding": "0 12px"
         }
       },
       "menuToggle": {
@@ -396,11 +346,11 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 69,
+          "line": 70,
           "selector": ".fb-ui .fb-card"
         },
         "values": {
-          "border": ".5px solid var(--fb-border)",
+          "border": "1px solid var(--fb-border)",
           "border-radius": "var(--fb-radius)",
           "margin-bottom": "14px",
           "box-shadow": "none"
@@ -410,7 +360,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 70,
+          "line": 71,
           "selector": ".fb-ui .fb-card-body"
         },
         "values": {
@@ -421,19 +371,19 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 71,
+          "line": 72,
           "selector": ".fb-ui .fb-card-header"
         },
         "values": {
           "padding": "14px 20px",
-          "border-bottom": ".5px solid var(--fb-border)"
+          "border-bottom": "1px solid var(--fb-border)"
         }
       },
       "filters": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 113,
+          "line": 118,
           "selector": ".fb-toolbar, .fb-filters"
         },
         "values": {
@@ -446,7 +396,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 114,
+          "line": 119,
           "selector": ".fb-filters label"
         },
         "values": {
@@ -458,7 +408,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 116,
+          "line": 121,
           "selector": ".fb-ui .fb-kpis"
         },
         "values": {
@@ -471,20 +421,19 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 117,
+          "line": 122,
           "selector": ".fb-kpi"
         },
         "values": {
           "padding": "16px",
-          "border-radius": "12px",
-          "border-top": "3px solid var(--fb-primary)"
+          "border-radius": "12px"
         }
       },
       "formGrid": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 140,
+          "line": 145,
           "selector": ".fb-ui .fb-form-grid"
         },
         "values": {
@@ -496,7 +445,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 150,
+          "line": 155,
           "selector": ".fb-ui .fb-editor-grid"
         },
         "values": {
@@ -508,7 +457,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 154,
+          "line": 159,
           "selector": ".fb-ui .fb-settings"
         },
         "values": {
@@ -519,20 +468,20 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 129,
+          "line": 134,
           "selector": ".fb-ui .modal-content"
         },
         "values": {
-          "border": ".5px solid var(--fb-border)",
-          "border-radius": "14px",
-          "box-shadow": "0 24px 60px rgba(34,34,34,.25)"
+          "border": "1px solid var(--fb-border)",
+          "border-radius": "var(--fb-radius)",
+          "box-shadow": "none"
         }
       },
       "modalChrome": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 130,
+          "line": 135,
           "selector": ".fb-ui .modal-header, .fb-ui .modal-footer"
         },
         "values": {
@@ -543,7 +492,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 131,
+          "line": 136,
           "selector": ".fb-ui .modal-body"
         },
         "values": {
@@ -554,12 +503,12 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 180,
+          "line": 185,
           "selector": ".fb-ui #main .navbar .dropdown-menu"
         },
         "values": {
           "border-radius": "12px",
-          "box-shadow": "0 14px 34px rgba(34,34,34,.12)",
+          "box-shadow": "var(--fb-shadow-float)",
           "max-width": "calc(100vw - 28px)"
         }
       },
@@ -567,7 +516,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 104,
+          "line": 106,
           "selector": ".fb-ui .alert"
         },
         "values": {
@@ -580,14 +529,14 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 108,
+          "line": 110,
           "selector": ".fb-badge"
         },
         "values": {
           "gap": "5px",
-          "font": "500 11px/1.5 var(--fb-font)",
-          "border-radius": "999px",
-          "padding": "4px 10px",
+          "font": "400 11.5px/1.5 var(--fb-font)",
+          "border-radius": "6px",
+          "padding": "3px 8px",
           "background": "var(--fb-soft)",
           "color": "var(--fb-muted)"
         }
@@ -596,7 +545,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 139,
+          "line": 144,
           "selector": ".fb-empty"
         },
         "values": {
@@ -612,43 +561,43 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 76,
+          "line": 77,
           "selector": ".fb-ui .btn"
         },
         "values": {
-          "font": "500 12px/1.4 var(--fb-font)",
+          "font": "400 13px/1.4 var(--fb-font)",
           "padding": "8px 15px",
-          "border-radius": "999px",
-          "border": ".5px solid var(--fb-control-border)",
+          "border-radius": "var(--fb-radius-control)",
+          "border": "1px solid var(--fb-control-border)",
           "box-shadow": "none",
-          "min-height": "33px"
+          "min-height": "36px"
         }
       },
       "smallButton": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 83,
+          "line": 85,
           "selector": ".fb-ui .btn-sm"
         },
         "values": {
-          "font-size": "11px",
+          "font-size": "12px",
           "padding": "5px 11px",
-          "min-height": "28px"
+          "min-height": "30px"
         }
       },
       "inputSelectDate": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 88,
+          "line": 90,
           "selector": ".fb-ui .form-control, .fb-ui .form-select, .fb-ui input[type=date]"
         },
         "values": {
           "font": "400 13px/1.5 var(--fb-font)",
           "color": "var(--fb-text)",
           "background-color": "var(--fb-surface)",
-          "border": ".5px solid var(--fb-control-border)",
+          "border": "1px solid var(--fb-control-border)",
           "border-radius": "8px",
           "min-height": "36px",
           "padding": "7px 10px"
@@ -658,7 +607,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 89,
+          "line": 91,
           "selector": ".fb-ui .form-select"
         },
         "values": {
@@ -669,7 +618,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 92,
+          "line": 94,
           "selector": ".fb-ui textarea.form-control"
         },
         "values": {
@@ -681,7 +630,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 93,
+          "line": 95,
           "selector": ".fb-ui input[type=checkbox], .fb-ui input[type=radio]"
         },
         "values": {
@@ -696,11 +645,11 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 94,
+          "line": 96,
           "selector": ".fb-ui .table"
         },
         "values": {
-          "font-size": "12.5px",
+          "font-size": "13px",
           "color": "var(--fb-text)",
           "border-color": "var(--fb-border)",
           "--bs-table-striped-bg": "transparent"
@@ -710,28 +659,28 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 95,
+          "line": 97,
           "selector": ".fb-ui .table th"
         },
         "values": {
-          "font": "500 11px/1.5 var(--fb-font)",
+          "font": "400 10.5px/1.5 var(--fb-font)",
           "text-transform": "uppercase",
           "letter-spacing": ".06em",
           "background": "var(--fb-soft)",
           "color": "var(--fb-muted)",
-          "padding": "12px 14px"
+          "padding": "10px 14px"
         }
       },
       "cell": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 96,
+          "line": 98,
           "selector": ".fb-ui .table td"
         },
         "values": {
           "padding": "13px 14px",
-          "border-bottom": ".5px solid var(--fb-border)",
+          "border-bottom": "1px solid var(--fb-row-border)",
           "vertical-align": "middle",
           "overflow-wrap": "anywhere"
         }
@@ -740,19 +689,19 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 102,
+          "line": 104,
           "selector": ".fb-ui .table-responsive"
         },
         "values": {
-          "border": ".5px solid var(--fb-border)",
-          "border-radius": "10px"
+          "border": "1px solid var(--fb-border)",
+          "border-radius": "var(--fb-radius)"
         }
       },
       "minWidth": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 103,
+          "line": 105,
           "selector": ".fb-ui .table-responsive .table"
         },
         "values": {
@@ -765,7 +714,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 77,
+          "line": 78,
           "selector": ".fb-ui .btn-primary"
         },
         "values": {
@@ -778,7 +727,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 78,
+          "line": 79,
           "selector": ".fb-ui .btn-primary:hover, .fb-ui .btn-primary:focus"
         },
         "values": {
@@ -791,7 +740,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 79,
+          "line": 80,
           "selector": ".fb-ui .btn-outline-primary, .fb-ui .btn-outline-secondary, .fb-ui .btn-secondary"
         },
         "values": {
@@ -804,44 +753,44 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 80,
+          "line": 81,
           "selector": ".fb-ui .btn-outline-primary:hover, .fb-ui .btn-outline-secondary:hover, .fb-ui .btn-secondary:hover"
         },
         "values": {
-          "background": "var(--fb-soft)",
-          "color": "var(--fb-primary)",
-          "border-color": "var(--fb-primary)"
+          "background": "var(--fb-surface)",
+          "color": "var(--fb-text)",
+          "border-color": "var(--fb-text-2)"
         }
       },
       "dangerButton": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 81,
+          "line": 83,
           "selector": ".fb-ui .btn-outline-danger"
         },
         "values": {
-          "background": "white",
-          "color": "var(--fb-primary)",
-          "border-color": "rgba(141,29,44,.25)"
+          "background": "var(--fb-surface)",
+          "color": "var(--fb-danger)",
+          "border-color": "var(--fb-control-border)"
         }
       },
       "dangerButtonHover": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 82,
+          "line": 84,
           "selector": ".fb-ui .btn-outline-danger:hover"
         },
         "values": {
-          "background": "rgba(141,29,44,.08)"
+          "background": "rgba(179,38,30,.07)"
         }
       },
       "disabledButton": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 84,
+          "line": 86,
           "selector": ".fb-ui .btn:disabled"
         },
         "values": {
@@ -853,7 +802,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 85,
+          "line": 87,
           "selector": ".fb-ui :is(button,a,input,select,textarea):focus-visible"
         },
         "values": {
@@ -866,12 +815,12 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 91,
+          "line": 93,
           "selector": ".fb-ui .form-control:focus, .fb-ui .form-select:focus"
         },
         "values": {
           "border-color": "var(--fb-primary)",
-          "box-shadow": "0 0 0 3px rgba(141,29,44,.08)"
+          "box-shadow": "none"
         }
       },
       "railActive": {
@@ -882,21 +831,21 @@
           "selector": ".fb-shell #sidebar .menu a[aria-current=page]"
         },
         "values": {
-          "background": "rgba(141,29,44,.08)",
+          "background": "var(--fb-primary-tint)",
           "color": "var(--fb-primary)",
-          "font-weight": 500
+          "font-weight": 700
         }
       },
       "toolbarActive": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 115,
+          "line": 120,
           "selector": ".fb-toolbar .btn[aria-current=page]"
         },
         "values": {
-          "background": "var(--fb-primary)",
-          "color": "white",
+          "background": "var(--fb-primary-soft)",
+          "color": "var(--fb-primary)",
           "border-color": "var(--fb-primary)"
         }
       },
@@ -904,31 +853,31 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 101,
+          "line": 103,
           "selector": ".fb-ui .table tbody tr:hover"
         },
         "values": {
-          "background": "#faf8f5"
+          "background": "var(--fb-soft)"
         }
       },
       "alertDanger": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 105,
+          "line": 107,
           "selector": ".fb-ui .alert-danger"
         },
         "values": {
-          "color": "var(--fb-primary)",
-          "background": "rgba(141,29,44,.08)",
-          "border-color": "rgba(141,29,44,.18)"
+          "color": "var(--fb-danger)",
+          "background": "rgba(179,38,30,.07)",
+          "border-color": "rgba(179,38,30,.18)"
         }
       },
       "alertWarningInfo": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 106,
+          "line": 108,
           "selector": ".fb-ui .alert-warning, .fb-ui .alert-info"
         },
         "values": {
@@ -941,24 +890,23 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 107,
+          "line": 109,
           "selector": ".fb-ui .alert-success"
         },
         "values": {
           "color": "var(--fb-success)",
-          "background": "rgba(45,122,62,.1)",
-          "border-color": "rgba(45,122,62,.2)"
+          "background": "rgba(63,122,82,.12)",
+          "border-color": "rgba(63,122,82,.2)"
         }
       },
       "badgeDraft": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 109,
+          "line": 114,
           "selector": ".fb-badge[data-status='1'], .fb-badge[data-status=draft]"
         },
         "values": {
-          "background": "var(--fb-bg)",
           "color": "var(--fb-muted)"
         }
       },
@@ -966,11 +914,10 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 110,
+          "line": 115,
           "selector": ".fb-badge[data-status='5'], .fb-badge[data-status=planned], .fb-badge[data-status=open]"
         },
         "values": {
-          "background": "var(--fb-secondary)",
           "color": "var(--fb-warning)"
         }
       },
@@ -978,11 +925,10 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 111,
+          "line": 116,
           "selector": ".fb-badge[data-status='2'], .fb-badge[data-status=live], .fb-badge[data-status=won]"
         },
         "values": {
-          "background": "rgba(45,122,62,.12)",
           "color": "var(--fb-success)"
         }
       },
@@ -990,11 +936,10 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 112,
+          "line": 117,
           "selector": ".fb-badge[data-status=lost]"
         },
         "values": {
-          "background": "rgba(141,29,44,.08)",
           "color": "var(--fb-primary)"
         }
       }
@@ -1004,7 +949,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 161,
+          "line": 166,
           "selector": "@media(min-width:1200px)"
         },
         "values": {
@@ -1015,7 +960,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 162,
+          "line": 167,
           "selector": "@media(max-width:1199px)"
         },
         "values": {
@@ -1025,14 +970,14 @@
           "navbar padding": "10px 24px",
           "editor columns": "1fr",
           "backdrop color": "rgba(34,34,34,.35)",
-          "rail box-shadow": "12px 0 40px rgba(34,34,34,.18)"
+          "rail box-shadow": "none"
         }
       },
       "mobileColumns": {
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 163,
+          "line": 168,
           "selector": "@media(max-width:767px)"
         },
         "values": {
@@ -1040,7 +985,7 @@
           "main padding": "20px 14px 40px",
           "navbar padding": "10px 14px",
           "card body padding": "16px",
-          "h1 font-size": "27px",
+          "h1 font-size": "23px",
           "button min-height": "40px",
           "button small min-height": "36px",
           "form columns": "1fr"
@@ -1050,7 +995,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 200,
+          "line": 205,
           "selector": "@media(max-width:1023px) .fb-ui .fb-contact-layout"
         },
         "values": {
@@ -1089,7 +1034,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 164,
+          "line": 169,
           "selector": "@media(prefers-reduced-motion:reduce) .fb-shell *"
         },
         "values": {
@@ -1104,7 +1049,7 @@
         "scope": "shared",
         "source": {
           "file": "shared",
-          "line": 162,
+          "line": 167,
           "selector": ".fb-shell.fb-nav-open .fb-nav-backdrop"
         },
         "values": {
@@ -1131,7 +1076,7 @@
         "scope": "local",
         "source": {
           "file": "shared",
-          "line": 235,
+          "line": 240,
           "selector": ".fb-ui .fb-wizard-actions"
         },
         "values": {
@@ -1472,7 +1417,7 @@
         "scope": "local",
         "source": {
           "file": "print",
-          "line": 1,
+          "line": 20,
           "selector": ".fb-document"
         },
         "values": {
