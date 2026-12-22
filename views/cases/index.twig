@@ -31,7 +31,7 @@
     <div class="d-flex align-items-center gap-2 mb-3">
         <div class="rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center"
              style="width:36px;height:36px">
-            <i class="bi bi-people-fill text-primary"></i>
+            <i class="bi bi-people-fill text-muted"></i>
         </div>
         <h5 class="mb-0 fw-bold">{{ translations.cases_team_heading }}</h5>
         {% if team is not empty %}
@@ -71,13 +71,13 @@
                                 {% if consultant.getEmail() %}
                                     <a href="mailto:{{ consultant.getEmail() }}"
                                        class="d-flex align-items-center gap-1 text-muted text-decoration-none hover-text-primary">
-                                        <i class="bi bi-envelope text-primary opacity-75"></i>
+                                        <i class="bi bi-envelope text-muted opacity-75"></i>
                                         {{ consultant.getEmail() }}
                                     </a>
                                 {% endif %}
                                 {% if consultant.getPhone() %}
                                     <span class="d-flex align-items-center gap-1">
-                                        <i class="bi bi-telephone text-primary opacity-75"></i>
+                                        <i class="bi bi-telephone text-muted opacity-75"></i>
                                         {{ consultant.getPhone() }}
                                     </span>
                                 {% endif %}
@@ -142,7 +142,7 @@
     <div class="d-flex align-items-center gap-2 mb-3">
         <div class="rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center"
              style="width:36px;height:36px">
-            <i class="bi bi-calendar-check-fill text-success"></i>
+            <i class="bi bi-calendar-check-fill text-muted"></i>
         </div>
         <h5 class="mb-0 fw-bold">{{ translations.cases_upcoming_meetings }}</h5>
         {% if upcoming is not empty %}
@@ -212,7 +212,7 @@
 
                             <div class="text-muted d-flex flex-wrap gap-3 align-items-center" style="font-size:.82rem">
                                 <span>
-                                    <i class="bi bi-clock me-1 text-primary opacity-75"></i>
+                                    <i class="bi bi-clock me-1 text-muted opacity-75"></i>
                                     {{ meeting.getDayOfWeek()|capitalize }},
                                     {{ meeting.getMeetingDate()|date('d') }} {{ meeting.getPolishMonthFull() }}
                                     {{ meeting.getMeetingTime()|slice(0, 5) }}
@@ -222,7 +222,7 @@
                                 {% endif %}
                                 {% if meeting.getFormattedLocation() %}
                                     <span>
-                                        <i class="bi bi-geo-alt me-1 text-primary opacity-75"></i>
+                                        <i class="bi bi-geo-alt me-1 text-muted opacity-75"></i>
                                         {{ meeting.getFormattedLocation() }}
                                     </span>
                                 {% endif %}

@@ -26,7 +26,7 @@
             <div class="card fb-card border-0">
                 <div class="card-header fb-card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
+                        <i class="icon dripicons-document-new text-muted" style="font-size:1.3rem"></i>
                         <h5 class="mb-0 fw-semibold"><?= $translations['not_generated_invoices'] ?></h5>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -372,7 +372,7 @@
                             <div class="mb-4">
                                 <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
                                      style="width:80px;height:80px">
-                                    <i class="icon dripicons-document text-success" style="font-size:2.2rem"></i>
+                                    <i class="icon dripicons-document text-muted" style="font-size:2.2rem"></i>
                                 </div>
                                 <h5 class="fw-semibold mb-1"><?= $translations['generated_invoices'] ?></h5>
                                 <p class="text-muted small mb-0"><?= $translations['invoice_ready'] ?? 'Faktura jest gotowa do pobrania' ?></p>

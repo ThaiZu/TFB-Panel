@@ -29,7 +29,7 @@
                         <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-primary d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
-                                <i class="icon dripicons-user-group text-primary" style="font-size:1.4rem"></i>
+                                <i class="icon dripicons-user-group text-muted" style="font-size:1.4rem"></i>
                             </div>
                             <div>
                                 <div class="text-muted small"><?= $translations['b2b_client'] ?? 'Klienci B2B' ?></div>
@@ -43,7 +43,7 @@
                         <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-warning d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
-                                <i class="icon dripicons-document text-warning" style="font-size:1.4rem"></i>
+                                <i class="icon dripicons-document text-muted" style="font-size:1.4rem"></i>
                             </div>
                             <div>
                                 <div class="text-muted small"><?= $translations['deferral_payments'] ?? 'Odroczone płatności' ?></div>
@@ -57,7 +57,7 @@
                         <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-success d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
-                                <i class="icon dripicons-wallet text-success" style="font-size:1.4rem"></i>
+                                <i class="icon dripicons-wallet text-muted" style="font-size:1.4rem"></i>
                             </div>
                             <div>
                                 <div class="text-muted small"><?= $translations['total'] ?? 'Łączna wartość' ?></div>
@@ -71,7 +71,7 @@
                         <div class="card-body fb-card-body d-flex align-items-center gap-3 py-3">
                             <div class="rounded-circle bg-light-info d-flex align-items-center justify-content-center"
                                  style="width:48px;height:48px;min-width:48px">
-                                <i class="icon dripicons-tag text-info" style="font-size:1.4rem"></i>
+                                <i class="icon dripicons-tag text-muted" style="font-size:1.4rem"></i>
                             </div>
                             <div>
                                 <div class="text-muted small"><?= $translations['selected'] ?? 'Zaznaczono' ?></div>
@@ -87,7 +87,7 @@
             <div class="card fb-card border-0">
                 <div class="card-header fb-card-header bg-white border-bottom d-flex align-items-center justify-content-between py-3">
                     <div class="d-flex align-items-center gap-2">
-                        <i class="icon dripicons-document-new text-primary" style="font-size:1.3rem"></i>
+                        <i class="icon dripicons-document-new text-muted" style="font-size:1.3rem"></i>
                         <h5 class="mb-0 fw-semibold"><?= $translations['deferral_payments'] ?></h5>
                     </div>
                     <div class="d-flex align-items-center gap-2">
@@ -305,7 +305,7 @@
                     <div class="modal-content">
                         <div class="modal-header">
                             <h5 class="modal-title">
-                                <i class="icon dripicons-tag me-2 text-warning"></i>
+                                <i class="icon dripicons-tag me-2 text-muted"></i>
                                 <?= $translations['grant_receipt_discount'] ?>
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -411,7 +411,7 @@
                     <div class="modal-content">
                         <div class="modal-header bg-light">
                             <h5 class="modal-title">
-                                <i class="icon dripicons-user me-2 text-primary"></i>
+                                <i class="icon dripicons-user me-2 text-muted"></i>
                                 <span id="client_profile_modal_title"><?= $translations['client_profile'] ?? 'Profil klienta' ?></span>
                             </h5>
                             <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
@@ -1770,7 +1770,7 @@
                             <div class="mb-4">
                                 <div class="rounded-circle bg-light-success d-inline-flex align-items-center justify-content-center mb-3"
                                      style="width:80px;height:80px">
-                                    <i class="icon dripicons-document text-success" style="font-size:2.2rem"></i>
+                                    <i class="icon dripicons-document text-muted" style="font-size:2.2rem"></i>
                                 </div>
                                 <h5 class="fw-semibold mb-1"><?= $translations['download_deferral_invoice'] ?></h5>
                                 <p class="text-muted small mb-0"><?= $translations['invoice_ready'] ?? 'Faktura jest gotowa do pobrania' ?></p>

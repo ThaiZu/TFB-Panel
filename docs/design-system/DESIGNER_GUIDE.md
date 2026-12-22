@@ -20,7 +20,7 @@ TFB-Panel obsługuje codzienną pracę sklepów i franczyzobiorców. Użytkownik
 
 Używaj **FB Gotham** do interfejsu. Tekst roboczy ma 13 px, grubość 400 i interlinię 1,6. Są dwie grubości: 400 dla tekstu i 700 dla akcentu (bieżąca pozycja menu, liczba KPI). Tytuł strony ma 26 px i interlinię 1,2, H2 18 px, nagłówek sekcji H4 15 px, wszystkie w grubości 400. Zachowaj polskie znaki oraz różnicę między nagłówkiem strony, nazwą karty i etykietą pola.
 
-Używaj liniowych ikon w tym samym stylu co aktualna nawigacja i akcje. W kodzie często występują Bootstrap Icons oraz starsze ikony Mazer lub Dripicons. Ikona przy opisie może wspierać skanowanie. Samodzielna ikona akcji wymaga dostępnej nazwy, a nieoczywista funkcja także widocznego opisu lub podpowiedzi.
+Używaj liniowych ikon w tym samym stylu co aktualna nawigacja i akcje. W kodzie często występują Bootstrap Icons oraz starsze ikony Mazer lub Dripicons. Ikona przy opisie może wspierać skanowanie i jest szara, bez kolorowego tła. Kolor ma tylko ikona wyniku lub ostrzeżenia. Samodzielna ikona akcji wymaga dostępnej nazwy, a nieoczywista funkcja także widocznego opisu lub podpowiedzi.
 
 ## Rama widoku
 
