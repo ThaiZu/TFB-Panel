@@ -31,6 +31,7 @@
                 <article class="document-order">
                     <h3>{{ translations.franchise_order }} #{{ order.id }} — {{ customer }}</h3>
                     <p class="document-muted">{{ translations.franchise_delivery_time }}: {{ order.pick_up_datetime ? order.pick_up_datetime|date('d/m/Y H:i') }}</p>
+                    {% if order.comment|default('') is not same as('') %}<p>{{ order.comment|e }}</p>{% endif %}
                     {% include 'franchise/print_products.twig' with {lines: order.products, whole: true, options: true} %}
                 </article>
             {% endfor %}

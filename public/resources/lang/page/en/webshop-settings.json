@@ -11,6 +11,7 @@
   "ws_timezone_help": "Times use the shop’s local time. For the first setup we suggest your browser’s zone — check it if you are away from the shop.",
   "ws_collect": "Pickup",
   "ws_delivery": "Delivery",
+  "ws_quick_order": "Allow pickup orders without an account with online payment",
   "ws_enabled": "Enable this fulfilment method",
   "ws_days": "Fulfilment days",
   "ws_day_1": "Monday",

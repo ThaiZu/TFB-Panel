@@ -11,6 +11,7 @@
   "ws_timezone_help": "Gli orari usano l’ora locale del negozio. Alla prima configurazione proponiamo il fuso del browser: controllalo se sei altrove.",
   "ws_collect": "Ritiro",
   "ws_delivery": "Consegna",
+  "ws_quick_order": "Consenti ordini con ritiro senza account e pagamento online",
   "ws_enabled": "Abilita questa modalità",
   "ws_days": "Giorni disponibili",
   "ws_day_1": "Lunedì",

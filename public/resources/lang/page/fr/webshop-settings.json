@@ -11,6 +11,7 @@
   "ws_timezone_help": "Les horaires utilisent l’heure locale du magasin. Au premier réglage, nous proposons le fuseau du navigateur : vérifiez-le si vous êtes ailleurs.",
   "ws_collect": "Retrait sur place",
   "ws_delivery": "Livraison",
+  "ws_quick_order": "Autoriser les commandes à retirer sans compte avec paiement en ligne",
   "ws_enabled": "Activer ce mode de remise",
   "ws_days": "Jours de remise",
   "ws_day_1": "Lundi",

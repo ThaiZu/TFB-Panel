@@ -16,7 +16,7 @@
                 {% if order.webshop_payment_status == 'pending' %}<dt>{{ translations.franchise_payment }}</dt><dd>{{ translations.franchise_payment_at_pickup }}</dd>{% endif %}
             {% endif %}
         </dl>
-        {% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment }}</p>{% endif %}
+        {% if order.comment %}<p><strong>{{ translations.franchise_comment }}:</strong> {{ order.comment|e }}</p>{% endif %}
         <p class="document-muted">{{ translations.franchise_sheet_note }}</p>
         {% include 'franchise/print_products.twig' with {lines: order.products} %}
     {% endif %}
