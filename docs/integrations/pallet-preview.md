@@ -1,4 +1,16 @@
-# Podgląd palet podczas przyjęcia całego zamówienia
+# Przyjęcie dostawy
+
+## Dostawy powiązane z dokumentem WDT lub fakturą
+
+Po migracji API `2026_12_22_grouped_deliveries.sql` odpowiedź zamówienia może zawierać obiekt `grouped`. Każde powiązane zamówienie prowadzi do tej samej dostawy. Na liście zrealizowanych zamówień przycisk szczegółów otwiera również historię palet z pracownikiem, czasem i uwagami.
+
+W formularzu wybierz pojedynczą paletę albo wszystkie oczekujące. Sprawdź liczbę kartonów i wpisz, ile z nich jest uszkodzonych. Formularz porównuje wynik z dokumentem wysyłki. Przed zapisem można zaznaczyć wybrane rozbieżności do reklamacji. Niezaznaczone różnice także są zapisywane. Produkty spoza dokumentu i potwierdzone pozycje bez powiązania z surowcem pozostają poza stanem magazynowym.
+
+Zgłoszenie braku całej palety wymaga potwierdzenia i tworzy reklamację. Odnalezioną paletę można przyjąć do czasu rozpatrzenia reklamacji. Po zmianie dostawy przez drugiego użytkownika odśwież formularz i sprawdź stan palet.
+
+Test formularza na danych lokalnych uruchom poleceniem `PHP_BIN=php CHROMIUM_PATH=/usr/bin/chromium node tests/browser/grouped_delivery.cjs`.
+
+## Starsze zamówienia bez obiektu `grouped`
 
 W formularzu przyjęcia dostawy można wybrać numer palety, wszystkie pozycje albo wiersze bez przypisania. Numery pochodzą z WDT ERP, przez `products[].pallet_id` API. Nazwy palet są escapowane w HTML, a brak pola w starszych odpowiedziach jest obsługiwany jako brak przypisania.
 
