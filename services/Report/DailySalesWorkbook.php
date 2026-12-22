@@ -127,15 +127,15 @@ class DailySalesWorkbook
     /** The orders planned in the period (null when unreadable), apart from the sales: those with a ticket are already in them. */
     private function orderSheet(?array $orders): array
     {
-        $sheet = ['formats' => [10 => 'money'], 'widths' => [13, 17, 24, 10, 12, 11, 15, 12, 12, 15, 14, 60]];
+        $sheet = ['formats' => [11 => 'money'], 'widths' => [13, 17, 24, 10, 12, 11, 15, 9, 12, 12, 15, 14, 60]];
         if (!$orders) return $sheet + ['rows' => [], 'filter' => false, 'after' => [['type' => 'row', 'values' => [$this->text($orders === null ? 'orders_unreadable' : 'no_orders')]]]];
         $sum = static fn (array $rows) => round((float)array_sum(array_column($rows, 'gross')), 2);
         $with = array_filter($orders, static fn ($o) => $o['hasTicket']);
         $without = array_filter($orders, static fn ($o) => !$o['hasTicket']);
-        $blank = array_fill(0, 9, null);
+        $blank = array_fill(0, 10, null);
         $line = fn (string $key, array $rows) => ['type' => 'row', 'values' => [$this->text($key, ['{n}' => (string)count($rows)]), ...$blank, ['value' => $sum($rows), 'format' => 'money'], null]];
         return $sheet + [
-            'rows' => array_map(static fn ($o) => [$o['id'], self::moment($o['planned']), $o['customer'], $o['customerId'], $o['typeLabel'], $o['channel'], $o['state'], $o['payment'],
+            'rows' => array_map(static fn ($o) => [$o['id'], self::moment($o['planned']), $o['customer'], $o['customerId'], $o['typeLabel'], $o['channel'], $o['state'], $o['paid'], $o['payment'],
                 $o['ticket'], $o['ticketDay'] === null ? null : self::date($o['ticketDay']), $o['gross'],
                 implode(', ', array_map(static fn ($p) => str_replace('.', ',', (string)round($p['quantity'], 3)) . ' × ' . $p['name'], $o['products'])) ?: '—'], $orders),
             'total' => [$this->text('total'), ...$blank, $sum($orders), null],
@@ -146,14 +146,14 @@ class DailySalesWorkbook
     /** One row per product of the orders, to filter and to add up. */
     private function orderedSheet(?array $orders): array
     {
-        $sheet = ['formats' => [6 => 'money', 'money', 'money'], 'widths' => [13, 17, 24, 15, 44, 9, 10, 10, 12]];
+        $sheet = ['formats' => [7 => 'money', 'money', 'money'], 'widths' => [13, 17, 24, 15, 9, 44, 9, 10, 10, 12]];
         $rows = [];
         foreach ($orders ?? [] as $o) {
-            foreach ($o['products'] as $p) $rows[] = [$o['id'], self::moment($o['planned']), $o['customer'], $o['state'], $p['name'], $p['quantity'], $p['unitPrice'], $p['discount'], $p['gross']];
+            foreach ($o['products'] as $p) $rows[] = [$o['id'], self::moment($o['planned']), $o['customer'], $o['state'], $o['paid'], $p['name'], $p['quantity'], $p['unitPrice'], $p['discount'], $p['gross']];
         }
         if (!$rows) return $sheet + ['rows' => [], 'filter' => false, 'after' => [['type' => 'row', 'values' => [$this->text($orders === null ? 'orders_unreadable' : 'no_orders')]]]];
         $sum = static fn (int $column) => round((float)array_sum(array_column($rows, $column)), 2);
-        return $sheet + ['rows' => $rows, 'total' => [$this->text('total'), null, null, null, null, $sum(5), null, $sum(7), $sum(8)]];
+        return $sheet + ['rows' => $rows, 'total' => [$this->text('total'), null, null, null, null, null, $sum(6), null, $sum(8), $sum(9)]];
     }
 
     /** Semicolons, decimal commas and a BOM: it opens as is in Excel. */
