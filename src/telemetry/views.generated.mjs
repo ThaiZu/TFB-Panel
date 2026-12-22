@@ -167,6 +167,8 @@ export const VIEW_IDS = Object.freeze([
   "page_components/messages",
   "page_components/navbar",
   "page_components/navigation_items",
+  "page_components/print_header",
+  "page_components/print_products",
   "page_components/shop_context_head",
   "page_components/shop_context_selector",
   "page_components/sidebar",

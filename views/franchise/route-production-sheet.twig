@@ -1,5 +1,5 @@
 {% extends 'layouts/franchise_print.twig' %}
-{% block title %}{{ office|default(null) ? translations.franchise_office_order_list : translations.franchise_route_order_list }} — {{ date }}{% endblock %}
+{% block title %}{{ office|default(null) ? translations.franchise_office_order_list : translations.franchise_route_order_list }} {{ date ? '— ' ~ date|date('d/m/Y') }}{% endblock %}
 {% block content %}
 {% set selectedOffice = office|default(null) %}
 <div class="d-print-none mb-3 d-flex flex-wrap gap-2">
@@ -12,36 +12,26 @@
 {% if errorKey %}
     <div class="alert alert-danger">{{ translations[errorKey] }}</div>
 {% else %}
-    <header class="mb-4 pb-3 border-bottom">
-        <h1>{{ selectedOffice ? translations.franchise_office_order_list : translations.franchise_route_order_list }}</h1>
-        <dl class="row mb-0">
-            <dt class="col-sm-3">{{ translations.franchise_route }}</dt><dd class="col-sm-9">{{ route.name }}</dd>
-            {% if selectedOffice %}<dt class="col-sm-3">{{ translations.franchise_office }}</dt><dd class="col-sm-9">{{ selectedOffice.name }}</dd>
-            <dt class="col-sm-3">{{ translations.franchise_address }}</dt><dd class="col-sm-9">{{ selectedOffice.address }}</dd>{% endif %}
-            <dt class="col-sm-3">{{ translations.franchise_pickup_date }}</dt><dd class="col-sm-9">{{ date }}</dd>
-            <dt class="col-sm-3">{{ translations.franchise_departure }}</dt><dd class="col-sm-9">{{ route.start_time }}</dd>
-            <dt class="col-sm-3">{{ translations.franchise_offices }}</dt><dd class="col-sm-9">{{ route.office_count }}</dd>
-            <dt class="col-sm-3">{{ translations.franchise_orders }}</dt><dd class="col-sm-9">{{ route.order_count }}</dd>
+    {% include 'page_components/print_header.twig' with {type: selectedOffice ? translations.franchise_office_order_list : translations.franchise_route_order_list, reference: date ? date|date('d/m/Y') : ''} %}
+        <dl class="document-facts">
+            <dt>{{ translations.franchise_route }}</dt><dd>{{ route.name }}</dd>
+            {% if selectedOffice %}<dt>{{ translations.franchise_office }}</dt><dd>{{ selectedOffice.name }}</dd>
+            <dt>{{ translations.franchise_address }}</dt><dd>{{ selectedOffice.address }}</dd>{% endif %}
+            <dt>{{ translations.franchise_pickup_date }}</dt><dd>{{ date|date('d/m/Y') }}</dd>
+            <dt>{{ translations.franchise_departure }}</dt><dd>{{ route.start_time }}</dd>
+            <dt>{{ translations.franchise_offices }}</dt><dd>{{ route.office_count }}</dd>
+            <dt>{{ translations.franchise_orders }}</dt><dd>{{ route.order_count }}</dd>
         </dl>
-    </header>
     {% for office in route.offices %}
-        <section class="mb-5 page-break-inside-avoid">
-            <div class="p-3 mb-3" style="background:#f4efe8;border-left:4px solid #8D1D2C">
-                <h2 class="h4 mb-1">{{ translations.franchise_office }}: {{ office.name }}</h2>
-                <p class="mb-0"><strong>{{ translations.franchise_address }}:</strong> {{ office.address }}</p>
-            </div>
+        <section class="document-group">
+            <h2>{{ translations.franchise_office }}: {{ office.name }}</h2>
+            <p class="document-muted">{{ office.address }}</p>
             {% for order in office.orders %}
                 {% set customer = order.order_details.customer.name|default(order.client_name) %}
-                <article class="mb-4 ms-md-3 page-break-inside-avoid">
-                    <h3 class="h5">{{ translations.franchise_order }} #{{ order.id }} — {{ customer }}</h3>
-                    <p class="text-muted mb-2"><strong>{{ translations.franchise_delivery_time }}:</strong> {{ order.pick_up_datetime }}</p>
-                    <table class="table table-bordered table-sm mb-0"><thead><tr><th>{{ translations.franchise_product }}</th><th class="text-end">{{ translations.franchise_quantity }}</th><th>{{ translations.franchise_weight }}</th><th>{{ translations.franchise_portion }}</th></tr></thead>
-                        <tbody>{% for product in order.products %}{% if not product.is_personalization_addon|default(false) %}<tr>
-                            <td>{{ product.name }} (#{{ product.id_product }}){% for option in product.options|default([]) %}<div class="small">{{ option.name }}: {{ option.value }}</div>{% endfor %}</td><td class="text-end">{{ product.quantity|round(0, 'floor')|number_format(0, ',', ' ') }}</td>
-                            <td>{% if product.weight_grams is not null %}{{ product.weight_grams }} g{% endif %}</td>
-                            <td>{{ product.product_portion_type }}{% if product.id_product_portion %} (#{{ product.id_product_portion }}){% endif %}</td>
-                        </tr>{% endif %}{% else %}<tr><td colspan="4">{{ translations.franchise_no_products }}</td></tr>{% endfor %}</tbody>
-                    </table>
+                <article class="document-order">
+                    <h3>{{ translations.franchise_order }} #{{ order.id }} — {{ customer }}</h3>
+                    <p class="document-muted">{{ translations.franchise_delivery_time }}: {{ order.pick_up_datetime ? order.pick_up_datetime|date('d/m/Y H:i') }}</p>
+                    {% include 'page_components/print_products.twig' with {lines: order.products, whole: true, options: true} %}
                 </article>
             {% endfor %}
         </section>

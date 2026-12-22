@@ -37,6 +37,8 @@
   "delivery_access": "Temps sur place (minutes)",
   "delivery_assign": "Affecter une commande",
   "delivery_order": "Commande",
+  "delivery_no_orders": "Aucune",
+  "delivery_done": "Livré",
   "delivery_unassign": "Supprimer l’affectation",
   "delivery_saved": "Enregistré",
   "delivery_forbidden": "Accès refusé ou session expirée. Actualiser.",

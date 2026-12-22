@@ -37,6 +37,8 @@
   "delivery_access": "Tijd op locatie (minuten)",
   "delivery_assign": "Bestelling toewijzen",
   "delivery_order": "Bestelling",
+  "delivery_no_orders": "Geen",
+  "delivery_done": "Geleverd",
   "delivery_unassign": "Toewijzing verwijderen",
   "delivery_saved": "Opgeslagen",
   "delivery_forbidden": "Geen toegang of sessie verlopen. Vernieuw.",
