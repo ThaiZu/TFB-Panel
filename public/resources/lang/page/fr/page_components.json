@@ -448,5 +448,10 @@
   "tr_task": "Tâche",
   "tr_due": "Échéance",
   "tr_instruction": "Veuillez effectuer ces tâches dans Kitchen sur la tablette. Ce rappel réapparaîtra à la prochaine page tant que des tâches restent en retard.",
-  "tr_confirm": "Confirmer et continuer"
+  "tr_confirm": "Confirmer et continuer",
+  "nav_group_daily": "Au quotidien",
+  "nav_group_management": "Gestion",
+  "nav_group_help": "Aide et réglages",
+  "nav_sale_availability": "Disponibilité à la vente",
+  "nav_availability_periods": "Périodes de disponibilité"
 }
