@@ -37,6 +37,8 @@
   "delivery_access": "Czas obsługi punktu (minuty)",
   "delivery_assign": "Przypisanie zamówienia",
   "delivery_order": "Zamówienie",
+  "delivery_no_orders": "Brak",
+  "delivery_done": "Dostarczono",
   "delivery_unassign": "Usuń przypisanie",
   "delivery_saved": "Zapisano",
   "delivery_forbidden": "Brak dostępu lub wygasła sesja. Odśwież stronę.",

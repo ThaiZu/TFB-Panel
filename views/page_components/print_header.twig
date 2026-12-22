@@ -1,0 +1,6 @@
+{# Top of a printed document: logo on the left, type and reference on the right. #}
+{% set shop = shopContext.shop_name|default('') %}
+<header class="document-head">
+    <img src="{{ root }}/assets/images/document-logo.png" alt="L’Atelier" width="708" height="121">
+    <div><h1>{{ type }}</h1><p>{{ reference|default('') }}{% if reference|default('') and shop %} · {% endif %}{{ shop }}</p></div>
+</header>

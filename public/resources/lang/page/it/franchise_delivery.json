@@ -37,6 +37,8 @@
   "delivery_access": "Tempo sul posto (minuti)",
   "delivery_assign": "Assegna ordine",
   "delivery_order": "Ordine",
+  "delivery_no_orders": "Nessuno",
+  "delivery_done": "Consegnato",
   "delivery_unassign": "Rimuovi assegnazione",
   "delivery_saved": "Salvato",
   "delivery_forbidden": "Accesso negato o sessione scaduta. Aggiornare.",

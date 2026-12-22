@@ -37,6 +37,8 @@
   "delivery_access": "Service time (minutes)",
   "delivery_assign": "Assign order",
   "delivery_order": "Order",
+  "delivery_no_orders": "None",
+  "delivery_done": "Delivered",
   "delivery_unassign": "Remove assignment",
   "delivery_saved": "Saved",
   "delivery_forbidden": "Access denied or session expired. Refresh.",
