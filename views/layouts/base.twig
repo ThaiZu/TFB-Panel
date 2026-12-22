@@ -335,16 +335,18 @@
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css?v={{ shellAssetVersions.tokens|default('20260912-1') }}">
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css?v={{ shellAssetVersions.ui|default('20260912-1') }}">
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/assistant.css?v={{ shellAssetVersions.assistantCss|default('20260915-1') }}">
+    {% if dashboardShell|default(false) %}<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/dashboard-shell.css?v={{ shellAssetVersions.dashboardCss }}">
+    {% endif -%}
     {% block page_styles %}{% endblock %}
 </head>
-<body class="fb-shell {% block ui_class %}{% endblock %}" data-app-mode="{{ appMode }}">
+<body class="fb-shell {% if dashboardShell|default(false) %}pdb {% endif %}{% block ui_class %}{% endblock %}" data-app-mode="{{ appMode }}">
 <div id="app">
-    {% include "page_components/sidebar.twig" %}
+    {% include dashboardShell|default(false) ? 'page_components/dashboard_sidebar.twig' : 'page_components/sidebar.twig' %}
     <button class="fb-nav-backdrop" type="button" tabindex="-1" aria-label="{{ translations.ui_close_navigation|default('Close navigation') }}"></button>
 
     <div id="main" class='layout-navbar'>
         <header class='mb-3'>
-            {% include "page_components/navbar.twig" %}
+            {% include dashboardShell|default(false) ? 'page_components/dashboard_topbar.twig' : 'page_components/navbar.twig' %}
     <div id="license-banner"></div>
             <div id="notification-banner-container"></div>
 
@@ -358,6 +360,18 @@
 
         <div id="main-content">
             <div class="fb-page-header">{% block page_heading %}{% endblock %}</div>
+            {%- if dashboardShell|default(false) %}
+
+            <script>
+                // The page title stands in the top bar, next to the search and the notifications.
+                (function () {
+                    var header = document.querySelector('.fb-page-header'), title = header.querySelector('h1,h2,h3'), slot = document.querySelector('[data-pdb-title]');
+                    if (title && slot) { slot.replaceChildren(title); header.classList.toggle('pdb-empty', header.textContent.trim() === '' && !header.querySelector('a,button,input,select')); }
+                    else header.classList.add('pdb-empty');
+                })();
+            </script>
+            {%- endif %}
+
 
             <div class="page-content">
                 <div class="section">
@@ -394,6 +408,8 @@
 <script src="{{ root }}/assets/vendors/perfect-scrollbar/perfect-scrollbar.min.js"></script>
 <script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
 <script src="{{ root }}/assets/js/franchise-ui.js?v={{ shellAssetVersions.navigation|default('20260912-1') }}"></script>
+{% if dashboardShell|default(false) %}<script src="{{ root }}/assets/js/dashboard-shell.js?v={{ shellAssetVersions.dashboardJs }}"></script>
+{% endif -%}
 <script src="{{ root }}/assets/js/assistant.js?v={{ shellAssetVersions.assistantJs|default('20260915-1') }}"></script>
 <script src="{{ root }}/assets/js/functions.js"></script>
 <script src="{{ root }}/assets/vendors/sweetalert2/sweetalert2.all.min.js"></script>
@@ -507,6 +523,11 @@
     }
 
     function renderNotifications(notifs) {
+{%- if dashboardShell|default(false) %}
+
+        return window.PanelDashboard && window.PanelDashboard.notifications(notifs);
+{%- endif %}
+
 
         // 🔸 Usuń już przeczytane powiadomienia
         const read = getReadNotifications();

@@ -27,6 +27,12 @@ Wyszukiwarka w navbarze jest osobnym mechanizmem przeszukującym encje sklepu, m
 
 Do 1199 px kolumna główna ma zerowy lewy margines, menu jest początkowo schowane, a po otwarciu nakłada się na stronę i ma limit szerokości `calc(100vw - 48px)`. Tło nakładki ma `z-index: 1039`, a menu 1040. Skrypt otwiera panel na kliknięcie, zamyka go przyciskiem, przez tło lub Escape, przywraca fokus i obsługuje pętlę Tab. Zamknięty panel dostaje `inert`. Zmiana breakpointu ustawia stan domyślny odpowiedni dla nowej szerokości. Pozycjonowanie kontenera menu dziedziczy z `app.css` wartość `fixed` na desktopie i `absolute` w regule mobilnej. [CSS responsywne](../../public/assets/css/franchise-ui/ui.css#L166-L173) · [Arkusz bazowy](../../public/assets/css/app.css) · [Sterowanie stanem](../../public/assets/js/franchise-ui.js#L1-L35)
 
+### Nowa powłoka za przełącznikiem
+
+**Wariant za przełącznikiem.** Gdy `PanelDashboard::enabled()` zwraca prawdę, `base.twig` montuje `dashboard_sidebar.twig` i `dashboard_topbar.twig` zamiast `sidebar.twig` i `navbar.twig`, a `body` dostaje klasę `.pdb`. Bez przełącznika wynik jest taki sam jak wcześniej. Włącza go `PANEL_NEW_DASHBOARD=1` albo plik `config/new-dashboard.enabled`, tworzony tylko przez wdrożenie TEST; `PANEL_NEW_DASHBOARD=0` zawsze wyłącza.
+
+Menu ma siedem niezależnie zwijanych grup w kolejności dashboardu. Wpis z `url` otwiera istniejącą stronę, wpis z `tabs` pokazuje strony jako `.fb-page-tabs`, a wpis bez adresu jest szary i nieklikalny. Ustawienia, konto i wylogowanie są w oknie pod kołem zębatym. Górny pasek zawiera tytuł widoku przeniesiony z `.fb-page-header`, trzy ikony stanu, wyszukiwarkę sklepu (`/`) i powiadomienia, które nie pojawiają się już jako banery. Otwieranie, filtr i zaznaczanie menu pozostają w `franchise-ui.js`. [Style](../../public/assets/css/franchise-ui/dashboard-shell.css) · [JS](../../public/assets/js/dashboard-shell.js) · [Test](../../tests/contract/PanelDashboardShellTest.php)
+
 ## Układy robocze i gęstość
 
 | Układ | Potwierdzona geometria i przykład | Zakres |

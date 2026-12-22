@@ -106,8 +106,9 @@ class Controller
         $data['theme'] = $themeConfig;
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
+        $data['dashboardShell'] = \App\User\Core\PanelDashboard::enabled($data['appMode']);
         // Content versions also invalidate cache-first service-worker assets.
-        foreach (['tokens' => 'css/franchise-ui/tokens.css', 'ui' => 'css/franchise-ui/ui.css', 'navigation' => 'js/franchise-ui.js', 'assistantCss' => 'css/franchise-ui/assistant.css', 'assistantJs' => 'js/assistant.js', 'analysis' => 'css/franchise-ui/analysis.css', 'salesReports' => 'css/franchise-ui/sales-reports.css', 'operations' => 'css/franchise-ui/operations.css', 'clients' => 'css/franchise-ui/clients.css', 'benchmark' => 'css/franchise-ui/benchmark.css', 'communication' => 'css/franchise-ui/communication.css', 'shopOperations' => 'css/franchise-ui/shop-operations.css', 'materialOrders' => 'css/franchise-ui/material-orders.css'] as $key => $asset) {
+        foreach (['tokens' => 'css/franchise-ui/tokens.css', 'ui' => 'css/franchise-ui/ui.css', 'navigation' => 'js/franchise-ui.js', 'assistantCss' => 'css/franchise-ui/assistant.css', 'assistantJs' => 'js/assistant.js', 'analysis' => 'css/franchise-ui/analysis.css', 'salesReports' => 'css/franchise-ui/sales-reports.css', 'operations' => 'css/franchise-ui/operations.css', 'clients' => 'css/franchise-ui/clients.css', 'benchmark' => 'css/franchise-ui/benchmark.css', 'communication' => 'css/franchise-ui/communication.css', 'shopOperations' => 'css/franchise-ui/shop-operations.css', 'materialOrders' => 'css/franchise-ui/material-orders.css', 'dashboardCss' => 'css/franchise-ui/dashboard-shell.css', 'dashboardJs' => 'js/dashboard-shell.js'] as $key => $asset) {
             $data['shellAssetVersions'][$key] = substr(hash_file('sha256', __DIR__ . '/../public/assets/' . $asset), 0, 12);
         }
 

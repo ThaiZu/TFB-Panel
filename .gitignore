@@ -39,3 +39,6 @@ node_modules/
 
 # Private browser telemetry source maps and build metadata
 /build/telemetry/
+
+# Switch of the new Panel shell, created by the TEST deployment only
+/config/new-dashboard.enabled

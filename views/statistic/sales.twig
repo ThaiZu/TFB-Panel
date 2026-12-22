@@ -1,7 +1,7 @@
 {% extends 'layouts/operations.twig' %}
 {% block ui_class %}{{ parent() }} fb-statistics sales-dashboard-page{% endblock %}
 {% block title %}{{ translations.sd_title }}{% endblock %}
-{% block page_heading %}<div class="page-heading"><h3>{{ translations.sd_title }}</h3></div>{% endblock %}
+{% block page_heading %}<div class="page-heading"><h3>{# Temporary marker to recognise the TEST site. Remove once checked. #}{{ dashboardShell|default(false) ? 'Tralallaa' : translations.sd_title }}</h3></div>{% endblock %}
 {% block head %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/statistic/sales-dashboard.css?v={{ dashboard_version|default('1') }}">{% endblock %}
 {% block content %}
 <section class="sd-dashboard" data-sales-dashboard data-root="{{ root }}" data-date="{{ selected_date }}" data-currency="{{ currency_symbol|default('') }}" data-locale="{{ lang_code|default('en') }}" data-labels="{{ translations|json_encode|e('html_attr') }}">
