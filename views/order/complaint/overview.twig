@@ -547,24 +547,5 @@
         }
     </script>
     <style>
-        .filter-badge {
-            cursor: pointer;
-            opacity: .45;
-            transition: opacity .15s ease, box-shadow .15s ease, transform .1s ease;
-            user-select: none;
-        }
-        .filter-badge:hover {
-            opacity: .75;
-            transform: translateY(-1px);
-        }
-        .filter-badge.active {
-            opacity: 1;
-            box-shadow: 0 0 0 2px #fff, 0 0 0 4px rgba(0, 0, 0, .4);
-            transform: none;
-        }
-        /* dostawca "wszyscy" — jasne tło wymaga ciemnego pierścienia */
-        .supplier-badge.bg-light.active {
-            box-shadow: 0 0 0 2px #fff, 0 0 0 4px #6c757d;
-        }
     </style>
 {% endblock %}

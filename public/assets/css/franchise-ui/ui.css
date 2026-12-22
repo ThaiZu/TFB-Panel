@@ -258,3 +258,10 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui .fb-campaign-creative-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;align-items:start}
 .fb-ui .fb-campaign-creative-grid img{border:1px solid var(--fb-border,#ddd);border-radius:8px;display:block}
 .fb-ui .fb-campaign-creative-grid figcaption{font-size:11px;padding:6px 0;color:var(--fb-muted,#777)}
+/* Shared filter chips and badges: rounded rectangles, the chosen filter is outlined, a status is a coloured word. */
+.fb-ui:not(.fb-print) .rounded-pill{border-radius:6px!important}
+.fb-ui :is(.filter-badge,.fb-filter-chip){border:1px solid var(--fb-control-border)!important;border-radius:8px!important;padding:8px 13px;background:var(--fb-surface)!important;color:var(--fb-text-2)!important;font:400 12.5px/1.4 var(--fb-font);cursor:pointer;user-select:none}
+.fb-ui :is(.filter-badge,.fb-filter-chip):hover{border-color:var(--fb-text-2)!important}
+.fb-ui .filter-badge:is(.active,.bg-primary){border-color:var(--fb-primary)!important;background:var(--fb-primary-soft)!important;color:var(--fb-primary)!important;outline:0;box-shadow:none}
+.fb-ui :is(.btn-warning,.btn-info){background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-control-border)}
+.fb-ui :is(.btn-warning,.btn-info):hover{background:var(--fb-surface);color:var(--fb-text);border-color:var(--fb-text-2)}

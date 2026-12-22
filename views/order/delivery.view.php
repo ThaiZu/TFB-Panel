@@ -37,10 +37,10 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
         display: inline-block;
         text-align: center;
     }
-    tr.row-ok     td:first-child { border-left: 3px solid #198754; }
-    tr.row-diff   td:first-child { border-left: 3px solid #ffc107; }
-    tr.row-zero   td:first-child { border-left: 3px solid #dc3545; }
-    tr.row-extra  td:first-child { border-left: 3px solid #0dcaf0; }
+    tr.row-ok     td:first-child { color: var(--fb-success); }
+    tr.row-diff   td:first-child { color: var(--fb-warning); }
+    tr.row-zero   td:first-child { color: var(--fb-danger); }
+    tr.row-extra  td:first-child { color: var(--fb-text-2); }
     .info-label { font-size: .75rem; color: #888; text-transform: uppercase; letter-spacing: .04em; }
     .info-value { font-size: .95rem; font-weight: 600; }
     #delivery-table thead th {

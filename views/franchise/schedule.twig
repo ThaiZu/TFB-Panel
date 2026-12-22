@@ -706,7 +706,7 @@
                 // Wskaźnik ocen
                 const evalBadge = evalCount > 0
                     ? `<span class="badge me-1"
-                            style="background:#fef9c3;color:#854d0e;font-size:.72rem;border-radius:20px;"
+                            style="background:none;color:var(--fb-warning);font-size:.72rem;border-radius:6px;"
                             title="{{ translations.evaluations_count ?? 'Oceny w tym tygodniu' }}: ${evalCount}">
                             ★ ${avgRating}
                        </span>`
@@ -715,7 +715,7 @@
                 // Wskaźnik notatek
                 const noteBadge = hasNotes
                     ? `<span class="badge me-1"
-                            style="background:#eff6ff;color:#1d4ed8;font-size:.72rem;border-radius:20px;"
+                            style="background:none;color:var(--fb-text-2);font-size:.72rem;border-radius:6px;"
                             title="{{ translations.has_notes ?? 'Zawiera notatki' }}">
                             <i class="bi bi-chat-text-fill"></i>
                        </span>`
@@ -906,7 +906,7 @@
                         <div class="d-flex align-items-center gap-2">
                             <span class="fw-semibold">${dateStr}</span>
                             <span class="text-muted">${startStr} – ${endStr}</span>
-                            ${existingEval ? `<span class="badge" style="background:#fef9c3;color:#854d0e;font-size:.68rem;border-radius:20px;">{{ translations.evaluated ?? 'Oceniono' }}</span>` : ''}
+                            ${existingEval ? `<span class="badge" style="background:none;color:var(--fb-warning);font-size:.68rem;border-radius:6px;">{{ translations.evaluated ?? 'Oceniono' }}</span>` : ''}
                         </div>
                         ${evalHtml}
                     </div>

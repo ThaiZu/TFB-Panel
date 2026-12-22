@@ -798,7 +798,6 @@
             cursor: pointer;}
 .fb-cases-requests .img-lightbox-close:hover {background: rgba(255,255,255,.3);}
 .fb-cases-requests .admin-reply-block {background: #f0fdf4;
-            border-left: 3px solid #22c55e;
             padding: 10px 14px;
             border-radius: 6px;
             white-space: pre-wrap;

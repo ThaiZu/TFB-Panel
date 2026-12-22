@@ -17,9 +17,6 @@
 .fb-operations .dataTable-pagination ul, .fb-operations .datatable-pagination ul { display: flex; flex-wrap: wrap; padding: 0; gap: 4px; list-style: none; margin: 0; }
 .fb-operations .dataTable-pagination a, .fb-operations .datatable-pagination a { display: block; padding: 7px 12px; border-radius: 8px; color: var(--fb-primary); }
 .fb-operations .dataTable-pagination .active a, .fb-operations .datatable-pagination .datatable-active a, .fb-operations .page-item.active .page-link { background: var(--fb-primary); border-color: var(--fb-primary); color: white; }
-.fb-operations .filter-badge { border-radius: 8px; }
-.fb-operations .filter-badge.active { box-shadow: none; outline: 1px solid var(--fb-primary); }
-.fb-operations #evidence_table_wrapper .filter-badge.active { background: var(--fb-primary); }
 .fb-operations .nav-tabs .nav-link { color: var(--fb-muted); }
 .fb-operations .nav-tabs .nav-link.active { color: var(--fb-primary); border-bottom-color: var(--fb-primary); }
 .fb-operations .qty-group .btn-qty, .fb-operations .qty-group .inp-qty { border-color: var(--fb-control-border); border-radius: 8px; }

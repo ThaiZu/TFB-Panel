@@ -5,10 +5,10 @@
 {% block head %}
     {{ parent() }}
     <style>
-        .pos-pill { border-radius: 999px; padding: .2rem .55rem; font-weight: 600; font-size: .78rem; }
-        .status-badge-active   { background: #d1e7dd; color: #0f5132; border: 1px solid #badbcc; }
-        .status-badge-inactive { background: #f8d7da; color: #842029; border: 1px solid #f5c2c7; }
-        .status-badge { display:inline-flex; align-items:center; gap:.35rem; border-radius:999px; padding:.25rem .75rem; font-size:.82rem; font-weight:600; }
+        .pos-pill { border-radius: 6px; padding: .2rem .55rem; font-weight: 400; font-size: .78rem; }
+        .status-badge-active { background: none; color: var(--fb-success); }
+        .status-badge-inactive { background: none; color: var(--fb-danger); }
+        .status-badge { display:inline-flex; align-items:center; gap:.35rem; font-size:.82rem; }
     </style>
 {% endblock %}
 

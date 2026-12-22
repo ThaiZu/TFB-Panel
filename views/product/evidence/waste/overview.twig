@@ -4,19 +4,6 @@
 
 {% block head %}
     <style>
-        .filter-badge {
-            background-color: #e9ecef;
-            color: #495057;
-            padding: .4rem .7rem;
-            font-weight: 500;
-            cursor: pointer;
-            user-select: none;
-        }
-        .filter-badge.active {
-            background-color: var(--bs-primary);
-            color: #fff;
-            box-shadow: 0 0 0 .2rem rgba(13,110,253,.25);
-        }
         /* ukrywamy standardową wyszukiwarkę */
         #evidence_table_filter {
             display: none !important;
@@ -96,17 +83,17 @@
 
                         <div class="row g-3 mt-3">
                             <div class="d-flex gap-2">
-                            <span class="badge rounded bg-danger text-light"
+                            <span class="badge fb-filter-chip"
                                   style="cursor:pointer;"
                                   onclick="setQuickRange('today')">
                                 {{ translations.today|default('today') }}
                             </span>
-                                <span class="badge rounded bg-secondary text-light"
+                                <span class="badge fb-filter-chip"
                                       style="cursor:pointer;"
                                       onclick="setQuickRange('week')">
                                 {{ translations.this_week|default('this_week') }}
                             </span>
-                                <span class="badge rounded bg-info text-light"
+                                <span class="badge fb-filter-chip"
                                       style="cursor:pointer;"
                                       onclick="setQuickRange('month')">
                                 {{ translations.this_month|default('this_month') }}

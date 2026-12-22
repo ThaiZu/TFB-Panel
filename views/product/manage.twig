@@ -22,13 +22,12 @@
         #catalog-list .table th, #catalog-list .table td { padding:.66rem .9rem; }
         #catalog-list .table th { color:#86192a; }
         #catalog-list .table-active > * { background:#f5e8eb; --bs-table-accent-bg:transparent; }
-        #catalog-list .table-active > td:first-child { box-shadow:inset 3px 0 #86192a; }
         .catalog-price { white-space:nowrap; }
         .catalog-status { display:inline-flex; flex-wrap:wrap; align-items:center; gap:.4rem .75rem; }
-        .catalog-pill { display:inline-block; border-radius:99px; padding:.25rem .65rem; font-size:.8rem; font-weight:700; }
-        .catalog-pill--available { background:#e1f4e6; color:#15552e; }
-        .catalog-pill--unavailable { background:#f8e5e8; color:#86192a; }
-        .catalog-pill--unknown { background:#eeebea; color:#514b48; }
+        .catalog-pill { display:inline-block; font-size:.8rem; }
+        .catalog-pill--available { background: none; color: var(--fb-success); }
+        .catalog-pill--unavailable { background: none; color: var(--fb-danger); }
+        .catalog-pill--unknown { background: none; color: var(--fb-muted); }
         .catalog-price-trigger { border:0; padding:0; background:none; color:var(--fb-primary); font:inherit; font-weight:600; text-decoration:underline; text-underline-offset:3px; }
         .catalog-panel-group { border:1px solid var(--fb-border); border-radius:var(--fb-radius); margin-bottom:1rem; }
         .catalog-panel-sale { background:var(--fb-soft); }
