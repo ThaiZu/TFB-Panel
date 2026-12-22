@@ -47,6 +47,7 @@ const t=JSON.parse(fs.readFileSync(base+'/public/resources/lang/page/pl/webshop-
   });
   await page.goto('https://panel.test/panel/webshop/settings');
   const section=page.locator('[data-section="pickup-cutoffs"]'),rows=section.locator('tbody tr');
+  await page.locator('a[href="#ws-pickup-cutoffs"]').click();
   await rows.first().waitFor();
   assert((await rows.first().textContent()).includes('Roll'));
   await rows.first().getByRole('button',{name:t.ws_edit,exact:true}).click();
