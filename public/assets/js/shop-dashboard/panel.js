@@ -154,6 +154,17 @@
     return window.DashBoutique.racine(config.shop, Object.assign(o, tabs, { special, onHoraires: () => lire() }));
   }
 
+  /** Day, week, month, year, idle times: one module, one page of the menu each. */
+  const figures = (o, vue) => window.DashChiffres.racine(config.shop, Object.assign(o, { vue, nomShop: host.dataset.shopName }));
+
+  /** Products › Développement: the tabs of the product pages above the reading of the shop. */
+  function croissance(o) {
+    const el = document.createElement('div');
+    el.innerHTML = `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Produits"><a class="page-tabs__tab" href="${esc(config.urls.produits)}">Liste</a><a class="page-tabs__tab is-on" aria-current="page" href="${esc(config.urls.developpement)}">Développement</a>${window.DashProduits.onglets().map(([k, l]) => `<a class="page-tabs__tab" href="${esc(config.tabs[k])}">${esc(l)}</a>`).join('')}</nav></div>`;
+    el.append(figures(o, 'produits'));
+    return el;
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     const o = { apiBase: config.api, aller, date: config.date || undefined };
     const tabs = { onglet: config.page, onOnglet, intention: Object.assign(Object.fromEntries(new URLSearchParams(window.location.search)), { onglet: config.page }) };
@@ -187,6 +198,10 @@
         const q = tabs.intention;
         return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
       },
+      figures: () => figures(o, config.page),
+      growth: () => croissance(o),
+      analysis: () => window.DashAnalyse.racine(config.shop, o),
+      qr: () => window.DashQr.racine(config.shop, Object.assign(o, { assets: config.assets })),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
     if (config.new) { host.querySelector('[data-act="nouvelle"]')?.click(); }

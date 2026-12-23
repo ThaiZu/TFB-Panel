@@ -1,5 +1,6 @@
 {# Menu of the new shell, in the order of the shop dashboard. Labels: pdb_* in page_components.json.
    "url" opens an existing Panel page; without "url" the entry is not built yet and stays grey.
+   "fr" opens a page of the new shell only, written in French: grey in the other languages.
    "tabs" are the pages of one entry, shown under the page title (franchise-ui.js). #}
 {% set icons = {
   tdb: 'M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z',
@@ -53,7 +54,7 @@
       {key: 'pr_closing', url: '/production?page=closing'}, {key: 'pr_returns', url: '/production/reconciliation'}, {key: 'pr_ovens', url: '/production?page=ovens'}]},
     {key: 'tasks', icon: 'check'},
     {key: 'actions', icon: 'flag'},
-    {key: 'idle', icon: 'clock'},
+    {key: 'idle', icon: 'clock', fr: '/statistics/idle-times'},
     {key: 'team', icon: 'team', tabs: [
       {key: 'team_roles', url: '/team/manage?tab=responsibility'}, {key: 'team_schedule', url: '/team/manage?tab=schedule'},
       {key: 'team_bonus'}, {key: 'team_people', url: '/team/manage?tab=employees'}]}
@@ -66,9 +67,9 @@
   ]},
   {key: 'g_figures', items: [
     {key: 'briefing', icon: 'cal'},
-    {key: 'week', icon: 'cal'},
-    {key: 'month', icon: 'cal_days'},
-    {key: 'year', icon: 'trend'},
+    {key: 'week', icon: 'cal', fr: '/statistics/week'},
+    {key: 'month', icon: 'cal_days', fr: '/statistics/month'},
+    {key: 'year', icon: 'trend', fr: '/statistics/year'},
     {key: 'reports', icon: 'report', tabs: [
       {key: 'r_day', url: '/reports/sales/daily'}, {key: 'r_month', url: '/reports/sales/monthly'}, {key: 'r_range', url: '/reports/sales/range'},
       {key: 'r_margin', url: '/reports/sales/margin'}, {key: 'r_revenue', url: '/analysis/revenue'}, {key: 'r_targets', url: '/analysis/targets'},
@@ -83,9 +84,9 @@
       {key: 'c_costs', url: '/Shop/maintenance'}, {key: 'c_royalties', url: '/royalties'}]}
   ]},
   {key: 'g_sell', items: [
-    {key: 'analysis', icon: 'curve'},
+    {key: 'analysis', icon: 'curve', fr: '/analysis/products'},
     {key: 'products', icon: 'box', tabs: [
-      {key: 'p_list', url: '/products'}, {key: 'p_growth'}, {key: 'p_prices', url: '/products/price-list'}, {key: 'p_sale', url: '/products/sale-diagnostics'},
+      {key: 'p_list', url: '/products'}, {key: 'p_growth', fr: '/products/growth'}, {key: 'p_prices', url: '/products/price-list'}, {key: 'p_sale', url: '/products/sale-diagnostics'},
       {key: 'p_periods', url: '/product-availability-periods'}, {key: 'p_waste', url: '/products/waste'}]},
     {key: 'promos', icon: 'percent'},
     {key: 'clients', icon: 'clients', tabs: [
@@ -112,7 +113,7 @@
     {key: 'loyalty', icon: 'star'},
     {key: 'catalogue', icon: 'map', tabs: [{key: 'catalogue'}, {key: 'k_support', url: '/marketing-materials'}]},
     {key: 'order_form', icon: 'sheet'},
-    {key: 'qr', icon: 'qr'},
+    {key: 'qr', icon: 'qr', fr: '/marketing/qr-codes'},
     {key: 'cards', icon: 'card'}
   ]},
   {key: 'g_help', items: [
@@ -121,8 +122,11 @@
       {key: 'a_requests', url: '/cases/requests'}, {key: 'a_new', url: '/cases/new'}, {key: 'a_team', url: '/cases/team'}, {key: 'a_meetings', url: '/meetings/schedule'}]}
   ]}
 ] %}
+{% set french = lang_code|default('')|lower|slice(0, 2) == 'fr' %}
 {% macro ico(path) %}<svg class="pdb-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="{{ path }}"></path></svg>{% endmacro %}
-{% macro entry(node, icons, t, root, folded) %}
+{% macro entry(node, icons, t, root, folded, french) %}
+{% if french and node.fr is defined %}{% set node = node|merge({url: node.fr}) %}{% endif %}
+{% if node.tabs is defined %}{% set tabs = [] %}{% for tab in node.tabs %}{% set tabs = tabs|merge([french and tab.fr is defined ? tab|merge({url: tab.fr}) : tab]) %}{% endfor %}{% set node = node|merge({tabs: tabs}) %}{% endif %}
 {% set first = node.tabs is defined and node.url is not defined ? node.tabs|filter(tab => tab.url is defined)|first : node %}
 <li class="sidebar-item{{ first.url is defined ? '' : ' pdb-soon' }}"{% if folded %} data-folded{% endif %} data-nav-label="{{ t['pdb_' ~ node.key] }}">
 {% if first.url is defined %}
@@ -140,10 +144,10 @@
 </li>
 {% endmacro %}
 <ul class="menu">
-{{ _self.entry({key: 'mailbox', icon: 'mail'}, icons, translations, root, false) }}
-{{ _self.entry({key: 'assistant', icon: 'bubble'}, icons, translations, root, false) }}
+{{ _self.entry({key: 'mailbox', icon: 'mail'}, icons, translations, root, false, french) }}
+{{ _self.entry({key: 'assistant', icon: 'bubble'}, icons, translations, root, false, french) }}
 {% for group in rail %}
 <li class="fb-nav-heading"><button type="button" data-pdb-group="{{ group.key }}" aria-expanded="{{ loop.first ? 'true' : 'false' }}"><span>{{ translations['pdb_' ~ group.key] }}</span><i class="pdb-count">{{ group.items|length }}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></li>
-{% for node in group.items %}{{ _self.entry(node, icons, translations, root, not loop.parent.loop.first) }}{% endfor %}
+{% for node in group.items %}{{ _self.entry(node, icons, translations, root, not loop.parent.loop.first, french) }}{% endfor %}
 {% endfor %}
 </ul>

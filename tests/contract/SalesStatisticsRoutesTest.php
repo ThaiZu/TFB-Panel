@@ -1,5 +1,6 @@
 <?php
 require dirname(__DIR__, 2).'/public/vendor/autoload.php';
+foreach(['core/PanelDashboard.php','core/GlobalRegistry.php','services/ShopDashboard/ShopDashboardScreen.php'] as $file)require_once dirname(__DIR__,2).'/'.$file;
 require_once dirname(__DIR__, 2).'/controllers/Statistics/SalesStatisticsController.php';
 use App\User\Controllers\Statistics\SalesStatisticsController;
 use App\User\Services\SalesStatisticsService;

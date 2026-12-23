@@ -6,56 +6,8 @@ namespace App\User\Services\ShopDashboard;
 /*
  * What the team planning and the sales of a person are measured against, read from TF Buddy.
  *
- * The shop dashboard kept these figures in its own database. Here a past day that no longer moves is kept in the
- * session of the signed-in user; everything else is read again.
+ * The shop dashboard kept these figures in its own database; here readings.php reads and keeps them.
  */
-
-/** The days TF Buddy may still correct are read again; older ones are kept for the session. */
-const DAY_SETTLED_AFTER = 3;
-
-/**
- * One value per day, read in parallel; a settled day is read once per session.
- *
- * @param list<string> $days
- * @param callable(string): string $path  the address for a day
- * @param callable(array, string): mixed $value  what is kept of the answer; null is not kept
- * @return array<string, mixed>
- */
-function dailyValues(string $name, int $shop, array $days, callable $path, callable $value): array
-{
-    $key = 'shop_dashboard_' . $name;
-    $kept = is_array($_SESSION[$key][$shop] ?? null) ? $_SESSION[$key][$shop] : [];
-    $today = date('Y-m-d');
-    $missing = [];
-    foreach ($days as $day) { if ($day <= $today && !array_key_exists($day, $kept)) { $missing[$day] = $path($day); } }
-    $out = array_intersect_key($kept, array_flip($days));
-    $settled = date('Y-m-d', strtotime($today . ' -' . DAY_SETTLED_AFTER . ' days'));
-    foreach (tfaParallele($missing) as $day => $answer) {
-        $v = is_array($answer) ? $value($answer, (string) $day) : null;
-        if ($v === null) { continue; }
-        $out[$day] = $v;
-        if ($day < $settled) { $kept[$day] = $v; }
-    }
-    ksort($kept);
-    $_SESSION[$key] = [$shop => array_slice($kept, -120, null, true)];
-    return $out;
-}
-
-/** The takings of each day, VAT included: the « Z » of the till report. A day without sales is left out. */
-function dailyTakings(int $shop, array $days): array
-{
-    $z = dailyValues('takings', $shop, $days, static fn (string $d): string => '/shops/' . $shop . '/statistics/daily-summary?date=' . $d,
-        static fn (array $r): ?float => resZ($r));
-    return array_filter($z, static fn ($v): bool => $v > 0);
-}
-
-/** The time of each sale of a day, in seconds: what the opening hours and the quiet moments are read from. */
-function tmJours(int $shop, array $days, int $budget = 0): array
-{
-    return array_replace(array_fill_keys($days, null),
-        dailyValues('sales_times', $shop, $days, static fn (string $d): string => '/shops/' . $shop . '/transactions?date=' . $d,
-            static fn (array $r, string $d): array => tmDuListe($r, $d)));
-}
 
 /** A past day: what the till took. Today: the same once the target is passed. A day to come: nothing, the screen shows the target. */
 function eqpCaDuJour(int $shop, string $day, string $today, ?float $taken, ?float $target): array
@@ -73,13 +25,7 @@ function eqpCaDuJour(int $shop, string $day, string $today, ?float $taken, ?floa
 function resObjectifsJours(int $shop, array $days): array
 {
     $out = ['jours' => array_fill_keys($days, null), 'source' => null, 'motif' => null];
-    $targets = [];
-    foreach (array_unique(array_map(static fn ($d) => substr($d, 0, 7), $days)) as $month) {
-        [$measures] = rptObjectifsLus($shop, $month);
-        foreach ($measures ?? [] as $m) {
-            if ($m['cle'] === 'revenue' && ($m['seuils'][0] ?? 0) > 0) { $targets[$month] = (float) $m['seuils'][0]; }
-        }
-    }
+    $targets = monthTargets($shop, array_map(static fn ($d) => substr($d, 0, 7), $days));
     if ($targets === []) { $out['motif'] = 'aucun objectif de chiffre d’affaires dans TF Buddy pour ces mois'; return $out; }
     $past = array_map(static fn (int $i) => date('Y-m-d', strtotime('-' . $i . ' days')), range(1, 28));
     $sums = [];
