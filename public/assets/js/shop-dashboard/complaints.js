@@ -145,7 +145,7 @@
   }
   /** Ce qui manque pour envoyer, dans l'ordre de l'écran. */
   function rcManque(F, R) {
-    if (!R.photos.length) { return R.traite ? 'Photo en cours…' : 'Prendre la photo d’abord'; }
+    if (!R.photos.length) { return R.traite ? 'Photo en cours…' : 'Ajoutez d’abord une photo'; }
     const m = rcMatiere(F, R);
     if (!m) { return 'Choisir le produit'; }
     if (!rcLivraison(F, R)) { return rcLivraisons(F, m).length ? 'Choisir la livraison' : 'Aucune livraison de ' + rcFournNom(F, m.fournisseur); }
@@ -199,9 +199,9 @@
     if (P.length || R.traite) {
       h += `<div class="rc-photos">${P.map((p, i) => `<div class="ph"><img src="${p.url}" alt=""><button data-rcsuppr="${i}" aria-label="Retirer la photo">${RC_ICO.x}</button></div>`).join('')}`
         + (R.traite ? '<div class="ph att"><span>…</span></div>' : '')
-        + (plein ? '' : '<button class="plus" data-rcphoto="1" aria-label="Une autre photo"><b>' + RC_ICO.plus + '</b>Une autre</button>') + '</div>';
+        + (plein ? '' : '<button class="plus" data-rcphoto="1" aria-label="Une autre photo"><b>' + RC_ICO.plus + '</b>Une autre</button><button class="plus" data-rcimport="1" aria-label="Importer des images depuis vos fichiers"><b>' + RC_ICO.plus + '</b>Importer</button>') + '</div>';
     } else {
-      h += '<button class="rc-prise" data-rcphoto="1"><span>Prendre la photo</span></button>';
+      h += '<div class="rc-deux"><button class="rc-prise" data-rcphoto="1"><span>Prendre la photo</span></button><button class="rc-prise rc-import" data-rcimport="1"><span>Importer des images</span></button></div>';
       const ko = rcLignes().filter(l => l.statut === 'REJECTED' && !l.pj && !l.texte);
       if (ko.length) { h += `<div class="rc-aide">${esc(ko[0].fournisseur)} a refusé ${rcPl(ko.length, 'réclamation')} envoyée${ko.length > 1 ? 's' : ''} sans photo ni note : le produit en entier et l’étiquette du carton suffisent.</div>`; }
     }
@@ -304,7 +304,17 @@
 
   /* La photo : l'appareil, directement — un sélecteur permanent, hors de la
    * page, qu'aucune relecture ne redessine pendant que l'appareil est ouvert. */
-  let rcFichier = null;
+  let rcFichier = null, rcFichiers = null;
+  /** The files of the device: pictures already taken, several at once. */
+  function rcImporter() {
+    if (!rcFichiers) {
+      rcFichiers = document.createElement('input');
+      rcFichiers.type = 'file'; rcFichiers.accept = 'image/*'; rcFichiers.multiple = true; rcFichiers.hidden = true;
+      rcFichiers.addEventListener('change', () => { rcAjouter(rcFichiers.files); rcFichiers.value = ''; });
+      document.body.appendChild(rcFichiers);
+    }
+    rcFichiers.click();
+  }
   function rcAppareil() {
     if (!rcFichier) {
       rcFichier = document.createElement('input');
@@ -336,10 +346,10 @@
     const R = rcForm();
     const L = Array.from(files || []).slice(0, Math.max(0, RC_MAX - R.photos.length - R.traite));
     if (!L.length) { return; }
-    S.rcFait = null; R.err = null; R.traite += L.length; rendre();
+    S.rcFait = null; R.err = files.length > L.length ? 'Quatre photos au plus : les suivantes n’ont pas été ajoutées.' : null; R.traite += L.length; rendre();
     L.forEach(f => rcReduire(f)
       .then(b => { if (S.rc === R) { R.photos.push({ blob: b, url: URL.createObjectURL(b) }); } })
-      .catch(() => { if (S.rc === R) { R.err = 'La photo n’a pas pu être lue — reprenez-la.'; } })
+      .catch(() => { if (S.rc === R) { R.err = 'Cette image n’a pas pu être lue : choisissez un fichier JPEG, PNG ou WebP, ou reprenez la photo.'; } })
       .finally(() => { if (S.rc === R) { R.traite--; rendre(); } }));
   }
 
@@ -676,6 +686,7 @@
     const R = rcForm(), d = b.dataset;
     if (d.rcong) { S.rcOng = d.rcong; S.onOnglet(S.rcOng); rendre(); return; }
     if (d.rcphoto) { rcAppareil(); return; }
+    if (d.rcimport) { rcImporter(); return; }
     if (d.rcscan) { if (rcDirectPossible()) { rcDirectOuvrir(); } else { rcScanAppareil(); } return; }
     if (d.rcscanphoto) { rcScanAppareil(); return; }
     if (d.rcmode) {

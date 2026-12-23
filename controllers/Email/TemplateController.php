@@ -4,6 +4,7 @@ namespace App\User\Controllers\Email;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use Symfony\Component\HttpFoundation\Request;
 
 class TemplateController extends Controller
@@ -46,6 +47,11 @@ class TemplateController extends Controller
 
     private function renderTemplate(string $type, string $view): void
     {
+        if ($screen = ShopDashboardScreen::data('settings', 'pdb_settings', 'modeles')) {
+            $screen['screenConfig']['model'] = $type;
+            $this->view('shop-dashboard/index', $screen);
+            return;
+        }
         $locale = $this->getTemplateLocale();
         $this->view($view, [
             'template' => $this->emailTemplateService->getByType($type, $locale),

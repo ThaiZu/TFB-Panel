@@ -2,6 +2,7 @@
 namespace App\User\Controllers\Shop;
 
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Core\FranchiseCsrf;
 use App\User\Repositories\Shop\PrintAssignmentRepository;
 use GlobalRegistry;
@@ -11,6 +12,7 @@ final class DeviceManagementController extends Controller
     public function __construct(private PrintAssignmentRepository $repository) {}
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('settings', 'pdb_settings', 'appareils')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
         $this->view('shop/devices', ['csrf' => FranchiseCsrf::token(), 'asset_version' => substr(hash_file('sha256', __DIR__.'/../../public/assets/js/shop-devices.js'), 0, 12)]);
     }

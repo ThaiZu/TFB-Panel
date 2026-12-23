@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Controllers\Webshop;
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Services\Webshop\SettingsService;
 use App\User\Repositories\Webshop\SettingsApiException;
 use App\User\Core\FranchiseCsrf;
@@ -10,8 +11,9 @@ final class SettingsController extends Controller
     public function __construct(private SettingsService $service) {}
     public function index():void
     {
+        if ($screen = ShopDashboardScreen::data('webshop', 'pdb_webshop', 'reglages')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
-        $this->view('webshop-settings/index',['csrf'=>FranchiseCsrf::token(),'timezones'=>\DateTimeZone::listIdentifiers(),'asset_version'=>substr(hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-settings.js'),0,12)]);
+        $this->view('webshop-settings/index',['csrf'=>FranchiseCsrf::token(),'timezones'=>\DateTimeZone::listIdentifiers(),'asset_version'=>substr(hash('sha256',hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-settings.js').hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-special-days.js')),0,12)]);
     }
     public function data():mixed
     {

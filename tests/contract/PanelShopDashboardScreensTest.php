@@ -1,11 +1,12 @@
 <?php
-/** Orders, deliveries, production, till, invoices, costs, royalties, reports, products and purchases screens of the new shell: behind the switch, French only, one shop, protected writes. */
+/** Orders, deliveries, production, till, invoices, costs, royalties, reports, products, purchases, clients, offers, team, marketing, online shop, support and settings screens of the new shell: behind the switch, French only, one shop, protected writes. */
 $root = dirname(__DIR__, 2);
 define('ROOT', '/panel');
 require $root . '/public/vendor/autoload.php';
 require_once $root . '/core/PanelDashboard.php';
 require_once $root . '/core/GlobalRegistry.php';
 require_once $root . '/core/FranchiseCsrf.php';
+require_once $root . '/core/functions.php';
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
 use App\User\Services\ShopDashboard\ShopDashboardScreen as Screen;
 $check = function (bool $ok, string $message): void { if (!$ok) throw new RuntimeException($message); };
@@ -36,7 +37,8 @@ $data = Screen::deliveries('sites');
 $check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'] === 3, 'Page and shop come from the server');
 $check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
 $check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
-foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports', 'products', 'materials', 'supplier-orders', 'stock', 'complaints'] as $screen) {
+foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports', 'products', 'materials', 'supplier-orders', 'stock', 'complaints',
+    'clients', 'offers', 'competitors', 'team', 'marketing', 'webshop', 'support', 'settings'] as $screen) {
     foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
         $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
     }
@@ -82,4 +84,19 @@ foreach (['zxing-reader.iife.js', 'LICENSE'] as $needle) {
     $check((bool) array_filter(glob($root . '/public/assets/vendors/zxing/*'), fn($f) => str_starts_with(basename($f), strtok($needle, '.')) || basename($f) === $needle), "Barcode reader: $needle");
 }
 $check(is_array(Screen::data('products', 'pdb_products', 'tarifs')) && count(array_filter(glob($root . '/public/assets/vendors/zxing/*.wasm'))) === 1, 'The barcode reader is served by the Panel');
+
+// 7. Clients, offers, competitors, team, marketing, online shop, support and settings: same handover.
+foreach (['Offer' => 'offers', 'Webshop/SettingsController' => 'webshop', 'Webshop/PaymentsController' => 'webshop', 'Shop/LabelPrinterController' => 'settings', 'Shop/ShopController' => 'settings',
+    'Billing/BillingController' => 'settings', 'Me/ProfileController' => 'settings', 'Email/TemplateController' => 'settings'] as $file => $screen) {
+    $check(str_contains(file_get_contents($root . "/controllers/$file.php"), "ShopDashboardScreen::data('$screen'"), "$file opens $screen");
+}
+foreach (['clients', 'competitors', 'team', 'marketing', 'support'] as $screen) {
+    $found = false;
+    foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root . '/controllers', FilesystemIterator::SKIP_DOTS)) as $file) {
+        $found = $found || str_contains(file_get_contents((string) $file), "ShopDashboardScreen::data('$screen'");
+    }
+    $check($found, "A page opens $screen");
+}
+$check(str_contains(file_get_contents($root . '/controllers/Me/ProfileController.php'), "\$_SERVER['REQUEST_METHOD'] === 'GET' && \$screen"), 'The profile form keeps its own answer');
+$check(isset(Screen::data('webshop', 'pdb_webshop', 'reglages')['specialDays']), 'The online shop receives the special days');
 echo "PASS\n";

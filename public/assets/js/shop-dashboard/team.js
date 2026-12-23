@@ -1,0 +1,1477 @@
+/* Team: responsibilities, planning and employee record.
+   Ported from the shop dashboard (consultant_BO: panel/public/dashboard/equipe.js); panel.js gives it its connection. */
+(function () {
+  'use strict';
+  const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const fE = n => (Math.round(n) || 0).toLocaleString('fr-BE').replace(/\s/g, ' ') + ' €';
+  const fH = n => { const r = Math.round(n * 2) / 2; return (Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',')) + ' h'; };
+  const fP = x => x.toFixed(1).replace('.', ',') + ' %';
+  const fEh = x => x.toFixed(2).replace('.', ',') + ' €/h';
+  const mn = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? 60 * +m[1] + +m[2] : null; };
+  const hh = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  const hc = x => Math.floor(x / 60) + 'h' + (x % 60 ? String(x % 60).padStart(2, '0') : '');
+  const dm = m => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
+  const deNom = n => (/^[aeiouhàâäéèêëîïôöùûüœæ]/i.test(String(n || '')) ? 'd’' : 'de ') + n;
+  const ini = n => String(n || '?').split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
+  const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const dt = s => new Date(s + 'T12:00:00');
+  const plus = (s, n) => { const d = dt(s); d.setDate(d.getDate() + n); return ymd(d); };
+  const lundiDe = s => { const d = dt(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
+  const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  const long = s => { const d = dt(s); const j = JOURS[d.getDay()]; return j[0].toUpperCase() + j.slice(1) + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); };
+  const court = s => { const d = dt(s); return JOURS[d.getDay()].slice(0, 3).replace(/^./, c => c.toUpperCase()) + ' ' + d.getDate(); };
+  const wd = s => { const g = dt(s).getDay(); return String(g === 0 ? 7 : g); };
+  const AUJ = ymd(new Date());
+  const moisDe = s => s.slice(0, 8) + '01';
+  const moisPlus = (s, n) => { const d = dt(moisDe(s)); d.setMonth(d.getMonth() + n); return ymd(d).slice(0, 8) + '01'; };
+  const nbJours = s => { const d = dt(moisDe(s)); return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); };
+  const LETTRE = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
+  // Un poste de comptoir : un poste général dont le nom dit la vente (fr, nl, pl, en).
+  const COMPTOIR = /vente|vendeu|comptoir|caisse|verkoop|kassa|sprzeda|kasa|sales|counter/i;
+  const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+
+  const st = { shop: null, api: '', el: null, aller: null, bureau: null, onglet: 'resp',
+    R: null, Rerr: null, sel: null, q: '', secteur: '', tousProduits: false, mod: null,
+    PJ: null, PS: null, PM: null, Perr: null, vue: 'tableau', ouvrir: null, jour: AUJ, lundi: lundiDe(AUJ), mois: moisDe(AUJ), edit: null, edSection: null, glisse: null,
+    pdf: null, flash: null, occupe: false, fp: null, des: null, desOuv: false,
+    L: null, Lerr: null, rv: 'carte', lStatut: 'actives', lTri: 'nom', lSens: 1 };
+
+  /* ── L'API ──────────────────────────────────────────────────────────────────────────────────────────────────── */
+  const json = r => r.json().catch(() => ({})).then(j => (r.ok ? j : Promise.reject(Object.assign(new Error((j && j.error) || ('HTTP ' + r.status)), { j, code: r.status }))));
+  const lire = (p, prm) => window.DashTfb.fetch(st.api + p + '?' + new URLSearchParams(Object.assign({ shop: st.shop }, prm || {})).toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(json);
+  const envoyerMagasin = (m, p, corps) => (window.DashTfb ? window.DashTfb.entetes(st.shop, st.api) : Promise.resolve({}))
+    .then(h => window.DashTfb.fetch(st.api + p, { method: m, credentials: 'same-origin', headers: Object.assign({ Accept: 'application/json', 'Content-Type': 'application/json' }, h), body: JSON.stringify(Object.assign({ shop: +st.shop }, corps)) }))
+    .then(json).catch(e => { if (e.j && e.j.magasinExpire && window.DashTfb) { window.DashTfb.oublier(st.shop); } throw e; });
+  const point = t => (/[.!?)]$/.test(t) ? t : t + '.');
+  const echec = (o, e, debut) => {
+    o.connecter = !!(e.j && e.j.refus);
+    if (e.j && e.j.incertain) { return 'Issue incertaine : TF Buddy n’a pas répondu. Relisez le planning avant de recommencer.'; }
+    return o.connecter ? point(e.message) : debut + point(e.message + (e.j && e.j.detail ? ' (' + e.j.detail + ')' : ''));
+  };
+  let confHote = null;
+  function confirmer(titre, texte, oui, danger) {
+    return new Promise(res => {
+      if (!confHote) { confHote = document.createElement('div'); confHote.className = 'eqp-conf'; window.DashTfb.host.appendChild(confHote); }
+      const cle = e => { if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); fin(false); } };
+      const fin = v => { confHote.innerHTML = ''; document.removeEventListener('keydown', cle, true); res(v); };
+      confHote.innerHTML = `<div class="confirm" data-eqp-conf-voile="1"><div class="confirm__box card" role="alertdialog" aria-modal="true" aria-labelledby="eqp-conf-t"><h3 id="eqp-conf-t">${esc(titre)}</h3>${texte ? `<p class="eqp-conf-p">${esc(texte).replace(/\n/g, '<br>')}</p>` : ''}<div class="confirm__actions"><button type="button" class="btn btn--ghost" data-eqp-conf-non="1">Annuler</button><button type="button" class="btn ${danger ? 'confirm__danger' : 'btn--primary'}" data-eqp-conf-oui="1">${esc(oui)}</button></div></div></div>`;
+      confHote.querySelector('[data-eqp-conf-non]').addEventListener('click', () => fin(false));
+      confHote.querySelector('[data-eqp-conf-oui]').addEventListener('click', () => fin(true));
+      confHote.querySelector('[data-eqp-conf-voile]').addEventListener('click', e => { if (e.target === e.currentTarget) { fin(false); } });
+      document.addEventListener('keydown', cle, true);
+      confHote.querySelector('[data-eqp-conf-non]').focus();
+    });
+  }
+  /** Une lecture avec le jeton du magasin s'il est connecté (lot 4 : la fiche d'une personne chez TF Buddy, ses postes et niveaux). */
+  const lireMagasin = (p, prm) => (window.DashTfb ? window.DashTfb.entetes(st.shop, st.api).catch(() => ({})) : Promise.resolve({}))
+    .then(h => window.DashTfb.fetch(st.api + p + '?' + new URLSearchParams(Object.assign({ shop: st.shop }, prm || {})).toString(), { headers: Object.assign({ Accept: 'application/json' }, h), credentials: 'same-origin' })).then(json);
+
+  function lireCarte() {
+    st.Rerr = null;
+    return lire('/dashboard/equipe/carte').then(r => { st.R = r; if (!st.sel || !r.employes.some(e => e.id === st.sel)) { st.sel = r.employes[0] ? r.employes[0].id : null; } })
+      .catch(e => { st.Rerr = e.message; st.R = null; }).finally(rendre);
+  }
+  function lirePlanning(quoi) {
+    st.Perr = null;
+    const prm = quoi === 'jour' ? { du: st.jour, jours: 1 } : quoi === 'mois' ? { du: st.mois, jours: nbJours(st.mois) } : { du: st.lundi, jours: 7 };
+    return lire('/dashboard/equipe/planning', prm)
+      .then(r => { if (quoi === 'jour') { st.PJ = r; } else if (quoi === 'mois') { st.PM = r; } else { st.PS = r; } rouvrirSi(); })
+      .catch(e => { st.Perr = e.message; }).finally(rendre);
+  }
+  function relireTout() { lireCarte(); lireDesactives(); lireListe(); lirePlanning('semaine'); if (st.onglet === 'planning' && (st.vue === 'jour' || st.vue === 'mois')) { lirePlanning(st.vue); } }
+  /** Le planning affiché : le jour, le mois, sinon la semaine. */
+  const planVue = () => st.vue === 'jour' ? st.PJ : st.vue === 'mois' ? st.PM : st.PS;
+
+  /* ── Le calcul d'un jour : services (avec la modification en cours), coût, présence, linéaires ──────────────── */
+  function equipeDe(P) { const m = new Map(); (P.employes || []).forEach(e => m.set(e.id, e)); return m; }
+  const comptoir = e => (e.postes || []).some(p => !p.secteur && COMPTOIR.test(p.nom || ''));
+  const secteurNom = (P, id) => ((P.secteurs || []).find(s => s.id === id) || {}).nom || ('Secteur ' + id);
+  const fusion = L => { const r = []; L.slice().sort((a, b) => a[0] - b[0]).forEach(([a, b]) => { const d = r[r.length - 1]; if (d && a <= d[1]) { d[1] = Math.max(d[1], b); } else { r.push([a, b]); } }); return r; };
+  const trous = (L, a, b) => { const r = []; let c = a; fusion(L).forEach(([x, y]) => { if (x > c) { r.push([c, Math.min(x, b)]); } c = Math.max(c, y); }); if (c < b) { r.push([c, b]); } return r.filter(([x, y]) => y > x); };
+
+  function absJour(J) {
+    if (J._abs) { return J._abs; }
+    const ids = new Set((J.services || []).map(s => s.id)), parSv = new Map(), sans = [], remp = new Map(), ext = [];
+    (J.absences || []).forEach(a => {
+      if (ids.has(a.service)) { parSv.set(a.service, a); } else if (!a.payee) { sans.push(a); } else { return; }
+      if (a.remplacantService && ids.has(a.remplacantService)) { remp.set(a.remplacantService, a); } else if (a.externe) { ext.push(a); }
+    });
+    return (J._abs = { parSv, sans, remp, ext, ids });
+  }
+  /** Les services d'un jour, la modification `edit` appliquée ({id, employe, de, a, suppr}). Une personne absente n'y est
+   *  pas (elle n'est pas là) ; son remplaçant y est, marqué ; un extérieur y entre aux heures de l'absence. */
+  function servicesDe(J, edit) {
+    const A = absJour(J);
+    let L = (J.services || []).filter(s => !A.parSv.has(s.id)).map(s => ({ id: s.id, employe: s.employe, de: mn(s.de), a: mn(s.a), remplace: A.remp.get(s.id) || null }));
+    A.ext.forEach(a => { const s = (J.services || []).find(x => x.id === a.service); L.push({ id: 'x' + a.id, employe: -a.id, de: mn(s ? s.de : a.de), a: mn(s ? s.a : a.a), ext: a, remplace: a }); });
+    if (edit && edit.date === J.date && edit.lignes) {
+      const par = new Map(edit.lignes.filter(l => l.id).map(l => [l.id, l])), ret = new Set(edit.retires || []);
+      L = L.filter(s => !ret.has(s.id)).map(s => par.has(s.id) ? Object.assign({}, s, { de: par.get(s.id).de, a: par.get(s.id).a, edite: true }) : s);
+      if (edit.employe) { edit.lignes.filter(l => !l.id).forEach(l => L.push({ id: 0, employe: edit.employe, de: l.de, a: l.a, edite: true })); }
+    } else if (edit && edit.date === J.date) {
+      if (edit.id) { L = L.map(s => s.id === edit.id ? Object.assign({}, s, { de: edit.de, a: edit.a, edite: true }) : s).filter(s => !(edit.suppr && s.id === edit.id)); }
+      else if (!edit.suppr && edit.employe) { L.push({ id: 0, employe: edit.employe, de: edit.de, a: edit.a, edite: true }); }
+    }
+    return L;
+  }
+  /** Les linéaires d'une équipe : les secteurs tenus par quelqu'un, puis le comptoir s'il existe. */
+  function lineaires(P) {
+    const E = P.employes || [];
+    const L = (P.secteurs || []).filter(s => E.some(e => (e.secteurs || []).includes(s.id))).map(s => ({ nom: s.nom, f: e => (e.secteurs || []).includes(s.id), comptoir: false }));
+    if (E.some(comptoir)) { L.push({ nom: 'Comptoir', f: comptoir, comptoir: true }); }
+    return L;
+  }
+  /** La personne d'un service : un extérieur prend le rôle de l'absente (ses postes, ses secteurs) et son propre taux. */
+  const persSv = (eq, s) => s.ext ? Object.assign({}, eq.get(s.ext.employe) || {}, { id: s.employe, nom: s.ext.externe.nom, taux: s.ext.externe.taux, franchise: false, externe: true }) : (eq.get(s.employe) || { nom: 'Employé ' + s.employe });
+  function calculJour(P, J, edit) {
+    const eq = equipeDe(P), sv = servicesDe(J, edit), A = absJour(J);
+    let h = 0, cout = 0, sansTaux = 0, hP = 0;
+    // hP : les heures payées (taux > 0), les seules que le levier du budget peut retirer ; le franchisé et un stage à
+    sv.forEach(s => { const e = persSv(eq, s); const d = (s.a - s.de) / 60; h += d; if (e.taux > 0) { hP += d; } if (e.taux == null && !e.franchise) { sansTaux += d; } cout += d * (e.taux || 0); });
+    // Les absences : payée, son coût reste (sans présence) ; non payée, rien. Avec son remplaçant, s'il y en a un.
+    const abs = [];
+    const rpDe = a => a.remplacantService && A.ids.has(a.remplacantService) ? { nom: (eq.get(a.remplacant) || {}).nom || 'Employé ' + a.remplacant, service: a.remplacantService } : a.externe ? { nom: a.externe.nom, externe: true } : null;
+    (J.services || []).forEach(s => { const a = A.parSv.get(s.id); if (!a) { return; } const e = eq.get(s.employe) || {}, d = (mn(s.a) - mn(s.de)) / 60, part = a.payee ? absPart(e.statut, a.motif, a.jour) : 0;
+      abs.push({ id: s.id, employe: s.employe, de: mn(s.de), a: mn(s.a), abs: a, h: d, part, cout: d * (e.taux || 0) * part, rp: rpDe(a) }); });
+    A.sans.forEach(a => abs.push({ id: 0, employe: a.employe, de: mn(a.de), a: mn(a.a), abs: a, h: (mn(a.a) - mn(a.de)) / 60, part: 0, cout: 0, rp: rpDe(a) }));
+    const coutAbs = abs.reduce((x, y) => x + y.cout, 0), hAbs = abs.reduce((x, y) => x + (y.part > 0 ? y.h : 0), 0);
+    cout += coutAbs;
+    const ouv = (P.ouvertures || {})[wd(J.date)] || null;
+    const lin = lineaires(P).map(l => {
+      const cv = sv.filter(s => l.f(persSv(eq, s))).map(s => [s.de, s.a]);
+      return Object.assign({}, l, { cv: fusion(cv), n: new Set(sv.filter(s => l.f(persSv(eq, s))).map(s => s.employe)).size,
+        trous: l.comptoir && ouv && cv.length ? trous(cv, ouv[0], ouv[1]) : [], vide: !cv.length });
+    });
+    const base = J.ca > 0 ? J.ca : J.objectif;
+    return { sv, eq, h, cout, sansTaux, ouv, lin, objectif: base, prevu: J.objectif, caSource: J.ca > 0 ? J.caSource : (J.objectif ? 'prevu' : null), pct: base ? cout / base * 100 : null,
+      presents: new Set(sv.map(s => s.employe)).size, abs, coutAbs, hAbs, hP, nAbs: new Set(abs.map(x => x.employe)).size, pctSans: base && coutAbs ? (cout - coutAbs) / base * 100 : null };
+  }
+  const niveau = (P, x) => { const b = P.budget || { cible: 17, rouge: 20, noir: 22 }; x = Math.round(x * 10) / 10; return x <= b.cible ? 'ok' : x <= b.rouge ? 'orange' : x <= b.noir ? 'rouge' : 'noir'; };
+  const marq = (P, x, cl) => x == null ? '<span class="eqp-tiret">—</span>' : `<span class="eqp-m eqp-m-${niveau(P, x)}${cl ? ' ' + cl : ''}" title="${esc(NIV[niveau(P, x)](P))}">${fP(x)}</span>`;
+  const heuresBudget = (P, ca, cAbs, cout, h, hP) => ca && hP > 0 && cout - cAbs > 0 ? (h - hP) + Math.max(0, P.budget.cible / 100 * ca - cAbs) / ((cout - cAbs) / hP) : null;
+  /** D'où vient le CA d'un jour, en clair. */
+  const SRC_CA = { reel: 'de CA (caisse : comptoir + B2B)', projection: 'de CA projeté (comptoir + B2B)', encours: 'de CA à cette heure (comptoir + B2B)', prevu: 'de CA prévu (l’objectif)' };
+  /** Le CA de plusieurs jours : la caisse pour les jours passés, l'objectif pour les autres. */
+  const srcCaJours = CJ => { const r = CJ.filter(c => c.objectif && c.caSource !== 'prevu').length, p = CJ.filter(c => c.objectif && c.caSource === 'prevu').length; return r && p ? 'de CA (caisse comptoir + B2B les jours passés, objectif ensuite)' : r ? 'de CA (caisse : comptoir + B2B)' : 'de CA prévu'; };
+  const NIV = { ok: P => 'dans la cible de ' + P.budget.cible + ' %', orange: P => 'au-dessus de la cible (' + P.budget.cible + ' %)', rouge: P => 'au-dessus de ' + P.budget.rouge + ' %', noir: P => 'au-dessus de ' + P.budget.noir + ' %' };
+
+  /* ── Le cadre ────────────────────────────────────────────────────────────────────────────────────────────────── */
+  function rendre() {
+    if (!st.el) { return; }
+    const garde = st.el.querySelector('.eqp-pg-defil'), x = garde ? garde.scrollLeft : 0, gAb = st.el.querySelector('.eqp-ab-fo'), yAb = gAb ? gAb.scrollTop : 0;
+    const tabs = [['resp', 'Responsabilités'], ['planning', 'Planning']].map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-eqp-onglet="${k}">${l}</button>`).join('') + '<button type="button" class="page-tabs__tab sd-soon" disabled title="En construction">Primes <small>en construction</small></button>';
+    st.el.innerHTML = `<nav class="page-tabs eqp-tabs" aria-label="Mon équipe">${tabs}</nav>${st.flash ? `<div class="eqp-flash ${st.flash[0]}" role="status">${esc(st.flash[1])}</div>` : ''}`
+      + (st.onglet === 'resp' ? rendResp() : rendPlanning()) + rendModale() + rendEditeurModal() + rendFichePersonne();
+    const g2 = st.el.querySelector('.eqp-pg-defil'); if (g2) { g2.scrollLeft = x; }
+    const gAb2 = st.el.querySelector('.eqp-ab-fo'); if (gAb2) { gAb2.scrollTop = yAb; }
+    brancher();
+  }
+  function flash(type, msg) { st.flash = [type, msg]; rendre(); setTimeout(() => { if (st.flash && st.flash[1] === msg) { st.flash = null; rendre(); } }, 5000); }
+
+  /* ── Responsabilités ─────────────────────────────────────────────────────────────────────────────────────────── */
+  function rendResp() {
+    if (st.Rerr) { return `<div class="eqp-err">Impossible de lire la carte de l’équipe : ${esc(st.Rerr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div>`; }
+    const R = st.R;
+    if (!R) { return '<div class="eqp-attente">Lecture de l’équipe…</div>'; }
+    const r = R.resume, sec = new Map(R.secteurs.map(s => [s.id, s]));
+    const kpis = `<section class="card eqp-kpis"><div class="kpi-row">
+      <div class="kpi"><div class="kpi__value">${r.employes}</div><div class="kpi__label">Employés actifs</div><div class="kpi__note">${r.sansPoste ? 'dont ' + r.sansPoste + ' sans poste' : 'chacun a un poste'}</div></div>
+      <div class="kpi"><div class="kpi__value">${r.postesOccupes}</div><div class="kpi__label">Postes occupés</div><div class="kpi__note">sur ${r.postes} dans TF Buddy</div></div>
+      <div class="kpi"><div class="kpi__value">${r.couverts}</div><div class="kpi__label">Produits affectés</div><div class="kpi__note">sur ${r.produits} de l’assortiment</div></div>
+      <div class="kpi"><div class="kpi__value${r.nonCouverts ? ' eqp-kpi-ko' : ''}">${r.nonCouverts}</div><div class="kpi__label">Produits sans responsable</div><div class="kpi__note">${r.nonCouverts ? '<span class="eqp-kpi-ko">à compléter</span> · ' : ''}${r.secteursVides} secteur${r.secteursVides > 1 ? 's' : ''} vide${r.secteursVides > 1 ? 's' : ''}, ${R.produitsSansSecteur.length} sans secteur</div></div>
+    </div></section>`;
+    const q = st.q.trim().toLocaleLowerCase();
+    const visible = e => !q || [e.nom, ...(e.fonctions || []), ...e.postes.map(p => p.nom), ...e.secteurs.flatMap(id => (sec.get(id) || { produits: [] }).produits.map(p => p.nom))].join(' ').toLocaleLowerCase().includes(q);
+    const cols = R.secteurs.filter(s => !st.secteur || String(s.id) === st.secteur);
+    const duSecteur = e => !st.secteur || e.postes.some(p => String(p.secteur) === st.secteur);
+    const lignes = R.employes.filter(e => visible(e) && duSecteur(e)).map(e => {
+      const cell = s => { const ps = e.postes.filter(p => p.secteur === s.id); return `<td>${ps.length ? ps.map(p => `<span class="chip chip--neutral">${esc(p.nom)}</span>`).join('') + `<span class="sub">${s.produits.length} produits</span>` : '<span class="eqp-tiret" aria-label="Aucune affectation">—</span>'}</td>`; };
+      return `<tr class="eqp-ligne${e.id === st.sel ? ' is-sel' : ''}" data-eqp-sel="${e.id}"><td><div class="eqp-pers"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b>${esc(e.nom)}</b><span class="sub">${esc((e.fonctions || []).join(', ') || '—')}${e.postes.length ? '' : ' · <span class="eqp-vide">aucun poste</span>'}</span></span></div></td>${cols.map(cell).join('')}<td>${e.autres.length ? e.autres.map(n => `<span class="chip chip--draft">${esc(n)}</span>`).join('') : '<span class="eqp-tiret">—</span>'}</td></tr>`;
+    }).join('') || `<tr><td colspan="${cols.length + 2}" class="eqp-vide-l">${R.employes.length ? 'Aucun résultat pour ces filtres.' : 'Aucun employé actif dans ce magasin.'}</td></tr>`;
+    const th = cols.map(s => `<th class="${s.employes.length ? '' : 'eqp-gap'}">${esc(s.nom)}<span class="sub">${s.produits.length} produits${s.employes.length ? '' : ' · vide'}</span></th>`).join('');
+    const alerte = r.produits ? '' : '<div class="eqp-err">Aucun produit dans l’assortiment actif du magasin : la carte ne peut rien dire.</div>';
+    const nTel = st.L ? st.L.sansTelephone : 0;
+    const alerteTel = nTel ? `<p class="eqp-tel-alerte">${nTel} personne${nTel > 1 ? 's' : ''} sans téléphone valide : ${nTel > 1 ? 'elles ne peuvent' : 'elle ne peut'} pas se connecter à l’app employés. <button type="button" class="linklike" data-eqp-sanstel="1">${nTel > 1 ? 'Les voir' : 'La voir'}</button></p>` : '';
+    const seg = window.DashPersonnel ? `<div class="seg" role="group" aria-label="Affichage">${[['carte', 'Carte'], ['liste', 'Liste']].map(([k, l]) => `<button type="button" class="${st.rv === k ? 'is-on' : ''}" data-eqp-rv="${k}">${l}</button>`).join('')}</div>` : '';
+    if (st.rv === 'liste' && window.DashPersonnel) { return `<p class="eqp-sous">Toute l’équipe du magasin, comme TF Buddy la tient : rôle, contrat, langue, taux, note moyenne et accès.</p>${kpis}${alerteTel}${rendListe(seg)}${alerte}`; }
+    return `<p class="eqp-sous">Qui s’occupe de quoi : les postes de chacun et les produits qui en dépendent, dans l’assortiment actif du magasin.</p>${kpis}${alerteTel}
+      <div class="eqp-grille"><section class="card" aria-label="Responsabilités de l’équipe">
+        <div class="toolbar"><input type="search" placeholder="Rechercher un employé, un poste ou un produit…" aria-label="Rechercher" value="${esc(st.q)}" data-eqp-q="1"><select aria-label="Secteur" data-eqp-secteur="1"><option value="">Tous les secteurs</option>${R.secteurs.map(s => `<option value="${s.id}"${String(s.id) === st.secteur ? ' selected' : ''}>${esc(s.nom)}</option>`).join('')}</select>${seg}<span class="eqp-sp"></span>${window.DashPersonnel ? '<button type="button" class="btn" data-eqp-nouvelle="1">Nouvelle personne</button>' : ''}<button type="button" class="btn btn--primary" data-eqp-postes="${st.sel || ''}"${st.sel ? '' : ' disabled'}>Modifier les affectations</button></div>
+        <div class="eqp-table"><table><thead><tr><th>Employé</th>${th}<th>Autres postes<span class="sub">sans produits</span></th></tr></thead><tbody>${lignes}</tbody></table></div>
+        <p class="eqp-note">Les produits suivent le secteur du poste. La carte montre les affectations permanentes, ni les qualifications ni la présence : la présence est dans l’onglet Planning.</p>${rendDesactives()}
+      </section>${rendFiche(R, sec)}</div>${alerte}`;
+  }
+  function rendFiche(R, sec) {
+    const e = R.employes.find(x => x.id === st.sel);
+    if (!e) { return '<aside class="card eqp-fiche"><p class="eqp-note">Choisissez une personne dans le tableau.</p></aside>'; }
+    const prods = e.secteurs.flatMap(id => (sec.get(id) || { produits: [] }).produits);
+    const semaine = st.PS && st.PS.du === lundiDe(AUJ) ? st.PS.jours.reduce((a, j) => { j.services.filter(s => s.employe === e.id).forEach(s => { a.h += (mn(s.a) - mn(s.de)) / 60; a.n++; }); return a; }, { h: 0, n: 0 }) : null;
+    return `<aside class="card eqp-fiche" aria-label="Responsabilités ${esc(deNom(e.nom))}">
+      <div class="eqp-fiche-tete"><span class="eqp-av">${esc(ini(e.nom))}</span><div><div class="nm">${esc(e.nom)}</div><span class="sub">${esc((e.fonctions || []).join(', ') || '—')}</span></div></div>
+      <h3>Son périmètre</h3>
+      ${e.postes.length ? `<div class="eqp-flux">${e.postes.map(p => { const s = p.secteur ? sec.get(p.secteur) : null; return `<div><span>${esc(p.nom)}</span><span class="fl">→</span><span>${s ? esc(s.nom) : (p.secteur ? 'aucun produit de ce secteur ici' : 'sans secteur')}</span><span class="n">${s ? s.produits.length + ' produits' : '—'}</span></div>`; }).join('')}</div>` : '<p class="eqp-note">Aucun poste n’est affecté à cette personne.</p>'}
+      <h3>Ses produits · ${prods.length}</h3>
+      ${prods.length ? `<ul class="eqp-prods${st.tousProduits ? ' tous' : ''}">${(st.tousProduits ? prods : prods.slice(0, 18)).map(p => `<li>${esc(p.nom)}</li>`).join('')}</ul>${prods.length > 18 ? `<button type="button" class="linklike" data-eqp-tous="1">${st.tousProduits ? 'Replier' : 'Voir les ' + prods.length + ' produits'}</button>` : ''}` : '<p class="eqp-note">Aucun produit lié dans l’assortiment du magasin.</p>'}
+      ${semaine ? `<button type="button" class="eqp-sem" data-eqp-aller-planning="semaine">${SVG('M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z')}<span>Semaine : <b>${fH(semaine.h)}</b> · ${semaine.n} service${semaine.n > 1 ? 's' : ''}</span><span class="eqp-sp"></span><span aria-hidden="true">›</span></button>` : ''}
+      <div class="eqp-actions"><button type="button" class="btn btn--sm" data-eqp-fiche="${e.id}">Fiche complète</button><button type="button" class="btn btn--sm" data-eqp-postes="${e.id}">Modifier ses postes</button></div>
+    </aside>`;
+  }
+
+  function lireListe() {
+    if (!window.DashPersonnel || !window.DashPersonnel.liste) { return; }
+    st.Lerr = null;
+    window.DashPersonnel.liste(st.shop, st.api).then(r => { st.L = r; }).catch(e => { st.Lerr = e.message; }).finally(() => { if (st.onglet === 'resp') { rendre(); } });
+  }
+  function rendListe(seg) {
+    const L = st.L;
+    const statuts = [['actives', 'Actives'], ['a_corriger', 'Téléphone à corriger'], ['sans_pin', 'Sans PIN'], ['desactivees', 'Désactivées'], ['toutes', 'Toutes']];
+    const barre = `<div class="toolbar"><input type="search" placeholder="Rechercher une personne ou une fonction…" aria-label="Rechercher" value="${esc(st.q)}" data-eqp-q="1"><select aria-label="Statut" data-eqp-lstatut="1">${statuts.map(([k, l]) => `<option value="${k}"${st.lStatut === k ? ' selected' : ''}>${l}</option>`).join('')}</select>${seg}<span class="eqp-sp"></span><button type="button" class="btn" data-eqp-nouvelle="1">Nouvelle personne</button></div>`;
+    if (st.Lerr && !L) { return `<section class="card eqp-liste">${barre}<div class="eqp-err">L’équipe ne se lit pas dans TF Buddy : ${esc(st.Lerr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div></section>`; }
+    if (!L) { return `<section class="card eqp-liste">${barre}<div class="eqp-attente">Lecture de l’équipe dans TF Buddy…</div></section>`; }
+    const q = st.q.trim().toLocaleLowerCase();
+    const garde = p => ({ actives: p.actif, a_corriger: p.actif && p.telephone === 'a_corriger', sans_pin: p.actif && p.pin === false, desactivees: !p.actif, toutes: true })[st.lStatut] !== false;
+    const cle = { nom: p => p.nom, role: p => L.roles[p.role] || '', contrat: p => L.contrats[p.contrat] || '', langue: p => p.langue || '', taux: p => p.taux == null ? -1 : p.taux, note: p => p.note ? p.note.moyenne : -1 }[st.lTri] || (p => p.nom);
+    const vus = L.personnes.filter(p => garde(p) && (!q || [p.nom, p.affiche, ...(p.fonctions || [])].join(' ').toLocaleLowerCase().includes(q)))
+      .sort((a, b) => { const x = cle(a), y = cle(b); return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'fr')) * st.lSens || a.nom.localeCompare(b.nom, 'fr'); });
+    const th = (k, l, n) => `<th${n ? ' class="num"' : ''}><button type="button" class="eqp-tri${st.lTri === k ? ' on' : ''}" data-eqp-tri="${k}">${l}${st.lTri === k ? (st.lSens > 0 ? ' ↑' : ' ↓') : ''}</button></th>`;
+    const acces = p => { if (!p.actif) { return `<span class="mu">désactivée</span> <button type="button" class="btn btn--sm" data-eqp-reactiver="${p.id}">Réactiver</button>`; }
+      const k = [p.telephone === 'a_corriger' ? '<span class="eqp-l-ko">téléphone à corriger</span>' : '', p.pin === false ? '<span class="eqp-l-ko">sans PIN</span>' : ''].filter(Boolean);
+      return k.length ? k.join(' · ') : (p.telephone == null && p.pin == null ? '<span class="mu">—</span>' : '<span class="mu">prêt</span>'); };
+    const lignes = vus.map(p => `<tr class="eqp-ligne${p.actif ? '' : ' eqp-l-des'}"${p.actif ? ` data-eqp-lfiche="${p.id}"` : ''}><td><b>${esc(p.nom)}</b><span class="sub">${esc((p.fonctions || []).join(', ') || '—')}</span></td>
+      <td>${esc(L.roles[p.role] || '—')}</td><td>${esc(L.contrats[p.contrat] || '—')}</td><td>${esc(p.langue ? (L.langues[p.langue] || p.langue.toUpperCase()) : '—')}</td>
+      <td class="num">${p.taux != null ? fD(p.taux, 2) + ' €/h' : '—'}</td><td class="num">${p.note ? fD(p.note.moyenne, 1) + ' <span class="mu">· ' + p.note.n + '</span>' : '<span class="mu">—</span>'}</td><td>${acces(p)}</td></tr>`).join('')
+      || `<tr><td colspan="7" class="eqp-vide-l">${L.personnes.length ? 'Aucune personne pour ces filtres.' : 'Aucune personne dans l’équipe de ce magasin.'}</td></tr>`;
+    return `<section class="card eqp-liste" aria-label="Liste de l’équipe">${barre}
+      <div class="eqp-table"><table><thead><tr>${th('nom', 'Personne')}${th('role', 'Rôle')}${th('contrat', 'Contrat')}${th('langue', 'Langue')}${th('taux', 'Taux', 1)}${th('note', 'Note', 1)}<th>Accès</th></tr></thead><tbody>${lignes}</tbody></table></div>
+      <p class="eqp-note">Affichées : ${vus.length} / ${L.personnes.length}${L.notesLues ? ' · la note : moyenne des services notés, et leur nombre' : ' · les notes ne se lisent pas'}${L.telephoneLu ? '' : ' · TF Buddy ne dit pas ici si les téléphones sont valables'}. Une ligne ouvre la fiche.</p></section>`;
+  }
+
+  function lireDesactives() {
+    if (!window.DashPersonnel) { return; }
+    window.DashPersonnel.desactives(st.shop, st.api).then(r => { st.des = r.personnes || []; }).catch(() => { st.des = null; }).finally(() => { if (st.onglet === 'resp') { rendre(); } });
+  }
+  function rendDesactives() {
+    const L = st.des; if (!L || !L.length) { return ''; }
+    return `<div class="pst-des"><button type="button" class="linklike" data-eqp-des-voir="1" aria-expanded="${st.desOuv}">${st.desOuv ? 'Replier' : 'Voir'} les personnes désactivées · ${L.length}</button>
+      ${st.desOuv ? L.map(p => `<div class="pst-des-l"><span>${esc(p.nom)}<span class="sub">${esc(p.contrat || '')}</span></span><button type="button" class="btn btn--sm" data-eqp-reactiver="${p.id}">Réactiver</button></div>`).join('') : ''}</div>`;
+  }
+  /** Après une création ou un changement d'activité : la carte, la fiche ouverte et la liste se relisent. */
+  function apresPersonnel(type, msg) {
+    if (st.fp) { st.fp = null; }
+    flash(type, msg); st.PM = null; relireTout();
+  }
+  function nouvellePersonne() { if (window.DashPersonnel) { window.DashPersonnel.nouvelle(st.shop, st.api, apresPersonnel); } }
+  function changerActivite(p) { if (window.DashPersonnel) { window.DashPersonnel.activer(st.shop, st.api, p, apresPersonnel); } }
+
+  /* ── La fenêtre des postes ───────────────────────────────────────────────────────────────────────────────────── */
+  function ouvrirPostes(id) {
+    const R = st.R, e = R && R.employes.find(x => x.id === id);
+    if (!e) { return; }
+    st.mod = { id, coches: new Set(e.postes.map(p => p.id)), attendus: e.postes.map(p => p.id).sort((a, b) => a - b), err: null, occupe: false };
+    rendre();
+    const b = st.el.querySelector('.eqp-mod input'); if (b) { b.focus(); }
+  }
+  function rendModale() {
+    if (!st.mod || !st.R) { return ''; }
+    const R = st.R, e = R.employes.find(x => x.id === st.mod.id), sec = new Map(R.secteurs.map(s => [s.id, s]));
+    if (!e) { return ''; }
+    const connus = new Map(R.postes.map(p => [p.id, p]));
+    e.postes.forEach(p => { if (!connus.has(p.id)) { connus.set(p.id, p); } });
+    const opt = p => { const s = p.secteur ? sec.get(p.secteur) : null, on = st.mod.coches.has(p.id), neuf = on && !e.postes.some(x => x.id === p.id);
+      return `<label class="eqp-opt${on ? ' on' : ''}${neuf ? ' neuf' : ''}"><input type="checkbox" data-eqp-coche="${p.id}"${on ? ' checked' : ''}${st.mod.occupe ? ' disabled' : ''}><span>${esc(p.nom)}</span><span class="s">${s ? esc(s.nom) + ' · ' + s.produits.length + ' produits' + (!s.employes.length ? ' · personne aujourd’hui' : '') : (p.secteur ? 'aucun produit de ce secteur ici' : 'sans secteur')}</span></label>`; };
+    const tous = [...connus.values()].sort((a, b) => String(a.nom).localeCompare(String(b.nom), 'fr'));
+    const apres = [...new Set([...st.mod.coches].map(id => (connus.get(id) || {}).secteur).filter(id => id && sec.has(id)))];
+    const nApres = apres.reduce((a, id) => a + sec.get(id).produits.length, 0), delta = nApres - e.produits;
+    const nouveaux = apres.filter(id => !sec.get(id).employes.length).map(id => sec.get(id).nom);
+    const change = [...st.mod.coches].sort((a, b) => a - b).join() !== st.mod.attendus.join();
+    return `<div class="eqp-voile" data-eqp-fermer="1"><div class="eqp-mod card" role="dialog" aria-modal="true" aria-labelledby="eqp-mod-t" data-eqp-garde="1">
+      <h3 id="eqp-mod-t">Modifier les affectations</h3><p class="qui">${esc(e.nom)}${(e.fonctions || []).length ? ' · ' + esc(e.fonctions.join(', ')) : ''} — cochez ses postes ; ses produits suivent leurs secteurs. Tout décocher retire ses affectations.</p>
+      ${tous.some(p => p.secteur) ? `<div class="eqp-opt-g">Postes de production</div>${tous.filter(p => p.secteur).map(opt).join('')}` : ''}
+      ${tous.some(p => !p.secteur) ? `<div class="eqp-opt-g">Postes généraux</div>${tous.filter(p => !p.secteur).map(opt).join('')}` : ''}
+      ${!tous.length ? '<p class="eqp-note">Aucun poste dans TF Buddy : ils se créent dans Admin.</p>' : ''}
+      ${change ? `<div class="eqp-apres">Avec ces postes : ${apres.length ? apres.map(id => esc(sec.get(id).nom)).join(', ') : 'aucun secteur'} · <b>${nApres} produits</b> (${delta >= 0 ? '+' : ''}${delta}).${nouveaux.length ? '<br>' + nouveaux.map(esc).join(', ') + ' n’avai' + (nouveaux.length > 1 ? 'en' : '') + 't personne : ' + (nouveaux.length > 1 ? 'ils seront couverts.' : 'il sera couvert.') : ''}</div>` : ''}
+      ${st.mod.err ? `<p class="error" role="alert">${esc(st.mod.err)}</p>` : ''}
+      <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-eqp-fermer="1"${st.mod.occupe ? ' disabled' : ''}>Annuler</button><button type="button" class="btn btn--primary${st.mod.occupe ? ' is-busy' : ''}" data-eqp-enregistrer-postes="1"${change && !st.mod.occupe ? '' : ' disabled'}>${st.mod.occupe ? 'Enregistrement…' : 'Enregistrer'}</button></div>
+    </div></div>`;
+  }
+  function enregistrerPostes() {
+    const m = st.mod; if (!m || m.occupe) { return; }
+    m.occupe = true; m.err = null; rendre();
+    envoyerMagasin('POST', '/dashboard/equipe/postes', { employe: m.id, postes: [...m.coches].sort((a, b) => a - b), attendus: m.attendus })
+      .then(r => { st.R = r; st.mod = null; flash('ok', 'Postes enregistrés dans TF Buddy.'); })
+      .catch(e => { m.occupe = false; m.err = e.j && e.j.motif === 'conflit' ? 'Les postes de cette personne ont changé entre-temps. Fermez la fenêtre : la carte se relit.' : echec(m, e, 'Rien n’est enregistré : ');
+        if (e.j && e.j.motif === 'conflit') { lireCarte(); } rendre(); });
+  }
+
+  /* ── Le planning ─────────────────────────────────────────────────────────────────────────────────────────────── */
+  function rendPlanning() {
+    const P = planVue();
+    const nav = st.vue === 'mois'
+      ? `<button type="button" class="btn btn--icon" data-eqp-pas="-1" aria-label="Mois précédent">‹</button><span>${MOIS[dt(st.mois).getMonth()].replace(/^./, c => c.toUpperCase())} ${dt(st.mois).getFullYear()}</span><button type="button" class="btn btn--icon" data-eqp-pas="1" aria-label="Mois suivant">›</button>${st.mois !== moisDe(AUJ) ? '<button type="button" class="btn btn--sm btn--ghost" data-eqp-auj="1">Ce mois</button>' : ''}`
+      : st.vue === 'jour'
+      ? `<button type="button" class="btn btn--icon" data-eqp-pas="-1" aria-label="Jour précédent">‹</button><span>${esc(long(st.jour))}</span><button type="button" class="btn btn--icon" data-eqp-pas="1" aria-label="Jour suivant">›</button>${st.jour !== AUJ ? '<button type="button" class="btn btn--sm btn--ghost" data-eqp-auj="1">Aujourd’hui</button>' : ''}`
+      : `<button type="button" class="btn btn--icon" data-eqp-pas="-7" aria-label="Semaine précédente">‹</button><span>Semaine du ${dt(st.lundi).getDate()} au ${esc(long(plus(st.lundi, 6)).replace(/^\S+ /, ''))}</span><button type="button" class="btn btn--icon" data-eqp-pas="7" aria-label="Semaine suivante">›</button>${st.lundi !== lundiDe(AUJ) ? '<button type="button" class="btn btn--sm btn--ghost" data-eqp-auj="1">Cette semaine</button>' : ''}`;
+    const barre = `<div class="eqp-pbar"><span class="eqp-nav">${nav}</span><span class="eqp-sp"></span>
+      <div class="seg" role="group" aria-label="Affichage">${[['jour', 'Jour'], ['tableau', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button type="button" class="${st.vue === k ? 'is-on' : ''}" data-eqp-vue="${k}">${l}</button>`).join('')}</div>
+      ${st.vue === 'tableau' ? '<button type="button" class="btn sd-soon" disabled title="En construction">Préparer la semaine <small>en construction</small></button>' : ''}
+      <button type="button" class="btn sd-soon" disabled title="En construction">Absence ou congé <small>en construction</small></button>
+      <button type="button" class="btn btn--primary" data-eqp-ajouter="1">Ajouter un service</button>
+      <button type="button" class="btn" data-eqp-pdf="1" aria-expanded="${st.pdf ? 'true' : 'false'}">Imprimer le planning</button></div>${rendPdf()}`;
+    if (st.Perr && !P) { return barre + `<div class="eqp-err">Impossible de lire le planning : ${esc(st.Perr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div>`; }
+    if (!P || P.du !== (st.vue === 'jour' ? st.jour : st.vue === 'mois' ? st.mois : st.lundi)) { return barre + '<div class="eqp-attente">Lecture du planning…</div>'; }
+    const non = (P.nonLus || []).length ? `<div class="eqp-err">TF Buddy n’a pas rendu le planning de ${P.nonLus.map(court).join(', ')} : ces jours sont vides ici, pas dans TF Buddy.</div>` : '';
+    return barre + non + (st.vue === 'jour' ? rendJour(P) : st.vue === 'mois' ? rendMois(P) : rendTableau(P));
+  }
+  function rendPdf() {
+    if (!st.pdf) { return ''; }
+    const p = st.pdf;
+    return `<section class="card eqp-pdf" aria-label="Imprimer le planning"><strong>Imprimer le planning</strong>
+      <label class="eqp-f">À partir du <input type="date" value="${esc(p.du)}" data-eqp-pdfdu="1"></label>
+      <label class="eqp-f">Période <select data-eqp-pdfjours="1"><option value="7"${p.jours === 7 ? ' selected' : ''}>Une semaine</option><option value="14"${p.jours === 14 ? ' selected' : ''}>Deux semaines</option></select></label>
+      <label class="eqp-f">Présentation <select data-eqp-pdfpres="1"><option value="magasin"${p.pres === 'magasin' ? ' selected' : ''}>Tout le magasin, groupé par section</option><option value="departements"${p.pres === 'departements' ? ' selected' : ''}>Une page par section</option></select></label>
+      <span class="eqp-sp"></span><span class="eqp-note" style="margin:0">A4 paysage</span>
+      <button type="button" class="btn btn--sm${p.occupe ? ' is-busy' : ''}" data-eqp-pdfok="1"${p.occupe ? ' disabled' : ''}>${p.occupe ? 'Préparation…' : 'Télécharger le PDF'}</button>${p.err ? `<p class="error" style="flex-basis:100%">${esc(p.err)}</p>` : ''}</section>`;
+  }
+  function telechargerPdf() {
+    const p = st.pdf; if (!p || p.occupe) { return; }
+    p.occupe = true; p.err = null; rendre();
+    window.DashTfb.fetch(st.api + '/dashboard/equipe/planning/pdf?' + new URLSearchParams({ shop: st.shop, du: p.du, jours: p.jours, presentation: p.pres }), { credentials: 'same-origin' })
+      .then(r => (r.headers.get('content-type') || '').includes('pdf') ? r.blob() : r.json().catch(() => ({})).then(j => Promise.reject(new Error(j.error || ('HTTP ' + r.status)))))
+      .then(b => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'Planning_' + p.du + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); p.occupe = false; rendre(); })
+      .catch(e => { p.occupe = false; p.err = 'Le PDF n’est pas venu : ' + e.message + '.'; rendre(); });
+  }
+
+  const motPalier = (P, n) => n === 'ok' ? 'dans la cible' : 'au-dessus de ' + String(n === 'orange' ? P.budget.cible : n === 'rouge' ? P.budget.rouge : P.budget.noir).replace('.', ',') + ' %';
+  /** Une heure à lire dans une phrase : 13 h 45, 14 h. */
+  const hcl = x => Math.floor(x / 60) + ' h' + (x % 60 ? ' ' + String(x % 60).padStart(2, '0') : '');
+  /** La jauge du budget : ses paliers (la cible, rouge, noir) et le curseur. */
+  function jaugeG(P, pct) {
+    const b = P.budget, A = 10, B = Math.max(26, b.noir + 4), x = v => ((Math.min(B, Math.max(A, v)) - A) / (B - A) * 100).toFixed(2) + '%';
+    const zone = (a, c, cl) => `<span class="eqp-bj-z ${cl}" style="left:${x(a)};width:calc(${x(c)} - ${x(a)})"></span>`;
+    return `<div class="eqp-bj-g"><div class="eqp-bj-piste">${zone(A, b.cible, 'ok')}${zone(b.cible, b.rouge, 'orange')}${zone(b.rouge, b.noir, 'rouge')}${zone(b.noir, B, 'noir')}<span class="eqp-bj-k" style="left:${x(pct)}"><i></i></span></div>
+      <div class="eqp-bj-ech"><span style="left:${x(A)}">${A} %</span><span class="c" style="left:${x(b.cible)}">${String(b.cible).replace('.', ',')} % cible</span><span style="left:${x(b.rouge)}">${String(b.rouge).replace('.', ',')} %</span><span style="left:${x(b.noir)}">${String(b.noir).replace('.', ',')} %</span></div></div>`;
+  }
+  /** Le résumé d'une période. o : { quoi (« cette semaine »), h, cout, ca, src (d'où vient le CA), meta (les heures),
+   *  corriger (la liste d'aCorriger, ou null), ok (la phrase quand il n'y a rien), titreL, sansCa }. */
+  function resume(P, o) {
+    const b = P.budget, ci = String(b.cible).replace('.', ','), ac = aCorriger(o.corriger, o.ok, o.titreL);
+    if (!o.ca) { return `<section class="card eqp-rs" aria-label="Budget d’heures"><div class="eqp-rs-sans"><span>Pas de CA ${esc(o.sansCa || '')}${P.objectif && P.objectif.motif ? ' : ' + esc(P.objectif.motif) : ''} : le budget ne se calcule pas.</span><p class="eqp-rs-meta">${o.meta}</p></div>${ac}</section>`; }
+    const cA = o.coutAbs || 0, hP = o.hP != null ? o.hP : o.h, pct = o.cout / o.ca * 100, n = niveau(P, pct), moy = hP > 0 ? (o.cout - cA) / hP : 0, bH = moy > 0 ? (o.h - hP) + (b.cible / 100 * o.ca - cA) / moy : 0, bC = hP > 0 ? (b.cible / 100 * o.ca - cA) / hP : 0;
+    const lev = pct > b.cible && moy > 0
+      ? `<span class="eqp-rs-lh">−${fH(o.h - bH)} pour revenir à ${ci} %</span><span>au coût moyen des heures payées, ${fEh(moy)} ; ou ${fEh(bC)} de coût moyen pour les mêmes heures</span>`
+      : `<span class="eqp-rs-lh">Dans la cible</span><span>${moy > 0 ? 'encore ' + fH(bH - o.h) + ' possibles au coût moyen des heures payées, ' + fEh(moy) : 'aucune heure payée au planning'}</span>`;
+    return `<section class="card eqp-rs" aria-label="Budget d’heures ${esc(o.quoi)}"><div class="eqp-rs-l1">
+        <div class="eqp-rs-v"><span class="eqp-rs-pct">${fP(pct)}</span><span class="eqp-rs-niv"><i class="eqp-pt0 ${n}" aria-hidden="true"></i>${motPalier(P, n)}</span></div>
+        <div class="eqp-rs-q">de frais de personnel ${esc(o.quoi)}<span>${fE(o.cout)} de personnel pour ${fE(o.ca)} ${esc(o.src || 'de CA')}${P.objectif && P.objectif.source === 'theorique' ? ', au CA théorique faute de budget' : ''}</span></div>
+        <div class="eqp-rs-g">${jaugeG(P, pct)}<p class="eqp-rs-meta">${o.meta}</p></div>
+        <div class="eqp-rs-lev">${lev}</div></div>${o.absHtml || ''}${ac}</section>`;
+  }
+  /** « À corriger » : un bouton par jour (ou semaine, ou ligne) qui a un souci ; chacun porte l'attribut du geste qui
+   *  existe déjà (data-eqp-jour ouvre le jour, data-eqp-semaine la semaine, data-eqp-voir fait défiler jusqu'à la ligne).
+   *  Le signe d'état est toujours suivi de mots. */
+  function aCorriger(L, ok, titre) {
+    if (L == null) { return ''; }
+    if (!L.length) { return ok ? `<div class="eqp-rs-l2"><p class="eqp-rs-ok">${esc(ok)}</p></div>` : ''; }
+    const ic = it => it.abs ? '<i class="eqp-ic-abs" aria-hidden="true"></i>' : it.trou ? '<i class="eqp-ic-trou" aria-hidden="true"></i>' : it.creux ? '<i class="eqp-ic-creux" aria-hidden="true"></i>' : it.niv ? `<i class="eqp-pt0 ${it.niv}" aria-hidden="true"></i>` : '';
+    return `<div class="eqp-rs-l2"><span class="eqp-rs-ct">${esc(titre || 'À corriger')}</span>${L.map(c => `<button type="button" class="btn btn--sm eqp-rs-b" ${c.attr}${c.title ? ` title="${esc(c.title)}"` : ''}>${c.titre ? `<span class="j">${esc(c.titre)}</span>` : ''}${c.items.map(it => `<span class="s"${it.long ? ` title="${esc(it.long)}"` : ''}>${ic(it)}${esc(it.txt)}</span>`).join('')}</button>`).join('')}</div>`;
+  }
+  /** Les jours d'aujourd'hui et à venir qui ont un souci : au-dessus de la cible, un secteur sans personne, le comptoir
+   *  vide (un trou d'aujourd'hui déjà passé ne se corrige plus). Un bouton par jour : il ouvre le jour en grand. */
+  function corrigerJours(P, L) {
+    const now = mn(P.maintenant) || 0;
+    return L.map(([J, C]) => {
+      if (J.date < P.aujourdhui) { return null; }
+      const it = [], n = C.pct != null && C.h > 0 ? niveau(P, C.pct) : null;
+      if (n && n !== 'ok') { it.push({ niv: n, txt: fP(C.pct) + ' de frais de personnel' }); if (C.pctSans != null) { it.push({ txt: fP(C.pctSans) + ' sans les absences' }); } }
+      C.abs.filter(x => !x.rp && (J.date > P.aujourdhui || x.a > now)).forEach(x => it.push({ abs: true, txt: prenomDe(C.eq, x.employe) + ' ' + ABS_MOTIFS[x.abs.motif].court + ' : à remplacer' }));
+      C.lin.forEach(l => {
+        if (!l.comptoir && l.vide) { it.push({ trou: true, txt: l.nom.toLowerCase() + ' sans personne' }); }
+        if (l.comptoir) { l.trous.filter(([, b]) => J.date > P.aujourdhui || b > now).forEach(([a, b]) => it.push({ trou: true, txt: 'comptoir vide de ' + hcl(a) + ' à ' + hcl(b) })); }
+      });
+      return it.length ? { attr: `data-eqp-jour="${J.date}"`, titre: JOURS[dt(J.date).getDay()].replace(/^./, c => c.toUpperCase()), title: 'Ouvrir le ' + long(J.date).toLowerCase() + ' en grand', items: it } : null;
+    }).filter(Boolean);
+  }
+
+  const ETP0 = { heuresMois: 168, caCible: 13000, caCritique: 10000 };
+  const etpDe = P => Object.assign({}, ETP0, P.etp || {});
+  /** Les heures d'un temps plein sur la période vue : le mois, la semaine (× 12 / 52) ou le jour (× 12 / 365). */
+  const heuresEtp = (P, quoi) => { const H = etpDe(P).heuresMois; return quoi === 'mois' ? H : quoi === 'semaine' ? H * 12 / 52 : H * 12 / 365; };
+  const fN1 = x => (Math.round(x * 10) / 10).toFixed(1).replace('.', ',');
+  /** Le niveau d'un CA par ETP : dans la cible, en dessous (or, classe « orange »), sous le seuil critique (rouge). */
+  const niveauEtp = (E, v) => v >= E.caCible ? 'ok' : v >= E.caCritique ? 'orange' : 'rouge';
+  function jaugeEtp(P, quoi, titre, h, ca) {
+    const E = etpDe(P), he = heuresEtp(P, quoi);
+    if (!ca || !(h > 0)) { return ''; }
+    const v = ca / h * E.heuresMois, etp = h / he, niv = niveauEtp(E, v);
+    const A = Math.max(0, E.caCritique - (E.caCible - E.caCritique)), B = Math.max(E.caCible * 1.5, v * 1.06);
+    const x = w => ((Math.min(B, Math.max(A, w)) - A) / (B - A) * 100).toFixed(2) + '%';
+    const zone = (a, c, cl) => `<span class="eqp-bj-z ${cl}" style="left:${x(a)};width:calc(${x(c)} - ${x(a)})"></span>`;
+    const hMax = ca * E.heuresMois / E.caCible, caMin = E.caCible * h / E.heuresMois;
+    const etat = { ok: 'dans la cible de ' + fE(E.caCible), orange: 'sous la cible de ' + fE(E.caCible), rouge: 'sous ' + fE(E.caCritique) }[niv];
+    const lev = v < E.caCible
+      ? `<span class="eqp-rs-lh">−${fH(h - hMax)} au planning pour atteindre ${fE(E.caCible)}</span><span>${fH(hMax)} au lieu de ${fH(h)} pour ce CA, ou +${fE(caMin - ca)} de CA pour les mêmes heures</span>`
+      : `<span class="eqp-rs-lh">Dans la cible</span><span>encore ${fH(hMax - h)} possibles pour rester à ${fE(E.caCible)} par ETP</span>`;
+    return `<section class="card eqp-rs eqp-rs-etp" aria-label="${esc(titre)}"><div class="eqp-rs-l1">
+        <div class="eqp-rs-v"><span class="eqp-rs-pct">${fE(v)}</span><span class="eqp-rs-niv"><i class="eqp-pt0 ${niv}" aria-hidden="true"></i>${esc(etat)}</span></div>
+        <div class="eqp-rs-q">de CA par ETP ${quoi === 'mois' ? 'ce mois' : quoi === 'jour' ? 'à ce rythme' : 'à ce rythme'}<span>le CA ÷ les ETP planifiés, ramené au mois ; 1 ETP = ${fH(E.heuresMois)} par mois</span></div>
+        <div class="eqp-rs-g"><div class="eqp-bj-g"><div class="eqp-bj-piste">${zone(A, E.caCritique, 'rouge g')}${zone(E.caCritique, E.caCible, 'orange')}${zone(E.caCible, B, 'ok d')}<span class="eqp-bj-k" style="left:${x(v)}"><i></i></span></div>
+          <div class="eqp-bj-ech"><span style="left:${x(A)}">${fE(A)}</span><span style="left:${x(E.caCritique)}">${fE(E.caCritique)}</span><span class="c" style="left:${x(E.caCible)}">${fE(E.caCible)} cible</span></div></div></div>
+        <div class="eqp-rs-lev">${lev}</div></div></section>`;
+  }
+
+  /* — Vue Jour : le planogramme — */
+  function bornes(P, sv) {
+    let a = 4 * 60, b = 20 * 60;
+    sv.forEach(s => { a = Math.min(a, Math.floor(s.de / 60) * 60); b = Math.max(b, Math.ceil(s.a / 60) * 60); });
+    const o = (P.ouvertures || {})[wd(st.jour)]; if (o) { a = Math.min(a, Math.floor(o[0] / 60) * 60); b = Math.max(b, Math.ceil(o[1] / 60) * 60); }
+    return [a, Math.min(24 * 60, b)];
+  }
+  function groupes(P, eq) {
+    const g = new Map(), sect = new Map((P.secteurs || []).map(s => [s.id, s.nom]));
+    const ordre = [...(P.secteurs || []).map(s => s.nom), 'Comptoir'];
+    (P.employes || []).forEach(e => {
+      const nom = (e.secteurs || []).length ? (sect.get(e.secteurs[0]) || 'Secteur ' + e.secteurs[0]) : comptoir(e) ? 'Comptoir' : (e.postes || []).length ? e.postes[0].nom : 'Sans poste';
+      if (!g.has(nom)) { g.set(nom, []); }
+      g.get(nom).push(e);
+    });
+    return [...g.entries()].sort((a, b) => { const i = ordre.indexOf(a[0]), j = ordre.indexOf(b[0]); return (a[0] === 'Sans poste') - (b[0] === 'Sans poste') || (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a[0].localeCompare(b[0], 'fr'); });
+  }
+  function rendJour(P) {
+    const J = P.jours[0], edJ = st.edit && st.edit.date === J.date ? st.edit : null, C = calculJour(P, J, edJ), C0 = edJ ? calculJour(P, J, null) : C;
+    const [H0, H1] = bornes(P, C.sv), X = m => ((m - H0) / (H1 - H0) * 100).toFixed(3) + '%', W = (a, b) => ((b - a) / (H1 - H0) * 100).toFixed(3) + '%';
+    const TM = P.tempsMorts || {}, creux = (TM.habitude && TM.habitude.creux) || [], tk = (TM.habitude && TM.habitude.ticketsHeure) || {};
+    const maintenant = J.date === P.aujourdhui ? mn(P.maintenant) : null;
+    const q = []; for (let t = H0; t < H1; t += 15) { q.push([t, C.sv.filter(s => s.de <= t && s.a > t).length]); }
+    const pic = Math.max(0, ...q.map(x => x[1])), picQ = q.filter(x => x[1] === pic && pic > 0);
+    const tmMin = creux.reduce((a, [x, y]) => a + y - x, 0), tmPers = creux.reduce((a, [x, y]) => a + q.filter(([t]) => t >= x && t < y).reduce((b, [, n]) => b + n * 15, 0), 0);
+    const bJ = heuresBudget(P, C.objectif, C.coutAbs, C.cout, C.h, C.hP), budgetJ = bJ != null ? ' pour un budget de ' + fH(bJ) : '';
+    const metaJ = `${C.hAbs ? fH(C.h) + ' au magasin, ' + fHq(C.hAbs) + ' d’absence payée' : fH(C.h) + ' planifiées'}${budgetJ}, soit ${fN1(C.h / heuresEtp(P, 'jour'))} ETP${C.sansTaux ? ' (' + fH(C.sansTaux) + ' sans taux)' : ''}${TM.habitude && TM.habitude.jours >= 2 && tmMin ? ' ; ' + fH(tmPers / 60) + ' de personnel pendant les creux habituels' : ''}`;
+    // Le fond : l'ouverture, les heures, les creux habituels, maintenant.
+    let fond = C.ouv ? `<span class="eqp-ouv" style="left:${X(C.ouv[0])};width:${W(C.ouv[0], C.ouv[1])}"></span>` : '';
+    for (let t = H0 + 60; t < H1; t += 60) { fond += `<span class="eqp-g${t % 240 === 0 ? ' f' : ''}" style="left:${X(t)}"></span>`; }
+    fond += creux.map(([a, b]) => `<span class="eqp-tmz" style="left:${X(a)};width:${W(a, b)}"></span>`).join('');
+    if (maintenant !== null && maintenant > H0 && maintenant < H1) { fond += `<span class="eqp-now" style="left:${X(maintenant)}"></span>`; }
+    let axe = ''; for (let t = H0; t <= H1; t += 60) { axe += `<span class="eqp-t" style="left:${X(t)}">${String(t / 60).padStart(2, '0')}</span>`; }
+    if (maintenant !== null && maintenant > H0 && maintenant < H1) { axe += `<span class="eqp-nowax" style="left:${X(maintenant)}">${hh(maintenant)}</span>`; }
+    axe += creux.map(([a, b]) => `<span class="eqp-tmax" style="left:${X(a)};width:${W(a, b)}" title="Temps mort habituel ${hh(a)}–${hh(b)}"></span>`).join('');
+    const ed = edJ;
+    const ligne = e => {
+      const L = C.sv.filter(s => s.employe === e.id), orig = ed && ed.id ? C0.sv.find(s => s.id === ed.id && s.employe === e.id) : null;
+      const barres = L.map(s => {
+        const en = !ed && maintenant !== null && s.de <= maintenant && s.a > maintenant, sel = ed && s.edite;
+        return `<span class="eqp-bar${en ? ' en' : ''}${sel ? ' sel' : ''}${s.remplace ? ' rp' : ''} mobile" style="left:${X(s.de)};width:${W(s.de, s.a)}" data-eqp-bar="${s.id}" data-emp="${e.id}" title="${hh(s.de)}–${hh(s.a)}"><span class="eqp-poi g" data-bord="g"></span><b>${hh(s.de)}–${hh(s.a)}</b><i>${fH((s.a - s.de) / 60)}${en ? ' · en poste' : ''}${s.remplace ? ' · remplace ' + esc(prenomDe(C.eq, s.remplace.employe)) : ''}</i><span class="eqp-poi d" data-bord="d"></span></span>`;
+      }).join('') + C.abs.filter(x => x.employe === e.id).map(x => `<span class="eqp-absbar${x.abs.payee ? '' : ' np'}" style="left:${X(x.de)};width:${W(x.de, x.a)}" data-eqp-abs="${x.abs.id}" title="${esc(absLibelle(x.abs, x.part))} · ${hh(x.de)}–${hh(x.a)}"><b>${hh(x.de)}–${hh(x.a)}</b><i>${esc(absLibelle(x.abs, x.part))}${x.rp ? ' · ' + esc(x.rp.nom.split(' ')[0]) + ' remplace' : ' · à remplacer'}</i></span>`).join('');
+      const fant = orig && ed && ed.id && orig ? `<span class="eqp-fant" style="left:${X(orig.de)};width:${W(orig.de, orig.a)}"></span>` : '';
+      const vide = !L.length && !C.abs.some(x => x.employe === e.id) ? `<span class="eqp-repos">${e.actif === false ? 'plus dans l’équipe' : 'repos'}${e.actif !== false ? ' · <u>tirez une ligne sur les heures voulues pour ajouter un service</u>' : ''}</span>` : '';
+      return `<div class="eqp-l${L.length ? '' : ' repos'}"><div class="eqp-n"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b>${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}${e.taux == null && !e.franchise ? ' · <span class="eqp-vide">taux inconnu</span>' : ''}</span></span></div><div class="eqp-tl" data-eqp-tl="${e.id}">${fant}${barres}${vide}</div></div>`;
+    };
+    const extJ = C.sv.filter(s => s.ext);
+    const corps = groupes(P, C.eq).map(([g, L]) => `<div class="eqp-gr"><div class="eqp-n">${esc(g)} · ${L.filter(e => C.sv.some(s => s.employe === e.id)).length}/${L.length}</div><div></div></div>${L.map(ligne).join('')}`).join('')
+      + (extJ.length ? `<div class="eqp-gr"><div class="eqp-n">Extérieurs · ${extJ.length}</div><div></div></div>${extJ.map(s => `<div class="eqp-l"><div class="eqp-n"><span class="eqp-av">+</span><span><b>${esc(s.ext.externe.nom)}</b><span class="sub">remplace ${esc(prenomDe(C.eq, s.ext.employe))} · ${fEh(s.ext.externe.taux)}</span></span></div><div class="eqp-tl"><span class="eqp-bar rp ext" style="left:${X(s.de)};width:${W(s.de, s.a)}" data-eqp-abs="${s.ext.id}" title="${hh(s.de)}–${hh(s.a)}"><b>${hh(s.de)}–${hh(s.a)}</b><i>${fH((s.a - s.de) / 60)} · extérieur</i></span></div></div>`).join('')}` : '');
+    // Le linéaire de présence : la marche des personnes, et les tickets d'un jour habituel.
+    const maxP = Math.max(4, pic), yP = n => (64 - n / maxP * 56).toFixed(1);
+    let d = `M0 ${yP(q[0] ? q[0][1] : 0)}`; q.forEach(([t, n]) => { d += ` H${((t - H0) / (H1 - H0) * 1000).toFixed(1)} V${yP(n)}`; }); d += ' H1000';
+    const tkE = Object.entries(tk).map(([k, n]) => [+k.slice(1), n]).filter(([h, n]) => n != null && h * 60 >= H0 && h * 60 < H1);
+    const maxT = Math.max(1, ...tkE.map(x => x[1])), pT = tkE.reduce((a, b) => b[1] > a[1] ? b : a, [0, 0]);
+    const tkB = tkE.map(([h, n]) => { const x0 = (h * 60 - H0) / (H1 - H0) * 1000, l = 60 / (H1 - H0) * 1000; return `<rect x="${(x0 + l * 0.14).toFixed(1)}" y="${(64 - n / maxT * 56).toFixed(1)}" width="${(l * 0.72).toFixed(1)}" height="${(n / maxT * 56).toFixed(1)}" rx="2"></rect>`; }).join('');
+    const piste = l => `<div class="eqp-l eqp-li" data-eqp-lin="${esc(l.nom)}"><div class="eqp-n">${esc(l.nom)}<span class="sub">${l.cv.length ? l.n + ' pers. · ' + l.cv.map(([a, b]) => hc(a) + '–' + hc(b)).join(', ') : 'personne ce jour'}</span></div><div class="eqp-tl">${l.cv.length ? l.cv.map(([a, b]) => `<span class="eqp-cv" style="left:${X(a)};width:${W(a, b)}"></span>`).join('') : '<span class="eqp-trou plein" style="left:0;width:100%"><b>personne de ce secteur ce jour</b></span>'}${l.trous.map(([a, b]) => `<span class="eqp-trou" style="left:${X(a)};width:${W(a, b)}"><b>${hh(a)}–${hh(b)} · personne</b></span>`).join('')}</div></div>`;
+    const jourTM = TM.jour ? `<div class="eqp-l eqp-li eqp-tml"><div class="eqp-n">${TM.jour.etat === 'encours' ? 'Aujourd’hui' : 'Ce jour-là'}<span class="sub">${TM.jour.trous.length} temps mort${TM.jour.trous.length > 1 ? 's' : ''} · ${dm(TM.jour.mort)}${TM.jour.etat === 'encours' ? ' jusqu’ici' : ''}</span></div><div class="eqp-tl">${TM.jour.trous.filter(([a, b]) => b > H0 && a < H1).map(([a, b]) => `<span class="eqp-tmb jour" style="left:${X(Math.max(a, H0))};width:${W(Math.max(a, H0), Math.min(b, H1))}" title="${hh(a)}–${hh(b)} · ${b - a} min sans client">${b - a >= 20 ? `<b>${b - a} min</b>` : ''}</span>`).join('')}</div></div>` : '';
+    const tmL = TM.habitude ? `<div class="eqp-l eqp-li eqp-tml"><div class="eqp-n">Temps morts habituels<span class="sub">${TM.habitude.jours >= 2 ? creux.length + ' · ' + dm(tmMin) + ' sans client · ' + TM.habitude.jours + ' ' + JOURS[dt(J.date).getDay()] + 's d’avant' : 'pas assez de jours mesurés'}</span></div><div class="eqp-tl">${creux.map(([a, b]) => `<span class="eqp-tmb" style="left:${X(a)};width:${W(a, b)}" title="${hh(a)}–${hh(b)} · ${b - a} min sans client">${b - a >= 20 ? `<b>${b - a} min</b>` : ''}</span>`).join('')}</div></div>` : '';
+    const ins = ed ? null : constats(P, J, C, creux, tk, q), passe = J.date < P.aujourdhui;
+    return resume(P, { quoi: 'ce jour', h: C.h, hP: C.hP, cout: C.cout, coutAbs: C.coutAbs, absHtml: absBloc(P, [C]), ca: C.objectif, src: C.objectif ? SRC_CA[C.caSource || 'prevu'] + (C.caSource !== 'prevu' && C.prevu ? ', objectif ' + fE(C.prevu) : '') : '', meta: metaJ, corriger: ins, ok: passe ? '' : 'Rien à corriger ce jour.', titreL: passe ? 'Ce jour-là' : 'À corriger', sansCa: 'ce jour' })
+      + `<div class="eqp-pg-defil"><section class="card eqp-pg edition" aria-label="Planogramme du ${esc(long(J.date))}"><div class="eqp-fond">${fond}</div>
+        <div class="eqp-l eqp-axe"><div class="eqp-n">${esc(court(J.date))} · ${C.presents} pers. au planning</div><div class="eqp-tl">${axe}</div></div>${corps}
+        <div class="eqp-sep"><div class="eqp-n">Les linéaires</div><div class="eqp-leg"><span><i class="l"></i>personnes au planning</span>${tkE.length ? `<span><i class="b"></i>tickets, moyenne des ${TM.habitude.jours} ${JOURS[dt(J.date).getDay()]}s d’avant</span>` : ''}${creux.length ? '<span><i class="m"></i>temps mort (10 min et plus sans ticket)</span>' : ''}${C.ouv ? `<span><i class="o"></i>ouvert ${hh(C.ouv[0])}–${hh(C.ouv[1])} (d’après les tickets)</span>` : ''}</div></div>
+        <div class="eqp-l eqp-pres"><div class="eqp-n">Présence<span class="sub">${pic ? 'pic ' + pic + ' pers.' + (picQ.length ? ' de ' + hh(picQ[0][0]) : '') : 'personne'}${pT[1] ? ' · ' + pT[0] + ' h : ' + String(pT[1]).replace('.', ',') + ' tickets' : ''}</span></div><div class="eqp-tl"><svg viewBox="0 0 1000 66" preserveAspectRatio="none" aria-hidden="true"><g class="tk">${tkB}</g><path class="ar" d="${d} V66 H0 Z"></path><path class="ln" d="${d}"></path></svg></div></div>
+        ${tmL}${jourTM}${C.lin.map(piste).join('')}
+      </section></div>
+      <p class="eqp-note">À la souris : tirez une ligne sur la ligne d’une personne, de l’heure de début à l’heure de fin, pour lui créer un service ; glissez une barre pour la déplacer, ses bords pour changer ses heures (au quart d’heure) ; un clic ouvre le service. Rien n’est écrit avant « Enregistrer » ou « Ajouter le service ». ${'Les barres sont les services du planning. Les temps morts viennent de l’onglet Temps morts (10 minutes et plus sans ticket) ; les heures d’ouverture, des premiers et derniers tickets des 4 dernières semaines. Les linéaires disent qui est là d’après les postes de chacun : une présence planifiée ne garantit pas que la production est faite.'}</p>`;
+  }
+  /** Les constats du jour, en éléments d'« À corriger » : le comptoir vide aux heures chargées (et qui est là pour le
+   *  tenir), le personnel pendant le plus long creux habituel, les secteurs vides. Chacun fait défiler jusqu'à sa ligne. */
+  function constats(P, J, C, creux, tk, q) {
+    const L = [], voir = sel => `data-eqp-voir="${esc(sel)}"`;
+    const cpt = C.lin.find(l => l.comptoir);
+    if (cpt) {
+      cpt.trous.forEach(([a, b]) => {
+        const n = Object.entries(tk).filter(([k]) => { const h = +k.slice(1) * 60; return h < b && h + 60 > a; }).reduce((s2, [, v]) => Math.max(s2, v || 0), 0);
+        const la = [...new Set(C.sv.filter(s2 => s2.de < b && s2.a > a).map(s2 => (C.eq.get(s2.employe) || {}).nom).filter(Boolean).map(n2 => n2.split(' ')[0]))];
+        L.push({ attr: voir(`[data-eqp-lin="${cpt.nom}"]`), items: [{ trou: true, txt: 'Comptoir vide de ' + hcl(a) + ' à ' + hcl(b) + (la.length ? ' (' + la.join(', ') + (la.length > 1 ? ' sont là)' : ' est là)') : ''), long: n ? 'D’habitude, jusqu’à ' + String(n).replace('.', ',') + ' tickets à l’heure à ce moment.' : '' }] });
+      });
+    }
+    const grand = creux.slice().sort((x, y) => (y[1] - y[0]) - (x[1] - x[0]))[0];
+    if (grand) { const n = Math.max(0, ...q.filter(([t]) => t >= grand[0] && t < grand[1]).map(x => x[1])); if (n >= 2) { L.push({ attr: voir('.eqp-tml'), items: [{ creux: true, txt: n + ' personnes pendant le creux habituel de ' + hcl(grand[0]) + ' à ' + hcl(grand[1]), long: (grand[1] - grand[0]) + ' min sans client, d’habitude.' }] }); } }
+    C.lin.filter(l => !l.comptoir && l.vide).forEach(l => L.push({ attr: voir(`[data-eqp-lin="${l.nom}"]`), items: [{ trou: true, txt: l.nom + ' sans personne ce jour' }] }));
+    return L;
+  }
+  function enregistrerService(suppr, suivant) {
+    const ed = st.edit; if (!ed || ed.occupe) { return; }
+    const [, J] = ctxEdition(ed), sv = J ? servicesDe(J, null) : [];
+    if (suppr) {
+      const ids = ed.lignes.filter(l => l.id).map(l => l.id).concat(ed.retires);
+      ecrireShifts(ids.map(id => ({ m: 'DELETE', corps: { id, date: ed.date }, lib: 'le retrait' })), ids.length > 1 ? 'Services retirés du planning.' : 'Service retiré du planning.', null); return;
+    }
+    const suite = suivant ? { mode: 'modal', employe: suivant, date: ed.date, suivre: true } : null;
+    if (!ed.employe) { ed.err = 'Choisissez la personne.'; rendre(); return; }
+    if (ed.lignes.some(l => l.a <= l.de)) { ed.err = 'La fin doit venir après le début.'; rendre(); return; }
+    if (lignesChev(ed.lignes)) { ed.err = 'Deux lignes se recoupent : adaptez les heures.'; rendre(); return; }
+    const ops = edOps(ed.lignes, ed.retires, sv.filter(s => s.employe === ed.employe)).map(o => ({ m: o.m, lib: hh(o.de != null ? o.de : 0) + '–' + hh(o.a != null ? o.a : 0),
+      corps: o.m === 'DELETE' ? { id: o.id, date: ed.date } : Object.assign(o.m === 'PATCH' ? { id: o.id } : { employe: ed.employe }, { date: ed.date, de: hh(o.de), a: hh(o.a) }) }));
+    if (!ops.length) { if (suivant) { ouvrirPersonne(suivant, ed.date); } return; }
+    ecrireShifts(ops, 'Planning enregistré dans TF Buddy.', suite);
+  }
+
+  /* — Vue Semaine — */
+  function rendTableau(P) {
+    const eq = equipeDe(P), CJ = P.jours.map(J => calculJour(P, J, null));
+    const h = CJ.reduce((a, c) => a + c.h, 0), cout = CJ.reduce((a, c) => a + c.cout, 0), ca = CJ.reduce((a, c) => a + (c.objectif || 0), 0);
+    const coutCa = CJ.reduce((a, c) => a + (c.objectif ? c.cout : 0), 0), hCa = CJ.reduce((a, c) => a + (c.objectif ? c.h : 0), 0);
+    const nSv = CJ.reduce((a, c) => a + c.sv.length, 0);
+    // La petite barre d'un service sur sa journée, et le fond des linéaires : de 4 h à 20 h, élargi aux services de la semaine.
+    const H0 = Math.min(4 * 60, ...CJ.flatMap(c => c.sv.map(x => Math.floor(x.de / 60) * 60))), H1 = Math.max(20 * 60, ...CJ.flatMap(c => c.sv.map(x => Math.ceil(x.a / 60) * 60)));
+    const X = m => ((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0) * 100).toFixed(2) + '%', W = (a, b) => ((Math.min(H1, b) - Math.max(H0, a)) / (H1 - H0) * 100).toFixed(2) + '%';
+    const ouv = i => { const o = CJ[i].ouv; return o ? `<span class="eqp-ouv" style="left:${X(o[0])};width:${W(o[0], o[1])}"></span>` : ''; };
+    const zone = e => (e.secteurs || []).length ? secteurNom(P, e.secteurs[0]) : ((e.postes || [])[0] || {}).nom || 'sans poste';
+    const lignes = (P.employes || []).filter(e => e.actif !== false || CJ.some(c => c.sv.some(s => s.employe === e.id) || c.abs.some(x => x.employe === e.id))).map(e => {
+      let hp = 0, cp = 0;
+      const cells = CJ.map((C, i) => {
+        const L = C.sv.filter(s => s.employe === e.id), Ab = C.abs.filter(x => x.employe === e.id), d = P.jours[i].date;
+        L.forEach(s => { hp += (s.a - s.de) / 60; cp += (s.a - s.de) / 60 * (e.taux || 0); });
+        // Une absence payée : ses heures et son coût restent sur sa ligne (elle est payée), pas dans la présence du jour.
+        Ab.forEach(x => { if (x.abs.payee) { hp += x.h; cp += x.cout; } });
+        const ouvert = st.edit && st.edit.mode === 'modal' && st.edit.date === d && (st.edit.employe === e.id);
+        const html = Ab.map(x => absBouton(P, x, d, ouv(i), X, W)).join('') + L.map(s => `<button type="button" class="eqp-sv${s.remplace ? ' rp' : ''}${st.edit && st.edit.id === s.id ? ' on' : ''}" data-eqp-svc="${s.id}" title="Ouvrir le service">${hh(s.de)}–${hh(s.a)}<small>${esc(zone(e))}</small>${s.remplace ? `<span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.remplace.employe))}</span>` : ''}<span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`).join('');
+        return `<td class="eqp-c${d === P.aujourdhui ? ' auj' : ''}${ouvert ? ' on' : ''}${e.actif === false ? '' : ' cliquable'}" data-eqp-cell="${d}" data-emp="${e.id}">${html || `<span class="eqp-tiret">—</span>${e.actif === false ? '' : '<span class="eqp-plus">+ Ajouter</span>'}`}</td>`;
+      }).join('');
+      return `<tr><td><div class="eqp-pers"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b class="eqp-fp-lien" data-eqp-fiche="${e.id}" role="button" tabindex="0" title="Ouvrir la fiche">${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}</span>${absSousLigne(P, CJ, e.id)}</span></div></td>${cells}<td class="num">${hp ? fH(hp) : '—'}</td><td class="num">${hp ? fE(cp) : '—'}</td></tr>`;
+    }).join('') + ligneExterieurs(P, CJ, X, W, ouv) || `<tr><td colspan="10" class="eqp-vide-l">Aucun employé actif.</td></tr>`;
+    // Le résumé : le budget de la semaine, puis les jours d'aujourd'hui et à venir qui ont un souci.
+    const cAbs = CJ.reduce((a, c) => a + (c.objectif ? c.coutAbs : 0), 0), hAbs = CJ.reduce((a, c) => a + c.hAbs, 0), hPCa = CJ.reduce((a, c) => a + (c.objectif ? c.hP : 0), 0), bS = heuresBudget(P, ca, cAbs, coutCa, hCa, hPCa);
+    const meta = `${hAbs ? fHq(h + hAbs) + ' payées, dont ' + fHq(hAbs) + ' d’absence : ' + fH(h) + ' au magasin' : fH(h) + ' planifiées'}${bS != null ? ' pour un budget de ' + fH(bS) : ''}, soit ${fN1(h / heuresEtp(P, 'semaine'))} ETP`;
+    const res = nSv || CJ.some(c => c.abs.length) ? resume(P, { quoi: 'cette semaine', h: hCa || h, hP: hPCa, cout: coutCa, coutAbs: cAbs, absHtml: absBloc(P, CJ), ca, src: srcCaJours(CJ), meta, corriger: P.jours.some(J => J.date >= P.aujourdhui) ? corrigerJours(P, P.jours.map((J, i) => [J, CJ[i]])) : null, ok: 'Rien à corriger d’ici dimanche.', sansCa: 'pour ces jours' }) : '';
+    // La tête : les jours ; le ruban des paliers (une couleur par palier, toujours avec son mot), les personnes et les
+    // heures ; puis les linéaires (qui tient chaque section, les trous). Elle reste en haut quand on descend.
+    const auj = J => J.date === P.aujourdhui ? ' auj' : '';
+    const tete = `<tr><th>Employé</th>${P.jours.map(J => `<th class="${auj(J).trim()}"><button type="button" class="eqp-jb" data-eqp-jour="${J.date}" title="Ouvrir le planogramme du jour">${esc(court(J.date))}</button>${J.date === P.aujourdhui ? '<span class="sub">aujourd’hui</span>' : ''}</th>`).join('')}<th class="num">Heures</th><th class="num">Coût</th></tr>`;
+    const pal = `<tr class="eqp-pal"><th class="eqp-pal-t">Budget du jour<span>personnes et heures</span></th>${CJ.map((C, i) => { const n = C.pct != null && C.h > 0 ? niveau(P, C.pct) : null;
+      return `<th class="eqp-pd${auj(P.jours[i])}"><i class="eqp-rib ${n || 'vide'}" aria-hidden="true"></i><span class="eqp-pd-in">${n ? `<span class="v">${fP(C.pct)}</span><span class="w${n === 'ok' ? '' : ' hors'}">${motPalier(P, n)}</span>${C.coutAbs && C.objectif ? `<span class="a">dont ${fPt(C.coutAbs / C.objectif * 100)} d’absence</span>` : ''}` : '<span class="v">—</span>'}<span class="s">${C.presents} pers.${C.nAbs ? ` (+${C.nAbs} abs.)` : ''}, ${fH(C.h)}</span></span></th>`; }).join('')}<th class="num eqp-pd-tot">${fH(h)}</th><th class="num eqp-pd-tot">${fE(cout)}</th></tr>`;
+    const lin = nSv && CJ[0] ? CJ[0].lin : [];
+    const pistes = lin.map((l, k) => `<tr class="eqp-lin${k ? '' : ' prem'}"><td>${esc(l.nom)}</td>${P.jours.map((J, i) => { const x = CJ[i].lin[k] || { cv: [], trous: [], vide: false };
+        return `<td class="${auj(J).trim()}${x.vide || x.trous.length ? ' trou-c' : ''}"><span class="eqp-mini l">${ouv(i)}${x.cv.map(([a, b]) => `<span class="eqp-cv" style="left:${X(a)};width:${W(a, b)}"></span>`).join('')}${x.vide ? '<span class="eqp-trou" style="left:0;width:100%"></span>' : ''}${x.trous.map(([a, b]) => `<span class="eqp-trou" style="left:${X(a)};width:${W(a, b)}" title="${hh(a)}–${hh(b)}"></span>`).join('')}</span>${x.vide ? '<span class="eqp-tr">personne</span>' : x.trous.length ? `<span class="eqp-tr">${x.trous.map(([a, b]) => hcl(a) + '–' + hcl(b)).join(', ')}</span>` : ''}</td>`; }).join('')}<td></td><td></td></tr>`).join('');
+    const vide = nSv ? '' : (() => {
+      const taux = (P.employes || []).filter(e => e.actif && e.taux > 0).map(e => e.taux), moy = taux.length ? taux.reduce((a, b) => a + b, 0) / taux.length : 0, bud = ca ? P.budget.cible / 100 * ca : 0;
+      return `<div class="eqp-vide7"><b>Aucun service au planning cette semaine.</b> Cliquez une case pour ajouter un service.${bud ? `<div class="eqp-vide7-b">Budget de la semaine à ${String(P.budget.cible).replace('.', ',')} % : <b>${fE(bud)}</b> de personnel pour ${fE(ca)} de CA prévu${moy ? `, soit environ <b>${fH(bud / moy)}</b> au taux moyen de l’équipe (${fEh(moy)})` : ''}.</div>` : ''}</div>`;
+    })();
+    const leg = lin.length ? '<span class="eqp-leg">' + (CJ.some(c => c.abs.length) ? '<span><i class="ab"></i>absence payée : le coût reste</span><span><i class="rp"></i>remplaçant·e : son coût s’ajoute</span>' : '') + '<span><i class="c"></i>quelqu’un du secteur est là</span><span><i class="t"></i>trou : comptoir vide pendant l’ouverture, ou secteur vide</span><span><i class="o"></i>ouverture (d’après les tickets)</span></span>' : '';
+    return vide + res + `<section class="card eqp-tab eqp-sem"><div class="eqp-table"><table><thead>${tete}${nSv ? pal + pistes : ''}</thead><tbody>${lignes}</tbody></table></div></section>
+      <p class="eqp-note eqp-note-l"><span>Un clic sur un service l’ouvre, sur une case vide en ajoute un, sur un jour l’ouvre en grand pour tracer les services à la souris. Le coût suit le taux horaire de TF Buddy.</span>${leg}</p>`;
+  }
+
+  function rendMois(P) {
+    const CJ = P.jours.map(J => calculJour(P, J, null)), b = P.budget;
+    const somme = f => CJ.reduce((a, c) => a + f(c), 0);
+    const h = somme(c => c.h), cout = somme(c => c.cout), ca = somme(c => c.objectif || 0), coutCa = somme(c => c.objectif ? c.cout : 0), hCa = somme(c => c.objectif ? c.h : 0);
+    const nSv = somme(c => c.sv.length);
+    const nb = x => { const r = Math.round(x * 2) / 2; return Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ','); };
+    const cl = (J, base) => { const g = dt(J.date).getDay(); return [base, g === 0 || g === 6 ? 'we' : '', J.date === P.aujourdhui ? 'auj' : ''].filter(Boolean).join(' '); };
+    const semaines = []; P.jours.forEach((J, i) => { const l = lundiDe(J.date), w = semaines[semaines.length - 1]; if (w && w.lundi === l) { w.i.push(i); } else { semaines.push({ lundi: l, i: [i] }); } });
+    const tete = `<tr><th>Employé</th>${P.jours.map(J => { const d = dt(J.date); return `<th class="${cl(J, 'eqp-mj')}"><button type="button" class="eqp-jb" data-eqp-jour="${J.date}" title="Ouvrir le ${esc(long(J.date))}"><span>${LETTRE[d.getDay()]}</span><b>${d.getDate()}</b></button></th>`; }).join('')}<th class="num">Heures</th><th class="num">Coût</th></tr>`;
+    const visible = e => e.actif !== false || CJ.some(c => c.sv.some(x => x.employe === e.id) || c.abs.some(x => x.employe === e.id));
+    const G = groupes(P, equipeDe(P)).map(([g, L]) => [g, L.filter(visible)]).filter(([, L]) => L.length);
+    const ligneSec = (g, L) => {
+      const ids = new Set(L.map(e => e.id)), hs = CJ.reduce((a, C) => a + C.sv.filter(x => ids.has(x.employe)).reduce((b, x) => b + (x.a - x.de) / 60, 0), 0);
+      const cs = CJ.reduce((a, C) => a + C.sv.filter(x => ids.has(x.employe)).reduce((b, x) => b + (x.a - x.de) / 60 * ((L.find(e => e.id === x.employe) || {}).taux || 0), 0), 0);
+      const cells = CJ.map((C, i) => { const n = new Set(C.sv.filter(x => ids.has(x.employe)).map(x => x.employe)).size, J = P.jours[i], trou = !n && g !== 'Sans poste' && C.ouv;
+        return `<td class="${cl(J, 'eqp-mc')}${trou ? ' trou' : ''}"${trou ? ` title="${esc(g)} : personne au planning ce jour-là"` : ''}>${n || (trou ? '0' : '')}</td>`; }).join('');
+      return `<tr class="eqp-msec"><td><b>${esc(g)}</b><span class="sub">${L.length} personne${L.length > 1 ? 's' : ''}</span></td>${cells}<td class="num">${hs ? fH(hs) : '—'}</td><td class="num">${hs ? fE(cs) : '—'}</td></tr>`;
+    };
+    const ligne = e => {
+      let hp = 0, cp = 0;
+      const cells = CJ.map((C, i) => {
+        const J = P.jours[i], L = C.sv.filter(x => x.employe === e.id), Ab = C.abs.filter(x => x.employe === e.id);
+        L.forEach(x => { hp += (x.a - x.de) / 60; cp += (x.a - x.de) / 60 * (e.taux || 0); });
+        Ab.forEach(x => { if (x.abs.payee) { hp += x.h; cp += x.cout; } });
+        const ouvert = st.edit && st.edit.mode === 'modal' && st.edit.date === J.date && st.edit.employe === e.id;
+        return `<td class="${cl(J, 'eqp-mc')}${e.actif === false ? '' : ' cliquable'}${ouvert ? ' on' : ''}" data-eqp-cell="${J.date}" data-emp="${e.id}">${Ab.map(x => `<button type="button" class="eqp-ms abs${x.abs.payee ? '' : ' np'}" data-eqp-abs="${x.abs.id}" title="${esc(court(J.date))} · ${esc(absLibelle(x.abs, x.part))} ${hh(x.de)}–${hh(x.a)}${x.rp ? ' · remplacement : ' + esc(x.rp.nom) : ''}">${ABS_MOTIFS[x.abs.motif].lettre}</button>`).join('')}${L.map(x => `<button type="button" class="eqp-ms ${x.de < 12 * 60 ? 'm' : 'a'}" data-eqp-svc="${x.id}" title="${esc(court(J.date))} · ${hh(x.de)}–${hh(x.a)}">${nb((x.a - x.de) / 60)}</button>`).join('')}</td>`;
+      }).join('');
+      return `<tr><td><div class="eqp-pers"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b class="eqp-fp-lien" data-eqp-fiche="${e.id}" role="button" tabindex="0" title="Ouvrir la fiche">${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(x => x.nom).join(', ') || 'aucun poste')}</span></span></div></td>${cells}<td class="num">${hp ? fH(hp) : '—'}</td><td class="num">${hp ? fE(cp) : '—'}</td></tr>`;
+    };
+    const lignes = G.map(([g, L]) => ligneSec(g, L) + L.map(ligne).join('')).join('') || `<tr><td colspan="${P.jours.length + 3}" class="eqp-vide-l">Aucun employé actif.</td></tr>`;
+    const parJour = `<tr class="tot"><td>Par jour<span class="sub">heures · budget</span></td>${CJ.map((C, i) => `<td class="${cl(P.jours[i], 'eqp-mc')}">${C.h ? nb(C.h) : '<span class="eqp-tiret">—</span>'}${C.pct != null && C.h > 0 ? `<i class="eqp-pt eqp-m-${niveau(P, C.pct)}" title="${fP(C.pct)} du CA prévu"></i>` : ''}</td>`).join('')}<td class="num">${fH(h)}</td><td class="num">${fE(cout)}</td></tr>`;
+    const parSem = `<tr class="tot eqp-msem"><td>Par semaine</td>${semaines.map(w => {
+      const C = w.i.map(i => CJ[i]), hw = C.reduce((a, c) => a + c.h, 0), caw = C.reduce((a, c) => a + (c.objectif || 0), 0), cw = C.reduce((a, c) => a + (c.objectif ? c.cout : 0), 0);
+      return `<td colspan="${w.i.length}"><button type="button" class="linklike" data-eqp-semaine="${w.lundi}" title="Voir la semaine du ${esc(long(w.lundi))}">${w.i.length < 7 ? '' : 'Sem. du '}${dt(w.lundi).getDate()}/${dt(w.lundi).getMonth() + 1}</button>${hw ? ' · ' + fH(hw) + (caw && cw ? ' ' + marq(P, cw / caw * 100, 'eqp-m-j') : '') : ''}</td>`;
+    }).join('')}<td></td><td></td></tr>`;
+    const vide = nSv ? '' : `<div class="eqp-vide7"><b>Aucun service au planning ce mois.</b> Préparez-le semaine par semaine : un clic sur une semaine l’ouvre, puis « Préparer la semaine » (recopier la précédente, ou le shift maker).</div>`;
+    // « À corriger » du mois : une entrée par semaine qui a, aujourd'hui ou plus tard, un jour au-dessus de la cible ou une
+    // section sans personne ou le comptoir vide (les linéaires de la semaine ; une semaine encore vide le dit) ; elle ouvre la semaine.
+    const corrM = P.jours.some(J => J.date >= P.aujourdhui) ? semaines.map(w => {
+      const fut = w.i.filter(i => P.jours[i].date >= P.aujourdhui); if (!fut.length) { return null; }
+      const it = [];
+      if (!fut.some(i => CJ[i].sv.length)) { it.push({ trou: true, txt: 'pas encore de planning' }); }
+      else {
+        fut.forEach(i => { const C = CJ[i], n = C.pct != null && C.h > 0 ? niveau(P, C.pct) : null; if (n && n !== 'ok') { it.push({ niv: n, txt: court(P.jours[i].date).toLowerCase() + ' ' + fP(C.pct) }); } });
+        const now = mn(P.maintenant) || 0;
+        fut.forEach(i => { const J = P.jours[i], j = court(J.date).toLowerCase();
+          CJ[i].lin.forEach(l => {
+            if (!l.comptoir && l.vide) { it.push({ trou: true, txt: l.nom.toLowerCase() + ' sans personne ' + j }); }
+            if (l.comptoir && l.trous.some(([, b2]) => J.date > P.aujourdhui || b2 > now)) { it.push({ trou: true, txt: 'comptoir vide ' + j }); }
+          }); });
+      }
+      return it.length ? { attr: `data-eqp-semaine="${w.lundi}"`, titre: 'Semaine du ' + dt(w.lundi).getDate() + '/' + (dt(w.lundi).getMonth() + 1), title: 'Voir la semaine du ' + long(w.lundi).toLowerCase(), items: it.length > 4 ? it.slice(0, 3).concat({ txt: 'et ' + (it.length - 3) + ' de plus' }) : it } : null;
+    }).filter(Boolean) : null;
+    const hPCa = somme(c => c.objectif ? c.hP : 0), bM = heuresBudget(P, ca, somme(c => c.objectif ? c.coutAbs : 0), coutCa, hCa, hPCa);
+    const metaM = `${fH(h)} planifiées${bM != null ? ' pour un budget de ' + fH(bM) : ''}, soit ${fN1(h / heuresEtp(P, 'mois'))} ETP`;
+    return vide + (nSv ? resume(P, { quoi: 'ce mois', h: hCa || h, hP: hPCa, cout: coutCa, coutAbs: somme(c => c.objectif ? c.coutAbs : 0), absHtml: absBloc(P, CJ), ca, src: srcCaJours(CJ), meta: metaM, corriger: corrM, ok: 'Rien à corriger d’ici la fin du mois.', sansCa: 'pour ces jours' }) + jaugeEtp(P, 'mois', 'CA par ETP du mois', hCa, ca) : '') + `<section class="card eqp-tab eqp-moi"><div class="eqp-table"><table><thead>${tete}${parJour}${parSem}</thead><tbody>${lignes}</tbody></table></div></section>
+      <p class="eqp-note">Groupé par section : sur la ligne de chaque section, le nombre de ses personnes au planning ce jour-là ; un <b class="eqp-trou-n">0</b> : personne de la section un jour d’ouverture. Dans chaque case, les heures du service : <span class="eqp-ms m">8</span> le matin (avant midi), <span class="eqp-ms a">6</span> l’après-midi. Un clic sur une case l’ouvre (adapter, retirer, ajouter quelqu’un sur le shift) ou ajoute un service ; un clic sur un jour l’ouvre en grand ; sur une semaine, la montre. Les points sous chaque jour suivent les paliers du budget (cible ${String(b.cible).replace('.', ',')} %, orange au-dessus, rouge au-dessus de ${String(b.rouge).replace('.', ',')} %, noir au-dessus de ${String(b.noir).replace('.', ',')} %).</p>`;
+  }
+
+  /** Le planning qui porte la date d'une modification : le jour ouvert en grand, sinon la semaine. */
+  function ctxEdition(ed) {
+    for (const P of st.vue === 'jour' ? [st.PJ, st.PS, st.PM] : st.vue === 'mois' ? [st.PM, st.PS, st.PJ] : [st.PS, st.PJ, st.PM]) { const J = P && P.jours.find(x => x.date === ed.date); if (J) { return [P, J]; } }
+    return [null, null];
+  }
+  /** Les heures proposées pour un nouveau service : le créneau de sa lettre ce jour-là (matrice A B C D), sinon le matin. */
+  const defautCreneau = () => [8 * 60, 12 * 60];
+  const MAX_LIGNES = 3;
+  /** L'état de la fenêtre. `lignes` : [{ id, de, a, prop }] triées (id 0 : un bloc à créer ; prop : le créneau proposé à
+   *  l'ouverture, que la première ligne tirée remplace tant qu'on n'y a pas touché) ; `act` : la ligne des gestes à une
+   *  ligne (un créneau, « Sur ce shift », noter) ; `retires` : les services retirés, supprimés à l'enregistrement.
+   *  ed.id, ed.de et ed.a sont ceux de la ligne active. */
+  function edition(o, lignes, act) {
+    const ed = Object.assign({ err: null, occupe: false, ajout: null }, o, { lignes, act: Math.max(0, act || 0), retires: [] });
+    ['id', 'de', 'a'].forEach(k => Object.defineProperty(ed, k, { enumerable: true, get() { return (ed.lignes[ed.act] || {})[k]; }, set(v) { if (ed.lignes[ed.act]) { ed.lignes[ed.act][k] = v; } } }));
+    return ed;
+  }
+  /** Les services d'une personne un jour, en lignes (sans ceux d'une absence, qui ne se tirent pas). */
+  const lignesDe = (J, emp) => servicesDe(J, null).filter(s => s.employe === emp && typeof s.id === 'number').map(s => ({ id: s.id, de: s.de, a: s.a })).sort((x, y) => x.de - y.de);
+  const lignesTri = L => L.slice().sort((x, y) => x.de - y.de || x.a - y.a);
+  /** La première ligne qui en recoupe une autre : [celle d'avant, elle], ou null. */
+  const lignesChev = L => { const T = L.slice().sort((x, y) => x.de - y.de || x.a - y.a); for (let i = 1; i < T.length; i++) { if (T[i].de < T[i - 1].a) { return [T[i - 1], T[i]]; } } return null; };
+  /** L'espace d'une ligne entre ses voisines (ou d'un point `q` entre les lignes), dans [H0, H1] : un quart d'heure reste
+   *  entre deux lignes (deux lignes qui se touchent ont leurs bords l'un sur l'autre, et ne font pas une coupure) ; une
+   *  ligne déjà plus près de sa voisine au planning garde sa place. */
+  const lignesBornes = (L, l, q, H0, H1) => { const A = L.filter(x => x !== l), d = l ? l.de : q, f = l ? l.a : q, lo = Math.max(H0, ...A.filter(x => x.a <= d).map(x => x.a + 15)), hi = Math.min(H1, ...A.filter(x => x.de >= f).map(x => x.de - 15)); return l ? [Math.min(lo, l.de), Math.max(hi, l.a)] : [lo, hi]; };
+  const lignesH = L => L.reduce((x, l) => x + l.a - l.de, 0) / 60;
+  const lignesTxt = L => lignesTri(L).map(l => hh(l.de) + '–' + hh(l.a)).join(' + ');
+  /** Ce qui change par rapport au planning lu (`sv` : les services du jour). `prop` : compter aussi le créneau proposé. */
+  const edChange = (ed, sv, prop) => ed.retires.length > 0 || ed.lignes.some(l => { if (l.prop && !prop) { return false; } const o = l.id ? sv.find(s => s.id === l.id) : null; return !o || o.de !== l.de || o.a !== l.a; });
+  /**
+   * Les écritures d'un enregistrement, dans un ordre que TF Buddy accepte (il refuse un service qui en recoupe un autre de
+   * la personne) : les retraits, puis les services déplacés — chacun quand sa place est libre, celui qui s'éloigne avant
+   * celui qui prend sa place —, puis les blocs ajoutés. `sv` : les services de la personne au planning lu.
+   */
+  const edOps = (lignes, retires, sv) => { const ops = retires.map(id => { const o = sv.find(s => s.id === id) || {}; return { m: 'DELETE', id, de: o.de, a: o.a }; }), pos = new Map(sv.filter(s => !retires.includes(s.id)).map(s => [s.id, [s.de, s.a]])); let att = lignes.filter(l => { const o = l.id ? pos.get(l.id) : null; return l.id && (!o || o[0] !== l.de || o[1] !== l.a); }); while (att.length) { let k = att.findIndex(l => ![...pos].some(([id, [d, f]]) => id !== l.id && l.de < f && l.a > d)); if (k < 0) { k = 0; } const l = att.splice(k, 1)[0]; ops.push({ m: 'PATCH', id: l.id, de: l.de, a: l.a }); pos.set(l.id, [l.de, l.a]); } lignes.filter(l => !l.id).sort((x, y) => x.de - y.de).forEach(l => ops.push({ m: 'POST', de: l.de, a: l.a })); return ops; };
+  function ouvrirEdition(o) {
+    const [P, J] = ctxEdition(o); if (!P) { return; }
+    let emp = o.employe || null, err = null;
+    const s = o.id ? (J.services || []).find(x => x.id === o.id) : null;
+    if (o.id) { if (!s) { return; } emp = s.employe; }
+    const L = emp ? lignesDe(J, emp) : [];
+    let act = o.id ? L.findIndex(l => l.id === o.id) : -1;
+    if (o.id) {
+      if (act < 0) { L.push({ id: s.id, de: mn(s.de), a: mn(s.a) }); act = L.length - 1; }
+      if (o.de != null) { L[act].de = o.de; L[act].a = o.a; }
+    } else {
+      // Un nouveau bloc : les heures données (une ligne tracée au jour), sinon le créneau proposé s'il est libre.
+      const [de, a] = o.de != null ? [o.de, o.a] : defautCreneau(emp, o.date);
+      if (L.length >= MAX_LIGNES) { act = 0; if (o.de != null) { err = MAX_LIGNES_DIT; } }
+      else if (o.de != null || !L.some(l => de < l.a && a > l.de)) { const l = { id: 0, de, a }; if (o.de == null) { l.prop = true; } L.push(l); L.sort((x, y) => x.de - y.de); act = L.indexOf(l); }
+      else { act = 0; }
+    }
+    st.edit = edition({ mode: o.mode, employe: emp, choisir: !o.id && !o.employe, date: J.date, err }, L, act);
+    rendre();
+  }
+  const MAX_LIGNES_DIT = 'Trois lignes au plus par jour : retirez-en une pour en tirer une autre.';
+  /** La personne ou le jour changés dans « Ajouter un service » : ses services de ce jour redeviennent les lignes. */
+  function edRecharger(ed, ch) {
+    Object.assign(ed, ch);
+    const [, J] = ctxEdition(ed), neufs = ed.lignes.filter(l => !l.id && (ed.toucheHeures || !ed.employe)), L = ed.employe && J ? lignesDe(J, ed.employe) : [];
+    if (!ed.toucheHeures && ed.employe) { const [de, a] = defautCreneau(ed.employe, ed.date); if (L.length < MAX_LIGNES && !L.some(l => de < l.a && a > l.de)) { neufs.push({ id: 0, de, a, prop: true }); } }
+    ed.lignes = lignesTri(L.concat(neufs)); ed.retires = []; ed.act = Math.max(0, ed.lignes.findIndex(l => !l.id));
+    if (!ed.lignes.length) { const [de, a] = defautCreneau(ed.employe, ed.date); ed.lignes = [{ id: 0, de, a, prop: true }]; ed.act = 0; }
+    rendre();
+  }
+  /** Rouvre la fenêtre du service gardé dans st.ouvrir, une fois le planning relu (ou la personne suivante). */
+  function rouvrirSi() {
+    const o = st.ouvrir; if (!o) { return; }
+    const [P] = ctxEdition(o); if (!P) { return; }
+    st.ouvrir = null;
+    if (o.suivre) { ouvrirPersonne(o.employe, o.date); } else { ouvrirEdition(o); }
+    if (o.err && st.edit) { st.edit.err = o.err; rendre(); }
+  }
+  /** Une personne, ce jour : son premier service s'il y en a un, sinon un nouveau au créneau de sa lettre. */
+  function ouvrirPersonne(emp, date) {
+    const [P, J] = ctxEdition({ date }); if (!P) { return; }
+    const s = (J.services || []).filter(x => x.employe === emp).sort((x, y) => mn(x.de) - mn(y.de))[0];
+    ouvrirEdition({ mode: 'modal', id: s ? s.id : 0, employe: emp, date });
+  }
+  /** Passer à une autre personne dans la fenêtre ; une modification non enregistrée est d'abord confirmée. */
+  function allerPersonne(emp) {
+    const ed = st.edit; if (!ed || ed.occupe || !emp || emp === ed.employe) { return; }
+    const [P, J] = ctxEdition(ed); if (!P) { return; }
+    const modifie = edChange(ed, servicesDe(J, null), false);
+    if (modifie) { confirmer('Passer à une autre personne ?', 'Les heures en cours ne sont pas enregistrées.', 'Passer quand même').then(ok => { if (ok && st.edit === ed) { ouvrirPersonne(emp, ed.date); } }); return; }
+    ouvrirPersonne(emp, ed.date);
+  }
+  const DUREES = P => P.durees || { min: 4, max: 8 };
+  const motifDuree = (P, h) => h === 'court' ? 'moins de ' + fH(DUREES(P).min) : h === 'long' ? 'plus de ' + fH(DUREES(P).max) : '';
+  const horsLignes = (L, min, max) => { const d = L.reduce((x, l) => x + l.a - l.de, 0) / 60; return !L.length ? '' : d < min ? 'court' : d > max ? 'long' : ''; };
+  const horsEd = (P, L) => horsLignes(L, DUREES(P).min, DUREES(P).max);
+  const motifEd = (P, h, L) => motifDuree(P, h) + (h && L.length > 1 ? ' au total' : '');
+  const signeE = x => (Math.round(x) >= 0 ? '+' : '−') + fE(Math.abs(x));
+  /** L'échelle de la fenêtre : de 4 h à 20 h, élargie à l'ouverture et aux services du jour. */
+  function echelleEd(C, ed) {
+    let a = 4 * 60, b = 20 * 60;
+    [...C.sv, ...(ed.lignes || [ed])].forEach(s => { a = Math.min(a, Math.floor(s.de / 60) * 60); b = Math.max(b, Math.ceil(s.a / 60) * 60); });
+    if (C.ouv) { a = Math.min(a, Math.floor(C.ouv[0] / 60) * 60); b = Math.max(b, Math.ceil(C.ouv[1] / 60) * 60); }
+    return [Math.max(0, a), Math.min(24 * 60, b)];
+  }
+  /** Ce qu'un horaire fait au comptoir : { ok, txt } ou null (rien ne change, ou pas de comptoir). */
+  function effetComptoir(C0, C) {
+    const a0 = C0.lin.find(l => l.comptoir), a1 = C.lin.find(l => l.comptoir); if (!a0 || !a1) { return null; }
+    const tot = L => L.reduce((x, [a, b]) => x + b - a, 0), liste = L => L.map(([a, b]) => hc(a) + ' à ' + hc(b)).join(', ');
+    if (a0.vide && !a1.vide) { return { ok: true, txt: 'quelqu’un au comptoir ce jour' + (a1.trous.length ? ' ; vide de ' + liste(a1.trous) : '') }; }
+    if (tot(a1.trous) < tot(a0.trous)) { return { ok: true, txt: a1.trous.length ? 'réduit le trou du comptoir ; reste ' + liste(a1.trous) : 'comble le comptoir de ' + liste(a0.trous) }; }
+    if (tot(a1.trous) > tot(a0.trous) || (!a0.vide && a1.vide)) { return { ok: false, txt: a1.vide ? 'plus personne au comptoir ce jour' : 'ouvre un trou au comptoir : ' + liste(a1.trous) }; }
+    if (a1.trous.length) { return { ok: false, txt: 'le comptoir reste vide de ' + liste(a1.trous) }; }
+    return null;
+  }
+  /** La semaine de la date, si un planning lu la porte en entier : le budget et les heures de la personne, avant et après. */
+  function semaineEd(ed) {
+    const l = lundiDe(ed.date), src = [st.PS, st.PM, st.PJ].find(P => P && P.jours.filter(J => lundiDe(J.date) === l).length === 7);
+    if (!src) { return null; }
+    const Js = src.jours.filter(J => lundiDe(J.date) === l), r = { c0: 0, c1: 0, ca: 0, h0: 0, h1: 0, jours: new Set() };
+    Js.forEach(J => {
+      const A = calculJour(src, J, null), B = calculJour(src, J, ed);
+      if (A.objectif) { r.ca += A.objectif; r.c0 += A.cout; r.c1 += B.cout; }
+      A.sv.filter(s => s.employe === ed.employe).forEach(s => { r.h0 += (s.a - s.de) / 60; });
+      B.sv.filter(s => s.employe === ed.employe).forEach(s => { r.h1 += (s.a - s.de) / 60; r.jours.add(J.date); });
+    });
+    return Object.assign(r, { P: src, pct0: r.ca ? r.c0 / r.ca * 100 : null, pct1: r.ca ? r.c1 / r.ca * 100 : null,
+      repos: Js.filter(J => !r.jours.has(J.date)).map(J => JOURS[dt(J.date).getDay()]) });
+  }
+  /** Le corps de la fenêtre. */
+  const servicePasse = (date, a) => { const n = new Date(); return date < AUJ || (date === AUJ && a <= n.getHours() * 60 + n.getMinutes()); };
+  function editeur(P, J, ed) {
+    const eq = equipeDe(P), e = ed.employe ? (eq.get(ed.employe) || { nom: 'Employé ' + ed.employe, postes: [] }) : null;
+    const C0 = calculJour(P, J, null), C = calculJour(P, J, ed), jourNom = JOURS[dt(ed.date).getDay()];
+    const Ls = ed.lignes, coupe = Ls.length > 1, origDe = l => l.id ? C0.sv.find(s => s.id === l.id) : null;
+    // Ses services au planning que la fenêtre porte (les lignes et les retirés), et ce qui change.
+    const origs = lignesTri(Ls.filter(l => l.id).map(l => l.id).concat(ed.retires).map(id => C0.sv.find(s => s.id === id)).filter(Boolean));
+    const orig = origDe(Ls[ed.act] || {}), change = edChange(ed, C0.sv, true);
+    const prenom = e ? esc(e.nom.split(' ')[0]) : '', hors = horsEd(P, Ls);
+    const chev = lignesChev(Ls);
+    const cartes = `<div class="eqp-fo-cartes seule"><div class="eqp-fo-carte on${hors ? ' rouge' : ''}"><span class="eqp-fo-radio"></span><span class="t">Sur mesure${coupe ? ' · horaire coupé' : ''}<span>${lignesTxt(Ls)} · <i${hors ? ' class="r"' : ''}>${fH(lignesH(Ls))}</i></span></span><span class="prix">${e ? signeE(C.cout - C0.cout) : ''}</span><span class="d">${[hors ? `<span class="ko">${esc(motifEd(P, hors, Ls))}</span>` : '', (x => x ? `<span class="${x.ok ? 'bon' : ''}">${x.ok ? '✓ ' : ''}${esc(x.txt)}</span>` : '')(e ? effetComptoir(C0, C) : null), e && C.objectif ? `<span>${jourNom} ${marq(P, C.pct)} · la ligne ci-dessous</span>` : '<span>la ligne ci-dessous</span>'].filter(Boolean).join('')}</span></div></div>`;
+    // La ligne à tirer, et qui est là ce jour, à la même échelle.
+    const [H0, H1] = echelleEd(C0, ed), X = m => ((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0) * 100).toFixed(2) + '%', W = (a, b) => ((Math.min(H1, b) - Math.max(H0, a)) / (H1 - H0) * 100).toFixed(2) + '%';
+    const ouv = C.ouv ? `<span class="eqp-fo-ouv" style="left:${X(C.ouv[0])};width:${W(C.ouv[0], C.ouv[1])}"></span>` : '';
+    let grille = ''; for (let t = H0 + 60; t < H1; t += 60) { grille += `<span class="h" style="left:${X(t)}"></span>`; } for (let t = H0 + 30; t < H1; t += 60) { grille += `<span class="hh" style="left:${X(t)}"></span>`; }
+    let axe = ''; for (let t = H0; t <= H1; t += 60) { axe += `<i style="left:${X(t)}">${t / 60} h</i>`; }
+    const fant = origs.filter(o => { const l = Ls.find(x => x.id === o.id); return !l || l.de !== o.de || l.a !== o.a; }).map(o => `<span class="eqp-fo-fant" style="left:${X(o.de)};width:${W(o.de, o.a)}" title="Avant : ${hh(o.de)}–${hh(o.a)}"></span>`).join('');
+    const trace = `<div class="eqp-fo-trace${coupe ? ' pl' : ''}" data-eqp-trace="1" data-h0="${H0}" data-h1="${H1}">${ouv}${grille}${fant}<span data-eqp-lg="1">${traceLignes(P, Ls, H0, H1)}</span></div>`;
+    const D = DUREES(P);
+    const autresL = C0.sv.filter(s => s.employe !== ed.employe).sort((x, y) => x.de - y.de || x.a - y.a);
+    const dansSec = id => { if (!st.edSection) { return false; } const g = groupes(P, eq).find(([n]) => n === st.edSection); return !!g && g[1].some(x => x.id === id); };
+    const lignesQui = autresL.map(s => { const p2 = persSv(eq, s); return `<div class="eqp-fo-l${dansSec(s.employe) ? ' sec' : ''}"><span>${esc(p2.nom)}</span><div class="eqp-fo-p">${ouv}<span class="eqp-fo-b" style="left:${X(s.de)};width:${W(s.de, s.a)}">${hh(s.de)}–${hh(s.a)}</span></div></div>`; }).join('');
+    const c0 = C0.lin.find(l => l.comptoir), c1 = C.lin.find(l => l.comptoir);
+    const comble = c0 && c1 ? c0.trous.flatMap(([x, y]) => trous(c1.trous, x, y)) : [];
+    const ligneCpt = c1 ? `<div class="eqp-fo-l cpt"><span>Comptoir</span><div class="eqp-fo-p">${ouv}${c1.cv.map(([a, b]) => `<span class="eqp-fo-b cv" style="left:${X(a)};width:${W(a, b)}"></span>`).join('')}${comble.map(([a, b]) => `<span class="eqp-fo-b comble" style="left:${X(a)};width:${W(a, b)}">comblé</span>`).join('')}${c1.trous.map(([a, b]) => `<span class="eqp-fo-b trou" style="left:${X(a)};width:${W(a, b)}" title="Personne au comptoir ${hh(a)}–${hh(b)}"></span>`).join('')}</div></div>` : '';
+    const lS = st.edSection ? C.lin.find(l => !l.comptoir && l.nom === st.edSection) : null;
+    const ligneSec = lS ? `<div class="eqp-fo-l cpt"><span>${esc(lS.nom)}</span><div class="eqp-fo-p">${ouv}${lS.vide ? `<span class="eqp-fo-b trou" style="left:0;width:100%" title="Personne de ce secteur ce jour"></span>` : lS.cv.map(([a, b]) => `<span class="eqp-fo-b cv" style="left:${X(a)};width:${W(a, b)}"></span>`).join('')}</div></div>` : '';
+    const plan = `<div class="eqp-fo-plan"><div class="eqp-fo-axe">${axe}</div>
+      <div class="eqp-fo-tl"><span class="nom">${e ? prenom : 'La personne'}<small>tirez sa ligne</small></span>${trace}</div>
+      <p class="eqp-fo-regle" title="Au clavier : les flèches sur un bord (Maj : à l’heure)">Tirez du début à la fin, au quart d’heure ; tirez un bord pour ajuster. <span title="Chaque ligne est un service au planning, ${MAX_LIGNES} au plus par jour ; avec plusieurs lignes, la couleur juge le total du jour.">Une autre ligne dans un espace libre : horaire coupé.</span> <b>Verte de ${fH(D.min)} à ${fH(D.max)}</b> · <b class="r">rouge sous ${fH(D.min)} ou au-dessus de ${fH(D.max)}</b></p>
+      ${lignesQui || '<p class="eqp-note" style="margin:4px 0 0">Personne d’autre au planning ce jour.</p>'}${ligneCpt}${ligneSec}</div>`;
+    // L'effet : le comptoir et les secteurs, le budget du jour, celui de la semaine, ses heures.
+    const cp = e && change ? effetComptoir(C0, C) : null;
+    const secteurs = change ? C.lin.filter(l => !l.comptoir).map(l => { const l0 = C0.lin.find(x => x.nom === l.nom); return l0 && l0.vide && !l.vide ? `<em class="bon">${esc(l.nom)} : quelqu’un ce jour</em>` : l0 && !l0.vide && l.vide ? `<em class="ko">${esc(l.nom)} : plus personne ce jour</em>` : ''; }).join('') : '';
+    const S = e ? semaineEd(ed) : null, dC = C.cout - C0.cout, dH = lignesH(Ls) - lignesH(origs);
+    const effs = e ? `<div class="eqp-fo-effs">
+      <div class="${cp ? (cp.ok ? 'ok' : 'ko') : ''}"><span>Comptoir</span><b>${cp ? (cp.ok ? '<i class="eqp-fo-ok">✓</i>' : '') + esc(cp.txt) : (c1 && c1.trous.length ? 'vide de ' + c1.trous.map(([a, b]) => hc(a) + ' à ' + hc(b)).join(', ') : 'rien ne change')}</b>${secteurs}</div>
+      <div><span>Budget du ${jourNom}</span>${C.objectif ? `<b>${marq(P, C0.pct)} → ${marq(P, C.pct)}</b><em>${signeE(dC)} · cible ${String(P.budget.cible).replace('.', ',')} %</em>` : '<b>—</b><em>pas de CA ce jour</em>'}</div>
+      <div><span>Budget de la semaine</span>${S && S.ca ? `<b>${marq(P, S.pct0)} → ${marq(P, S.pct1)}</b><em>${dH >= 0 ? '+' : '−'}${fH(Math.abs(dH))} au planning</em>` : `<b>—</b><em>${S ? 'pas de CA prévu cette semaine' : 'la semaine n’est pas lue ici'}</em>`}</div>
+      <div><span>${prenom} cette semaine</span>${S ? `<b class="eqp-num">${fH(S.h0)} → ${fH(S.h1)}</b><em>${S.jours.size} jour${S.jours.size > 1 ? 's' : ''}${S.repos.length ? ', repos ' + esc(S.repos.join(', ')) : ', aucun repos'}</em>` : '<b>—</b>'}</div></div>` : '';
+    // Ceux du même shift (un service ouvert) : les ouvrir, les retirer, ajouter quelqu'un sur ces heures.
+    const meme = C0.sv.filter(s => s.id !== ed.id && s.employe !== ed.employe && s.de < ed.a && s.a > ed.de).sort((x, y) => x.de - y.de);
+    const libres = (P.employes || []).filter(x => x.actif !== false && x.id !== ed.employe && !C0.sv.some(s => s.employe === x.id && s.de < ed.a && s.a > ed.de) && !C0.abs.some(a => a.employe === x.id));
+    let ajoutEffet = '';
+    if (ed.ajout) { const Ca = calculJour(P, J, { id: 0, employe: ed.ajout, date: J.date, de: ed.de, a: ed.a }); ajoutEffet = `<span class="mu">+${fH((ed.a - ed.de) / 60)} · +${fE(Ca.cout - C0.cout)}${Ca.objectif ? ' · budget du jour ' + marq(P, Ca.pct) : ''}</span>`; }
+    const shift = ed.id ? `<div class="eqp-fo-sec eqp-shift"><div class="eqp-opt-g">Sur ce shift · ${hh(ed.de)}–${hh(ed.a)}</div>
+        ${meme.length ? meme.map(x => { const p2 = persSv(eq, x); if (x.ext) { return `<div class="eqp-shift-l"><span><b>${esc(p2.nom)}</b> <span class="mu">${hh(x.de)}–${hh(x.a)} · extérieur, remplace ${esc(prenomDe(eq, x.ext.employe))}</span></span><span class="eqp-sp"></span><button type="button" class="linklike" data-eqp-abs="${x.ext.id}">Ouvrir l’absence</button></div>`; } return `<div class="eqp-shift-l"><span><b>${esc(p2.nom)}</b> <span class="mu">${hh(x.de)}–${hh(x.a)}</span></span><span class="eqp-sp"></span><button type="button" class="linklike" data-eqp-ouvrir-svc="${x.id}">Ouvrir</button><button type="button" class="btn btn--sm btn--danger" data-eqp-retirer="${x.id}" data-nom="${esc(p2.nom)}"${ed.occupe ? ' disabled' : ''}>Retirer</button></div>`; }).join('') : '<p class="eqp-note" style="margin:4px 0 0">Personne d’autre sur ces heures.</p>'}
+        <div class="eqp-shift-aj"><select data-eqp-ajout-sel="1"${libres.length ? '' : ' disabled'}><option value="">${libres.length ? '+ Ajouter une personne sur ce shift' : 'Toute l’équipe est déjà là'}</option>${libres.map(x => `<option value="${x.id}"${x.id === ed.ajout ? ' selected' : ''}>${esc(x.nom)}${(x.postes || []).length ? ' · ' + esc(x.postes[0].nom) : ''}</option>`).join('')}</select>${ed.ajout ? `<button type="button" class="btn btn--sm" data-eqp-ajout-ok="1"${ed.occupe ? ' disabled' : ''}>Ajouter ${esc(((eq.get(ed.ajout) || {}).nom || '').split(' ')[0])} ${hh(ed.de)}–${hh(ed.a)}</button>` : ''}</div>${ajoutEffet ? `<div class="eqp-shift-ef">${ajoutEffet}</div>` : ''}</div>` : '';
+    const choisir = ed.choisir ? `<div class="eqp-fo-sec eqp-ed-ch"><label class="eqp-f">Qui <select data-eqp-ed-emp="1"><option value="">— choisir —</option>${(P.employes || []).filter(x => x.actif !== false).map(x => `<option value="${x.id}"${x.id === ed.employe ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></label><label class="eqp-f">Jour <select data-eqp-ed-date="1">${P.jours.map(x => `<option value="${x.date}"${x.date === ed.date ? ' selected' : ''}>${esc(long(x.date).replace(/ \d{4}$/, ''))}</option>`).join('')}</select></label></div>` : '';
+    const G = groupes(P, eq).map(([g, L]) => [g, L.filter(x => x.actif !== false || C0.sv.some(s2 => s2.employe === x.id))]).filter(([, L]) => L.length);
+    const sec = st.edSection && G.some(([g]) => g === st.edSection) ? st.edSection : null;
+    const file = (sec ? G.filter(([g]) => g === sec) : G).flatMap(([, L]) => L), iF = file.findIndex(x => x.id === ed.employe);
+    const suivant = iF >= 0 && iF < file.length - 1 ? file[iF + 1] : null, avant = iF > 0 ? file[iF - 1] : null;
+    const auPl = id => C0.sv.filter(s2 => s2.employe === id).sort((x, y) => x.de - y.de);
+    const nav = e ? `<div class="eqp-fo-nav">
+      <div class="eqp-fo-secs" role="group" aria-label="Sections"><button type="button" class="eqp-fo-sc${sec ? '' : ' on'}" data-eqp-fo-section="">Toute l’équipe <span>${new Set(C0.sv.map(x => x.employe)).size}/${G.reduce((a, [, L]) => a + L.length, 0)}</span></button>${G.map(([g, L]) => `<button type="button" class="eqp-fo-sc${sec === g ? ' on' : ''}" data-eqp-fo-section="${esc(g)}">${esc(g)} <span>${L.filter(x => auPl(x.id).length).length}/${L.length}</span></button>`).join('')}</div>
+      <div class="eqp-fo-pers"><button type="button" class="btn btn--icon" data-eqp-fo-aller="${avant ? avant.id : ''}"${avant ? '' : ' disabled'} aria-label="Personne précédente">‹</button>
+        <div class="eqp-fo-pl">${file.map(x => { const L = auPl(x.id); return `<button type="button" class="eqp-fo-pc${x.id === ed.employe ? ' on' : ''}${L.length ? ' a' : ''}" data-eqp-fo-aller="${x.id}"><b>${esc(x.nom.split(' ')[0])}</b><small>${L.length ? L.map(y => hc(y.de) + '–' + hc(y.a)).join(', ') : 'repos'}</small></button>`; }).join('')}</div>
+        <button type="button" class="btn btn--icon" data-eqp-fo-aller="${suivant ? suivant.id : ''}"${suivant ? '' : ' disabled'} aria-label="Personne suivante">›</button><span class="eqp-fo-pos">${iF + 1}/${file.length}</span></div></div>` : '';
+    const res = `${e ? '<b>' + prenom + '</b> · ' : ''}${esc(court(ed.date))} · ${lignesTxt(Ls)} · ${fH(lignesH(Ls))}${e ? ' · ' + signeE(dC) : ''}${hors ? `<span class="tag-r">${esc(motifEd(P, hors, Ls))}</span>` : ''}`;
+    return `<div class="eqp-fo-tete">${e ? `<span class="eqp-av">${esc(ini(e.nom))}</span>` : ''}<div><b>${e ? esc(e.nom) : 'Ajouter un service'}</b><span class="sub">${e ? esc((e.postes || []).map(x => x.nom).join(', ') || 'aucun poste') + ' · ' : ''}${esc(long(ed.date).replace(/ \d{4}$/, ''))}${origs.length ? ' · ' + lignesTxt(origs) + ' au planning' : ed.id ? '' : ' · nouveau service'}</span></div>${e && (ed.id || origs.length) ? '<button type="button" class="btn btn--sm eqp-fo-hor sd-soon" disabled title="En construction">Absente ou en congé <small>en construction</small></button>' : ''}${e && ed.id && orig && servicePasse(ed.date, orig.a) ? `<button type="button" class="btn btn--sm btn--ghost eqp-fo-hor" data-eqp-noter-sv="${ed.id}" data-emp="${ed.employe}" data-date="${esc(ed.date)}" data-de="${hh(orig.de)}" data-a="${hh(orig.a)}" title="Sa note de 1 à 5, avec un mot, dans sa fiche">Noter ce service</button>` : ''}<button type="button" class="eqp-fo-x" data-eqp-annuler="1" aria-label="Fermer">×</button></div>
+      ${nav}${choisir}${cartes}${plan}${effs}
+      ${chev ? `<p class="eqp-fo-err" role="alert">${hh(chev[1].de)}–${hh(chev[1].a)} chevauche son service de ${hh(chev[0].de)} à ${hh(chev[0].a)} : adaptez les heures.</p>` : ''}${ed.err ? `<p class="eqp-fo-err" role="alert">${esc(ed.err)}</p>` : ''}
+      <div class="eqp-fo-pied"><span class="eqp-fo-res">${res}</span>${ed.id && !coupe ? `<button type="button" class="btn btn--danger" data-eqp-suppr="1"${ed.occupe ? ' disabled' : ''}>Retirer ${prenom} du shift</button>` : ''}<button type="button" class="btn btn--ghost" data-eqp-annuler="1"${ed.occupe ? ' disabled' : ''}>${!change ? 'Fermer' : 'Annuler'}</button><button type="button" class="btn btn--primary${ed.occupe ? ' is-busy' : ''}" data-eqp-ok="1"${ed.occupe || !change || !ed.employe || chev ? ' disabled' : ''}>${ed.occupe ? 'Enregistrement…' : origs.length || ed.id ? 'Enregistrer' : coupe ? 'Ajouter les ' + Ls.length + ' blocs' : 'Ajouter le service'}</button>${suivant ? `<button type="button" class="btn btn--primary" data-eqp-ok-suivant="${suivant.id}"${ed.occupe || !ed.employe || chev ? ' disabled' : ''}>${change ? (origs.length || ed.id ? 'Enregistrer' : 'Ajouter') + ' et suivant' : 'Suivant'} : ${esc(suivant.nom.split(' ')[0])} ›</button>` : ''}</div>
+      ${shift}`;
+  }
+  /** La fenêtre, au jour, à la semaine et au mois. */
+  function rendEditeurModal() {
+    const ed = st.edit; if (!ed || ed.mode !== 'modal') { return ''; }
+    const [P, J] = ctxEdition(ed); if (!P) { return ''; }
+    return `<div class="eqp-voile" data-eqp-fermer="1"><div class="eqp-fo card" role="dialog" aria-modal="true" aria-label="Le service" data-eqp-garde="1">${editeur(P, J, ed)}</div></div>`;
+  }
+  /** Les lignes de la piste : le trait, ses deux bords, ses heures, sa durée ; entre deux lignes, la coupure ; avec deux
+   *  lignes ou plus, « retirer » sous chacune. Rendu à l'ouverture, et pendant un geste (seule la piste bouge). */
+  function traceLignes(P, lignes, H0, H1) {
+    const L = lignesTri(lignes), X = m => ((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0) * 100).toFixed(2) + '%', W = (a, b) => ((Math.min(H1, b) - Math.max(H0, a)) / (H1 - H0) * 100).toFixed(2) + '%';
+    const h = horsEd(P, L), r = h ? ' rouge' : '', n = L.length;
+    return L.map((l, k) => {
+      const i = lignes.indexOf(l), p = k ? L[k - 1] : null, s = L[k + 1] || null, trou = p ? l.de - p.a : 0, qui = n > 1 ? ' du bloc ' + (k + 1) : '';
+      const coup = trou > 0 ? `<span class="eqp-fo-coup" style="left:${X(p.a)};width:${W(p.a, l.de)}" title="Coupure de ${fH(trou / 60)}"></span>${trou >= 120 ? `<span class="eqp-fo-coup-t" style="left:${X((p.a + l.de) / 2)}">coupure ${fH(trou / 60)}</span>` : ''}` : '';
+      return `${coup}<span class="eqp-fo-trait${r}" data-l="${i}" style="left:${X(l.de)};width:${W(l.de, l.a)}"></span>
+      <span class="eqp-fo-poi${r}" style="left:${X(l.de)}" role="slider" tabindex="0" aria-label="Début${qui}" aria-valuetext="${hh(l.de)}" data-eqp-poignee="de" data-l="${i}"></span>
+      <span class="eqp-fo-poi${r}" style="left:${X(l.a)}" role="slider" tabindex="0" aria-label="Fin${qui}" aria-valuetext="${hh(l.a)}" data-eqp-poignee="a" data-l="${i}"></span>
+      <span class="eqp-fo-bul de${r}${p && trou < 60 ? ' dr' : ''}" style="left:${X(l.de)}">${hh(l.de)}</span><span class="eqp-fo-bul a${r}${s && s.de - l.a < 60 ? ' ga' : ''}" style="left:${X(l.a)}">${hh(l.a)}</span>
+      ${n > 1 && l.a - l.de < 105 ? '' : `<span class="eqp-fo-dur${r}" style="left:${X((l.de + l.a) / 2)}">${esc(fH((l.a - l.de) / 60) + (h && n === 1 ? ' · ' + motifDuree(P, h) : ''))}</span>`}${n > 1 ? `<button type="button" class="eqp-fo-ret" style="left:${X((l.de + l.a) / 2)}" data-eqp-ligne-retirer="${i}" aria-label="Retirer le bloc ${hh(l.de)}–${hh(l.a)}">retirer</button>` : ''}`;
+    }).join('');
+  }
+  /** Tirer dans la fenêtre : un bord pour ajuster une ligne, la ligne (ou sa colonne) pour la déplacer, un espace libre
+   *  pour en ajouter une — elle remplace le créneau proposé tant qu'on n'y a pas touché. Une ligne reste entre ses
+   *  voisines. Au quart d'heure. Pendant le geste, seule la piste bouge ; au lâcher, la fenêtre se recalcule (l'effet). */
+  function traceDebut(ev) {
+    const ed = st.edit; if (ev.button !== 0 || !ed || ed.occupe || ev.target.closest('[data-eqp-ligne-retirer]')) { return; }
+    const [P] = ctxEdition(ed); if (!P) { return; }
+    const tr = ev.currentTarget, H0 = +tr.dataset.h0, H1 = +tr.dataset.h1, r = tr.getBoundingClientRect(), lg = tr.querySelector('[data-eqp-lg]');
+    const aMin = x => H0 + (x - r.left) / r.width * (H1 - H0), q15 = m => Math.max(H0, Math.min(H1, Math.round(m / 15) * 15));
+    const poi = ev.target.closest('[data-eqp-poignee]'), surTrait = ev.target.closest('.eqp-fo-trait'), x0 = aMin(ev.clientX);
+    let L = ed.lignes.map(l => Object.assign({}, l)), i = poi ? +poi.dataset.l : surTrait ? +surTrait.dataset.l : -1;
+    // Dans la colonne d'une ligne qu'on a déjà tirée (au-dessus ou en dessous du trait) : c'est elle qu'on déplace.
+    if (i < 0) { i = L.findIndex(l => !l.prop && l.de < x0 && x0 < l.a); }
+    let g, l, lo, hi;
+    if (i >= 0) {
+      l = L[i]; [lo, hi] = lignesBornes(L, l, null, H0, H1);
+      g = { mode: poi ? poi.dataset.eqpPoignee : 'deplacer', de0: l.de, a0: l.a };
+    } else {
+      L = L.filter(x => !x.prop);
+      if (L.length >= MAX_LIGNES) { ed.err = MAX_LIGNES_DIT; rendre(); return; }
+      [lo, hi] = lignesBornes(L, null, q15(x0), H0, H1);
+      if (hi - lo < 15) { return; }
+      const q = Math.max(lo, Math.min(hi, q15(x0))); l = { id: 0, de: q, a: q }; L.push(l); g = { mode: 'nouveau', q };
+    }
+    ev.preventDefault();
+    if (tr.setPointerCapture) { try { tr.setPointerCapture(ev.pointerId); } catch (x) { /* rien */ } }
+    let bouge0 = false;
+    const borne = m => Math.max(lo, Math.min(hi, q15(m)));
+    const bouge = e2 => {
+      const m = aMin(e2.clientX); bouge0 = true;
+      if (g.mode === 'de') { l.de = Math.max(lo, Math.min(l.a - 15, q15(m))); }
+      else if (g.mode === 'a') { l.a = Math.min(hi, Math.max(l.de + 15, q15(m))); }
+      else if (g.mode === 'deplacer') { const w = g.a0 - g.de0; l.de = Math.max(lo, Math.min(hi - w, g.de0 + Math.round((m - x0) / 15) * 15)); l.a = l.de + w; }
+      else { const x = borne(m); l.de = Math.min(g.q, x); l.a = Math.max(g.q, x); }
+      if (lg && l.a > l.de) { lg.innerHTML = traceLignes(P, L, H0, H1); }
+    };
+    const fin = () => {
+      document.removeEventListener('pointermove', bouge); document.removeEventListener('pointerup', fin);
+      // Un simple clic ne change rien ; sur une ligne, il la choisit (« Sur ce shift » parle d'elle).
+      if (!bouge0 || l.a - l.de < 15) { if (i >= 0) { ed.act = i; } rendre(); return; }
+      delete l.prop; ed.lignes = lignesTri(L); ed.act = ed.lignes.indexOf(l); ed.toucheHeures = true; ed.err = null; rendre();
+    };
+    document.addEventListener('pointermove', bouge); document.addEventListener('pointerup', fin);
+  }
+  /** Après une écriture : relire, et rouvrir la fenêtre du service si on reste sur le shift. */
+  function apresEcriture(msg, rouvrir) {
+    st.edit = null; st.ouvrir = rouvrir || null;
+    if (st.vue === 'jour') { st.PJ = null; lirePlanning('jour'); }
+    if (st.vue === 'mois') { st.PM = null; lirePlanning('mois'); } else { st.PM = null; }
+    st.PS = null; lirePlanning('semaine');
+    if (msg) { flash('ok', msg); }
+  }
+  /** Les écritures d'une fenêtre à plusieurs lignes, l'une après l'autre (la route d'un service, inchangée). Un refus :
+   *  la suite ne part pas ; si une écriture est déjà passée, le planning est relu et la fenêtre rouverte, avec ce qui est
+   *  enregistré et ce qui ne l'est pas. Une issue incertaine n'est jamais renvoyée. */
+  function ecrireShifts(ops, msg, suite) {
+    const ed = st.edit; if (!ed || ed.occupe || !ops.length) { return; }
+    ed.occupe = true; ed.err = null; rendre();
+    let fait = 0;
+    const suivante = () => fait < ops.length ? envoyerMagasin(ops[fait].m, '/dashboard/equipe/service', ops[fait].corps).then(() => { fait++; return suivante(); }) : null;
+    Promise.resolve().then(suivante).then(() => apresEcriture(msg, suite || null))
+      .catch(e => {
+        if (!fait) { ed.occupe = false; ed.err = echec(ed, e, 'Rien n’est enregistré : '); rendre(); return; }
+        const o = ops[fait], txt = echec(ed, e, `${fait} écriture${fait > 1 ? 's' : ''} sur ${ops.length} enregistrée${fait > 1 ? 's' : ''} ; pas ${o.m === 'DELETE' ? 'le retrait de ' : ''}${o.lib} : `);
+        apresEcriture(null, { mode: 'modal', employe: ed.employe, date: ed.date, suivre: true, err: txt });
+      });
+  }
+  function ecrireShift(methode, corps, msg, rester, suite) {
+    const ed = st.edit; if (!ed || ed.occupe) { return; }
+    ed.occupe = true; ed.err = null; rendre();
+    envoyerMagasin(methode, '/dashboard/equipe/service', corps)
+      .then(() => apresEcriture(msg, suite || (rester && ed.id ? { mode: ed.mode, id: ed.id, date: ed.date } : null)))
+      .catch(e => { ed.occupe = false; ed.err = echec(ed, e, 'Rien n’est enregistré : '); rendre(); });
+  }
+
+  const fD = (n, d) => (Math.round(n * 10 ** d) / 10 ** d).toFixed(d).replace('.', ',');
+  const FP_ONGLETS = [['identite', 'Identité et contrat'], ['cout', 'Heures et coût'], ['evaluations', 'Évaluations'], ['ventes', 'Ventes'], ['competences', 'Compétences et postes']];
+  const FP_CHAMPS = ['prenom', 'nomFamille', 'affiche', 'langue', 'contrat', 'role', 'taux'];
+  // Les étoiles : une note entière telle quelle ; une moyenne arrondie au plus proche, 4,5 montrant 4 étoiles (pas 5).
+  const etoiles = (n, cl) => { const k = Math.max(0, Math.min(5, Math.floor((n || 0) + 0.25))); return `<span class="eqp-fp-et${cl ? ' ' + cl : ''}" aria-label="${k} sur 5">${'★'.repeat(k)}<i>${'★'.repeat(5 - k)}</i></span>`; };
+  const tauxLu = v => { const x = parseFloat(String(v == null ? '' : v).replace(/\s|€|\/h/g, '').replace(',', '.')); return Number.isFinite(x) ? x : null; };
+  function ouvrirFiche(id, onglet) {
+    st.fp = { id, onglet: onglet || 'identite', F: null, Ferr: null, EV: null, EVerr: null, VT: null, VTerr: null, mode: 'euros', tableau: false, survol: null, form: null, envoi: false, msg: null, note: null };
+    lireFiche(); fpCharger(); rendre();
+  }
+  function lireFiche() {
+    const f = st.fp; if (!f) { return; }
+    f.Ferr = null;
+    lire('/dashboard/equipe/personne', { id: f.id }).then(r => { if (st.fp !== f) { return; } f.F = r; f.form = fpForm(r.personne); })
+      .catch(e => { if (st.fp === f) { f.Ferr = e.message; } }).finally(rendre);
+  }
+  const fpForm = p => ({ prenom: p.prenom, nomFamille: p.nomFamille, affiche: p.affiche, langue: p.langue, contrat: p.contrat || '', role: p.role, taux: p.taux != null ? fD(p.taux, 2) : '' });
+  /** Ce que l'onglet ouvert doit lire : les évaluations, les ventes, ou le planning du mois (heures, coût, effet du taux). */
+  function fpCharger() {
+    const f = st.fp; if (!f) { return; }
+    if (f.onglet === 'evaluations' && !f.EV && !f.EVerr) { lire('/dashboard/equipe/personne/evaluations', { id: f.id }).then(r => { if (st.fp === f) { f.EV = r; } }).catch(e => { if (st.fp === f) { f.EVerr = e.message; } }).finally(rendre); }
+    if (f.onglet === 'competences' && !f.NV && !f.NVerr) { lireMagasin('/dashboard/equipe/personne/niveaux', { id: f.id }).then(r => { if (st.fp === f) { f.NV = r; } }).catch(e => { if (st.fp === f) { f.NVerr = e.message; f.NVrefus = !!(e.j && (e.j.refus || e.j.sansMagasin)); } }).finally(rendre); }
+    if (f.onglet === 'ventes' && !f.VT && !f.VTerr) { lire('/dashboard/equipe/personne/ventes', { id: f.id }).then(r => { if (st.fp === f) { f.VT = r; } }).catch(e => { if (st.fp === f) { f.VTerr = e.message; } }).finally(rendre); }
+    if ((f.onglet === 'cout' || f.onglet === 'identite') && (!st.PM || st.PM.du !== st.mois) && !st.Perr) { lirePlanning('mois'); }
+  }
+  /** Le mois au planning pour cette personne : ses heures et son coût par semaine, et les totaux du magasin. */
+  function fpMois(id) {
+    const P = st.PM; if (!P || P.du !== st.mois) { return null; }
+    const CJ = P.jours.map(J => calculJour(P, J, null)), e = equipeDe(P).get(id) || {};
+    // Une absence payée garde ses heures et son coût, à la part que paie le magasin (le salaire garanti), comme dans les
+    const sem = new Map(); let h = 0, n = 0, hEq = 0, hEqCa = 0, hAbs = 0;
+    CJ.forEach((C, i) => { const L = C.sv.filter(s => s.employe === id), hj = L.reduce((a, s) => a + (s.a - s.de) / 60, 0), l = lundiDe(P.jours[i].date);
+      const Ab = C.abs.filter(x => x.employe === id && x.abs.payee), ha = Ab.reduce((a, x) => a + x.h, 0), he = hj + Ab.reduce((a, x) => a + x.h * x.part, 0);
+      if (!sem.has(l)) { sem.set(l, { lundi: l, h: 0, n: 0, hEq: 0 }); } const w = sem.get(l); w.h += hj + ha; w.hEq += he; w.n += L.length; h += hj + ha; hEq += he; hAbs += ha; n += L.length; if (C.objectif) { hEqCa += he; } });
+    const taux = (P.employes || []).filter(x => x.actif !== false && x.taux > 0 && !x.franchise).map(x => x.taux);
+    return { P, e, h, hEq, hAbs, n, semaines: [...sem.values()], cout: hEq * (e.taux || 0), coutMag: CJ.reduce((a, C) => a + C.cout, 0),
+      ca: CJ.reduce((a, C) => a + (C.objectif || 0), 0), coutCa: CJ.reduce((a, C) => a + (C.objectif ? C.cout : 0), 0),
+      hCa: hEqCa,
+      moyTaux: taux.length ? taux.reduce((a, b) => a + b, 0) / taux.length : null };
+  }
+  const moisLib = () => { const d = dt(st.mois); return MOIS[d.getMonth()] + ' ' + d.getFullYear(); };
+  /** L'effet d'un nouveau taux sur le mois au planning (avant d'enregistrer). */
+  function fpEffet() {
+    const f = st.fp, p = f && f.F && f.F.personne; if (!p || !f.form) { return ''; }
+    const t = tauxLu(f.form.taux); if (t == null || p.taux == null || Math.abs(t - p.taux) < 0.005) { return ''; }
+    const M = fpMois(f.id); if (!M) { return `<span>Le planning ${esc(deNom(moisLib()))} se lit…</span>`; }
+    if (!M.h) { return `<span>Pas d’heure au planning ${esc(deNom(moisLib()))} pour cette personne : le taux ne change rien au mois.</span>`; }
+    const d = M.hEq * (t - p.taux), avant = M.ca ? M.coutCa / M.ca * 100 : null, apres = M.ca ? (M.coutCa + M.hCa * (t - p.taux)) / M.ca * 100 : null;
+    return `<span>Avec <b>${fD(t, 2)} €/h</b> : ${esc(moisLib())} au planning (${fH(M.h)}) coûte <b>${fE(M.cout + d)}</b>, soit <b>${d >= 0 ? '+' : '−'}${fE(Math.abs(d))}</b></span>${avant != null ? `<span>personnel / CA du mois : <b>${fP(avant) === fP(apres) ? fD(avant, 2) + ' % → ' + fD(apres, 2) + ' %' : fP(avant) + ' → ' + fP(apres)}</b> (cible ${String((M.P.budget || {}).cible || 17).replace('.', ',')} %)</span>` : ''}`;
+  }
+  const fpChange = () => { const f = st.fp, p = f && f.F && f.F.personne; if (!p || !f.form) { return {}; } const o = fpForm(p), c = {};
+    FP_CHAMPS.forEach(k => { if (k === 'taux') { const t = tauxLu(f.form.taux); if (t != null && (p.taux == null || Math.abs(t - p.taux) >= 0.005)) { c.taux = t; } } else if (String(f.form[k] || '').trim() !== String(o[k] || '').trim()) { c[k] = String(f.form[k] || '').trim(); } }); return c; };
+  function fpEnregistrer() {
+    const f = st.fp, p = f && f.F && f.F.personne; if (!p || f.envoi) { return; }
+    const c = fpChange(); if (!Object.keys(c).length) { return; }
+    if (f.form.taux !== '' && tauxLu(f.form.taux) == null) { f.msg = ['err', 'Le taux horaire doit être un nombre (par exemple 15,80).']; rendre(); return; }
+    const avant = {}; Object.keys(c).forEach(k => { avant[k] = p[k]; });
+    f.envoi = true; f.msg = null; rendre();
+    envoyerMagasin('PATCH', '/dashboard/equipe/personne', { id: f.id, champs: c, avant }).then(r => {
+      if (st.fp !== f) { return; }
+      f.F = r; f.form = fpForm(r.personne); f.msg = ['ok', r.inchange ? 'Rien n’avait changé.' : 'Enregistré dans TF Buddy.'];
+      if (!r.inchange) { st.PM = null; relireTout(); }
+    }).catch(e => { if (st.fp === f) { const o = {}; f.msg = ['err', e.code === 409 && !(e.j && e.j.refus) ? 'La fiche a changé entre-temps : elle est relue, recommencez.' : echec(o, e, 'Pas enregistré : '), o.connecter]; if (e.code === 409) { lireFiche(); } } })
+      .finally(() => { if (st.fp === f) { f.envoi = false; } rendre(); });
+  }
+  function fpNoter() {
+    const f = st.fp, n = f && f.note; if (!n || !n.note || f.envoi) { return; }
+    f.envoi = true; f.msg = null; rendre();
+    envoyerMagasin('POST', '/dashboard/equipe/personne/evaluation', { id: f.id, service: n.service, date: n.date, note: n.note, mot: n.mot || '' })
+      .then(r => { if (st.fp === f) { f.EV = r; f.msg = ['ok', n.ev ? 'Note modifiée.' : 'Note enregistrée.']; f.note = null; f.evInfo = null; } lireListe(); })
+      .catch(e => { if (st.fp === f) { const o = {}; f.msg = ['err', echec(o, e, 'Pas enregistrée : '), o.connecter]; } })
+      .finally(() => { if (st.fp === f) { f.envoi = false; } rendre(); });
+  }
+
+  function fpSupprimer(ev) {
+    const f = st.fp; if (!f || f.envoi) { return; }
+    f.envoi = true; f.msg = null; f.evInfo = null; rendre();
+    envoyerMagasin('DELETE', '/dashboard/equipe/personne/evaluation', { id: f.id, evaluation: ev })
+      .then(r => { if (st.fp === f) { f.EV = r; f.suppr = null; f.msg = ['ok', 'Note supprimée dans TF Buddy.']; } lireListe(); })
+      .catch(e => { if (st.fp !== f) { return; } f.suppr = null;
+        f.evInfo = e.j && e.j.refus ? { texte: e.message, connecter: true } : e.j && e.j.incertain ? { texte: 'Issue incertaine : TF Buddy n’a pas répondu. Relisez les notes avant de recommencer.', relire: true } : { texte: 'Pas supprimée : ' + e.message }; })
+      .finally(() => { if (st.fp === f) { f.envoi = false; } rendre(); });
+  }
+  /** Après « Réinitialiser le PIN » ou « Corriger le téléphone » : la fiche et la liste se relisent. */
+  function fpAcces(quoi) {
+    const f = st.fp, P = f && f.F && f.F.personne; if (!P || !window.DashPersonnel) { return; }
+    window.DashPersonnel.acces(st.shop, st.api, { id: P.id, nom: [P.prenom, P.nomFamille].filter(Boolean).join(' ') || P.affiche || 'cette personne', pays: P.pays, quoi },
+      (type, msg) => { if (type !== 'relire') { flash(type, msg); } lireFiche(); lireListe(); });
+  }
+
+  function fpIdentite(p, C) {
+    const f = st.fp, F = f.form, o = (k, v, l) => `<option value="${esc(k)}"${v === k ? ' selected' : ''}>${esc(l)}</option>`;
+    const langues = Object.assign({}, C.langues); if (F.langue && !langues[F.langue]) { langues[F.langue] = F.langue.toUpperCase(); }
+    const ch = (k, l, aide) => `<div class="eqp-fp-ch"><label for="eqp-fp-${k}">${l}</label><input class="input" id="eqp-fp-${k}" data-eqp-fp-champ="${k}" value="${esc(F[k] || '')}"${k === 'taux' ? ' inputmode="decimal"' : ''}>${aide ? `<div class="aide">${aide}</div>` : ''}</div>`;
+    const M = fpMois(f.id);
+    return `<div class="eqp-fp-cols">
+      <div><h4>Identité</h4>${ch('prenom', 'Prénom')}${ch('nomFamille', 'Nom')}${ch('affiche', 'Nom affiché', 'sur la caisse, l’app employés et le planning imprimé')}
+        <div class="eqp-fp-ch"><label for="eqp-fp-langue">Langue</label><select class="input" id="eqp-fp-langue" data-eqp-fp-champ="langue">${F.langue ? '' : '<option value="">—</option>'}${Object.entries(langues).map(([k, l]) => o(k, F.langue, l)).join('')}</select></div>
+        <div class="eqp-fp-ch"><label>Fonction</label><span class="val">${esc((p.fonctions.length ? p.fonctions : p.roles).join(', ') || '—')}</span></div></div>
+      <div><h4>Contrat et coût</h4>
+        <div class="eqp-fp-ch"><label for="eqp-fp-contrat">Type de contrat</label><select class="input" id="eqp-fp-contrat" data-eqp-fp-champ="contrat">${F.contrat ? '' : '<option value="">— à préciser</option>'}${Object.entries(C.contrats).map(([k, l]) => o(k, F.contrat, l)).join('')}</select></div>
+        <div class="eqp-fp-ch"><label for="eqp-fp-role">Rôle</label><select class="input" id="eqp-fp-role" data-eqp-fp-champ="role">${Object.entries(C.roles).map(([k, l]) => o(k, F.role, l)).join('')}</select></div>
+        ${ch('taux', 'Taux horaire (€/h)', (p.taux != null ? 'actuel : <b>' + fD(p.taux, 2) + ' €/h</b>' : 'pas de taux dans TF Buddy : son coût ne compte pas') + (M && M.moyTaux ? ' · moyenne de l’équipe ' + fEh(M.moyTaux) : ''))}
+        <h4 style="margin-top:14px">Accès</h4>
+        <div class="eqp-fp-ch"><label>Téléphone</label><span class="val">${esc(p.telephone || '—')}${p.telValide === false ? ' · <span class="eqp-l-ko">à corriger : TF Buddy ne le reconnaît pas</span>' : ''}</span></div>
+        <div class="eqp-fp-ch"><label>PIN de caisse</label><span class="val">${p.pin ? 'défini' : '<span class="eqp-l-ko">pas défini</span>'} · app employés ${p.appPrete ? 'prête' : 'pas prête'}</span></div>
+        ${window.DashPersonnel && window.DashPersonnel.acces && p.role !== 'franchisee' && p.role !== 'franchise_partner'
+          ? `<div class="eqp-fp-acces"><button type="button" class="linklike" data-eqp-acces="telephone">Corriger le téléphone</button><button type="button" class="linklike" data-eqp-acces="pin">Réinitialiser le PIN</button></div>`
+          : '<p class="eqp-note" style="margin:4px 0 0">Les accès d’un·e franchisé·e se changent dans l’administration de TF Buddy.</p>'}
+        ${window.DashPersonnel && p.role !== 'franchisee' && p.role !== 'franchise_partner' ? `<div class="eqp-fp-acces"><button type="button" class="pst-desact" data-eqp-desactiver="${p.id}">Désactiver cette personne</button><span>plus d’accès à la caisse ni à Kitchen ; son historique reste</span></div>` : ''}</div>
+      <div class="eqp-fp-effet" data-eqp-fp-effet="1"${fpEffet() ? '' : ' hidden'}>${fpEffet()}</div></div>`;
+  }
+  function fpCout(p) {
+    const M = fpMois(st.fp.id);
+    if (!M) { return `<div class="eqp-attente">${st.Perr ? 'Le planning du mois ne se lit pas : ' + esc(st.Perr) : 'Lecture du planning ' + esc(deNom(moisLib())) + '…'}</div>`; }
+    const k = (v, l, n) => `<div class="kpi"><div class="kpi__value">${v}</div><div class="kpi__label">${l}</div><div class="kpi__note">${n}</div></div>`;
+    return `<section class="card eqp-kpis eqp-fp-kpis"><div class="kpi-row">
+        ${k(p.taux != null ? fD(p.taux, 2) + '<span class="u">€/h</span>' : '—', 'Taux horaire', M.moyTaux ? 'moyenne de l’équipe ' + fEh(M.moyTaux) : '—')}
+        ${k(fH(M.h), 'Heures ' + esc(deNom(MOIS[dt(st.mois).getMonth()])), M.n + ' service' + (M.n > 1 ? 's' : '') + ' au planning' + (M.hAbs ? ', ' + fHq(M.hAbs) + ' d’absence payée' : ''))}
+        ${k(p.taux != null ? fE(M.cout) : '—', 'Coût du mois', M.coutMag && p.taux != null ? fP(100 * M.cout / M.coutMag) + ' du personnel du magasin' : '—')}
+        ${k(fD(M.h / heuresEtp(M.P, 'mois'), 2), 'ETP', '1 ETP = ' + fH(etpDe(M.P).heuresMois) + ' par mois')}</div></section>
+      <table class="eqp-fp-sem"><thead><tr><th>Semaine</th><th class="num">Services</th><th class="num">Heures</th><th class="num">Coût</th></tr></thead><tbody>
+        ${M.semaines.map(w => `<tr><td>du ${esc(long(w.lundi).replace(/^\S+ /, ''))}</td><td class="num">${w.n || '—'}</td><td class="num">${w.h ? fH(w.h) : '—'}</td><td class="num">${w.h && p.taux != null ? fE(w.hEq * p.taux) : '—'}</td></tr>`).join('')}
+        <tr class="tot"><td>${esc(moisLib())}</td><td class="num">${M.n}</td><td class="num">${fH(M.h)}</td><td class="num">${p.taux != null ? fE(M.cout) : '—'}</td></tr></tbody></table>
+      <p class="eqp-note">Le mois ouvert dans le Planning (vue Mois). Coût = heures du planning × taux horaire ; une absence payée garde ses heures, à la part que paie le magasin (salaire garanti) ; TF Buddy ne garde pas le coût employeur (brut, charges) : il n’est pas ici.</p>`;
+  }
+  function fpEvaluations() {
+    const f = st.fp, E = f.EV;
+    if (f.EVerr) { return `<div class="eqp-err">Les évaluations ne se lisent pas : ${esc(f.EVerr)}</div>`; }
+    if (!E) { return '<div class="eqp-attente">Lecture des évaluations…</div>'; }
+    const notees = E.evaluations.filter(x => x.note != null), compte = [5, 4, 3, 2, 1].map(n => [n, notees.filter(x => x.note === n).length]), max = Math.max(1, ...compte.map(c => c[1]));
+    const jl = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '') ? esc(court(d)) + ' ' + esc(MOIS[dt(d).getMonth()]) : '—';
+    if (f.note && !f.note.ev) { const x = E.evaluations.find(y => y.service === f.note.service); if (x) { Object.assign(f.note, { ev: x.id, note: f.note.note || x.note || 0, mot: f.note.mot || x.mot || '' }); } }
+    const form = (s, n) => `<div class="eqp-fp-li ouvert"><div class="d">${jl(s.date)}<small>${esc(s.de)}–${esc(s.a)}</small></div><div class="form"><span class="eqp-fp-et clic" role="group" aria-label="La note">${[1, 2, 3, 4, 5].map(k => `<button type="button" data-eqp-fp-etoile="${k}" aria-label="${k} sur 5" class="${k <= (n.note || 0) ? 'on' : ''}">★</button>`).join('')}</span>
+          <textarea data-eqp-fp-mot="1" maxlength="500" placeholder="Un mot (facultatif) : ce qui était bien, ce qui est à reprendre">${esc(n.mot || '')}</textarea>
+          <div class="eqp-fp-bt"><button class="btn btn--sm btn--primary" type="button" data-eqp-fp-noter="1"${n.note && !f.envoi ? '' : ' disabled'}>${f.envoi ? 'Envoi…' : (n.ev ? 'Enregistrer la modification' : 'Enregistrer la note')}</button><button class="btn btn--sm" type="button" data-eqp-fp-passer="1">Annuler</button></div></div></div>`;
+    const actes = x => !x.service ? '' : f.suppr === x.id
+      ? `<span class="eqp-fp-li-act"><span class="eqp-l-ko">Supprimer cette note ?</span><button class="linklike" type="button" data-eqp-fp-suppr-ok="${x.id}"${f.envoi ? ' disabled' : ''}>${f.envoi ? 'Suppression…' : 'Supprimer'}</button><button class="linklike" type="button" data-eqp-fp-suppr-non="1">Non</button></span>`
+      : `<span class="eqp-fp-li-act"><button class="linklike" type="button" data-eqp-fp-modif="${x.id}">Modifier</button>${window.DashTfb ? `<button class="linklike" type="button" data-eqp-fp-suppr="${x.id}">Supprimer</button>` : ''}</span>`;
+    const ligne = x => f.note && f.note.ev === x.id ? form(x, f.note) : `<div class="eqp-fp-li"><div class="d">${jl(x.date)}<small>${esc(x.de)}–${esc(x.a)}</small></div><div>${x.note != null ? etoiles(x.note) : '—'}</div><div class="c">${x.mot ? '« ' + esc(x.mot) + ' »' : '—'}${x.par ? `<small>notée par ${esc(x.par)}</small>` : ''}${actes(x)}</div></div>`;
+    const aNoter = s => { const n = f.note && f.note.service === s.service ? f.note : null;
+      return n ? form(s, n)
+        : `<div class="eqp-fp-li"><div class="d">${jl(s.date)}<small>${esc(s.de)}–${esc(s.a)}</small></div><div>${etoiles(0)}</div><div class="c"><button class="linklike" type="button" data-eqp-fp-anoter="${s.service}" data-date="${esc(s.date)}">Noter ce service</button></div></div>`; };
+    // Un service passé ouvert depuis le planning, hors des 14 derniers jours : sa note, en tête.
+    const hors = f.note && !f.note.ev && !E.aNoter.some(s => s.service === f.note.service) ? `<h4>Noter le service</h4><div class="eqp-fp-liste" style="margin-bottom:14px">${form(f.note, f.note)}</div>` : '';
+    const info = f.evInfo ? `<p class="eqp-note eqp-fp-evinfo">${esc(f.evInfo.texte)}${f.evInfo.relire ? ' <button type="button" class="linklike" data-eqp-fp-relire-ev="1">Relire les notes</button>' : ''}</p>` : '';
+    return `<div class="eqp-fp-ev"><div>${E.moyenne != null ? `<div class="eqp-fp-moy">${fD(E.moyenne, 1)}<small>/ 5</small></div><div style="margin-top:6px">${etoiles(E.moyenne, 'gros')}</div>` : '<div class="eqp-fp-moy">—</div>'}
+        <div class="eqp-note" style="margin-top:6px">${notees.length} service${notees.length > 1 ? 's' : ''} noté${notees.length > 1 ? 's' : ''} · ${E.aNoter.length} à noter (${EQF_JOURS} derniers jours)</div>
+        <div class="eqp-fp-histo">${compte.map(([n, k]) => `<div><span>${n} ★</span><span class="b"><i style="width:${(k / max * 100).toFixed(1)}%"></i></span><span>${k}</span></div>`).join('')}</div>
+        <p class="eqp-note" style="margin-top:12px">Une note par service du planning, de 1 à 5, avec un mot.</p></div>
+      <div>${info}${hors}${E.aNoter.length ? `<h4>À noter <span class="eqp-fp-tag">${E.aNoter.length} service${E.aNoter.length > 1 ? 's' : ''} passé${E.aNoter.length > 1 ? 's' : ''}</span></h4><div class="eqp-fp-liste" style="margin-bottom:14px">${E.aNoter.map(aNoter).join('')}</div>` : ''}
+        <h4>Historique</h4> ${E.evaluations.length ? `<div class="eqp-fp-liste">${E.evaluations.slice(0, 12).map(ligne).join('')}</div>${E.evaluations.length > 12 ? `<p class="eqp-note">Et ${E.evaluations.length - 12} note${E.evaluations.length > 13 ? 's' : ''} plus ancienne${E.evaluations.length > 13 ? 's' : ''} (moyenne ci-contre).</p>` : ''}` : `<p class="eqp-note">${E.lues ? 'Aucune note pour l’instant.' : 'TF Buddy n’a pas rendu les notes de cette personne.'}</p>`}</div></div>`;
+  }
+  const EQF_JOURS = 14;
+  /** Le graphique des 12 semaines : barres pour les ventes (un total), courbe pour le panier et les pièces (des moyennes). */
+  function fpGraphe(V, mode, sel) {
+    const S = V.semaines, W = 936, H = 268, g = 62, dr = 156, h = 18, b = 236, pw = W - g - dr, bande = pw / S.length, x = i => g + bande * (i + 0.5);
+    const val = S.map(s => mode === 'euros' ? s.ca : mode === 'panier' ? s.panier : s.pieces);
+    const refs = mode === 'euros' ? [] : [[V.equipe[mode], 'eq', 'équipe'], [V.cibles[mode], 'ci', 'cible du réseau']].filter(r => r[0] != null);
+    const pres = val.filter(v => v != null).concat(refs.map(r => r[0]));
+    const fmt = v => mode === 'euros' ? fE(v) : mode === 'panier' ? fD(v, 2) + ' €' : fD(v, 2);
+    let lo, hi, pas;
+    if (mode === 'euros') { const m = Math.max(100, ...pres) * 1.3, e = 10 ** Math.floor(Math.log10(m / 5)); pas = [1, 2, 2.5, 5, 10].map(k => k * e).find(k => m / k <= 6); lo = 0; hi = Math.ceil(m / pas) * pas; }
+    else { const mn = Math.min(...pres), mx = Math.max(...pres), r = Math.max(mx - mn, mode === 'panier' ? 1 : 0.3); pas = mode === 'panier' ? (r > 4 ? 2 : r > 2 ? 1 : 0.5) : (r > 1.2 ? 0.4 : 0.2); lo = Math.floor((mn - r * 0.25) / pas) * pas; hi = Math.ceil((mx + r * 0.35) / pas) * pas; if (lo < 0) { lo = 0; } }
+    const y = v => b - (v - lo) / (hi - lo) * (b - h);
+    let s = '';
+    for (let v = lo; v <= hi + 1e-9; v += pas) { s += `<line class="${Math.abs(v - lo) < 1e-9 ? 'axe' : 'gr'}" x1="${g}" x2="${W - dr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text x="${g - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${mode === 'euros' ? fE(v) : fD(v, mode === 'panier' ? (pas < 1 ? 1 : 0) : 1) + (mode === 'panier' ? ' €' : '')}</text>`; }
+    S.forEach((w, i) => { const d = dt(w.du); s += `<text x="${x(i).toFixed(1)}" y="${b + 18}" text-anchor="middle">${d.getDate()}/${d.getMonth() + 1}</text>`; });
+    if (mode === 'euros') {
+      const bw = bande * 0.56;
+      val.forEach((v, i) => { if (!v) { return; } const x0 = x(i) - bw / 2, y0 = y(v), r = Math.min(4, (b - y0) / 2);
+        s += `<path class="br${i === sel ? ' on' : ''}" d="M${x0.toFixed(1)},${b} V${(y0 + r).toFixed(1)} Q${x0.toFixed(1)},${y0.toFixed(1)} ${(x0 + r).toFixed(1)},${y0.toFixed(1)} H${(x0 + bw - r).toFixed(1)} Q${(x0 + bw).toFixed(1)},${y0.toFixed(1)} ${(x0 + bw).toFixed(1)},${(y0 + r).toFixed(1)} V${b} Z"/>`; });
+      const n = val.filter(v => v > 0), moy = n.length ? n.reduce((a, c) => a + c, 0) / n.length : null;
+      if (moy) { s += `<line class="ref eq" x1="${g}" x2="${W - dr}" y1="${y(moy).toFixed(1)}" y2="${y(moy).toFixed(1)}"/><text class="ref eq" x="${W - dr + 8}" y="${(y(moy) + 4).toFixed(1)}">sa moyenne ${fE(moy)}</text>`; }
+    } else {
+      refs.forEach(([v, cl, l]) => { s += `<line class="ref ${cl}" x1="${g}" x2="${W - dr}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="ref ${cl}" x="${W - dr + 8}" y="${(y(v) + 4).toFixed(1)}">${l} ${fmt(v)}</text>`; });
+      if (sel != null) { s += `<line class="cx" x1="${x(sel).toFixed(1)}" x2="${x(sel).toFixed(1)}" y1="${h}" y2="${b}"/>`; }
+      // La courbe, coupée là où une semaine n'a pas de valeur.
+      let seg = []; const tracer = () => { if (seg.length > 1) { s += `<polyline class="ln" points="${seg.join(' ')}"/>`; } seg = []; };
+      val.forEach((v, i) => { if (v == null) { tracer(); } else { seg.push(x(i).toFixed(1) + ',' + y(v).toFixed(1)); } }); tracer();
+      val.forEach((v, i) => { if (v != null) { s += `<circle class="pt" cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="${i === sel ? 5 : 4}"/>`; } });
+    }
+    // Les zones de survol : une par semaine, plus larges que la marque.
+    S.forEach((w, i) => { s += `<rect class="hit" data-eqp-fp-sem="${i}" x="${(g + bande * i).toFixed(1)}" y="${h}" width="${bande.toFixed(1)}" height="${b - h}"/>`; });
+    let tip = '';
+    if (sel != null && S[sel]) {
+      const w = S[sel], d = dt(w.du), gauche = x(sel) > W / 2;
+      // Posée dans une zone vide : au-dessus des barres (ventes) ; sinon, du côté du tracé opposé à la valeur.
+      const vy = val[sel] != null ? y(val[sel]) : b, haut = mode === 'euros' ? 2 : (vy < (h + b) / 2 ? b - 58 : h + 2);
+      tip = `<div class="eqp-fp-tip" style="${gauche ? 'right:' + ((W - x(sel) + 12) / W * 100).toFixed(2) : 'left:' + ((x(sel) + 12) / W * 100).toFixed(2)}%;top:${(haut / H * 100).toFixed(2)}%"><b>Semaine du ${d.getDate()} ${esc(MOIS[d.getMonth()])} · ${fE(w.ca)}</b><span>${w.tickets} tickets · panier ${w.panier != null ? fD(w.panier, 2) + ' €' : '—'} · ${w.pieces != null ? fD(w.pieces, 2) + ' pièces' : 'pièces —'}</span>${w.jours < 7 ? `<span>${w.jours} jour${w.jours > 1 ? 's' : ''} sur 7 lus</span>` : ''}</div>`;
+    }
+    return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${mode === 'euros' ? 'Ventes en euros' : mode === 'panier' ? 'Panier moyen' : 'Pièces par ticket'}, ${S.length} dernières semaines">${s}</svg>${tip}`;
+  }
+  function fpVentes() {
+    const f = st.fp, V = f.VT;
+    if (f.VTerr) { return `<div class="eqp-err">Les ventes ne se lisent pas : ${esc(f.VTerr)}</div>`; }
+    if (!V) { return '<div class="eqp-attente">Lecture des ventes des 12 dernières semaines…</div>'; }
+    const T = V.total, E = V.equipe, Ci = V.cibles, S = V.semaines, sel = f.survol != null ? f.survol : (() => { for (let i = S.length - 1; i >= 0; i--) { if (S[i].tickets) { return i; } } return null; })();
+    const k = (v, l, n) => `<div class="kpi"><div class="kpi__value">${v}</div><div class="kpi__label">${l}</div><div class="kpi__note">${n}</div></div>`;
+    const d0 = dt(S[0].du), d1 = dt(S[S.length - 1].du); d1.setDate(d1.getDate() + 6);
+    const titre = { euros: 'Ventes en euros, par semaine', panier: 'Panier moyen, par semaine', pieces: 'Pièces par ticket, par semaine' }[f.mode];
+    const C = V.couverture, trous = C.ventes < C.jours || C.lignes < C.jours;
+    const tableau = `<table class="eqp-fp-sem"><thead><tr><th>Semaine du</th><th class="num">Vendu</th><th class="num">Tickets</th><th class="num">Panier</th><th class="num">Pièces / ticket</th></tr></thead><tbody>${S.map(w => { const d = dt(w.du); return `<tr><td>${d.getDate()} ${esc(MOIS[d.getMonth()])}</td><td class="num">${w.tickets ? fE(w.ca) : '—'}</td><td class="num">${w.tickets || '—'}</td><td class="num">${w.panier != null ? fD(w.panier, 2) + ' €' : '—'}</td><td class="num">${w.pieces != null ? fD(w.pieces, 2) : '—'}</td></tr>`; }).join('')}</tbody></table>`;
+    return `<section class="card eqp-kpis eqp-fp-kpis"><div class="kpi-row">
+        ${k(fE(T.ca), 'Vendu · 12 semaines', T.part != null ? fP(T.part) + ' des ventes du magasin' : '—')}
+        ${k(T.panier != null ? fD(T.panier, 2) + ' €' : '—', 'Panier moyen', (E.panier != null ? 'équipe ' + fD(E.panier, 2) + ' €' : '') + ' · cible ' + fD(Ci.panier, 2) + ' €')}
+        ${k(T.pieces != null ? fD(T.pieces, 2) : '—', 'Pièces par ticket', (E.pieces != null ? 'équipe ' + fD(E.pieces, 2) : '') + ' · cible ' + fD(Ci.pieces, 1))}
+        ${k(T.tickets.toLocaleString('fr-BE').replace(/\s/g, ' '), 'Tickets', fD(T.tickets / S.length, 0) + ' par semaine')}
+        ${k(V.rang ? V.rang.position + '<sup>e</sup><span class="u">/ ' + V.rang.sur + '</span>' : '—', 'Rang au panier moyen', V.rang ? 'dans l’équipe, 30 tickets au moins' : 'moins de 30 tickets sur la période')}</div></section>
+      <div class="eqp-fp-gt"><div><h4>${titre}</h4><span class="eqp-note">les 12 dernières semaines complètes, du ${d0.getDate()} ${esc(MOIS[d0.getMonth()])} au ${d1.getDate()} ${esc(MOIS[d1.getMonth()])}</span></div><span class="eqp-sp"></span>
+        <div class="seg" role="group" aria-label="La mesure">${[['euros', 'Ventes en €'], ['panier', 'Panier moyen'], ['pieces', 'Pièces par ticket']].map(([m, l]) => `<button type="button" data-eqp-fp-mode="${m}" class="${f.mode === m ? 'is-on' : ''}">${l}</button>`).join('')}</div>
+        <button class="linklike" type="button" data-eqp-fp-tableau="1">${f.tableau ? 'Voir le graphique' : 'Voir en tableau'}</button></div>
+      ${f.tableau ? tableau : `<div class="eqp-fp-gr" data-eqp-fp-gr="1">${fpGraphe(V, f.mode, sel)}</div>`}
+      <p class="eqp-note" style="margin:6px 0 0">${f.mode === 'euros' ? 'Le trait gris : sa moyenne sur les semaines vendues.' : 'Les traits : la moyenne de l’équipe (gris) et la cible du réseau (bleu).'} Pièces par ticket = lignes par ticket, la règle de TF Buddy (un ticket de 3 croissants compte 1).${trous ? ` Lus : ${C.ventes} jours sur ${C.jours} pour les ventes, ${C.lignes} pour les pièces (la moisson des tickets complète le reste chaque heure).` : ''}</p>`;
+  }
+  function fpNiveaux() {
+    const f = st.fp, N = f.NV;
+    if (!N) { return f.NVerr ? `<p class="eqp-err">Les postes et niveaux ne se lisent pas : ${esc(f.NVerr)}</p>` : '<p class="eqp-note">Lecture des postes et niveaux dans TF Buddy…</p>'; }
+    const info = f.nvInfo ? `<p class="${f.nvInfo.ko ? 'eqp-fp-manque' : 'eqp-note'}" role="status">${esc(f.nvInfo.texte)}${f.nvInfo.relire ? ' <button type="button" class="linklike" data-eqp-fp-nv-relire="1">Relire</button>' : ''}</p>` : '';
+    if (f.nvEdit) {
+      const lignes = N.postes.filter(x => !x.horsListe).map(x => { const v = f.nvEdit[x.id];
+        return `<tr><td>${esc(x.nom)}</td><td><select class="input" data-eqp-fp-nv="${x.id}"${f.envoi ? ' disabled' : ''}><option value=""${v === '' ? ' selected' : ''}>— pas ce poste</option>${x.niveau === null ? `<option value="0"${v === '0' ? ' selected' : ''}>sans niveau</option>` : ''}${x.niveaux.map(l => `<option value="${l.id}"${String(v) === String(l.id) ? ' selected' : ''}>${esc(l.nom)}</option>`).join('')}</select></td></tr>`; }).join('');
+      const n = fpNvChange().length;
+      return `<table class="eqp-fp-nvt"><thead><tr><th>Poste</th><th>Niveau</th></tr></thead><tbody>${lignes}</tbody></table>${info}
+        <div class="eqp-fp-nva"><button type="button" class="btn btn--sm btn--primary${f.envoi ? ' is-busy' : ''}" data-eqp-fp-nv-enr="1"${n && !f.envoi && !f.nvIncertain ? '' : ' disabled'}>${f.envoi ? 'Envoi…' : 'Enregistrer dans TF Buddy'}</button><button type="button" class="btn btn--sm btn--ghost" data-eqp-fp-nv-annuler="1"${f.envoi ? ' disabled' : ''}>Annuler</button></div>`;
+    }
+    const A = N.postes.filter(x => x.niveau !== false);
+    const comp = L => { const S = new Map(); L.forEach(c => { const k = c.section || 'Autres'; if (!S.has(k)) { S.set(k, []); } S.get(k).push(c); });
+      return [...S].map(([k, C]) => `<div class="eqp-fp-sec"><span class="eqp-fp-sec-n">${esc(k)}</span> ${C.map(c => `<span class="${c.acquise ? '' : 'eqp-fp-manque'}">${esc(c.nom)}</span>`).join(' · ')}</div>`).join(''); };
+    const bloc = x => {
+      const i = x.niveaux.findIndex(l => l.id === x.niveau), l = x.niveaux[i], sv = i >= 0 ? x.niveaux[i + 1] : x.niveaux[0];
+      if (!l) { return `<div class="eqp-fp-pos"><b>${esc(x.nom)}</b> · <span class="eqp-fp-manque">niveau à choisir</span></div>`; }
+      const ok = l.competences.filter(c => c.acquise).length, manque = sv ? sv.competences.filter(c => !c.acquise) : [];
+      return `<div class="eqp-fp-pos"><b>${esc(x.nom)}</b> · ${esc(l.nom)}${x.horsListe ? ' <span class="eqp-note">(hors de l’app employés)</span>' : ''}</div>
+        ${l.competences.length ? `<div class="eqp-fp-lv"><span class="eqp-note">Compétences du niveau : ${ok} sur ${l.competences.length}${ok < l.competences.length ? ', le manquant en bordeaux' : ''}</span>${comp(l.competences)}</div>` : ''}
+        ${l.exigences.length ? `<div class="eqp-fp-lv eqp-note">Exigences : ${l.exigences.map(e => esc(e.nom)).join(' · ')}</div>` : ''}
+        ${sv ? `<div class="eqp-fp-lv eqp-note">Pour « ${esc(sv.nom)} » : ${manque.length ? 'il manque ' + manque.map(c => esc(c.nom)).join(', ') : 'toutes les compétences sont acquises'}${sv.exigences.length ? ' ; ' + sv.exigences.map(e => esc(e.nom)).join(', ') : ''}.</div>` : ''}`;
+    };
+    return (A.length ? A.map(bloc).join('') : '<p class="eqp-note">Aucun poste de carrière dans TF Buddy.</p>') + info
+      + (N.postes.some(x => !x.horsListe) ? `<div style="margin-top:10px"><button class="btn btn--sm" type="button" data-eqp-fp-nv-modif="1"${st.fp.F.personne.actif ? '' : ' disabled'}>Modifier le poste et le niveau</button></div>` : '');
+  }
+  /** Les lignes changées de « Modifier le poste et le niveau » : [{poste, niveau | null}]. */
+  function fpNvChange() {
+    const f = st.fp; if (!f || !f.nvEdit || !f.NV) { return []; }
+    return f.NV.postes.filter(x => !x.horsListe && f.nvEdit[x.id] !== '0').map(x => ({ poste: x.id, niveau: f.nvEdit[x.id] === '' ? null : +f.nvEdit[x.id], avant: x.niveau }))
+      .filter(c => c.niveau === null ? c.avant !== false : c.niveau !== c.avant).map(({ poste, niveau }) => ({ poste, niveau }));
+  }
+  /** Les changements partent un à un (TF Buddy : un poste par appel) ; le premier refus ou silence arrête la suite. */
+  function fpNvEnregistrer() {
+    const f = st.fp, L = fpNvChange(); if (!f || f.envoi || !L.length) { return; }
+    f.envoi = true; f.nvInfo = null; rendre();
+    let fait = 0;
+    const suivant = () => { if (!L.length) { return Promise.resolve(); } const c = L.shift();
+      return envoyerMagasin('POST', '/dashboard/equipe/personne/niveaux', { id: f.id, poste: c.poste, niveau: c.niveau }).then(r => { fait++; if (st.fp === f) { f.NV = r; } return suivant(); }); };
+    suivant().then(() => { if (st.fp !== f) { return; } f.nvEdit = null; f.msg = ['ok', 'Poste et niveau enregistrés dans TF Buddy.']; lireFiche(); lireListe(); })
+      .catch(e => { if (st.fp !== f) { return; } const deja = fait ? ` (${fait} changement${fait > 1 ? 's' : ''} déjà enregistré${fait > 1 ? 's' : ''})` : '';
+        f.nvInfo = e.j && e.j.refus ? { texte: e.message, connecter: true, ko: true } : e.j && e.j.incertain ? { texte: 'Issue incertaine : TF Buddy n’a pas répondu' + deja + '. Relisez avant de recommencer.', relire: true, ko: true } : { texte: 'Pas enregistré : ' + e.message + deja, ko: true };
+        if (e.j && e.j.incertain) { f.nvIncertain = true; } })
+      .finally(() => { if (st.fp === f) { f.envoi = false; } rendre(); });
+  }
+  function fpCompetences(p) {
+    return `<div class="eqp-fp-cols"><div><h4>Poste et niveau</h4>${fpNiveaux()}</div>
+      <div><h4>Compétences acquises</h4>${p.competences.length ? `<div class="eqp-fp-chips">${p.competences.map(c => `<span class="chip chip--ok">✓ ${esc(c)}</span>`).join('')}</div>` : '<p class="eqp-note">Aucune compétence enregistrée dans TF Buddy.</p>'}
+        <h4 style="margin-top:16px">Postes de travail</h4>${p.postes.length ? `<div class="eqp-fp-chips">${p.postes.map(x => `<span class="chip chip--neutral">${esc(x.nom || '#' + x.id)}</span>`).join('')}</div>` : '<p class="eqp-note">Aucun poste de travail.</p>'}
+        <div style="margin-top:12px"><button class="btn btn--sm" type="button" data-eqp-fp-postes="1">Modifier ses postes de travail</button></div>
+        <p class="eqp-note">Les postes de travail disent ses produits et ses secteurs (onglet Responsabilités). Une compétence s’acquiert par la formation, dans TF Buddy.</p></div></div>`;
+  }
+  function rendFichePersonne() {
+    const f = st.fp; if (!f) { return ''; }
+    const F = f.F, p = F && F.personne;
+    const tete = p ? `<div class="eqp-fp-tete"><span class="eqp-av eqp-fp-av">${esc(ini(p.nom))}</span><div><div class="eqp-fp-nm">${esc(p.nom)}</div>
+        <div class="eqp-fp-chips">${(p.fonctions.length ? p.fonctions : p.roles).slice(0, 2).map(x => `<span class="chip chip--neutral">${esc(x)}</span>`).join('')}${p.contrat ? `<span class="chip chip--neutral">${esc(F.choix.contrats[p.contrat])}</span>` : ''}${p.franchise ? '<span class="chip chip--neutral">Franchisé·e</span>' : ''}<span class="chip ${p.actif ? 'chip--ok' : 'chip--draft'}">${p.actif ? 'Active' : 'Désactivée'}</span></div></div>
+        <button type="button" class="eqp-fo-x" data-eqp-fp-fermer="1" aria-label="Fermer">×</button></div>`
+      : `<div class="eqp-fp-tete"><div class="eqp-fp-nm">${f.Ferr ? 'La fiche ne se lit pas' : 'Lecture de la fiche…'}</div><button type="button" class="eqp-fo-x" data-eqp-fp-fermer="1" aria-label="Fermer">×</button></div>`;
+    const nav = `<nav class="page-tabs eqp-fp-tabs" aria-label="La fiche">${FP_ONGLETS.map(([k, l]) => `<button type="button" class="page-tabs__tab${f.onglet === k ? ' is-on' : ''}" data-eqp-fp-onglet="${k}">${l}${k === 'evaluations' && f.EV && f.EV.aNoter.length ? ` <span class="page-tabs__count">${f.EV.aNoter.length} à noter</span>` : ''}</button>`).join('')}<span class="page-tabs__tab sd-soon">Primes <small>en construction</small></span></nav>`;
+    let corps = '', pied = '';
+    if (f.Ferr) { corps = `<div class="eqp-err">${esc(f.Ferr)} <button type="button" class="linklike" data-eqp-fp-relire="1">Réessayer</button></div>`; }
+    else if (!p) { corps = '<div class="eqp-attente">Lecture de la fiche…</div>'; }
+    else if (f.onglet === 'identite') {
+      corps = fpIdentite(p, F.choix);
+      const n = Object.keys(fpChange()).length;
+      pied = `<span class="eqp-note">Écrit dans TF Buddy ; rien n’est envoyé avant « Enregistrer ».</span><span class="eqp-sp"></span><button class="btn" type="button" data-eqp-fp-reset="1"${n && !f.envoi ? '' : ' disabled'}>Annuler</button><button class="btn btn--primary" type="button" data-eqp-fp-enr="1"${n && !f.envoi && p.actif ? '' : ' disabled'}>${f.envoi ? 'Enregistrement…' : 'Enregistrer'}</button>`;
+    }
+    else if (f.onglet === 'cout') { corps = fpCout(p); }
+    else if (f.onglet === 'evaluations') { corps = fpEvaluations(); }
+    else if (f.onglet === 'ventes') { corps = fpVentes(); }
+    else { corps = fpCompetences(p); }
+    const msg = f.msg ? `<div class="eqp-flash ${f.msg[0] === 'ok' ? 'ok' : 'ko'}" role="status">${esc(f.msg[1])}</div>` : '';
+    return `<div class="eqp-voile eqp-fp-voile" data-eqp-fp-fermer="1"><div class="eqp-mod eqp-fp card" role="dialog" aria-modal="true" aria-label="Fiche ${esc(p ? deNom(p.nom) : 'de la personne')}" data-eqp-garde="1">${tete}${nav}<div class="eqp-fp-corps">${msg}${corps}</div>${pied ? `<div class="eqp-fp-pied">${pied}</div>` : ''}</div></div>`;
+  }
+  function fpBrancher(el, on) {
+    on('[data-eqp-fiche]', 'click', e => { e.stopPropagation(); ouvrirFiche(+e.currentTarget.dataset.eqpFiche); });
+    if (!st.fp) { return; }
+    const f = st.fp;
+    on('[data-eqp-fp-fermer]', 'click', e => { if (e.target !== e.currentTarget || f.envoi) { return; } st.fp = null; rendre(); });
+    on('[data-eqp-fp-onglet]', 'click', e => { f.onglet = e.currentTarget.dataset.eqpFpOnglet; f.msg = null; fpCharger(); rendre(); });
+    on('[data-eqp-fp-relire]', 'click', () => { lireFiche(); rendre(); });
+    on('[data-eqp-fp-champ]', 'input', e => {
+      f.form[e.target.dataset.eqpFpChamp] = e.target.value;
+      const z = el.querySelector('[data-eqp-fp-effet]'); if (z) { const h = fpEffet(); z.innerHTML = h; z.hidden = !h; }
+      const n = Object.keys(fpChange()).length, b1 = el.querySelector('[data-eqp-fp-enr]'), b2 = el.querySelector('[data-eqp-fp-reset]');
+      if (b1) { b1.disabled = !n || f.envoi; } if (b2) { b2.disabled = !n || f.envoi; }
+    });
+    on('[data-eqp-fp-reset]', 'click', () => { f.form = fpForm(f.F.personne); f.msg = null; rendre(); });
+    on('[data-eqp-fp-enr]', 'click', fpEnregistrer);
+    on('[data-eqp-fp-anoter]', 'click', e => { const b = e.currentTarget; f.note = { service: +b.dataset.eqpFpAnoter, date: b.dataset.date, note: 0, mot: '' }; f.msg = null; rendre(); });
+    on('[data-eqp-fp-etoile]', 'click', e => { f.note.note = +e.currentTarget.dataset.eqpFpEtoile; rendre(); });
+    on('[data-eqp-fp-mot]', 'input', e => { f.note.mot = e.target.value; });
+    on('[data-eqp-fp-passer]', 'click', () => { f.note = null; rendre(); });
+    on('[data-eqp-fp-modif]', 'click', e => { const x = (f.EV ? f.EV.evaluations : []).find(y => y.id === +e.currentTarget.dataset.eqpFpModif); if (x) { f.note = { ev: x.id, service: x.service, date: x.date, de: x.de, a: x.a, note: x.note || 0, mot: x.mot || '' }; f.suppr = null; f.msg = null; rendre(); } });
+    on('[data-eqp-fp-suppr]', 'click', e => { f.suppr = +e.currentTarget.dataset.eqpFpSuppr; f.note = null; f.msg = null; rendre(); });
+    on('[data-eqp-fp-suppr-non]', 'click', () => { f.suppr = null; rendre(); });
+    on('[data-eqp-fp-suppr-ok]', 'click', e => fpSupprimer(+e.currentTarget.dataset.eqpFpSupprOk));
+    on('[data-eqp-fp-relire-ev]', 'click', () => { f.EV = null; f.EVerr = null; f.evInfo = null; fpCharger(); rendre(); });
+    on('[data-eqp-acces]', 'click', e => fpAcces(e.currentTarget.dataset.eqpAcces));
+    on('[data-eqp-fp-noter]', 'click', fpNoter);
+    on('[data-eqp-fp-mode]', 'click', e => { f.mode = e.currentTarget.dataset.eqpFpMode; f.survol = null; rendre(); });
+    on('[data-eqp-fp-tableau]', 'click', () => { f.tableau = !f.tableau; rendre(); });
+    // Le survol du graphique : seul le graphique se redessine.
+    const gr = el.querySelector('[data-eqp-fp-gr]');
+    if (gr && f.VT) {
+      gr.addEventListener('mouseover', e => { const r = e.target.closest('[data-eqp-fp-sem]'); if (!r) { return; } const i = +r.dataset.eqpFpSem; if (i !== f.survol) { f.survol = i; gr.innerHTML = fpGraphe(f.VT, f.mode, i); } });
+    }
+    on('[data-eqp-fp-nv-modif]', 'click', () => { f.nvEdit = Object.fromEntries(f.NV.postes.filter(x => !x.horsListe).map(x => [x.id, x.niveau === false ? '' : x.niveau === null ? '0' : String(x.niveau)])); f.nvInfo = null; f.nvIncertain = false; f.msg = null; rendre(); });
+    on('[data-eqp-fp-nv]', 'change', e => { f.nvEdit[+e.target.dataset.eqpFpNv] = e.target.value; const b = el.querySelector('[data-eqp-fp-nv-enr]'); if (b) { b.disabled = !fpNvChange().length || f.envoi || f.nvIncertain; } });
+    on('[data-eqp-fp-nv-annuler]', 'click', () => { f.nvEdit = null; f.nvInfo = null; rendre(); });
+    on('[data-eqp-fp-nv-enr]', 'click', fpNvEnregistrer);
+    on('[data-eqp-fp-nv-relire]', 'click', () => { f.NV = null; f.NVerr = null; f.nvEdit = null; f.nvInfo = null; f.nvIncertain = false; fpCharger(); lireFiche(); rendre(); });
+    on('[data-eqp-fp-postes]', 'click', () => { const id = f.id; st.fp = null; st.onglet = 'resp'; ouvrirPostes(id); });
+  }
+
+  /* ── Les gestes ──────────────────────────────────────────────────────────────────────────────────────────────── */
+  const ABS_MOTIFS = {
+    maladie: { nom: 'Maladie', court: 'malade', paye: true, lettre: 'M', dit: 'Salaire garanti : ses heures restent payées' },
+    cp: { nom: 'Congé payé', court: 'en congé payé', paye: true, lettre: 'CP', dit: 'Ses heures restent payées' },
+    circ: { nom: 'Congé de circonstance', court: 'en congé de circonstance', paye: true, lettre: 'C', dit: 'Mariage, décès, déménagement… : ses heures restent payées' },
+    nonpaye: { nom: 'Absence non payée', court: 'absente', paye: false, lettre: 'A', dit: 'Sans solde, injustifiée : le coût sort, le service quitte le panel' },
+  };
+  const fPt = x => x.toFixed(1).replace('.', ',') + ' pt' + (x >= 2 ? 's' : '');
+  const ABS_GARANTI = 30;
+  const absPart = (statut, motif, jour) => motif !== 'maladie' ? 1 : (jour || 1) > ABS_GARANTI ? 0 : statut === 'ouvrier' ? ((jour || 1) <= 7 ? 1 : (jour || 1) <= 14 ? 0.8588 : 0.2588) : 1;
+  const fPart = x => String(Math.round(x * 10000) / 100).replace('.', ',') + ' %';
+  /** Des heures payées, au quart d'heure (12,75 h et pas « 13 h »). */
+  const fHq = n => String(Math.round(n * 4) / 4).replace('.', ',') + ' h';
+  const prenomDe = (eq, id) => ((eq.get(id) || {}).nom || 'Employé ' + id).split(' ')[0];
+  /** Ce que dit la case d'une absence. */
+  const absLibelle = (a, part) => a.motif === 'maladie' && (a.jour || 1) > ABS_GARANTI ? 'Malade · mutuelle'
+    : !a.payee ? { maladie: 'Malade · non payée', cp: 'Congé · non payé', circ: 'Circonstance · non payée', nonpaye: 'Absente · non payée' }[a.motif]
+    : a.motif === 'maladie' && part != null && part < 1 ? 'Malade · ' + fPart(part)
+    : { maladie: 'Malade · payée', cp: 'Congé payé', circ: 'Circonstance · payée', nonpaye: 'Absente' }[a.motif];
+  const periodeDe = a => a.du === a.au ? court(a.du).toLowerCase() : 'du ' + court(a.du).toLowerCase() + ' au ' + court(a.au).toLowerCase();
+
+  /** La case d'un service absent : hachurée, le motif, qui la remplace ou « À remplacer ». */
+  function absBouton(P, x, d, ouvH, X, W) {
+    return `<button type="button" class="eqp-sv eqp-abs${x.abs.payee ? '' : ' np'}" data-eqp-abs="${x.abs.id}" title="${esc(ABS_MOTIFS[x.abs.motif].nom + (x.abs.payee ? ' : ses heures restent payées' : ' : non payée'))} — ouvrir l’absence">${hh(x.de)}–${hh(x.a)}<small>${esc(absLibelle(x.abs, x.part))}</small>${x.rp ? `<span class="eqp-abs-par">→ ${esc(x.rp.nom.split(' ')[0])} remplace</span>` : d >= P.aujourdhui ? '<span class="eqp-abs-ar">à remplacer</span>' : ''}<span class="eqp-mini" aria-hidden="true">${ouvH}<i style="left:${X(x.de)};width:${W(x.de, x.a)}"></i></span></button>`;
+  }
+  /** Sous le nom d'une personne : ses absences de la période (le motif, quand, ce qui reste payé). */
+  function absSousLigne(P, CJ, id) {
+    const G = new Map();
+    CJ.forEach(C => C.abs.filter(x => x.employe === id).forEach(x => { const k = [x.abs.du, x.abs.au, x.abs.motif, x.abs.payee].join('|'); if (!G.has(k)) { G.set(k, { a: x.abs, h: 0, c: 0 }); } const g = G.get(k); g.h += x.h; g.c += x.cout; }));
+    return [...G.values()].map(g => `<span class="sub eqp-abs-sub" data-eqp-abs="${g.a.id}" role="button" tabindex="0" title="Ouvrir l’absence"><i aria-hidden="true"></i>${esc(ABS_MOTIFS[g.a.motif].nom)} ${esc(periodeDe(g.a))} · ${fHq(g.h)}${g.a.payee ? ' payées, ' + fE(g.c) : g.a.motif === 'maladie' && (g.a.jour || 1) > ABS_GARANTI ? ' à la mutuelle' : ' non payées'}</span>`).join('');
+  }
+  /** La ligne des extérieurs (intérim, extra) de la semaine : connus du cockpit seul. */
+  function ligneExterieurs(P, CJ, X, W, ouv) {
+    if (!CJ.some(C => C.sv.some(s => s.ext))) { return ''; }
+    let h = 0, c = 0;
+    const cells = CJ.map((C, i) => {
+      const d = P.jours[i].date;
+      const html = C.sv.filter(s => s.ext).map(s => { const dh = (s.a - s.de) / 60; h += dh; c += dh * s.ext.externe.taux;
+        return `<button type="button" class="eqp-sv rp ext" data-eqp-abs="${s.ext.id}" title="${esc(s.ext.externe.nom)} · ${fEh(s.ext.externe.taux)} — ouvrir l’absence">${hh(s.de)}–${hh(s.a)}<small>${esc(s.ext.externe.nom)}</small><span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.ext.employe))}</span><span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`; }).join('');
+      return `<td class="eqp-c${d === P.aujourdhui ? ' auj' : ''}">${html || '<span class="eqp-tiret">—</span>'}</td>`;
+    }).join('');
+    return `<tr class="eqp-ext-l"><td><div class="eqp-pers"><span class="eqp-av">+</span><span><b>Extérieurs</b><span class="sub">intérim, extra</span></span></div></td>${cells}<td class="num">${fHq(h)}</td><td class="num">${fE(c)}</td></tr>`;
+  }
+  /** Le bloc du résumé : ce que coûtent les absences, le budget sans elles, chacune et ses remplacements. */
+  function absBloc(P, CJ) {
+    const L = CJ.flatMap((C, i) => C.abs.map(x => Object.assign({ date: P.jours[i].date }, x)));
+    if (!L.length) { return ''; }
+    const eq = CJ[0].eq, ca = CJ.reduce((a, c) => a + (c.objectif || 0), 0), cAbsCa = CJ.reduce((a, c) => a + (c.objectif ? c.coutAbs : 0), 0);
+    const cAbs = CJ.reduce((a, c) => a + c.coutAbs, 0), coutCa = CJ.reduce((a, c) => a + (c.objectif ? c.cout : 0), 0);
+    const G = new Map();
+    L.forEach(x => { const k = [x.employe, x.abs.du, x.abs.au, x.abs.motif].join('|'); if (!G.has(k)) { G.set(k, []); } G.get(k).push(x); });
+    const lignes = [...G.values()].map(xs => {
+      const a = xs[0].abs, e = eq.get(a.employe) || { nom: 'Employé ' + a.employe }, h = xs.reduce((t, x) => t + (x.part > 0 ? x.h : 0), 0), c = xs.reduce((t, x) => t + x.cout, 0);
+      const hMut = xs.reduce((t, x) => t + (x.abs.motif === 'maladie' && (x.abs.jour || 1) > ABS_GARANTI ? x.h : 0), 0);
+      const jours = xs.map(x => x.rp ? `<span class="eqp-ab-j ok">${esc(court(x.date).toLowerCase())} : ${esc(x.rp.nom.split(' ')[0])}</span>`
+        : `<span class="eqp-ab-j${x.date >= P.aujourdhui ? ' ko' : ''}">${esc(court(x.date).toLowerCase())} : ${x.date >= P.aujourdhui ? 'à remplacer' : 'sans remplaçant'}</span>`).join('');
+      return `<div class="eqp-ab-l"><span class="eqp-av">${esc(ini(e.nom))}</span><div><button type="button" class="linklike eqp-ab-n" data-eqp-abs="${a.id}" title="Ouvrir l’absence">${esc(e.nom)}</button><span class="chip chip--neutral">${esc(ABS_MOTIFS[a.motif].nom)}${a.certificat ? ' · certificat' : ''}</span>
+        <span class="eqp-ab-p">${esc(periodeDe(a))} · ${h ? fHq(h) + ' payées : ' + fE(c) + ' qui restent' : a.motif === 'maladie' ? 'à la mutuelle' : 'non payées : le coût sort'}${h && hMut ? ' · ' + fHq(hMut) + ' à la mutuelle' : ''}</span></div><div class="eqp-ab-r">${jours}</div></div>`;
+    }).join('');
+    const remps = CJ.reduce((t, C) => t + C.sv.filter(s => s.remplace).reduce((u, s) => u + (s.a - s.de) / 60 * (persSv(C.eq, s).taux || 0), 0), 0);
+    return `<div class="eqp-rs-abs"><div class="eqp-rs-abs-t"><span class="k">Absences et congés</span><b>${fE(cAbs)}</b><span>payés sans présence${ca && cAbsCa ? ' · ' + fPt(cAbsCa / ca * 100) + ' du budget' : ''}</span></div>
+      <div class="eqp-rs-abs-ls">${lignes}</div>
+      <div class="eqp-rs-abs-s">${ca && cAbsCa ? `<span>Sans les absences</span><b>${marq(P, (coutCa - cAbsCa) / ca * 100)}</b>` : ''}<span>Remplacements : ${signeE(remps)}</span></div></div>`;
+  }
+
+  function brancher() {
+    const el = st.el, on = (sel, ev, f) => el.querySelectorAll(sel).forEach(n => n.addEventListener(ev, f));
+    fpBrancher(el, on);
+    on('[data-eqp-onglet]', 'click', e => { const k = e.currentTarget.dataset.eqpOnglet; st.onglet = k; if (st.onOnglet) { st.onOnglet(k); } st.edit = null; if (st.onglet === 'planning') { chargerVue(); } rendre(); });
+    on('[data-eqp-relire]', 'click', () => relireTout());
+    on('[data-eqp-sel]', 'click', e => { st.sel = +e.currentTarget.dataset.eqpSel; st.tousProduits = false; rendre(); });
+    on('[data-eqp-q]', 'input', e => { st.q = e.target.value; const p = e.target.selectionStart; rendre(); const n = el.querySelector('[data-eqp-q]'); if (n) { n.focus(); n.setSelectionRange(p, p); } });
+    on('[data-eqp-secteur]', 'change', e => { st.secteur = e.target.value; rendre(); });
+    on('[data-eqp-tous]', 'click', () => { st.tousProduits = !st.tousProduits; rendre(); });
+    on('[data-eqp-postes]', 'click', e => { const id = +e.currentTarget.dataset.eqpPostes; if (id) { ouvrirPostes(id); } });
+    on('[data-eqp-nouvelle]', 'click', nouvellePersonne);
+    on('[data-eqp-des-voir]', 'click', () => { st.desOuv = !st.desOuv; rendre(); });
+    on('[data-eqp-reactiver]', 'click', e => { e.stopPropagation(); const id = +e.currentTarget.dataset.eqpReactiver, p = (st.des || []).find(x => x.id === id) || (st.L ? st.L.personnes : []).find(x => x.id === id); if (p) { changerActivite({ id, nom: p.nom, actif: false }); } });
+    on('[data-eqp-rv]', 'click', e => { st.rv = e.currentTarget.dataset.eqpRv; if (st.rv === 'liste' && !st.L) { lireListe(); } rendre(); });
+    on('[data-eqp-sanstel]', 'click', () => { st.rv = 'liste'; st.lStatut = 'a_corriger'; rendre(); });
+    on('[data-eqp-lstatut]', 'change', e => { st.lStatut = e.target.value; rendre(); });
+    on('[data-eqp-tri]', 'click', e => { const k = e.currentTarget.dataset.eqpTri; st.lSens = st.lTri === k ? -st.lSens : 1; st.lTri = k; rendre(); });
+    on('[data-eqp-lfiche]', 'click', e => ouvrirFiche(+e.currentTarget.dataset.eqpLfiche));
+    on('[data-eqp-desactiver]', 'click', e => { const id = +e.currentTarget.dataset.eqpDesactiver, f = st.fp, P = f && f.F && f.F.personne; if (P && P.id === id) { changerActivite({ id, nom: [P.prenom, P.nomFamille].filter(Boolean).join(' ') || P.affiche || 'cette personne', actif: true }); } });
+    on('[data-eqp-aller-planning]', 'click', () => { st.onglet = 'planning'; if (st.onOnglet) { st.onOnglet('planning'); } st.vue = 'tableau'; st.lundi = lundiDe(AUJ); chargerVue(); rendre(); });
+    on('[data-eqp-coche]', 'change', e => { const id = +e.target.dataset.eqpCoche; if (e.target.checked) { st.mod.coches.add(id); } else { st.mod.coches.delete(id); } rendre(); });
+    on('[data-eqp-fermer]', 'click', e => { if (e.target !== e.currentTarget || (st.mod && st.mod.occupe)) { return; } st.mod = null; rendre(); });
+    on('[data-eqp-enregistrer-postes]', 'click', enregistrerPostes);
+    on('[data-eqp-vue]', 'click', e => {
+      // La date qu'on regarde suit d'une vue à l'autre : le jour ouvert, la semaine montrée, ou le mois (aujourd'hui s'il en est).
+      const ref = st.vue === 'jour' ? st.jour : st.vue === 'mois' ? (moisDe(AUJ) === st.mois ? AUJ : st.mois) : (st.lundi === lundiDe(AUJ) ? AUJ : st.lundi);
+      st.vue = e.currentTarget.dataset.eqpVue; st.edit = null;
+      if (st.vue === 'tableau') { st.lundi = lundiDe(ref); } else if (st.vue === 'mois') { st.mois = moisDe(ref); } else { st.jour = ref; }
+      chargerVue(); rendre();
+    });
+    on('[data-eqp-pas]', 'click', e => { const n = +e.currentTarget.dataset.eqpPas; st.edit = null; if (st.vue === 'jour') { st.jour = plus(st.jour, n); } else if (st.vue === 'mois') { st.mois = moisPlus(st.mois, n); } else { st.lundi = plus(st.lundi, n); } chargerVue(); rendre(); });
+    on('[data-eqp-auj]', 'click', () => { st.edit = null; st.jour = AUJ; st.lundi = lundiDe(AUJ); st.mois = moisDe(AUJ); chargerVue(); rendre(); });
+    on('[data-eqp-semaine]', 'click', e => { st.lundi = e.currentTarget.dataset.eqpSemaine; st.vue = 'tableau'; st.edit = null; chargerVue(); rendre(); });
+    on('[data-eqp-voir]', 'click', e => { const t = el.querySelector(e.currentTarget.dataset.eqpVoir); if (!t) { return; }
+      t.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+      t.classList.add('eqp-vu'); setTimeout(() => t.classList.remove('eqp-vu'), 1800); });
+    on('[data-eqp-jour]', 'click', e => { st.jour = e.currentTarget.dataset.eqpJour; st.vue = 'jour'; st.edit = null; chargerVue(); rendre(); });
+    on('[data-eqp-pdf]', 'click', () => { st.pdf = st.pdf ? null : { du: st.vue === 'jour' ? lundiDe(st.jour) : st.vue === 'mois' ? lundiDe(st.mois) : st.lundi, jours: 7, pres: 'magasin' }; rendre(); });
+    on('[data-eqp-pdfdu]', 'change', e => { st.pdf.du = e.target.value; });
+    on('[data-eqp-pdfjours]', 'change', e => { st.pdf.jours = +e.target.value; });
+    on('[data-eqp-pdfpres]', 'change', e => { st.pdf.pres = e.target.value; });
+    on('[data-eqp-pdfok]', 'click', telechargerPdf);
+    on('[data-eqp-annuler]', 'click', () => { st.edit = null; rendre(); });
+    on('[data-eqp-noter-sv]', 'click', e => { const d = e.currentTarget.dataset; st.edit = null; ouvrirFiche(+d.emp, 'evaluations'); st.fp.note = { service: +d.eqpNoterSv, date: d.date, de: d.de, a: d.a, note: 0, mot: '' }; rendre(); });
+    on('[data-eqp-cell]', 'click', e => {
+      if (e.target.closest('[data-eqp-garde]') || e.target.closest('[data-eqp-abs]')) { return; }
+      const c = e.currentTarget, sv = e.target.closest('[data-eqp-svc]'), emp = +c.dataset.emp, P = planVue();
+      const x = P && (P.employes || []).find(y => y.id === emp); if (!x || (!sv && x.actif === false)) { return; }
+      ouvrirEdition({ mode: 'modal', id: sv ? +sv.dataset.eqpSvc : 0, employe: emp, date: c.dataset.eqpCell });
+    });
+    on('[data-eqp-ajouter]', 'click', () => {
+      const P = planVue(); if (!P) { return; }
+      const d = P.jours.some(J => J.date === AUJ) ? AUJ : P.jours[0].date;
+      ouvrirEdition({ mode: st.vue === 'jour' ? 'modal' : 'modal', id: 0, employe: null, date: d });
+    });
+    on('[data-eqp-ed-emp]', 'change', e => edRecharger(st.edit, { employe: +e.target.value || null }));
+    on('[data-eqp-ed-date]', 'change', e => edRecharger(st.edit, { date: e.target.value }));
+    // « retirer » sous une ligne (deux lignes ou plus) : un service au planning est supprimé à l'enregistrement.
+    on('[data-eqp-ligne-retirer]', 'click', e => { const ed = st.edit, l = ed && ed.lignes[+e.currentTarget.dataset.eqpLigneRetirer]; if (!l || ed.occupe || ed.lignes.length < 2) { return; }
+      const cur = ed.lignes[ed.act]; if (l.id) { ed.retires.push(l.id); } ed.lignes = ed.lignes.filter(x => x !== l); ed.act = Math.max(0, ed.lignes.indexOf(cur)); ed.toucheHeures = true; ed.err = null; rendre(); });
+    on('[data-eqp-ouvrir-svc]', 'click', e => { const ed = st.edit; ouvrirEdition({ mode: ed.mode, id: +e.currentTarget.dataset.eqpOuvrirSvc, date: ed.date }); });
+    on('[data-eqp-retirer]', 'click', e => { const b = e.currentTarget, ed = st.edit; confirmer('Retirer ' + b.dataset.nom + ' de ce shift ?', 'Son service de ce jour est supprimé du planning.', 'Retirer du shift', true).then(ok => { if (ok && st.edit === ed && ed) { ecrireShift('DELETE', { id: +b.dataset.eqpRetirer, date: ed.date }, b.dataset.nom.split(' ')[0] + ' est retiré(e) du shift.', true); } }); });
+    on('[data-eqp-ajout-sel]', 'change', e => { st.edit.ajout = +e.target.value || null; rendre(); });
+    on('[data-eqp-ajout-ok]', 'click', () => { const ed = st.edit; if (!ed.ajout) { return; } const n = ((equipeDe(ctxEdition(ed)[0]).get(ed.ajout) || {}).nom || '').split(' ')[0];
+      ecrireShift('POST', { employe: ed.ajout, date: ed.date, de: hh(ed.de), a: hh(ed.a) }, n + ' est ajouté(e) au shift ' + hh(ed.de) + '–' + hh(ed.a) + '.', true); });
+    on('[data-eqp-ok]', 'click', () => enregistrerService(false));
+    on('[data-eqp-ok-suivant]', 'click', e => enregistrerService(false, +e.currentTarget.dataset.eqpOkSuivant));
+    on('[data-eqp-fo-aller]', 'click', e => allerPersonne(+e.currentTarget.dataset.eqpFoAller));
+    on('[data-eqp-fo-section]', 'click', e => {
+      st.edSection = e.currentTarget.dataset.eqpFoSection || null; const ed = st.edit; if (!ed) { return; }
+      const [P] = ctxEdition(ed), g = P && st.edSection ? groupes(P, equipeDe(P)).find(([n]) => n === st.edSection) : null;
+      const L = g ? g[1].filter(x => x.actif !== false) : [];
+      if (g && L.length && !L.some(x => x.id === ed.employe)) { allerPersonne(L[0].id); } else { rendre(); }
+    });
+    on('[data-eqp-suppr]', 'click', () => { const ed = st.edit; confirmer('Retirer cette personne du shift ?', ed.retires.length ? 'Ses services de ce jour sont supprimés du planning.' : 'Son service de ce jour est supprimé du planning.', 'Retirer du shift', true).then(ok => { if (ok && st.edit === ed) { enregistrerService(true); } }); });
+    on('[data-eqp-trace]', 'pointerdown', traceDebut);
+    on('[data-eqp-poignee]', 'keydown', e => {
+      const k = e.key, ed = st.edit, b = e.currentTarget.dataset.eqpPoignee, i = +e.currentTarget.dataset.l, l = ed && ed.lignes[i], pas = e.shiftKey ? 60 : 15;
+      if (!l || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) { return; }
+      e.preventDefault(); const s2 = k === 'ArrowLeft' || k === 'ArrowDown' ? -pas : pas, [lo, hi] = lignesBornes(ed.lignes, l, null, 0, 24 * 60);
+      if (b === 'de') { l.de = Math.max(lo, Math.min(l.a - 15, l.de + s2)); } else { l.a = Math.min(hi, Math.max(l.de + 15, l.a + s2)); }
+      delete l.prop; ed.act = i; ed.toucheHeures = true; rendre(); const n = st.el.querySelector(`[data-eqp-poignee="${b}"][data-l="${i}"]`); if (n) { n.focus(); }
+    });
+    on('[data-eqp-garde]', 'pointerdown', e => e.stopPropagation());
+    on('[data-eqp-tl]', 'pointerdown', glisserDebut);
+  }
+  function chargerVue() {
+    if (st.vue === 'jour') { if (!st.PJ || st.PJ.du !== st.jour) { st.PJ = null; lirePlanning('jour'); } }
+    else if (st.vue === 'mois') { if (!st.PM || st.PM.du !== st.mois) { st.PM = null; lirePlanning('mois'); } }
+    else if (!st.PS || st.PS.du !== st.lundi) { st.PS = null; lirePlanning('semaine'); }
+  }
+
+  /** Glisser sur le linéaire : déplacer une barre, l'étirer par un bord, ou dessiner un nouveau service sur une ligne. */
+  function glisserDebut(ev) {
+    if (ev.button !== 0 || !st.PJ || st.PJ.du !== st.jour) { return; }
+    if (ev.target.closest('button, input, select, textarea, a, label, [data-eqp-abs]')) { return; }
+    const tl = ev.currentTarget, emp = +tl.dataset.eqpTl, P = st.PJ, J = P.jours[0];
+    const e = (P.employes || []).find(x => x.id === emp); if (!e || e.actif === false) { return; }
+    const [H0, H1] = bornes(P, calculJour(P, J, st.edit).sv), r = tl.getBoundingClientRect();
+    const aMin = x => H0 + (x - r.left) / r.width * (H1 - H0), q15 = m => Math.round(m / 15) * 15;
+    const bar = ev.target.closest('[data-eqp-bar]'), bord = ev.target.dataset.bord || null;
+    let g;
+    if (bar) {
+      const id = +bar.dataset.eqpBar, s = calculJour(P, J, st.edit).sv.find(x => x.id === id && x.employe === emp);
+      if (!s) { return; }
+      g = { mode: bord || 'deplacer', id, employe: emp, de0: s.de, a0: s.a, x0: aMin(ev.clientX) };
+    } else {
+      const m = q15(aMin(ev.clientX));
+      g = { mode: 'nouveau', id: 0, employe: emp, de0: m, a0: m, x0: m };
+    }
+    ev.preventDefault();
+    st.glisse = g;
+    const bouge = e2 => {
+      const m = aMin(e2.clientX), d = q15(m - g.x0);
+      let de = g.de0, a = g.a0;
+      if (g.mode === 'deplacer') { de = g.de0 + d; a = g.a0 + d; if (de < H0) { a += H0 - de; de = H0; } if (a > H1) { de -= a - H1; a = H1; } }
+      else if (g.mode === 'g') { de = Math.min(g.a0 - 15, Math.max(H0, g.de0 + d)); }
+      else if (g.mode === 'd') { a = Math.max(g.de0 + 15, Math.min(H1, g.a0 + d)); }
+      else { const x = q15(m); de = Math.max(H0, Math.min(g.x0, x)); a = Math.min(H1, Math.max(g.x0, x)); }
+      g.de = de; g.a = a;
+      const n = g.mode === 'nouveau' ? null : tl.querySelector(`[data-eqp-bar="${g.id}"]`);
+      const X = v => ((v - H0) / (H1 - H0) * 100).toFixed(3) + '%';
+      if (n) { n.style.left = X(de); n.style.width = ((a - de) / (H1 - H0) * 100).toFixed(3) + '%'; const b = n.querySelector('b'); if (b) { b.textContent = hh(de) + '–' + hh(a); } }
+      else if (g.mode === 'nouveau') {
+        let f = tl.querySelector('.eqp-bar.trace'); if (!f) { f = document.createElement('span'); f.className = 'eqp-bar sel trace'; tl.appendChild(f); }
+        f.style.left = X(de); f.style.width = ((a - de) / (H1 - H0) * 100).toFixed(3) + '%'; f.textContent = a > de ? hh(de) + '–' + hh(a) + ' · ' + fH((a - de) / 60) : hh(de);
+      }
+    };
+    const fin = () => {
+      document.removeEventListener('pointermove', bouge); document.removeEventListener('pointerup', fin);
+      st.glisse = null;
+      let de = g.de != null ? g.de : g.de0, a = g.a != null ? g.a : g.a0;
+      // Un simple clic sur une ligne vide propose le créneau de sa lettre s'il contient l'heure cliquée, sinon quatre
+      // heures ; un clic sur une barre l'ouvre telle quelle.
+      if (g.mode === 'nouveau' && a - de < 30) { const c = defautCreneau(); if (c[0] <= g.x0 && g.x0 < c[1]) { [de, a] = c; } else { de = q15(g.x0); a = Math.min(H1, de + 240); } }
+      ouvrirEdition({ mode: 'modal', id: g.id, employe: g.employe, date: J.date, de, a });
+    };
+    document.addEventListener('pointermove', bouge); document.addEventListener('pointerup', fin);
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !st.el || !st.el.isConnected) { return; }
+    if (document.querySelector('.eqp.pst [role="dialog"]') || (confHote && confHote.firstChild)) { return; }
+    if (st.fp) { if (!st.fp.envoi) { st.fp = null; rendre(); } return; }
+    if (st.edit && st.edit.mode === 'modal') { if (!st.edit.occupe) { st.edit = null; rendre(); } return; }
+    if (st.mod && !st.mod.occupe) { st.mod = null; rendre(); }
+  });
+
+  window.DashEquipe = {
+    racine(shop, o) {
+      o = o || {};
+      if (!st.el || st.shop !== String(shop)) {
+        Object.assign(st, { shop: String(shop), R: null, PJ: null, PS: null, edit: null, mod: null, sel: null });
+        st.el = document.createElement('div'); st.el.className = 'eqp';
+        st.api = o.apiBase || st.api; st.aller = o.aller || null; st.bureau = o.bureau || null; st.onOnglet = o.onOnglet || null;
+        st.onglet = o.onglet === 'planning' ? 'planning' : 'resp'; if (o.liste) { st.rv = 'liste'; lireListe(); }
+        if (st.onglet === 'planning') { chargerVue(); }
+        rendre(); relireTout();
+      } else { st.bureau = o.bureau || st.bureau; rendre(); }
+      return st.el;
+    },
+    relire() { if (st.el) { st.PJ = null; st.PS = null; relireTout(); if (st.onglet === 'planning') { chargerVue(); } } },
+    onglet(k) { if (k !== 'resp' && k !== 'planning') { return; } st.onglet = k; st.edit = null; if (st.el && k === 'planning') { chargerVue(); } },
+  };
+})();

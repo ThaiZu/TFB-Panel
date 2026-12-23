@@ -463,7 +463,7 @@ function livEchec(array $r, string $quoi): array
         http_response_code(504);
         return ['error' => 'TF Buddy n’a pas répondu pour ' . $quoi . ' : issue incertaine, relisez avant de recommencer.', 'incertain' => true, 'relire' => true];
     }
-    if (!empty($r['magasinExpire'])) { return tfaRefusMagasin('La session TF Buddy du magasin a expiré : reconnectez-vous, puis recommencez.') + ['magasinExpire' => true]; }
+    if (!empty($r['magasinExpire'])) { return tfaRefusMagasin('Votre session a expiré : reconnectez-vous, puis recommencez.') + ['magasinExpire' => true]; }
     if (!empty($r['refus'])) { http_response_code(403); $x = pclRefusDit($r, $quoi); return $x + ['error' => $x['texte']]; }
     $c = $r['corps'] ?? null;
     $nom = is_array($c) ? strtoupper(pclTexte($c['description'] ?? $c['error'] ?? $c['code'] ?? '')) : '';

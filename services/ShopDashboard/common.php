@@ -4,93 +4,87 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 /*
- * Ported from the shop dashboard (consultant_BO: panel/src/assistance_tfb.php, panel/src/boutique_tfb.php, panel/src/campagnes_tfb.php, panel/src/tfb_appel.php, shared/src/doc.php, shared/src/tva_ligne.php).
+ * Ported from the shop dashboard (consultant_BO: panel/src/temps_morts.php, panel/src/tfb_appel.php, panel/src/tfb_magasin.php, shared/src/doc.php, shared/src/resultat.php, shared/src/tva_ligne.php).
  * Same rules and same answers; every call to TF Buddy goes through gateway.php.
  */
 
-/** Une date et heure de TF Buddy (Y-m-d H:i:s) réduite à Y-m-d H:i ; null sinon. */
-function astQuand($v): ?string
+const TM_ISOLE = 45;
+
+/** Les heures des tickets d'une liste du panel, en secondes depuis minuit, triées. */
+function tmDuListe(array $liste, ?string $jour = null): array
 {
-    return is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2})?/', $v, $m) ? $m[0] : null;
+    $t = []; $pro = 0;
+    foreach (analyseListe($liste) as $x) {
+        if (!is_array($x)) { continue; }
+        $ts = (string) ($x['insert_timestamp'] ?? '');
+        if (!preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/', $ts, $m)) { continue; }
+        // Un ticket d'un autre jour (passé minuit, liste mal bornée) ne compte pas dans celui-ci.
+        if ($jour !== null && $m[1] !== $jour) { continue; }
+        $t[] = 3600 * (int) $m[2] + 60 * (int) $m[3] + (int) ($m[4] ?? 0);
+        if (!empty($x['is_client_b2b'])) { $pro++; }
+    }
+    sort($t);
+    return ['q' => time(), 't' => $t, 'pro' => $pro];
 }
 
-function astErreur(int $code, string $t): array { return tfaErreur($code, $t); }
-
-/** Les noms des sujets, pour l'écran. */
-function astCles(array $L): array { return array_map(static fn ($k, $v) => ['cle' => $k, 'nom' => $v], array_keys($L), $L); }
-
-const BTQ_STRIPE_HOTES = ['connect.stripe.com', 'accounts.stripe.com'];
-
-const BTQ_STRIPE_RAISONS = [
-    'migration_required' => 'l’administrateur de TF Buddy doit préparer la base de données avant la configuration des paiements',
-    'stripe_not_configured' => 'l’administrateur de TF Buddy doit configurer la connexion Stripe',
-    'seller_data_missing' => 'les coordonnées et les informations légales du vendeur manquent dans la fiche du magasin',
-    'seller_confirmation_required' => 'confirmez le vendeur avant de continuer vers Stripe',
-    'stripe_return_url_invalid' => 'TF Buddy n’accepte pas l’adresse de retour du dashboard ; l’administrateur de TF Buddy doit l’autoriser',
-    'stripe_creation_reconciliation_required' => 'la création du compte ne peut pas être relancée sans risque ; l’administrateur doit vérifier la tentative précédente chez Stripe',
-    'stripe_platform_setup_required' => 'l’administrateur doit terminer la configuration de Stripe Connect',
-    'stripe_provider_unavailable' => 'Stripe ne répond pas ; réessayez',
-    'stripe_account_missing' => 'la connexion au compte Stripe n’est plus disponible ; contactez l’administrateur',
-    'stripe_unavailable' => 'Stripe ne répond pas ; réessayez',
-    'stripe_retry_confirmation_required' => 'confirmez que la cause de l’erreur a été résolue avant de réessayer',
-    'stripe_attempt_in_progress' => 'une autre tentative de connexion est en cours ; patientez puis actualisez le statut',
-    'stripe_creation_result_unknown' => 'Stripe n’a pas donné de résultat certain ; actualisez le statut avant de réessayer',
-];
-
-const BTQ_ERREURS = [
-    'WEBSHOP_PICKUP_SLOT_IN_USE' => 'ce créneau sert à une restriction de retrait ; modifiez ou supprimez d’abord la restriction',
-    'PICKUP_RESTRICTION_EXISTS' => 'une restriction existe déjà pour cet élément ; modifiez-la',
-    'PICKUP_RESTRICTION_PRODUCT_INVALID' => 'ce produit, cette catégorie ou ce groupe n’est pas du magasin',
-    'PICKUP_RESTRICTION_SLOT_INVALID' => 'ce créneau de retrait n’existe plus',
-    'PICKUP_RESTRICTION_CUTOFF_INVALID' => 'l’heure limite n’est pas valable',
-    'PICKUP_RESTRICTION_NOT_FOUND' => 'cette restriction n’existe plus',
-    'DELIVERY_INTEREST_NOT_FOUND' => 'cette demande n’existe plus',
-    'VALIDATION_ERROR' => 'TF Buddy juge une valeur non valable',
-];
-
-/** L'adresse que TF Buddy rend pour aller chez Stripe : https, chez Stripe seulement (les hôtes admis) ; sinon null. */
-function btqStripeUrl($u, array $hotes = BTQ_STRIPE_HOTES): ?string
+/** « 15:07 » depuis des secondes. */
+function tmHm(int $s): string
 {
-    if (!is_string($u) || strlen($u) > 2000) { return null; }
-    $p = parse_url($u);
-    return is_array($p) && ($p['scheme'] ?? '') === 'https' && in_array(strtolower((string) ($p['host'] ?? '')), $hotes, true) && !isset($p['user']) && !isset($p['port']) ? $u : null;
+    return sprintf('%02d:%02d', intdiv($s, 3600), intdiv($s % 3600, 60));
 }
 
-function btqOk(?array $r): bool { return tfaOk($r); }
-
-/** Le refus de TF Buddy, dit en clair. Le corps envoyé (avec un mot de passe) n'y figure jamais. */
-function btqEchec(array $r, string $quoi, string $lire = ''): array
+/**
+ * La mesure d'une journée : ses tickets (secondes, triés), un seuil en minutes.
+ * `$detail` ajoute les tickets et les trous un par un (le jour regardé ; pas la semaine).
+ */
+function tmMesure(array $t, int $seuil, bool $detail = false): array
 {
-    $c = is_array($r['corps'] ?? null) ? $r['corps'] : [];
-    $code = (int) ($r['code'] ?? 0);
-    if (!empty($r['incertain'])) {
-        http_response_code(504);
-        return ['ok' => false, 'incertain' => true, 'relire' => true, 'error' => 'TF Buddy n’a pas répondu pour ' . $quoi . ' : issue incertaine, relisez avant de recommencer.'];
+    $t = array_values(array_map('intval', $t));
+    sort($t);
+    $n0 = count($t);
+    // Les bords : un ticket isolé avant le premier client ou après le dernier ne compte pas.
+    $i0 = 0; $i1 = $n0 - 1; $iso = TM_ISOLE * 60;
+    while ($i1 - $i0 >= 1 && $t[$i0 + 1] - $t[$i0] >= $iso) { $i0++; }
+    while ($i1 - $i0 >= 1 && $t[$i1] - $t[$i1 - 1] >= $iso) { $i1--; }
+    $u = $n0 > 0 ? array_slice($t, $i0, $i1 - $i0 + 1) : [];
+    $n = count($u);
+    if ($n < 2) { return ['ferme' => true, 'tickets' => $n0]; }
+    $deb = $u[0]; $fin = $u[$n - 1]; $S = $seuil * 60;
+    $H = [];
+    for ($h = intdiv($deb, 3600); $h <= intdiv($fin, 3600); $h++) {
+        $H[$h] = ['ouvert' => max(0, min($fin, ($h + 1) * 3600) - max($deb, $h * 3600)), 'mort' => 0, 'nb' => 0, 'tk' => 0];
     }
-    if ($code === 401 || $code === 403 || ($code === 404 && strtoupper(pclTexte($c['description'] ?? '')) === 'ORDER_NOT_FOUND')) {
-        $x = btqSansMagasin($lire !== '' ? $lire : $quoi);
-        return $x + ['magasinExpire' => $code === 401];
+    foreach ($u as $x) { $H[intdiv($x, 3600)]['tk']++; }
+    $trous = []; $mort = 0; $long = [0, $deb, $deb];
+    for ($i = 0; $i + 1 < $n; $i++) {
+        $a = $u[$i]; $b = $u[$i + 1]; $g = $b - $a;
+        if ($g > $long[0]) { $long = [$g, $a, $b]; }
+        if ($g < $S) { continue; }
+        $trous[] = [$a, $b]; $mort += $g;
+        $H[intdiv($a, 3600)]['nb']++;
+        // Les minutes du trou, réparties sur les heures qu'il traverse.
+        for ($h = intdiv($a, 3600); $h * 3600 < $b; $h++) {
+            $o = min($b, ($h + 1) * 3600) - max($a, $h * 3600);
+            if ($o > 0) { $H[$h]['mort'] += $o; }
+        }
     }
-    $nom = pclTexte($c['description'] ?? $c['reason'] ?? $c['code'] ?? '');
-    $err = is_array($c['errors'] ?? null) ? $c['errors'] : [];
-    if (strtoupper($nom) === 'WEBSHOP_PICKUP_SLOT_IN_USE') {
-        $p = array_values(array_filter(array_map(static fn ($v) => is_scalar($v) ? pclTexte($v) : '', (array) ($err['products'] ?? []))));
-        http_response_code(409);
-        return ['ok' => false, 'error' => 'TF Buddy refuse ' . $quoi . ' : le créneau ' . pclTexte($err['slot_label'] ?? '') . ' sert aux restrictions de retrait de ' . (implode(', ', $p) ?: 'produits') . '. Modifiez ou supprimez d’abord ces restrictions.'];
+    $ouvert = $fin - $deb;
+    $heures = [];
+    foreach ($H as $h => $x) {
+        $heures[(string) $h] = ['ouvert' => round($x['ouvert'] / 60, 1), 'mort' => round($x['mort'] / 60, 1),
+            'pct' => $x['ouvert'] > 0 ? round(100 * $x['mort'] / $x['ouvert'], 1) : null, 'nb' => $x['nb'], 'tk' => $x['tk']];
     }
-    $champ = is_string($err['field'] ?? null) ? $err['field'] : (is_string($c['field'] ?? null) ? $c['field'] : '');
-    http_response_code($code === 409 ? 409 : ($code >= 400 && $code < 500 ? 422 : 502));
-    $dit = BTQ_ERREURS[strtoupper($nom)] ?? BTQ_STRIPE_RAISONS[$nom] ?? null;
-    return ['ok' => false, 'error' => 'TF Buddy refuse ' . $quoi . ' : ' . ($dit ?? ($code === 0 ? 'TF Buddy ne répond pas' : ($nom !== '' && $code >= 400 && $code < 500 ? mb_substr($nom, 0, 120) : 'HTTP ' . $code)))
-        . ($champ !== '' && $dit === null ? ' (champ ' . mb_substr($champ, 0, 40) . ')' : '') . '.'];
-}
-
-/** Les données d'une réponse de TF Buddy (`data`, une fois ou deux). */
-function cpgDonnees($c): ?array
-{
-    if (!is_array($c)) { return null; }
-    for ($i = 0; $i < 2 && is_array($c['data'] ?? null) && (array_key_exists('success', $c) || count($c) <= 3); $i++) { $c = $c['data']; }
-    return $c;
+    $r = ['ferme' => false, 'tickets' => $n0, 'isoles' => $n0 - $n, 'debut' => tmHm($deb), 'fin' => tmHm($fin),
+        'ouvert' => (int) round($ouvert / 60), 'nb' => count($trous), 'mort' => (int) round($mort / 60),
+        'pct' => $ouvert > 0 ? round(100 * $mort / $ouvert, 1) : null,
+        'plusLong' => ['min' => round($long[0] / 60, 1), 'de' => tmHm($long[1]), 'a' => tmHm($long[2])],
+        'heures' => (object) $heures];
+    if ($detail) {
+        $r['ticks'] = $u;
+        $r['trous'] = $trous;
+        $r['ecartes'] = array_values(array_merge(array_slice($t, 0, $i0), array_slice($t, $i1 + 1)));
+    }
+    return $r;
 }
 
 function tfaEcrireMagasin(string $methode, string $chemin, array $corps, int $timeout = 30): array
@@ -111,6 +105,17 @@ function tfaOk(?array $r): bool
 {
     $c = is_array($r['corps'] ?? null) ? $r['corps'] : [];
     return $r !== null && $r['code'] >= 200 && $r['code'] < 300 && !(array_key_exists('success', $c) && $c['success'] === false);
+}
+
+/**
+ * Le taux horaire d'une personne (`money_per_hour`), contrôlé : un nombre de 0 à 100 €/h, 2 décimales ; null s'il est
+ * faux. 0 accepté, comme le panel (« Stawka » : un nombre ≥ 0). La fiche (eqfCorpsPatch) et Nouvelle personne
+ * le lisent ici.
+ */
+function tfaTauxHoraire(mixed $v): ?float
+{
+    if (!is_numeric($v) || (float) $v < 0 || (float) $v > 100) { return null; }
+    return round((float) $v, 2);
 }
 
 /** Le nom d'erreur que TF Buddy met dans sa réponse (`description`, `message` ou `code`), en majuscules ; '' sinon. */
@@ -137,12 +142,22 @@ function tfaEchec(array $r, string $quoi, array $nommes = [], ?string $conflit =
 
 function tfaEchecMagasin(array $r, string $quoi, array $nommes = [], ?string $conflit = null): array
 {
-    if (!empty($r['magasinExpire'])) { return tfaRefusMagasin('La session TF Buddy du magasin a expiré : reconnectez-vous, puis recommencez.') + ['magasinExpire' => true]; }
+    if (!empty($r['magasinExpire'])) { return tfaRefusMagasin('Votre session a expiré : reconnectez-vous, puis recommencez.') + ['magasinExpire' => true]; }
     return tfaEchec($r, $quoi, $nommes, $conflit);
 }
 
 /** Une erreur dite au magasin, avec son code HTTP. */
 function tfaErreur(int $code, string $t): array { http_response_code($code); return ['ok' => false, 'error' => $t]; }
+
+/** Quatre chiffres identiques ou une suite montante ou descendante. */
+function tfbmPinSimple(string $p): bool
+{
+    if (count(array_unique(str_split($p))) === 1) { return true; }
+    $d = array_map('intval', str_split($p));
+    $mont = $desc = true;
+    for ($i = 1; $i < 4; $i++) { $mont = $mont && $d[$i] === $d[$i - 1] + 1; $desc = $desc && $d[$i] === $d[$i - 1] - 1; }
+    return $mont || $desc;
+}
 
 const DOC_INK = '#1c1a17';
 
@@ -158,6 +173,19 @@ function docMontant(?float $v, int $dec = 2): string
 {
     if ($v === null) { return '—'; }
     return str_replace(' ', "\u{00A0}", number_format($v, $dec, ',', ' ')) . "\u{00A0}€";
+}
+
+/**
+ * Le CA TTC d'un jour au rapport de caisse de TF Buddy, le Z : les ventes avant
+ * corrections du daily-summary, en brut — le chiffre du rapport du jour, et leur somme celui du PDF du mois.
+ * margin-heatmap compte autre chose (le 03/12 à Gosselies : 3 137,30 € contre 2 938,16 € au Z). null sans le champ.
+ */
+function resZ($r): ?float
+{
+    if (!is_array($r)) { return null; }
+    $f = is_array($r['correction_financials'] ?? null) ? $r['correction_financials'] : [];
+    $v = $f['gross']['sales_before_corrections'] ?? $r['sales_before_corrections'] ?? $f['sales_before_corrections'] ?? null;
+    return is_numeric($v) ? round((float) $v, 2) : null;
 }
 
 const TVA_TAUX_LIGNE = [6.0, 12.0, 21.0];

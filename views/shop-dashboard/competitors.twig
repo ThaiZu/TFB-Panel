@@ -1,0 +1,7 @@
+{# The competitors drawer of the shop dashboard, over the benchmark pages ("drawer" from ShopDashboardScreen). #}
+{% for style in drawer.screenStyles %}<link rel="stylesheet" href="{{ root }}/assets/{{ style }}">
+{% endfor %}
+<div id="sd" class="sd-over"><div data-sd-screen></div></div>
+<script type="application/json" id="sd-config">{{ drawer.screenConfig|json_encode(15)|raw }}</script>
+{% for script in drawer.screenScripts %}<script src="{{ root }}/assets/{{ script }}" defer></script>
+{% endfor %}

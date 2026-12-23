@@ -2,6 +2,7 @@
 namespace App\User\Controllers\Billing;
 
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Repositories\Billing\BillingRepository;
 
 /**
@@ -19,6 +20,7 @@ class BillingController extends Controller
      */
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('settings', 'pdb_settings', 'abonnement')) { $this->view('shop-dashboard/index', $screen); return; }
         $status   = $this->safeFetch([$this->billingRepository, 'getStatus'],   $this->warnings, null, []);
         $invoices = $this->safeFetch([$this->billingRepository, 'getInvoices'], $this->warnings, null, []);
 

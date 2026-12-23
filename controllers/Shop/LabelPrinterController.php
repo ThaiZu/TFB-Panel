@@ -1,13 +1,14 @@
 <?php
 namespace App\User\Controllers\Shop;
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Core\FranchiseCsrf;
 use App\User\Repositories\Shop\LabelPrinterRepository;
 use GlobalRegistry;
 final class LabelPrinterController extends Controller
 {
  public function __construct(private LabelPrinterRepository $repository) {}
- public function index():void {header('Cache-Control: private, no-store');$this->view('shop/label-printer',['csrf'=>FranchiseCsrf::token()]);}
+ public function index():void {if($screen=ShopDashboardScreen::data('settings','pdb_settings','etiquettes')){$this->view('shop-dashboard/index',$screen);return;}header('Cache-Control: private, no-store');$this->view('shop/label-printer',['csrf'=>FranchiseCsrf::token()]);}
  public function data():mixed
  {
   header('Cache-Control: private, no-store');

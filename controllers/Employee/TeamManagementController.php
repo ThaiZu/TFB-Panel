@@ -4,6 +4,7 @@ namespace App\User\Controllers\Employee;
 
 use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Services\Employee\TeamManagementService;
 use App\User\Services\EmployeeService;
 use App\User\Services\ShopService;
@@ -20,6 +21,7 @@ class TeamManagementController extends Controller
         header('Cache-Control: private, no-store');
         $tab=$_GET['tab'] ?? 'responsibility';
         if (!is_string($tab) || !in_array($tab,['employees','responsibility','schedule'],true)) { http_response_code(404); return; }
+        if ($screen = ShopDashboardScreen::data('team', 'pdb_team', $tab)) { $this->view('shop-dashboard/index', $screen); return; }
         $language=(string)GlobalRegistry::get('lang_code');
         $data=['team_tab'=>$tab,'team_copy'=>loadTranslations('page',$language,'team'),
             'team_loaded'=>false,'team_map'=>null,'team_csrf'=>'','employees'=>[], 'workstations'=>[],

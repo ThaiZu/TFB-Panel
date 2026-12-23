@@ -3,6 +3,7 @@ namespace App\User\Controllers\Communication;
 
 use App\User\Controllers\Controller;
 use App\User\Services\Communication\MeetingService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class MeetingController extends Controller
 {
@@ -15,6 +16,7 @@ class MeetingController extends Controller
      */
     public function schedule(): void
     {
+        if ($screen = ShopDashboardScreen::data('support', 'pdb_support', 'reunions')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['upcoming'] = $this->safeFetch(
             [$this->meetingService, 'getUpcomingForCurrentShop'],
             $this->warnings

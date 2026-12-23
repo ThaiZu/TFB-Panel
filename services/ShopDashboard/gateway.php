@@ -97,8 +97,9 @@ function pcoLireCommandes(int $shop, string $du, string $au, int $timeout): arra
 }
 
 /** The shop's clients of one kind (« b2b », « b2c »): [id => short record]; null when TF Buddy does not answer. */
-function pclListe(int $shop, string $type): ?array
+function pclListe(int $shop, string $type, bool $frais = false, ?int &$lu = null): ?array
 {
+    $lu = time();
     static $lues = [];
     $cle = $shop . ':' . $type;
     if (isset($lues[$cle])) { return $lues[$cle]; }
@@ -113,18 +114,29 @@ function pclListe(int $shop, string $type): ?array
     return $lues[$cle] = $out;
 }
 
-/** Clients whose record holds every word of the search, by name. « 0471 » also finds « +32 471 … ». */
-function pclChercher(array $liste, string $q): array
+/** Nothing is kept from one request to the next. */
+function pclOublier(int $shop): void {}
+
+/**
+ * Clients whose record holds every word of the search, by name; without a search, the latest created first.
+ * « 0471 » also finds « +32 471 … ». `$filtre`: a discount, or an incomplete name; `$compte`: with or without an online account.
+ */
+function pclChercher(array $liste, string $q, string $filtre = '', string $compte = ''): array
 {
     $mots = array_values(array_filter(preg_split('/\s+/', mb_strtolower(trim($q))) ?: [], static fn ($m) => $m !== ''));
-    $out = array_values(array_filter($liste, static function (array $c) use ($mots): bool {
+    $out = array_values(array_filter($liste, static function (array $c) use ($mots, $filtre, $compte): bool {
+        if ($filtre === 'remise' && !(($c['remise'] ?? 0) > 0)) { return false; }
+        if ($filtre === 'incomplet' && pclNomComplet($c['prenom'] ?? '', $c['nomFam'] ?? '')) { return false; }
+        if ($compte !== '' && (($c['connexion'] ?? '') !== '') !== ($compte === 'en_ligne')) { return false; }
         $cle = pclCle($c);
         foreach ($mots as $m) {
             if (!str_contains($cle, $m) && !(preg_match('/^\+?\d{3,}$/', $m) && str_contains($cle, ltrim(ltrim($m, '+'), '0')))) { return false; }
         }
         return true;
     }));
-    usort($out, static fn ($a, $b) => strcmp(mb_strtolower($a['nom']), mb_strtolower($b['nom'])));
+    usort($out, $mots === []
+        ? static fn ($a, $b) => strcmp($b['cree'], $a['cree']) ?: $b['id'] <=> $a['id']
+        : static fn ($a, $b) => strcmp(mb_strtolower($a['nom']), mb_strtolower($b['nom'])));
     return $out;
 }
 
@@ -227,4 +239,16 @@ function pdtPhotoUrl(mixed $path): ?string
         return $of === strtolower($host) || $of === 'tfbuddy.com' || str_ends_with($of, '.tfbuddy.com') ? $path : null;
     }
     return preg_match('#^/?[\w][\w./ -]*$#', $path) && !str_contains($path, '..') ? '/' . ltrim($path, '/') : null;
+}
+
+/** GET /dashboard/bureaux-dev/hors-zone: the webshop's requests from outside the delivery area. */
+function outOfAreaRequests(int $shop): array
+{
+    $r = btqMagasin('GET', btqChemin($shop, 'webshop-delivery-interests'));
+    $ok = btqOk($r);
+    $rows = bdvHorsZoneFusion($ok ? btqDemandesDe($r['corps']) : null, []);
+    return ['ok' => true, 'shop' => $shop, 'tfbuddy' => $ok ? 'ok' : 'erreur',
+        'texte' => $ok ? '' : 'TF Buddy ne donne pas les demandes de livraison (HTTP ' . (int) ($r['code'] ?? 0) . ').',
+        'lignes' => $rows, 'nombre' => ['ouvertes' => count(array_filter($rows, static fn (array $l): bool => $l['ouverte']))],
+        'statuts' => array_map(static fn ($k, $v): array => ['cle' => $k, 'nom' => $v], array_keys(BTQ_STATUTS), BTQ_STATUTS)];
 }

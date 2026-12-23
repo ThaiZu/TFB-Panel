@@ -552,7 +552,7 @@
     const h = st.hp || (st.hp = { f: '', cmd: '', motif: '', texte: '', photos: [], err: null, relance: 0 });
     const RC = st.D.rc, liste = RC && RC.lignes ? RC.lignes.filter(estHors) : null;
     const cmd = h.f ? D.commandes.filter(o => String(o.idFournisseur) === String(h.f)) : [];
-    const photos = `<div class="ach-photos">${h.photos.map((p, i) => `<span class="ach-ph"><img src="${p}" alt=""><button type="button" data-act="hpPhotoX" data-v="${i}" aria-label="Retirer la photo">${SVG(ICO.x)}</button></span>`).join('')}${h.photos.length < 2 ? `<label class="ach-ph-plus">${SVG(ICO.plus)} photo<input type="file" accept="image/*" capture="environment" data-champ="hpPhoto" hidden></label>` : ''}</div>`;
+    const photos = `<div class="ach-photos">${h.photos.map((p, i) => `<span class="ach-ph"><img src="${p}" alt=""><button type="button" data-act="hpPhotoX" data-v="${i}" aria-label="Retirer la photo">${SVG(ICO.x)}</button></span>`).join('')}${h.photos.length < 2 ? `<label class="ach-ph-plus">${SVG(ICO.plus)} photo<input type="file" accept="image/*" capture="environment" data-champ="hpPhoto" hidden></label><label class="ach-ph-plus">Importer une image<input type="file" accept="image/*" multiple data-champ="hpPhoto" hidden></label>` : ''}</div>`;
     if (h.relance) {
       // Les photos ne sont pas passées : la réclamation reste ouverte dans TF Buddy, on les renvoie puis elle se finalise.
       const formR = `<section class="card ach-form"><h3 class="ach-h3">Réclamation n° ${h.relance} : les photos</h3>
@@ -577,7 +577,7 @@
     const H = st.D.hors, motifNom = r => { const c = r.motifCode || r.motif, x = H && H.motifs ? H.motifs.find(m => m.code === c) : null; return r.motif && r.motif !== c ? r.motif : x ? x.nom : r.motif || r.motifCode; };
     const carteRc = r => { const s = statut(r.statut); return `<article class="ach-rc"><div class="ach-rc-t"><span>${esc(r.fournisseur || '—')}${r.commande ? ' · ' + esc(r.commande) : ''}</span><span class="ach-faible">${fDA(r.le)} · n° ${esc(r.id)}</span></div>
       <div class="ach-rc-m">${esc(motifNom(r) || 'Hors produit')} · <span class="${s[1]}">${s[0]}</span></div>
-      ${r.texte ? `<p class="ach-rc-x">${esc(String(r.texte).replace(/\s+/g, ' ').slice(0, 230))}${String(r.texte).length > 230 ? '…' : ''}</p>` : ''}${r.pieces && r.pieces.length ? `<p class="ach-faible">${r.pieces.length} ${pl(r.pieces.length, 'pièce jointe', 'pièces jointes')}</p>` : ''}${r.reponse ? `<p class="ach-rc-r">${esc(r.fournisseur || '')}${r.reponseLe ? ' · ' + fD(r.reponseLe) : ''} : ${esc(r.reponse)}</p>` : ''}</article>`; };
+      ${r.texte ? `<p class="ach-rc-x">${esc(String(r.texte).replace(/\s+/g, ' ').slice(0, 230))}${String(r.texte).length > 230 ? '…' : ''}</p>` : ''}${r.pieces && r.pieces.length ? `<p class="ach-faible">${r.pieces.map((p, i) => p.uuid ? `<button type="button" class="rc-lien" data-rcpiece="${esc(p.uuid)}">${esc(p.nom || 'photo ' + (i + 1))}</button>` : esc(p.nom || 'photo ' + (i + 1))).join(' · ')}</p>` : ''}${r.reponse ? `<p class="ach-rc-r">${esc(r.fournisseur || '')}${r.reponseLe ? ' · ' + fD(r.reponseLe) : ''} : ${esc(r.reponse)}</p>` : ''}</article>`; };
     const rcErr = st.err.rc || (RC && !RC.lignes ? (RC.motif || 'TF Buddy ne rend pas les réclamations.') : null);
     return `<section class="ach-liste"><div class="ach-lab">Hors produit · 12 derniers mois</div>${liste == null ? (rcErr ? `<p class="ach-res ach-ko">${esc(rcErr)}</p>` : '<p class="ach-res">Lecture…</p>') : liste.length ? liste.map(carteRc).join('') : '<p class="ach-res">Aucune réclamation hors produit.</p>'}</section>`;
   }
@@ -995,7 +995,12 @@
       case 'hpF': st.hp.f = val; st.hp.cmd = ''; rendre(); break;
       case 'hpCmd': st.hp.cmd = val; break;
       case 'hpTexte': st.hp.texte = val; break;
-      case 'hpPhoto': if (t.files && t.files[0]) { photoReduite(t.files[0]).then(u => { st.hp.photos.push(u); rendre(); }).catch(e => { st.hp.err = e.message; rendre(); }); } break;
+      case 'hpPhoto': {
+        const h = st.hp, trop = (t.files || []).length > 2 - h.photos.length;
+        h.err = trop ? 'Deux photos au plus : les suivantes n’ont pas été ajoutées.' : null;
+        Promise.all(Array.from(t.files || []).slice(0, 2 - h.photos.length).map(f => photoReduite(f).then(u => { if (h.photos.length < 2) { h.photos.push(u); } }).catch(e => { h.err = e.message; }))).then(rendre);
+        break;
+      }
     }
   }
   // Échap ferme la fenêtre ouverte, où que soit le focus, sauf pendant un envoi (comme commandes.js ; écouté une fois, sur le
@@ -1051,7 +1056,7 @@
     return new Promise((ok, ko) => {
       const u = URL.createObjectURL(f), img = new Image();
       img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas'); cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL('image/jpeg', 0.85)); };
-      img.onerror = () => { URL.revokeObjectURL(u); ko(new Error('La photo n’a pas pu être lue.')); };
+      img.onerror = () => { URL.revokeObjectURL(u); ko(new Error('Cette image n’a pas pu être lue : choisissez un fichier JPEG, PNG ou WebP.')); };
       img.src = u;
     });
   }

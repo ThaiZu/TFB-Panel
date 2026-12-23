@@ -7,6 +7,7 @@ use App\User\Routing\Route;
 use App\User\Services\Benchmark\CompetitorService;
 use App\User\Services\KnowledgeBase\KnowledgeBaseResourceCategoryService;
 use App\User\Services\KnowledgeBase\KnowledgeBaseResourceService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Services\ShopService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -21,6 +22,7 @@ class CompetitorController extends Controller
     {
         $competitors = $this->competitorService->getByShop(['observations']);
         $data['competitors'] = $this->competitorService->fillCompetitorData($competitors);
+        $data['drawer'] = ShopDashboardScreen::data('competitors', 'pdb_competition', 'liste');
 
         $this->view("benchmark/competitor/overview", $data);
     }

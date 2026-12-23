@@ -43,33 +43,42 @@
     };
   }
 
-  /** The confirmation window of the screens, in place of window.confirm(). Escape, Cancel or a click beside it: no. */
-  function confirmer(o) {
+  /** A small window over the screen. Escape, Cancel or a click beside it: no answer. */
+  function fenetre(o, champ, valeur) {
     return new Promise(done => {
       const before = document.activeElement, el = document.createElement('div');
       el.className = 'confirm dash-fen';
-      el.innerHTML = `<div class="confirm__box card" role="dialog" aria-modal="true" aria-label="${esc(o.titre)}">
-        <h3>${esc(o.titre)}</h3>${o.texte ? `<p>${esc(o.texte)}</p>` : ''}
-        <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-fen="non">Annuler</button><button type="button" class="btn ${o.danger ? 'confirm__danger' : 'btn--primary'}" data-fen="oui">${esc(o.ok || 'Confirmer')}</button></div></div>`;
-      const close = v => { document.removeEventListener('keydown', key, true); el.remove(); if (before && before.isConnected) { before.focus(); } done(v); };
+      el.innerHTML = `<form class="confirm__box card" role="dialog" aria-modal="true" aria-label="${esc(o.titre)}">
+        <h3>${esc(o.titre)}</h3>${o.texte ? `<p>${esc(o.texte)}</p>` : ''}${champ}
+        <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-fen="non">Annuler</button><button type="submit" class="btn ${o.danger ? 'confirm__danger' : 'btn--primary'}">${esc(o.ok || 'Confirmer')}</button></div></form>`;
+      const close = yes => { const answer = valeur(yes, el); document.removeEventListener('keydown', key, true); el.remove(); if (before && before.isConnected) { before.focus(); } done(answer); };
       const key = ev => {
         if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); close(false); return; }
         if (ev.key !== 'Tab') { return; }
-        const b = [...el.querySelectorAll('button')], i = b.indexOf(document.activeElement);
+        const b = [...el.querySelectorAll('input,button')], i = b.indexOf(document.activeElement);
         ev.preventDefault(); b[(i + (ev.shiftKey ? b.length - 1 : 1)) % b.length].focus();
       };
-      el.addEventListener('click', ev => {
-        const b = ev.target.closest('[data-fen]');
-        if (ev.target === el || b) { close(!!b && b.dataset.fen === 'oui'); }
-      });
+      el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-fen]')) { close(false); } });
+      el.addEventListener('submit', ev => { ev.preventDefault(); ev.stopPropagation(); close(true); });
       document.addEventListener('keydown', key, true);
       host.append(el);
-      el.querySelector('[data-fen="oui"]').focus();
+      const first = el.querySelector('input') || el.querySelector('[type="submit"]');
+      first.focus(); if (first.select) { first.select(); }
     });
+  }
+  /** In place of window.confirm(): true or false. */
+  const confirmer = o => fenetre(o, '', yes => yes);
+  /** In place of window.prompt(): the text, or null. */
+  const demander = o => fenetre(o, `<label class="sd-demande"><span>${esc(o.libelle)}</span><input class="input" type="text" value="${esc(o.valeur)}"></label>`,
+    (yes, el) => yes ? el.querySelector('input').value : null);
+
+  /** The PIN of the signed-in account; the answer holds the sentence to show. */
+  function changerPin(shop, api, p) {
+    return client({ api: '' }).post(config.pin, { current_pin: p.actuel, new_pin: p.nouveau, pin_confirm: p.confirmation });
   }
 
   window.DashTfb = {
-    client, confirmer, esc, maj, fetch: request, host,
+    client, confirmer, demander, changerPin, esc, maj, fetch: request, host,
     entetes: headers,
     etat: () => ({ connecte: true, expireSession: null }),
     ouvrir: signIn,
@@ -78,20 +87,71 @@
     adresses: config.urls, lecteur: config.reader,
   };
 
-  /** Links between the screens: each one is a page of the Panel. */
+  /** Links between the screens: each one is a page of the Panel. What an address cannot carry (a client, a prefilled offer) waits in the tab. */
+  const PASSAGE = 'sd-passage';
   function aller(vue, id) {
+    const objet = id && typeof id === 'object';
+    if (vue === 'caisse' && objet && id.ticket) { vue = 'tickets'; id = { ticket: id.ticket }; }
     const url = config.urls[vue];
     if (!url) { return; }
+    let suite = '';
+    if (objet && (id.client || id.offre)) { try { sessionStorage.setItem(PASSAGE, JSON.stringify({ vue, id })); } catch (e) { /* storage refused: the page opens without it */ } }
     // Caisse: which corrections to show; the till checks these values itself.
-    const objet = id && typeof id === 'object';
-    const suite = objet && vue !== 'caisse' ? '?' + new URLSearchParams(id) : vue === 'tournees' && id ? '&route=' + encodeURIComponent(id) : vue === 'caisse' && id ? '?' + new URLSearchParams(id) : '';
+    else if (objet || (vue === 'caisse' && id)) { suite = '?' + new URLSearchParams(id); }
+    else if (vue === 'tournees' && id) { suite = '&route=' + encodeURIComponent(id); }
     window.location.href = url + suite;
+  }
+  function passage(vue) {
+    try {
+      const p = JSON.parse(sessionStorage.getItem(PASSAGE)); sessionStorage.removeItem(PASSAGE);
+      return p && p.vue === vue ? p.id : null;
+    } catch (e) { return null; }
   }
 
   /** A tab of the screen is a page of the Panel: its address follows, so a reload or a shared link opens the same tab. */
   function onOnglet(onglet) {
     const url = config.tabs[onglet];
-    if (url && new URL(url, window.location.href).pathname !== window.location.pathname) { window.history.replaceState(null, '', url); }
+    const lien = url && new URL(url, window.location.href);
+    const ici = lien && lien.pathname === window.location.pathname && (lien.searchParams.get('tab') || '') === (new URLSearchParams(window.location.search).get('tab') || '');
+    if (url && !ici) { window.history.replaceState(null, '', url); }
+  }
+
+  /** Clients: the tab asked for, one client from a link, and an offer prepared from the record of a client. */
+  const clients = (o, tabs) => window.DashClients.racine(config.shop, Object.assign(o, tabs, { mode: 'complet', nomShop: host.dataset.shopName, titre: false }));
+
+  /** Offers: the prefilled one that waited in the tab opens as soon as the list is drawn. */
+  function offres(o) {
+    const el = window.DashOffres.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })), p = passage('offres');
+    if (p && p.offre) { setTimeout(() => window.DashOffres.nouvelle(p.offre), 0); }
+    return el;
+  }
+
+  /** Competitors: these buttons stay above the page of the Panel, the drawer opens over it. */
+  function concurrents() {
+    const ouvrir = vue => window.DashConcurrents.ouvrir({ shop: config.shop, api: config.api, vue, apres: () => window.location.reload() });
+    const el = document.createElement('div'); el.className = 'sd-cnq';
+    el.innerHTML = `<button type="button" class="btn sd-soon" disabled title="En construction">+ Relevé terrain <small>en construction</small></button>
+      <button type="button" class="btn" data-cnq-vue="liste">Gérer les concurrents</button><button type="button" class="btn" data-cnq-vue="prix">Prix comparés</button>`;
+    el.addEventListener('click', ev => { const b = ev.target.closest('[data-cnq-vue]'); if (b) { ouvrir(b.dataset.cnqVue); } });
+    if (config.page === 'prix') { setTimeout(() => ouvrir('prix'), 0); }
+    return el;
+  }
+
+  /** Online shop: its settings, with the special days of the Panel inside. */
+  function boutique(o, tabs) {
+    const root = document.querySelector('[data-special-days-host]');
+    let special = null, lire = () => {};
+    if (root) {
+      const request = payload => window.fetch(root.dataset.endpoint, { method: payload ? 'POST' : 'GET', credentials: 'same-origin',
+        headers: Object.assign({ Accept: 'application/json' }, payload && { 'Content-Type': 'application/json' }), body: payload && JSON.stringify(Object.assign({}, payload, { _csrf: config.csrf })) })
+        .then(r => r.json().then(b => { if (!r.ok || b.success !== true) { throw new Error(b.reason || 'failed'); } return b.data; }));
+      const days = window.WebshopSpecialDays(root, { t: JSON.parse(root.querySelector('[data-ws-messages]').textContent), request, saved: () => window.DashBoutique.relire() });
+      lire = () => request().then(d => { days.render(d); root.hidden = false; }).catch(() => { root.hidden = true; });
+      // The dialog leaves the screen, whose styles are not its own.
+      const place = document.createElement('div'); place.setAttribute('data-webshop-settings', ''); place.append(root.querySelector('dialog')); document.body.append(place);
+      special = root; lire();
+    }
+    return window.DashBoutique.racine(config.shop, Object.assign(o, tabs, { special, onHoraires: () => lire() }));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -107,7 +167,7 @@
       deliveries: () => window.DashLivraison.racine(config.shop, Object.assign(o, { page: config.page, intention: config.route || null })),
       production: () => window.DashProdTfb.racine(config.shop, Object.assign(o, { onglet: config.page })),
       till: () => window.DashCaisse.racine(config.shop, Object.assign(o, tabs)),
-      invoices: () => window.DashFactures.racine(config.shop, Object.assign(o, tabs)),
+      invoices: () => { Object.assign(tabs.intention, passage('factures')); return window.DashFactures.racine(config.shop, Object.assign(o, tabs)); },
       reports: () => window.DashRapports.racine(config.shop, Object.assign(o, tabs)),
       costs: () => window.DashFrais.racine(config.shop, o),
       products: () => window.DashProduits.racine(config.shop, Object.assign(o, tabs)),
@@ -116,6 +176,17 @@
       stock: purchases('stock'),
       complaints: () => window.DashReclamations.racine(config.shop, Object.assign(o, tabs)),
       royalties: () => window.DashRedevances.racine(config.shop, o),
+      clients: () => clients(o, tabs),
+      offers: () => offres(o),
+      competitors: concurrents,
+      team: () => window.DashEquipe.racine(config.shop, Object.assign(o, { onOnglet, onglet: config.page === 'schedule' ? 'planning' : 'resp', liste: config.page === 'employees' })),
+      marketing: () => window.DashCampagnes.racine(config.shop, Object.assign(o, { mode: config.page })),
+      webshop: () => boutique(o, tabs),
+      support: () => window.DashAssistance.racine(config.shop, Object.assign(o, tabs, config.page === 'nouvelle' && { intention: { onglet: 'demandes', nouvelle: true } })),
+      settings: () => {
+        const q = tabs.intention;
+        return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
+      },
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
     if (config.new) { host.querySelector('[data-act="nouvelle"]')?.click(); }

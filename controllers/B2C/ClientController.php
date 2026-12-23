@@ -6,6 +6,7 @@ use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
 use App\User\Services\B2C\B2CClientService;
 use App\User\Services\ClientService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -32,6 +33,7 @@ final class ClientController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('clients', 'pdb_clients', 'b2c')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('client/b2c', [
             'action' => null,
             'clients' => $this->clientService->getB2CClients(),

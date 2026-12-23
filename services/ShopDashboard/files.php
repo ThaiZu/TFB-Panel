@@ -108,3 +108,15 @@ function reportDocument(int $shop): array
     rptSortieCsv($type === 'mois-csv' ? rptCsvMoisSigne($csv) : $csv, $name);
     return [];
 }
+
+/** One file attached to a request, already checked: {code, data}. */
+function sendAttachment(string $path, string $bytes, string $type, string $name): array
+{
+    $file = tempnam(sys_get_temp_dir(), 'sdat');
+    if ($file === false || file_put_contents($file, $bytes) !== strlen($bytes)) { return ['code' => 500, 'data' => null]; }
+    try {
+        $r = ShopDashboard::api()->postMultipart($path, [], ['attachments' => ['name' => [$name], 'type' => [$type], 'tmp_name' => [$file],
+            'error' => [UPLOAD_ERR_OK], 'size' => [strlen($bytes)]]]);
+    } finally { unlink($file); }
+    return ['code' => (int) ($r['code'] ?? 0), 'data' => $r];
+}
