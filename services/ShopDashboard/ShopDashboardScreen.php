@@ -20,6 +20,11 @@ final class ShopDashboardScreen
         'costs' => ['costs'],
         'royalties' => ['document', 'royalties'],
         'reports' => ['document', 'reports'],
+        'products' => ['document', 'products'],
+        'materials' => ['document', 'purchases'],
+        'supplier-orders' => ['document', 'purchases'],
+        'stock' => ['document', 'purchases'],
+        'complaints' => ['document', 'purchases', 'complaints'],
     ];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
@@ -28,6 +33,13 @@ final class ShopDashboardScreen
             'documents' => '/Document/invoice/overview', 'peppol' => '/invoices/peppol-status'],
         'reports' => ['jour' => '/reports/sales/daily', 'mois' => '/reports/sales/monthly', 'periode' => '/reports/sales/range', 'marge' => '/reports/sales/margin',
             'efficacite' => '/analysis/revenue', 'objectifs' => '/analysis/targets', 'reseau' => '/analysis/insights'],
+        'products' => ['tarifs' => '/products/price-list', 'caisse' => '/products/sale-diagnostics', 'periodes' => '/product-availability-periods',
+            'stock' => '/products/stock', 'pertes' => '/products/waste'],
+        'materials' => ['matieres' => '/materials', 'tarifs' => '/materials/price-list'],
+        'supplier-orders' => ['cours' => '/material-orders/pending', 'nouvelle' => '/material-orders/new', 'recues' => '/material-orders/realised',
+            'demandes' => '/materials/requisitions'],
+        'stock' => ['stock' => '/materials/inventory', 'inventaire' => '/stocktakings/manual', 'historique' => '/stocktakings/history'],
+        'complaints' => ['produits' => '/material-complaints', 'hors' => '/material-complaints/non-product'],
     ];
     /** Names of the delivery tabs in the Panel links → pages of the screen. */
     private const DELIVERY_PAGES = ['sites' => 'sites', 'offices' => 'bureaux', 'clients' => 'membres'];
@@ -66,8 +78,11 @@ final class ShopDashboardScreen
                 'api' => ROOT . '/ajax/shop-dashboard',
                 'urls' => ['commandes' => ROOT . '/client-orders', 'tournees' => ROOT . '/client-orders/delivery-routes?tab=tournees',
                     'caisse' => ROOT . '/sales-corrections', 'clients' => ROOT . '/b2b/clients',
+                    'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'export' => ROOT . '/reports/sales/daily?classic=1'],
-                'tabs' => array_map(static fn(string $url): string => ROOT . $url, self::TABS[$screen] ?? []),
+                'reader' => ROOT . '/assets/vendors/zxing/',
+                'tabs' => array_map(static fn(string $url): string => ROOT . $url,
+                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen] ?? [])),
             ],
         ];
     }

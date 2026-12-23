@@ -1,5 +1,5 @@
 <?php
-/** Orders, deliveries, production, till, invoices, costs, royalties and reports screens of the new shell: behind the switch, French only, one shop, protected writes. */
+/** Orders, deliveries, production, till, invoices, costs, royalties, reports, products and purchases screens of the new shell: behind the switch, French only, one shop, protected writes. */
 $root = dirname(__DIR__, 2);
 define('ROOT', '/panel');
 require $root . '/public/vendor/autoload.php';
@@ -36,7 +36,7 @@ $data = Screen::deliveries('sites');
 $check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'] === 3, 'Page and shop come from the server');
 $check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
 $check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
-foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports'] as $screen) {
+foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports', 'products', 'materials', 'supplier-orders', 'stock', 'complaints'] as $screen) {
     foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
         $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
     }
@@ -69,4 +69,17 @@ foreach ([
     $check(substr_count($source, "ShopDashboardScreen::data('$screen'") === $times, "$file opens $screen");
 }
 $check(str_contains(file_get_contents($root . '/public/assets/js/shop-dashboard/reports.js'), 'data-act="export"'), 'The detailed sales export stays reachable');
+
+// 6. Products and purchases: same handover, and the "new order" address has a method behind it.
+foreach (['Product/PriceController' => 'products', 'Product/SaleDiagnosticController' => 'products', 'Product/AvailabilityPeriodController' => 'products', 'Product/StockController' => 'products',
+    'Product/Evidence/WasteController' => 'products', 'Material/MaterialController' => 'materials', 'Material/OrderController' => 'supplier-orders', 'Material/RequisitionController' => 'supplier-orders',
+    'Material/InventoryController' => 'stock', 'Material/Stocktaking/StocktakingController' => 'stock', 'Material/Complaint/ComplaintController' => 'complaints'] as $file => $screen) {
+    $check(str_contains(file_get_contents($root . "/controllers/$file.php"), "ShopDashboardScreen::data('$screen'"), "$file opens $screen");
+}
+$check(str_contains(file_get_contents($root . '/controllers/Material/OrderController.php'), 'function newOrder('), 'The new order page exists');
+$check(preg_match('~MAX_PHOTO_BODY~', $controller) === 1, 'Photos have their own size limit');
+foreach (['zxing-reader.iife.js', 'LICENSE'] as $needle) {
+    $check((bool) array_filter(glob($root . '/public/assets/vendors/zxing/*'), fn($f) => str_starts_with(basename($f), strtok($needle, '.')) || basename($f) === $needle), "Barcode reader: $needle");
+}
+$check(is_array(Screen::data('products', 'pdb_products', 'tarifs')) && count(array_filter(glob($root . '/public/assets/vendors/zxing/*.wasm'))) === 1, 'The barcode reader is served by the Panel');
 echo "PASS\n";

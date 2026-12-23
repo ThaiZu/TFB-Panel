@@ -13,6 +13,7 @@ use App\User\Services\MaterialService;
 use App\User\Services\MaterialSupplierService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class OrderController extends Controller
 {
@@ -37,6 +38,7 @@ class OrderController extends Controller
 
     public function pending()
     {
+        if ($screen = ShopDashboardScreen::data('supplier-orders', 'pdb_supplier_orders', 'cours')) { $this->view('shop-dashboard/index', $screen); return; }
         $orders = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->warnings, [['NEW', 'IN_TRANSIT']]);
         $splittedOrders = $this->materialOrderService->splitBySupplierType($orders);
         $data['ordersFromIntegrated'] = $splittedOrders['integrated'];
@@ -87,8 +89,16 @@ class OrderController extends Controller
     }
 
 
+    /** The supplier is chosen on the screen; the previous pages start from the list of orders. */
+    public function newOrder()
+    {
+        if ($screen = ShopDashboardScreen::data('supplier-orders', 'pdb_supplier_orders', 'nouvelle')) { $this->view('shop-dashboard/index', $screen); return; }
+        header('Location: ' . ROOT . '/material-orders/pending' . (isset($_GET['classic']) ? '?classic=1' : ''), true, 302);
+    }
+
     public function realised()
     {
+        if ($screen = ShopDashboardScreen::data('supplier-orders', 'pdb_supplier_orders', 'recues')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['realised_orders'] = $this->safeFetch([$this->materialOrderService, 'getByStatus'], $this->errors, [['DELIVERED']]);
 
         //sort by delivered_on

@@ -7,6 +7,7 @@ use App\User\Core\ServiceFactory;
 use App\User\Services\Material\Complaint\MaterialComplaintService;
 use App\User\Services\MaterialOrderService;
 use App\User\Services\MaterialSupplierService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class ComplaintController extends Controller
 {
@@ -66,6 +67,7 @@ class ComplaintController extends Controller
 
     public function overview()
     {
+        if ($screen = ShopDashboardScreen::data('complaints', 'pdb_claims', 'produits')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['complaints'] = $this->complaintService->getAll();
         //sort by created_at desc
         usort($data['complaints'], function ($a, $b) {
@@ -79,6 +81,7 @@ class ComplaintController extends Controller
 
     public function nonProduct()
     {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' && ($screen = ShopDashboardScreen::data('complaints', 'pdb_claims', 'hors'))) { $this->view('shop-dashboard/index', $screen); return; }
         $data['retryComplaintId'] = null;
         $data['retryUploadRequired'] = false;
         $data['complaint_reasons'] = $this->complaintService->getNonProductReasons();

@@ -8,6 +8,7 @@ use App\User\Routing\Route;
 use App\User\Services\MaterialRequisitionService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class RequisitionController extends Controller
 {
@@ -36,6 +37,7 @@ class RequisitionController extends Controller
     #[Route('GET', '/materials/requisitions')]
     public function requisitions()
     {
+        if ($screen = ShopDashboardScreen::data('supplier-orders', 'pdb_supplier_orders', 'demandes')) { $this->view('shop-dashboard/index', $screen); return; }
         $pending_requisitions = $this->safeFetch([$this->materialRequisitionService, 'getByStatus'], $this->warnings, "PENDING");
 
 //        if(!empty($pending_requisitions)){

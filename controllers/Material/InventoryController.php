@@ -8,6 +8,7 @@ use App\User\Services\MaterialInventoryService;
 use App\User\Services\UnitService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class InventoryController extends Controller
 {
@@ -22,6 +23,7 @@ class InventoryController extends Controller
 
     public function overview()
     {
+        if ($screen = ShopDashboardScreen::data('stock', 'pdb_stock', 'stock')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('inventory/inventory', [
             'rows' => $this->inventoryService->getStockLevelsSplittedByCategory(),
             'units' => $this->unitService->getAll(),

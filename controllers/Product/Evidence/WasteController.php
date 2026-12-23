@@ -5,6 +5,7 @@ use App\User\Controllers\Controller;
 use App\User\Services\Product\Evidence\WasteService;
 use App\User\Services\ProductService;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class WasteController extends Controller
 {
@@ -17,6 +18,7 @@ class WasteController extends Controller
 
     public function overview()
     {
+        if ($screen = ShopDashboardScreen::data('products', 'pdb_products', 'pertes')) { $this->view('shop-dashboard/index', $screen); return; }
         $dateFrom = date('Y-m-d');
         $dateTo = date('Y-m-d');
 

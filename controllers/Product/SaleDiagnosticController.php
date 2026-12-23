@@ -3,6 +3,7 @@ namespace App\User\Controllers\Product;
 use App\User\Controllers\Controller;
 use App\User\Core\ApiClient;
 use GlobalRegistry;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 final class SaleDiagnosticController extends Controller
 {
     public function __construct(private ApiClient $api) {}
@@ -17,6 +18,7 @@ final class SaleDiagnosticController extends Controller
     }
     public function index():void
     {
+        if ($screen = ShopDashboardScreen::data('products', 'pdb_products', 'caisse')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');$data=null;
         try{$data=$this->fetch();}catch(\Throwable $e){http_response_code(in_array($e->getCode(),[401,403],true)?$e->getCode():503);error_log('Panel sale diagnostic unavailable');}
         $this->view('product-sale-diagnostics/index',['diagnostics'=>$data]);

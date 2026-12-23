@@ -8,6 +8,7 @@ use App\User\Services\MaterialService;
 use App\User\Services\Material\Price\PriceListService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class MaterialController extends Controller
 {
@@ -30,6 +31,7 @@ class MaterialController extends Controller
 
     public function manage()
     {
+        if ($screen = ShopDashboardScreen::data('materials', 'pdb_materials', 'matieres')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['materials'] = $this->materialService->getByShop();
         $data['material_suppliers'] = $this->safeFetch([$this->materialSupplierService, 'getAll'], $this->errors);
 
@@ -39,6 +41,7 @@ class MaterialController extends Controller
 
     public function priceList()
     {
+        if ($screen = ShopDashboardScreen::data('materials', 'pdb_materials', 'tarifs')) { $this->view('shop-dashboard/index', $screen); return; }
         $suppliers = $this->safeFetch([$this->materialSupplierService, 'getAll'], $this->warnings);
         if (!is_array($suppliers)) {
             $suppliers = [];

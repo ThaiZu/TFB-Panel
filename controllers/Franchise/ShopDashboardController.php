@@ -17,6 +17,9 @@ use Throwable;
 final class ShopDashboardController extends Controller
 {
     private const MAX_BODY = 262144;
+    /** Up to four photos of 6 MB, in base64: only the complaints carry some. */
+    private const MAX_PHOTO_BODY = 34 * 1024 * 1024;
+    private const PHOTO_PATHS = ['reclamations', 'reclamations/photos', 'achats/hors-produit'];
     private const WEEK = '1,2,3,4,5,6,7';
 
     public function __construct(private ApiClient $api, private OfficeDocumentService $officeDocuments) {}
@@ -26,7 +29,7 @@ final class ShopDashboardController extends Controller
         header('Cache-Control: private, no-store');
         try {
             $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-            $this->open($method === 'POST' ? $this->body() : []);
+            $this->open($method === 'POST' ? $this->body(in_array($path, self::PHOTO_PATHS, true) ? self::MAX_PHOTO_BODY : self::MAX_BODY) : []);
             set_time_limit(180);
             $path = '/dashboard/' . $path;
             if ($method === 'POST' && $path === '/dashboard/clients/bureaux/pdf') return $this->officeDocument();
@@ -139,13 +142,13 @@ final class ShopDashboardController extends Controller
         ShopDashboard::open($this->api, $this->shop(), $employee > 0 ? $employee : null, $body);
     }
 
-    private function body(): array
+    private function body(int $max): array
     {
         if (!FranchiseCsrf::validate($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
             throw new RuntimeException('Cette page est ouverte depuis trop longtemps : rechargez-la, puis recommencez.', 403);
         }
-        $raw = file_get_contents('php://input', false, null, 0, self::MAX_BODY + 1);
-        if (!is_string($raw) || strlen($raw) > self::MAX_BODY) throw new RuntimeException('Demande trop longue.', 413);
+        $raw = file_get_contents('php://input', false, null, 0, $max + 1);
+        if (!is_string($raw) || strlen($raw) > $max) throw new RuntimeException('Demande trop longue.', 413);
         $body = json_decode($raw, true, 32);
         if (!is_array($body) || ($body !== [] && array_is_list($body))) throw new RuntimeException('Demande illisible.', 422);
         return $body;
