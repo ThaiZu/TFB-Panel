@@ -7,6 +7,7 @@ use App\User\Core\ServiceFactory;
 use App\User\Routing\Route;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboard;
 use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class TransactionController extends Controller
@@ -14,8 +15,10 @@ class TransactionController extends Controller
     private $transactionService;
     private $clientService;
     private $salesCorrectionService;
+    private $apiClient;
 
     public function __construct(ServiceFactory $serviceFactory) {
+        $this->apiClient = $serviceFactory->getApiClient();
         $this->transactionService = $serviceFactory->createTransactionService();
         $this->clientService = $serviceFactory->createClientService();
         $this->salesCorrectionService = $serviceFactory->createSalesCorrectionService();
@@ -130,12 +133,19 @@ class TransactionController extends Controller
     }
 
     /**
-     * Streams a PDF receipt for the given transaction.
+     * The receipt of a transaction: the sheet written by the Panel, or TF Buddy's PDF when it cannot be written.
      * Only available when no invoice exists for the transaction (enforced by API).
      */
     #[Route('GET', '/ajax/transactions/{id:\d+}/receipt')]
     public function getReceiptPdf(int $id): Response
     {
+        $user = \GlobalRegistry::get('user');
+        $shop = $user ? (int)$user->getIdShop() : 0;
+        if ($shop > 0) {
+            ShopDashboard::open($this->apiClient, $shop, null);
+            ShopDashboard::sendReceipt($id, (string)\GlobalRegistry::get('lang_code'));
+        }
+
         $resp = $this->transactionService->getReceiptPdf($id);
 
         if (!$resp['success']) {

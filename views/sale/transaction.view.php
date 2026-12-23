@@ -620,9 +620,25 @@
                 }
             }
 
+            // The receipt is a page to print, or the PDF of TF Buddy. The tab opens at the click: later, the browser blocks it.
+            async function openReceipt(idTransaction){
+                const path = `/ajax/transactions/${idTransaction}/receipt`;
+                const tab = window.open('', '_blank');
+                try {
+                    const response = await fetch(`/panel${path}`, { credentials: 'same-origin' });
+                    if (tab && response.ok && (response.headers.get('Content-Type') || '').includes('text/html')) {
+                        tab.opener = null;
+                        tab.location = response.url;
+                        return;
+                    }
+                } catch (err) { tab?.close(); throw err; }
+                tab?.close();
+                await downloadPdf(path, {}, `receipt_${idTransaction}.pdf`);
+            }
+
             async function getReceipt(idTransaction){
                 try {
-                    await downloadPdf(`/ajax/transactions/${idTransaction}/receipt`, {}, `receipt_${idTransaction}.pdf`);
+                    await openReceipt(idTransaction);
                 } catch (err) {
                     console.error(err);
                     showSnack(false, err.message || <?= json_encode($translations['error_generic'] ?? 'Une erreur est survenue.', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);

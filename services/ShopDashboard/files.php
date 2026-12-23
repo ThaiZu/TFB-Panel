@@ -6,8 +6,9 @@ namespace App\User\Services\ShopDashboard;
 /*
  * The documents of the till, invoices, royalties and reports screens.
  *
- * Receipts, invoices, credit notes and official reports are always TF Buddy's own files. Only what TF Buddy has no file
- * for is written here: the targets of the month, and sales with their margin filtered as on the screen.
+ * Invoices, credit notes and official reports are always TF Buddy's own files. Written here: the receipt of a ticket
+ * (receipt.php, with TF Buddy's file as a fallback), and what TF Buddy has no file for: the targets of the month, and
+ * sales with their margin filtered as on the screen.
  * Each function either sends the file or returns the error to show.
  */
 
@@ -28,13 +29,14 @@ function tillDocument(int $shop): array
     $id = (int) ($_GET['id'] ?? 0);
     $type = $_GET['type'] ?? '';
     if ($type === 'recu' && $id > 0) {
-        [$ticket, $r] = caiTicketBrut($shop, $id, false);
+        [$ticket, $r] = caiTicketBrut($shop, $id);
         if ($ticket === null) { return fileError(empty($r['refus']) ? 404 : 403, 'Ce ticket n’est pas celui du magasin.'); }
         $invoice = (int) ($ticket['id_invoice'] ?? 0);
         if ($invoice > 0) { return sendOriginalPdf('/invoices/' . $invoice . '/document?lang=fr', dmFichier('Facture', (string) $invoice)); }
         if (!empty($ticket['deferral_payment'])) {
             return fileError(409, 'Ce ticket est en paiement différé : il n’a pas de reçu, sa pièce sera la facture (Factures › À facturer).');
         }
+        sendReceiptSheet($shop, $ticket, 'fr');
         return sendOriginalPdf('/transactions/' . $id . '/receipt', dmFichier('Ticket', (string) ($ticket['ticket_key'] ?? '') ?: (string) $id));
     }
     if ($type === 'correction' && $id > 0) {

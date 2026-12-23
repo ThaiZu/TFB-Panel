@@ -25,7 +25,7 @@ final class ShopDashboard
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
-            'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'files',
+            'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'receipt', 'files',
             'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'marketing'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
@@ -55,6 +55,13 @@ final class ShopDashboard
         }
         http_response_code(404);
         return ['error' => 'route inconnue'];
+    }
+
+    /** The receipt for the previous page of the tickets; returns when TF Buddy's own file must be sent. */
+    public static function sendReceipt(int $id, string $lang): void
+    {
+        [$ticket] = caiTicketBrut(self::$shop, $id);
+        if ($ticket !== null) sendReceiptSheet(self::$shop, $ticket, $lang);
     }
 
     /** Each of these sends its file and ends the request, or answers with the error to show. */

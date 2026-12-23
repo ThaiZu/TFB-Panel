@@ -162,11 +162,11 @@ function dmPartie(string $label, string $nom, array $lignes): string
 }
 
 /** L'émetteur : le magasin, son nom (le libellé) en tête, puis sa raison sociale si elle en diffère. */
-function dmEmetteur(array $m, string $lang): string
+function dmEmetteur(array $m, string $lang, ?string $label = null): string
 {
     $T = dmT($lang);
     $nom = $m['nom'] ?? ($m['raison'] ?? '');
-    return dmPartie($T['emetteur'], $nom, [($m['raison'] ?? '') !== $nom ? ($m['raison'] ?? '') : '',
+    return dmPartie($label ?? $T['emetteur'], $nom, [($m['raison'] ?? '') !== $nom ? ($m['raison'] ?? '') : '',
         $m['adresse'] ?? '', $m['cpVille'] ?? '', isset($m['tva']) ? $T['tvaNo'] . ' ' . $m['tva'] : '', isset($m['tel']) ? $T['tel'] . ' ' . $m['tel'] : '']);
 }
 

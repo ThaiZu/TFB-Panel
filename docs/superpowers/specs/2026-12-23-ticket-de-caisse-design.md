@@ -1,0 +1,16 @@
+# Ticket de caisse composé par le Panel
+
+**But.** Un ticket lisible par le client : le total payé, le paiement et la date d'abord, des prix TTC, le détail HT et TVA en bas.
+
+**Approches.** Composer dans le Panel avec le gabarit de `documents.php` (retenu le 23/12/2026), ou changer le modèle dans TF Buddy (il changerait partout, mais son code n'est pas accessible d'ici).
+
+**Règles.**
+- Écrans : Caisse › Tickets et l'ancienne page `/transactions`. Le ticket est une page à imprimer.
+- Quatre colonnes ; la colonne Remise seulement si une ligne en porte une. Une ligne de TVA par taux.
+- L'adresse du client seulement si elle est complète ; le numéro de TVA d'une entreprise.
+- Langues fr, nl, en ; pour une autre, l'original de TF Buddy.
+- Un ticket facturé donne sa facture, un ticket en paiement différé n'a pas de reçu : inchangé.
+- L'original de TF Buddy sort dès qu'une donnée manque ou que les lignes ou la TVA ne retombent pas sur les totaux du ticket.
+
+**Hors périmètre.** Les tickets que TF Buddy imprime ou envoie lui-même.
+**À vérifier en TEST.** De vrais tickets : une remise, deux taux de TVA, un client professionnel, un produit au poids.
