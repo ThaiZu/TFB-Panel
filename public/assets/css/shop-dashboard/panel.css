@@ -47,3 +47,7 @@ body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale,.rpt-g-voile,.rc-d
 #sd .seg{max-width:100%;overflow-x:auto}
 #sd .seg button{flex:none;white-space:nowrap}
 }
+/* Complaints: take a picture now, or import some from the files of the device; two equal buttons */
+#sd .rc-deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sd .rc-import{background:var(--color-background-primary,#fff);color:var(--color-primary);border:1px solid var(--color-primary)}
+#sd .ach-ph-plus{text-align:center}
