@@ -17,6 +17,7 @@ use DateTimeImmutable;
  *    l'assistant (une date est possible si elle tombe au plus tôt le jour de « maintenant + délai ») ;
  *  - les commandes déjà passées à ce fournisseur (calendrier et volumes des 8 dernières semaines) ;
  *  - le minimum de commande du fournisseur (order-config), vérifié avant l'envoi comme dans l'assistant.
+ * Les quantités restent en pièces ; seule la commande passe en emballages, arrondie au-dessus.
  * La commande validée part par l'envoi existant de l'assistant (POST /ajax/material-suppliers/{id}/orders/new).
  */
 class AutoReplenishmentService
@@ -101,8 +102,8 @@ class AutoReplenishmentService
     }
 
     /**
-     * Lignes de la proposition, en cartons quand l'article a un carton par défaut.
-     * Proposé = la quantité de l'API arrondie au carton supérieur, comme l'assistant.
+     * Lignes de la proposition. Tout se calcule en pièces (unité de base de la matière) ; seule la commande
+     * se traduit en emballages : besoin en pièces ÷ pièces par emballage, toujours arrondi au-dessus.
      */
     public static function lines(array $items): array
     {
@@ -111,8 +112,8 @@ class AutoReplenishmentService
             if (!$item->getSupplierProductActive()) continue;
             $pack = $item->getDefaultPack();
             $size = $pack && (float)$pack->getPackageSizeInBaseUnit() > 0 ? (float)$pack->getPackageSizeInBaseUnit() : 1.0;
-            $toPacks = fn(?float $v) => $v === null ? null : round($v / $size, 2);
-            $proposed = (int)max(0, ceil(round((float)$item->getQtyToOrder() / $size, 6)));
+            $pieces = fn(?float $v) => $v === null ? null : round($v, 3);
+            $need = max(0.0, round((float)$item->getQtyToOrder(), 3));
             $lines[] = [
                 'id_material' => (int)$item->getIdMaterial(),
                 'name' => (string)$item->getMaterialName(),
@@ -124,16 +125,25 @@ class AutoReplenishmentService
                 'pack_price_net' => $pack ? (float)$pack->getPackPriceNet() : (float)$item->getBaseUnitPriceNet(),
                 'catalog_position_id' => $item->getCatalogPositionId(),
                 'supplier_sku' => $item->getSupplierSku(),
-                'stock' => $toPacks($item->getInStockQuantity()) ?? 0.0,
-                'used_last_period' => $toPacks($item->getUsagePeriod()),
-                'forecast' => $toPacks($item->getForecastedUsage()) ?? 0.0,
-                'minimum' => $toPacks($item->getMinimumQuantity()) ?? 0.0,
-                'in_order' => $toPacks($item->getInOrder()) ?? 0.0,
-                'proposed' => $proposed,
+                'stock' => $pieces($item->getInStockQuantity()) ?? 0.0,
+                'used_last_period' => $pieces($item->getUsagePeriod()),
+                'forecast' => $pieces($item->getForecastedUsage()) ?? 0.0,
+                'minimum' => $pieces($item->getMinimumQuantity()) ?? 0.0,
+                'in_order' => $pieces($item->getInOrder()) ?? 0.0,
+                'need' => $need,
+                'proposed' => self::packsFor($need, $size),
             ];
         }
         usort($lines, fn($a, $b) => [$b['proposed'] > 0, $a['category'], $a['name']] <=> [$a['proposed'] > 0, $b['category'], $b['name']]);
         return $lines;
+    }
+
+    /** Emballages pour couvrir un besoin en pièces : toujours arrondi au-dessus (12,01 pièces en boîtes de 12 → 2). */
+    public static function packsFor(float $pieces, float $packSize): int
+    {
+        if ($pieces <= 0) return 0;
+        // 1e-9 absorbe seulement le bruit des nombres à virgule (36 / 12 = 3,0000000001) : tout reste réel arrondit au-dessus.
+        return (int)ceil($pieces / ($packSize > 0 ? $packSize : 1.0) - 1e-9);
     }
 
     /** Commandes au fournisseur, posées sur leur date de livraison (prévue ou réelle). */

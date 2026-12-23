@@ -37,10 +37,14 @@
     lines.forEach(l => { st.qty[l.id_material] = l.proposed; });
     st.month = day(D.today); st.month.setDate(1);
 
-    const unitOf = l => (l.has_pack ? t('cartons') : (l.unit || ''));
+    /** Tout se compte en pièces (unité de base) ; seule la commande est en emballages. */
+    const unitOf = l => l.unit || t('pieces');
     const qtyOf = l => st.qty[l.id_material] || 0;
-    /** Ce qui reste juste avant la livraison suivante : stock + en route + reçu − consommation prévue (estimation). */
-    const rest = l => Math.round((l.stock + l.in_order + qtyOf(l) - l.forecast) * 10) / 10;
+    const recv = l => qtyOf(l) * l.pack_size;
+    const pcs = (l, v) => num(v) + ' ' + unitOf(l);
+    const packWord = l => (l.has_pack ? t('pack_of', { n: num(l.pack_size), unit: unitOf(l) }) : unitOf(l));
+    /** Ce qui reste juste avant la livraison suivante, en pièces : stock + en route + reçu − consommation prévue (estimation). */
+    const rest = l => Math.round((l.stock + l.in_order + recv(l) - l.forecast) * 10) / 10;
     const stateOf = l => {
         const r = rest(l);
         if (r < l.minimum) return { key: 'low', label: t('state_low'), cls: 'is-danger' };
@@ -50,8 +54,8 @@
     const whyOf = l => {
         if (qtyOf(l) !== l.proposed) return t('why_changed', { n: num(l.proposed, 0) });
         if (l.proposed === 0) return t('why_enough');
-        if (l.stock < l.minimum) return t('why_below_min');
-        return t('why_cover');
+        const calc = l.has_pack ? t('why_round', { need: pcs(l, l.need), n: num(l.proposed, 0), size: num(l.pack_size), got: pcs(l, l.proposed * l.pack_size) }) : t('why_cover');
+        return (l.stock < l.minimum ? t('why_below_min') + ' · ' : '') + calc;
     };
     const totals = () => lines.reduce((a, l) => { a.packs += qtyOf(l); a.value += qtyOf(l) * (l.pack_price_net || 0); a.proposed += l.proposed; return a; }, { packs: 0, value: 0, proposed: 0 });
 
@@ -62,7 +66,7 @@
         const rate = (D.period_days > 0 ? l.forecast / D.period_days : 0);
         const days = [];
         // Même période que le calcul de l'API : de cette livraison à la suivante, stock + en route + reçu au départ.
-        let s = l.stock + l.in_order + qtyOf(l);
+        let s = l.stock + l.in_order + recv(l);
         for (let d = first.date; d < end && days.length < 21; d = addDays(d, 1)) {
             const delivery = d === first.date;
             s = Math.max(0, s - rate);
@@ -100,8 +104,10 @@
             [t('f_stock'), num(l.stock) + ' ' + u],
             [t('f_in_order'), num(l.in_order) + ' ' + u],
             [t('f_minimum'), num(l.minimum) + ' ' + u],
-            [t('f_proposed'), num(l.proposed, 0) + ' ' + u],
-            [t('f_ordered'), num(qtyOf(l), 0) + ' ' + u + (qtyOf(l) !== l.proposed ? ' · ' + t('changed') : '')],
+            [t('f_need'), num(l.need) + ' ' + u],
+            [t('f_pack'), packWord(l)],
+            [t('f_proposed'), num(l.proposed, 0) + ' ' + t('packs') + ' · ' + t('rounded_up')],
+            [t('f_ordered'), t('f_receive_calc', { n: num(qtyOf(l), 0), size: num(l.pack_size), got: num(recv(l)), unit: unitOf(l) }) + (qtyOf(l) !== l.proposed ? ' · ' + t('changed') : '')],
             [t('f_rest'), num(rest(l)) + ' ' + u],
         ];
         return `<div class="ar-detail" id="ar-detail-${l.id_material}">${chart(l)}
@@ -118,13 +124,15 @@
             return `<div class="ar-row${open ? ' is-open' : ''}" role="listitem">
                 <button type="button" class="ar-toggle" data-act="open" data-id="${id}" aria-expanded="${open}" aria-controls="ar-detail-${id}">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="visually-hidden">${esc(t('show_detail'))}</span></button>
-                <div class="ar-name"><strong>${esc(l.name)}</strong><small>${esc(l.category)}${l.has_pack ? '' : ' · ' + esc(l.unit)}</small></div>
-                <div class="ar-num" data-label="${esc(t('col_stock'))}">${esc(num(l.stock))}</div>
-                <div class="ar-num" data-label="${esc(t('col_forecast'))}">${esc(num(l.forecast))}</div>
+                <div class="ar-name"><strong>${esc(l.name)}</strong><small>${esc(l.category)} · ${esc(packWord(l))}</small></div>
+                <div class="ar-num" data-label="${esc(t('col_stock'))}">${esc(pcs(l, l.stock))}</div>
+                <div class="ar-num" data-label="${esc(t('col_forecast'))}">${esc(pcs(l, l.forecast))}</div>
+                <div class="ar-num" data-label="${esc(t('col_need'))}">${esc(pcs(l, l.need))}</div>
                 <div class="ar-stepper" data-label="${esc(t('col_receive'))}">
                     <button type="button" class="btn btn-outline-primary" data-act="minus" data-id="${id}" aria-label="${esc(t('less', { name: l.name }))}"${qtyOf(l) <= 0 || st.sent ? ' disabled' : ''}>−</button>
                     <input type="number" min="0" step="1" inputmode="numeric" class="form-control" data-act="qty" data-id="${id}" value="${qtyOf(l)}" aria-label="${esc(t('qty_of', { name: l.name }))}"${st.sent ? ' disabled' : ''}>
                     <button type="button" class="btn btn-outline-primary" data-act="plus" data-id="${id}" aria-label="${esc(t('more', { name: l.name }))}"${st.sent ? ' disabled' : ''}>+</button>
+                    <small class="ar-pieces">${esc(t('eq_pieces', { got: pcs(l, recv(l)) }))}</small>
                 </div>
                 <div class="ar-why">${esc(whyOf(l))}</div>
                 ${open ? detail(l) : ''}</div>`;
@@ -142,9 +150,9 @@
             <h2 class="ar-h2">${esc(t('order_for', { date: fDay(first.date) }))}</h2>
             <p class="ar-muted">${esc(t('order_cover', { date: fDay(second.date) }))}</p>
             ${lines.length ? `<div class="ar-list" role="list">
-                <div class="ar-head" aria-hidden="true"><span></span><span>${esc(t('col_product'))}</span><span>${esc(t('col_stock'))}</span><span>${esc(t('col_forecast'))}</span><span>${esc(t('col_receive'))}</span><span>${esc(t('col_why'))}</span></div>
+                <div class="ar-head" aria-hidden="true"><span></span><span>${esc(t('col_product'))}</span><span>${esc(t('col_stock'))}</span><span>${esc(t('col_forecast'))}</span><span>${esc(t('col_need'))}</span><span>${esc(t('col_receive'))}</span><span>${esc(t('col_why'))}</span></div>
                 ${list}
-                <div class="ar-total"><span></span><strong>${esc(t('total'))}</strong><span></span><span></span><strong>${esc(num(tot.packs, 0))} ${esc(t('cartons'))}</strong><strong>${esc(money(tot.value))}</strong></div></div>`
+                <div class="ar-total"><span></span><strong>${esc(t('total'))}</strong><span></span><span></span><span></span><strong>${esc(num(tot.packs, 0))} ${esc(t('packs'))}</strong><strong>${esc(money(tot.value))}</strong></div></div>`
                 : `<p class="ar-empty">${esc(t('no_lines'))}</p>`}
             ${below ? `<p class="ar-state-msg is-warning">${esc(t('below_min_order', { min: money(D.min_order_value) }))}</p>` : ''}
             ${st.msg ? `<p class="ar-state-msg ${st.msg.ok ? 'is-success' : 'is-danger'}" role="status">${esc(st.msg.text)}</p>` : ''}
@@ -157,17 +165,17 @@
         if (!lines.length) return '';
         const rows = lines.map(l => {
             const s = stateOf(l);
-            const u = l.has_pack ? '' : ' ' + esc(l.unit);
-            return `<tr><td class="ar-mat">${esc(l.name)}</td><td>${esc(num(l.stock))}${u}</td><td>${esc(num(l.in_order))}${u}</td><td>${esc(num(l.forecast))}${u}</td>
-                <td>${esc(num(l.minimum))}${u}</td><td>${esc(num(l.proposed, 0))}${u}</td><td>${qtyOf(l) !== l.proposed ? `<strong>${esc(num(qtyOf(l), 0))}</strong>` : '—'}</td>
-                <td>${esc(num(rest(l)))}${u}</td><td><span class="ar-state ${s.cls}">${esc(s.label)}</span></td></tr>`;
+            return `<tr><td class="ar-mat">${esc(l.name)}<small>${esc(unitOf(l))}</small></td><td>${esc(num(l.stock))}</td><td>${esc(num(l.in_order))}</td><td>${esc(num(l.forecast))}</td>
+                <td>${esc(num(l.minimum))}</td><td>${esc(num(l.need))}</td><td>${esc(l.has_pack ? '× ' + num(l.pack_size) : '—')}</td><td><strong>${esc(num(l.proposed, 0))}</strong></td>
+                <td>${qtyOf(l) !== l.proposed ? `<strong>${esc(num(qtyOf(l), 0))}</strong>` : '—'}</td><td>${esc(num(recv(l)))}</td>
+                <td>${esc(num(rest(l)))}</td><td><span class="ar-state ${s.cls}">${esc(s.label)}</span></td></tr>`;
         }).join('');
         const tot = totals();
         return `<div class="card ar-card"><div class="card-body"><h2 class="ar-h2">${esc(t('recap_title'))}</h2>
             <div class="table-responsive"><table class="table ar-table"><thead><tr>
                 <th scope="col">${esc(t('col_product'))}</th><th scope="col">${esc(t('col_stock'))}</th><th scope="col">${esc(t('col_in_order'))}</th><th scope="col">${esc(t('col_forecast'))}</th>
-                <th scope="col">${esc(t('col_minimum'))}</th><th scope="col">${esc(t('col_proposed'))}</th><th scope="col">${esc(t('col_changed'))}</th><th scope="col">${esc(t('col_rest', { date: fDay(second.date) }))}</th><th scope="col">${esc(t('col_state'))}</th></tr></thead>
-            <tbody>${rows}</tbody><tfoot><tr><td class="ar-mat">${esc(t('total'))}</td><td colspan="4"></td><td>${esc(num(tot.proposed, 0))}</td><td>${tot.packs !== tot.proposed ? esc(num(tot.packs, 0)) : '—'}</td><td colspan="2">${esc(money(tot.value))}</td></tr></tfoot></table></div>
+                <th scope="col">${esc(t('col_minimum'))}</th><th scope="col">${esc(t('col_need'))}</th><th scope="col">${esc(t('col_pack'))}</th><th scope="col">${esc(t('col_proposed'))}</th><th scope="col">${esc(t('col_changed'))}</th><th scope="col">${esc(t('col_received'))}</th><th scope="col">${esc(t('col_rest', { date: fDay(second.date) }))}</th><th scope="col">${esc(t('col_state'))}</th></tr></thead>
+            <tbody>${rows}</tbody><tfoot><tr><td class="ar-mat">${esc(t('total'))}</td><td colspan="6"></td><td>${esc(num(tot.proposed, 0))}</td><td>${tot.packs !== tot.proposed ? esc(num(tot.packs, 0)) : '—'}</td><td colspan="3">${esc(money(tot.value))}</td></tr></tfoot></table></div>
             <p class="ar-muted">${esc(t('recap_note'))}</p></div></div>`;
     }
 
@@ -236,7 +244,7 @@
             <div class="card ar-kpi"><span>${esc(t('k_next'))}</span><strong>${esc(fDay(first.date))}</strong><small>${esc(t('k_next_sub', { hours: num(D.lead_time_hours, 0) }))}</small></div>
             <div class="card ar-kpi"><span>${esc(t('k_cutoff'))}</span><strong>${esc(fDay(first.cutoff))} · ${esc(fTime(first.cutoff))}</strong><small>${esc(t('k_cutoff_sub'))}</small></div>
             <div class="card ar-kpi"><span>${esc(t('k_cover'))}</span><strong>${esc(fDay(second.date))}</strong><small>${esc(t('k_cover_sub', { n: D.period_days }))}</small></div>
-            <div class="card ar-kpi"><span>${esc(t('k_total'))}</span><strong>${esc(num(tot.packs, 0))} ${esc(t('cartons'))}</strong><small>${esc(money(tot.value))}${D.min_order_value > 0 ? ' · ' + esc(t('k_min_order', { min: money(D.min_order_value) })) : ''}</small></div>
+            <div class="card ar-kpi"><span>${esc(t('k_total'))}</span><strong>${esc(num(tot.packs, 0))} ${esc(t('packs'))}</strong><small>${esc(money(tot.value))}${D.min_order_value > 0 ? ' · ' + esc(t('k_min_order', { min: money(D.min_order_value) })) : ''}</small></div>
         </div>
         ${orderCard()}
         ${recap()}

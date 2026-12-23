@@ -29,7 +29,7 @@
 /* Ma commande : une ligne par matière, détail sous la ligne. */
 .fb-material-orders .ar-list { margin-top: 14px; border-top: 1px solid var(--fb-border); }
 .fb-material-orders .ar-head, .fb-material-orders .ar-row, .fb-material-orders .ar-total {
-    display: grid; grid-template-columns: 32px minmax(180px, 2fr) 90px 110px 150px minmax(140px, 1.6fr); gap: 12px; align-items: center;
+    display: grid; grid-template-columns: 32px minmax(180px, 2fr) 100px 110px 100px 160px minmax(160px, 1.6fr); gap: 12px; align-items: center;
 }
 .fb-material-orders .ar-head { padding: 8px 0; background: var(--fb-soft); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); border-bottom: 1px solid var(--fb-border); }
 .fb-material-orders .ar-row { padding: 10px 0; border-bottom: 1px solid var(--fb-row-border); }
@@ -44,7 +44,8 @@
 .fb-material-orders .ar-name small { color: var(--fb-muted); font-size: 12px; }
 .fb-material-orders .ar-num { font-variant-numeric: tabular-nums; color: var(--fb-text-2); }
 .fb-material-orders .ar-why { color: var(--fb-text-2); font-size: 12.5px; }
-.fb-material-orders .ar-stepper { display: flex; align-items: center; gap: 4px; }
+.fb-material-orders .ar-stepper { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.fb-material-orders .ar-pieces { flex-basis: 100%; color: var(--fb-muted); font-size: 11.5px; }
 .fb-material-orders .ar-stepper .btn { width: 32px; min-width: 32px; height: 34px; padding: 0; border-radius: var(--fb-radius-control); }
 .fb-material-orders .ar-stepper .form-control { width: 62px; height: 34px; text-align: center; padding: 4px; border-radius: var(--fb-radius-control); border-color: var(--fb-control-border); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
 .fb-material-orders .ar-stepper .form-control::-webkit-inner-spin-button, .fb-material-orders .ar-stepper .form-control::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
@@ -84,6 +85,7 @@
 .fb-material-orders .ar-table { margin-top: 10px; }
 .fb-material-orders .ar-table td, .fb-material-orders .ar-table th { min-width: 0; font-variant-numeric: tabular-nums; vertical-align: middle; }
 .fb-material-orders .ar-table .ar-mat { font-weight: 600; color: var(--fb-text); }
+.fb-material-orders .ar-table .ar-mat small { display: block; font-weight: 400; color: var(--fb-muted); font-size: 11.5px; }
 .fb-material-orders .ar-table tfoot th, .fb-material-orders .ar-table tfoot td { font-weight: 600; border-top: 1px solid var(--fb-border); background: var(--fb-soft); }
 .fb-material-orders .ar-table + .ar-muted, .fb-material-orders .table-responsive + .ar-muted { margin-top: 10px; }
 
@@ -138,6 +140,7 @@
     .fb-material-orders .ar-row .ar-num::before, .fb-material-orders .ar-row .ar-stepper::before { content: attr(data-label); display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); }
     .fb-material-orders .ar-row > .ar-num:nth-child(3) { grid-column: 2; }
     .fb-material-orders .ar-row > .ar-num:nth-child(4) { grid-column: 3; }
+    .fb-material-orders .ar-row > .ar-num:nth-child(5) { grid-column: 2; }
     .fb-material-orders .ar-row .ar-stepper { grid-column: 2 / -1; flex-wrap: wrap; }
     .fb-material-orders .ar-row .ar-stepper::before { flex-basis: 100%; }
     .fb-material-orders .ar-row .ar-why { grid-column: 2 / -1; }

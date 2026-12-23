@@ -56,11 +56,15 @@ $lines = AutoReplenishmentService::lines([
 $check(count($lines) === 2, 'La matière inactive chez SL Food est écartée');
 $check($lines[0]['id_material'] === 1 && $lines[1]['id_material'] === 3, 'Les matières à commander passent en premier');
 $first = $lines[0];
-$check($first['has_pack'] && $first['proposed'] === 5 && $first['pack_size'] === 12.0, '50 pièces en cartons de 12 → 5 cartons');
-$check($first['stock'] === 2.0 && $first['forecast'] === 5.0 && $first['minimum'] === 1.0, 'Stock, consommation et minimum en cartons');
+$check($first['has_pack'] && $first['need'] === 50.0 && $first['proposed'] === 5 && $first['pack_size'] === 12.0, 'Besoin 50 pièces en emballages de 12 → 5 emballages');
+$check($first['stock'] === 24.0 && $first['forecast'] === 60.0 && $first['minimum'] === 12.0, 'Stock, consommation et minimum restent en pièces');
+// Toujours arrondi au-dessus, sans être trompé par le bruit des nombres à virgule.
+foreach ([[0, 12, 0], [-3, 12, 0], [1, 12, 1], [12, 12, 1], [12.01, 12, 2], [36, 12, 3], [0.1 + 0.2, 0.3, 1], [24.5, 24, 2], [10000.5, 10000, 2]] as [$p, $size, $packs]) {
+    $check(AutoReplenishmentService::packsFor((float)$p, (float)$size) === $packs, "$p pièces en emballages de $size → $packs");
+}
 $check($first['pack_price_net'] === 9.6 && $first['catalog_position_id'] === 7 && $first['supplier_sku'] === 'SL-1', 'Prix et références du carton pour l’envoi');
 $bare = AutoReplenishmentService::lines([RequisitionItemModel::fromArray(['id_material' => 4, 'material_name' => 'Vrac', 'qty_to_order' => 2.5, 'base_unit_price_net' => 3])])[0];
-$check(!$bare['has_pack'] && $bare['proposed'] === 3 && $bare['pack_price_net'] === 3.0, 'Sans carton : unités arrondies vers le haut, prix unitaire');
+$check(!$bare['has_pack'] && $bare['proposed'] === 3 && $bare['pack_price_net'] === 3.0, 'Sans emballage : unités arrondies au-dessus, prix unitaire');
 $check($lines[1]['proposed'] === 0, 'Rien à commander : 0');
 
 // 4. La route et l'écran : 404 éteint, la page et ses données allumé.
