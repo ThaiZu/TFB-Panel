@@ -505,5 +505,13 @@
   "auto_f_receive_calc": "{n} × {size} = {got} {unit}",
   "auto_rounded_up": "zaokrąglone w górę",
   "auto_why_round": "potrzeba {need} → {n} × {size} = {got} (zaokrąglone w górę)",
-  "auto_eq_pieces": "= {got}"
+  "auto_eq_pieces": "= {got}",
+  "auto_unit_szt": "szt.",
+  "auto_unit_opak": "opak.",
+  "auto_unit_kpl": "kpl.",
+  "auto_unit_para": "par",
+  "auto_unit_but": "but.",
+  "auto_unit_kart": "kart.",
+  "auto_unit_worek": "worki",
+  "auto_unit_rolka": "rolki"
 }

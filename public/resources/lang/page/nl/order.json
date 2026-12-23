@@ -505,5 +505,13 @@
   "auto_f_receive_calc": "{n} × {size} = {got} {unit}",
   "auto_rounded_up": "naar boven afgerond",
   "auto_why_round": "nodig {need} → {n} × {size} = {got} (naar boven afgerond)",
-  "auto_eq_pieces": "= {got}"
+  "auto_eq_pieces": "= {got}",
+  "auto_unit_szt": "stuks",
+  "auto_unit_opak": "verp.",
+  "auto_unit_kpl": "sets",
+  "auto_unit_para": "paren",
+  "auto_unit_but": "flessen",
+  "auto_unit_kart": "dozen",
+  "auto_unit_worek": "zakken",
+  "auto_unit_rolka": "rollen"
 }

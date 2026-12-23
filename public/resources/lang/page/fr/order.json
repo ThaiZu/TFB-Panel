@@ -505,5 +505,13 @@
   "auto_f_receive_calc": "{n} × {size} = {got} {unit}",
   "auto_rounded_up": "arrondi au-dessus",
   "auto_why_round": "besoin {need} → {n} × {size} = {got} (arrondi au-dessus)",
-  "auto_eq_pieces": "= {got}"
+  "auto_eq_pieces": "= {got}",
+  "auto_unit_szt": "pièces",
+  "auto_unit_opak": "emb.",
+  "auto_unit_kpl": "lots",
+  "auto_unit_para": "paires",
+  "auto_unit_but": "bouteilles",
+  "auto_unit_kart": "cartons",
+  "auto_unit_worek": "sacs",
+  "auto_unit_rolka": "rouleaux"
 }

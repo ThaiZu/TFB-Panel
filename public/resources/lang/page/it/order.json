@@ -469,5 +469,13 @@
   "auto_f_receive_calc": "{n} × {size} = {got} {unit}",
   "auto_rounded_up": "arrotondato per eccesso",
   "auto_why_round": "fabbisogno {need} → {n} × {size} = {got} (per eccesso)",
-  "auto_eq_pieces": "= {got}"
+  "auto_eq_pieces": "= {got}",
+  "auto_unit_szt": "pz",
+  "auto_unit_opak": "conf.",
+  "auto_unit_kpl": "set",
+  "auto_unit_para": "paia",
+  "auto_unit_but": "bottiglie",
+  "auto_unit_kart": "cartoni",
+  "auto_unit_worek": "sacchi",
+  "auto_unit_rolka": "rotoli"
 }

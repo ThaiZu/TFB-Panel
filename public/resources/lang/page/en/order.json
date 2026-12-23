@@ -505,5 +505,13 @@
   "auto_f_receive_calc": "{n} × {size} = {got} {unit}",
   "auto_rounded_up": "rounded up",
   "auto_why_round": "need {need} → {n} × {size} = {got} (rounded up)",
-  "auto_eq_pieces": "= {got}"
+  "auto_eq_pieces": "= {got}",
+  "auto_unit_szt": "pcs",
+  "auto_unit_opak": "packs",
+  "auto_unit_kpl": "sets",
+  "auto_unit_para": "pairs",
+  "auto_unit_but": "bottles",
+  "auto_unit_kart": "cartons",
+  "auto_unit_worek": "bags",
+  "auto_unit_rolka": "rolls"
 }

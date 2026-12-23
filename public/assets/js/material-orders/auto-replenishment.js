@@ -38,7 +38,10 @@
     st.month = day(D.today); st.month.setDate(1);
 
     /** Tout se compte en pièces (unité de base) ; seule la commande est en emballages. */
-    const unitOf = l => l.unit || t('pieces');
+    /** TF Buddy donne les unités en polonais (szt., opak.…) : on les affiche dans la langue de l'écran, kg, g, l, ml restent tels quels. */
+    const UNITS = { szt: 'unit_szt', sztuk: 'unit_szt', sztuki: 'unit_szt', opak: 'unit_opak', op: 'unit_opak', kpl: 'unit_kpl', komplet: 'unit_kpl', para: 'unit_para', par: 'unit_para', but: 'unit_but', butelka: 'unit_but', kart: 'unit_kart', karton: 'unit_kart', worek: 'unit_worek', wor: 'unit_worek', rolka: 'unit_rolka', rol: 'unit_rolka' };
+    const unitName = u => { const key = UNITS[String(u || '').toLowerCase().replace(/\.$/, '').trim()]; return key ? t(key) : String(u || ''); };
+    const unitOf = l => (l.unit ? unitName(l.unit) : t('pieces'));
     const qtyOf = l => st.qty[l.id_material] || 0;
     const recv = l => qtyOf(l) * l.pack_size;
     const pcs = (l, v) => num(v) + ' ' + unitOf(l);

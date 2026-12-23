@@ -114,7 +114,7 @@ putenv('PANEL_AUTO_REPLENISHMENT');
 $js = file_get_contents($root . '/public/assets/js/material-orders/auto-replenishment.js');
 preg_match_all("~\\bt\\('([a-z_]+)'[,)]~", $js, $m);
 // Clés composées dans le script (messages d'état, erreurs du service) et clés lues par les gabarits.
-$keys = array_unique(array_merge($m[1], ['msg_low', 'msg_high', 'msg_ok', 'no_central_supplier', 'no_delivery_days', 'load_error', 'tab', 'test_tag', 'title', 'noscript']));
+$keys = array_unique(array_merge($m[1], ['msg_low', 'msg_high', 'msg_ok', 'unit_szt', 'unit_opak', 'unit_kpl', 'unit_para', 'unit_but', 'unit_kart', 'unit_worek', 'unit_rolka', 'no_central_supplier', 'no_delivery_days', 'load_error', 'tab', 'test_tag', 'title', 'noscript']));
 $check(count($keys) > 60, 'Les textes du script sont trouvés');
 foreach (['fr', 'nl', 'pl', 'en', 'it'] as $lang) {
     $t = json_decode(file_get_contents("$root/public/resources/lang/page/$lang/order.json"), true, 512, JSON_THROW_ON_ERROR);
@@ -122,5 +122,10 @@ foreach (['fr', 'nl', 'pl', 'en', 'it'] as $lang) {
     $p = json_decode(file_get_contents("$root/public/resources/lang/page/$lang/page_components.json"), true, 512, JSON_THROW_ON_ERROR);
     $check(trim($p['pdb_so_auto'] ?? '') !== '', "Libellé de menu manquant en $lang");
 }
+
+preg_match_all("~: '(unit_[a-z]+)'~", $js, $u);
+$check(array_diff(array_unique($u[1]), $keys) === [], 'Chaque unité traduite a son texte');
+$fr = json_decode(file_get_contents("$root/public/resources/lang/page/fr/order.json"), true);
+$check($fr['auto_unit_szt'] === 'pièces', 'szt s’affiche « pièces » en français');
 
 echo "PASS: commande automatique SL Food — interrupteur TEST, dates, lignes, page et textes en 5 langues\n";
