@@ -59,6 +59,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/material-orders/manual-open-suppliers",
   "/ajax/materials/avg-price",
   "/ajax/materials/requisitions",
+  "/ajax/me/pin",
   "/ajax/notifications/read",
   "/ajax/peppol-participants/generate",
   "/ajax/pwa/tasks",
@@ -66,6 +67,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/royalties/status",
   "/ajax/sales-anomalies/detect",
   "/ajax/sales-anomalies/report.pdf",
+  "/ajax/shop-dashboard/plan",
   "/ajax/shops/combined-product-settings",
   "/ajax/shops/devices",
   "/ajax/shops/product-label-printer",
@@ -154,6 +156,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/invoices/peppol-status",
   "/knowledge-base/resources",
   "/material-complaints/non-product",
+  "/material-orders/auto",
   "/material-orders/manual-open-delivery",
   "/material-orders/new",
   "/material-orders/pending",
@@ -244,6 +247,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/materials/stocktaking/:idStocktaking/document",
   "/ajax/product-availability-periods/:idPeriod/products/document",
   "/ajax/pwa/employees/:id/competencies",
+  "/ajax/shop-dashboard/dashboard/:module/document",
   "/ajax/team/employees/:id/workstations",
   "/ajax/b2b/clients/:clientId",
   "/ajax/benchmarks/competitors/:id",
@@ -293,6 +297,8 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/sales-anomalies/:id/status",
   "/ajax/sales-corrections/:id/cancel",
   "/ajax/sales-corrections/:id/document",
+  "/ajax/shop-dashboard/dashboard/:path",
+  "/ajax/shop-dashboard/exploitation/:path",
   "/ajax/shops/:id/evaluations",
   "/ajax/stocktakings/:idStocktaking/scanner",
   "/ajax/supplement-orders/:idOrder/archive",
@@ -373,5 +379,6 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/employees/:id/positions/:positionId",
   "/ajax/supplier/:idSupplier/packs/:idPack",
   "/material-orders/:idOrder/material/:idMaterial/complaint",
-  "/materials/requisitions/:idRequisition/suppliers/:idSupplier"
+  "/materials/requisitions/:idRequisition/suppliers/:idSupplier",
+  "/ajax/shop-dashboard/:area/:path"
 ]);

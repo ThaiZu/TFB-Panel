@@ -148,6 +148,7 @@ export const VIEW_IDS = Object.freeze([
   "offices/members",
   "offices/offers",
   "offices/workspace",
+  "order/auto_replenishment",
   "order/complaint/from_order",
   "order/complaint/non_product",
   "order/complaint/overview",
@@ -219,6 +220,7 @@ export const VIEW_IDS = Object.freeze([
   "sale/transaction",
   "sale/transaction_details",
   "sales/transactions",
+  "shop-dashboard/competitors",
   "shop-dashboard/index",
   "shop-production/_nav",
   "shop-production/_resources",
@@ -237,5 +239,6 @@ export const VIEW_IDS = Object.freeze([
   "statistic/sales",
   "webshop-delivery-interests/index",
   "webshop-payments/index",
-  "webshop-settings/index"
+  "webshop-settings/index",
+  "webshop-settings/special-days"
 ]);
