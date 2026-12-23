@@ -29,7 +29,7 @@ final class ShopDashboardScreen
         'offers' => ['document', 'offers'],
         'competitors' => ['competitors'],
         'team' => ['document', 'staff', 'team'],
-        'marketing' => ['campaigns'],
+        'marketing' => ['calendar', 'campaigns'],
         'webshop' => ['webshop'],
         'support' => ['support'],
         'settings' => ['settings'],
@@ -42,11 +42,13 @@ final class ShopDashboardScreen
         'briefing' => ['briefing'],
         'loyalty' => ['loyalty'],
         'promotions' => ['promotions'],
+        'order-form' => ['order-form'],
+        'cards' => ['cards'],
         'previews' => ['previews'],
     ];
     /** Pages without a previous version in the Panel; the day keeps its own. */
     private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement'];
-    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'previews'];
+    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'previews'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
         'till' => ['tickets' => '/transactions', 'corrections' => '/sales-corrections', 'controle' => '/sales-anomalies'],
@@ -113,7 +115,7 @@ final class ShopDashboardScreen
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
                     'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
                     'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences',
-                    'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus'],
+                    'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus', 'aide' => ROOT . '/cases/new'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,

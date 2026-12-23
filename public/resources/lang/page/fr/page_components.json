@@ -596,6 +596,7 @@
   "pdb_z_material": "Commande de matières",
   "pdb_z_soft": "Rappel de paiement",
   "pdb_z_hard": "Relance ferme",
+  "pdb_z_auto": "Messages automatiques",
   "pdb_z_profile": "Mon profil",
   "pdb_z_billing": "Abonnement",
   "pdb_search": "Rechercher",

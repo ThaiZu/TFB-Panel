@@ -8,7 +8,8 @@ use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
  * Pages that exist only in the new shell: figures by period, idle times, sales analysis, product growth, QR codes, tasks of the day, action plan, Monday briefing, loyalty,
- * promotions, and the pages still to come (absences, rotations, bonuses, cash plan, budget, vault). */
+ * promotions, and the pages still to come (absences, rotations, bonuses, cash plan, budget, vault, social networks,
+ * catalogue, mailbox, automatic messages, training), the order form and the business card. */
 final class ShopFiguresController extends Controller
 {
     public function week(): void { $this->show('figures', 'pdb_week', 'semaine'); }
@@ -30,6 +31,13 @@ final class ShopFiguresController extends Controller
     public function cash(): void { $this->show('previews', 'pdb_cash', 'tresorerie'); }
     public function budget(): void { $this->show('previews', 'pdb_c_budget', 'budget'); }
     public function vault(): void { $this->show('previews', 'pdb_vault', 'coffre'); }
+    public function orderForm(): void { $this->show('order-form', 'pdb_order_form', ''); }
+    public function businessCards(): void { $this->show('cards', 'pdb_cards', ''); }
+    public function social(): void { $this->show('previews', 'pdb_social', 'reseaux'); }
+    public function catalogue(): void { $this->show('previews', 'pdb_catalogue', 'catalogue'); }
+    public function mailbox(): void { $this->show('previews', 'pdb_mailbox', 'boite'); }
+    public function messages(): void { $this->show('previews', 'pdb_z_auto', 'messages'); }
+    public function training(): void { $this->show('previews', 'pdb_f_training', 'formations'); }
 
     /** No previous page of the Panel to fall back on: without the new shell, the sales page opens. */
     private function show(string $screen, string $title, string $page): void

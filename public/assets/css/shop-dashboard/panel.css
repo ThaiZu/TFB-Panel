@@ -240,3 +240,36 @@ body:has(.brf-feuille)::before,body:has(.brf-feuille)::after,body :has(.brf-feui
 #sd .eqp-as-t{overflow-x:auto;grid-template-columns:96px repeat(8,minmax(72px,1fr))}
 #sd .eqp-as-c{min-width:0}
 }
+#sd .sd-ex-r{display:flex;flex-wrap:wrap;gap:6px 20px}
+#sd .sd-ex-l{padding:14px 18px}
+#sd .sd-ex-l h3{margin:0 0 8px;font:400 14px var(--fb-font)}
+#sd .sd-ex-l>div{display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:6px 16px;padding:8px 0;border-top:1px solid var(--row-line);font-size:13px}
+#sd .sd-ex-l b{font-weight:400}
+#sd .sd-ex-l :is(span,small){color:var(--muted);font-size:12px}
+/* Order form: the preview takes the width of its column. */
+#sd .bdcp-grid>*{min-width:0}
+#sd .bdcp-frame{width:auto;height:auto;max-height:calc(100vh - 170px);overflow:auto}
+#sd .bdcp-frame iframe{width:100%;height:580px;transform:none;margin:0}
+#sd .bdcp-defile{overflow-x:auto}
+#sd .cal-alerte{font-size:12.5px}
+/* Business card: a button that opens the file picker. */
+#sd .cv-fichier{position:relative;cursor:pointer}
+#sd .cv-fichier input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer;font-size:0}
+#sd .cv-fichier:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:760px){
+#sd .sd-ex-l>div{grid-template-columns:minmax(0,1fr)}
+#sd .bdcp-d :is(tr,td){display:block;width:auto}
+#sd .bdcp-d td:first-child{width:auto;border-bottom:0;padding-bottom:0}
+#sd .bdcp-in{max-width:100%;box-sizing:border-box}
+#sd .bdcp-foot{flex-wrap:wrap}
+}
+@media (max-width:760px){
+#sd :is(.cal-tete,.cal-l){grid-template-columns:minmax(0,1fr);gap:4px}
+#sd .cal-tete-l{display:none}
+#sd .cal-mois{font-size:9px}
+#sd .cal-h,#sd .cal-sec{flex-wrap:wrap}
+#sd .cal-drop{padding:12px}
+#sd .cv-bloc{grid-template-columns:minmax(0,1fr);padding:14px}
+#sd .cv-carte{zoom:.98}
+#sd .cv-pied{margin-bottom:60px}
+}

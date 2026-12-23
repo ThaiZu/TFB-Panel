@@ -38,7 +38,7 @@ $check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'
 $check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
 $check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
 foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports', 'products', 'materials', 'supplier-orders', 'stock', 'complaints',
-    'clients', 'offers', 'competitors', 'team', 'marketing', 'webshop', 'support', 'settings', 'figures', 'growth', 'analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'previews'] as $screen) {
+    'clients', 'offers', 'competitors', 'team', 'marketing', 'webshop', 'support', 'settings', 'figures', 'growth', 'analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'previews'] as $screen) {
     foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
         $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
     }
@@ -105,10 +105,21 @@ $check(str_contains(file_get_contents($root . '/controllers/Statistics/SalesStat
 $check(Screen::data('figures', 'pdb_ops', 'ops')['screenClassic'] !== null && Screen::data('figures', 'pdb_week', 'semaine')['screenClassic'] === null, 'Only the day has a previous page');
 $dispatcher = FastRoute\simpleDispatcher(require $root . '/core/Routes/Franchise/ShopDashboardRoutes.php');
 foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes', '/tasks/today', '/tasks/action-plan', '/statistics/briefing',
-    '/clients/loyalty', '/clients/cards', '/products/promotions', '/team/absences', '/team/rotations', '/team/bonus', '/finance/cash', '/finance/budget', '/finance/vault'] as $path) {
+    '/clients/loyalty', '/clients/cards', '/products/promotions', '/team/absences', '/team/rotations', '/team/bonus', '/finance/cash', '/finance/budget', '/finance/vault',
+    '/marketing/order-form', '/marketing/business-cards', '/marketing/social', '/marketing/catalogue', '/mailbox', '/settings/messages', '/training'] as $path) {
     $check($dispatcher->dispatch('GET', $path)[0] === FastRoute\Dispatcher::FOUND, "Page $path");
 }
 $menu = file_get_contents($root . '/views/page_components/dashboard_navigation.twig');
 $check(preg_match('~panel/api|api/cockpit~', $menu) === 0, 'No menu entry leaves the Panel');
 $check(is_file($root . '/public/assets/vendors/qrcode/LICENSE'), 'The QR code library keeps its licence');
+
+// 9. Order form and business card: what is printed is plain text, and the bank and mailbox of the shop stay in TF Buddy.
+require_once $root . '/services/ShopDashboard/marketing.php';
+$ns = 'App\\User\\Services\\ShopDashboard\\';
+$check(($ns . 'printedText')('<p>Ingrédients : farine,&nbsp;beurre</p><p>&amp; œufs</p>', 'Tarte') === 'Farine, beurre & œufs', 'A description is plain text');
+$check(($ns . 'printedText')('<b>Tarte</b>', 'tarte') === null, 'A description that repeats the name is not printed');
+$check([($ns . 'printedWeight')('80'), ($ns . 'printedWeight')(1200), ($ns . 'printedWeight')(1920), ($ns . 'printedWeight')(0)] === ['80 g', '1,2 kg', '1920 g', null], 'Weights of a piece');
+$check(($ns . 'plainName')('🎄 Noël  2026') === 'Noël 2026', 'A name is printed without its pictogram');
+$check(preg_match('~\[\'(?:email_password|iban|bic)~i', file_get_contents($root . '/services/ShopDashboard/marketing.php')) === 0, 'No secret of the shop record is read');
+$check(str_contains($menu, 'data-pdb-assistant') && str_contains(file_get_contents($root . '/public/assets/js/dashboard-shell.js'), '[data-fb-assistant-toggle]'), 'The assistant of the menu is the one of the Panel');
 echo "PASS\n";

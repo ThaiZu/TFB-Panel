@@ -154,3 +154,4 @@
 .pdb-login h1{margin-bottom:8px;font:400 18px/1.35 var(--fb-font)}
 .pdb-login .form-label{color:var(--fb-muted);font-size:12.5px}
 .pdb-login form>.btn-primary{display:block;width:auto!important;margin-left:auto;padding-inline:20px}
+.pdb.fb-shell #sidebar .menu button.sidebar-link{width:100%;border:0;background:none;text-align:left;cursor:pointer}

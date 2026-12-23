@@ -109,15 +109,15 @@
   {key: 'g_marketing', items: [
     {key: 'marketing', icon: 'ads', url: '/franchise/campaigns'},
     {key: 'webshop', icon: 'bag', tabs: [{key: 'w_settings', url: '/webshop/settings'}, {key: 'w_payments', url: '/webshop/payments'}]},
-    {key: 'social', icon: 'grid'},
+    {key: 'social', icon: 'grid', fr: '/marketing/social'},
     {key: 'loyalty', icon: 'star', tabs: [{key: 'loyalty_profiles', fr: '/clients/loyalty'}, {key: 'loyalty_cards', fr: '/clients/cards'}]},
-    {key: 'catalogue', icon: 'map', tabs: [{key: 'catalogue'}, {key: 'k_support', url: '/marketing-materials'}]},
-    {key: 'order_form', icon: 'sheet'},
+    {key: 'catalogue', icon: 'map', tabs: [{key: 'catalogue', fr: '/marketing/catalogue'}, {key: 'k_support', url: '/marketing-materials'}]},
+    {key: 'order_form', icon: 'sheet', fr: '/marketing/order-form'},
     {key: 'qr', icon: 'qr', fr: '/marketing/qr-codes'},
-    {key: 'cards', icon: 'card'}
+    {key: 'cards', icon: 'card', fr: '/marketing/business-cards'}
   ]},
   {key: 'g_help', items: [
-    {key: 'training', icon: 'school', tabs: [{key: 'f_training'}, {key: 'f_knowledge', url: '/knowledge-base/resources'}]},
+    {key: 'training', icon: 'school', tabs: [{key: 'f_training', fr: '/training'}, {key: 'f_knowledge', url: '/knowledge-base/resources'}]},
     {key: 'support', icon: 'headset', tabs: [
       {key: 'a_requests', url: '/cases/requests'}, {key: 'a_new', url: '/cases/new'}, {key: 'a_team', url: '/cases/team'}, {key: 'a_meetings', url: '/meetings/schedule'}]}
   ]}
@@ -144,8 +144,8 @@
 </li>
 {% endmacro %}
 <ul class="menu">
-{{ _self.entry({key: 'mailbox', icon: 'mail'}, icons, translations, root, false, french) }}
-{{ _self.entry({key: 'assistant', icon: 'bubble'}, icons, translations, root, false, french) }}
+{{ _self.entry({key: 'mailbox', icon: 'mail', fr: '/mailbox'}, icons, translations, root, false, french) }}
+<li class="sidebar-item" data-nav-label="{{ translations.pdb_assistant }}"><button type="button" class="sidebar-link" data-pdb-assistant aria-controls="fb-assistant-panel" aria-haspopup="dialog">{{ _self.ico(icons.bubble) }}<span>{{ translations.pdb_assistant }}</span></button></li>
 {% for group in rail %}
 <li class="fb-nav-heading"><button type="button" data-pdb-group="{{ group.key }}" aria-expanded="{{ loop.first ? 'true' : 'false' }}"><span>{{ translations['pdb_' ~ group.key] }}</span><i class="pdb-count">{{ group.items|length }}</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button></li>
 {% for node in group.items %}{{ _self.entry(node, icons, translations, root, not loop.parent.loop.first, french) }}{% endfor %}

@@ -13,7 +13,9 @@ return function (RouteCollector $r): void {
         '/products/growth' => 'growth', '/analysis/products' => 'analysis', '/marketing/qr-codes' => 'qrCodes',
         '/tasks/today' => 'tasks', '/tasks/action-plan' => 'actionPlan', '/statistics/briefing' => 'briefing',
         '/clients/loyalty' => 'loyalty', '/clients/cards' => 'loyaltyCards', '/products/promotions' => 'promotions', '/team/absences' => 'absences', '/team/rotations' => 'rotations',
-        '/team/bonus' => 'bonuses', '/finance/cash' => 'cash', '/finance/budget' => 'budget', '/finance/vault' => 'vault'] as $url => $method) {
+        '/team/bonus' => 'bonuses', '/finance/cash' => 'cash', '/finance/budget' => 'budget', '/finance/vault' => 'vault',
+        '/marketing/order-form' => 'orderForm', '/marketing/business-cards' => 'businessCards', '/marketing/social' => 'social', '/marketing/catalogue' => 'catalogue',
+        '/mailbox' => 'mailbox', '/settings/messages' => 'messages', '/training' => 'training'] as $url => $method) {
         $r->addRoute('GET', $url, ['controller' => ShopFiguresController::class, 'method' => $method]);
     }
 };

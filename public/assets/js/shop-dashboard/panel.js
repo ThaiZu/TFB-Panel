@@ -191,7 +191,12 @@
       offers: () => offres(o),
       competitors: concurrents,
       team: () => window.DashEquipe.racine(config.shop, Object.assign(o, { onOnglet, onglet: config.page === 'schedule' ? 'planning' : 'resp', liste: config.page === 'employees' })),
-      marketing: () => window.DashCampagnes.racine(config.shop, Object.assign(o, { mode: config.page })),
+      marketing: () => {
+        const suite = window.DashCampagnes.racine(config.shop, Object.assign({}, o, { mode: config.page }));
+        return config.page === 'campagnes' ? window.DashCalendrier.racine(config.shop, Object.assign(o, { assets: config.assets, suite })) : suite;
+      },
+      'order-form': () => window.DashBon.racine(config.shop, Object.assign(o, { assets: config.assets, logo: config.logo })),
+      cards: () => window.DashCartes.racine(config.shop, Object.assign(o, { assets: config.assets, logo: config.logo, aide: config.urls.aide })),
       webshop: () => boutique(o, tabs),
       support: () => window.DashAssistance.racine(config.shop, Object.assign(o, tabs, config.page === 'nouvelle' && { intention: { onglet: 'demandes', nouvelle: true } })),
       settings: () => {
@@ -206,7 +211,7 @@
       'action-plan': () => window.DashPlanAction.racine(),
       loyalty: () => window.DashFidelite.racine(config.shop, Object.assign(o, { onglet: config.page, tabs: config.tabs, nomShop: host.dataset.shopName })),
       promotions: () => window.DashPromotions.racine(config.shop, o),
-      previews: () => window.DashApercus.racine(config.page, config.urls.planning),
+      previews: () => window.DashApercus.racine(config.page, config.urls),
       briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
