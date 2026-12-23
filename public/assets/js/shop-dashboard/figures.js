@@ -2699,7 +2699,7 @@
     return `<div class="sd-fig-outils">${lib ? `<label for="db-date">${lib}</label><button type="button" class="btn" data-pas="-1" aria-label="Avant">‹</button><input id="db-date" class="input" type="date" value="${S.date}" max="${AUJ}"><button type="button" class="btn" data-pas="1" aria-label="Après"${S.date >= AUJ ? ' disabled' : ''}>›</button>${S.date !== AUJ ? '<button type="button" class="btn" data-auj>Aujourd’hui</button>' : ''}` : ''}<span class="lu">${h}</span><button type="button" class="btn" data-recharger>Relire</button></div>`;
   }
   function corps() {
-    if (S.vue === 'ops') { return rendOps() + annonce('Le reste de la journée', 'La revue du soir, les photos des contrôles, la note Google, la note du jour et le dossier de formation.'); }
+    if (S.vue === 'ops') { return rendOps() + annonce('Le reste de la journée', 'La revue du soir, la note Google, la note du jour et le dossier de formation. Les tâches et leurs photos sont dans Tâches du jour.'); }
     if (S.vue === 'morts') { return rendTempsMorts(); }
     if (S.vue === 'annee') { return rendAnnee(); }
     if (S.vue === 'produits') { return rendProduits(); }

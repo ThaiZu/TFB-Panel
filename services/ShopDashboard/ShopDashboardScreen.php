@@ -37,10 +37,13 @@ final class ShopDashboardScreen
         'growth' => ['document', 'products', 'figures'],
         'analysis' => ['document', 'analysis'],
         'qr' => ['qrcodes'],
+        'tasks' => ['tasks'],
+        'action-plan' => ['action-plan'],
+        'briefing' => ['briefing'],
     ];
     /** Pages without a previous version in the Panel; the day keeps its own. */
     private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement'];
-    private const NEW_SCREENS = ['analysis', 'qr'];
+    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
         'till' => ['tickets' => '/transactions', 'corrections' => '/sales-corrections', 'controle' => '/sales-anomalies'],
@@ -104,7 +107,7 @@ final class ShopDashboardScreen
                     'offres' => ROOT . '/Offer/manage', 'factures' => ROOT . '/invoices/generated', 'boutique' => ROOT . '/webshop/settings',
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
-                    'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth',
+                    'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
                     'export' => ROOT . '/reports/sales/daily?classic=1'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',

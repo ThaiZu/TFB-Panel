@@ -93,7 +93,7 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 #sd .an-soon{margin:0;color:var(--muted);opacity:.8}
 #sd .sd-qr-soon{opacity:.55}
 /* Same for the curves of the figures and of the analysis: each stroke is the drawing's own */
-#sd .sd-fig svg,#sd .an-svg,#sd #db-pd svg,#sd #db-stk svg{stroke:none}
+#sd .sd-fig svg:not([stroke=currentColor]),#sd .an-svg,#sd #db-pd svg,#sd #db-stk svg{stroke:none}
 #sd .sd-fig>.sd-soon-card,#sd .qb-plus~.sd-soon-card{margin-top:14px}
 @media (max-width:760px){
 #sd [class*="an-g"],#sd .an-ligne,#sd .an-pers,#sd .an-bloc{min-width:0;max-width:100%}
@@ -131,4 +131,36 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 }
 @media (max-width:760px){
 #sd .qb-jl span:nth-child(n+8):not(:has(small)):nth-child(even){visibility:hidden}
+}
+/* Tasks of the day */
+#sd .tj-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;margin:0 0 8px}
+#sd .tj-tete p{margin:0}
+#sd button.sd-soon[data-rvouvrir]{cursor:pointer}
+#sd .tj-soon{color:var(--muted)}
+#sd .tj-ph.vide,#sd .db-cqph.vide,#sd .db-cqph.perdue,#sd .tj-q-ph.vide{background:var(--table-head)}
+html.db-cq-ouvert{overflow:hidden}
+#sd .sd-rv-ex{opacity:.6}
+#sd .sd-rv-ex .rv-chip{cursor:default}
+#sd .sd-rv .sd-soon-card{padding:0 18px 12px}
+/* The photo covers the menu too, as the evening review does */
+#sd .db-cql{z-index:2000}
+/* Action plan: an example of the page to come */
+#sd .sd-soon-card+.sd-apercu{margin-top:14px;opacity:.6}
+/* Monday briefing. On paper: the sheet alone, without the parts still to come */
+#sd .brf-futur{opacity:.7}
+#sd .brf-mot,#sd .brf-err{border-left-width:0;padding-left:0}
+#sd .brf-err{padding-left:14px;border-left-width:1px;border-left-color:var(--line)}
+@page brf{size:A4;margin:0}
+@media print{
+html:has(.brf-feuille),body:has(.brf-feuille){page:brf}
+body:has(.brf-feuille) :not(:has(.brf-feuille),.brf-feuille,.brf-feuille *){display:none!important}
+html:has(.brf-feuille),:has(>.brf-feuille),body:has(.brf-feuille),body :has(.brf-feuille){display:block!important;position:static!important;width:auto!important;max-width:none!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;overflow:visible!important;transform:none!important;background:#fff!important}
+#sd .brf-feuille{height:296mm;margin:0!important;border:0!important;zoom:1!important}
+body:has(.brf-feuille) *{min-height:0!important}
+/* An invisible character of the layout, beside #app, must not open a line under the sheet */
+body:has(.brf-feuille){line-height:0!important}
+body:has(.brf-feuille) #app{line-height:1.5}
+body:has(.brf-feuille)::before,body:has(.brf-feuille)::after,body :has(.brf-feuille)::before,body :has(.brf-feuille)::after{content:none!important}
+#sd .brf-futur{display:none!important}
+#sd .brf-rang:has(>.brf-futur){grid-template-columns:minmax(0,1fr)}
 }

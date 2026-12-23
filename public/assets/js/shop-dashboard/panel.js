@@ -202,6 +202,9 @@
       growth: () => croissance(o),
       analysis: () => window.DashAnalyse.racine(config.shop, o),
       qr: () => window.DashQr.racine(config.shop, Object.assign(o, { assets: config.assets })),
+      tasks: () => window.DashTaches.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName })),
+      'action-plan': () => window.DashPlanAction.racine(),
+      briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
     if (config.new) { host.querySelector('[data-act="nouvelle"]')?.click(); }
