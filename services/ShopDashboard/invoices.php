@@ -907,7 +907,7 @@ function facEchec(array $r, string $quoi, string $pour): array
         return tfaRefusMagasin('La session TF Buddy connectée a changé de magasin : reconnectez le compte de ce magasin, puis recommencez.') + ['magasinExpire' => true];
     }
     if (!empty($r['refus'])) {
-        $t = !empty($r['magasinExpire']) ? 'La session TF Buddy du magasin a expiré : reconnectez-vous, puis recommencez.'
+        $t = !empty($r['magasinExpire']) ? 'Votre session a expiré : reconnectez-vous, puis recommencez.'
             : 'TF Buddy refuse ' . $quoi . ' au compte connecté (' . pclMotif($r) . ').';
         return tfaRefusMagasin($t) + ['magasinExpire' => !empty($r['magasinExpire'])];
     }

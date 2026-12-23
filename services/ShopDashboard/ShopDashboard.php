@@ -7,7 +7,7 @@ use App\User\Core\ApiClient;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -24,7 +24,8 @@ final class ShopDashboard
     {
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
-            'purchases', 'complaint_rules', 'complaints', 'files'] as $module) {
+            'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
+            'staff', 'team', 'team_record', 'team_data', 'offers', 'offers_data', 'files'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -46,7 +47,8 @@ final class ShopDashboard
     {
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
-            pdtRoute(...), achRoute(...), rcRoute(...)] as $module) {
+            pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
+            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
@@ -67,17 +69,25 @@ final class ShopDashboard
         };
     }
 
-    private static function offices(string $method, string $path): ?array
+    private static function team(string $method, string $path): ?array
     {
         return match ($method . ' ' . $path) {
-            'GET /dashboard/clients/bureaux' => ep_clients_bureaux(),
-            'POST /dashboard/clients/bureaux' => wr_clients_bureaux(),
-            'GET /dashboard/clients/tournees/depart' => ep_clients_tournees_depart(),
-            'GET /dashboard/clients/tournees/codes' => ep_clients_tournees_codes(),
-            'POST /dashboard/clients/tournees' => wr_clients_tournees(),
-            'POST /dashboard/clients/tournees/apercu' => wr_clients_tournees_apercu(),
-            'POST /dashboard/clients/tva' => wr_clients_tva(),
+            'GET /dashboard/equipe/carte' => ep_equipe_carte(),
+            'POST /dashboard/equipe/postes' => wr_equipe_postes(),
+            'GET /dashboard/equipe/planning' => ep_equipe_planning(),
+            'GET /dashboard/equipe/planning/pdf' => ep_equipe_planning_pdf(),
+            'POST /dashboard/equipe/service' => wr_equipe_service_creer(),
+            'PATCH /dashboard/equipe/service' => wr_equipe_service_modifier(),
+            'DELETE /dashboard/equipe/service' => wr_equipe_service_supprimer(),
             default => null,
         };
+    }
+
+    /** The clients, the offices, and the requests received from outside the delivery area. */
+    private static function offices(string $method, string $path): ?array
+    {
+        if ($path === '/dashboard/bureaux-dev/hors-zone' && $method === 'GET') return outOfAreaRequests(self::$shop);
+        if ($path === '/dashboard/bureaux-dev/hors-zone/statut' && $method === 'POST') return wr_boutique_demande(self::$body, self::$shop);
+        return pclRoute($method, $path);
     }
 }

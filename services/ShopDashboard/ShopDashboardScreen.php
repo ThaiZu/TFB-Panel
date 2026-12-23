@@ -25,6 +25,14 @@ final class ShopDashboardScreen
         'supplier-orders' => ['document', 'purchases'],
         'stock' => ['document', 'purchases'],
         'complaints' => ['document', 'purchases', 'complaints'],
+        'clients' => ['document', 'offices'],
+        'offers' => ['document', 'offers'],
+        'competitors' => ['competitors'],
+        'team' => ['document', 'staff', 'team'],
+        'marketing' => ['campaigns'],
+        'webshop' => ['webshop'],
+        'support' => ['support'],
+        'settings' => ['settings'],
     ];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
@@ -40,6 +48,12 @@ final class ShopDashboardScreen
             'demandes' => '/materials/requisitions'],
         'stock' => ['stock' => '/materials/inventory', 'inventaire' => '/stocktakings/manual', 'historique' => '/stocktakings/history'],
         'complaints' => ['produits' => '/material-complaints', 'hors' => '/material-complaints/non-product'],
+        'clients' => ['b2c' => '/clients/b2c', 'b2b' => '/b2b/clients', 'an' => '/analysis/b2b'],
+        'team' => ['resp' => '/team/manage?tab=responsibility', 'planning' => '/team/manage?tab=schedule'],
+        'webshop' => ['reglages' => '/webshop/settings', 'paiements' => '/webshop/payments'],
+        'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
+        'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
+            'modeles' => '/email-templates/invoice', 'profil' => '/me', 'abonnement' => '/billing'],
     ];
     /** Names of the delivery tabs in the Panel links → pages of the screen. */
     private const DELIVERY_PAGES = ['sites' => 'sites', 'offices' => 'bureaux', 'clients' => 'membres'];
@@ -68,7 +82,9 @@ final class ShopDashboardScreen
         return [
             'screenTitle' => $title,
             'screenStyles' => $assets(self::ASSETS),
-            'screenScripts' => $assets(array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen]])),
+            'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js'] : []),
+                ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen]])]),
+            'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
             'screenClassic' => http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
             'screenConfig' => [
                 'screen' => $screen, 'page' => $page, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
@@ -77,9 +93,11 @@ final class ShopDashboardScreen
                 'new' => isset($_GET['new']),
                 'api' => ROOT . '/ajax/shop-dashboard',
                 'urls' => ['commandes' => ROOT . '/client-orders', 'tournees' => ROOT . '/client-orders/delivery-routes?tab=tournees',
-                    'caisse' => ROOT . '/sales-corrections', 'clients' => ROOT . '/b2b/clients',
+                    'caisse' => ROOT . '/sales-corrections', 'tickets' => ROOT . '/transactions', 'clients' => ROOT . '/b2b/clients',
+                    'offres' => ROOT . '/Offer/manage', 'factures' => ROOT . '/invoices/generated', 'boutique' => ROOT . '/webshop/settings',
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'export' => ROOT . '/reports/sales/daily?classic=1'],
+                'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
                 'reader' => ROOT . '/assets/vendors/zxing/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,
                     ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen] ?? [])),

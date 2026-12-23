@@ -3,6 +3,7 @@ namespace App\User\Controllers\Cases;
 
 use App\User\Controllers\Controller;
 use App\User\Services\Cases\CasesService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
  * Kontroler modułu Cases.
@@ -32,6 +33,7 @@ class CasesController extends Controller
      */
     public function team(): void
     {
+        if ($screen = ShopDashboardScreen::data('support', 'pdb_support', 'consultants')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['team'] = $this->safeFetch([$this->casesService, 'getTeam'], $this->warnings, null, []);
         $this->view('cases/team', $data);
     }
@@ -42,6 +44,7 @@ class CasesController extends Controller
      */
     public function newRequest(): void
     {
+        if ($screen = ShopDashboardScreen::data('support', 'pdb_support', 'nouvelle')) { $this->view('shop-dashboard/index', $screen); return; }
         $user   = \GlobalRegistry::get('user');
         $idShop = $user?->getIdShop();
 
@@ -78,6 +81,7 @@ class CasesController extends Controller
      */
     public function requests(): void
     {
+        if ($screen = ShopDashboardScreen::data('support', 'pdb_support', ($_GET['tab'] ?? '') === 'reseau' ? 'reseau' : 'demandes')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['stats']           = $this->safeFetch([$this->casesService, 'getStats'], $this->warnings, null, ['total' => 0, 'by_status' => [], 'by_area' => []]);
         $data['statusOptions']   = $this->casesService->getStatusOptions();
         $data['topics']          = $this->safeFetch([$this->casesService, 'getAvailableTopics'], $this->warnings, null, []);

@@ -2,6 +2,7 @@
 namespace App\User\Controllers\Webshop;
 
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Core\FranchiseCsrf;
 use App\User\Services\Webshop\PaymentsService;
 use GlobalRegistry;
@@ -12,6 +13,7 @@ final class PaymentsController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('webshop', 'pdb_webshop', 'paiements')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
         $this->view('webshop-payments/index', [
             'csrf' => FranchiseCsrf::token(),

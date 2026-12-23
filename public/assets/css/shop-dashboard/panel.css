@@ -16,12 +16,12 @@ body:has(#sd[data-tabs]) .fb-page-tabs{display:none}
 /* The camera viewfinder covers the page: the page behind it stays still */
 html.rc-direct-ouvert{overflow:hidden}
 /* The shell draws every svg as an icon: a chart is not one */
-#sd .rpt-g-svg{stroke:none}
+#sd :is(.rpt-g-svg,.eqp-fp-gr svg){stroke:none}
 /* Costs: the message stands clear of the card below it, and the month total has nothing to correct under it */
 #sd .fx>.frl-msg{margin:0 0 12px}
 #sd .fx .ac-cle:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}
 /* An open window or drawer owns the screen: the assistant button would cover its actions */
-body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale,.rpt-g-voile,.rc-direct)) .fb-assistant{display:none}
+body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voile,.ml-fond,.doc-modale,.rpt-g-voile,.rc-direct)) .fb-assistant{display:none}
 /* Small screen: the filters go under the tabs instead of squeezing into two-line buttons */
 @media (max-width:1100px){
 #sd :is(.cai,.ach){grid-template-columns:minmax(0,1fr)}
@@ -51,3 +51,37 @@ body:has(#sd :is(.confirm,.pcl-tir-voile,.ml-fond,.doc-modale,.rpt-g-voile,.rc-d
 #sd .rc-deux{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 #sd .rc-import{background:var(--color-background-primary,#fff);color:var(--color-primary);border:1px solid var(--color-primary)}
 #sd .ach-ph-plus{text-align:center}
+/* Lone fields take the look of the other fields of the screen */
+#sd :is(input,select,textarea).field,#sd select.cai-sel{display:inline-block;box-sizing:border-box;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);font:400 12.5px var(--fb-font);max-width:100%}
+#sd textarea.field{padding:8px 10px;line-height:1.5}
+#sd label.sd-demande{display:grid;gap:6px;margin:4px 0 0}
+#sd label.sd-demande input{box-sizing:border-box;width:100%;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+/* The week shares a class name with the link of the employee card: the table keeps the full width */
+#sd section.eqp-sem{display:block;padding:0 18px}
+#sd section.eqp-sem table{width:100%}
+/* Requests outside the zones: aligned with the table above */
+#sd .lv-module .pcl-tz{margin:18px 0 0;background:#fff}
+#sd .pcl-tz td a{color:var(--ink)}
+/* Special days belong to the settings; the payments page does not show them */
+#sd ~ [data-webshop-settings],#sd [data-btq-special]:empty{display:none}
+#sd [data-btq-special]{margin:0 0 14px}
+/* Competitors: the bar of the dashboard above the list of the Panel */
+#sd .sd-cnq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#sd.sd-over{padding:0;min-height:0}
+#sd [data-webshop-settings] .btn-primary{border-color:var(--accent);background:var(--accent);color:#fff}
+@media (max-width:1100px){
+#sd .cai-outils{flex-wrap:wrap;min-width:0}
+#sd .cai-outils>*{min-width:0;max-width:100%}
+}
+@media (max-width:700px){
+#sd .cai :is(.cai-tete,.cai-outils){display:flex;flex-direction:row;width:100%}
+#sd .lv-module{grid-template-columns:minmax(0,1fr)}
+#sd .cnq-tir{overflow-x:auto}
+#sd .eqp-fo-tete{flex-wrap:wrap}
+#sd .eqp-fo-axe i:not(:nth-child(4n+1)){display:none}
+#sd :is(.lv-page,.ml){min-width:0;max-width:100%;grid-template-columns:minmax(0,1fr)}
+#sd .lv-module .pcl-tz{min-width:0;overflow-x:auto}
+#sd .lv-page .ml-tete>*{min-width:0;max-width:100%}
+#sd .eqp-rs-b{max-width:100%;height:auto;flex-wrap:wrap}
+#sd .cpg section:has(>.cai-mini),#sd .cpg .card:has(.cai-mini){overflow-x:auto}
+}

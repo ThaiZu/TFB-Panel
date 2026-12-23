@@ -17,27 +17,29 @@ use Throwable;
 final class ShopDashboardController extends Controller
 {
     private const MAX_BODY = 262144;
-    /** Up to four photos of 6 MB, in base64: only the complaints carry some. */
+    /** Up to four photos of 6 MB, in base64: complaints, a campaign picture, a file sent to the consultants. */
     private const MAX_PHOTO_BODY = 34 * 1024 * 1024;
-    private const PHOTO_PATHS = ['reclamations', 'reclamations/photos', 'achats/hors-produit'];
+    private const PHOTO_PATHS = ['reclamations', 'reclamations/photos', 'achats/hors-produit', 'campagnes/image', 'assistance/piece'];
     private const WEEK = '1,2,3,4,5,6,7';
 
     public function __construct(private ApiClient $api, private OfficeDocumentService $officeDocuments) {}
 
-    public function data(string $path): mixed
+    public function data(string $path, string $area = 'dashboard'): mixed
     {
         header('Cache-Control: private, no-store');
         try {
             $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-            $this->open($method === 'POST' ? $this->body(in_array($path, self::PHOTO_PATHS, true) ? self::MAX_PHOTO_BODY : self::MAX_BODY) : []);
+            $this->open($method !== 'GET' ? $this->body(in_array($path, self::PHOTO_PATHS, true) ? self::MAX_PHOTO_BODY : self::MAX_BODY) : []);
             set_time_limit(180);
-            $path = '/dashboard/' . $path;
+            $path = '/' . $area . '/' . $path;
             if ($method === 'POST' && $path === '/dashboard/clients/bureaux/pdf') return $this->officeDocument();
             http_response_code(200);
             $answer = ShopDashboard::handle($method, $path);
             return $this->json($answer, http_response_code() ?: 200);
         } catch (Throwable $error) { return $this->failure($error); }
     }
+
+    public function offers(string $path): mixed { return $this->data($path, 'exploitation'); }
 
     /** The documents of these screens are the Panel's own; the two period reports come straight from TF Buddy. */
     public function document(string $module): mixed

@@ -1,6 +1,7 @@
 <?php
 namespace App\User\Controllers\Webshop;
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Core\FranchiseCsrf;
 use App\User\Services\Webshop\DeliveryInterestService;
 use GlobalRegistry;
@@ -9,6 +10,7 @@ final class DeliveryInterestController extends Controller
     public function __construct(private DeliveryInterestService $service) {}
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::deliveries('offices')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
         $this->view('webshop-delivery-interests/index',['csrf'=>FranchiseCsrf::token()]);
     }

@@ -17,6 +17,7 @@
 {% endblock %}
 
 {% block content %}
+    {% if drawer|default(null) %}{% include 'shop-dashboard/competitors.twig' %}{% endif %}
 
     {% set totalAll = competitors|length %}
     {% set totalActive = 0 %}

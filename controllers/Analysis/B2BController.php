@@ -3,6 +3,7 @@ namespace App\User\Controllers\Analysis;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -26,6 +27,7 @@ class B2BController extends Controller
      */
     public function index()
     {
+        if ($screen = ShopDashboardScreen::data('clients', 'pdb_clients', 'an')) { $this->view('shop-dashboard/index', $screen); return; }
         $currentYear  = (int) date('Y');
         $currentMonth = (int) date('n');
 

@@ -20,6 +20,7 @@
 {% endblock %}
 
 {% block content %}
+    {% if drawer|default(null) %}{% include 'shop-dashboard/competitors.twig' %}{% endif %}
     {% set kpi = analyse.getKpi() %}
     {% set products = analyse.getProducts() %}
     {% set breakdown = breakdown %}

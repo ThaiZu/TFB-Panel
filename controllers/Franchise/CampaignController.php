@@ -4,12 +4,17 @@ namespace App\User\Controllers\Franchise;
 use App\User\Controllers\Controller;
 use App\User\Core\FranchiseCsrf;
 use App\User\Repositories\Franchise\CampaignRepository;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use GlobalRegistry;
 
 class CampaignController extends Controller
 {
     public function __construct(private CampaignRepository $campaigns) {}
-    public function index(): void { $this->render(); }
+    public function index(): void
+    {
+        if ($screen = ShopDashboardScreen::data('marketing', 'pdb_marketing', 'campagnes')) { $this->view('shop-dashboard/index', $screen); return; }
+        $this->render();
+    }
     public function create(): void { $this->render(null, [], 'form'); }
     public function show(int $id): void { $this->render(null, [], 'detail', $id); }
     public function edit(int $id): void { $this->render(null, [], 'form', $id); }

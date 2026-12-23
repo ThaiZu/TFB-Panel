@@ -10,13 +10,7 @@
 <nav class="ws-tabs" aria-label="{{ translations.ws_sections }}">
 {% for id, label in {'special-days': 'ws_exceptions', 'collect': 'ws_collect', 'delivery': 'ws_delivery', 'pickup-cutoffs': 'ws_tab_cutoffs', 'weekday-discounts': 'ws_tab_discounts', 'mail': 'ws_tab_mail'} %}<a href="#ws-{{ id }}" data-ws-tab{% if loop.first %} aria-current="true"{% endif %}>{{ translations[label] }}</a>{% endfor %}
 </nav>
-<section class="fb-card" id="ws-special-days" data-special-days tabindex="-1"><div class="fb-card-body">
-<div class="ws-special-head"><div><h2>{{ translations.ws_exceptions }}</h2><p class="text-muted mb-0">{{ translations.ws_exceptions_help }}</p></div><button type="button" class="btn btn-primary" data-special-add><i class="bi bi-plus" aria-hidden="true"></i> {{ translations.ws_special_add }}</button></div>
-<div data-special-notice hidden role="status" class="alert alert-success mb-0"></div>
-<div><h3 class="h6">{{ translations.ws_special_season }}</h3><div class="ws-special-quick" data-special-quick></div></div>
-<div><h3 class="h6">{{ translations.ws_special_next }}</h3><p class="text-muted mb-0" data-special-empty hidden>{{ translations.ws_special_empty }}</p><div class="ws-special-list" data-special-list></div>
-<details class="mt-3" data-special-past hidden><summary class="text-muted">{{ translations.ws_special_past }}</summary><div class="ws-special-list mt-2" data-special-past-list></div></details></div>
-</div></section>
+{% include 'webshop-settings/special-days.twig' %}
 {% for mode in ['collect','delivery'] %}
 <details class="fb-card" id="ws-{{ mode }}" data-mode="{{ mode }}" data-section="{{ mode }}"><summary class="fb-card-header">{{ translations['ws_'~mode] }}</summary><div class="fb-card-body">
 <label class="form-check form-switch mb-3"><input class="form-check-input" type="checkbox" name="{{ mode }}_enabled"><span class="form-check-label">{{ translations.ws_enabled }}</span></label>
@@ -67,29 +61,6 @@
 </div></details>
 </form>
 <div class="fb-card mb-3"><div class="fb-card-body"><p>{{ translations.ws_intro }}</p><p class="mb-0 text-muted">{{ translations.ws_scope }}</p><a class="btn btn-outline-primary mt-3" href="{{ root }}/webshop/payments">{{ translations.ws_payments }}</a></div></div>
-<dialog class="ws-day" data-special-dialog aria-labelledby="ws-day-title">
-<header><h2 id="ws-day-title" data-day-title></h2><button type="button" class="btn btn-outline-secondary" data-day-close aria-label="{{ translations.ws_close }}">×</button></header>
-<div class="ws-day-body">
-<div class="ws-day-pair"><label class="form-label">{{ translations.ws_date }}<input type="date" class="form-control" data-day-date required></label><label class="form-label">{{ translations.ws_reason }}<input type="text" class="form-control" maxlength="200" data-day-reason></label></div>
-<div><h3 class="h6" id="ws-day-kind">{{ translations.ws_special_kind }}</h3><div class="ws-day-pair" role="group" aria-labelledby="ws-day-kind">
-<button type="button" class="btn btn-outline-secondary ws-day-kind" data-day-kind="closed"><span>{{ translations.ws_special_closed }}</span><small>{{ translations.ws_special_closed_hint }}</small></button>
-<button type="button" class="btn btn-outline-secondary ws-day-kind" data-day-kind="custom"><span>{{ translations.ws_special_open }}</span><small>{{ translations.ws_special_open_hint }}</small></button></div></div>
-<p class="alert mb-0" data-day-closed-note>{{ translations.ws_special_closed_note }}</p>
-{% for mode in ['collect','delivery'] %}
-<section class="ws-day-mode" data-day-mode="{{ mode }}"><h3 class="h6" id="ws-day-{{ mode }}">{{ translations['ws_'~mode] }}</h3>
-<div class="ws-day-choices" role="group" aria-labelledby="ws-day-{{ mode }}">{% for choice, label in {'inherit': 'ws_special_usual', 'open': 'ws_special_other_hours', 'closed': 'ws_closed'} %}<button type="button" class="btn btn-outline-secondary" data-day-choice="{{ choice }}">{{ translations[label] }}</button>{% endfor %}</div>
-<div class="ws-day-pair" data-day-hours><label class="form-label">{{ translations.ws_special_from }}<input type="time" class="form-control" data-day-start></label><label class="form-label">{{ translations.ws_special_to }}<input type="time" class="form-control" data-day-end></label></div>
-<p class="text-danger mb-0" role="alert" data-day-hours-error hidden>{{ translations.ws_hours_invalid }}</p>
-<p class="text-muted mb-0" data-day-mode-note hidden></p>
-<div data-day-preview><p class="small text-muted mb-2">{{ translations.ws_special_slots_seen }}</p><div class="ws-day-slots" data-day-slots></div></div>
-<div class="alert alert-warning mb-0" data-day-gap hidden><p class="mb-0" data-day-gap-text></p><button type="button" class="btn btn-outline-secondary mt-2" data-day-fill><i class="bi bi-plus" aria-hidden="true"></i> {{ translations.ws_special_fill }}</button></div>
-</section>
-{% endfor %}
-</div>
-<footer><p class="text-danger" role="alert" data-day-error hidden></p>
-<div class="ws-day-pair" data-day-actions><button type="button" class="btn btn-outline-danger" data-day-remove>{{ translations.ws_special_remove }}</button><button type="button" class="btn btn-outline-secondary" data-day-cancel>{{ translations.ws_cancel }}</button><button type="button" class="btn btn-primary" data-day-save>{{ translations.ws_special_save }}</button></div>
-<div data-day-leaving hidden><p role="alert">{{ translations.ws_special_unsaved }}</p><div class="ws-day-pair"><button type="button" class="btn btn-outline-secondary" data-day-discard>{{ translations.ws_special_discard }}</button><button type="button" class="btn btn-primary" data-day-save>{{ translations.ws_special_save }}</button></div></div>
-</footer></dialog>
 </div>
 <style>[data-webshop-settings] [hidden]{display:none!important}[data-webshop-settings] .ws-slot{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem}[data-webshop-settings] .ws-slot input{min-width:0}[data-webshop-settings] [data-pickup-cutoff-form] .form-label{display:block;min-width:0}[data-webshop-settings] [data-pickup-cutoff-form] select{max-width:100%}[data-webshop-settings] [data-pickup-cutoff-form] .choices{margin-bottom:0}[data-webshop-settings] [data-pickup-cutoff-form] .choices__inner{min-height:38px;padding:5px 10px;background:#fff;border:1px solid #d9cfc4;border-radius:8px;font-size:.875rem}[data-webshop-settings] [data-pickup-cutoff-form] .choices.is-focused .choices__inner{border-color:#8d1d2c;box-shadow:0 0 0 2px #bd849033}[data-webshop-settings] [data-pickup-cutoff-form] .choices__list--dropdown{border-color:#d9cfc4;border-radius:8px;box-shadow:0 10px 24px #221b181a;z-index:20}[data-webshop-settings] [data-pickup-cutoff-form] .choices__list--dropdown .is-highlighted{background:#f4efe8;color:#332a24}[data-webshop-settings] [data-pickup-cutoff-form] .choices__input{border:0;border-bottom:1px solid #ece3db;border-radius:0}
 [data-webshop-settings] h2{margin:0}
@@ -100,46 +71,8 @@
 [data-webshop-settings] .ws-tabs a:hover{border-color:var(--fb-text-2)}
 [data-webshop-settings] .ws-tabs a[aria-current]{background:linear-gradient(var(--fb-primary-soft),var(--fb-primary-soft)),var(--fb-surface);border-color:var(--fb-primary);color:var(--fb-primary)}
 [data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:62px}
-[data-webshop-settings] #ws-special-days:focus{outline:0}
-[data-webshop-settings] #ws-special-days>.fb-card-body{display:flex;flex-direction:column;gap:20px}
-[data-webshop-settings] .ws-special-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
-[data-webshop-settings] .ws-special-head>div{flex:1 1 260px}
-[data-webshop-settings] .ws-special-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
-[data-webshop-settings] .ws-special-tile{display:flex;flex-direction:column;justify-content:space-between;gap:8px;min-height:92px;padding:12px 14px;border:1px solid var(--fb-control-border);border-radius:10px;background:var(--fb-surface);color:var(--fb-text);font:400 13px/1.4 var(--fb-font);text-align:left}
-[data-webshop-settings] .ws-special-tile:not(:disabled):hover{border-color:var(--fb-text-2)}
-[data-webshop-settings] .ws-special-tile:disabled{opacity:.55;cursor:not-allowed}
-[data-webshop-settings] .ws-special-tile small{display:block;font-size:12px;color:var(--fb-muted)}
-[data-webshop-settings] .ws-special-tile b{display:block;font-size:16px}
-[data-webshop-settings] .ws-tone-open{color:var(--fb-success)}
-[data-webshop-settings] .ws-tone-closed{color:var(--fb-danger)}
-[data-webshop-settings] .ws-tone-warn{color:var(--fb-warning)}
-[data-webshop-settings] .ws-tone-usual{color:var(--fb-muted)}
-[data-webshop-settings] .ws-special-list:not(:empty){border:1px solid var(--fb-border);border-radius:var(--fb-radius)}
-[data-webshop-settings] .ws-special-row{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,2.4fr) auto;align-items:center;gap:10px 20px;padding:14px 16px}
-[data-webshop-settings] .ws-special-row+.ws-special-row{border-top:1px solid var(--fb-border)}
-[data-webshop-settings] .ws-special-row small{display:block;font-size:12px;color:var(--fb-muted);overflow-wrap:anywhere}
-[data-webshop-settings] .ws-special-modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
-[data-webshop-settings] .ws-day{position:fixed;inset:0 0 0 auto;width:min(520px,100vw);max-width:none;height:100vh;height:100dvh;max-height:none;margin:0;padding:0;border:0;background:var(--fb-surface);color:var(--fb-text)}
-[data-webshop-settings] .ws-day[open]{display:flex;flex-direction:column}
-[data-webshop-settings] .ws-day::backdrop{background:rgba(28,26,23,.38)}
-[data-webshop-settings] .ws-day>header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px 24px;border-bottom:1px solid var(--fb-border)}
-[data-webshop-settings] .ws-day>header .btn{flex:0 0 38px;height:38px;padding:0;font-size:20px;line-height:1}
-[data-webshop-settings] .ws-day-body{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:22px;padding:22px 24px}
-[data-webshop-settings] .ws-day>footer{padding:16px 24px;border-top:1px solid var(--fb-border)}
-[data-webshop-settings] .ws-day label{display:block;margin:0;min-width:0}
-[data-webshop-settings] .ws-day h3{margin:0 0 8px;font-size:15px}
-[data-webshop-settings] .ws-day-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-[data-webshop-settings] .ws-day-kind{text-align:left;padding:10px 14px}
-[data-webshop-settings] .ws-day-kind :is(span,small){display:block}
-[data-webshop-settings] .ws-day-kind small{color:var(--fb-muted);font-size:12px}
-[data-webshop-settings] .ws-day-mode{display:flex;flex-direction:column;gap:10px;padding-top:18px;border-top:1px solid var(--fb-border)}
-[data-webshop-settings] .ws-day-mode h3{margin:0}
-[data-webshop-settings] .ws-day-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-[data-webshop-settings] .ws-day-choices .btn{padding:7px 6px}
-[data-webshop-settings] .ws-day-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-[data-webshop-settings] .ws-day-slots span{padding:7px 2px;border:1px solid var(--fb-border);border-radius:8px;background:var(--fb-soft);text-align:center;font-size:12.5px;white-space:nowrap}
-@media(max-width:991px){[data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:140px}[data-webshop-settings] .ws-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}[data-webshop-settings] .ws-special-quick{grid-template-columns:minmax(0,1fr)}[data-webshop-settings] .ws-special-tile{flex-direction:row;align-items:center;min-height:60px}}
-@media(max-width:767px){[data-webshop-settings] .ws-special-head .btn{width:100%}[data-webshop-settings] .ws-special-row{grid-template-columns:minmax(0,1fr)}[data-webshop-settings] .ws-day>header,[data-webshop-settings] .ws-day>footer{padding:14px 16px}[data-webshop-settings] .ws-day-body{padding:16px}[data-webshop-settings] .ws-day-slots{grid-template-columns:repeat(3,minmax(0,1fr))}[data-webshop-settings] .ws-day :is(.btn,.form-control),[data-webshop-settings] .ws-tabs a{min-height:44px}}
+@media(max-width:991px){[data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:140px}[data-webshop-settings] .ws-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){[data-webshop-settings] .ws-tabs a{min-height:44px}}
 </style>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/webshop-settings.js?v={{ asset_version }}" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/webshop-special-days.js?v={{ asset_version }}" defer></script><script src="{{ root }}/assets/js/webshop-settings.js?v={{ asset_version }}" defer></script>{% endblock %}

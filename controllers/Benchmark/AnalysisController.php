@@ -6,6 +6,7 @@ namespace App\User\Controllers\Benchmark;
 use App\User\Controllers\Controller;
 use App\User\Routing\Route;
 use App\User\Services\Benchmark\AnalysisService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use Symfony\Component\HttpFoundation\Request;
 
 class AnalysisController extends Controller
@@ -26,6 +27,7 @@ class AnalysisController extends Controller
         $data['analyse'] = $this->analysisService->getMyProductAnalyse($dateFrom, $dateTo);
         $data['breakdown'] = $this->analysisService->getBreakdownByCompetitorAndProduct($dateFrom, $dateTo);
 
+        $data['drawer'] = ShopDashboardScreen::data('competitors', 'pdb_competition', 'prix');
         $this->view('benchmark/analyse/my_products', $data);
     }
 

@@ -2,6 +2,7 @@
 namespace App\User\Controllers\B2B;
 
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Services\B2B\B2BClientAttributesService;
 use App\User\Services\B2B\B2BClientService;
 use GlobalRegistry;
@@ -33,6 +34,7 @@ class ClientController extends Controller
      */
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('clients', 'pdb_clients', 'b2b')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('b2b/clients/index', []);
     }
 

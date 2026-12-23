@@ -5,6 +5,7 @@ namespace App\User\Controllers;
 require_once 'vendor/autoload.php';  // Ścieżka do autoloadera Composera
 use App\User\Core\ServiceFactory;
 use App\User\Services\OfferService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class Offer extends Controller
 {
@@ -28,6 +29,7 @@ class Offer extends Controller
 
     public function manage($action = null, $id = null)
     {
+        if (!in_array($action, ['new', 'edit', 'delete'], true) && $screen = ShopDashboardScreen::data('offers', 'pdb_offers')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['action'] = $action;
 
         if($action == "new"){

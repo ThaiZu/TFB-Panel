@@ -2,6 +2,7 @@
 namespace App\User\Controllers\Shop;
 
 use App\User\Controllers\Controller;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Core\FranchiseCsrf;
 use App\User\Services\Peppol\PeppolService;
 use App\User\Services\ShopService;
@@ -25,6 +26,7 @@ class ShopController extends Controller
 
     public function salesSettings(): void
     {
+        if ($screen = ShopDashboardScreen::data('settings', 'pdb_settings', 'vente')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('shop/sales_settings', ['sales_settings_csrf' => FranchiseCsrf::token()]);
     }
 
