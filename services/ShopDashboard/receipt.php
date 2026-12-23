@@ -15,58 +15,46 @@ const RECEIPT_TEXTS = [
 ];
 
 /**
- * What the sheet shows of a ticket (`/transactions/{id}?include=products`), or the reason why it cannot be written.
- * Pure function.
- *
- * The VAT is worked out per rate from the prices, VAT included. The VAT fields of TF Buddy (`tax_amount_after_discount`,
- * `total_tax_value_after_discount`) are never read: they hold price × rate (3.18 for 53.00 at 6 %, instead of 3.00).
- *
- * @param array<int,float> $rates the rate of the lines that do not carry theirs, by line id (receiptRates)
+ * What the sheet shows of a ticket (`/transactions/{id}?include=products`), or null when something is missing or when
+ * the lines or the VAT do not add up to the totals of TF Buddy. Pure function.
  */
-function receiptData(array $t, array $rates = []): array|string
+function receiptData(array $t): ?array
 {
     $total = pclNombre($t['total_gross_amount_after_discount'] ?? null);
+    $tax = pclNombre($t['tax_amount_after_discount'] ?? null);
     $number = achTxt($t['ticket_key'] ?? '', 40);
     $time = (string) ($t['insert_timestamp'] ?? $t['insert_time'] ?? '');
     $day = caiJour($time);
     $products = achListe($t['products'] ?? []);
-    if ($total === null || $number === '' || $day === '' || $products === []) { return 'incomplete-ticket'; }
+    if ($total === null || $tax === null || $number === '' || $day === '' || $products === []) { return null; }
 
     $lines = []; $gross = [];
     foreach ($products as $p) {
-        [$q, $price, $sum] = array_map(static fn (string $k): ?float => pclNombre($p[$k] ?? null), ['quantity', 'unit_gross_price', 'total_gross_value_after_discount']);
-        $rate = pclNombre($p['item_tax_perc'] ?? null) ?? $rates[(int) ($p['id'] ?? 0)] ?? null;
-        if ($q === null || $price === null || $sum === null) { return 'incomplete-line'; }
-        if ($rate === null || $rate < 0 || $rate > 30) { return 'no-vat-rate'; }
-        // The personal discount counts only when it explains the price of the line.
-        $discount = (float) ($p['item_discount_value'] ?? 0);
-        $both = $discount + (float) ($p['personal_discount_value'] ?? 0);
-        if (abs($q * $price - $both - $sum) < 0.015) { $discount = $both; }
+        [$q, $price, $rate, $sum] = array_map(static fn (string $k): ?float => pclNombre($p[$k] ?? null), ['quantity', 'unit_gross_price', 'item_tax_perc', 'total_gross_value_after_discount']);
+        if ($q === null || $price === null || $rate === null || $sum === null) { return null; }
+        // What the customer did not pay on this line: it must be the discount TF Buddy gives.
+        $discount = round($q * $price - $sum, 2);
+        $item = (float) ($p['item_discount_value'] ?? 0);
+        $known = array_filter([$item, $item + (float) ($p['personal_discount_value'] ?? 0)], static fn (float $d): bool => abs($d - $discount) < 0.015);
+        if ($known === []) { return null; }
         $lines[] = ['nom' => caiNomPortion((string) ($p['product_name'] ?? ''), (string) ($p['product_portion_label'] ?? '')), 'q' => $q, 'pu' => $price,
-            'remise' => round($discount, 2), 'total' => round($sum, 2)];
-        $gross[(string) $rate] = ($gross[(string) $rate] ?? 0.0) + round($sum, 2);
+            'remise' => abs($discount) < 0.015 && abs($item) < 0.005 ? 0.0 : $discount, 'total' => round($sum, 2)];
+        $gross[(string) $rate] = ($gross[(string) $rate] ?? 0.0) + $sum;
     }
-    if (abs(array_sum($gross) - $total) > 0.025) { return 'other-total'; }
+    if (abs(array_sum($gross) - $total) > 0.015) { return null; }
 
     ksort($gross, SORT_NUMERIC);
     $vat = [];
-    foreach ($gross as $rate => $sum) { $base = round($sum * 100 / (100 + (float) $rate), 2); $vat[] = ['taux' => (float) $rate, 'base' => $base, 'taxe' => round($sum - $base, 2)]; }
+    foreach ($gross as $rate => $sum) { $vat[] = ['taux' => (float) $rate, 'brut' => $sum, 'taxe' => round($sum * (float) $rate / (100 + (float) $rate), 2)]; }
+    // TF Buddy may round the VAT line by line: a cent per line at most, put on the largest rate.
+    $gap = round($tax - array_sum(array_column($vat, 'taxe')), 2);
+    if (abs($gap) > 0.01 * count($lines) + 0.001) { return null; }
+    $largest = array_search(max(array_column($vat, 'brut')), array_column($vat, 'brut'), true);
+    $vat[$largest]['taxe'] = round($vat[$largest]['taxe'] + $gap, 2);
 
-    return ['numero' => $number, 'jour' => $day, 'heure' => caiHeure($time), 'total' => round($total, 2), 'net' => round(array_sum(array_column($vat, 'base')), 2), 'tva' => $vat,
+    return ['numero' => $number, 'jour' => $day, 'heure' => caiHeure($time), 'total' => round($total, 2), 'net' => round($total - $tax, 2),
+        'tva' => array_map(static fn (array $v): array => ['taux' => $v['taux'], 'base' => round($v['brut'] - $v['taxe'], 2), 'taxe' => $v['taxe']], $vat),
         'paiement' => is_numeric($t['id_payment_type'] ?? null) ? (int) $t['id_payment_type'] : null, 'client' => achTxt($t['client_name'] ?? ''), 'lignes' => $lines];
-}
-
-/** The VAT rate of each line of a ticket whose lines do not all carry theirs, as `correction-state` keeps it: [line id => rate]. */
-function receiptRates(array $ticket): array
-{
-    $missing = array_filter(achListe($ticket['products'] ?? []), static fn (array $p): bool => !is_numeric($p['item_tax_perc'] ?? null));
-    if ($missing === []) { return []; }
-    [$d] = achLire('/transactions/' . (int) ($ticket['id'] ?? 0) . '/correction-state', 20);
-    $rates = [];
-    foreach (achListe((achObjet($d) ?? [])['items'] ?? []) as $i) {
-        if (is_numeric($i['item_tax_perc_snapshot'] ?? null)) { $rates[(int) ($i['id_transaction_product'] ?? 0)] = (float) $i['item_tax_perc_snapshot']; }
-    }
-    return $rates;
 }
 
 /** The address of the customer only when it is complete, and the VAT number of a company. */
@@ -110,19 +98,14 @@ function receiptSheet(array $data, array $shop, ?array $customer, string $lang):
             . dmTable($columns, $lines) . dmTotaux($totals)]);
 }
 
-/**
- * Sends the receipt and ends the request; returns when TF Buddy's own file must be sent instead, with the reason in the
- * X-Receipt-Original header. $ticket is read with its products.
- */
+/** Sends the receipt and ends the request; returns when TF Buddy's own file must be sent instead. $ticket is read with its products. */
 function sendReceiptSheet(int $shop, array $ticket, string $lang): void
 {
-    if (!isset(RECEIPT_TEXTS[$lang])) { header('X-Receipt-Original: language'); return; }
-    if ((int) ($ticket['id_invoice'] ?? 0) > 0 || !empty($ticket['deferral_payment'])) { return; }
-    $data = receiptData($ticket, receiptRates($ticket));
-    if (is_string($data)) { header('X-Receipt-Original: ' . $data); return; }
-    $seller = dmMagasin($shop);
+    if (!isset(RECEIPT_TEXTS[$lang]) || (int) ($ticket['id_invoice'] ?? 0) > 0 || !empty($ticket['deferral_payment'])) { return; }
+    $data = receiptData($ticket);
+    $seller = $data === null ? [] : dmMagasin($shop);
     // Without the name and the VAT number of the shop, it is not a receipt.
-    if (!isset($seller['nom'], $seller['tva'])) { header('X-Receipt-Original: shop-record'); return; }
+    if (!isset($seller['nom'], $seller['tva'])) { return; }
     $client = (int) ($ticket['id_client'] ?? 0);
     dmSortie(receiptSheet($data, $seller, $client > 0 ? facEntreprise($shop, $client) : null, $lang), dmFichier('Ticket', $data['numero']), '', $lang);
 }
