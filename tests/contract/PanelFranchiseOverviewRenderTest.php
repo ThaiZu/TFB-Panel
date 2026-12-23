@@ -11,7 +11,7 @@ $product = ['id_product' => 1, 'name' => '<script>product</script>', 'quantity' 
 $order = ['total_value'=>'5.50', 'id' => 9, 'client_name' => '<script>client</script>', 'comment' => '<img src=x>',
     'pick_up_datetime' => '2026-09-07 12:00:00', 'id_order_status' => 1, 'order_status' => 'new', 'products' => [$product]];
 foreach (['pl','en','fr','it','nl'] as $lang) {
-    $vars = ['root' => '/panel', 'lang_code' => $lang, 'date' => '2026-09-07', 'errorKey' => null,
+    $vars = ['root' => '/panel', 'lang_code' => $lang, 'shopContext' => null, 'date' => '2026-09-07', 'dateFrom' => '2026-09-07', 'dateTo' => '2026-09-07', 'isDateRange' => false, 'errorKey' => null,
         'timezoneOptions'=>['Europe/Brussels'=>'Europe / Brussels','Europe/Warsaw'=>'Europe / Warsaw','Europe/Paris'=>'Europe / Paris','UTC'=>'UTC'],
         'currency_symbol'=>'€', 'csrf' => 'test', 'orders' => [$order], 'production' => [$product],
         'summary' => ['orders' => 1, 'new' => 1],
