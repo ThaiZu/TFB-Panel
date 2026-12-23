@@ -204,6 +204,9 @@
       qr: () => window.DashQr.racine(config.shop, Object.assign(o, { assets: config.assets })),
       tasks: () => window.DashTaches.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName })),
       'action-plan': () => window.DashPlanAction.racine(),
+      loyalty: () => window.DashFidelite.racine(config.shop, Object.assign(o, { onglet: config.page, tabs: config.tabs, nomShop: host.dataset.shopName })),
+      promotions: () => window.DashPromotions.racine(config.shop, o),
+      previews: () => window.DashApercus.racine(config.page, config.urls.planning),
       briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());

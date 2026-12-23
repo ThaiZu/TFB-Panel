@@ -34,7 +34,7 @@
   const st = { shop: null, api: '', el: null, aller: null, bureau: null, onglet: 'resp',
     R: null, Rerr: null, sel: null, q: '', secteur: '', tousProduits: false, mod: null,
     PJ: null, PS: null, PM: null, Perr: null, vue: 'tableau', ouvrir: null, jour: AUJ, lundi: lundiDe(AUJ), mois: moisDe(AUJ), edit: null, edSection: null, glisse: null,
-    pdf: null, flash: null, occupe: false, fp: null, des: null, desOuv: false,
+    pdf: null, flash: null, occupe: false, fp: null, as: null, des: null, desOuv: false,
     L: null, Lerr: null, rv: 'carte', lStatut: 'actives', lTri: 'nom', lSens: 1 };
 
   /* ── L'API ──────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -160,9 +160,9 @@
   function rendre() {
     if (!st.el) { return; }
     const garde = st.el.querySelector('.eqp-pg-defil'), x = garde ? garde.scrollLeft : 0, gAb = st.el.querySelector('.eqp-ab-fo'), yAb = gAb ? gAb.scrollTop : 0;
-    const tabs = [['resp', 'Responsabilités'], ['planning', 'Planning']].map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-eqp-onglet="${k}">${l}</button>`).join('') + '<button type="button" class="page-tabs__tab sd-soon" disabled title="En construction">Primes <small>en construction</small></button>';
+    const tabs = [['resp', 'Responsabilités'], ['planning', 'Planning']].map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-eqp-onglet="${k}">${l}</button>`).join('') + `<a class="page-tabs__tab sd-soon" href="${esc(window.DashTfb.adresses.primes)}">Primes <small>en construction</small></a>`;
     st.el.innerHTML = `<nav class="page-tabs eqp-tabs" aria-label="Mon équipe">${tabs}</nav>${st.flash ? `<div class="eqp-flash ${st.flash[0]}" role="status">${esc(st.flash[1])}</div>` : ''}`
-      + (st.onglet === 'resp' ? rendResp() : rendPlanning()) + rendModale() + rendEditeurModal() + rendFichePersonne();
+      + (st.onglet === 'resp' ? rendResp() : rendPlanning()) + rendModale() + rendAssistant() + rendEditeurModal() + rendFichePersonne();
     const g2 = st.el.querySelector('.eqp-pg-defil'); if (g2) { g2.scrollLeft = x; }
     const gAb2 = st.el.querySelector('.eqp-ab-fo'); if (gAb2) { gAb2.scrollTop = yAb; }
     brancher();
@@ -314,8 +314,9 @@
       : `<button type="button" class="btn btn--icon" data-eqp-pas="-7" aria-label="Semaine précédente">‹</button><span>Semaine du ${dt(st.lundi).getDate()} au ${esc(long(plus(st.lundi, 6)).replace(/^\S+ /, ''))}</span><button type="button" class="btn btn--icon" data-eqp-pas="7" aria-label="Semaine suivante">›</button>${st.lundi !== lundiDe(AUJ) ? '<button type="button" class="btn btn--sm btn--ghost" data-eqp-auj="1">Cette semaine</button>' : ''}`;
     const barre = `<div class="eqp-pbar"><span class="eqp-nav">${nav}</span><span class="eqp-sp"></span>
       <div class="seg" role="group" aria-label="Affichage">${[['jour', 'Jour'], ['tableau', 'Semaine'], ['mois', 'Mois']].map(([k, l]) => `<button type="button" class="${st.vue === k ? 'is-on' : ''}" data-eqp-vue="${k}">${l}</button>`).join('')}</div>
-      ${st.vue === 'tableau' ? '<button type="button" class="btn sd-soon" disabled title="En construction">Préparer la semaine <small>en construction</small></button>' : ''}
-      <button type="button" class="btn sd-soon" disabled title="En construction">Absence ou congé <small>en construction</small></button>
+      ${st.vue === 'tableau' ? '<button type="button" class="btn" data-eqp-assistant="1">Préparer la semaine</button>' : ''}
+      <a class="btn sd-soon" href="${esc(window.DashTfb.adresses.absences)}">Absence ou congé <small>en construction</small></a>
+      <a class="btn sd-soon" href="${esc(window.DashTfb.adresses.roulements)}">Roulements <small>en construction</small></a>
       <button type="button" class="btn btn--primary" data-eqp-ajouter="1">Ajouter un service</button>
       <button type="button" class="btn" data-eqp-pdf="1" aria-expanded="${st.pdf ? 'true' : 'false'}">Imprimer le planning</button></div>${rendPdf()}`;
     if (st.Perr && !P) { return barre + `<div class="eqp-err">Impossible de lire le planning : ${esc(st.Perr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div>`; }
@@ -561,7 +562,7 @@
         return `<td class="${auj(J).trim()}${x.vide || x.trous.length ? ' trou-c' : ''}"><span class="eqp-mini l">${ouv(i)}${x.cv.map(([a, b]) => `<span class="eqp-cv" style="left:${X(a)};width:${W(a, b)}"></span>`).join('')}${x.vide ? '<span class="eqp-trou" style="left:0;width:100%"></span>' : ''}${x.trous.map(([a, b]) => `<span class="eqp-trou" style="left:${X(a)};width:${W(a, b)}" title="${hh(a)}–${hh(b)}"></span>`).join('')}</span>${x.vide ? '<span class="eqp-tr">personne</span>' : x.trous.length ? `<span class="eqp-tr">${x.trous.map(([a, b]) => hcl(a) + '–' + hcl(b)).join(', ')}</span>` : ''}</td>`; }).join('')}<td></td><td></td></tr>`).join('');
     const vide = nSv ? '' : (() => {
       const taux = (P.employes || []).filter(e => e.actif && e.taux > 0).map(e => e.taux), moy = taux.length ? taux.reduce((a, b) => a + b, 0) / taux.length : 0, bud = ca ? P.budget.cible / 100 * ca : 0;
-      return `<div class="eqp-vide7"><b>Aucun service au planning cette semaine.</b> Cliquez une case pour ajouter un service.${bud ? `<div class="eqp-vide7-b">Budget de la semaine à ${String(P.budget.cible).replace('.', ',')} % : <b>${fE(bud)}</b> de personnel pour ${fE(ca)} de CA prévu${moy ? `, soit environ <b>${fH(bud / moy)}</b> au taux moyen de l’équipe (${fEh(moy)})` : ''}.</div>` : ''}</div>`;
+      return `<div class="eqp-vide7"><b>Aucun service au planning cette semaine.</b> <button type="button" class="btn btn--sm" data-eqp-assistant="1">Lancer l’assistant de la semaine</button> Il part de la semaine passée ; ou cliquez une case pour ajouter un service.${bud ? `<div class="eqp-vide7-b">Budget de la semaine à ${String(P.budget.cible).replace('.', ',')} % : <b>${fE(bud)}</b> de personnel pour ${fE(ca)} de CA prévu${moy ? `, soit environ <b>${fH(bud / moy)}</b> au taux moyen de l’équipe (${fEh(moy)})` : ''}.</div>` : ''}</div>`;
     })();
     const leg = lin.length ? '<span class="eqp-leg">' + (CJ.some(c => c.abs.length) ? '<span><i class="ab"></i>absence payée : le coût reste</span><span><i class="rp"></i>remplaçant·e : son coût s’ajoute</span>' : '') + '<span><i class="c"></i>quelqu’un du secteur est là</span><span><i class="t"></i>trou : comptoir vide pendant l’ouverture, ou secteur vide</span><span><i class="o"></i>ouverture (d’après les tickets)</span></span>' : '';
     return vide + res + `<section class="card eqp-tab eqp-sem"><div class="eqp-table"><table><thead>${tete}${nSv ? pal + pistes : ''}</thead><tbody>${lignes}</tbody></table></div></section>
@@ -603,7 +604,7 @@
       const C = w.i.map(i => CJ[i]), hw = C.reduce((a, c) => a + c.h, 0), caw = C.reduce((a, c) => a + (c.objectif || 0), 0), cw = C.reduce((a, c) => a + (c.objectif ? c.cout : 0), 0);
       return `<td colspan="${w.i.length}"><button type="button" class="linklike" data-eqp-semaine="${w.lundi}" title="Voir la semaine du ${esc(long(w.lundi))}">${w.i.length < 7 ? '' : 'Sem. du '}${dt(w.lundi).getDate()}/${dt(w.lundi).getMonth() + 1}</button>${hw ? ' · ' + fH(hw) + (caw && cw ? ' ' + marq(P, cw / caw * 100, 'eqp-m-j') : '') : ''}</td>`;
     }).join('')}<td></td><td></td></tr>`;
-    const vide = nSv ? '' : `<div class="eqp-vide7"><b>Aucun service au planning ce mois.</b> Préparez-le semaine par semaine : un clic sur une semaine l’ouvre, puis « Préparer la semaine » (recopier la précédente, ou le shift maker).</div>`;
+    const vide = nSv ? '' : `<div class="eqp-vide7"><b>Aucun service au planning ce mois.</b> Préparez-le semaine par semaine : un clic sur une semaine l’ouvre, puis « Préparer la semaine » (l’assistant repart de la semaine passée).</div>`;
     // « À corriger » du mois : une entrée par semaine qui a, aujourd'hui ou plus tard, un jour au-dessus de la cible ou une
     // section sans personne ou le comptoir vide (les linéaires de la semaine ; une semaine encore vide le dit) ; elle ouvre la semaine.
     const corrM = P.jours.some(J => J.date >= P.aujourdhui) ? semaines.map(w => {
@@ -1310,6 +1311,289 @@
       <div class="eqp-rs-abs-s">${ca && cAbsCa ? `<span>Sans les absences</span><b>${marq(P, (coutCa - cAbsCa) / ca * 100)}</b>` : ''}<span>Remplacements : ${signeE(remps)}</span></div></div>`;
   }
 
+  /* ── L'assistant de la semaine ───────────────────────────────────────────────────────────────────────────── */
+  const horsDuree = (P, de, a) => { const d = (a - de) / 60, D = DUREES(P); return d < D.min ? 'court' : d > D.max ? 'long' : ''; };
+  const AS_DEF = { base: ['Partir de quoi ?', 'la semaine passée, ou rien'], qui: ['Qui adapter ?', 'absents, à revoir'], chiffre: ['Le chiffre', 'le CA planifié, les heures de trop'], verif: ['Vérifier et créer', 'le comptoir, les durées'] };
+  const asEtapes = () => ['base', 'qui', 'chiffre', 'verif'];
+  const fHn = x => { const r = Math.round(x * 2) / 2; return (Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',')); };
+  function ouvrirAssistant() {
+    const du = st.lundi, A = { du, etape: 1, max: 1, base: null, R: null, N: null, Rerr: null, Nerr: null, chargement: true, etats: {}, props: null, coches: new Set(), sig: '', occupe: false, err: null, res: null };
+    st.as = A;
+    if (!st.PS || st.PS.du !== du) { st.PS = null; lirePlanning('semaine'); }
+    Promise.all([
+      lire('/dashboard/equipe/semaine/recopie', { du }).then(r => { A.R = r; }).catch(e => { A.Rerr = e.message; }),
+      // Le chiffre N-1 : sans lui, l'assistant garde le budget du mois.
+      lire('/dashboard/equipe/semaine/chiffre', { du }).then(r => { A.N = r && Array.isArray(r.jours) ? r : null; }).catch(e => { A.Nerr = e.message; }),
+    ]).then(() => {
+      if (st.as !== A) { return; }
+      A.chargement = false;
+      A.base = A.R && A.R.propositions.length ? 'recopie' : 'vide';
+      rendre();
+    });
+    rendre();
+  }
+  /**
+   * Le planning que l'assistant mesure : une copie
+   * où chaque jour à venir qui a un N-1 prend pour CA le même jour l'an passé × le coefficient ; les autres gardent le
+   * budget du mois (et un jour passé, sa caisse). `chiffre` : 'n1' si un jour au moins a pris le N-1, sinon 'mois'.
+   */
+  function asPlanning(A, P) {
+    if (A.Pmemo && A.Pmemo.P === P && A.Pmemo.N === A.N) { return A.Pmemo.Q; }
+    const N = A.N, v = N && N.coef ? N.coef.valeur : 1, par = new Map(((N && N.jours) || []).map(x => [x.date, x]));
+    let n = 0;
+    const jours = P.jours.map(J => { const x = par.get(J.date); if (!x || x.caN1 == null || J.ca > 0) { return J; } n++; return Object.assign({}, J, { objectif: Math.round(x.caN1 * v * 100) / 100, n1: { ca: x.caN1, coef: v, date: x.dateN1, commandes: x.commandes || [] } }); });
+    const Q = Object.assign({}, P, { jours, chiffre: n ? 'n1' : 'mois' });
+    A.Pmemo = { P, N: A.N, Q };
+    return Q;
+  }
+  /** « N-1 +6 % » : le coefficient en clair (sans coefficient : « N-1 »). */
+  const coefTxt = N => { const c = N && N.coef; if (!c || c.motif) { return 'N-1'; } const p = Math.round((c.valeur - 1) * 100); return p ? `N-1 ${p > 0 ? '+' : '−'}${Math.abs(p)} %` : 'N-1'; };
+  const coefTitre = N => { const c = N && N.coef; return !c ? '' : c.motif ? `Sans coefficient : ${c.motif}.` : `Le même jour l’an passé × ${String(c.valeur).replace('.', ',')} : l’évolution du magasin face au N-1 sur ses ${c.semaines} dernières semaines.`; };
+  /** La fourchette de budget d'un CA : de la cible au palier rouge, en heures au coût moyen `moy` des heures payées (null
+   *  sans coût moyen) et en euros ; `hL` les heures à 0 €/h, qui s'y ajoutent, `cA` le coût des absences payées, qui s'en
+   *  retire. */
+  const fourchette = (P, ca, moy, hL, cA) => { const h = p => moy ? (hL || 0) + Math.max(0, p / 100 * ca - (cA || 0)) / moy : null;
+    return { e0: P.budget.cible / 100 * ca, e1: P.budget.rouge / 100 * ca, h0: h(P.budget.cible), h1: h(P.budget.rouge) }; };
+  /** Le pied de l'étape 1 : le CA de la semaine et, au N-1, sa fourchette de budget. */
+  function asPied(A, P, L) {
+    const Q = asPlanning(A, P), B = asBilan(Q, L);
+    if (!B.ca) { return 'Pas de CA planifié pour cette semaine : le budget ne se calculera pas.'; }
+    if (Q.chiffre !== 'n1') { return `Le CA planifié de la semaine : <b>${fE(B.ca)}</b> (comptoir + B2B)${A.N && A.N.n1Motif ? ` · <span title="${esc(A.N.n1Motif)}">pas de N-1</span>` : ''}`; }
+    const F = fourchette(Q, B.ca, B.moy, B.hCa - B.hPCa, B.cAbsCa);
+    return `CA de la semaine : <b>${fE(B.ca)}</b> (<span title="${esc(coefTitre(A.N))}">${coefTxt(A.N)}</span>) · budget <b title="${fE(F.e0)} – ${fE(F.e1)} de personnel (${fP(Q.budget.cible)} → ${fP(Q.budget.rouge)})">${F.h0 != null ? fHn(F.h0) + '–' + fHn(F.h1) + ' h' : fE(F.e0) + ' – ' + fE(F.e1)}</b>`;
+  }
+  /** Les services que la base propose : {k, employe, date, de, a} (minutes). */
+  function asBase(A) {
+    if (A.base === 'recopie' && A.R) { return A.R.propositions.map(p => ({ k: 'r' + p.source, employe: p.employe, date: p.date, de: mn(p.de), a: mn(p.a) })); }
+    return [];
+  }
+  /** Ce que l'assistant ajuste après « qui adapter » : la base sans les absents ni les « à revoir ». */
+  const asRetenus = A => asBase(A).filter(p => (A.etats[p.employe] || 'c') === 'c');
+  /** Les propositions cochées appliquées : chaque service raccourci ou retiré. */
+  function asAppliquer(L, props, coches) {
+    // Dans l'ordre des propositions : une proposition peut viser une partie qu'une coupure précédente a créée.
+    return (props || []).reduce((R, x, i) => !coches.has(i) ? R : R.flatMap(p => {
+      if (p.k !== x.k) { return [p]; }
+      return [Object.assign({}, p, x.suppr ? { a: p.de } : { de: x.de1, a: x.a1 })];
+    }).filter(p => p.a > p.de), L);
+  }
+  /** Un jour du planning lu, avec les services de l'assistant en plus. */
+  const asJour = (J, L) => Object.assign({}, J, { _abs: null, services: [...(J.services || []), ...L.filter(p => p.date === J.date).map(p => ({ id: 'as' + p.k, employe: p.employe, de: hh(p.de), a: hh(p.a) }))] });
+  /** Le bilan de la semaine : heures, coût, CA (la base des % de chaque jour), budget à la cible, heures de trop. */
+  function asBilan(P, L) {
+    const CJ = P.jours.map(J => calculJour(P, asJour(J, L), null)), S = f => CJ.reduce((x, c) => x + f(c), 0);
+    const h = S(c => c.h), cout = S(c => c.cout), ca = S(c => c.objectif || 0), coutCa = S(c => c.objectif ? c.cout : 0), hCa = S(c => c.objectif ? c.h : 0);
+    // Le coût moyen des heures payées, hors absences ; le budget en heures y ajoute les heures à 0 €/h.
+    const hPCa = S(c => c.objectif ? c.hP : 0), cAbsCa = S(c => c.objectif ? c.coutAbs : 0);
+    const moy = hPCa ? (coutCa - cAbsCa) / hPCa : 0, budget = ca ? P.budget.cible / 100 * ca : null, budgetH = heuresBudget(P, ca, cAbsCa, coutCa, hCa, hPCa);
+    return { CJ, h, cout, ca, coutCa, hCa, hPCa, cAbsCa, moy, pct: ca ? coutCa / ca * 100 : null, budget, budgetH, trop: budgetH != null ? hCa - budgetH : null };
+  }
+  /**
+   * Les propositions (pur) : tant qu'il y a des heures de trop, sur le jour le plus au-dessus de la cible, le service de
+   * l'assistant qui rend le plus d'euros sans découvrir sa section : le retirer si quelqu'un de sa section est là sur
+   * toutes ses heures, sinon finir plus tôt ou commencer plus tard sur les heures que d'autres tiennent (au quart d'heure,
+   * une heure au moins, jamais sous la durée minimale). Chaque proposition est calculée avec les précédentes appliquées :
+   * en décocher une ne découvre jamais une section. Les temps morts d'abord : `creux` {date: [[de, a]…]} (minutes, les creux habituels du jour) ; un candidat dont les heures
+   * retirées tombent le plus dans un creux passe avant ; à temps mort égal, la plus ciblée (la part de ses heures retirées
+   * qui est en creux), puis le plus d'euros ; pour raccourcir, le côté le plus en creux.
+   */
+  function asPropositions(P, L0, creux) {
+    const eq = equipeDe(P), sec = new Map(); groupes(P, eq).forEach(([g, Ls]) => Ls.forEach(e => sec.set(e.id, g)));
+    const D = DUREES(P), cible = P.budget.cible, props = [];
+    const zones = (date, a, b) => ((creux || {})[date] || []).filter(([x, y]) => Math.min(b, y) > Math.max(a, x)).map(([x, y]) => [Math.max(a, x), Math.min(b, y)]);
+    const mortDe = (date, a, b) => zones(date, a, b).reduce((m, [x, y]) => m + y - x, 0);
+    const mortTxt = (date, a, b) => { const m = mortDe(date, a, b); return m < 15 ? '' : ` Dont ${m < 60 ? m + ' min' : fHq(m / 60)} dans un temps mort habituel (${zones(date, a, b).map(([x, y]) => hh(x) + '–' + hh(y)).join(', ')}).`; };
+    let L = L0.map(p => Object.assign({}, p));
+    for (let n = 0; n < 14; n++) {
+      const B = asBilan(P, L); if (B.trop == null || B.trop <= 0.25) { break; }
+      const jours = B.CJ.map((C, i) => [P.jours[i], C]).filter(([, C]) => C.pct != null && C.pct > cible).sort((x, y) => y[1].pct - x[1].pct);
+      let best = null;
+      for (const [J, C] of jours) {
+        const ouv = (P.ouvertures || {})[wd(J.date)] || null, jc = court(J.date);
+        for (const p of L.filter(x => x.date === J.date)) {
+          const e = eq.get(p.employe) || {}, g = sec.get(p.employe) || 'Sans poste', cpt = comptoir(e), taux = e.taux || 0;
+          if (!taux) { continue; }
+          const autresSec = C.sv.filter(s => s.employe !== p.employe && sec.get(s.employe) === g), autresCpt = C.sv.filter(s => s.employe !== p.employe && comptoir(eq.get(s.employe) || {}));
+          const secReq = !cpt || g !== 'Comptoir', hors = t => !ouv || t + 15 <= ouv[0] || t >= ouv[1];
+          const couvert = t => (!cpt || hors(t) || autresCpt.some(s => s.de <= t && s.a >= t + 15)) && (!secReq || autresSec.some(s => s.de <= t && s.a >= t + 15));
+          const qui = (a, b) => [...new Set([...(cpt ? autresCpt : []), ...(secReq ? autresSec : [])].filter(s => s.de < b && s.a > a).map(s => ((eq.get(s.employe) || {}).nom || '').split(' ')[0]).filter(Boolean))];
+          const lieu = cpt && !secReq ? 'le comptoir' : (cpt ? 'le comptoir et « ' + g + ' »' : '« ' + g + ' »');
+          const pr = ((e.nom || '').split(' ')[0]) || 'Employé ' + p.employe;
+          let c = null, t;
+          let tout = true; for (t = p.de; t < p.a; t += 15) { if (!couvert(t)) { tout = false; break; } }
+          if (tout) {
+            const q = qui(p.de, p.a);
+            c = { k: p.k, employe: p.employe, date: p.date, de: p.de, a: p.a, suppr: true, dh: (p.a - p.de) / 60, mort: mortDe(p.date, p.de, p.a), t: `${jc} : retirer le service ${deNom(pr)} (${hh(p.de)}–${hh(p.a)})`, d: (q.length ? `${q.join(', ')} ${q.length > 1 ? 'tiennent' : 'tient'} ${lieu} sur ces heures.` : `Hors de l’ouverture : ${lieu} n’en a pas besoin.`) + mortTxt(p.date, p.de, p.a) };
+          } else if (p.a - p.de > D.min * 60) {
+            let fin = p.a; while (fin - 15 >= p.de + D.min * 60 && couvert(fin - 15)) { fin -= 15; }
+            let deb = p.de; while (deb + 15 <= p.a - D.min * 60 && couvert(deb)) { deb += 15; }
+            const gF = p.a - fin, gD = deb - p.de, mF = mortDe(p.date, fin, p.a), mD = mortDe(p.date, p.de, deb);
+            if (Math.max(gF, gD) >= 60) {
+              // Le côté le plus en creux, puis le plus long ; une heure au moins de ce côté.
+              const finir = gD < 60 || (gF >= 60 && (mF > mD || (mF === mD && gF >= gD)));
+              if (finir) { const q = qui(fin, p.a); c = { k: p.k, employe: p.employe, date: p.date, de: p.de, a: p.a, de1: p.de, a1: fin, dh: gF / 60, mort: mF, t: `${pr} : finir à ${hh(fin)} au lieu de ${hh(p.a)} (${jc})`, d: (q.length ? `${q.join(', ')} ${q.length > 1 ? 'tiennent' : 'tient'} ${lieu} de ${hh(fin)} à ${hh(p.a)}` : `${lieu} n’est plus ouvert après ${hh(fin)}`) + `. Reste ${fH((fin - p.de) / 60)}.` + mortTxt(p.date, fin, p.a) }; }
+              else { const q = qui(p.de, deb); c = { k: p.k, employe: p.employe, date: p.date, de: p.de, a: p.a, de1: deb, a1: p.a, dh: gD / 60, mort: mD, t: `${pr} : commencer à ${hh(deb)} au lieu de ${hh(p.de)} (${jc})`, d: (q.length ? `${q.join(', ')} ${q.length > 1 ? 'tiennent' : 'tient'} ${lieu} de ${hh(p.de)} à ${hh(deb)}` : `${lieu} n’ouvre pas avant ${hh(deb)}`) + `. Reste ${fH((p.a - deb) / 60)}.` + mortTxt(p.date, p.de, deb) }; }
+            }
+          }
+          const cands = c ? [c] : [];
+          // Le plus de temps mort retiré ; à temps mort égal, la plus ciblée (la part des heures retirées en temps mort) ; puis le plus d'euros.
+          for (const x of cands) { x.euros = x.dh * taux; x.cible = x.mort / (x.dh * 60); if (!best || x.mort > best.mort || (x.mort === best.mort && (x.cible > best.cible + 1e-9 || (Math.abs(x.cible - best.cible) < 1e-9 && x.euros > best.euros)))) { best = x; } }
+        }
+        if (best) { break; }
+      }
+      if (!best) { break; }
+      props.push(best);
+      L = asAppliquer(L, [best], new Set([0]));
+    }
+    return props;
+  }
+  function rendAssistant() {
+    const A = st.as; if (!A) { return ''; }
+    const P = st.PS && st.PS.du === A.du ? st.PS : null;
+    const rail = `<aside class="eqp-as-rail"><h2>Assistant de la semaine</h2><span class="sub">du ${dt(A.du).getDate()} ${MOIS[dt(A.du).getMonth()]} au ${esc(long(plus(A.du, 6)).replace(/^\S+ /, '').replace(/ \d{4}$/, ''))}</span>${asEtapes().map(id => AS_DEF[id]).map(([t, s], i) => {
+      const n = i + 1, cl = n < A.etape ? 'fait' : n === A.etape ? 'ici' : 'apres';
+      return `<${n <= A.max && n !== A.etape ? 'button type="button" data-eqp-as-etape="' + n + '"' : 'div'} class="eqp-as-et ${cl}"><i>${n < A.etape ? '✓' : n}</i><b>${t}</b><small>${s}</small></${n <= A.max && n !== A.etape ? 'button' : 'div'}>`;
+    }).join('')}</aside>`;
+    let corps = '', res = '', suite = 'Continuer ›', suiteOff = false;
+    const id = asEtapes()[A.etape - 1];
+    if (A.chargement || !P) { corps = '<div class="eqp-attente">Lecture de la semaine passée et du planning…</div>'; suiteOff = true; }
+    else if (id === 'base') { [corps, res] = asUne(A, P); }
+    else if (id === 'qui') { [corps, res] = asDeux(A, P); }
+    else if (id === 'chiffre') { [corps, res] = asTrois(A, P); suite = 'Vérifier ›'; }
+    else { [corps, res, suite, suiteOff] = asQuatre(A, P); }
+    const pied = `<div class="eqp-as-pied"><span class="res">${res}</span>${A.err ? `<span class="error" role="alert">${esc(A.err)}</span>` : ''}${A.etape > 1 ? '<button type="button" class="btn btn--ghost" data-eqp-as-retour="1"' + (A.occupe ? ' disabled' : '') + '>Retour</button>' : '<button type="button" class="btn btn--ghost" data-eqp-as-fermer="1">Fermer</button>'}<button type="button" class="btn btn--primary${A.occupe ? ' is-busy' : ''}" data-eqp-as-${id === 'verif' ? 'creer' : 'suite'}="1"${suiteOff || A.occupe ? ' disabled' : ''}>${A.occupe ? 'Création…' : suite}</button></div>`;
+    return `<div class="eqp-voile eqp-as-voile"><div class="eqp-as" role="dialog" aria-modal="true" aria-label="Assistant de la semaine" data-eqp-garde="1">${rail}<div class="eqp-as-main"><button type="button" class="eqp-fo-x eqp-as-x" data-eqp-as-fermer="1" aria-label="Fermer"${A.occupe ? ' disabled' : ''}>×</button>${corps}</div>${pied}</div></div>`;
+  }
+  /**
+   * Le tableau de l'étape 1 : les heures prévues,
+   * la fourchette de budget, le CA (N-1 × coefficient) et les grosses commandes N-1, jour par jour et pour la semaine.
+   * Aucun badge : les heures en vert dans la fourchette, en rouge au-dessus. Des <span> en grille : la carte est un bouton.
+   */
+  function asTableau(A, P, L) {
+    const Q = asPlanning(A, P), B = asBilan(Q, L), par = new Map(((A.N && A.N.jours) || []).map(x => [x.date, x]));
+    const etat = (h, F) => F.h1 == null ? '' : h > F.h1 + 0.25 ? 'trop' : h >= F.h0 - 0.25 ? 'bon' : '';
+    const titreF = F => `${fE(F.e0)} – ${fE(F.e1)} de personnel (${fP(Q.budget.cible)} → ${fP(Q.budget.rouge)})`;
+    const fourch = F => F.h1 == null ? fE(F.e0) + '–' + fE(F.e1) : fHn(F.h0) + '–' + fHn(F.h1) + ' h';
+    const cols = B.CJ.map((C, i) => {
+      const J = Q.jours[i], x = par.get(J.date), cdes = (x && x.commandes) || [], F = C.objectif ? fourchette(Q, C.objectif, B.moy, C.h - C.hP, C.coutAbs) : null;
+      return { J, h: C.h, ca: C.objectif || 0, F, cdes, d1: x ? x.dateN1 : null };
+    });
+    const FS = B.ca ? fourchette(Q, B.ca, B.moy, B.hCa - B.hPCa, B.cAbsCa) : null, cdeS = cols.reduce((a, c) => a + c.cdes.reduce((b, k) => b + k.montant, 0), 0);
+    const cell = (v, cl, t) => `<span${cl ? ' class="' + cl + '"' : ''}${t ? ' title="' + esc(t) + '"' : ''}>${v}</span>`;
+    const ligne = (lib, f, fS) => cell(lib, 'lib') + cols.map(f).join('') + fS;
+    const caTitre = c => c.J.n1 ? `N-1 du ${long(c.J.n1.date)} : ${fE(c.J.n1.ca)} × ${String(c.J.n1.coef).replace('.', ',')}` : c.J.ca > 0 ? 'La caisse de ce jour' : 'Pas de N-1 ce jour-là : le budget du mois';
+    const cdeTitre = c => c.cdes.length ? `${long(c.d1)} (l’an passé) :\n` + c.cdes.map(k => `${k.heure} · ${k.client || (k.b2b ? 'client pro' : 'client comptoir')} · ${fE(k.montant)}`).join('\n') : '';
+    return `<span class="eqp-as-t">${cell('', 'th lib')}${cols.map(c => cell(esc(court(c.J.date)), 'th')).join('')}${cell('Semaine', 'th s')}
+      ${ligne('Heures prévues', c => cell(fH(c.h), c.F ? etat(c.h, c.F) : ''), cell(fH(B.h), 's ' + (FS ? etat(B.h, FS) : '')))}
+      ${ligne('Budget', c => c.F ? cell(fourch(c.F), '', titreF(c.F)) : cell('—', 'mu'), FS ? cell(fourch(FS), 's', titreF(FS)) : cell('—', 's mu'))}
+      ${ligne('CA (' + coefTxt(A.N) + ')', c => c.ca ? cell(fE(c.ca), c.J.n1 ? '' : 'mu', caTitre(c)) : cell('—', 'mu'), cell(B.ca ? fE(B.ca) : '—', 's', coefTitre(A.N)))}
+      ${ligne('Commandes N-1', c => c.cdes.length ? cell(fE(c.cdes.reduce((a, k) => a + k.montant, 0)), 'cde', cdeTitre(c)) : cell('·', 'mu'), cell(cdeS ? fE(cdeS) : '·', 's ' + (cdeS ? 'cde' : 'mu'), A.N ? 'Les tickets de ' + fE(A.N.seuilCommande || 250) + ' et plus du même jour l’an passé, pour info : rien n’est retiré du CA' : ''))}</span>`;
+  }
+  /** 1 — Partir de quoi ? */
+  function asUne(A, P) {
+    const deja = P.jours.reduce((x, J) => x + (J.services || []).length, 0);
+    const jours = L => { const B = asBilan(P, L); return `<span class="eqp-as-jours">${B.CJ.map((C, i) => `<span>${esc(court(P.jours[i].date))}<b>${fH(C.h)}</b>${C.pct != null && C.h ? marq(P, C.pct) : '<span class="eqp-tiret">—</span>'}</span>`).join('')}</span>`; };
+    const hL = L => fHn(L.reduce((x, p) => x + (p.a - p.de) / 60, 0));
+    const R = A.R, LR = R ? asBase(Object.assign({}, A, { base: 'recopie' })) : [];
+    const carte = (k, t, k2, d, extra, off) => `<button type="button" class="eqp-as-c${A.base === k ? ' on' : ''}" data-eqp-as-base="${k}"${off ? ' disabled' : ''}><span class="eqp-as-r"></span><span class="t">${t}</span><span class="k">${k2}</span><span class="d">${d}</span>${extra || ''}</button>`;
+    const corps = `<p class="eqp-as-q">Reprendre la semaine passée ?</p><p class="eqp-as-qs">${deja ? `La semaine porte déjà ${deja} service${deja > 1 ? 's' : ''} : ils restent tels quels ; l’assistant ajoute ce qui manque.` : 'La semaine est vide.'} L’assistant part d’une base, puis vous aide à l’ajuster au chiffre prévu. Rien n’est écrit dans TF Buddy avant la dernière étape.</p>
+      <div class="eqp-as-choix">
+        ${carte('recopie', R ? `Oui, reprendre la semaine du ${dt(R.source.du).getDate()} au ${esc(long(R.source.au).replace(/^\S+ /, '').replace(/ \d{4}$/, ''))}` : 'Oui, reprendre la semaine passée', R ? `${LR.length} service${LR.length > 1 ? 's' : ''} · ${hL(LR)} h · ${(n => n + ' personne' + (n > 1 ? 's' : ''))(new Set(LR.map(p => p.employe)).size)}` : '—',
+          R ? `Chacun garde ses jours et ses heures, sept jours plus tard.${R.ecartes.length ? ' ' + R.ecartes.length + ' écarté' + (R.ecartes.length > 1 ? 's' : '') + ' (déjà au planning, chevauche, plus dans l’équipe).' : ''}` : 'Impossible de lire la semaine passée : ' + esc(A.Rerr || '—'), R && LR.length ? (asPlanning(A, P).chiffre === 'n1' ? asTableau(A, P, LR) : jours(LR)) : '', !R || !LR.length)}
+        ${carte('vide', 'Non, partir d’une semaine vide', '0 service', 'Vous placez chacun vous-même, jour par jour, personne par personne, en tirant sa ligne.', '', false)}
+      </div>`;
+    return [corps, asPied(A, P, asBase(A))];
+  }
+  /** 2 — Qui adapter ? */
+  function asDeux(A, P) {
+    const L = asBase(A), eq = equipeDe(P);
+    const gens = (P.employes || []).filter(e => e.actif !== false || L.some(p => p.employe === e.id));
+    const ligne = e => {
+      const s = A.etats[e.id] || 'c', mes = L.filter(p => p.employe === e.id), h = mes.reduce((x, p) => x + (p.a - p.de) / 60, 0);
+      const deja = P.jours.map(J => (J.services || []).filter(x => x.employe === e.id));
+      const cases = P.jours.map((J, i) => { const p = mes.find(x => x.date === J.date), d0 = deja[i][0]; return p ? `<span class="${p.de < 12 * 60 ? 'm' : 'a'}" title="${hh(p.de)}–${hh(p.a)}">${fHn((p.a - p.de) / 60)} h</span>` : d0 ? `<span class="deja" title="Déjà au planning : ${esc(d0.de)}–${esc(d0.a)}">✓</span>` : '<span>—</span>'; }).join('');
+      return `<div class="eqp-as-p${s === 'a' ? ' abs' : ''}"><span class="eqp-av">${esc(ini(e.nom))}</span><span class="nm"><b>${esc(e.nom)}</b><small>${esc((e.postes || []).map(x => x.nom).join(', ') || 'aucun poste')} · ${mes.length ? fHn(h) + ' h proposées' : 'rien de proposé'}</small></span><div class="eqp-as-sem">${cases}</div>
+        <span class="eqp-as-seg">${[['c', mes.length ? 'Comme proposé' : 'Rien', ''], ['a', 'Absent·e', 'abs'], ['r', 'À revoir', 'rev']].map(([v, l, cl]) => `<button type="button" class="${s === v ? 'on ' + cl : ''}" data-eqp-as-etat="${v}" data-emp="${e.id}">${l}</button>`).join('')}</span></div>`;
+    };
+    const abs = gens.filter(e => A.etats[e.id] === 'a'), rev = gens.filter(e => A.etats[e.id] === 'r'), Lr = asRetenus(A);
+    const corps = `<p class="eqp-as-q">Qui adapter ?</p><p class="eqp-as-qs">La semaine proposée, personne par personne. Pour un absent, rien n’est créé : son absence ne se note pas encore dans TF Buddy. « À revoir » n’est pas créé : sa fenêtre s’ouvre après la création, pour placer ses jours à la main.</p>
+      <div class="eqp-as-pers"><div class="eqp-as-tete"><span></span><span>Personne</span><span class="j">${P.jours.map(J => `<span>${esc(court(J.date))}</span>`).join('')}</span><span>Cette semaine</span></div>${gens.map(ligne).join('')}</div>
+      <p class="eqp-note" style="margin-top:10px">Beige : le matin ; rose : l’après-midi ; ✓ : déjà au planning (gardé tel quel).</p>`;
+    return [corps, [abs.length ? abs.map(e => '<b>' + esc(e.nom.split(' ')[0]) + '</b>').join(', ') + ' absent' + (abs.length > 1 ? 's' : '') : '', rev.length ? rev.map(e => '<b>' + esc(e.nom.split(' ')[0]) + '</b>').join(', ') + ' à revoir' : '', `${Lr.length} service${Lr.length > 1 ? 's' : ''} · ${fHn(Lr.reduce((x, p) => x + (p.a - p.de) / 60, 0))} h à créer`].filter(Boolean).join(' · ')];
+  }
+  /** 3 — Le chiffre : le budget, les heures de trop, les propositions. */
+  function asTrois(A, P) {
+    P = asPlanning(A, P);
+    const L = asRetenus(A), B0 = asBilan(P, L), L1 = asAppliquer(L, A.props, A.coches), B1 = asBilan(P, L1), c = String(P.budget.cible).replace('.', ',');
+    const src = P.chiffre === 'n1' ? `(<span title="${esc(coefTitre(A.N))}">${coefTxt(A.N)}</span>)` : '(comptoir + B2B)';
+    let msg;
+    if (!B0.ca) { msg = `<div class="eqp-as-msg calme"><span class="big">—<small>pas de CA</small></span><p>Pas de CA planifié pour cette semaine : le budget d’heures ne se calcule pas. Vérifiez l’objectif du mois au Résultat.</p></div>`; }
+    else if (B0.trop > 0.25) { msg = `<div class="eqp-as-msg"><span class="big">${fHn(B0.trop)} h<small>de trop</small></span><p>Le chiffre d’affaires planifié est de <b>${fE(B0.ca)}</b> ${src}. À ${c} %, le personnel peut coûter <b>${fE(B0.budget)}</b>${B0.cAbsCa ? ' dont ' + fE(B0.cAbsCa) + ' d’absences payées' : ''}, soit <b>${fHn(B0.budgetH)} h</b> au coût moyen des heures payées (${fEh(B0.moy)}). La semaine en compte <b>${fHn(B0.hCa)} h</b> pour ${fE(B0.coutCa)} : ${marq(P, B0.pct)} — il y a <b>${fHn(B0.trop)} h de trop</b>.</p></div>`; }
+    else { msg = `<div class="eqp-as-msg ok"><span class="big">${fHn(-B0.trop)} h<small>encore possibles</small></span><p>Le chiffre d’affaires planifié est de <b>${fE(B0.ca)}</b> ${src}. À ${c} %, le personnel peut coûter <b>${fE(B0.budget)}</b>${B0.cAbsCa ? ' dont ' + fE(B0.cAbsCa) + ' d’absences payées' : ''}, soit <b>${fHn(B0.budgetH)} h</b> au coût moyen des heures payées (${fEh(B0.moy)}). La semaine en compte <b>${fHn(B0.hCa)} h</b> : ${marq(P, B0.pct)} — dans la cible.</p></div>`; }
+    const props = A.props || [];
+    const liste = props.length ? props.map((x, i) => `<button type="button" class="eqp-as-prop${A.coches.has(i) ? ' on' : ''}" data-eqp-as-prop="${i}" aria-pressed="${A.coches.has(i)}"><span class="eqp-as-cb"></span><span class="t">${esc(x.t)}</span><span class="g">−${fHn(x.dh)} h<small>−${fE(x.euros)}</small></span><span class="d">${esc(x.d)}</span></button>`).join('')
+      : `<p class="eqp-note">${B0.trop > 0.25 ? 'Aucune proposition sûre : chaque service restant est seul à tenir sa section sur ses heures. Ajustez à la main après la création, dans la fenêtre d’un service.' : 'Rien à retirer.'}</p>`;
+    const nC = props.filter((_, i) => A.coches.has(i)), dh = nC.reduce((x, p) => x + p.dh, 0), de = nC.reduce((x, p) => x + p.euros, 0);
+    const bilan = props.length ? `<div class="eqp-as-bilan">Avec ${nC.length} proposition${nC.length > 1 ? 's' : ''} cochée${nC.length > 1 ? 's' : ''} : <b>−${fHn(dh)} h</b> · <b>−${fE(de)}</b> → ${B1.pct != null ? marq(P, B1.pct) : '—'} · ${B1.trop > 0.25 ? 'il reste <b>' + fHn(B1.trop) + ' h</b> de trop' : '<b>dans la cible</b>'}</div>` : '';
+    // Le budget d'un jour : ses heures à 0 €/h, plus la cible moins ses absences payées au coût moyen des heures payées (B6).
+    const bhJ = C => C.objectif && B1.moy ? (C.h - C.hP) + Math.max(0, P.budget.cible / 100 * C.objectif - C.coutAbs) / B1.moy : null;
+    const max = Math.max(1, ...B0.CJ.map(C => C.h), ...B1.CJ.map(C => bhJ(C) || 0)) * 1.05, w = v => (v / max * 100).toFixed(1) + '%';
+    const jours = B1.CJ.map((C, i) => { const bh = bhJ(C), ec = bh != null ? C.h - bh : null;
+      return `<div class="eqp-as-jl"><span>${esc(court(P.jours[i].date))}</span><span class="barre"><i style="width:${w(C.h)}"></i>${bh != null ? `<em style="left:${w(bh)}" title="budget ${fHn(bh)} h"></em>` : ''}</span><span class="v${ec != null && ec > 1 ? ' trop' : ' bon'}">${ec != null ? (ec > 0 ? '+' : '−') + fHn(Math.abs(ec)) + ' h' : '—'}<small>${fHn(C.h)}${bh != null ? ' / ' + fHn(bh) : ''} h</small></span></div>`; }).join('');
+    const corps = `${msg}<div class="eqp-as-cols"><div><p class="eqp-as-h">Où les retirer · des propositions, à cocher</p>${liste}${bilan}</div>
+      <div><p class="eqp-as-h">Jour par jour · heures et budget à ${c} %</p><div class="eqp-as-jt">${jours}</div><p class="eqp-note" style="margin-top:8px">La barre : les heures avec les propositions cochées ; le trait vert : le budget du jour. Les propositions ne touchent que ce que l’assistant crée, jamais ce qui est déjà au planning.</p></div></div>`;
+    return [corps, `${fHn(B0.hCa || B0.h)} h → <b>${fHn(B1.hCa || B1.h)} h</b>${B0.pct != null ? ` · ${fP(B0.pct)} → <b>${fP(B1.pct)}</b>` : ''}`];
+  }
+  /** 4 — Vérifier et créer. */
+  function asQuatre(A, P) {
+    P = asPlanning(A, P);
+    const L = asAppliquer(asRetenus(A), A.props, A.coches), B = asBilan(P, L), eq = equipeDe(P), nT = L.length;
+    const longs = L.filter(p => { const h = horsDuree(P, p.de, p.a); return h; });
+    const absents = Object.keys(A.etats).filter(k => A.etats[k] === 'a').map(k => (eq.get(+k) || {}).nom).filter(Boolean), rev = Object.keys(A.etats).filter(k => A.etats[k] === 'r').map(k => (eq.get(+k) || {}).nom).filter(Boolean);
+    const lignes = B.CJ.map((C, i) => { const cpt = C.lin.find(l => l.comptoir), vides = C.lin.filter(l => !l.comptoir && l.vide && C.sv.length);
+      return `<tr><td>${esc(court(P.jours[i].date))}</td><td class="num">${C.presents}</td><td class="num">${fH(C.h)}</td><td>${C.pct != null && C.h ? marq(P, C.pct) : '—'}</td><td>${cpt && cpt.trous.length ? cpt.trous.map(([a, b]) => `<span class="eqp-as-ko">${hc(a)}–${hc(b)}</span>`).join(', ') : (C.sv.length ? '<span class="eqp-as-ok">✓</span>' : '—')}</td><td>${vides.length ? vides.map(l => `<span class="eqp-as-ko">${esc(l.nom)}</span>`).join(', ') : (C.sv.length ? '<span class="eqp-as-ok">✓</span>' : '—')}</td></tr>`; }).join('');
+    const R = A.res;
+    const corps = `<p class="eqp-as-q">Vérifier et créer</p><p class="eqp-as-qs">La semaine telle qu’elle sera dans TF Buddy : ce qui y est déjà, et ${nT > 1 ? 'les ' + nT + ' services' : 'le service'} que l’assistant va créer.</p>
+      <div class="eqp-as-verif"><div class="eqp-as-kpi"><span>Budget de la semaine</span><b>${B.pct != null ? marq(P, B.pct) : '—'}</b><em>${fE(B.coutCa)} pour ${fE(B.ca)} de CA</em></div><div class="eqp-as-kpi"><span>Heures</span><b>${fH(B.h)}</b><em>${B.trop != null ? (B.trop > 0.25 ? fHn(B.trop) + ' h au-dessus du budget' : 'dans le budget') : '—'}</em></div>
+        <div class="eqp-as-kpi"><span>Durées</span><b>${longs.length ? longs.length + ' hors de ' + fHn(DUREES(P).min) + '–' + fHn(DUREES(P).max) + ' h' : '<span class="eqp-as-ok">✓</span> toutes'}</b><em>${longs.length ? esc(longs.slice(0, 3).map(p => ((eq.get(p.employe) || {}).nom || '').split(' ')[0] + ' ' + court(p.date)).join(', ')) : 'entre ' + fHn(DUREES(P).min) + ' et ' + fHn(DUREES(P).max) + ' h'}</em></div></div>
+      <table class="eqp-as-tab"><thead><tr><th>Jour</th><th class="num">Pers.</th><th class="num">Heures</th><th>Budget</th><th>Comptoir</th><th>Secteurs</th></tr></thead><tbody>${lignes}</tbody></table>
+      ${absents.length || rev.length ? `<p class="eqp-note" style="margin-top:10px">${absents.length ? 'Absent, rien n’est créé : ' + esc(absents.join(', ')) + '. ' : ''}${rev.length ? 'À revoir : la fenêtre ' + esc(deNom(rev[0].split(' ')[0])) + ' s’ouvre après la création, pour placer ses jours à la main' + (rev.length > 1 ? ', puis les autres (' + esc(rev.slice(1).map(x => x.split(' ')[0]).join(', ')) + ')' : '') + '.' : ''}</p>` : ''}
+      ${R && R.echecs && R.echecs.length ? `<div class="eqp-err">${R.crees} créé${R.crees > 1 ? 's' : ''} ; refusés par TF Buddy : ${esc(R.echecs.map(x => x.nom.split(' ')[0] + ' ' + x.date.slice(5) + ' ' + x.de + '–' + x.a + ' (' + x.motif + ')').join(' ; '))}${R.arret ? ' — ' + esc(R.arret) : ''}</div>` : ''}`;
+    const hT = L.reduce((x, p) => x + (p.a - p.de) / 60, 0);
+    return [corps, `<b>${nT}</b> service${nT > 1 ? 's' : ''} à créer · ${fHn(hT)} h`, nT ? `Créer ${nT} service${nT > 1 ? 's' : ''}` : rev.length ? 'Placer ' + rev[0].split(' ')[0] + ' ›' : 'Rien à créer', !nT && !rev.length];
+  }
+  /** Passer d'une étape à l'autre ; en entrant au chiffre, les propositions se recalculent si la base ou les états ont changé. */
+  function asAller(n) {
+    const A = st.as; if (!A || A.occupe) { return; }
+    const P = st.PS && st.PS.du === A.du ? st.PS : null; if (!P) { return; }
+    if (n >= 3) { const sig = A.base + '|' + JSON.stringify(A.etats); if (sig !== A.sig || !A.props) { A.props = asPropositions(asPlanning(A, P), asRetenus(A), A.N ? Object.fromEntries(A.N.jours.map(x => [x.date, x.creux || []])) : null); A.coches = new Set(A.props.map((_, i) => i)); A.sig = sig; } }
+    A.etape = n; A.max = Math.max(A.max, n); A.err = null; rendre();
+  }
+  function asCreer() {
+    const A = st.as; if (!A || A.occupe) { return; }
+    const P = st.PS && st.PS.du === A.du ? st.PS : null; if (!P) { return; }
+    const L = asAppliquer(asRetenus(A), A.props, A.coches).sort((x, y) => x.date.localeCompare(y.date) || x.de - y.de);
+    const rev = Object.keys(A.etats).filter(k => A.etats[k] === 'r').map(Number), eq = equipeDe(P);
+    const ouvrirRev = () => { if (rev.length) { const J = P.jours.find(x => x.objectif) || P.jours[0]; st.edSection = null; st.ouvrir = { mode: 'modal', employe: rev[0], date: J.date, suivre: true }; } };
+    if (!L.length) { st.as = null; ouvrirRev(); rouvrirSi(); rendre(); return; }
+    A.occupe = true; A.err = null; rendre();
+    envoyerMagasin('POST', '/dashboard/equipe/semaine/creer', { du: A.du, services: L.map(p => ({ employe: p.employe, date: p.date, de: hh(p.de), a: hh(p.a) })) })
+      .then(r => {
+        st.PS = null; st.PJ = null; st.PM = null;
+        if (r.echecs && r.echecs.length) { A.occupe = false; A.res = r; lirePlanning('semaine'); return; }
+        st.as = null; ouvrirRev(); lirePlanning('semaine');
+        flash('ok', r.crees + ' service' + (r.crees > 1 ? 's' : '') + ' créé' + (r.crees > 1 ? 's' : '') + ' dans TF Buddy.' + (rev.length ? ' Placez maintenant ' + ((eq.get(rev[0]) || {}).nom || '').split(' ')[0] + '.' : ''));
+      })
+      .catch(e => { A.occupe = false; A.err = echec(A, e, 'Rien n’est créé : '); rendre(); });
+  }
+  /** Fermer l'assistant : une question s'il y a quelque chose de préparé. */
+  function asFermer() {
+    const A = st.as; if (!A || A.occupe) { return; }
+    if (A.etape > 1) { confirmer('Fermer l’assistant ?', 'Ce qui est préparé est perdu ; rien n’a été écrit dans TF Buddy.', 'Fermer l’assistant').then(ok => { if (ok && st.as === A && !A.occupe) { st.as = null; rendre(); } }); return; }
+    st.as = null; rendre();
+  }
+
+
   function brancher() {
     const el = st.el, on = (sel, ev, f) => el.querySelectorAll(sel).forEach(n => n.addEventListener(ev, f));
     fpBrancher(el, on);
@@ -1393,6 +1677,15 @@
       if (b === 'de') { l.de = Math.max(lo, Math.min(l.a - 15, l.de + s2)); } else { l.a = Math.min(hi, Math.max(l.de + 15, l.a + s2)); }
       delete l.prop; ed.act = i; ed.toucheHeures = true; rendre(); const n = st.el.querySelector(`[data-eqp-poignee="${b}"][data-l="${i}"]`); if (n) { n.focus(); }
     });
+    on('[data-eqp-assistant]', 'click', () => ouvrirAssistant());
+    on('[data-eqp-as-fermer]', 'click', () => asFermer());
+    on('[data-eqp-as-base]', 'click', e => { st.as.base = e.currentTarget.dataset.eqpAsBase; st.as.max = 1; rendre(); });
+    on('[data-eqp-as-etat]', 'click', e => { const b = e.currentTarget; st.as.etats[+b.dataset.emp] = b.dataset.eqpAsEtat; st.as.max = 2; rendre(); });
+    on('[data-eqp-as-prop]', 'click', e => { const i = +e.currentTarget.dataset.eqpAsProp, C = st.as.coches; if (C.has(i)) { C.delete(i); } else { C.add(i); } rendre(); });
+    on('[data-eqp-as-suite]', 'click', () => asAller(st.as.etape + 1));
+    on('[data-eqp-as-retour]', 'click', () => asAller(st.as.etape - 1));
+    on('[data-eqp-as-etape]', 'click', e => asAller(+e.currentTarget.dataset.eqpAsEtape));
+    on('[data-eqp-as-creer]', 'click', asCreer);
     on('[data-eqp-garde]', 'pointerdown', e => e.stopPropagation());
     on('[data-eqp-tl]', 'pointerdown', glisserDebut);
   }
@@ -1455,14 +1748,15 @@
     if (document.querySelector('.eqp.pst [role="dialog"]') || (confHote && confHote.firstChild)) { return; }
     if (st.fp) { if (!st.fp.envoi) { st.fp = null; rendre(); } return; }
     if (st.edit && st.edit.mode === 'modal') { if (!st.edit.occupe) { st.edit = null; rendre(); } return; }
-    if (st.mod && !st.mod.occupe) { st.mod = null; rendre(); }
+    if (st.mod && !st.mod.occupe) { st.mod = null; rendre(); return; }
+    if (st.as) { asFermer(); }
   });
 
   window.DashEquipe = {
     racine(shop, o) {
       o = o || {};
       if (!st.el || st.shop !== String(shop)) {
-        Object.assign(st, { shop: String(shop), R: null, PJ: null, PS: null, edit: null, mod: null, sel: null });
+        Object.assign(st, { shop: String(shop), R: null, PJ: null, PS: null, edit: null, mod: null, as: null, sel: null });
         st.el = document.createElement('div'); st.el.className = 'eqp';
         st.api = o.apiBase || st.api; st.aller = o.aller || null; st.bureau = o.bureau || null; st.onOnglet = o.onOnglet || null;
         st.onglet = o.onglet === 'planning' ? 'planning' : 'resp'; if (o.liste) { st.rv = 'liste'; lireListe(); }

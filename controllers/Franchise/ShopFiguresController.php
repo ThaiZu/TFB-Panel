@@ -6,7 +6,9 @@ namespace App\User\Controllers\Franchise;
 use App\User\Controllers\Controller;
 use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
-/** Pages that exist only in the new shell: figures by period, idle times, sales analysis, product growth, QR codes, tasks of the day, action plan and Monday briefing. */
+/**
+ * Pages that exist only in the new shell: figures by period, idle times, sales analysis, product growth, QR codes, tasks of the day, action plan, Monday briefing, loyalty,
+ * promotions, and the pages still to come (absences, rotations, bonuses, cash plan, budget, vault). */
 final class ShopFiguresController extends Controller
 {
     public function week(): void { $this->show('figures', 'pdb_week', 'semaine'); }
@@ -19,6 +21,15 @@ final class ShopFiguresController extends Controller
     public function tasks(): void { $this->show('tasks', 'pdb_tasks', ''); }
     public function actionPlan(): void { $this->show('action-plan', 'pdb_actions', ''); }
     public function briefing(): void { $this->show('briefing', 'pdb_briefing', ''); }
+    public function loyalty(): void { $this->show('loyalty', 'pdb_loyalty', 'p'); }
+    public function loyaltyCards(): void { $this->show('loyalty', 'pdb_loyalty_cards', 'c'); }
+    public function promotions(): void { $this->show('promotions', 'pdb_promos', ''); }
+    public function absences(): void { $this->show('previews', 'pdb_team_absences', 'absences'); }
+    public function rotations(): void { $this->show('previews', 'pdb_team_rotations', 'roulements'); }
+    public function bonuses(): void { $this->show('previews', 'pdb_team_bonus', 'primes'); }
+    public function cash(): void { $this->show('previews', 'pdb_cash', 'tresorerie'); }
+    public function budget(): void { $this->show('previews', 'pdb_c_budget', 'budget'); }
+    public function vault(): void { $this->show('previews', 'pdb_vault', 'coffre'); }
 
     /** No previous page of the Panel to fall back on: without the new shell, the sales page opens. */
     private function show(string $screen, string $title, string $page): void

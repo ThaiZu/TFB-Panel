@@ -159,7 +159,7 @@
   function tete() {
     const n = (o, k) => o && o.d ? ` <span class="page-tabs__count">${nf(o.d[k])}</span>` : '';
     const ong = [['b2c', 'Particuliers', n(st.p, 'total')], ['b2b', 'Entreprises B2B', n(st.e, 'total')], ['an', 'Analyse B2B', '']];
-    const act = st.onglet === 'b2c' ? `<button type="button" class="btn sd-soon" disabled title="En construction">Nettoyer la base <small>en construction</small></button><button type="button" class="btn btn--primary" data-act="p-ajouter">${SVG(ICO.plus)}Ajouter un client</button>`
+    const act = st.onglet === 'b2c' ? `<button type="button" class="btn" data-act="n-ouvrir">Nettoyer la base</button><button type="button" class="btn btn--primary" data-act="p-ajouter">${SVG(ICO.plus)}Ajouter un client</button>`
       : st.onglet === 'b2b' ? `<button type="button" class="btn btn--primary" data-act="e-ajouter">${SVG(ICO.plus)}Ajouter une entreprise</button>` : '';
     return `<div class="pcl-tete">${st.titre ? `<div><p class="pcl-kicker">${esc(st.nomShop || 'Magasin ' + st.shop)}</p><h1>Clients</h1></div>` : ''}<span class="pcl-sp"></span>${act}</div>
       <nav class="page-tabs pcl-tabs" aria-label="Clients">${ong.map(([k, l, c]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}${c}</button>`).join('')}
@@ -180,6 +180,61 @@
       <div class="pcl-jauge-s">${nf(d.enLigne)} sur ${nf(d.total)} clients</div></div>`;
   }
   const JSEM = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'], JSEML = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+  /* ── Nettoyer la base ─────────────────────────────────────────────────────────────────────────────────────── */
+  function ouvrirNettoyage() {
+    ouvrir('n-nettoyer', {}, { d: null, exclus: {}, prog: null, fin: null, faits: [] });
+    const m = st.mo;
+    lire('/dashboard/clients/nettoyage').then(d => { if (st.mo === m) { m.d = d; } }).catch(e => { if (st.mo === m) { m.err = e.message; } }).finally(rendre);
+  }
+  function fenNettoyage(m) {
+    const d = m.d;
+    if (!d) { return fenetre('Nettoyer la base', m.err ? '' : attente('Lecture des particuliers dans TF Buddy…'), '', true); }
+    const P = d.propositions, choisis = P.filter(x => !m.exclus[x.id]).length, enCours = m.prog && !m.fin;
+    const regle = `<p class="pcl-aide">Les prénoms et les noms écrits TOUT EN MAJUSCULES ou tout en minuscules passent en Nom Propre
+      (« JEAN-PIERRE » → « Jean-Pierre », « VAN DEN BERGHE » → « Van den Berghe ») ; les espaces en trop partent ; l’e-mail passe en minuscules.
+      Une casse déjà mêlée (« McDonald ») ne bouge pas, ni le téléphone, ni « ... » : un nom incomplet se complète à la main. Rien ne s’efface. Le nettoyage s’annule tant que cette fenêtre reste ouverte.</p>`;
+    const cellule = (x, cote) => esc(cote === 'apres' ? x.nomApres : x.nom) + (x.apres.email != null ? `<span class="sub">${esc(cote === 'apres' ? x.apres.email : x.avant.email)}</span>` : '');
+    const lignes = P.map(x => `<tr${m.exclus[x.id] ? ' class="pcl-n-off"' : ''}><td class="pcl-n-case"><input type="checkbox" data-n-id="${x.id}"${m.exclus[x.id] ? '' : ' checked'}${enCours || m.fin ? ' disabled' : ''} aria-label="Mettre en forme ${esc(x.nom)}"></td>
+      <td class="pcl-n-avant">${cellule(x, 'avant')}${x.incomplet ? ' <span class="pcl-et-att">nom incomplet</span>' : ''}</td><td class="pcl-n-fl" aria-hidden="true">→</td><td>${cellule(x, 'apres')}</td></tr>`).join('');
+    const prog = m.prog ? `<div class="pcl-n-prog"><div class="pcl-jauge-b"><i style="width:${m.prog.total ? Math.round(100 * m.prog.fait / m.prog.total) : 0}%"></i></div>
+      <div class="pcl-n-prog-t">${m.prog.annulation ? 'Annulation' : 'Mise en forme'} : ${nf(m.prog.fait)} / ${nf(m.prog.total)}${m.prog.echecs.length ? ` · ${nf(m.prog.echecs.length)} refusée${m.prog.echecs.length > 1 ? 's' : ''}` : ''}${m.prog.laisses ? ` · ${nf(m.prog.laisses)} laissée${m.prog.laisses > 1 ? 's' : ''} (modifiée${m.prog.laisses > 1 ? 's' : ''} depuis)` : ''}</div></div>` : '';
+    const fin = m.fin ? `<p class="pcl-ok">${esc(m.fin)}</p>${m.prog && m.prog.echecs.length ? `<ul class="pcl-n-echecs">${m.prog.echecs.slice(0, 12).map(e => `<li>${esc(e.nom || 'client n° ' + e.id)} : ${esc(e.motif)}</li>`).join('')}</ul>` : ''}
+      ${m.faits.length && !m.prog.annulation ? '<p class="pcl-n-dernier"><button type="button" class="linklike" data-act="n-annuler">Annuler ce nettoyage</button> : les fiches reprennent leur forme d’avant.</p>' : ''}` : '';
+    const corps = !P.length ? `${regle}<p class="pcl-ok">Les ${nf(d.total)} fiches du magasin sont déjà en forme.</p>`
+      : `${regle}<div class="pcl-n-tete"><span><b>${nf(P.length)}</b> fiche${P.length > 1 ? 's' : ''} sur ${nf(d.total)} à mettre en forme · ${nf(d.regles.noms)} nom${d.regles.noms > 1 ? 's' : ''} · ${nf(d.regles.emails)} e-mail${d.regles.emails > 1 ? 's' : ''}</span>
+          ${enCours || m.fin ? '' : `<button type="button" class="linklike" data-act="n-tous">${choisis === P.length ? 'Tout décocher' : 'Tout cocher'}</button>`}</div>
+        ${prog}${fin}<div class="pcl-n-liste"><table class="ds-table pcl-n-table"><thead><tr><th></th><th>Avant</th><th></th><th>Après</th></tr></thead><tbody>${lignes}</tbody></table></div>`;
+    const pied = m.fin ? `<button type="button" class="btn btn--primary" data-act="fermer">Fermer</button>`
+      : `<button type="button" class="btn btn--ghost" data-act="fermer"${enCours ? ' disabled' : ''}>Annuler</button><button type="button" class="btn btn--primary${enCours ? ' is-busy' : ''}" data-act="n-appliquer"${enCours || !choisis ? ' disabled' : ''}>${enCours ? 'Mise en forme…' : `Mettre en forme ${nf(choisis)} fiche${choisis > 1 ? 's' : ''}`}</button>`;
+    return fenetre('Nettoyer la base', corps, P.length || m.fin ? pied : `<button type="button" class="btn btn--primary" data-act="fermer">Fermer</button>`, true);
+  }
+  /** The records chosen, `lotMax` at a time: the progress shows, a refusal does not stop the others. */
+  function envoyerParLots(m, L, corps) {
+    const n = m.d.lotMax || 25;
+    const lot = i => i >= L.length ? Promise.resolve() : envoyer('/dashboard/clients/nettoyage', corps(L.slice(i, i + n))).then(r => {
+      m.prog.fait += r.faits.length + r.echecs.length + r.ignores; m.prog.laisses += r.ignores; m.prog.echecs = m.prog.echecs.concat(r.echecs);
+      if (!m.prog.annulation) { m.faits = m.faits.concat(r.faits); }
+      rendre(); return lot(i + n);
+    });
+    return lot(0);
+  }
+  function appliquerNettoyage() {
+    const m = st.mo, ids = m.d.propositions.filter(x => !m.exclus[x.id]).map(x => x.id);
+    if (!ids.length) { return; }
+    const mis = () => `${nf(m.faits.length)} fiche${m.faits.length > 1 ? 's' : ''} mise${m.faits.length > 1 ? 's' : ''} en forme dans TF Buddy`;
+    m.prog = { fait: 0, total: ids.length, echecs: [], laisses: 0 }; m.err = null; rendre();
+    envoyerParLots(m, ids, L => ({ action: 'appliquer', ids: L })).then(() => { m.fin = mis() + '.'; })
+      .catch(e => { m.err = e.message; m.fin = mis() + ' avant l’arrêt.'; })
+      .finally(() => { rendre(); lireParticuliers(true); });
+  }
+  function annulerNettoyage() {
+    const m = st.mo; if (!m || !m.faits.length) { return; }
+    const L = m.faits;
+    m.prog = { fait: 0, total: L.length, echecs: [], laisses: 0, annulation: true }; m.fin = null; m.err = null; rendre();
+    envoyerParLots(m, L, x => ({ action: 'annuler', fiches: x }))
+      .then(() => { const n = m.prog.fait - m.prog.laisses - m.prog.echecs.length; m.faits = []; m.fin = `Nettoyage annulé : ${nf(n)} fiche${n > 1 ? 's' : ''} remise${n > 1 ? 's' : ''} comme avant.`; })
+      .catch(e => { m.err = e.message; m.fin = 'L’annulation s’est arrêtée.'; }).finally(() => { rendre(); lireParticuliers(true); });
+  }
   function vueParticuliers() {
     const P = st.p, d = P.d;
     const barre = `<div class="pcl-filtres"><input id="pcl-pq" type="search" placeholder="Nom, téléphone, e-mail" value="${esc(P.q)}" autocomplete="off">
@@ -494,7 +549,7 @@
       const c = l.copie, k = hzCle(l), b = [];
       if (c && c.statut === 'reprise') { if (c.officeId) { b.push(`<button type="button" class="btn btn--sm" data-act="dev-bureau" data-id="${c.officeId}">Ouvrir le bureau</button>`); } }
       else {
-        if (l.ouverte) { b.push(`<button type="button" class="btn btn--sm sd-soon" disabled title="En construction">Créer le bureau <small>en construction</small></button>`); }
+        if (l.ouverte) { b.push(`<button type="button" class="btn btn--sm" data-act="hz-creer" data-cle="${k}">Créer le bureau</button>`); }
       }
       return `<span class="pcl-hz-acts">${b.join('')}</span>`;
     };
@@ -922,12 +977,12 @@
     const corps = { office, contact: { name: f.contact_name.trim(), email: f.contact_email.trim(), phone: f.contact_phone.trim(), function: f.contact_function.trim(), role: 'contact' },
       sites, departments: w.deps, staff: w.staff, voucher_ids: w.vouchers, request_key: w.cle, send_summary: !!f.send_summary, send_membership: !!f.send_membership, locale: 'fr' };
     w.busy = true; w.err = null; rendre();
-    const hz = w.horsZone, hzT = w.horsZoneTfb;
+    const hzT = w.horsZoneTfb;
     envoyer('/dashboard/clients/bureaux', { methode: 'POST', chemin: '/onboard', corps }).then(d => {
       const id = Number((d.data && (d.data.office && d.data.office.id || d.data.id)) || 0);
       st.b.w = null; st.b.d = null; st.b.sel = id || null; st.b.ong = 'livraison'; st.b.det = {};
-      const reprise = (hz || hzT) && id ? Promise.all([hz ? envoyer('/dashboard/bureaux-dev/reprendre', { id: hz, office_id: id }) : null, hzT ? envoyer('/dashboard/bureaux-dev/hors-zone/statut', { id: hzT, statut: 'closed' }) : null])
-        .then(() => { st.b.hzMsg = { texte: 'Bureau créé : la demande hors zone est reprise' + (hzT ? ' et clôturée dans TF Buddy.' : '.') }; return lireHz(); })
+      const reprise = hzT && id ? envoyer('/dashboard/bureaux-dev/hors-zone/statut', { id: hzT, statut: 'closed' })
+        .then(() => { st.b.hzMsg = { texte: 'Bureau créé : la demande hors zone est clôturée dans TF Buddy.' }; return lireHz(); })
         .catch(e => { st.b.hzMsg = { err: 'Le bureau est créé, mais la demande hors zone reste ouverte : ' + e.message }; return lireHz(); }) : null;
       change();
       return Promise.all([lireBureaux(), reprise]);
@@ -1178,6 +1233,7 @@
     const m = st.mo;
     if (!m) { return ''; }
     if (m.type === 't-tournee') { return fenTournee(m); }
+    if (m.type === 'n-nettoyer') { return fenNettoyage(m); }
     const pied = (lib, act, danger) => m.incertain ? '<button type="button" class="btn btn--primary" data-act="relire-apres">Fermer et relire</button>'
       : `<button type="button" class="btn btn--ghost" data-act="fermer">Annuler</button><button type="button" class="btn ${danger ? 'confirm__danger' : 'btn--primary'}${m.busy ? ' is-busy' : ''}" data-act="${act}"${m.busy ? ' disabled' : ''}>${lib}</button>`;
     const pepAide = 'schéma:identifiant — 0208:0123456789 (n° d’entreprise) ou 9925:BE0123456789 (TVA)';
@@ -1428,6 +1484,18 @@
       case 'b-lien': ecrireBureau('POST', '/' + B.sel + '/invite', {}, () => { delete B.det[B.sel + '/invite']; rendre(); }); break;
       case 'b-lien-retirer': if (window.confirm('Retirer le lien d’invitation ? Les personnes déjà inscrites le restent.')) { ecrireBureau('DELETE', '/' + B.sel + '/invite', null, () => { delete B.det[B.sel + '/invite']; rendre(); }); } break;
       // L'assistant
+      case 'hz-creer': { const x = B.hz && B.hz.lignes.find(l => hzCle(l) === a.dataset.cle); if (!x) { break; }
+        // L'assistant « Ajouter un bureau », pré-rempli de la demande ; la société se choisit seule si elle est déjà cliente.
+        const w = nouvelAssistant({});
+        Object.assign(w.f, { name: x.societe || '', segment: 'corporate', contact_email: x.email || '' });
+        Object.assign(w.sites[0], { postal_code: x.cp || '', city: x.ville || '' });
+        w.horsZoneTfb = x.tfb && x.tfb.statut !== 'closed' ? x.tfb.id : null; w.societe = x.societe || '';
+        B.w = w; B.sel = null; B.entre = true; rendre();
+        lireOptions().then(o => { if (B.w === w) { w.opt = o; choisirSociete(w); rendre(); } }); break; }
+      case 'n-ouvrir': ouvrirNettoyage(); break;
+      case 'n-tous': { if (!m || !m.d) { break; } const tous = m.d.propositions.every(x => !m.exclus[x.id]); m.exclus = {}; if (tous) { m.d.propositions.forEach(x => { m.exclus[x.id] = true; }); } rendre(); break; }
+      case 'n-appliquer': appliquerNettoyage(); break;
+      case 'n-annuler': annulerNettoyage(); break;
       case 'w-ouvrir': B.w = nouvelAssistant({}); B.entre = true; rendre(); lireOptions().then(o => { if (B.w) { B.w.opt = o; rendre(); } }); break;
       case 'w-fermer': { const w = B.w, f = w.f; if ((f.name || f.contact_name || w.sites.some(x => x.address)) && !window.confirm('Abandonner ce bureau ? Ce qui est saisi sera perdu.')) { break; } B.w = null; st.geo = {}; rendre(); break; }
       case 'w-retour': B.w.etape--; B.w.err = null; B.w.ok = null; B.hautTiroir = 0; rendre(); break;
@@ -1524,6 +1592,7 @@
   }
   document.addEventListener('keydown', ev => {
     if (ev.key !== 'Escape' || !st.el || !document.body.contains(st.el)) { return; }
+    if (st.mo && st.mo.prog && !st.mo.fin) { return; }
     if (st.mo && st.mo.type === 't-tournee' && st.mo.etape > 1) { return; }   // ni une tournée saisie sur plusieurs étapes (la croix la ferme)
     if (st.mo) { st.mo = null; rendre(); } else if (st.onglet === 'bur' && st.b.sel && !st.b.w) { st.b.sel = null; st.b.pdf = null; rendre(); }
   });
