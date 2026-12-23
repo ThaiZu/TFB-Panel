@@ -513,7 +513,7 @@
         <td>${!b.site ? '<span class="ml-faible">—</span>' : t ? (t.actif ? esc(t.nom) : `<span class="ml-ko">${esc(t.nom)} (inactive)</span>`) : '<span class="ml-ko">aucune tournée</span>'}</td>
         <td class="num">${b.personnes ? nf(b.personnes) : '<span class="ml-faible">0</span>'}</td><td>${statut(b.statut)}</td></tr>`;
     };
-    return `<div class="ml-tete">${res}<span class="sp"></span><button type="button" class="btn sd-soon" disabled title="En construction">${SVG(ICO.plus)}Ajouter un bureau <small>en construction</small></button></div>${noteHub()}
+    return `<div class="ml-tete">${res}<span class="sp"></span><button type="button" class="btn btn--primary" data-act="b-ajouter">${SVG(ICO.plus)}Ajouter un bureau</button></div>${noteHub()}
       <section class="card">${B.length ? `<div class="table-scroll"><table class="ds-table"><thead><tr><th>Bureau</th><th>Site de livraison</th><th>Tournée</th><th class="num">Personnes</th><th>Livraison</th></tr></thead><tbody>${B.map(ligne).join('')}</tbody></table></div>` : '<div class="lv-vide">Aucun bureau. « Ajouter un bureau » le crée dans TF Buddy, avec sa société, ses sites et ses personnes.</div>'}
         <div class="pied">Un clic ouvre la fiche du bureau.</div></section>`;
   }

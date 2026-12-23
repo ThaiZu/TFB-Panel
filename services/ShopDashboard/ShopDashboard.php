@@ -7,7 +7,7 @@ use App\User\Core\ApiClient;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings, sales figures, tasks of the day, Monday briefing).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings, sales figures, tasks of the day, Monday briefing, loyalty, promotions).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -25,8 +25,8 @@ final class ShopDashboard
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
-            'staff', 'team', 'team_record', 'team_data', 'offers', 'offers_data', 'files',
-            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing'] as $module) {
+            'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'files',
+            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -49,7 +49,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
@@ -80,6 +80,9 @@ final class ShopDashboard
             'POST /dashboard/equipe/service' => wr_equipe_service_creer(),
             'PATCH /dashboard/equipe/service' => wr_equipe_service_modifier(),
             'DELETE /dashboard/equipe/service' => wr_equipe_service_supprimer(),
+            'GET /dashboard/equipe/semaine/recopie' => ep_equipe_recopie(),
+            'GET /dashboard/equipe/semaine/chiffre' => ep_equipe_chiffre(),
+            'POST /dashboard/equipe/semaine/creer' => wr_equipe_semaine_creer(),
             default => null,
         };
     }
@@ -89,6 +92,7 @@ final class ShopDashboard
     {
         if ($path === '/dashboard/bureaux-dev/hors-zone' && $method === 'GET') return outOfAreaRequests(self::$shop);
         if ($path === '/dashboard/bureaux-dev/hors-zone/statut' && $method === 'POST') return wr_boutique_demande(self::$body, self::$shop);
+        if ($path === '/dashboard/clients/nettoyage') return $method === 'POST' ? wr_client_cleanup(self::$shop) : ep_client_cleanup(self::$shop);
         return pclRoute($method, $path);
     }
 }

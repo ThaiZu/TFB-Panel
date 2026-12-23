@@ -40,10 +40,13 @@ final class ShopDashboardScreen
         'tasks' => ['tasks'],
         'action-plan' => ['action-plan'],
         'briefing' => ['briefing'],
+        'loyalty' => ['loyalty'],
+        'promotions' => ['promotions'],
+        'previews' => ['previews'],
     ];
     /** Pages without a previous version in the Panel; the day keeps its own. */
     private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement'];
-    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing'];
+    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'previews'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
         'till' => ['tickets' => '/transactions', 'corrections' => '/sales-corrections', 'controle' => '/sales-anomalies'],
@@ -64,6 +67,7 @@ final class ShopDashboardScreen
         'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
         'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
             'modeles' => '/email-templates/invoice', 'profil' => '/me', 'abonnement' => '/billing'],
+        'loyalty' => ['p' => '/clients/loyalty', 'c' => '/clients/cards'],
     ];
     /** Names of the delivery tabs in the Panel links → pages of the screen. */
     private const DELIVERY_PAGES = ['sites' => 'sites', 'offices' => 'bureaux', 'clients' => 'membres'];
@@ -108,7 +112,8 @@ final class ShopDashboardScreen
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
                     'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
-                    'export' => ROOT . '/reports/sales/daily?classic=1'],
+                    'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences',
+                    'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,

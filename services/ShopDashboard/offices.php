@@ -460,7 +460,7 @@ function ep_clients_particuliers(): array
         'avecRemise' => count(array_filter($l, static fn ($c) => ($c['remise'] ?? 0) > 0)),
         'enLigne' => count(array_filter($l, static fn ($c) => ($c['connexion'] ?? '') !== '')),
         'incomplets' => count(array_filter($l, static fn ($c) => !pclNomComplet($c['prenom'] ?? '', $c['nomFam'] ?? ''))),
-        'aMettreEnForme' => null, 'lu' => $lu ? date('H:i', $lu) : null];
+        'aMettreEnForme' => count(array_filter($l, static fn ($c) => pcnProposer(['id' => $c['id'], 'name' => $c['prenom'] ?? '', 'surname' => $c['nomFam'] ?? '', 'email' => $c['email'] ?? '']) !== null)), 'lu' => $lu ? date('H:i', $lu) : null];
 }
 
 /** GET /dashboard/clients/entreprises — les entreprises du magasin (la liste riche du panel, sinon la base + le relevé). */

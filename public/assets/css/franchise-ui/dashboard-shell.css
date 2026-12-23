@@ -44,6 +44,7 @@
 .pdb .pdb-gear:hover{color:var(--fb-text)}
 .pdb .pdb-gear:is([aria-expanded=true],.is-active){background:var(--fb-primary-tint);border-color:rgba(141,29,44,.25);color:var(--fb-primary)}
 .pdb .pdb-vault{display:flex;align-items:center;gap:9px;padding:0 10px;color:var(--fb-text-2);font:400 13px/1.3 var(--fb-font);opacity:.55}
+.pdb a.pdb-vault{text-decoration:none}
 .pdb .pdb-vault small{display:block;font-size:10px}
 
 .pdb input[type=search]::-webkit-search-cancel-button{filter:grayscale(1) opacity(.6)}

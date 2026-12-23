@@ -259,7 +259,6 @@ function eqpServices(mixed $rep, int $shop, string $date): array
  */
 function eqpTempsMorts(int $shop, string $date): array
 {
-    if (!function_exists('tmJours') || !function_exists(tmMesure(...))) { return ['indispo' => true]; }
     $auj = date('Y-m-d');
     $habitude = []; $d = $date;
     while (count($habitude) < 4) { $d = date('Y-m-d', strtotime($d . ' -7 days')); if ($d < $auj) { $habitude[] = $d; } }

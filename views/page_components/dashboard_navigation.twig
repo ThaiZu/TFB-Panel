@@ -57,7 +57,7 @@
     {key: 'idle', icon: 'clock', fr: '/statistics/idle-times'},
     {key: 'team', icon: 'team', tabs: [
       {key: 'team_roles', url: '/team/manage?tab=responsibility'}, {key: 'team_schedule', url: '/team/manage?tab=schedule'},
-      {key: 'team_bonus'}, {key: 'team_people', url: '/team/manage?tab=employees'}]}
+      {key: 'team_bonus', fr: '/team/bonus'}, {key: 'team_people', url: '/team/manage?tab=employees'}]}
   ]},
   {key: 'g_delivery', items: [
     {key: 'routes', icon: 'van', url: '/client-orders/delivery-routes?tab=tournees'},
@@ -80,7 +80,7 @@
       {key: 'i_pending', url: '/Document/invoice/pending'}, {key: 'i_issued', url: '/invoices/generated'}, {key: 'i_deferred', url: '/Document/deferral/pending'},
       {key: 'i_documents', url: '/Document/invoice/overview'}, {key: 'i_peppol', url: '/invoices/peppol-status'}]},
     {key: 'cash', icon: 'wallet', tabs: [
-      {key: 'c_plan'}, {key: 'c_suppliers'}, {key: 'c_payments'}, {key: 'c_budget'},
+      {key: 'c_plan', fr: '/finance/cash'}, {key: 'c_suppliers'}, {key: 'c_payments'}, {key: 'c_budget', fr: '/finance/budget'},
       {key: 'c_costs', url: '/Shop/maintenance'}, {key: 'c_royalties', url: '/royalties'}]}
   ]},
   {key: 'g_sell', items: [
@@ -88,7 +88,7 @@
     {key: 'products', icon: 'box', tabs: [
       {key: 'p_list', url: '/products'}, {key: 'p_growth', fr: '/products/growth'}, {key: 'p_prices', url: '/products/price-list'}, {key: 'p_sale', url: '/products/sale-diagnostics'},
       {key: 'p_periods', url: '/product-availability-periods'}, {key: 'p_waste', url: '/products/waste'}]},
-    {key: 'promos', icon: 'percent'},
+    {key: 'promos', icon: 'percent', fr: '/products/promotions'},
     {key: 'clients', icon: 'clients', tabs: [
       {key: 'cl_people', url: '/clients/b2c'}, {key: 'cl_companies', url: '/b2b/clients'}, {key: 'cl_analysis', url: '/analysis/b2b'}]},
     {key: 'offers', icon: 'offer', tabs: [{key: 'offers', url: '/Offer/manage'}, {key: 'rentals', url: '/equipment-rentals'}]},
@@ -110,7 +110,7 @@
     {key: 'marketing', icon: 'ads', url: '/franchise/campaigns'},
     {key: 'webshop', icon: 'bag', tabs: [{key: 'w_settings', url: '/webshop/settings'}, {key: 'w_payments', url: '/webshop/payments'}]},
     {key: 'social', icon: 'grid'},
-    {key: 'loyalty', icon: 'star'},
+    {key: 'loyalty', icon: 'star', tabs: [{key: 'loyalty_profiles', fr: '/clients/loyalty'}, {key: 'loyalty_cards', fr: '/clients/cards'}]},
     {key: 'catalogue', icon: 'map', tabs: [{key: 'catalogue'}, {key: 'k_support', url: '/marketing-materials'}]},
     {key: 'order_form', icon: 'sheet'},
     {key: 'qr', icon: 'qr', fr: '/marketing/qr-codes'},
