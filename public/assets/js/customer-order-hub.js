@@ -24,21 +24,27 @@
         url.searchParams.set('sources', selectedSources().join(','));
         history[method](null, '', url);
     };
+    const matchesState = (row, key) => key === 'orders' ? row.dataset.orderState !== 'unpaid' : row.dataset.orderState === key;
     const render = () => {
         const term = normalize(search.value.trim());
         const sources = selectedSources();
         rows.forEach(row => {
-            const matchesStatus = status === 'orders' ? row.dataset.orderState !== 'unpaid' : row.dataset.orderState === status;
+            const matchesStatus = matchesState(row, status);
             const matchesSource = sources.includes(row.dataset.orderChannel || 'internal');
             setHidden(row, !matchesStatus || !matchesSource || !normalize(row.dataset.orderSearch).includes(term));
             const detail = document.getElementById('order-details-' + row.dataset.orderRow);
             if (detail) setHidden(detail, row.hidden || row.querySelector('[data-order-toggle]')?.getAttribute('aria-expanded') !== 'true');
         });
-        cards.forEach(card => card.setAttribute('aria-current', String(card.dataset.orderFilter === status)));
+        // The tiles follow the selected sources, not the search: they count what the list holds.
+        const countOf = key => rows.filter(row => sources.includes(row.dataset.orderChannel || 'internal') && matchesState(row, key)).length;
+        cards.forEach(card => {
+            card.setAttribute('aria-current', String(card.dataset.orderFilter === status));
+            card.querySelector('strong').textContent = String(countOf(card.dataset.orderFilter));
+        });
         document.querySelectorAll('[data-hub-status]').forEach(input => { input.value = status; });
         document.querySelectorAll('[data-hub-sources]').forEach(input => { input.value = sources.join(','); });
         empty.hidden = rows.some(row => !row.hidden);
-        document.querySelectorAll('[data-unpaid-notice]').forEach(notice => { notice.hidden = status === 'unpaid'; });
+        document.querySelectorAll('[data-unpaid-notice]').forEach(notice => { notice.hidden = status === 'unpaid' || countOf('unpaid') === 0; });
     };
     cards.forEach(card => card.addEventListener('click', event => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;

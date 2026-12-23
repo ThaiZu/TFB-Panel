@@ -32,7 +32,7 @@ $order = ['id' => 11392, 'client_name' => 'Current customer', 'pick_up_datetime'
     ]];
 $legacy = ['id' => 10, 'client_name' => 'Legacy customer', 'pick_up_datetime' => '2026-09-18 10:00:00', 'id_order_status' => 1,
     'order_status' => 'new', 'total_value' => '2.00', 'comment' => '', 'products' => [array_diff_key($line, array_flip(['item_tax_perc', 'total_tax_value_after_discount', 'note', 'options']))]];
-$vars = ['root' => '/panel', 'date' => '2026-09-18', 'errorKey' => null, 'csrf' => 'test-only-not-authentication', 'currency_symbol' => '€',
+$vars = ['root' => '/panel', 'date' => '2026-09-18', 'dateFrom' => '2026-09-18', 'dateTo' => '2026-09-18', 'isDateRange' => false, 'errorKey' => null, 'csrf' => 'test-only-not-authentication', 'currency_symbol' => '€',
     'orders' => [$order, $legacy], 'summary' => ['orders' => 2, 'new' => 2],
     'selectedSources' => ['webshop', 'internal'],
     'settings' => ['configured' => false, 'cutoff_time' => null, 'timezone' => null, 'version' => 0],
@@ -94,5 +94,21 @@ foreach (['orders', 'new', 'unpaid'] as $filter) {
     foreach (['orders' => 1, 'new' => 1, 'unpaid' => 1] as $key => $count) {
         $check((bool)preg_match('/data-order-filter="' . $key . '"[^>]*>.*?<strong>' . $count . '<\/strong>/s', $filtered), 'Tile count: ' . $key);
     }
+}
+// The tiles count the selected sources only: the summary of the API covers every source.
+$remitted = array_replace($legacy, ['id' => 11, 'id_order_status' => 3, 'order_status' => 'picked_up']);
+$mixed = ['orders' => [$order, array_replace($unpaid, ['id' => 12]), $legacy, $remitted],
+    'summary' => ['orders' => 4, 'new' => 3, 'in_production' => 0, 'picked_up' => 1, 'unknown' => 0]];
+foreach ([
+    'webshop' => [['webshop'], ['orders' => 1, 'new' => 1, 'in_production' => 0, 'picked_up' => 0, 'unknown' => 0, 'unpaid' => 1]],
+    'internal' => [['internal'], ['orders' => 2, 'new' => 1, 'in_production' => 0, 'picked_up' => 1, 'unknown' => 0, 'unpaid' => 0]],
+    'both' => [['webshop', 'internal'], ['orders' => 3, 'new' => 2, 'in_production' => 0, 'picked_up' => 1, 'unknown' => 0, 'unpaid' => 1]],
+] as $name => [$sources, $counts]) {
+    $bySource = $twig->render('franchise/dashboard.twig', array_replace($context, $mixed, ['selectedSources' => $sources]));
+    foreach ($counts as $key => $count) {
+        $check((bool)preg_match('/data-order-filter="' . $key . '"[^>]*>\s*<div>[^<]*<\/div><strong>' . $count . '<\/strong>/', $bySource), 'Tile count for ' . $name . ': ' . $key);
+    }
+    $check((bool)preg_match('/data-unpaid-notice\s+hidden/', $bySource) === ($counts['unpaid'] === 0), 'Unpaid notice for ' . $name);
+    if ($name === 'both') file_put_contents('/tmp/panel-order-sources-fixture.html', $bySource);
 }
 echo "PASS: {$checks} order-detail rendering assertions in five languages\n";
