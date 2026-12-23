@@ -28,10 +28,6 @@
                     <div class="row">
                         <div class="col-12">
                             <div class="card fb-card">
-                                <div class="card-header fb-card-header">
-                                    <h4 class="card-title"></h4>
-                                    <p class="text-subtitle text-muted"></p>
-                                </div>
                                 <div class="card-body fb-card-body">
                                     <div class="row">
 

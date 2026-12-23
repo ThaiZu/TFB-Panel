@@ -87,6 +87,8 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui .text-muted{color:var(--fb-muted)!important}
 .fb-ui .fb-card{background:var(--fb-surface);border:1px solid var(--fb-border);border-radius:var(--fb-radius);margin-bottom:14px;min-width:0;box-shadow:none}
 .fb-ui .fb-card-body{padding:20px}
+/* app.css removes the space under a card header: with the line of the header, the content would touch it. */
+.fb-ui .fb-card-header~.fb-card-body{padding-top:20px}
 .fb-ui .fb-card-header{padding:14px 20px;border-bottom:1px solid var(--fb-border);background:transparent;font-weight:400}
 .fb-ui details.fb-card>summary{list-style:revert;cursor:pointer;margin:0;border-bottom:0}
 .fb-ui details.fb-card[open]>summary{border-bottom:1px solid var(--fb-border)}
@@ -186,7 +188,7 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui [id]{scroll-margin-top:20px}
 @media(min-width:1200px){.fb-shell #sidebar .sidebar-wrapper{left:0}.fb-shell .fb-menu-toggle{display:inline-block}.fb-ui .burger-btn{display:none!important}}
 @media(max-width:1199px){.fb-shell #main{margin-left:0!important}.fb-shell #sidebar .sidebar-wrapper{left:0;max-width:calc(100vw - 48px)}.fb-shell #sidebar.active .sidebar-wrapper{box-shadow:none}.fb-nav-close,.fb-menu-toggle{display:inline-block}.fb-shell .burger-btn{display:none!important}.fb-shell.fb-nav-open .fb-nav-backdrop{display:block;position:fixed;inset:0;background:rgba(34,34,34,.35);z-index:1039;border:0}.fb-shell.fb-nav-open{overflow:hidden}.fb-ui #main #main-content{padding:24px}.fb-ui #main>header .navbar{padding:10px 24px}.fb-ui .fb-editor-grid{grid-template-columns:1fr}}
-@media(max-width:767px){.fb-ui #main #main-content{padding:20px 14px 40px}.fb-ui #main>header .navbar{padding:10px 14px}.fb-ui .fb-card-body{padding:16px}.fb-ui .fb-form-grid{grid-template-columns:1fr}.fb-ui .fb-page-header{align-items:flex-start}.fb-ui h1{font-size:23px}.fb-ui .btn{min-height:40px}.fb-ui .btn-sm{min-height:36px}.fb-ui .row>.col{flex:1 0 100%}.fb-ui .navbar-search-wrapper{width:100%;min-width:0}.fb-ui .navbar-center{min-width:0}.fb-ui .fb-campaign-summary small{width:100%}.fb-ui .fb-filters{align-items:stretch}.fb-ui .fb-filters>label{flex:1 0 100%}.fb-ui .fb-order-hub-grid{grid-template-columns:1fr}}
+@media(max-width:767px){.fb-ui #main #main-content{padding:20px 14px 40px}.fb-ui #main>header .navbar{padding:10px 14px}.fb-ui .fb-card-body{padding:16px}.fb-ui .fb-card-header~.fb-card-body{padding-top:16px}.fb-ui .fb-form-grid{grid-template-columns:1fr}.fb-ui .fb-page-header{align-items:flex-start}.fb-ui h1{font-size:23px}.fb-ui .btn{min-height:40px}.fb-ui .btn-sm{min-height:36px}.fb-ui .row>.col{flex:1 0 100%}.fb-ui .navbar-search-wrapper{width:100%;min-width:0}.fb-ui .navbar-center{min-width:0}.fb-ui .fb-campaign-summary small{width:100%}.fb-ui .fb-filters{align-items:stretch}.fb-ui .fb-filters>label{flex:1 0 100%}.fb-ui .fb-order-hub-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.fb-shell *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 
 .fb-shell[data-app-mode="pwa"] #main.layout-navbar{margin-left:var(--fb-rail)!important}
