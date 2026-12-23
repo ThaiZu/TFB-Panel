@@ -77,6 +77,10 @@ for (const language of ['pl','en','fr','it','nl']) {
             assert.equal(state.sent,['ACCEPTED','DELIVERED'].includes(phase));
             assert.equal(state.retry,['REJECTED','VALIDATION_REJECTED','VALIDATION_UNAVAILABLE'].includes(phase));
         }
+        const outage = window.peppolState({peppol_phase:'VALIDATION_UNAVAILABLE',peppol_validation_code:'VALIDATOR_HTTP_503'});
+        assert.ok(outage.help.includes('VALIDATOR_HTTP_503') && !outage.help.includes(labels.warning));
+        assert.ok(window.peppolState({peppol_phase:'VALIDATION_UNAVAILABLE',peppol_validation_code:'NOT_AVAILABLE_IN_PROD'}).help.includes(labels.configuration));
+        assert.ok(window.peppolState({peppol_phase:'REJECTED',peppol_provider_code:'INVALID_DOCUMENT'}).help.includes(labels.invalidHelp));
         for (const phase of ['VERIFY','CONFLICT','UNEXPECTED']) {
             assert.equal(window.peppolState({peppol_phase:phase}).retry,false);
         }
