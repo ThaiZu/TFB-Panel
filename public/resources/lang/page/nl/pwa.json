@@ -149,5 +149,9 @@
   "save_error": "Opslagfout",
   "delete_error": "Verwijderfout",
   "share_button": "Delen",
-  "click_share_instruction": "Tik op het pictogram Delen in de browserwerkbalk"
+  "click_share_instruction": "Tik op het pictogram Delen in de browserwerkbalk",
+  "edit_shift": "Dienst wijzigen",
+  "confirm_delete_shift": "Deze dienst verwijderen?",
+  "shift_deleted": "Dienst verwijderd",
+  "shift_saved": "Dienst opgeslagen"
 }

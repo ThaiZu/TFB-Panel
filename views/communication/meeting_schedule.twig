@@ -173,7 +173,7 @@
 
     if (!list) return;
 
-    const LABELS = { all: 'Wszystkie', group: '{{ translations.type_group|e("js") }}', individual: '{{ translations.type_individual|e("js") }}' };
+    const LABELS = { all: '{{ translations.meeting_filter_all|e("js") }}', group: '{{ translations.type_group|e("js") }}', individual: '{{ translations.type_individual|e("js") }}' };
 
     function applyFilter(filter) {
         const items = list.querySelectorAll('.meeting-item');

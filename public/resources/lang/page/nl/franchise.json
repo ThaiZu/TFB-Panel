@@ -269,5 +269,16 @@
     "hub_order_source": "Herkomst bestelling",
     "hub_order_source_webshop": "Webshop",
     "hub_order_source_store": "POS",
-    "hub_order_source_note": "Het herkomstfilter blijft actief wanneer u de bestelstatus wijzigt."
+    "hub_order_source_note": "Het herkomstfilter blijft actief wanneer u de bestelstatus wijzigt.",
+    "print_department_hint": "Een pagina per afdeling",
+    "print_departments": "Per afdeling",
+    "print_download": "PDF downloaden",
+    "print_from": "Vanaf",
+    "print_hint": "A4 liggend · zonder voettekst",
+    "print_layout": "Indeling",
+    "print_period": "Periode",
+    "print_shop": "Hele winkel",
+    "print_title": "Planning afdrukken",
+    "print_two_weeks": "Twee weken",
+    "print_week": "Eén week"
 }

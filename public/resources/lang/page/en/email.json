@@ -46,5 +46,8 @@
   "use_shortcout_to_paste": "Use Ctrl+V (Cmd+V on Mac) to paste.",
   "email_template_language": "Template language",
   "email_template_language_hint": "The sent version follows the recipient's language.",
-  "dutch": "Dutch"
+  "dutch": "Dutch",
+  "english": "English",
+  "french": "French",
+  "polish": "Polish"
 }

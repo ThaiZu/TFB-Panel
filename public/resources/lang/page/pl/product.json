@@ -411,5 +411,14 @@
   "price_no_blockers": "Brak blokad sprzedaży",
   "catalog_stock_heading": "Stan magazynowy",
   "search": "Szukaj produktu",
-  "clear": "Wyczyść"
+  "clear": "Wyczyść",
+  "availability_periods_hint": "Okres określa, kiedy przypisane produkty są widoczne w katalogu. Zdjęcie jest używane na przycisku filtrowania w webshopie.",
+  "period": "Okres",
+  "periods_visible": "widocznych okresów",
+  "select_all": "Zaznacz wszystkie okresy",
+  "selected_periods": "wybranych okresów",
+  "webshop_image": "Zdjęcie webshop",
+  "webshop_image_missing": "Brak przypisanego zdjęcia webshop",
+  "webshop_image_uploaded": "Zdjęcie webshop zostało przypisane",
+  "webshop_images": "Zdjęcia webshop"
 }

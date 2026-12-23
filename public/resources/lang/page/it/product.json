@@ -408,5 +408,14 @@
   "price_no_blockers": "Nessun blocco alla vendita",
   "catalog_stock_heading": "Giacenza",
   "search": "Cerca un prodotto",
-  "clear": "Cancella"
+  "clear": "Cancella",
+  "availability_periods_hint": "Un periodo determina quando i prodotti associati sono visibili nel catalogo. La sua immagine viene usata sul pulsante filtro del webshop.",
+  "period": "Periodo",
+  "periods_visible": "periodi visibili",
+  "select_all": "Seleziona tutti i periodi",
+  "selected_periods": "periodi selezionati",
+  "webshop_image": "Immagine webshop",
+  "webshop_image_missing": "Nessuna immagine webshop associata",
+  "webshop_image_uploaded": "È associata un’immagine webshop",
+  "webshop_images": "Immagini webshop"
 }

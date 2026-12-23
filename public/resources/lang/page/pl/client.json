@@ -235,5 +235,6 @@
     "offer_pdf_language": "Język oferty PDF",
     "offer_pdf_language_help": "Wybierz język dokumentu. Nazwy produktów i treść oferty pozostaną zgodne z wprowadzonymi danymi.",
     "offer_pdf_download": "Pobierz PDF",
-    "offer_pdf_cancel": "Anuluj"
+    "offer_pdf_cancel": "Anuluj",
+    "undefined_error_occurred": "Wystąpił nieoczekiwany błąd."
 }

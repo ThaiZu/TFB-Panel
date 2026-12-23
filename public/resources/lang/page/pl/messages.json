@@ -25,5 +25,15 @@
   "order_empty": "Zamówienie nie zawiera produktów.",
   "order_split_empty": "Jedna z dwóch dostaw jest pusta.",
   "order_split_failed": "Nie udało się utworzyć zamówienia w dwóch dostawach.",
-  "unexpected_error": "Wystąpił błąd: "
+  "unexpected_error": "Wystąpił błąd: ",
+  "billing_session_failed": "Nie udało się utworzyć sesji płatności.",
+  "billing_portal_failed": "Nie udało się otworzyć portalu płatności.",
+  "royalty_session_missing": "Brak identyfikatora sesji płatności.",
+  "material_order_create_failed": "Błąd tworzenia zamówienia.",
+  "sales_anomalies_load_failed": "Nie udało się pobrać alertów.",
+  "sales_anomaly_not_found": "Alert nie został znaleziony.",
+  "sales_corrections_load_failed": "Nie udało się pobrać korekt sprzedaży.",
+  "sales_correction_state_failed": "Nie udało się pobrać stanu korekty.",
+  "sales_correction_not_found": "Korekta nie została znaleziona.",
+  "vat_number_invalid": "Niepoprawny format numeru VAT (np. PL1234567890)."
 }

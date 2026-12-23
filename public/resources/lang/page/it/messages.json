@@ -25,5 +25,15 @@
   "order_empty": "L’ordine non contiene prodotti.",
   "order_split_empty": "Una delle due consegne è vuota.",
   "order_split_failed": "Non è stato possibile creare l’ordine in due consegne.",
-  "unexpected_error": "Si è verificato un errore: "
+  "unexpected_error": "Si è verificato un errore: ",
+  "billing_session_failed": "Impossibile avviare il pagamento.",
+  "billing_portal_failed": "Impossibile aprire il portale dei pagamenti.",
+  "royalty_session_missing": "Pagamento non identificato: ricomincia dalla fattura.",
+  "material_order_create_failed": "Impossibile creare l'ordine.",
+  "sales_anomalies_load_failed": "Impossibile caricare gli avvisi.",
+  "sales_anomaly_not_found": "Avviso non trovato.",
+  "sales_corrections_load_failed": "Impossibile caricare le correzioni di vendita.",
+  "sales_correction_state_failed": "Impossibile caricare lo stato della correzione.",
+  "sales_correction_not_found": "Correzione non trovata.",
+  "vat_number_invalid": "Formato della partita IVA non valido (es. BE0123456789)."
 }

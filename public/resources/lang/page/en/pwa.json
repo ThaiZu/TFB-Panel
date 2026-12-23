@@ -149,5 +149,9 @@
   "save_error": "Save error",
   "delete_error": "Delete error",
   "share_button": "Share",
-  "click_share_instruction": "Tap the Share icon in the browser toolbar"
+  "click_share_instruction": "Tap the Share icon in the browser toolbar",
+  "edit_shift": "Edit shift",
+  "confirm_delete_shift": "Delete this shift?",
+  "shift_deleted": "Shift deleted",
+  "shift_saved": "Shift saved"
 }

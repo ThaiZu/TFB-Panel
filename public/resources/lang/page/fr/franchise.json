@@ -269,5 +269,16 @@
     "hub_order_source": "Origine de la commande",
     "hub_order_source_webshop": "Boutique en ligne",
     "hub_order_source_store": "POS",
-    "hub_order_source_note": "Le filtre d’origine reste actif lorsque vous changez le statut des commandes."
+    "hub_order_source_note": "Le filtre d’origine reste actif lorsque vous changez le statut des commandes.",
+    "print_department_hint": "Une page par département",
+    "print_departments": "Par département",
+    "print_download": "Télécharger le PDF",
+    "print_from": "À partir du",
+    "print_hint": "A4 paysage · sans pied de page",
+    "print_layout": "Présentation",
+    "print_period": "Période",
+    "print_shop": "Tout le magasin",
+    "print_title": "Imprimer le planning",
+    "print_two_weeks": "Deux semaines",
+    "print_week": "Une semaine"
 }

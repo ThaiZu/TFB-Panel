@@ -334,7 +334,7 @@
             labelTotal: {{ translations.total|default("Razem")|json_encode|raw }},
             clientIndividual: {{ translations.individual_client|default("Klient indywidualny")|json_encode|raw }},
             clientBusiness: {{ translations.b2b_client|default("Klient B2B")|json_encode|raw }},
-            currency: {{ currency_symbol|default("zł")|json_encode|raw }}
+            currency: {{ currency_symbol|default("€")|json_encode|raw }}
         };
 
         let transactionPreviewModalInstance = null;

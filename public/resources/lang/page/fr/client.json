@@ -235,5 +235,6 @@
     "offer_pdf_language": "Langue de l’offre PDF",
     "offer_pdf_language_help": "Choisissez la langue du document. Les noms des produits et le contenu saisi restent inchangés.",
     "offer_pdf_download": "Télécharger le PDF",
-    "offer_pdf_cancel": "Annuler"
+    "offer_pdf_cancel": "Annuler",
+    "undefined_error_occurred": "Une erreur inattendue s'est produite."
 }

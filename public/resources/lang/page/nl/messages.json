@@ -25,5 +25,15 @@
   "order_empty": "De bestelling bevat geen producten.",
   "order_split_empty": "Een van de twee leveringen is leeg.",
   "order_split_failed": "De bestelling in twee leveringen kon niet worden aangemaakt.",
-  "unexpected_error": "Er is een fout opgetreden: "
+  "unexpected_error": "Er is een fout opgetreden: ",
+  "billing_session_failed": "Betaling kan niet worden geopend.",
+  "billing_portal_failed": "Het betaalportaal kan niet worden geopend.",
+  "royalty_session_missing": "Betaling niet herkend: begin opnieuw vanaf de factuur.",
+  "material_order_create_failed": "De bestelling kon niet worden aangemaakt.",
+  "sales_anomalies_load_failed": "De meldingen konden niet worden geladen.",
+  "sales_anomaly_not_found": "Melding niet gevonden.",
+  "sales_corrections_load_failed": "De verkoopcorrecties konden niet worden geladen.",
+  "sales_correction_state_failed": "De status van de correctie kon niet worden geladen.",
+  "sales_correction_not_found": "Correctie niet gevonden.",
+  "vat_number_invalid": "Ongeldig btw-nummer (bv. BE0123456789)."
 }

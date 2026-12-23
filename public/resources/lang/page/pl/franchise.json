@@ -269,5 +269,16 @@
     "hub_order_source": "Źródło zamówienia",
     "hub_order_source_webshop": "Sklep internetowy",
     "hub_order_source_store": "POS",
-    "hub_order_source_note": "Filtr źródła pozostaje aktywny przy zmianie statusu zamówień."
+    "hub_order_source_note": "Filtr źródła pozostaje aktywny przy zmianie statusu zamówień.",
+    "print_department_hint": "Osobna strona dla każdego działu",
+    "print_departments": "Osobno dla działów",
+    "print_download": "Pobierz PDF",
+    "print_from": "Od",
+    "print_hint": "A4 poziomo · bez stopki",
+    "print_layout": "Układ",
+    "print_period": "Okres",
+    "print_shop": "Cały sklep",
+    "print_title": "Wydruk grafiku",
+    "print_two_weeks": "Dwa tygodnie",
+    "print_week": "Tydzień"
 }

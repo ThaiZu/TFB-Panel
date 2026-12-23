@@ -97,7 +97,7 @@
 ] %}
 
 {% macro items(nodes, root, isPwa, level, permissions, translations) %}
-{% set headings = {'daily': 'Na co dzień', 'management': 'Zarządzanie', 'help': 'Pomoc i ustawienia'} %}
+{% set headings = {'daily': 'Au quotidien', 'management': 'Gestion', 'help': 'Aide et réglages'} %}
 {% set shownGroup = '' %}
 {% for node in nodes %}
     {% set canView = node.permission is not defined or node.permission in permissions %}

@@ -34,7 +34,7 @@ class SalesCorrectionController extends Controller
         $result = $this->salesCorrectionService->getList($filters);
 
         if (!($result['success'] ?? false)) {
-            $this->warnings[] = $result['description'] ?? 'Nie udało się pobrać korekt sprzedaży.';
+            $this->warnings[] = $result['description'] ?? panelMessage('sales_corrections_load_failed');
         }
 
         $this->view('sale/sales_corrections/index', [
@@ -58,7 +58,7 @@ class SalesCorrectionController extends Controller
 
         $result = $this->salesCorrectionService->getTransactionState($id);
         if (!($result['success'] ?? false)) {
-            $this->errors[] = $result['description'] ?? 'Nie udało się pobrać stanu korekty.';
+            $this->errors[] = $result['description'] ?? panelMessage('sales_correction_state_failed');
         }
 
         $this->view('sale/sales_corrections/create', [
@@ -81,7 +81,7 @@ class SalesCorrectionController extends Controller
 
         $result = $this->salesCorrectionService->getDetails($id);
         if (!($result['success'] ?? false)) {
-            $this->errors[] = $result['description'] ?? 'Korekta nie została znaleziona.';
+            $this->errors[] = $result['description'] ?? panelMessage('sales_correction_not_found');
         }
 
         $this->view('sale/sales_corrections/details', [

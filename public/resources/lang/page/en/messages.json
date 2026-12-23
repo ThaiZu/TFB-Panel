@@ -25,5 +25,15 @@
   "order_empty": "The order contains no products.",
   "order_split_empty": "One of the two deliveries is empty.",
   "order_split_failed": "The order in two deliveries could not be created.",
-  "unexpected_error": "Something went wrong: "
+  "unexpected_error": "Something went wrong: ",
+  "billing_session_failed": "Unable to start the payment.",
+  "billing_portal_failed": "Unable to open the payment portal.",
+  "royalty_session_missing": "Payment not identified: start again from the invoice.",
+  "material_order_create_failed": "The order could not be created.",
+  "sales_anomalies_load_failed": "The alerts could not be loaded.",
+  "sales_anomaly_not_found": "Alert not found.",
+  "sales_corrections_load_failed": "The sales corrections could not be loaded.",
+  "sales_correction_state_failed": "The correction status could not be loaded.",
+  "sales_correction_not_found": "Correction not found.",
+  "vat_number_invalid": "Invalid VAT number format (e.g. BE0123456789)."
 }

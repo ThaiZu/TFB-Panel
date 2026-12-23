@@ -235,5 +235,6 @@
     "offer_pdf_language": "Lingua dell’offerta PDF",
     "offer_pdf_language_help": "Scegli la lingua del documento. I nomi dei prodotti e i contenuti inseriti restano invariati.",
     "offer_pdf_download": "Scarica PDF",
-    "offer_pdf_cancel": "Annulla"
+    "offer_pdf_cancel": "Annulla",
+    "undefined_error_occurred": "Si è verificato un errore imprevisto."
 }

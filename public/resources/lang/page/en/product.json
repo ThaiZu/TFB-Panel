@@ -411,5 +411,14 @@
   "price_no_blockers": "No sales blockers",
   "catalog_stock_heading": "Stock level",
   "search": "Search for a product",
-  "clear": "Clear"
+  "clear": "Clear",
+  "availability_periods_hint": "A period decides when assigned products are visible in the catalogue. Its image is used on the webshop filter button.",
+  "period": "Period",
+  "periods_visible": "visible periods",
+  "select_all": "Select all periods",
+  "selected_periods": "selected periods",
+  "webshop_image": "Webshop image",
+  "webshop_image_missing": "No webshop image is assigned",
+  "webshop_image_uploaded": "A webshop image is assigned",
+  "webshop_images": "Webshop images"
 }

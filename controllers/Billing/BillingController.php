@@ -54,7 +54,7 @@ class BillingController extends Controller
         if ($url) {
             $this->json(['url' => $url])->send();
         } else {
-            $message = $result['description'] ?? ($result['data']['message'] ?? 'Nie udało się utworzyć sesji płatności.');
+            $message = $result['description'] ?? ($result['data']['message'] ?? panelMessage('billing_session_failed'));
             $this->json(['error' => $message], 422)->send();
         }
         exit;
@@ -76,7 +76,7 @@ class BillingController extends Controller
         if ($url) {
             $this->json(['url' => $url])->send();
         } else {
-            $message = $result['description'] ?? ($result['data']['message'] ?? 'Nie udało się otworzyć portalu płatności.');
+            $message = $result['description'] ?? ($result['data']['message'] ?? panelMessage('billing_portal_failed'));
             $this->json(['error' => $message], 422)->send();
         }
         exit;

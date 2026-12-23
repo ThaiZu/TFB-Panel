@@ -46,5 +46,8 @@
   "use_shortcout_to_paste": "Gebruik Ctrl+V (Cmd+V op Mac) om te plakken.",
   "email_template_language": "Taal van het sjabloon",
   "email_template_language_hint": "De verzonden versie volgt de taal van de ontvanger.",
-  "dutch": "Nederlands"
+  "dutch": "Nederlands",
+  "english": "Engels",
+  "french": "Frans",
+  "polish": "Pools"
 }

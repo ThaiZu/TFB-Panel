@@ -324,7 +324,7 @@ class ClientController extends Controller
             return;
         }
         if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,12}$/', $vatNumber)) {
-            $this->json(['success' => false, 'message' => 'Niepoprawny format numeru VAT (np. PL1234567890).'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('vat_number_invalid')], 422)->send();
             return;
         }
         $resp = $this->b2bClientService->vatLookup($shopId, $vatNumber);
@@ -349,7 +349,7 @@ class ClientController extends Controller
             return;
         }
         if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,12}$/', $vatNumber)) {
-            $this->json(['success' => false, 'message' => 'Niepoprawny format numeru VAT (np. PL1234567890).'], 422)->send();
+            $this->json(['success' => false, 'message' => panelMessage('vat_number_invalid')], 422)->send();
             return;
         }
         $resp = $this->b2bClientService->createFromVat($shopId, $vatNumber);

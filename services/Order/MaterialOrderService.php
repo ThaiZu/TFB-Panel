@@ -102,7 +102,7 @@ class MaterialOrderService {
                 return [
                     'ok'      => false,
                     'code'    => $resp['code'] ?? 500,
-                    'message' => $resp['description'] ?? 'Błąd tworzenia zamówienia.',
+                    'message' => $resp['description'] ?? panelMessage('material_order_create_failed'),
                 ];
             }
 

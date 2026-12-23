@@ -46,5 +46,8 @@
   "use_shortcout_to_paste": "Użyj skrótu Ctrl+V (Cmd+V na Mac) aby wkleić.",
   "email_template_language": "Język szablonu",
   "email_template_language_hint": "Wiadomość zostanie wysłana w wersji zgodnej z językiem odbiorcy.",
-  "dutch": "Niderlandzki"
+  "dutch": "Niderlandzki",
+  "english": "Angielski",
+  "french": "Francuski",
+  "polish": "Polski"
 }

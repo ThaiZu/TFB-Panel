@@ -25,5 +25,15 @@
   "order_empty": "La commande ne contient aucun produit.",
   "order_split_empty": "Une des deux livraisons est vide.",
   "order_split_failed": "La commande en deux livraisons n’a pas pu être créée.",
-  "unexpected_error": "Une erreur est survenue : "
+  "unexpected_error": "Une erreur est survenue : ",
+  "billing_session_failed": "Impossible d'ouvrir le paiement.",
+  "billing_portal_failed": "Impossible d'ouvrir le portail de paiement.",
+  "royalty_session_missing": "Paiement non identifié : recommencez depuis la facture.",
+  "material_order_create_failed": "La commande n'a pas pu être créée.",
+  "sales_anomalies_load_failed": "Les alertes n'ont pas pu être chargées.",
+  "sales_anomaly_not_found": "Alerte introuvable.",
+  "sales_corrections_load_failed": "Les corrections de ventes n'ont pas pu être chargées.",
+  "sales_correction_state_failed": "L'état de la correction n'a pas pu être chargé.",
+  "sales_correction_not_found": "Correction introuvable.",
+  "vat_number_invalid": "Format de numéro de TVA incorrect (ex. BE0123456789)."
 }

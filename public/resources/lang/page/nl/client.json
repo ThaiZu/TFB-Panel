@@ -235,5 +235,6 @@
     "offer_pdf_language": "Taal van de offerte-PDF",
     "offer_pdf_language_help": "Kies de documenttaal. Productnamen en ingevoerde inhoud blijven ongewijzigd.",
     "offer_pdf_download": "PDF downloaden",
-    "offer_pdf_cancel": "Annuleren"
+    "offer_pdf_cancel": "Annuleren",
+    "undefined_error_occurred": "Er is een onverwachte fout opgetreden."
 }

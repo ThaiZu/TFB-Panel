@@ -32,7 +32,7 @@ class SalesAnomalyController extends Controller
         ];
 
         if (!($result['success'] ?? false)) {
-            $this->warnings[] = $result['description'] ?? 'Nie udało się pobrać alertów.';
+            $this->warnings[] = $result['description'] ?? panelMessage('sales_anomalies_load_failed');
         }
 
         $this->view('sale/sales_anomalies', $data);
@@ -84,7 +84,7 @@ class SalesAnomalyController extends Controller
             $data['scoreBreakdown'] = $this->salesAnomalyService->extractScoreBreakdown($result['alert']);
             $data['skippedScoringComponents'] = $this->salesAnomalyService->extractSkippedScoringComponents($result['alert']);
         } else {
-            $this->errors[] = $result['description'] ?? 'Alert nie został znaleziony.';
+            $this->errors[] = $result['description'] ?? panelMessage('sales_anomaly_not_found');
         }
 
         $this->view('sale/sales_anomaly_details', $data);

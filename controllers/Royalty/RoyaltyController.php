@@ -150,7 +150,7 @@ class RoyaltyController extends Controller
         $sessionId = $_GET['session_id'] ?? null;
 
         if (!$sessionId) {
-            redirect('/royalties/invoices/' . $id . '?error=Brak+identyfikatora+sesji+platnosci');
+            redirect('/royalties/invoices/' . $id . '?error=' . rawurlencode(panelMessage('royalty_session_missing')));
         }
 
         $result = $this->safeFetch(

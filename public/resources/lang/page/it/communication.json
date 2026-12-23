@@ -38,5 +38,6 @@
   "in_days_suffix": "giorni",
   "show_all_upcoming": "Mostra tutti i prossimi",
   "filter_group_meetings": "Filtro: riunioni di gruppo",
-  "filter_individual_meetings": "Filtro: riunioni individuali"
+  "filter_individual_meetings": "Filtro: riunioni individuali",
+  "meeting_filter_all": "Tutte"
 }

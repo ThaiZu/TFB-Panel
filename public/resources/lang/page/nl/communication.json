@@ -38,5 +38,6 @@
   "in_days_suffix": "dagen",
   "show_all_upcoming": "Alle komende tonen",
   "filter_group_meetings": "Filter: groepsvergaderingen",
-  "filter_individual_meetings": "Filter: individuele vergaderingen"
+  "filter_individual_meetings": "Filter: individuele vergaderingen",
+  "meeting_filter_all": "Alle"
 }

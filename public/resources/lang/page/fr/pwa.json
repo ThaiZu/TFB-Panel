@@ -149,5 +149,9 @@
   "save_error": "Erreur d'enregistrement",
   "delete_error": "Erreur de suppression",
   "share_button": "Partager",
-  "click_share_instruction": "Touchez l'icône Partager dans la barre d'outils du navigateur"
+  "click_share_instruction": "Touchez l'icône Partager dans la barre d'outils du navigateur",
+  "edit_shift": "Modifier le quart",
+  "confirm_delete_shift": "Supprimer ce quart ?",
+  "shift_deleted": "Quart supprimé",
+  "shift_saved": "Quart enregistré"
 }

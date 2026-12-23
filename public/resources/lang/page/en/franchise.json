@@ -269,5 +269,16 @@
     "hub_order_source": "Order source",
     "hub_order_source_webshop": "Webshop",
     "hub_order_source_store": "POS",
-    "hub_order_source_note": "The source filter remains active when you change the order status."
+    "hub_order_source_note": "The source filter remains active when you change the order status.",
+    "print_department_hint": "One page per department",
+    "print_departments": "By department",
+    "print_download": "Download PDF",
+    "print_from": "From",
+    "print_hint": "A4 landscape · no footer",
+    "print_layout": "Layout",
+    "print_period": "Period",
+    "print_shop": "Whole shop",
+    "print_title": "Print schedule",
+    "print_two_weeks": "Two weeks",
+    "print_week": "One week"
 }

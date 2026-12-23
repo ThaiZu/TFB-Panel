@@ -149,5 +149,9 @@
   "save_error": "Errore di salvataggio",
   "delete_error": "Errore di eliminazione",
   "share_button": "Condividi",
-  "click_share_instruction": "Tocca l'icona Condividi nella barra degli strumenti del browser"
+  "click_share_instruction": "Tocca l'icona Condividi nella barra degli strumenti del browser",
+  "edit_shift": "Modifica turno",
+  "confirm_delete_shift": "Eliminare questo turno?",
+  "shift_deleted": "Turno eliminato",
+  "shift_saved": "Turno salvato"
 }
