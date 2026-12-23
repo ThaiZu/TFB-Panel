@@ -47,6 +47,12 @@ class DailySalesExportRepository
         return array_map(self::rowsOf(...), $this->read(['employees' => "/shops/$shop/employees", 'catalogue' => "/shops/$shop/products/available"], 40));
     }
 
+    /** The products of the shop; null when they could not be read. */
+    public function catalogue(int $shop): ?array
+    {
+        return self::rowsOf($this->read(['catalogue' => "/shops/$shop/products/available"], 40)['catalogue']);
+    }
+
     /** Tickets with their products, by id. A ticket that could not be read is absent. */
     public function ticketDetails(int $shop, array $ids): array
     {
