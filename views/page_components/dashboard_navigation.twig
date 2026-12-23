@@ -52,8 +52,8 @@
     {key: 'production', icon: 'oven', url: '/production/weekly-template', tabs: [
       {key: 'pr_settings', url: '/production?page=params'}, {key: 'pr_week', url: '/production/weekly-template'}, {key: 'pr_plan', url: '/production?page=plan'},
       {key: 'pr_closing', url: '/production?page=closing'}, {key: 'pr_returns', url: '/production/reconciliation'}, {key: 'pr_ovens', url: '/production?page=ovens'}]},
-    {key: 'tasks', icon: 'check'},
-    {key: 'actions', icon: 'flag'},
+    {key: 'tasks', icon: 'check', fr: '/tasks/today'},
+    {key: 'actions', icon: 'flag', fr: '/tasks/action-plan'},
     {key: 'idle', icon: 'clock', fr: '/statistics/idle-times'},
     {key: 'team', icon: 'team', tabs: [
       {key: 'team_roles', url: '/team/manage?tab=responsibility'}, {key: 'team_schedule', url: '/team/manage?tab=schedule'},
@@ -66,7 +66,7 @@
     {key: 'members', icon: 'people', url: '/client-orders/delivery-routes?tab=clients'}
   ]},
   {key: 'g_figures', items: [
-    {key: 'briefing', icon: 'cal'},
+    {key: 'briefing', icon: 'cal', fr: '/statistics/briefing'},
     {key: 'week', icon: 'cal', fr: '/statistics/week'},
     {key: 'month', icon: 'cal_days', fr: '/statistics/month'},
     {key: 'year', icon: 'trend', fr: '/statistics/year'},

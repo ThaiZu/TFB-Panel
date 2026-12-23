@@ -1,5 +1,5 @@
 <?php
-/** Orders, deliveries, production, till, invoices, costs, royalties, reports, products, purchases, clients, offers, team, marketing, online shop, support, settings, sales figures and analysis screens of the new shell: behind the switch, French only, one shop, protected writes. */
+/** Orders, deliveries, production, till, invoices, costs, royalties, reports, products, purchases, clients, offers, team, marketing, online shop, support, settings, sales figures, analysis, task and briefing screens of the new shell: behind the switch, French only, one shop, protected writes. */
 $root = dirname(__DIR__, 2);
 define('ROOT', '/panel');
 require $root . '/public/vendor/autoload.php';
@@ -38,7 +38,7 @@ $check($data['screenConfig']['page'] === 'sites' && $data['screenConfig']['shop'
 $check($data['screenConfig']['date'] === null && $data['screenConfig']['route'] === null, 'Invalid parameters are dropped');
 $check(Screen::deliveries(['x'])['screenConfig']['page'] === 'tournees', 'An unknown tab opens the routes');
 foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'royalties', 'reports', 'products', 'materials', 'supplier-orders', 'stock', 'complaints',
-    'clients', 'offers', 'competitors', 'team', 'marketing', 'webshop', 'support', 'settings', 'figures', 'growth', 'analysis', 'qr'] as $screen) {
+    'clients', 'offers', 'competitors', 'team', 'marketing', 'webshop', 'support', 'settings', 'figures', 'growth', 'analysis', 'qr', 'tasks', 'action-plan', 'briefing'] as $screen) {
     foreach (array_merge(...array_values(array_intersect_key(Screen::data($screen, 'pdb_orders'), ['screenStyles' => 1, 'screenScripts' => 1]))) as $asset) {
         $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
     }
@@ -104,7 +104,7 @@ $check(isset(Screen::data('webshop', 'pdb_webshop', 'reglages')['specialDays']),
 $check(str_contains(file_get_contents($root . '/controllers/Statistics/SalesStatisticsController.php'), "ShopDashboardScreen::data('figures', 'pdb_ops', 'ops')"), 'The day opens the new screen');
 $check(Screen::data('figures', 'pdb_ops', 'ops')['screenClassic'] !== null && Screen::data('figures', 'pdb_week', 'semaine')['screenClassic'] === null, 'Only the day has a previous page');
 $dispatcher = FastRoute\simpleDispatcher(require $root . '/core/Routes/Franchise/ShopDashboardRoutes.php');
-foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes'] as $path) {
+foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes', '/tasks/today', '/tasks/action-plan', '/statistics/briefing'] as $path) {
     $check($dispatcher->dispatch('GET', $path)[0] === FastRoute\Dispatcher::FOUND, "Page $path");
 }
 $menu = file_get_contents($root . '/views/page_components/dashboard_navigation.twig');
