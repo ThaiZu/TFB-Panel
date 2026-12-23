@@ -7,7 +7,7 @@
 {% block content %}
 <div id="sd" data-shop-name="{{ shopContext.shop_name|default('') }}"{% if screenConfig.tabs %} data-tabs{% endif %}>
     <div data-sd-screen><p class="sd-wait">{{ translations.pdb_loading }}</p></div>
-    <p class="sd-classic"><a href="?{{ screenClassic }}">{{ translations.pdb_previous_page }}</a></p>
+    {% if screenClassic %}<p class="sd-classic"><a href="?{{ screenClassic }}">{{ translations.pdb_previous_page }}</a></p>{% endif %}
 </div>
 {% if specialDays|default(null) %}
 <div data-webshop-settings data-special-days-host data-endpoint="{{ root }}/ajax/webshop/settings" hidden>

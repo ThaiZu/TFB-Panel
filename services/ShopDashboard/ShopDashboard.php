@@ -7,7 +7,7 @@ use App\User\Core\ApiClient;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings, sales figures).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -25,7 +25,8 @@ final class ShopDashboard
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
-            'staff', 'team', 'team_record', 'team_data', 'offers', 'offers_data', 'files'] as $module) {
+            'staff', 'team', 'team_record', 'team_data', 'offers', 'offers_data', 'files',
+            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -48,7 +49,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }

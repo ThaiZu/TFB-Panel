@@ -33,7 +33,14 @@ final class ShopDashboardScreen
         'webshop' => ['webshop'],
         'support' => ['support'],
         'settings' => ['settings'],
+        'figures' => ['figures'],
+        'growth' => ['document', 'products', 'figures'],
+        'analysis' => ['document', 'analysis'],
+        'qr' => ['qrcodes'],
     ];
+    /** Pages without a previous version in the Panel; the day keeps its own. */
+    private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement'];
+    private const NEW_SCREENS = ['analysis', 'qr'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
         'till' => ['tickets' => '/transactions', 'corrections' => '/sales-corrections', 'controle' => '/sales-anomalies'],
@@ -41,7 +48,7 @@ final class ShopDashboardScreen
             'documents' => '/Document/invoice/overview', 'peppol' => '/invoices/peppol-status'],
         'reports' => ['jour' => '/reports/sales/daily', 'mois' => '/reports/sales/monthly', 'periode' => '/reports/sales/range', 'marge' => '/reports/sales/margin',
             'efficacite' => '/analysis/revenue', 'objectifs' => '/analysis/targets', 'reseau' => '/analysis/insights'],
-        'products' => ['tarifs' => '/products/price-list', 'caisse' => '/products/sale-diagnostics', 'periodes' => '/product-availability-periods',
+        'products' => ['developpement' => '/products/growth', 'tarifs' => '/products/price-list', 'caisse' => '/products/sale-diagnostics', 'periodes' => '/product-availability-periods',
             'stock' => '/products/stock', 'pertes' => '/products/waste'],
         'materials' => ['matieres' => '/materials', 'tarifs' => '/materials/price-list'],
         'supplier-orders' => ['cours' => '/material-orders/pending', 'nouvelle' => '/material-orders/new', 'recues' => '/material-orders/realised',
@@ -85,7 +92,7 @@ final class ShopDashboardScreen
             'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js'] : []),
                 ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen]])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
-            'screenClassic' => http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
+            'screenClassic' => in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
             'screenConfig' => [
                 'screen' => $screen, 'page' => $page, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
                 'date' => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : null,
@@ -96,11 +103,13 @@ final class ShopDashboardScreen
                     'caisse' => ROOT . '/sales-corrections', 'tickets' => ROOT . '/transactions', 'clients' => ROOT . '/b2b/clients',
                     'offres' => ROOT . '/Offer/manage', 'factures' => ROOT . '/invoices/generated', 'boutique' => ROOT . '/webshop/settings',
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
+                    'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
+                    'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth',
                     'export' => ROOT . '/reports/sales/daily?classic=1'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
-                'reader' => ROOT . '/assets/vendors/zxing/',
+                'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,
-                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen] ?? [])),
+                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
             ],
         ];
     }

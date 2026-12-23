@@ -242,3 +242,68 @@ function phLignesPanel(mixed $r): array
     foreach ($out as $k => $l) { $out[$k]['montant'] = round($l['montant'], 2); }
     return array_values($out);
 }
+
+/**
+ * Les champs du P&L d'une ligne (un jour, une semaine, un mois), hors TVA : du CA encaissé (TTC) et de sa part de TVA,
+ * du coût matière, des invendus, de la main-d'œuvre et des frais tels que saisis (avec la part hors TVA des frais).
+ * Les pourcentages se rapportent au CA hors TVA. Le résultat n'existe que si matière, main-d'œuvre et frais sont connus.
+ */
+function phPnl(float $ttc, float $partTva, ?float $fc, ?float $inv, ?float $labour, ?float $ohSaisi, ?float $partFrais): array
+{
+    $ht = $ttc * (1 - $partTva);
+    $oh = $ohSaisi === null ? null : $ohSaisi * ($partFrais ?? 1.0);
+    $mb = $fc !== null ? $ht - $fc : null;
+    $net = ($mb !== null && $labour !== null && $oh !== null) ? $mb - ($inv ?? 0.0) - $labour - $oh : null;
+    $pct = static fn (?float $v): ?float => ($v !== null && $ht > 0) ? round($v / $ht * 100, 1) : null;
+    return ['caHt' => round($ht, 2), 'tva' => round($ttc - $ht, 2), 'tvaPart' => round($partTva * 100, 2),
+        'coutMatiere' => $fc !== null ? round($fc, 2) : null, 'coutMatierePct' => $pct($fc),
+        'margeBrute' => $mb !== null ? round($mb, 2) : null, 'margeBrutePct' => $pct($mb),
+        'invendusPct' => $inv !== null ? $pct($inv) : null,
+        'labour' => $labour !== null ? round($labour, 2) : null, 'labourPct' => $pct($labour),
+        'overhead' => $oh !== null ? round($oh, 2) : null, 'overheadPct' => $pct($oh),
+        'overheadSaisi' => $ohSaisi !== null ? round($ohSaisi, 2) : null,
+        'overheadTva' => ($ohSaisi !== null && $oh !== null) ? round($ohSaisi - $oh, 2) : null,
+        'net' => $net !== null ? round($net, 2) : null, 'netPct' => $pct($net)];
+}
+
+/**
+ * La part de la journée d'ouverture écoulée, de 0 à 1 : (maintenant − ouverture) ÷ (fermeture − ouverture), en heures
+ * décimales à l'heure de Bruxelles ($maintenant : 11 h 07 = 11 + 7/60). Les heures sont les habituelles du profil horaire
+ * (`ouvertureHabituelle`, `fermetureHabituelle` de /exploitation/jour). Null sans heures habituelles : pas de prorata.
+ */
+function phPartJournee(float $maintenant, ?int $ouverture, ?int $fermeture): ?float
+{
+    if ($ouverture === null || $fermeture === null || $fermeture <= $ouverture) { return null; }
+    return max(0.0, min(1.0, ($maintenant - $ouverture) / ($fermeture - $ouverture)));
+}
+
+/**
+ * Le P&L du jour est-il provisoire ? Aujourd'hui seulement (à Bruxelles), tant que la journée n'est pas finie : avant la
+ * fermeture habituelle, ou jusqu'à minuit pour un magasin sans profil horaire (pas de prorata, mais la journée continue).
+ */
+function phProvisoire(bool $aujourdhui, ?float $part): bool
+{
+    return $aujourdhui && ($part === null || $part < 1.0);
+}
+
+/**
+ * Le personnel des heures déjà faites au planning, à l'heure dite ($maintenant, heures décimales à Bruxelles) : pour
+ * chaque service d'un salarié (ni franchisé, ni absence, comme `planningCout`), son coût × la part du service déjà faite.
+ * $planning : les lignes de `planning[]` (`debut`, `fin` « HH:MM », `cout`, `franchise`/`horsPnl`, `absence`). Null quand
+ * aucun service n'a de coût (pas de planning, taux inconnus) : le personnel du jour × la part de la journée sert alors.
+ */
+function phLabourFait(array $planning, float $maintenant): ?float
+{
+    $hm = static function (mixed $v): ?float {
+        return is_string($v) && preg_match('/^(\d{1,2}):(\d{2})/', $v, $m) ? (int) $m[1] + (int) $m[2] / 60 : null;
+    };
+    $fait = 0.0; $vus = 0;
+    foreach ($planning as $p) {
+        if (!is_array($p) || !empty($p['franchise']) || !empty($p['horsPnl']) || !empty($p['absence'])) { continue; }
+        $d = $hm($p['debut'] ?? null); $f = $hm($p['fin'] ?? null);
+        if ($d === null || $f === null || $f <= $d || !is_numeric($p['cout'] ?? null)) { continue; }
+        $vus++;
+        $fait += (float) $p['cout'] * max(0.0, min($f, $maintenant) - $d) / ($f - $d);
+    }
+    return $vus > 0 ? round($fait, 2) : null;
+}

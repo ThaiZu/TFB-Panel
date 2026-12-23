@@ -30,8 +30,10 @@ final class ShopDashboardController extends Controller
         try {
             $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
             $this->open($method !== 'GET' ? $this->body(in_array($path, self::PHOTO_PATHS, true) ? self::MAX_PHOTO_BODY : self::MAX_BODY) : []);
+            // The screens of figures read several addresses at once: none waits for the session of the other.
+            if ($method === 'GET') session_write_close();
             set_time_limit(180);
-            $path = '/' . $area . '/' . $path;
+            $path = ($area === '' ? '' : '/' . $area) . '/' . $path;
             if ($method === 'POST' && $path === '/dashboard/clients/bureaux/pdf') return $this->officeDocument();
             http_response_code(200);
             $answer = ShopDashboard::handle($method, $path);
@@ -40,6 +42,10 @@ final class ShopDashboardController extends Controller
     }
 
     public function offers(string $path): mixed { return $this->data($path, 'exploitation'); }
+
+    /** The sales figures keep the addresses of the shop dashboard: /ventes, /analyse, /stores, /production and /plan. */
+    public function figures(string $area, string $path): mixed { return $this->data($path, $area); }
+    public function yearPlan(): mixed { return $this->data('plan', ''); }
 
     /** The documents of these screens are the Panel's own; the two period reports come straight from TF Buddy. */
     public function document(string $module): mixed

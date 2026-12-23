@@ -85,3 +85,50 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 #sd .eqp-rs-b{max-width:100%;height:auto;flex-wrap:wrap}
 #sd .cpg section:has(>.cai-mini),#sd .cpg .card:has(.cai-mini){overflow-x:auto}
 }
+/* Figures: the date of the page and its reading, on one line */
+#sd .sd-fig-outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 14px;font-size:12.5px}
+#sd .sd-fig-outils label{color:var(--muted)}
+#sd .sd-fig-outils input{width:auto;border:1px solid var(--line);border-radius:8px;background:#fff;padding:7px 10px;font:inherit}
+#sd .sd-fig-outils .lu{margin-left:auto;color:var(--muted)}
+#sd .an-soon{margin:0;color:var(--muted);opacity:.8}
+#sd .sd-qr-soon{opacity:.55}
+/* Same for the curves of the figures and of the analysis: each stroke is the drawing's own */
+#sd .sd-fig svg,#sd .an-svg,#sd #db-pd svg,#sd #db-stk svg{stroke:none}
+#sd .sd-fig>.sd-soon-card,#sd .qb-plus~.sd-soon-card{margin-top:14px}
+@media (max-width:760px){
+#sd [class*="an-g"],#sd .an-ligne,#sd .an-pers,#sd .an-bloc{min-width:0;max-width:100%}
+#sd .an-ligne>*,#sd .an-pers>*{min-width:0;max-width:100%}
+#sd .an-seg--p{flex-wrap:wrap;border-radius:var(--radius-md,10px)}
+#sd .an-t{display:block;overflow-x:auto;max-width:100%}
+#sd #db-pd table{display:block;overflow-x:auto;max-width:100%}
+}
+@media (max-width:760px){
+#sd .an-racine .an-fam{grid-template-columns:minmax(0,1fr) 56px 46px 62px;gap:6px}
+#sd .an-racine .an-fam .br{display:none}
+#sd .ac-b{max-width:100%;height:auto;white-space:normal;text-align:left}
+#sd .ac-b>*{min-width:0}
+#sd .an-racine .an-eq{flex-wrap:wrap}
+#sd .an-racine .an-eq span{flex:1 1 72px}
+#sd #db-pd .pd-prods th,#sd #db-pd .pd-prods td{padding-left:4px;padding-right:4px}
+#sd #db-pd .fi-bd{min-width:0;overflow-x:hidden}
+}
+@media (max-width:760px){
+#sd .db-frise .fr-r{overflow-x:auto;scroll-snap-type:x proximity}
+#sd .db-frise .fr-c{flex:1 0 76px;overflow:hidden;scroll-snap-align:center}
+#sd .db-frise .fr-c .n em{display:none}
+#sd .db-frise .fr-fl{flex:none}
+#sd .tm-r1{grid-template-columns:auto minmax(0,1fr)}
+#sd .tm-r1>.tm-q{grid-column:1 / -1;padding:10px 0 0;border-left:0;border-top:1px solid var(--line)}
+#sd .tm-r1>.tm-q:nth-child(-n+2){grid-column:auto;padding:0;border-top:0}
+#sd .tm-l{grid-template-columns:32px minmax(0,1fr) 48px;gap:6px}
+#sd .tm-l>:nth-child(4){display:none}
+#sd .tm-min,#sd .tm-min-ax{gap:0}
+#sd .tm-min i{border-radius:0;font-size:0}
+#sd .tm-leg-r{margin-left:0;flex-wrap:wrap;white-space:normal}
+#sd .db-ent:not(.db-acc.pro *),#sd .db-al:not(.db-acc.pro *){grid-template-columns:20px minmax(0,1fr) 58px 42px 58px 42px;gap:6px}
+#sd .db-ent:not(.db-acc.pro *)>:nth-child(3),#sd .db-al:not(.db-acc.pro *)>:nth-child(3),#sd .db-ent:not(.db-acc.pro *)>:nth-child(8),#sd .db-al:not(.db-acc.pro *)>:nth-child(8){display:none}
+#sd .qrm-carte{grid-column:1 / -1}
+}
+@media (max-width:760px){
+#sd .qb-jl span:nth-child(n+8):not(:has(small)):nth-child(even){visibility:hidden}
+}

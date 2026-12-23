@@ -5,6 +5,7 @@ namespace App\User\Controllers\Statistics;
 use App\User\Controllers\Controller;
 use App\User\Core\ServiceFactory;
 use App\User\Services\SalesStatisticsService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 
@@ -24,6 +25,7 @@ class SalesStatisticsController extends Controller
     {
         $date = $_GET['date'] ?? date('Y-m-d');
         if (!$this->validDate($date)) return $this->invalid();
+        if ($screen = ShopDashboardScreen::data('figures', 'pdb_ops', 'ops')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view('statistic/sales', ['action'=>null, 'selected_date'=>$date, 'dashboard_version'=>substr(hash('sha256', hash_file('sha256', __DIR__.'/../../public/assets/js/statistic/sales-dashboard.js').hash_file('sha256', __DIR__.'/../../public/assets/js/statistic/cost-warnings.js').hash_file('sha256', __DIR__.'/../../public/assets/css/statistic/sales-dashboard.css')), 0, 12)]);
     }
 

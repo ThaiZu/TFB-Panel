@@ -4,88 +4,9 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 /*
- * Ported from the shop dashboard (consultant_BO: panel/src/temps_morts.php, panel/src/tfb_appel.php, panel/src/tfb_magasin.php, shared/src/doc.php, shared/src/resultat.php, shared/src/tva_ligne.php).
+ * Ported from the shop dashboard (consultant_BO: panel/src/tfb_appel.php, panel/src/tfb_magasin.php, shared/src/doc.php, shared/src/endpoints.php, shared/src/resultat.php, shared/src/tva_ligne.php).
  * Same rules and same answers; every call to TF Buddy goes through gateway.php.
  */
-
-const TM_ISOLE = 45;
-
-/** Les heures des tickets d'une liste du panel, en secondes depuis minuit, triées. */
-function tmDuListe(array $liste, ?string $jour = null): array
-{
-    $t = []; $pro = 0;
-    foreach (analyseListe($liste) as $x) {
-        if (!is_array($x)) { continue; }
-        $ts = (string) ($x['insert_timestamp'] ?? '');
-        if (!preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})(?::(\d{2}))?/', $ts, $m)) { continue; }
-        // Un ticket d'un autre jour (passé minuit, liste mal bornée) ne compte pas dans celui-ci.
-        if ($jour !== null && $m[1] !== $jour) { continue; }
-        $t[] = 3600 * (int) $m[2] + 60 * (int) $m[3] + (int) ($m[4] ?? 0);
-        if (!empty($x['is_client_b2b'])) { $pro++; }
-    }
-    sort($t);
-    return ['q' => time(), 't' => $t, 'pro' => $pro];
-}
-
-/** « 15:07 » depuis des secondes. */
-function tmHm(int $s): string
-{
-    return sprintf('%02d:%02d', intdiv($s, 3600), intdiv($s % 3600, 60));
-}
-
-/**
- * La mesure d'une journée : ses tickets (secondes, triés), un seuil en minutes.
- * `$detail` ajoute les tickets et les trous un par un (le jour regardé ; pas la semaine).
- */
-function tmMesure(array $t, int $seuil, bool $detail = false): array
-{
-    $t = array_values(array_map('intval', $t));
-    sort($t);
-    $n0 = count($t);
-    // Les bords : un ticket isolé avant le premier client ou après le dernier ne compte pas.
-    $i0 = 0; $i1 = $n0 - 1; $iso = TM_ISOLE * 60;
-    while ($i1 - $i0 >= 1 && $t[$i0 + 1] - $t[$i0] >= $iso) { $i0++; }
-    while ($i1 - $i0 >= 1 && $t[$i1] - $t[$i1 - 1] >= $iso) { $i1--; }
-    $u = $n0 > 0 ? array_slice($t, $i0, $i1 - $i0 + 1) : [];
-    $n = count($u);
-    if ($n < 2) { return ['ferme' => true, 'tickets' => $n0]; }
-    $deb = $u[0]; $fin = $u[$n - 1]; $S = $seuil * 60;
-    $H = [];
-    for ($h = intdiv($deb, 3600); $h <= intdiv($fin, 3600); $h++) {
-        $H[$h] = ['ouvert' => max(0, min($fin, ($h + 1) * 3600) - max($deb, $h * 3600)), 'mort' => 0, 'nb' => 0, 'tk' => 0];
-    }
-    foreach ($u as $x) { $H[intdiv($x, 3600)]['tk']++; }
-    $trous = []; $mort = 0; $long = [0, $deb, $deb];
-    for ($i = 0; $i + 1 < $n; $i++) {
-        $a = $u[$i]; $b = $u[$i + 1]; $g = $b - $a;
-        if ($g > $long[0]) { $long = [$g, $a, $b]; }
-        if ($g < $S) { continue; }
-        $trous[] = [$a, $b]; $mort += $g;
-        $H[intdiv($a, 3600)]['nb']++;
-        // Les minutes du trou, réparties sur les heures qu'il traverse.
-        for ($h = intdiv($a, 3600); $h * 3600 < $b; $h++) {
-            $o = min($b, ($h + 1) * 3600) - max($a, $h * 3600);
-            if ($o > 0) { $H[$h]['mort'] += $o; }
-        }
-    }
-    $ouvert = $fin - $deb;
-    $heures = [];
-    foreach ($H as $h => $x) {
-        $heures[(string) $h] = ['ouvert' => round($x['ouvert'] / 60, 1), 'mort' => round($x['mort'] / 60, 1),
-            'pct' => $x['ouvert'] > 0 ? round(100 * $x['mort'] / $x['ouvert'], 1) : null, 'nb' => $x['nb'], 'tk' => $x['tk']];
-    }
-    $r = ['ferme' => false, 'tickets' => $n0, 'isoles' => $n0 - $n, 'debut' => tmHm($deb), 'fin' => tmHm($fin),
-        'ouvert' => (int) round($ouvert / 60), 'nb' => count($trous), 'mort' => (int) round($mort / 60),
-        'pct' => $ouvert > 0 ? round(100 * $mort / $ouvert, 1) : null,
-        'plusLong' => ['min' => round($long[0] / 60, 1), 'de' => tmHm($long[1]), 'a' => tmHm($long[2])],
-        'heures' => (object) $heures];
-    if ($detail) {
-        $r['ticks'] = $u;
-        $r['trous'] = $trous;
-        $r['ecartes'] = array_values(array_merge(array_slice($t, 0, $i0), array_slice($t, $i1 + 1)));
-    }
-    return $r;
-}
 
 function tfaEcrireMagasin(string $methode, string $chemin, array $corps, int $timeout = 30): array
 {
@@ -173,6 +94,13 @@ function docMontant(?float $v, int $dec = 2): string
 {
     if ($v === null) { return '—'; }
     return str_replace(' ', "\u{00A0}", number_format($v, $dec, ',', ' ')) . "\u{00A0}€";
+}
+
+/** Libellé de mois en français — `strftime` est déprécié et dépend du locale. */
+function strftime_fr(int $ts, string $fmt): string
+{
+    $M = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc'];
+    return $M[(int) date('n', $ts) - 1] . ' ' . date('Y', $ts);
 }
 
 /**

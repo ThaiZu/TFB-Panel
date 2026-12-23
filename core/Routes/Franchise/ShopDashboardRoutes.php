@@ -1,9 +1,16 @@
 <?php
 use App\User\Controllers\Franchise\ShopDashboardController;
+use App\User\Controllers\Franchise\ShopFiguresController;
 use FastRoute\RouteCollector;
 
 return function (RouteCollector $r): void {
     $r->addRoute('GET', '/ajax/shop-dashboard/dashboard/{module:preparation|production}/document', ['controller' => ShopDashboardController::class, 'method' => 'document']);
     $r->addRoute(['GET', 'POST', 'PATCH', 'DELETE'], '/ajax/shop-dashboard/dashboard/{path:[a-z/-]+}', ['controller' => ShopDashboardController::class, 'method' => 'data']);
     $r->addRoute(['GET', 'POST', 'PATCH', 'DELETE'], '/ajax/shop-dashboard/exploitation/{path:[a-z/-]+}', ['controller' => ShopDashboardController::class, 'method' => 'offers']);
+    $r->addRoute('GET', '/ajax/shop-dashboard/{area:ventes|analyse|stores|production}/{path:[a-z/-]+}', ['controller' => ShopDashboardController::class, 'method' => 'figures']);
+    $r->addRoute('GET', '/ajax/shop-dashboard/plan', ['controller' => ShopDashboardController::class, 'method' => 'yearPlan']);
+    foreach (['/statistics/week' => 'week', '/statistics/month' => 'month', '/statistics/year' => 'year', '/statistics/idle-times' => 'idle',
+        '/products/growth' => 'growth', '/analysis/products' => 'analysis', '/marketing/qr-codes' => 'qrCodes'] as $url => $method) {
+        $r->addRoute('GET', $url, ['controller' => ShopFiguresController::class, 'method' => $method]);
+    }
 };

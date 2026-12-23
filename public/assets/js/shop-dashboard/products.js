@@ -112,7 +112,7 @@
     return [D, null];
   }
   function tete(outils) {
-    return `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Produits"><a class="page-tabs__tab" href="${esc(window.DashTfb.adresses.produits)}">Liste</a>${ONGLETS.filter(([k]) => !st.lecture || LECTURE.includes(k)).map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}<button type="button" class="page-tabs__tab sd-soon" disabled>Développement <small>en construction</small></button></nav>${outils ? `<div class="cai-outils">${outils}</div>` : ''}</div>`;
+    return `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Produits"><a class="page-tabs__tab" href="${esc(window.DashTfb.adresses.produits)}">Liste</a><a class="page-tabs__tab" href="${esc(window.DashTfb.adresses.developpement)}">Développement</a>${ONGLETS.filter(([k]) => !st.lecture || LECTURE.includes(k)).map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}</nav>${outils ? `<div class="cai-outils">${outils}</div>` : ''}</div>`;
   }
   const recherche = (id, v, ph) => `<input class="input cai-q" type="search" id="${id}" placeholder="${esc(ph)}" value="${esc(v)}" aria-label="${esc(ph)}">`;
   const langues = () => `<span class="pdt-lang" role="group" aria-label="Langue du PDF">${LANGUES.map(([k, l]) => `<button type="button" class="linklike${k === st.lang ? ' pdt-on' : ''}" data-act="lang" data-v="${k}">${l}</button>`).join(' ')}</span>`;
