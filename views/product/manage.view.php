@@ -88,7 +88,7 @@
             }
             catch (err) {
                 console.error(err);
-                showSnack(false, err.message || 'Coś poszło nie tak');
+                showSnack(false, err.message || <?= json_encode($translations['error_generic'] ?? 'Une erreur est survenue.', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
             }
         }
 

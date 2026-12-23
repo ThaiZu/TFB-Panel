@@ -256,7 +256,7 @@
                         prodRow.insertCell(3).innerText = prod.markup_qty;
                         prodRow.insertCell(4).innerText = prod.order_by_client;
                         prodRow.insertCell(5).innerText = `${prod.in_stock_quantity} (+${prod.in_order})`;
-                        prodRow.insertCell(6).innerText = prod.qty_to_order + prod.unit_name;
+                        prodRow.insertCell(6).innerText = prod.qty_to_order + ' ' + panelUnit(prod.unit_name);
                         prodRow.insertCell(7).innerHTML = `${(prod.base_unit_price_gross).toFixed(5)} (${prod.base_unit_price_net.toFixed(5)}) <input type="hidden" value="${prod.vat_rate}">`;
                         prodRow.insertCell(8).innerText = Number(prod.total_price_net).toFixed(2);
                         prodRow.insertCell(9).innerText = Number(prod.total_price_gross).toFixed(2);

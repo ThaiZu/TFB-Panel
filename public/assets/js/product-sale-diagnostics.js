@@ -37,7 +37,7 @@ function renderRecipe(recipe, target = detail) {
    const subrecipe = element.type === 'sub-recipe';
    const name = node(subrecipe ? 'strong' : 'span', element.name || '—');
    name.style.marginInlineStart = Math.min(depth, 5) + 'rem';
-   rows.push([name, subrecipe ? '—' : [element.required_quantity ?? element.quantity_cost, element.unit_name].filter(value => value != null).join(' ') || '—']);
+   rows.push([name, subrecipe ? '—' : [element.required_quantity ?? element.quantity_cost, element.unit_name == null ? null : (window.panelUnit ? window.panelUnit(element.unit_name) : element.unit_name)].filter(value => value != null).join(' ') || '—']);
    if (subrecipe && Array.isArray(element.elements)) addElements(element.elements, depth + 1);
   }
  }

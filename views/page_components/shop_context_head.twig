@@ -1,3 +1,5 @@
+{# Unités de TF Buddy (polonais) dans la langue de la page : window.panelUnit('szt.') → « pièces » ; inconnue, elle reste telle quelle. #}
+<script>window.panelUnits = {{ unitLabels|default({})|json_encode|raw }}; window.panelUnit = function (u) { var k = String(u == null ? '' : u).trim().toLowerCase().replace(/\.$/, ''); return window.panelUnits[k] || (u == null ? '' : String(u)); };</script>
 {% if shopContext and (shopContext.is_supervisor or shopContext.context_version > 1) %}
 <script src="{{ root }}/assets/js/shop-context.js?v={{ shopContextScript }}" data-marker="{{ shopContext.marker }}"
         data-root="{{ root }}" data-home="{{ root }}/{{ shopContextHome }}" data-supervisor="{{ shopContext.is_supervisor ? '1' : '0' }}"

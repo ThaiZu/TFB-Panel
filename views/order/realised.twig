@@ -330,17 +330,17 @@
 
                             let tdOrdered = document.createElement('td');
                             tdOrdered.classList.add('text-center');
-                            tdOrdered.innerHTML = item.ordered_pack_qty + `<p class="text-muted text-sm"> (${item.ordered_quantity_in_base_unit} ${item.unit_name})</p>`;
+                            tdOrdered.innerHTML = item.ordered_pack_qty + `<p class="text-muted text-sm"> (${item.ordered_quantity_in_base_unit} ${panelUnit(item.unit_name)})</p>`;
                             tr.appendChild(tdOrdered);
 
                             let tdDelivered = document.createElement('td');
                             tdDelivered.classList.add('text-center');
-                            tdDelivered.innerHTML = item.delivered_pack_qty + `<p class="text-muted text-sm"> (${item.delivered_quantity_in_base_unit} ${item.unit_name})</p>`;
+                            tdDelivered.innerHTML = item.delivered_pack_qty + `<p class="text-muted text-sm"> (${item.delivered_quantity_in_base_unit} ${panelUnit(item.unit_name)})</p>`;
                             tr.appendChild(tdDelivered);
 
                             let tdDiff = document.createElement('td');
                             tdDiff.classList.add('text-center');
-                            tdDiff.innerHTML = item.pack_diff_qty + `<p class="text-muted text-sm"> (${item.diff_quantity_in_base_unit} ${item.unit_name})</p>`;
+                            tdDiff.innerHTML = item.pack_diff_qty + `<p class="text-muted text-sm"> (${item.diff_quantity_in_base_unit} ${panelUnit(item.unit_name)})</p>`;
                             tr.appendChild(tdDiff);
 
                             if (item.pack_diff_qty < 0) {

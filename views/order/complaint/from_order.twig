@@ -61,7 +61,7 @@
 
                                         <div class="col-4">
                                             <label class="form-label"
-                                                   for="product_quantity">{{ translations.complaint_quantity }} (max. {{ material.getDeliveredQuantityInBaseUnit() }} {{ material.getUnitName() }})</label>
+                                                   for="product_quantity">{{ translations.complaint_quantity }} (max. {{ material.getDeliveredQuantityInBaseUnit() }} {{ material.getUnitName()|unit }})</label>
                                             <input type="number" class="form-control" id="product_quantity"
                                                    name="product_quantity" value="1" min="1"
                                                    max="{{ material.getDeliveredQuantityInBaseUnit }}">

@@ -32,7 +32,7 @@
                         </div>
                         <div class="col-md-4">
                             <strong><?= $translations['estimated_value'] ?? 'estimated_value' ?>:</strong>
-                            <?= number_format($requisition->getEstimatedValue(), 2, ',', ' ') ?> zł
+                            <?= number_format($requisition->getEstimatedValue(), 2, ',', ' ') ?> <?= htmlspecialchars($currency_symbol ?? '€') ?>
                         </div>
                     </div>
 
@@ -121,7 +121,7 @@
                                                         <?php endif; ?>
                                                     </td>
                                                     <td class="qty-cell"
-                                                        data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
+                                                        data-qty="<?= $qty ?>"><?= $qty . ' ' . htmlspecialchars(\App\User\Core\UnitLabel::of($material->getUnitName(), $unitLabels ?? [])) ?></td>
                                                     <td class="supplied-cell"></td>
                                                     <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= APP_CURRENCY_SYMBOL ?></td>
                                                     <td>
@@ -233,7 +233,7 @@
                                                         <?php endif; ?>
                                                     </td>
                                                     <td class="qty-cell"
-                                                        data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
+                                                        data-qty="<?= $qty ?>"><?= $qty . ' ' . htmlspecialchars(\App\User\Core\UnitLabel::of($material->getUnitName(), $unitLabels ?? [])) ?></td>
                                                     <td class="supplied-cell"></td>
                                                     <td class="total-cell"><?= number_format($total, 2, ',', ' ') ?> <?= APP_CURRENCY_SYMBOL ?></td>
                                                     <td>
@@ -715,7 +715,7 @@
                 html += `
           <tr>
             <td>${item.material_name}</td>
-            <td>${item.pack_size_in_base_unit} ${item.unit_name} (${item.supplier_sku})</td>
+            <td>${item.pack_size_in_base_unit} ${panelUnit(item.unit_name)} (${item.supplier_sku})</td>
             <td>${item.pack_quantity}x</td>
             <td>${item.pack_price_net.toFixed(2).replace('.', ',')} <?=APP_CURRENCY_SYMBOL?></td>
             <td>${item.total_cost.toFixed(2).replace('.', ',')} <?=APP_CURRENCY_SYMBOL?></td>

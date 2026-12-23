@@ -47,7 +47,7 @@
                                                     <div class="small text-muted">ID: {{ material.getId() }}</div>
                                                 </td>
                                                 <td>{{ material.getCategoryName()|default('—') }}</td>
-                                                <td>{{ material.getUnitName()|default('—') }}</td>
+                                                <td>{{ material.getUnitName()|unit|default('—') }}</td>
                                                 <td>
                                                     {% if material.getAllergens() is not empty %}
                                                         <div class="d-flex flex-wrap gap-1">
@@ -439,7 +439,7 @@
                     const row = document.createElement('tr');
                     let rowContent = `
                             <td>${pack.supplier_name}<input type="hidden" value="${pack.vat_rate}"> </td>
-                            <td>${pack.package_size_in_base_unit}${pack.unit_name}</td>
+                            <td>${pack.package_size_in_base_unit} ${panelUnit(pack.unit_name)}</td>
                             <td><input type="text" class="form-control" value="${pack.supplier_sku}" disabled></td>
                             <td><input type="number" class="form-control" value="${pack.pack_price_net}" disabled></td>`;
 

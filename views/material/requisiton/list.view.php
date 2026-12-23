@@ -246,7 +246,7 @@
                         prodRow.insertCell(4).innerText = prod.usage_period;
                         prodRow.insertCell(5).innerText = prod.order_by_client;
                         prodRow.insertCell(6).innerText = prod.markup_qty;
-                        prodRow.insertCell(7).innerText = prod.qty_to_order + prod.unit_name;
+                        prodRow.insertCell(7).innerText = prod.qty_to_order + ' ' + panelUnit(prod.unit_name);
                         prodRow.insertCell(8).innerText = Number(prod.base_unit_price_gross).toFixed(5);
                         prodRow.insertCell(9).innerText = Number(prod.total_price_gross).toFixed(2);
 

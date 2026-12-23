@@ -55,8 +55,8 @@
                                                 <tr class="cat{{ material.getIdCategory() }} hideRow">
                                                     <td>{{ material.getMaterialName() }}</td>
                                                     <td>{{ material.getCurrentQuantity() }}
-                                                        <span>{{ material.getUnitName() }}</span></td>
-                                                    <td>{{ material.getMinimumQuantityPerDay() }}{{ material.getUnitName() }}</td>
+                                                        <span>{{ material.getUnitName()|unit }}</span></td>
+                                                    <td>{{ material.getMinimumQuantityPerDay() }} {{ material.getUnitName()|unit }}</td>
                                                     <td>
                                                         <button class="btn btn-outline-primary float-end" aria-label="{{ translations.edit }}"
                                                                 onclick="enableEdit(this)">

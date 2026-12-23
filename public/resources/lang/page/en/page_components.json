@@ -626,5 +626,17 @@
   "pdb_s_unknown": "Not available",
   "pdb_s_pay_ok": "Ready to receive payments",
   "pdb_s_pay_todo": "Stripe account to complete",
-  "pdb_so_auto": "Automatic SL Food order"
+  "pdb_so_auto": "Automatic SL Food order",
+  "unit_szt": "pcs",
+  "unit_opak": "packs",
+  "unit_kpl": "sets",
+  "unit_para": "pairs",
+  "unit_but": "bottles",
+  "unit_kart": "cartons",
+  "unit_worek": "bags",
+  "unit_rolka": "rolls",
+  "unit_szczypta": "pinches",
+  "unit_plaster": "slices",
+  "error_generic": "Something went wrong.",
+  "pick_date": "Click to pick a date"
 }

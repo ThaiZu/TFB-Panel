@@ -107,6 +107,8 @@ class Controller
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
         $data['dashboardShell'] = \App\User\Core\PanelDashboard::enabled($data['appMode']);
+        // Unités de TF Buddy (polonais) traduites dans la langue de la page : filtre Twig « unit », window.panelUnit en JS.
+        $data['unitLabels'] = \App\User\Core\UnitLabel::labels($data['translations'] ?? []);
         $data['autoReplenishment'] = class_exists(\App\User\Core\AutoReplenishment::class) && \App\User\Core\AutoReplenishment::enabled($data['appMode']);
         // Content versions also invalidate cache-first service-worker assets.
         foreach (['tokens' => 'css/franchise-ui/tokens.css', 'ui' => 'css/franchise-ui/ui.css', 'navigation' => 'js/franchise-ui.js', 'assistantCss' => 'css/franchise-ui/assistant.css', 'assistantJs' => 'js/assistant.js', 'analysis' => 'css/franchise-ui/analysis.css', 'salesReports' => 'css/franchise-ui/sales-reports.css', 'operations' => 'css/franchise-ui/operations.css', 'clients' => 'css/franchise-ui/clients.css', 'benchmark' => 'css/franchise-ui/benchmark.css', 'communication' => 'css/franchise-ui/communication.css', 'shopOperations' => 'css/franchise-ui/shop-operations.css', 'materialOrders' => 'css/franchise-ui/material-orders.css', 'dashboardCss' => 'css/franchise-ui/dashboard-shell.css', 'dashboardJs' => 'js/dashboard-shell.js'] as $key => $asset) {

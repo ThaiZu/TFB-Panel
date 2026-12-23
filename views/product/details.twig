@@ -250,7 +250,7 @@
                                                     <td>
                                                         {{ item.getName() }}
                                                     </td>
-                                                    <td>{{ item.getRecipeQuantity() }} {{ item.getUnitName() }}</td>
+                                                    <td>{{ item.getRecipeQuantity() }} {{ item.getUnitName()|unit }}</td>
                                                     <td>{{ item.getCalculatedReqPriceNet() is null ? '—' : item.getCalculatedReqPriceNet()|number_format(3, '.') }}
                                                         {{ currency_symbol }}
                                                     </td>
@@ -306,7 +306,7 @@
                                                     <td>
                                                         {{ item.getName() }}
                                                     </td>
-                                                    <td>{{ item.getQuantity() }} {{ item.getUnitName() }}</td>
+                                                    <td>{{ item.getQuantity() }} {{ item.getUnitName()|unit }}</td>
                                                     <td>{{ item.getLineCostNet() is null ? '—' : item.getLineCostNet()|number_format(2) ~ " " ~ currency_symbol }} <small>{{ item.getPriceSource() }}</small></td>
                                                 </tr>
                                             {% endfor %}

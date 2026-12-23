@@ -626,5 +626,17 @@
   "pdb_s_unknown": "Pas lu",
   "pdb_s_pay_ok": "Prêts à recevoir les paiements",
   "pdb_s_pay_todo": "Compte Stripe à compléter",
-  "pdb_so_auto": "Commande automatique SL Food"
+  "pdb_so_auto": "Commande automatique SL Food",
+  "unit_szt": "pièces",
+  "unit_opak": "emb.",
+  "unit_kpl": "lots",
+  "unit_para": "paires",
+  "unit_but": "bouteilles",
+  "unit_kart": "cartons",
+  "unit_worek": "sacs",
+  "unit_rolka": "rouleaux",
+  "unit_szczypta": "pincées",
+  "unit_plaster": "tranches",
+  "error_generic": "Une erreur est survenue.",
+  "pick_date": "Cliquez pour choisir une date"
 }

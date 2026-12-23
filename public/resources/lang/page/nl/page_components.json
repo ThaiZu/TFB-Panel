@@ -626,5 +626,17 @@
   "pdb_s_unknown": "Niet beschikbaar",
   "pdb_s_pay_ok": "Klaar om betalingen te ontvangen",
   "pdb_s_pay_todo": "Stripe-account aan te vullen",
-  "pdb_so_auto": "Automatische bestelling SL Food"
+  "pdb_so_auto": "Automatische bestelling SL Food",
+  "unit_szt": "stuks",
+  "unit_opak": "verp.",
+  "unit_kpl": "sets",
+  "unit_para": "paren",
+  "unit_but": "flessen",
+  "unit_kart": "dozen",
+  "unit_worek": "zakken",
+  "unit_rolka": "rollen",
+  "unit_szczypta": "snufjes",
+  "unit_plaster": "plakjes",
+  "error_generic": "Er is een fout opgetreden.",
+  "pick_date": "Klik om een datum te kiezen"
 }

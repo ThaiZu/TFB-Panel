@@ -131,7 +131,7 @@
                                                 <td>
                                                     <?php if ($productOption): ?>
                                                         <div class="text-sm">
-                                                            <strong><?= $productOption->getPpc() ?> <?= $material->getUnitName() ?></strong>
+                                                            <strong><?= $productOption->getPpc() ?> <?= htmlspecialchars(\App\User\Core\UnitLabel::of($material->getUnitName(), $unitLabels ?? [])) ?></strong>
                                                             <br>
                                                             <small class="text-muted">SKU: <?= $productOption->getSupplierSku() ?></small>
                                                         </div>
@@ -141,7 +141,7 @@
                                                 </td>
                                                 <td><?= $material->getInStockQuantity() ?></td>
                                                 <td class="qty-cell"
-                                                    data-qty="<?= $qty ?>"><?= $qty . ' ' . $material->getUnitName() ?></td>
+                                                    data-qty="<?= $qty ?>"><?= $qty . ' ' . htmlspecialchars(\App\User\Core\UnitLabel::of($material->getUnitName(), $unitLabels ?? [])) ?></td>
                                                 <td class="supplied-cell">-</td>
                                                 <td class="total-cell">-</td>
                                                 <td>
@@ -933,7 +933,7 @@
                 tr.innerHTML = `
                 <td>
                     <div class="fw-medium">${item.material_name}</div>
-                    <small class="text-muted">${item.pack_size_in_base_unit} ${item.unit_name}</small>
+                    <small class="text-muted">${item.pack_size_in_base_unit} ${panelUnit(item.unit_name)}</small>
                 </td>
                 <td class="text-center text-muted small">${item.supplier_sku}</td>
                 <td class="text-center table-primary p-1">
@@ -974,7 +974,7 @@
                 tr.innerHTML = `
                 <td>
                     <div class="fw-medium">${item.material_name}</div>
-                    <small class="text-muted">${item.pack_size_in_base_unit} ${item.unit_name}</small>
+                    <small class="text-muted">${item.pack_size_in_base_unit} ${panelUnit(item.unit_name)}</small>
                 </td>
                 <td class="text-center text-muted small">${item.supplier_sku}</td>
                 <td class="text-center font-monospace fw-bold">${total}</td>

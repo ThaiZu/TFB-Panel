@@ -735,11 +735,11 @@ function renderStep1Table(){
         var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
         html+='<tr data-period-ids="'+periodIds+'">'
             +'<td class="text-start"><div style="font-size:11px;font-weight:500">'+escH(item.material_name)+inactiveIcon+'</div>'
-            +(ps>1?'<div style="font-size:9px;color:var(--fb-muted)" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(item.unit_name||'')+'</div>':'')
+            +(ps>1?'<div style="font-size:9px;color:var(--fb-muted)" class="mono">'+TRANS.pack_carton+' '+ps+' '+escH(panelUnit(item.unit_name))+'</div>':'')
             +supplierStockLabel(item)
             +'</td>'
             +'<td class="mono" style="font-size:10px;color:var(--fb-muted)">'+escH(item.supplier_sku||'')+'</td>'
-            +'<td class="text-center" style="font-size:10px;color:var(--fb-muted)">'+escH(item.unit_name||'')+'</td>'
+            +'<td class="text-center" style="font-size:10px;color:var(--fb-muted)">'+escH(panelUnit(item.unit_name))+'</td>'
             +'<td class="text-end mono '+sclass+'">'+fN(stock)+'</td>'
             +'<td class="text-end mono">'+fN(item.forecasted_usage||0)+'</td>'
             +'<td class="text-end mono">'+fN(item.minimum_quantity||0)+'</td>'
@@ -782,7 +782,7 @@ function renderStep1Cards(visibleItems){
             +'<div class="mo-product-card__details">'
             +'<div class="mo-product-card__category">'+escH(item.category_name||'')+'</div>'
             +'<div class="mo-product-card__name">'+escH(item.material_name)+'</div>'
-            +'<div class="mo-product-card__meta">'+escH(item.supplier_sku||'')+' · '+fN(ps)+' '+escH(item.unit_name||'')+'</div>'
+            +'<div class="mo-product-card__meta">'+escH(item.supplier_sku||'')+' · '+fN(ps)+' '+escH(panelUnit(item.unit_name))+'</div>'
             +supplierStockLabel(item)
             +'<div class="mo-product-card__metrics">'
             +'<div class="mo-product-card__metric"><span>'+escH(TRANS.stock)+'</span><strong>'+fN(item.in_stock_quantity||0)+'</strong></div>'
@@ -997,7 +997,7 @@ function renderOrderTable(){
         var isInactive=(item&&(item.supplier_product_active===false||item.supplier_product_active===0||item.supplier_product_active===null));
         var inactiveIcon=isInactive?(' <i class="bi bi-exclamation-triangle-fill text-warning" title="'+escH(TRANS.supplier_product_inactive_warning)+'" style="font-size:11px;vertical-align:middle"></i>'):'';
         var ctx='<td class="text-center wz-num fw-bold" style="color:var(--fb-primary)">'+cp+'</td>'
-            +'<td class="text-center wz-lbl">'+escH(o.unit_name)
+            +'<td class="text-center wz-lbl">'+escH(panelUnit(o.unit_name))
             +(orderPackLimit(o)===null?'':'<div class="mono" style="font-size:9px;color:#0f766e">'+escH(TRANS.supplier_available_packs)+': '+orderPackLimit(o)+'</div>')
             +'</td>';
         var nm='<td class="text-start">'

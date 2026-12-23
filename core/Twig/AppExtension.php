@@ -26,6 +26,7 @@ class AppExtension extends \Twig\Extension\AbstractExtension
     {
         return [
             new TwigFilter('array_unique', [$this, 'arrayUnique']),
+            new TwigFilter('unit', [$this, 'unitLabel'], ['needs_context' => true]),
         ];
     }
 
@@ -35,6 +36,12 @@ class AppExtension extends \Twig\Extension\AbstractExtension
             return $array;
         }
         return array_unique($array);
+    }
+
+    /** {{ material.getUnitName()|unit }} : l'unité de TF Buddy dans la langue de la page (« szt. » → « pièces »). */
+    public function unitLabel(array $context, $unit): string
+    {
+        return UnitLabel::of($unit === null ? null : (string)$unit, $context['unitLabels'] ?? []);
     }
 
     public function getOld(string $key, $default = '')

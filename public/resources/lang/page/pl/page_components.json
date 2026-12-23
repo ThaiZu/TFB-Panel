@@ -626,5 +626,17 @@
   "pdb_s_unknown": "Brak danych",
   "pdb_s_pay_ok": "Gotowe do przyjmowania płatności",
   "pdb_s_pay_todo": "Konto Stripe do uzupełnienia",
-  "pdb_so_auto": "Zamówienie automatyczne SL Food"
+  "pdb_so_auto": "Zamówienie automatyczne SL Food",
+  "unit_szt": "szt.",
+  "unit_opak": "opak.",
+  "unit_kpl": "kpl.",
+  "unit_para": "par",
+  "unit_but": "but.",
+  "unit_kart": "kart.",
+  "unit_worek": "worki",
+  "unit_rolka": "rolki",
+  "unit_szczypta": "szczypta",
+  "unit_plaster": "plastry",
+  "error_generic": "Coś poszło nie tak.",
+  "pick_date": "Kliknij, by wybrać datę"
 }

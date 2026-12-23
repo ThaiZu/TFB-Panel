@@ -34,7 +34,7 @@
                             <div class="col-4"></div>
                             <div class="col-4">
                                 <input class="flatpickr-input form-control" name="delivery_date" id="delivery_date"
-                                       placeholder="Kliknij, by wybrać datę" readonly
+                                       placeholder="<?= htmlspecialchars($translations['pick_date'] ?? '') ?>" readonly
                                        onchange="loadOrderItems(this.value)">
                             </div>
                         </div>
@@ -309,19 +309,19 @@
                             tr.innerHTML = `
             <td></td>
             <td>${item.material_name}</td>
-            <td>${parseFloat(item.last_week_usage)}${item.unit_name}</td>
-            <td>${parseFloat(item.stock_minimum)}${item.unit_name}</td>
-            <td>${parseFloat(item.in_stock)}${item.unit_name}</td>
+            <td>${parseFloat(item.last_week_usage)} ${panelUnit(item.unit_name)}</td>
+            <td>${parseFloat(item.stock_minimum)} ${panelUnit(item.unit_name)}</td>
+            <td>${parseFloat(item.in_stock)} ${panelUnit(item.unit_name)}</td>
             <td>
               <div class="d-flex flex-column">
                 <input type="number" class="form-control mb-1" value="0" onfocus="this.select()">
                 <small class="text-muted">
-                  1 pack = ${item.package_size_in_base_unit}×1${item.unit_name}
+                  1 pack = ${item.package_size_in_base_unit} ${panelUnit(item.unit_name)}
                 </small>
               </div>
             </td>
             <td class="calculated-value">0</td>
-            <td class="calculated-unit">${item.unit_name}</td>
+            <td class="calculated-unit">${panelUnit(item.unit_name)}</td>
             <td>${baseUnitPrice}${currencySymbol}</td>
             <td class="calculated-price">0${currencySymbol}</td>
             <td><button class="btn btn-success" onclick="increaseQuantity(this)">+</button></td>
@@ -367,7 +367,7 @@
             // przelicz ilość
             const { value, unit: displayUnit } = formatQuantity(totalBase, unitName);
             tr.querySelector('td.calculated-value').textContent = value;
-            tr.querySelector('td.calculated-unit').textContent  = displayUnit;
+            tr.querySelector('td.calculated-unit').textContent  = panelUnit(displayUnit);
 
             // oblicz cenę całkowitą
             const totalPrice = totalBase * unitPrice;
@@ -492,7 +492,7 @@
                     }
                 );
                 if (!pdfResponse.ok) {
-                    throw new Error('Błąd pobierania dokumentu');
+                    throw new Error(<?= json_encode($translations['error_generic'] ?? 'Une erreur est survenue.', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
                 }
 
 
@@ -522,7 +522,7 @@
             }
             catch (err) {
                 console.error(err);
-                showSnack(false, err.message || 'Coś poszło nie tak');
+                showSnack(false, err.message || <?= json_encode($translations['error_generic'] ?? 'Une erreur est survenue.', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
             }
         }
     </script>

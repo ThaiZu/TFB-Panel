@@ -316,7 +316,7 @@
                         category_name: {{ m.getCategoryName()|json_encode|raw }},
                         remaining_qty: 0,
                         current_qty: {{ m.getCurrentQuantity() is not null ? m.getCurrentQuantity() : 'null' }},
-                        unit: {{ m.getUnitName() is not null ? m.getUnitName()|json_encode|raw : '""' }},
+                        unit: {{ m.getUnitName() is not null ? m.getUnitName()|unit|json_encode|raw : '""' }},
                         _source: 'inventory'
                     }{% if not loop.last %},{% endif %}
                     {% endfor %}
@@ -332,7 +332,7 @@
                 name: {{ m.getName()|json_encode|raw }},
                 id_category: {{ m.getIdCategory() }},
                 category_name: {{ m.getCategoryName()|json_encode|raw }},
-                unit: {{ m.getUnitName()|json_encode|raw }},
+                unit: {{ m.getUnitName()|unit|json_encode|raw }},
                 remaining_qty: 0,
                 _source: 'manual'
             }{% if not loop.last %},{% endif %}
@@ -553,7 +553,7 @@
                 ? `<div class="pack-btns">${packs.map(sz =>
                     `<button type="button" class="btn-pack"
                         onclick="incByPack(${m.id_material},${sz})"
-                        title="+${sz} ${escapeHtml(m.unit || 'szt')}">+${sz}</button>`
+                        title="+${sz} ${escapeHtml(m.unit || panelUnit('szt'))}">+${sz}</button>`
                   ).join('')}</div>`
                 : '';
 

@@ -207,12 +207,12 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
                                         </button>
                                     </div>
                                     <div class="text-muted" style="font-size:.7rem; margin-top:2px">
-                                        1 <?= $translations['pack_short'] ?> = <span class="package_size"><?= $packSize ?></span> <span class="unit"><?= $product->getUnitName() ?></span>
+                                        1 <?= $translations['pack_short'] ?> = <span class="package_size"><?= $packSize ?></span> <span class="unit"><?= htmlspecialchars(\App\User\Core\UnitLabel::of($product->getUnitName(), $unitLabels ?? [])) ?></span>
                                     </div>
                                 </td>
                                 <td class="align-middle text-end small">
                                     <span class="total fw-semibold"><?= number_format($totalSize, 0) ?></span>
-                                    <span class="text-muted"><?= $product->getUnitName() ?></span>
+                                    <span class="text-muted"><?= htmlspecialchars(\App\User\Core\UnitLabel::of($product->getUnitName(), $unitLabels ?? [])) ?></span>
                                 </td>
                                 <td class="align-middle text-end small">
                                     <span class="total_price fw-semibold"><?= number_format($totalPrice, 2, ',', ' ') ?></span>

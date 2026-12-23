@@ -1082,7 +1082,7 @@ function renderRecipeCostBreakdownRows(elements, depth = 0) {
 
         const indentation = depth * 18;
         const quantity = element.quantity_cost ?? element.required_quantity;
-        const unit = element.unit_name ? ` ${escapeCostBreakdownHtml(element.unit_name)}` : '';
+        const unit = element.unit_name ? ` ${escapeCostBreakdownHtml(panelUnit(element.unit_name))}` : '';
         return `<tr>
             <td style="padding-left:${12 + indentation}px">${escapeCostBreakdownHtml(element.name || '#' + (element.ingredient_id || '—'))}</td>
             <td class="text-end">${formatCostBreakdownNumber(quantity, unit, 0, 4)}</td>
@@ -1095,7 +1095,7 @@ function renderRecipeCostBreakdownRows(elements, depth = 0) {
 
 function renderPackageCostBreakdownRows(materials) {
     return (materials || []).map(material => {
-        const unit = material.unit_name ? ` ${escapeCostBreakdownHtml(material.unit_name)}` : '';
+        const unit = material.unit_name ? ` ${escapeCostBreakdownHtml(panelUnit(material.unit_name))}` : '';
         return `<tr>
             <td>${escapeCostBreakdownHtml(material.name || '#' + (material.id || '—'))}</td>
             <td class="text-end">${formatCostBreakdownNumber(material.quantity, unit, 0, 4)}</td>

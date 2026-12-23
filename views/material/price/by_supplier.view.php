@@ -116,7 +116,7 @@
                         const row = document.createElement('tr');
                         row.innerHTML = `
                                 <td>${packaging.description}<input type="hidden" value="${packaging.vat_rate}"> </td>
-                                <td>${packaging.package_size_in_base_unit}${packaging.unit_name}</td>
+                                <td>${packaging.package_size_in_base_unit} ${panelUnit(packaging.unit_name)}</td>
                                 <td>${packaging.pack_price_net}</td>
                                 <td>${packaging.pack_price_gross}</td>
                                 <td>

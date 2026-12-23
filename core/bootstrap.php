@@ -71,6 +71,7 @@ require_once __DIR__.'/../controllers/Franchise/ShopDashboardController.php';
 
 // Commande automatique SL Food (TEST) : chargée même avec un classmap Composer ancien.
 require_once __DIR__.'/AutoReplenishment.php';
+require_once __DIR__.'/UnitLabel.php';
 require_once __DIR__.'/../services/Order/AutoReplenishmentService.php';
 require_once __DIR__.'/../controllers/Material/AutoReplenishmentController.php';
 

@@ -507,5 +507,17 @@
   "pdb_s_unknown": "Non disponibile",
   "pdb_s_pay_ok": "Pronti a ricevere pagamenti",
   "pdb_s_pay_todo": "Account Stripe da completare",
-  "pdb_so_auto": "Ordine automatico SL Food"
+  "pdb_so_auto": "Ordine automatico SL Food",
+  "unit_szt": "pz",
+  "unit_opak": "conf.",
+  "unit_kpl": "set",
+  "unit_para": "paia",
+  "unit_but": "bottiglie",
+  "unit_kart": "cartoni",
+  "unit_worek": "sacchi",
+  "unit_rolka": "rotoli",
+  "unit_szczypta": "pizzichi",
+  "unit_plaster": "fette",
+  "error_generic": "Si è verificato un errore.",
+  "pick_date": "Clicca per scegliere una data"
 }

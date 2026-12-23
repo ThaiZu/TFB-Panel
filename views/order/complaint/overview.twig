@@ -112,7 +112,7 @@
                                                     {% if unitLower in ['pcs', 'g', 'ml'] %}{{ complaint.getQty()|round(0, 'common') }}{% else %}{{ complaint.getQty() }}{% endif %}
                                                 </span>
                                                 {% if complaint.getUnitName() %}
-                                                    <div class="text-muted" style="font-size:.75rem;">{{ complaint.getUnitName() }}</div>
+                                                    <div class="text-muted" style="font-size:.75rem;">{{ complaint.getUnitName()|unit }}</div>
                                                 {% endif %}
                                             {% else %}
                                                 <span class="text-muted">—</span>
@@ -445,7 +445,7 @@
             document.getElementById(`modalMaterialName`).textContent = c.material_name ?? `—`;
             document.getElementById(`modalOrderKey`).textContent = c.order_key ?? `—`;
             document.getElementById(`modalReasonName`).textContent = c.reason_name ?? `—`;
-            document.getElementById(`modalQty`).textContent = c.qty !== null ? `${formatQty(c.qty, c.unit_name)}${c.unit_name ? ` ${c.unit_name}` : ``}` : `—`;
+            document.getElementById(`modalQty`).textContent = c.qty !== null ? `${formatQty(c.qty, c.unit_name)}${c.unit_name ? ` ${panelUnit(c.unit_name)}` : ``}` : `—`;
             document.getElementById(`modalStatus`).innerHTML = getStatusBadge(c.status);
 
             // Żądana rekompensata (strona sklepu)
@@ -478,7 +478,7 @@
 
                 const acceptedQtyEl = document.getElementById(`modalAcceptedQty`);
                 if (c.accepted_qty !== null && c.accepted_qty !== undefined) {
-                    acceptedQtyEl.textContent = `${formatQty(c.accepted_qty, c.unit_name)}${c.unit_name ? ` ${c.unit_name}` : ``}`;
+                    acceptedQtyEl.textContent = `${formatQty(c.accepted_qty, c.unit_name)}${c.unit_name ? ` ${panelUnit(c.unit_name)}` : ``}`;
                     acceptedQtyEl.className = `fw-semibold ${isAccepted ? `text-success` : `text-muted text-decoration-line-through`}`;
                 } else {
                     acceptedQtyEl.textContent = `—`;
