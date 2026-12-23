@@ -2,10 +2,11 @@
 
 namespace App\User\Services\Report;
 
-/** The files of the sales export of a day or a period: the Excel workbook with ten sheets (the orders and their products alone when nothing was sold) and the CSV of the sold lines. */
+/** The files of the sales export of a day or a period: the Excel workbook with eleven sheets (the orders and their products alone when nothing was sold) and the CSV of the sold lines. */
 class DailySalesWorkbook
 {
-    public const SHEETS = ['summary', 'tickets', 'lines', 'sellers', 'hours', 'products', 'customers', 'cash', 'orders', 'ordered'];
+    public const SHEETS = ['summary', 'tickets', 'lines', 'sellers', 'hours', 'products', 'customers', 'cash', 'orders', 'ordered', 'ordered_total'];
+    private const ORDER_SHEETS = ['orders', 'ordered', 'ordered_total'];
     private const DECIMALS = ['en' => ['.', ','], 'nl' => [',', '.'], 'it' => [',', '.']];
 
     public function __construct(private array $labels, private string $currency, private string $language) {}
@@ -25,7 +26,8 @@ class DailySalesWorkbook
     public function sheets(array $sales, string $shop): array
     {
         // Nothing sold in the period, or not yet: the orders alone.
-        if (!isset($sales['summary'])) return [$this->named('orders', $sales['period'], $shop) + $this->orderSheet($sales['orders']), $this->named('ordered', $sales['period'], $shop) + $this->orderedSheet($sales['orders'])];
+        $orderSheets = ['orders' => $this->orderSheet($sales['orders'] ?? null), 'ordered' => $this->orderedSheet($sales['orders'] ?? null), 'ordered_total' => $this->orderedTotalSheet($sales['orders'] ?? null)];
+        if (!isset($sales['summary'])) return array_map(fn ($key) => $this->named($key, $sales['period'], $shop) + $orderSheets[$key], self::ORDER_SHEETS);
         $summary = $sales['summary'];
         $tickets = $sales['tickets'];
         $lines = $sales['lines'];
@@ -92,8 +94,7 @@ class DailySalesWorkbook
                 'after' => $this->correctionRows($sales['corrections'], $summary),
             ],
         ];
-        $sheets['orders'] = $this->orderSheet($sales['orders'] ?? null);
-        $sheets['ordered'] = $this->orderedSheet($sales['orders'] ?? null);
+        $sheets += $orderSheets;
         $days = $summary['days'];
         $range = count($days) > 1;
         // Over several days, each ticket, line and correction starts with its date.
@@ -110,7 +111,7 @@ class DailySalesWorkbook
         $named = [];
         foreach (self::SHEETS as $key) {
             // The orders go on after the last day with sales.
-            $named[] = $this->named($key, in_array($key, ['orders', 'ordered'], true) ? $sales['period'] ?? $days : $days, $shop) + $sheets[$key];
+            $named[] = $this->named($key, in_array($key, self::ORDER_SHEETS, true) ? $sales['period'] ?? $days : $days, $shop) + $sheets[$key];
         }
         return $named;
     }
@@ -154,6 +155,23 @@ class DailySalesWorkbook
         if (!$rows) return $sheet + ['rows' => [], 'filter' => false, 'after' => [['type' => 'row', 'values' => [$this->text($orders === null ? 'orders_unreadable' : 'no_orders')]]]];
         $sum = static fn (int $column) => round((float)array_sum(array_column($rows, $column)), 2);
         return $sheet + ['rows' => $rows, 'total' => [$this->text('total'), null, null, null, null, null, $sum(6), null, $sum(8), $sum(9)]];
+    }
+
+    /** The quantity of each product over all the orders, by category. */
+    private function orderedTotalSheet(?array $orders): array
+    {
+        $sheet = ['widths' => [28, 48, 12]];
+        $rows = [];
+        foreach ($orders ?? [] as $o) {
+            foreach ($o['products'] as $p) {
+                $key = $p['category'] . "\n" . $p['name'];
+                $rows[$key] ??= [$p['category'], $p['name'], 0.0];
+                $rows[$key][2] = round($rows[$key][2] + $p['quantity'], 3);
+            }
+        }
+        if (!$rows) return $sheet + ['rows' => [], 'filter' => false, 'after' => [['type' => 'row', 'values' => [$this->text($orders === null ? 'orders_unreadable' : 'no_orders')]]]];
+        usort($rows, static fn ($a, $b) => [$a[0], $a[1]] <=> [$b[0], $b[1]]);
+        return $sheet + ['rows' => $rows, 'total' => [$this->text('total'), null, round((float)array_sum(array_column($rows, 2)), 3)]];
     }
 
     /** Semicolons, decimal commas and a BOM: it opens as is in Excel. */
