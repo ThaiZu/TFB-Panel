@@ -6,6 +6,7 @@ use App\User\Core\ServiceFactory;
 use App\User\Services\AvailabilityPeriodService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class AvailabilityPeriodController extends Controller
 {
@@ -17,6 +18,7 @@ class AvailabilityPeriodController extends Controller
 
     public function overview()
     {
+        if ($screen = ShopDashboardScreen::data('products', 'pdb_products', 'periodes')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['periods'] = $this->safeFetch([$this->availabilityPeriodService, 'getAll'], $this->warnings);
         $this->view("product/availability_period/overview", $data);
     }

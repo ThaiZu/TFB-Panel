@@ -7,6 +7,7 @@ use GlobalRegistry;
 use Throwable;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class StockController extends Controller
 {
@@ -18,6 +19,7 @@ class StockController extends Controller
     }
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('products', 'pdb_products', 'stock')) { $this->view('shop-dashboard/index', $screen); return; }
         $data=['products'=>[],'error'=>false,'errorKey'=>'failed','csrf'=>FranchiseCsrf::token()];
         try { $data['products']=$this->service->all($this->shop()); }
         catch(Throwable $e) {

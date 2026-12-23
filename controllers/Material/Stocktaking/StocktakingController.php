@@ -10,6 +10,7 @@ use App\User\Services\MaterialInventoryService;
 use App\User\Services\MaterialService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class StocktakingController extends Controller
 {
@@ -26,6 +27,7 @@ class StocktakingController extends Controller
     #[Route('GET', '/stocktakings/manual')]
     public function manual()
     {
+        if ($screen = ShopDashboardScreen::data('stock', 'pdb_stock', 'inventaire')) { $this->view('shop-dashboard/index', $screen); return; }
 
         $data['materials_in_inventory'] = $this->materialInventoryService->getStockLevelsSplittedByCategory();
         $data['categories'] = $this->materialInventoryService->getUniqueCategories($data['materials_in_inventory']);
@@ -38,6 +40,7 @@ class StocktakingController extends Controller
     #[Route('GET', '/stocktakings/scanner')]
     public function scanner()
     {
+        if ($screen = ShopDashboardScreen::data('stock', 'pdb_stock', 'scanner')) { $this->view('shop-dashboard/index', $screen); return; }
         $this->view("material/stocktaking/scanner", []);
     }
 
@@ -53,6 +56,7 @@ class StocktakingController extends Controller
     #[Route('GET', '/stocktakings/history')]
     public function history()
     {
+        if ($screen = ShopDashboardScreen::data('stock', 'pdb_stock', 'historique')) { $this->view('shop-dashboard/index', $screen); return; }
         $data['stocktakings'] = $this->materialStocktakingService->getAll();
         $this->view("material/stocktaking/history", $data);
     }

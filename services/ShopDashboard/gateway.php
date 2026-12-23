@@ -203,3 +203,28 @@ function dmPolices(): string
     }
     return $css;
 }
+
+/** A document written by TF Buddy, sent as it is; ends the request, with an error in JSON when there is none. */
+function dmOriginal(string $chemin, string $fichier, ?callable $refaire = null): never
+{
+    header('Content-Type: application/json; charset=utf-8');
+    exit(json_encode(sendOriginalPdf($chemin, $fichier), JSON_UNESCAPED_UNICODE));
+}
+
+/** A write TF Buddy signs with an employee, asked by an account that has none. */
+function achSansMagasin(string $quoi): array
+{
+    return tfaRefusMagasin('Pour ' . $quoi . ', TF Buddy demande un employé, et votre session n’en porte pas : reconnectez-vous.');
+}
+
+/** The photo of a product: an https address on TF Buddy's own host, or a path on this Panel's host; nothing else. */
+function pdtPhotoUrl(mixed $path): ?string
+{
+    if (!is_string($path) || ($path = trim($path)) === '') { return null; }
+    $host = (string) parse_url(API_BASE_URL, PHP_URL_HOST);
+    if (preg_match('#^https?://#i', $path)) {
+        $of = strtolower((string) parse_url($path, PHP_URL_HOST));
+        return $of === strtolower($host) || $of === 'tfbuddy.com' || str_ends_with($of, '.tfbuddy.com') ? $path : null;
+    }
+    return preg_match('#^/?[\w][\w./ -]*$#', $path) && !str_contains($path, '..') ? '/' . ltrim($path, '/') : null;
+}

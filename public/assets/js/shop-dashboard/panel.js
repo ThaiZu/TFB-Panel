@@ -23,8 +23,9 @@
   const BOUTON = '<button type="button" class="btn btn--primary" data-act="tfb-connecter">Se reconnecter</button>';
   function client(st, o) {
     o = o || {};
-    const json = r => r.json().catch(() => ({})).then(j => {
-      if (!r.ok || (o.okFaux && j.ok === false)) { const e = new Error(j.error || j.texte || ('erreur ' + r.status)); e.code = r.status; e.corps = j; throw e; }
+    const json = r => r.json().catch(() => null).then(j => {
+      // An answer that is not the Panel's own (a gateway page): without body, the screens treat a write as uncertain.
+      if (!r.ok || !j || (o.okFaux && j.ok === false)) { const e = new Error((j && (j.error || j.texte)) || ('erreur ' + r.status)); e.code = r.status; e.corps = j; throw e; }
       return j;
     });
     const get = (p, prm) => headers().then(h => request(st.api + (o.prefixeGet || '') + p + '?' + new URLSearchParams(prm || {}).toString(),
@@ -73,6 +74,8 @@
     etat: () => ({ connecte: true, expireSession: null }),
     ouvrir: signIn,
     oublier() {},
+    /** Addresses of Panel pages the screens link to, and of the barcode reader. */
+    adresses: config.urls, lecteur: config.reader,
   };
 
   /** Links between the screens: each one is a page of the Panel. */
@@ -80,7 +83,8 @@
     const url = config.urls[vue];
     if (!url) { return; }
     // Caisse: which corrections to show; the till checks these values itself.
-    const suite = vue === 'tournees' && id ? '&route=' + encodeURIComponent(id) : vue === 'caisse' && id ? '?' + new URLSearchParams(id) : '';
+    const objet = id && typeof id === 'object';
+    const suite = objet && vue !== 'caisse' ? '?' + new URLSearchParams(id) : vue === 'tournees' && id ? '&route=' + encodeURIComponent(id) : vue === 'caisse' && id ? '?' + new URLSearchParams(id) : '';
     window.location.href = url + suite;
   }
 
@@ -93,6 +97,11 @@
   document.addEventListener('DOMContentLoaded', () => {
     const o = { apiBase: config.api, aller, date: config.date || undefined };
     const tabs = { onglet: config.page, onOnglet, intention: Object.assign(Object.fromEntries(new URLSearchParams(window.location.search)), { onglet: config.page }) };
+    // Purchases: three entries of the menu, one module. The scanner stocktaking is the stocktaking tab in its scanner mode.
+    const purchases = page => () => {
+      const scanner = config.page === 'scanner';
+      return window.DashAchats.racine(config.shop, Object.assign(o, tabs, { page }, scanner && { onglet: 'inventaire', intention: { onglet: 'inventaire', mode: 'scanner' } }));
+    };
     const screen = {
       orders: () => window.DashCommandes.racine(config.shop, o),
       deliveries: () => window.DashLivraison.racine(config.shop, Object.assign(o, { page: config.page, intention: config.route || null })),
@@ -101,6 +110,11 @@
       invoices: () => window.DashFactures.racine(config.shop, Object.assign(o, tabs)),
       reports: () => window.DashRapports.racine(config.shop, Object.assign(o, tabs)),
       costs: () => window.DashFrais.racine(config.shop, o),
+      products: () => window.DashProduits.racine(config.shop, Object.assign(o, tabs)),
+      materials: purchases('matieres'),
+      'supplier-orders': purchases('cmdfour'),
+      stock: purchases('stock'),
+      complaints: () => window.DashReclamations.racine(config.shop, Object.assign(o, tabs)),
       royalties: () => window.DashRedevances.racine(config.shop, o),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());

@@ -7,7 +7,7 @@ use App\User\Core\ApiClient;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -23,7 +23,8 @@ final class ShopDashboard
     public static function open(ApiClient $api, int $shop, ?int $employee, array $body = []): void
     {
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
-            'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'files'] as $module) {
+            'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
+            'purchases', 'complaint_rules', 'complaints', 'files'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -44,7 +45,8 @@ final class ShopDashboard
     public static function handle(string $method, string $path): array
     {
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
-            caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...)] as $module) {
+            caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
+            pdtRoute(...), achRoute(...), rcRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
@@ -59,6 +61,8 @@ final class ShopDashboard
             'GET /dashboard/caisse/document' => tillDocument(self::$shop),
             'GET /dashboard/factures/document' => invoiceDocument(self::$shop),
             'GET /dashboard/rapports/document' => reportDocument(self::$shop),
+            'GET /dashboard/produits/document' => ep_produits_document(),
+            'GET /dashboard/achats/document' => ep_achats_document(),
             default => null,
         };
     }

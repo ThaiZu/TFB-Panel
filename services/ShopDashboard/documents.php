@@ -153,6 +153,39 @@ function dmPeppolMagasin(mixed $L): ?string
     return null;
 }
 
+/** Le bloc d'une partie (émetteur, client) : nom en 700, puis les lignes présentes. */
+function dmPartie(string $label, string $nom, array $lignes): string
+{
+    $h = '<div class="lab">' . dmE($label) . '</div>' . ($nom !== '' ? '<b>' . dmE($nom) . '</b>' : '');
+    foreach ($lignes as $l) { if (is_string($l) && trim($l) !== '') { $h .= '<br>' . dmE($l); } }
+    return $h;
+}
+
+/** L'émetteur : le magasin, son nom (le libellé) en tête, puis sa raison sociale si elle en diffère. */
+function dmEmetteur(array $m, string $lang): string
+{
+    $T = dmT($lang);
+    $nom = $m['nom'] ?? ($m['raison'] ?? '');
+    return dmPartie($T['emetteur'], $nom, [($m['raison'] ?? '') !== $nom ? ($m['raison'] ?? '') : '',
+        $m['adresse'] ?? '', $m['cpVille'] ?? '', isset($m['tva']) ? $T['tvaNo'] . ' ' . $m['tva'] : '', isset($m['tel']) ? $T['tel'] . ' ' . $m['tel'] : '']);
+}
+
+/** Deux colonnes : émetteur | destinataire (ou ce que le document met en face). */
+function dmParties(string $gauche, string $droite): string
+{
+    return '<table class="parties" cellpadding="0" cellspacing="0"><tr><td>' . $gauche . '</td><td>' . $droite . '</td></tr></table>';
+}
+
+/** Les références : 2 à 5 colonnes entre deux filets. [[libellé, valeur], …] ; une valeur vide n'est pas écrite. */
+function dmRefs(array $refs): string
+{
+    $refs = array_values(array_filter($refs, static fn ($r) => (string) ($r[1] ?? '') !== ''));
+    if ($refs === []) { return ''; }
+    $h = '<table class="refs" cellpadding="0" cellspacing="0"><tr>';
+    foreach ($refs as [$l, $v]) { $h .= '<td><div class="lab">' . dmE($l) . '</div><div class="v">' . dmE($v) . '</div></td>'; }
+    return $h . '</tr></table>';
+}
+
 /**
  * Un tableau : $cols = [[libellé, 'num'|'', largeur mm|null], …] ; $lignes = des listes de cellules (texte, échappé ici)
  * ou ['groupe' => libellé, 'droite' => [cellules de droite]] pour une ligne de catégorie, ou ['total' => cellules].
@@ -188,6 +221,27 @@ function dmTable(array $cols, array $lignes, string $vide = ''): string
     }
     if ($lignes === []) { $h .= '<tr><td colspan="' . $n . '" class="c-mut">' . dmE($vide) . '</td></tr>'; }
     return $h . '</tbody></table>';
+}
+
+/** Les totaux, à droite (46 %) : [[libellé, valeur, dû?], …] ; la ligne due en Ruby gras. */
+function dmTotaux(array $L): string
+{
+    $h = '<table class="tx" cellpadding="0" cellspacing="0">';
+    foreach ($L as $l) {
+        $du = !empty($l[2]);
+        $h .= '<tr' . ($du ? ' class="du"' : '') . '><td>' . dmE($l[0]) . '</td><td class="num">' . dmE($l[1]) . '</td></tr>';
+    }
+    return $h . '</table>';
+}
+
+/** L'encadré à filet Ruby : [[clé, valeur], …] (paiement, conditions). */
+function dmEncadre(string $titre, array $L): string
+{
+    $L = array_values(array_filter($L, static fn ($r) => (string) ($r[1] ?? '') !== ''));
+    if ($L === []) { return ''; }
+    $h = '<div class="box"><div class="lab">' . dmE($titre) . '</div><table cellpadding="0" cellspacing="0">';
+    foreach ($L as [$k, $v]) { $h .= '<tr><td class="k">' . dmE($k) . '</td><td>' . dmE($v) . '</td></tr>'; }
+    return $h . '</table></div>';
 }
 
 /** Un résumé en tuiles (chiffre clé, libellé) — une rangée, filets fins, pas d'aplat. */

@@ -1,5 +1,7 @@
 <?php
 require dirname(__DIR__, 2) . '/public/vendor/autoload.php';
+require_once dirname(__DIR__, 2) . '/core/PanelDashboard.php';
+require_once dirname(__DIR__, 2) . '/services/ShopDashboard/ShopDashboardScreen.php';
 require_once dirname(__DIR__, 2) . '/controllers/Material/InventoryController.php';
 use App\User\Controllers\Material\InventoryController;
 use App\User\Services\MaterialInventoryService;

@@ -8,6 +8,7 @@ use App\User\Services\Product\CategoryService;
 use App\User\Services\ProductService;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 class PriceController extends Controller
 {
     public function __construct(
@@ -20,6 +21,7 @@ class PriceController extends Controller
     #[Route('GET', '/products/price-list')]
     public function priceManage(): void
     {
+        if ($screen = ShopDashboardScreen::data('products', 'pdb_products', 'tarifs')) { $this->view('shop-dashboard/index', $screen); return; }
         $dateTo   = $_GET['date'] ?? date('Y-m-d');
         $dateFrom = date('Y-m-d', strtotime($dateTo . ' -180 days'));
 
