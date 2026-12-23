@@ -469,7 +469,7 @@
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-total"><?=$stat_total?></div>
-                                <div class="text-muted small">Wszyscy pracownicy</div>
+                                <div class="text-muted small"><?= htmlspecialchars($translations['em_all_employees'] ?? '') ?></div>
                             </div>
                         </div>
                     </div>
@@ -482,7 +482,7 @@
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-active"><?=$stat_active?></div>
-                                <div class="text-muted small">Aktywni</div>
+                                <div class="text-muted small"><?= htmlspecialchars($translations['em_active'] ?? '') ?></div>
                             </div>
                         </div>
                     </div>
@@ -495,7 +495,7 @@
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark"><?=$stat_wage_avg?> €/h</div>
-                                <div class="text-muted small">Śr. stawka godzinowa</div>
+                                <div class="text-muted small"><?= htmlspecialchars($translations['em_avg_wage'] ?? '') ?></div>
                             </div>
                         </div>
                     </div>
@@ -508,7 +508,7 @@
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark" id="stat-inactive"><?=$stat_inactive?></div>
-                                <div class="text-muted small">Nieaktywni</div>
+                                <div class="text-muted small"><?= htmlspecialchars($translations['em_inactive'] ?? '') ?></div>
                             </div>
                         </div>
                     </div>
@@ -521,7 +521,7 @@
                             </div>
                             <div>
                                 <div class="fs-4 fw-bold text-dark"><?=number_format($stat_wage_total_monthly, 0, ',', ' ')?> €</div>
-                                <div class="text-muted small">Szac. koszt/mies. <small class="d-block">(160h × śr. stawka)</small></div>
+                                <div class="text-muted small"><?= htmlspecialchars($translations['em_monthly_cost'] ?? '') ?> <small class="d-block"><?= htmlspecialchars($translations['em_monthly_cost_hint'] ?? '') ?></small></div>
                             </div>
                         </div>
                     </div>
@@ -533,15 +533,15 @@
             <div class="card border-0 shadow-sm mb-3">
                 <div class="card-body py-3">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span class="fw-semibold text-dark">Rozkład pracowników wg działu</span>
-                        <small class="text-muted">aktywni + nieaktywni</small>
+                        <span class="fw-semibold text-dark"><?= htmlspecialchars($translations['em_by_area'] ?? '') ?></span>
+                        <small class="text-muted"><?= htmlspecialchars($translations['em_active_plus_inactive'] ?? '') ?></small>
                     </div>
                     <div class="row g-2">
                     <?php foreach ($areas_count as $areaName => $areaCount): ?>
                         <div class="col-12 col-md-6">
                             <div class="d-flex justify-content-between small mb-1">
                                 <span><?=htmlspecialchars($areaName)?></span>
-                                <span class="fw-semibold"><?=$areaCount?> os.</span>
+                                <span class="fw-semibold"><?=$areaCount?> <?= htmlspecialchars($translations['em_people_short'] ?? '') ?></span>
                             </div>
                             <div class="progress" style="height:8px">
                                 <div class="progress-bar bg-primary" role="progressbar"
@@ -560,17 +560,17 @@
                     <div class="row g-2 align-items-end">
                         <!-- szukaj -->
                         <div class="col-12 col-md-4">
-                            <label class="form-label small text-muted mb-1">Szukaj pracownika</label>
+                            <label class="form-label small text-muted mb-1"><?= htmlspecialchars($translations['em_search'] ?? '') ?></label>
                             <div class="input-group input-group-sm">
                                 <span class="input-group-text"><i data-feather="search" style="width:14px;height:14px"></i></span>
-                                <input type="text" id="emp-search" class="form-control" placeholder="Imię, nazwisko…" oninput="applyFilters()">
+                                <input type="text" id="emp-search" class="form-control" placeholder="<?= htmlspecialchars($translations['em_search_placeholder'] ?? '') ?>" oninput="applyFilters()">
                             </div>
                         </div>
                         <!-- filtr działu -->
                         <div class="col-6 col-md-3">
-                            <label class="form-label small text-muted mb-1">Dział</label>
+                            <label class="form-label small text-muted mb-1"><?= htmlspecialchars($translations['em_area'] ?? '') ?></label>
                             <select id="emp-area-filter" class="form-select form-select-sm" onchange="applyFilters()">
-                                <option value="">— Wszystkie działy —</option>
+                                <option value=""><?= htmlspecialchars($translations['em_all_areas'] ?? '') ?></option>
                                 <?php foreach (array_keys($areas_count) as $areaName): ?>
                                     <option value="<?=htmlspecialchars($areaName)?>"><?=htmlspecialchars($areaName)?></option>
                                 <?php endforeach; ?>
@@ -578,27 +578,27 @@
                         </div>
                         <!-- filtr statusu -->
                         <div class="col-6 col-md-2">
-                            <label class="form-label small text-muted mb-1">Status</label>
+                            <label class="form-label small text-muted mb-1"><?= htmlspecialchars($translations['em_status'] ?? '') ?></label>
                             <select id="emp-status-filter" class="form-select form-select-sm" onchange="applyFilters()">
-                                <option value="active">Aktywni</option>
-                                <option value="inactive">Wyłączeni</option>
-                                <option value="all">Wszyscy</option>
+                                <option value="active"><?= htmlspecialchars($translations['em_active'] ?? '') ?></option>
+                                <option value="inactive"><?= htmlspecialchars($translations['em_disabled'] ?? '') ?></option>
+                                <option value="all"><?= htmlspecialchars($translations['em_everyone'] ?? '') ?></option>
                             </select>
                         </div>
                         <!-- sortowanie -->
                         <div class="col-6 col-md-2">
-                            <label class="form-label small text-muted mb-1">Sortuj wg</label>
+                            <label class="form-label small text-muted mb-1"><?= htmlspecialchars($translations['em_sort_by'] ?? '') ?></label>
                             <select id="emp-sort" class="form-select form-select-sm" onchange="applyFilters()">
-                                <option value="name-asc">Nazwisko A→Z</option>
-                                <option value="name-desc">Nazwisko Z→A</option>
-                                <option value="area-asc">Dział A→Z</option>
-                                <option value="wage-desc">Stawka ↓</option>
-                                <option value="wage-asc">Stawka ↑</option>
+                                <option value="name-asc"><?= htmlspecialchars($translations['em_sort_name_asc'] ?? '') ?></option>
+                                <option value="name-desc"><?= htmlspecialchars($translations['em_sort_name_desc'] ?? '') ?></option>
+                                <option value="area-asc"><?= htmlspecialchars($translations['em_sort_area_asc'] ?? '') ?></option>
+                                <option value="wage-desc"><?= htmlspecialchars($translations['em_sort_wage_desc'] ?? '') ?></option>
+                                <option value="wage-asc"><?= htmlspecialchars($translations['em_sort_wage_asc'] ?? '') ?></option>
                             </select>
                         </div>
                         <!-- licznik wyników -->
                         <div class="col-6 col-md-1 text-end">
-                            <small class="text-muted">Wyniki: <strong id="emp-count">0</strong></small>
+                            <small class="text-muted"><?= htmlspecialchars($translations['em_results'] ?? '') ?> <strong id="emp-count">0</strong></small>
                         </div>
                     </div>
                 </div>
@@ -635,7 +635,7 @@
                                                 <i data-feather="chevrons-up-down" class="sort-icon" style="width:12px;height:12px;opacity:.4"></i>
                                             </th>
                                             <th style="width:14%" class="sortable-col text-end pe-3" data-col="wage" onclick="sortByCol('wage')">
-                                                Stawka (€/h)
+                                                <?= htmlspecialchars($translations['em_wage_col'] ?? '') ?>
                                                 <i data-feather="chevrons-up-down" class="sort-icon" style="width:12px;height:12px;opacity:.4"></i>
                                             </th>
                                             <th style="width:12%" class="text-center"><?=$translations['active'] ?? 'Aktywny'?></th>
@@ -682,7 +682,7 @@
                                 </table>
                                 <div id="emp-empty" class="text-center text-muted py-4 d-none">
                                     <i data-feather="inbox" style="width:32px;height:32px;opacity:.3"></i>
-                                    <p class="mt-2">Brak pracowników spełniających kryteria</p>
+                                    <p class="mt-2"><?= htmlspecialchars($translations['em_none'] ?? '') ?></p>
                                 </div>
                             </div>
                         </div>
