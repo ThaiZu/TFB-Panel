@@ -1,0 +1,150 @@
+/* Commande automatique SL Food (TEST) — mêmes jetons que les autres commandes fournisseurs. */
+.fb-material-orders .ar { display: grid; gap: 16px; }
+.fb-material-orders .ar-card { border: 1px solid var(--fb-border); border-radius: var(--fb-radius); background: var(--fb-surface); box-shadow: none; margin: 0; }
+.fb-material-orders .ar-card .card-body { padding: 20px 22px; }
+.fb-material-orders .ar-h1 { font: 600 20px/1.3 var(--fb-display); color: var(--fb-text); margin: 0 0 4px; }
+.fb-material-orders .ar-h2 { font: 600 16px/1.35 var(--fb-display); color: var(--fb-text); margin: 0 0 4px; }
+.fb-material-orders .ar-muted { color: var(--fb-muted); font-size: 12.5px; margin: 0; }
+.fb-material-orders .ar-empty { color: var(--fb-text-2); margin: 8px 0 14px; }
+
+/* TEST : un mot dans un rectangle aux coins arrondis, jamais une pastille. */
+.fb-material-orders .mo-test-tag {
+    display: inline-block; margin-left: 6px; padding: 1px 6px; border: 1px solid currentColor; border-radius: 4px;
+    font: 600 10px/1.5 var(--fb-font); letter-spacing: .06em; vertical-align: middle; color: var(--fb-warning); background: transparent;
+}
+.fb-material-orders .btn-primary .mo-test-tag { color: #fff; }
+
+.fb-material-orders .ar-intro .card-body { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-start; justify-content: space-between; }
+.fb-material-orders .ar-auto { display: grid; gap: 4px; max-width: 360px; }
+.fb-material-orders .ar-auto .form-check { margin: 0; display: flex; gap: 10px; align-items: center; padding-left: 0; }
+.fb-material-orders .ar-auto .form-check-input { margin: 0; float: none; width: 2.2em; height: 1.2em; }
+.fb-material-orders .ar-auto .form-check-label { font-weight: 600; color: var(--fb-text-2); }
+
+.fb-material-orders .ar-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.fb-material-orders .ar-kpi { padding: 14px 16px; border: 1px solid var(--fb-border); border-radius: var(--fb-radius); display: grid; gap: 2px; margin: 0; box-shadow: none; }
+.fb-material-orders .ar-kpi span { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); }
+.fb-material-orders .ar-kpi strong { font: 600 18px/1.35 var(--fb-display); color: var(--fb-text); }
+.fb-material-orders .ar-kpi small { color: var(--fb-muted); font-size: 12px; }
+
+/* Ma commande : une ligne par matière, détail sous la ligne. */
+.fb-material-orders .ar-list { margin-top: 14px; border-top: 1px solid var(--fb-border); }
+.fb-material-orders .ar-head, .fb-material-orders .ar-row, .fb-material-orders .ar-total {
+    display: grid; grid-template-columns: 32px minmax(180px, 2fr) 90px 110px 150px minmax(140px, 1.6fr); gap: 12px; align-items: center;
+}
+.fb-material-orders .ar-head { padding: 8px 0; background: var(--fb-soft); font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); border-bottom: 1px solid var(--fb-border); }
+.fb-material-orders .ar-row { padding: 10px 0; border-bottom: 1px solid var(--fb-row-border); }
+.fb-material-orders .ar-row.is-open { background: var(--fb-primary-soft); }
+.fb-material-orders .ar-total { padding: 12px 0 4px; color: var(--fb-text); }
+.fb-material-orders .ar-toggle { width: 28px; height: 28px; margin-left: 4px; display: grid; place-items: center; border: 1px solid var(--fb-border); border-radius: var(--fb-radius-control); background: var(--fb-surface); color: var(--fb-text-2); }
+.fb-material-orders .ar-toggle svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform .15s; }
+.fb-material-orders .ar-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.fb-material-orders .ar-toggle:focus-visible { outline: 2px solid var(--fb-primary); outline-offset: 2px; }
+.fb-material-orders .ar-name { display: grid; min-width: 0; }
+.fb-material-orders .ar-name strong { font-weight: 600; color: var(--fb-text); overflow-wrap: anywhere; }
+.fb-material-orders .ar-name small { color: var(--fb-muted); font-size: 12px; }
+.fb-material-orders .ar-num { font-variant-numeric: tabular-nums; color: var(--fb-text-2); }
+.fb-material-orders .ar-why { color: var(--fb-text-2); font-size: 12.5px; }
+.fb-material-orders .ar-stepper { display: flex; align-items: center; gap: 4px; }
+.fb-material-orders .ar-stepper .btn { width: 32px; min-width: 32px; height: 34px; padding: 0; border-radius: var(--fb-radius-control); }
+.fb-material-orders .ar-stepper .form-control { width: 62px; height: 34px; text-align: center; padding: 4px; border-radius: var(--fb-radius-control); border-color: var(--fb-control-border); font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.fb-material-orders .ar-stepper .form-control::-webkit-inner-spin-button, .fb-material-orders .ar-stepper .form-control::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+
+.fb-material-orders .ar-detail { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(240px, 1fr); gap: 16px 24px; padding: 8px 12px 6px 0; }
+.fb-material-orders .ar-chart { margin: 0; border: 1px solid var(--fb-border); border-radius: var(--fb-radius-control); background: var(--fb-surface); padding: 10px 12px 8px; }
+.fb-material-orders .ar-chart svg { width: 100%; height: auto; display: block; }
+.fb-material-orders .ar-chart figcaption { font-size: 12px; color: var(--fb-text-2); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; margin-top: 4px; }
+.fb-material-orders .ar-bar { fill: #3d3934; }
+.fb-material-orders .ar-bar-low { fill: var(--fb-primary); }
+.fb-material-orders .ar-base { stroke: var(--fb-border); stroke-width: 1; }
+.fb-material-orders .ar-min { stroke: var(--fb-primary); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.fb-material-orders .ar-axis { font: 400 11px var(--fb-font); fill: var(--fb-muted); }
+.fb-material-orders .ar-axis.is-delivery { fill: var(--fb-primary); font-weight: 600; }
+.fb-material-orders .ar-key { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 2px; }
+.fb-material-orders .ar-key-bar { background: #3d3934; }
+.fb-material-orders .ar-key-low { background: var(--fb-primary); }
+.fb-material-orders .ar-key-min { height: 0; border-top: 2px dashed var(--fb-primary); border-radius: 0; }
+.fb-material-orders .ar-figures { margin: 0; display: grid; align-content: start; }
+.fb-material-orders .ar-figures div { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--fb-row-border); }
+.fb-material-orders .ar-figures dt { font-weight: 400; color: var(--fb-text-2); }
+.fb-material-orders .ar-figures dd { margin: 0; font-weight: 600; color: var(--fb-text); font-variant-numeric: tabular-nums; text-align: right; }
+.fb-material-orders .ar-state-msg { grid-column: 1 / -1; margin: 10px 0 0; padding: 8px 12px; border-radius: var(--fb-radius-control); border: 1px solid; font-size: 12.5px; }
+.fb-material-orders .ar-state-msg.is-success { color: var(--fb-success); background: rgba(63,122,82,.08); border-color: rgba(63,122,82,.2); }
+.fb-material-orders .ar-state-msg.is-warning { color: var(--fb-warning); background: #fbefe0; border-color: #e8c9a0; }
+.fb-material-orders .ar-state-msg.is-danger { color: var(--fb-danger); background: rgba(179,38,30,.06); border-color: rgba(179,38,30,.18); }
+.fb-material-orders .ar-state { font-size: 12.5px; }
+.fb-material-orders .ar-state.is-success { color: var(--fb-success); }
+.fb-material-orders .ar-state.is-warning { color: var(--fb-warning); }
+.fb-material-orders .ar-state.is-danger { color: var(--fb-danger); font-weight: 600; }
+
+.fb-material-orders .ar-actions { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-top: 16px; }
+.fb-material-orders .ar-actions .ar-muted { flex-basis: 100%; }
+.fb-material-orders .ar-done { margin: 16px 0 0; padding: 10px 12px; border-radius: var(--fb-radius-control); border: 1px solid rgba(63,122,82,.2); background: rgba(63,122,82,.08); color: var(--fb-success); }
+.fb-material-orders .ar-how { margin: 16px 0 0; padding: 12px 14px; background: var(--fb-soft); border: 1px solid var(--fb-border); border-radius: var(--fb-radius-control); font-size: 12.5px; color: var(--fb-text-2); }
+
+.fb-material-orders .ar-table { margin-top: 10px; }
+.fb-material-orders .ar-table td, .fb-material-orders .ar-table th { min-width: 0; font-variant-numeric: tabular-nums; vertical-align: middle; }
+.fb-material-orders .ar-table .ar-mat { font-weight: 600; color: var(--fb-text); }
+.fb-material-orders .ar-table tfoot th, .fb-material-orders .ar-table tfoot td { font-weight: 600; border-top: 1px solid var(--fb-border); background: var(--fb-soft); }
+.fb-material-orders .ar-table + .ar-muted, .fb-material-orders .table-responsive + .ar-muted { margin-top: 10px; }
+
+.fb-material-orders .ar-two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.fb-material-orders .ar-cal-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 12px; }
+.fb-material-orders .ar-cal-nav { display: flex; align-items: center; gap: 10px; }
+.fb-material-orders .ar-cal-nav strong { min-width: 140px; text-align: center; text-transform: capitalize; }
+.fb-material-orders .ar-cal-nav .btn { width: 34px; height: 34px; padding: 0; border-radius: var(--fb-radius-control); }
+.fb-material-orders .ar-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fb-material-orders .ar-dow { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); padding: 2px 6px; }
+.fb-material-orders .ar-day { min-height: 64px; padding: 5px 7px; border: 1px solid var(--fb-row-border); border-radius: var(--fb-radius-control); background: var(--fb-surface); display: grid; align-content: start; gap: 2px; }
+.fb-material-orders .ar-day.is-out { border-color: transparent; background: transparent; }
+.fb-material-orders .ar-day-n { font-weight: 600; font-size: 12.5px; color: var(--fb-text); }
+.fb-material-orders .ar-day-l { font-size: 11px; line-height: 1.3; color: var(--fb-text-2); overflow-wrap: anywhere; }
+.fb-material-orders .ar-day.is-past .ar-day-n { color: var(--fb-muted); font-weight: 400; }
+.fb-material-orders .ar-day.is-next { background: var(--fb-primary); border-color: var(--fb-primary); }
+.fb-material-orders .ar-day.is-next .ar-day-n, .fb-material-orders .ar-day.is-next .ar-day-l { color: #fff; }
+.fb-material-orders .ar-day.is-possible { background: #f1dee1; border-color: #e3c3c8; }
+.fb-material-orders .ar-day.is-planned { background: var(--fb-secondary); border-color: #e8d3ad; }
+.fb-material-orders .ar-day.is-delivered { background: var(--fb-soft); border-color: var(--fb-border); }
+.fb-material-orders .ar-day.is-today { box-shadow: inset 0 0 0 2px #3d3934; }
+.fb-material-orders .ar-day.is-cutoff { box-shadow: inset 0 0 0 2px var(--fb-primary); }
+.fb-material-orders .ar-day.is-today.is-cutoff { box-shadow: inset 0 0 0 2px var(--fb-primary), inset 0 0 0 4px #fff; }
+.fb-material-orders .ar-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 12px 0 6px; font-size: 12px; color: var(--fb-text-2); }
+.fb-material-orders .ar-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.fb-material-orders .ar-sw { display: inline-block; width: 14px; height: 12px; border-radius: 3px; border: 1px solid var(--fb-border); }
+.fb-material-orders .ar-sw.is-next { background: var(--fb-primary); border-color: var(--fb-primary); }
+.fb-material-orders .ar-sw.is-possible { background: #f1dee1; border-color: #e3c3c8; }
+.fb-material-orders .ar-sw.is-planned { background: var(--fb-secondary); border-color: #e8d3ad; }
+.fb-material-orders .ar-sw.is-delivered { background: var(--fb-soft); }
+.fb-material-orders .ar-sw.is-today { box-shadow: inset 0 0 0 2px #3d3934; border-color: transparent; }
+.fb-material-orders .ar-sw.is-cutoff { box-shadow: inset 0 0 0 2px var(--fb-primary); border-color: transparent; }
+.fb-material-orders .ar-sw.is-vol { background: #3d3934; border-color: #3d3934; }
+
+.fb-material-orders .ar-vols { display: flex; align-items: flex-end; gap: 8px; height: 170px; margin-top: 12px; padding-bottom: 2px; border-bottom: 1px solid var(--fb-border); }
+.fb-material-orders .ar-vol { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.fb-material-orders .ar-vol-bar { width: 70%; max-width: 34px; background: #3d3934; border-radius: 3px 3px 0 0; min-height: 1px; }
+.fb-material-orders .ar-vol.is-proposed .ar-vol-bar { background: var(--fb-primary); }
+.fb-material-orders .ar-vol-v { font-size: 11px; color: var(--fb-text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fb-material-orders .ar-vol-l { font-size: 11px; color: var(--fb-muted); white-space: nowrap; }
+
+@media (max-width: 1199px) {
+    .fb-material-orders .ar-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .fb-material-orders .ar-two { grid-template-columns: 1fr; }
+    .fb-material-orders .ar-detail { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+    .fb-material-orders .ar-card .card-body { padding: 16px; }
+    .fb-material-orders .ar-head { display: none; }
+    .fb-material-orders .ar-row, .fb-material-orders .ar-total { grid-template-columns: 32px 1fr 1fr; }
+    .fb-material-orders .ar-row .ar-name { grid-column: 2 / -1; }
+    .fb-material-orders .ar-row .ar-num::before, .fb-material-orders .ar-row .ar-stepper::before { content: attr(data-label); display: block; font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--fb-muted); }
+    .fb-material-orders .ar-row > .ar-num:nth-child(3) { grid-column: 2; }
+    .fb-material-orders .ar-row > .ar-num:nth-child(4) { grid-column: 3; }
+    .fb-material-orders .ar-row .ar-stepper { grid-column: 2 / -1; flex-wrap: wrap; }
+    .fb-material-orders .ar-row .ar-stepper::before { flex-basis: 100%; }
+    .fb-material-orders .ar-row .ar-why { grid-column: 2 / -1; }
+    .fb-material-orders .ar-detail { grid-column: 1 / -1; padding: 8px 0; }
+    .fb-material-orders .ar-total { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .fb-material-orders .ar-total > span { display: none; }
+    .fb-material-orders .ar-day { min-height: 48px; padding: 4px; }
+    .fb-material-orders .ar-day-l { display: none; }
+    .fb-material-orders .ar-kpis { grid-template-columns: 1fr; }
+}

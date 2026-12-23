@@ -100,7 +100,7 @@
       {key: 'm_list', url: '/materials'}, {key: 'm_prices', url: '/materials/price-list'}, {key: 'm_tenders'}]},
     {key: 'supplier_orders', icon: 'supplier', tabs: [
       {key: 'so_current', url: '/material-orders/pending'}, {key: 'so_new', url: '/material-orders/new'},
-      {key: 'so_received', url: '/material-orders/realised'}, {key: 'so_requests', url: '/materials/requisitions'}]},
+      {key: 'so_received', url: '/material-orders/realised'}, {key: 'so_requests', url: '/materials/requisitions'}]|merge(autoReplenishment|default(false) ? [{key: 'so_auto', url: '/material-orders/auto'}] : [])},
     {key: 'stock', icon: 'stock', tabs: [
       {key: 's_stock', url: '/materials/inventory'}, {key: 's_manual', url: '/stocktakings/manual'},
       {key: 's_scanner', url: '/stocktakings/scanner'}, {key: 's_history', url: '/stocktakings/history'}]},

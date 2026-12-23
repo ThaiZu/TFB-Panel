@@ -625,5 +625,6 @@
   "pdb_s_reading": "Loading…",
   "pdb_s_unknown": "Not available",
   "pdb_s_pay_ok": "Ready to receive payments",
-  "pdb_s_pay_todo": "Stripe account to complete"
+  "pdb_s_pay_todo": "Stripe account to complete",
+  "pdb_so_auto": "Automatic SL Food order"
 }

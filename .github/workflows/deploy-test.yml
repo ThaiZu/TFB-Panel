@@ -113,6 +113,10 @@ jobs:
       - name: Switch the new dashboard shell on for TEST
         run: touch config/new-dashboard.enabled
 
+      # Same rule: the automatic SL Food order (tab under supplier orders) stays off in production.
+      - name: Switch the automatic SL Food order on for TEST
+        run: touch config/auto-replenishment.enabled
+
       - name: Deploy Panel code to TEST
         env:
           SSH_HOST: ${{ secrets.SSH_HOST }}

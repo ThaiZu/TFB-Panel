@@ -625,5 +625,6 @@
   "pdb_s_reading": "Ładowanie…",
   "pdb_s_unknown": "Brak danych",
   "pdb_s_pay_ok": "Gotowe do przyjmowania płatności",
-  "pdb_s_pay_todo": "Konto Stripe do uzupełnienia"
+  "pdb_s_pay_todo": "Konto Stripe do uzupełnienia",
+  "pdb_so_auto": "Zamówienie automatyczne SL Food"
 }

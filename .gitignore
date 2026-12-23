@@ -42,3 +42,4 @@ node_modules/
 
 # Switch of the new Panel shell, created by the TEST deployment only
 /config/new-dashboard.enabled
+/config/auto-replenishment.enabled

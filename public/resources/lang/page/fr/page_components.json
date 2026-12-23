@@ -625,5 +625,6 @@
   "pdb_s_reading": "Lecture…",
   "pdb_s_unknown": "Pas lu",
   "pdb_s_pay_ok": "Prêts à recevoir les paiements",
-  "pdb_s_pay_todo": "Compte Stripe à compléter"
+  "pdb_s_pay_todo": "Compte Stripe à compléter",
+  "pdb_so_auto": "Commande automatique SL Food"
 }

@@ -506,5 +506,6 @@
   "pdb_s_reading": "Caricamento…",
   "pdb_s_unknown": "Non disponibile",
   "pdb_s_pay_ok": "Pronti a ricevere pagamenti",
-  "pdb_s_pay_todo": "Account Stripe da completare"
+  "pdb_s_pay_todo": "Account Stripe da completare",
+  "pdb_so_auto": "Ordine automatico SL Food"
 }
