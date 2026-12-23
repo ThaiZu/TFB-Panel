@@ -10,7 +10,8 @@
 - L'adresse du client seulement si elle est complète ; le numéro de TVA d'une entreprise.
 - Langues fr, nl, en ; pour une autre, l'original de TF Buddy.
 - Un ticket facturé donne sa facture, un ticket en paiement différé n'a pas de reçu : inchangé.
-- L'original de TF Buddy sort dès qu'une donnée manque ou que les lignes ou la TVA ne retombent pas sur les totaux du ticket.
+- L'original de TF Buddy sort dès qu'une donnée manque ou que les lignes ne retombent pas sur le total du ticket (la raison est dans l'en-tête `X-Receipt-Original`).
+- La TVA se calcule par taux depuis les prix TTC. Les montants de TVA de TF Buddy ne sont pas lus : il y écrit TTC × taux (3,18 € pour 53,00 € à 6 %, au lieu de 3,00 €).
 
 **Hors périmètre.** Les tickets que TF Buddy imprime ou envoie lui-même.
 **À vérifier en TEST.** De vrais tickets : une remise, deux taux de TVA, un client professionnel, un produit au poids.
