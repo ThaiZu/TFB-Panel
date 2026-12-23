@@ -477,6 +477,7 @@
   "pdb_z_material": "Ordine di materie prime",
   "pdb_z_soft": "Promemoria di pagamento",
   "pdb_z_hard": "Sollecito",
+  "pdb_z_auto": "Messaggi automatici",
   "pdb_z_profile": "Il mio profilo",
   "pdb_z_billing": "Abbonamento",
   "pdb_search": "Cerca",

@@ -1,4 +1,5 @@
-/* Pages of the shop dashboard whose data is not in TF Buddy yet: absences, rotations, bonuses, cash plan, budget, vault.
+/* Pages of the shop dashboard whose data is not in TF Buddy yet: absences, rotations, bonuses, cash plan, budget, vault,
+   social networks, catalogue, mailbox, automatic messages, training.
    Each one shows the screen to come, greyed out, with examples. Nothing here can be changed or saved. */
 (function () {
   'use strict';
@@ -51,18 +52,44 @@
     ['Certificat médical d’un employé', 'Formation', '—', '—', 'Manquant'], ['Rapport de visite', 'Rapports de visite', '17/11/2026', '—', 'Nouveau'],
     ['Dossier d’analyse, octobre', 'Finances', '12/11/2026', '—', ''], ['Contrat de franchise', 'Contrat', '01/03/2022', '28/02/2031', '']]);
 
+  const liste = (titre, L) => `<div class="card sd-ex-l"><h3>${esc(titre)}</h3>${L.map(([a, b, c]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span><small>${esc(c)}</small></div>`).join('')}</div>`;
+  const reseaux = () => filters(['À publier', 'Commentaires', 'Avis'])
+    + table(['Publication', 'Réseau', 'Prévue le', 'État'], [
+      ['Nos bûches de Noël sont arrivées', 'Facebook et Instagram', 'samedi à 9 h', 'Prête'], ['La galette, à commander dès maintenant', 'Instagram', 'lundi à 11 h', 'À corriger'], ['Horaires des fêtes', 'Facebook', 'mardi à 8 h', 'À valider']])
+    + liste('Commentaires et avis', [['Julie M.', '« Ouvrez-vous le 24 décembre ? »', 'Facebook, à répondre'], ['Marc D.', '« Très bon accueil, pain excellent »', 'Avis Google, 5 étoiles']]);
+  const catalogue = () => fields([['Bon à imprimer', 'Catalogue des fêtes'], ['Format', 'A4 plié'], ['Gabarit', 'Deux produits par page'], ['Langue', 'Français']])
+    + table(['Produit', 'Catégorie', '#Prix', 'Photo'], [['Bûche chocolat', 'Bûches', '#24,90 €', 'Prête'], ['Bûche framboise', 'Bûches', '#24,90 €', 'Prête'], ['Tarte aux pommes', 'Tartes', '#16,50 €', 'Manquante']])
+    + liste('Je vérifie avant d’imprimer', [['Prix', 'les mêmes que sur le webshop', 'à relire'], ['Photos', 'une photo manque', 'à compléter'], ['Coordonnées', 'adresse, téléphone et horaires', 'à relire']]);
+  const boite = () => filters(['À traiter', 'Commandes', 'Offres', 'Factures', 'Traités'])
+    + table(['De', 'Message', 'Demande repérée', 'Reçu'], [['Sophie L.', 'Gâteau pour 20 personnes samedi', 'Commande', '07:42'], ['Une entreprise voisine', 'Petits-déjeuners pour une réunion', 'Offre', '08:15'], ['Un fournisseur', 'Votre facture de décembre', 'Facture', '08:31']])
+    + liste('Les modèles du magasin', [['Commande bien reçue', 'le jour et l’heure du retrait', 'français et néerlandais'], ['Demande de précisions', 'nombre de personnes, allergies, message', 'français']]);
+  const messages = () => table(['Envoi', 'À qui', 'Quand', 'Par où'], [['Rappel la veille du retrait', 'le client de chaque commande', 'la veille à 17:00', 'E-mail et SMS'], ['Export des ventes du jour', 'vous', 'chaque matin à 06:00', 'E-mail avec un fichier Excel'],
+    ['Fiche d’une promotion', 'l’équipe du magasin', 'au lancement d’un bundle', 'E-mail avec un PDF'], ['Accusé de réception', 'qui écrit au magasin', 'tout de suite', 'E-mail']])
+    + liste('Ce qui est parti', [['Rappel la veille du retrait', 'commande de samedi, 10:30', 'parti hier à 17:00'], ['Export des ventes du jour', 'les ventes d’hier', 'parti ce matin à 06:00']]);
+  const formations = () => filters(['Toute l’équipe', 'À faire', 'En retard', 'Terminées'])
+    + table(['Personne', 'Formation', '#Avancement', 'Échéance', 'Point critique', 'Statut'], [['Camille D.', 'Hygiène et allergènes', '#100 %', '15 janvier', 'Oui', 'Terminée'], ['Lucas L.', 'Hygiène et allergènes', '#60 %', '15 janvier', 'Oui', 'En cours'], ['Nora B.', 'Accueil et vente', '#0 %', '31 janvier', 'Non', 'À faire']]);
+
   const PAGES = {
-    absences: ['une absence, jour par jour : ce qu’elle coûte et qui peut remplacer', absences, true],
-    roulements: ['quatre roulements sur deux semaines, à donner à chacun', rotations, true],
+    absences: ['une absence, jour par jour : ce qu’elle coûte et qui peut remplacer', absences, 'planning'],
+    roulements: ['quatre roulements sur deux semaines, à donner à chacun', rotations, 'planning'],
     primes: ['les primes du mois et ce qui les déclenche', primes],
     tresorerie: ['l’argent prévu en caisse, semaine par semaine', tresorerie],
     budget: ['le budget de l’année face au réalisé', budget],
     coffre: ['les contrats, les attestations et les rapports de visite', coffre],
+    reseaux: ['vos publications, les commentaires et les avis des réseaux sociaux', reseaux],
+    catalogue: ['le catalogue du magasin, prêt à imprimer', catalogue],
+    boite: ['les e-mails du magasin et les demandes repérées dedans', boite],
+    messages: ['ce que le magasin envoie tout seul à ses clients et à son équipe', messages, 'export'],
+    formations: ['le suivi des formations de chaque personne', formations],
+  };
+  /** What already exists in the Panel, next to the page to come. */
+  const LIENS = {
+    planning: '‹ Retour au planning', export: 'Télécharger l’export des ventes',
   };
   window.DashApercus = {
-    racine(page, retour) {
-      const [quoi, dessin, planning] = PAGES[page], el = document.createElement('div');
-      el.innerHTML = `${planning && retour ? `<p class="sd-ex-r"><a href="${esc(retour)}">‹ Retour au planning</a></p>` : ''}<section class="card sd-soon-card"><h2>En construction</h2><p>Cette page montrera ${esc(quoi)}. Ces informations ne sont pas encore dans TF Buddy : les noms et les chiffres ci-dessous sont des exemples.</p></section>
+    racine(page, urls) {
+      const [quoi, dessin, ...liens] = PAGES[page], el = document.createElement('div');
+      el.innerHTML = `${liens.length ? `<p class="sd-ex-r">${liens.map(k => `<a href="${esc(urls[k])}">${LIENS[k]}</a>`).join('')}</p>` : ''}<section class="card sd-soon-card"><h2>En construction</h2><p>Cette page montrera ${esc(quoi)}. Ces informations ne sont pas encore dans TF Buddy : les noms et les chiffres ci-dessous sont des exemples.</p></section>
         <div class="sd-apercu sd-ex" aria-disabled="true">${dessin()}</div>`;
       return el;
     },

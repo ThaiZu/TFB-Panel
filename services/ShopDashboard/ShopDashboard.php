@@ -26,7 +26,7 @@ final class ShopDashboard
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
             'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'files',
-            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions'] as $module) {
+            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'marketing'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -49,7 +49,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }

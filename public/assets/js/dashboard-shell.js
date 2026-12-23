@@ -81,6 +81,12 @@
         search();
     });
 
+    // --- Assistant: the entry of the menu opens the assistant of the Panel.
+    sidebar.querySelector('[data-pdb-assistant]')?.addEventListener('click', () => {
+        if (document.body.classList.contains('fb-nav-open')) sidebar.querySelector('.fb-nav-close').click();
+        document.querySelector('[data-fb-assistant-toggle]')?.click();
+    });
+
     // --- Windows: settings, search, notifications. One at a time, closed by Escape or a click outside.
     const windows = {
         search: {button: bar.querySelector('[data-pdb-open=search]'), panel: document.getElementById('pdb-search')},

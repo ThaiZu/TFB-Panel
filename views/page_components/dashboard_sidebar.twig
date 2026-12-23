@@ -7,7 +7,7 @@
     {key: 'z_sales', url: '/sales/settings', icon: 'M3 3h2l2.4 12.2a2 2 0 0 0 2 1.8h8.2a2 2 0 0 0 2-1.6L21 8H6M9 21h.01M18 21h.01'}]},
   {key: 'g_messages', items: [
     {key: 'z_invoice', url: '/email-templates/invoice'}, {key: 'z_offer', url: '/email-templates/offer'}, {key: 'z_material', url: '/email-templates/material-order'},
-    {key: 'z_soft', url: '/email-templates/soft-payment-reminder'}, {key: 'z_hard', url: '/email-templates/hard-payment-reminder'}]},
+    {key: 'z_soft', url: '/email-templates/soft-payment-reminder'}, {key: 'z_hard', url: '/email-templates/hard-payment-reminder'}, {key: 'z_auto', fr: '/settings/messages'}]},
   {key: 'g_account', items: [
     {key: 'z_profile', url: '/me', icon: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8M4 21v-1a7 7 0 0 1 16 0v1'},
     {key: 'z_billing', url: '/billing', icon: 'M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM2 10h20M6 15h4'}]}
@@ -43,8 +43,8 @@
         <section>
             <h3 class="sidebar-link">{{ translations['pdb_' ~ group.key] }}</h3>
             <ul class="fb-nav-tab-list">
-            {% for item in group.items %}
-                <li><a href="{{ root ~ item.url }}" data-nav-url="{{ item.url }}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ item.icon|default('M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7') }}"></path></svg></i>{{ translations['pdb_' ~ item.key] }}</a></li>
+            {% for item in group.items|filter(entry => entry.url is defined or lang_code|default('')|lower|slice(0, 2) == 'fr') %}{% set url = item.url|default(item.fr|default('')) %}
+                <li><a href="{{ root ~ url }}" data-nav-url="{{ url }}"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ item.icon|default('M6 2h9l5 5v15H6zM14 2v6h6M9 13h7M9 17h7') }}"></path></svg></i>{{ translations['pdb_' ~ item.key] }}</a></li>
             {% endfor %}
             </ul>
         </section>

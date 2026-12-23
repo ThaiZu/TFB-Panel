@@ -596,6 +596,7 @@
   "pdb_z_material": "Grondstoffenbestelling",
   "pdb_z_soft": "Betalingsherinnering",
   "pdb_z_hard": "Laatste herinnering",
+  "pdb_z_auto": "Automatische berichten",
   "pdb_z_profile": "Mijn profiel",
   "pdb_z_billing": "Abonnement",
   "pdb_search": "Zoeken",
