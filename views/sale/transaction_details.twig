@@ -337,7 +337,7 @@
             }
 
             async function downloadReceipt(transactionId) {
-                await downloadPdf(`/ajax/transactions/${transactionId}/receipt`, {}, 'receipt.pdf', 'GET');
+                await openReceipt(transactionId);
             }
 
             document.addEventListener('DOMContentLoaded', function () {
