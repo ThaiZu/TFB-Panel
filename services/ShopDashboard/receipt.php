@@ -116,7 +116,7 @@ function receiptSheet(array $data, array $shop, ?array $customer, string $lang):
 
 /**
  * The sheet as a PDF, with $foot and the page numbers at the bottom. Nothing is read from the network: the fonts are the
- * Panel's Gotham in TrueType, which dompdf needs, and the logo has no transparency, which would need the GD extension.
+ * Panel's Gotham in TrueType, which dompdf needs, and the logo is a JPEG: a PNG would need the GD extension.
  *
  * @throws Throwable when the PDF cannot be written
  */
@@ -130,7 +130,7 @@ function receiptPdf(string $html, string $foot, string $lang): string
     foreach (['Light' => 200, 'Medium' => 500] as $name => $weight) {
         $fonts .= "@font-face{font-family:'GothamDoc';src:url('file://$assets/fonts/documents/GothamDocument-$name.ttf') format('truetype');font-weight:$weight;font-style:normal}";
     }
-    $logo = 'data:image/png;base64,' . base64_encode((string) file_get_contents($assets . '/images/document-logo-print.png'));
+    $logo = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($assets . '/images/document-logo-print.jpg'));
     $html = str_replace([dmPolices(), dmLogo(), '</head>'], [$fonts, $logo, '<style>@page{margin:14mm 14mm 20mm}</style></head>'], $html);
 
     $pdf = new Dompdf(new Options(['chroot' => $assets, 'fontDir' => $cache, 'fontCache' => $cache, 'tempDir' => sys_get_temp_dir(),
