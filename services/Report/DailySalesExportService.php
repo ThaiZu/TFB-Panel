@@ -89,15 +89,21 @@ class DailySalesExportService
         }
         if (!$sold) {
             if (!$withOrders) return null;
-            $orders = $this->orders($shop, $period, [], $labels, $today) ?? throw new \RuntimeException('Orders unavailable', 502);
+            $orders = $this->orders($shop, $period, [], null, $labels, $today) ?? throw new \RuntimeException('Orders unavailable', 502);
             return $orders ? ['period' => $period, 'orders' => $orders] : null;
         }
-        $sales = self::compute($days, $this->repository->shop($shop), $labels);
-        return $withOrders ? $sales + ['period' => $period, 'orders' => $this->orders($shop, $period, $sales['tickets'], $labels, $today)] : $sales;
+        $data = $this->repository->shop($shop);
+        $sales = self::compute($days, $data, $labels);
+        if (!$withOrders) return $sales;
+        return $sales + ['period' => $period, 'orders' => $this->orders($shop, $period, $sales['tickets'], self::products($data['catalogue'] ?? [], self::soldProducts($days)), $labels, $today)];
     }
 
-    /** An order has the number of its ticket only as an id: a ticket of another day is read on its own. */
-    private function orders(int $shop, array $period, array $tickets, array $labels, string $today): ?array
+    /**
+     * An order has the number of its ticket only as an id: a ticket of another day is read on its own.
+     *
+     * @param array|null $products products() of the shop; null to read its catalogue here
+     */
+    private function orders(int $shop, array $period, array $tickets, ?array $products, array $labels, string $today): ?array
     {
         $rows = $this->repository->orders($shop, $period[0], end($period));
         if ($rows === null) return null;
@@ -109,7 +115,8 @@ class DailySalesExportService
             $day = substr((string)($row['insert_timestamp'] ?? $row['insert_time'] ?? ''), 0, 10);
             $tickets[$id] = self::ticket(preg_match('/^\d{4}-\d{2}-\d{2}$/', $day) ? $day : '', ['id' => $id] + $row, $labels);
         }
-        $orders = array_map(static fn ($row) => self::order($row, $tickets, $labels, $today), $rows);
+        if ($rows) $products ??= self::products($this->repository->catalogue($shop) ?? [], []);
+        $orders = array_map(static fn ($row) => self::order($row, $tickets, $products, $labels, $today), $rows);
         usort($orders, static fn ($a, $b) => [$a['planned'], $a['id']] <=> [$b['planned'], $b['id']]);
         return $orders;
     }
@@ -144,7 +151,7 @@ class DailySalesExportService
     public static function compute(array $days, array $shop, array $labels): array
     {
         $employees = self::employees($shop['employees'] ?? []);
-        $products = self::products($shop['catalogue'] ?? [], array_merge(...array_map(static fn ($data) => $data['soldProducts'] ?? [], array_values($days))));
+        $products = self::products($shop['catalogue'] ?? [], self::soldProducts($days));
         $tickets = $corrections = $checks = $unreadCorrections = [];
         $grossBefore = 0.0;
         $ticketsBefore = 0;
@@ -250,6 +257,11 @@ class DailySalesExportService
         ];
     }
 
+    private static function soldProducts(array $days): array
+    {
+        return array_merge(...array_map(static fn ($data) => $data['soldProducts'] ?? [], array_values($days)));
+    }
+
     private static function grossOf(array $row): float
     {
         return (float)($row['total_gross_amount_after_discount'] ?? $row['total_gross_amount'] ?? 0);
@@ -286,7 +298,7 @@ class DailySalesExportService
     }
 
     /** An order planned in the period. The ticket gives its number, its day and the payment. */
-    private static function order(array $row, array $tickets, array $labels, string $today): array
+    private static function order(array $row, array $tickets, array $products, array $labels, string $today): array
     {
         $ticketId = (int)($row['id_transaction'] ?? 0);
         $ticket = $tickets[$ticketId] ?? null;
@@ -313,7 +325,7 @@ class DailySalesExportService
             'ticket' => $ticketId > 0 ? ($ticket['key'] ?? '—') : null,
             'ticketDay' => ($ticket['day'] ?? '') ?: null,
             'gross' => round((float)($row['total_value'] ?? 0), 2),
-            'products' => array_values(array_map(self::orderedProduct(...), array_filter((array)($row['products'] ?? []), 'is_array'))),
+            'products' => array_values(array_map(static fn ($item) => self::orderedProduct($item, $products, $labels), array_filter((array)($row['products'] ?? []), 'is_array'))),
         ];
     }
 
@@ -329,11 +341,12 @@ class DailySalesExportService
         return $labels[$ticket['payment'] === $labels['dse_unpaid'] ? 'dse_no' : 'dse_yes'];
     }
 
-    private static function orderedProduct(array $item): array
+    private static function orderedProduct(array $item, array $products, array $labels): array
     {
         $portion = self::PORTIONS[strtoupper((string)($item['product_portion_type'] ?? ''))] ?? '';
         $grams = (float)($item['weight_grams'] ?? 0);
         return [
+            'category' => $products[(int)($item['id_product'] ?? $item['product_id'] ?? 0)]['category'] ?? $labels['dse_no_category'],
             'name' => implode(' · ', array_filter([trim((string)($item['name'] ?? $item['product_name'] ?? '')), $portion, $grams > 0 ? (string)round($grams) . ' g' : ''])),
             'quantity' => (float)($item['quantity'] ?? 0),
             'unitPrice' => round((float)($item['unit_gross_price'] ?? 0), 2),
