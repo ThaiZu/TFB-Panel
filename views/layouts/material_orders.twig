@@ -7,6 +7,7 @@
 {% endblock %}
 {% block content %}
     <nav class="mo-navigation" aria-label="{{ translations.nav_material_orders }}">
+        {% if autoReplenishment|default(false) %}<a class="btn {{ materialOrderView == 'order/auto_replenishment' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/auto"{% if materialOrderView == 'order/auto_replenishment' %} aria-current="page"{% endif %}>{{ translations.pdb_so_auto }} <span class="mo-test-tag">TEST</span></a>{% endif %}
         <a class="btn {{ materialOrderView == 'order/pending' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/pending"{% if materialOrderView == 'order/pending' %} aria-current="page"{% endif %}>{{ translations.pending_orders }}</a>
         <a class="btn {{ materialOrderView == 'order/realised' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/realised"{% if materialOrderView == 'order/realised' %} aria-current="page"{% endif %}>{{ translations.realised_orders }}</a>
         <a class="btn {{ materialOrderView == 'order/manual_open_delivery' ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ root }}/material-orders/manual-open-delivery"{% if materialOrderView == 'order/manual_open_delivery' %} aria-current="page"{% endif %}>{{ translations.manual_open_delivery }}</a>

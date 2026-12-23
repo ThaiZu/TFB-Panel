@@ -625,5 +625,6 @@
   "pdb_s_reading": "Laden…",
   "pdb_s_unknown": "Niet beschikbaar",
   "pdb_s_pay_ok": "Klaar om betalingen te ontvangen",
-  "pdb_s_pay_todo": "Stripe-account aan te vullen"
+  "pdb_s_pay_todo": "Stripe-account aan te vullen",
+  "pdb_so_auto": "Automatische bestelling SL Food"
 }

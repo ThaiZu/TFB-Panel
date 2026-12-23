@@ -1,0 +1,29 @@
+{% extends 'layouts/material_orders.twig' %}
+{# Commande automatique SL Food — TEST seulement (AutoReplenishment). Le script lit les données ci-dessous et dessine la page. #}
+{% block title %}{{ translations.auto_title }}{% endblock %}
+{% block page_styles %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/auto-replenishment.css?v={{ autoAssets.css }}">
+{% endblock %}
+{% block page_heading %}
+<div class="page-heading">
+    <nav aria-label="{{ translations.breadcrumb }}">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ root }}/statistics/sales">{{ translations.dashboard }}</a></li>
+            <li class="breadcrumb-item"><a href="{{ root }}/material-orders/pending">{{ translations.order }}</a></li>
+            <li class="breadcrumb-item active">{{ translations.auto_title }}</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}
+{% block order_content %}
+<section class="ar" id="ar-root" aria-live="polite" data-lang="{{ lang_code }}" data-root="{{ root }}" data-currency="{{ currency_symbol }}">
+    <noscript><p class="ar-empty">{{ translations.auto_noscript }}</p></noscript>
+</section>
+<script type="application/json" id="ar-data">{{ auto|json_encode|raw }}</script>
+<script type="application/json" id="ar-text">{{ translations|filter((v, k) => k starts with 'auto_')|json_encode|raw }}</script>
+{% endblock %}
+{% block scripts %}
+    {{ parent() }}
+    <script src="{{ root }}/assets/js/material-orders/auto-replenishment.js?v={{ autoAssets.js }}" defer></script>
+{% endblock %}

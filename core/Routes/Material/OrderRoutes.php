@@ -85,6 +85,12 @@ return function(RouteCollector $r) {
         'method' => 'newOrder'
     ]);
 
+    // Commande automatique SL Food : TEST seulement, le contrôleur répond 404 quand l'interrupteur est éteint.
+    $r->addRoute('GET', '/material-orders/auto', [
+        'controller' => \App\User\Controllers\Material\AutoReplenishmentController::class,
+        'method' => 'index'
+    ]);
+
     $r->addRoute('GET', '/material-orders/realised', [
         'controller' => \App\User\Controllers\Material\OrderController::class,
         'method' => 'realised'
