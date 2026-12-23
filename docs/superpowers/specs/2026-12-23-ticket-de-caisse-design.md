@@ -5,7 +5,7 @@
 **Approches.** Composer dans le Panel avec le gabarit de `documents.php` (retenu le 23/12/2026), ou changer le modèle dans TF Buddy (il changerait partout, mais son code n'est pas accessible d'ici).
 
 **Règles.**
-- Écrans : Caisse › Tickets et l'ancienne page `/transactions`. Le ticket est une page à imprimer.
+- Écrans : Caisse › Tickets et l'ancienne page `/transactions`. Le ticket est un fichier PDF téléchargé, écrit par dompdf.
 - Quatre colonnes ; la colonne Remise seulement si une ligne en porte une. Une ligne de TVA par taux.
 - L'adresse du client seulement si elle est complète ; le numéro de TVA d'une entreprise.
 - Langues fr, nl, en ; pour une autre, l'original de TF Buddy.

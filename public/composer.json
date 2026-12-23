@@ -23,6 +23,7 @@
     "twig/twig": "^3.21",
     "php-amqplib/php-amqplib": "^2.8",
     "monolog/monolog": "^3.9",
-    "php-di/php-di": "^7.1"
+    "php-di/php-di": "^7.1",
+    "dompdf/dompdf": "^3.1"
   }
 }

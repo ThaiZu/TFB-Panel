@@ -2,8 +2,9 @@
 /** The receipt written by the Panel: its amounts, its columns, and when TF Buddy's own file is kept. Fictitious tickets. */
 $root = dirname(__DIR__, 2);
 define('ROOT', '/panel');
+require $root . '/public/vendor/autoload.php';
 foreach (['gateway', 'common', 'till', 'offices', 'purchases', 'documents', 'receipt'] as $module) require_once $root . "/services/ShopDashboard/$module.php";
-use function App\User\Services\ShopDashboard\{receiptData, receiptSheet};
+use function App\User\Services\ShopDashboard\{receiptData, receiptPdf, receiptSheet};
 $checks = 0;
 $check = static function (bool $ok, string $message) use (&$checks): void { if (!$ok) throw new RuntimeException($message); $checks++; };
 $line = static fn (string $name, float $price, float $q, int $vat, float $discount = 0) => ['product_name' => $name, 'unit_gross_price' => (string) $price, 'quantity' => (string) $q,
@@ -42,4 +43,6 @@ $check(!str_contains($text(receiptSheet(receiptData(['id_payment_type' => 99] + 
 // TF Buddy's file is kept when the ticket cannot be written exactly.
 foreach (['incomplete-ticket' => [['products' => []], ['ticket_key' => ''], ['insert_timestamp' => '']], 'other-total' => [['total_gross_amount_after_discount' => '50.00']]] as $reason => $changes)
     foreach ($changes as $change) $check(receiptData($change + $ticket) === $reason, "Kept: $reason");
+$pdf = receiptPdf(receiptSheet(receiptData($ticket), $shop, null, 'fr'), 'Test SRL', 'fr');
+$check(str_starts_with($pdf, '%PDF-') && str_contains($pdf, 'Gotham'), 'A PDF with the fonts of the Panel');
 echo "receipt sheet: $checks checks\n";

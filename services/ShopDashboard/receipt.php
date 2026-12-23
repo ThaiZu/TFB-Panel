@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 namespace App\User\Services\ShopDashboard;
 
+use Dompdf\Dompdf;
+use Dompdf\Options;
+use RuntimeException;
+use Throwable;
+
 /*
  * The receipt of a ticket, written by the Panel on its shared sheet (documents.php).
  * TF Buddy's own file is kept whenever the ticket cannot be written exactly: see receiptData().
@@ -104,15 +109,46 @@ function receiptSheet(array $data, array $shop, ?array $customer, string $lang):
     $totals[] = [$T['totalTtc'], dmEur($data['total']), true];
 
     return dmDoc(['lang' => $lang, 'type' => $R['titre'], 'titre' => $R['titre'] . ' ' . $data['numero'], 'refs' => 'N° ' . $data['numero'],
-        'pied' => dmPied($shop, $R['titre'] . ' ' . $data['numero'], $lang),
         'css' => '.rc td{vertical-align:bottom}.rc-total{font-size:24px;line-height:1.1;font-weight:500;white-space:nowrap}',
         'corps' => $summary . dmParties(dmEmetteur($shop, $lang, $T['magasin']), $data['client'] !== '' ? dmPartie($T['client'], $data['client'], receiptCustomer($customer ?? [], $T['tvaNo'])) : '')
             . dmTable($columns, $lines) . dmTotaux($totals)]);
 }
 
 /**
- * Sends the receipt and ends the request; returns when TF Buddy's own file must be sent instead, with the reason in the
- * X-Receipt-Original header. $ticket is read with its products.
+ * The sheet as a PDF, with $foot and the page numbers at the bottom. Nothing is read from the network: the fonts are the
+ * Panel's Gotham in TrueType, which dompdf needs, and the logo has no transparency, which would need the GD extension.
+ *
+ * @throws Throwable when the PDF cannot be written
+ */
+function receiptPdf(string $html, string $foot, string $lang): string
+{
+    $assets = dirname(__DIR__, 2) . '/public/assets';
+    // dompdf keeps the metrics of the fonts between two receipts.
+    $cache = sys_get_temp_dir() . '/panel-receipt-fonts-' . (function_exists('posix_geteuid') ? posix_geteuid() : 'web');
+    if (!is_dir($cache) && !@mkdir($cache, 0700) && !is_dir($cache)) { throw new RuntimeException('No font cache'); }
+    $fonts = '';
+    foreach (['Light' => 200, 'Medium' => 500] as $name => $weight) {
+        $fonts .= "@font-face{font-family:'GothamDoc';src:url('file://$assets/fonts/documents/GothamDocument-$name.ttf') format('truetype');font-weight:$weight;font-style:normal}";
+    }
+    $logo = 'data:image/png;base64,' . base64_encode((string) file_get_contents($assets . '/images/document-logo-print.png'));
+    $html = str_replace([dmPolices(), dmLogo(), '</head>'], [$fonts, $logo, '<style>@page{margin:14mm 14mm 20mm}</style></head>'], $html);
+
+    $pdf = new Dompdf(new Options(['chroot' => $assets, 'fontDir' => $cache, 'fontCache' => $cache, 'tempDir' => sys_get_temp_dir(),
+        'isRemoteEnabled' => false, 'isPhpEnabled' => false, 'isJavascriptEnabled' => false, 'defaultPaperSize' => 'a4']));
+    $pdf->loadHtml($html, 'UTF-8');
+    $pdf->render();
+    $canvas = $pdf->getCanvas();
+    $font = $pdf->getFontMetrics()->getFont('GothamDoc', 200);
+    $grey = array_map(static fn (string $c): float => hexdec($c) / 255, str_split(ltrim(DOC_MUTED, '#'), 2));
+    $side = 14 / 25.4 * 72; $y = $canvas->get_height() - $side;
+    $canvas->page_text($side, $y, dmTexte($foot), $font, 6.5, $grey);
+    $canvas->page_text($canvas->get_width() - $side - 34, $y, dmT($lang)['page'] . ' {PAGE_NUM} / {PAGE_COUNT}', $font, 6.5, $grey);
+    return (string) $pdf->output();
+}
+
+/**
+ * Downloads the receipt and ends the request; returns when TF Buddy's own file must be sent instead, with the reason in
+ * the X-Receipt-Original header. $ticket is read with its products.
  */
 function sendReceiptSheet(int $shop, array $ticket, string $lang): void
 {
@@ -124,5 +160,13 @@ function sendReceiptSheet(int $shop, array $ticket, string $lang): void
     // Without the name and the VAT number of the shop, it is not a receipt.
     if (!isset($seller['nom'], $seller['tva'])) { header('X-Receipt-Original: shop-record'); return; }
     $client = (int) ($ticket['id_client'] ?? 0);
-    dmSortie(receiptSheet($data, $seller, $client > 0 ? facEntreprise($shop, $client) : null, $lang), dmFichier('Ticket', $data['numero']), '', $lang);
+    try {
+        $pdf = receiptPdf(receiptSheet($data, $seller, $client > 0 ? facEntreprise($shop, $client) : null, $lang),
+            dmPied($seller, RECEIPT_TEXTS[$lang]['titre'] . ' ' . $data['numero'], $lang), $lang);
+    } catch (Throwable $e) {
+        error_log('Receipt PDF: ' . $e->getMessage());
+        header('X-Receipt-Original: pdf');
+        return;
+    }
+    sendFile($pdf, 'application/pdf', dmFichier('Ticket', $data['numero']) . '.pdf');
 }

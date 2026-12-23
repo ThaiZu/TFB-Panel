@@ -622,7 +622,7 @@
 
             async function getReceipt(idTransaction){
                 try {
-                    await openReceipt(idTransaction);
+                    await downloadPdf(`/ajax/transactions/${idTransaction}/receipt`, {}, `receipt_${idTransaction}.pdf`);
                 } catch (err) {
                     console.error(err);
                     showSnack(false, err.message || <?= json_encode($translations['error_generic'] ?? 'Une erreur est survenue.', JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>);
