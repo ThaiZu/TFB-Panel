@@ -53,6 +53,9 @@
         FAILED_TO_PRODUCE_SBDH: 'envelope',
         DUPLICATED_DOCUMENT: 'duplicateDocument',
         CONFIGURATION_INVALID: 'configuration',
+        NOT_AVAILABLE_IN_PROD: 'configuration',
+        PARTICIPANT_HTTP_401: 'configuration',
+        PARTICIPANT_HTTP_403: 'permission',
         REFERENCE_CONFLICT: 'references',
         MLR_REJECTED: 'technicalRejection',
         REMOTE_AP_UNAVAILABLE: 'remote',
@@ -80,7 +83,7 @@
         if (!reason || !retry) info.push(help);
         else if (['remote','registry','operator','rate'].includes(guidance[code])) info.push(dg.retryHelp);
         if (rule(doc.peppol_validation_code) && !Object.hasOwn(guidance, doc.peppol_validation_code)) {
-            info.push((phase === 'VALIDATION_REJECTED' ? '' : dg.warning + ' · ') + doc.peppol_validation_code);
+            info.push((phase.startsWith('VALIDATION_') ? '' : dg.warning + ' · ') + doc.peppol_validation_code);
         }
         if (rule(doc.peppol_future_code)) {
             info.push(dg.future + (doc.peppol_future_code === 'FUTURE_VALIDATION_FAILED' ? '' : ' (' + doc.peppol_future_code + ')'));
