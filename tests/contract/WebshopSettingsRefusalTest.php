@@ -1,0 +1,73 @@
+<?php
+// Saving the webshop hours: what the page receives when TF Buddy refuses. Real controller, no request leaves this test.
+require dirname(__DIR__, 2) . '/public/vendor/autoload.php';
+foreach (['GlobalRegistry', 'Controller', 'FranchiseCsrf'] as $file) require_once dirname(__DIR__, 2) . '/core/' . $file . '.php';
+
+use App\User\Controllers\Webshop\SettingsController;
+use App\User\Core\{ApiClient, FranchiseCsrf};
+use App\User\Repositories\Webshop\SettingsRepository;
+use App\User\Services\Webshop\SettingsService;
+
+// The controller reads php://input, which is empty on the command line.
+final class RequestBody
+{
+    public static string $json = '';
+    public $context;
+    private int $at = 0;
+    public function stream_open(string $path): bool { return $path === 'php://input'; }
+    public function stream_read(int $count): string { $part = substr(self::$json, $this->at, $count); $this->at += strlen($part); return $part; }
+    public function stream_eof(): bool { return $this->at >= strlen(self::$json); }
+    public function stream_stat(): array { return []; }
+}
+
+$client = new class extends ApiClient {
+    public array $calls = [];
+    public array $response = [];
+    public function __construct() {}
+    public function put($endpoint, $data) { $this->calls[] = [$endpoint, $data]; return $this->response; }
+};
+$controller = (new ReflectionClass(SettingsController::class))->newInstance(new SettingsService(new SettingsRepository($client)));
+GlobalRegistry::set('user', new class { public function getIdShop(): int { return 2; } });
+$_COOKIE['__Host-panel_csrf'] = str_repeat('a', 64);
+$_SERVER['REQUEST_METHOD'] = 'POST';
+$csrf = hash_hmac('sha256', 'panel.franchise.csrf.v1', hex2bin(str_repeat('a', 64)));
+$log = tempnam(sys_get_temp_dir(), 'webshop-settings-log-');
+register_shutdown_function(static fn() => @unlink($log));
+
+$check = static function (bool $value, string $what): void { if (!$value) throw new LogicException('FAIL: ' . $what); };
+$save = static function (array $response, ?string $token = null) use ($client, $controller, $csrf, $log): array {
+    $client->response = $response;
+    RequestBody::$json = json_encode(['scope' => 'collect', 'settings' => [], 'slots' => ['collect' => []], '_csrf' => $token ?? $csrf]);
+    $before = ini_set('error_log', $log);
+    stream_wrapper_unregister('php');
+    stream_wrapper_register('php', RequestBody::class);
+    try { $answer = $controller->data(); } finally { stream_wrapper_restore('php'); ini_set('error_log', (string) $before); }
+    return [$answer->getStatusCode(), json_decode($answer->getContent(), true)];
+};
+
+// A removed slot still used by a pickup restriction: the page needs the reason, the slot and the products to say so.
+$errors = ['slot_label' => '17:00–18:00', 'products' => ['Croissant', 'Pains']];
+[$code, $body] = $save(['success' => false, 'code' => 409, 'description' => 'WEBSHOP_PICKUP_SLOT_IN_USE', 'errors' => $errors]);
+$check($code === 409 && $body['success'] === false, 'A slot in use is refused');
+$check($body['reason'] === 'WEBSHOP_PICKUP_SLOT_IN_USE', 'The reason of TF Buddy reaches the page, got ' . $body['reason']);
+$check(($body['errors'] ?? null) === $errors, 'The slot and the products reach the page');
+
+// A refused value keeps naming its field.
+[$code, $body] = $save(['success' => false, 'code' => 422, 'description' => 'collect_slots', 'errors' => []]);
+$check($code === 422 && $body['reason'] === 'invalid' && $body['field'] === 'collect_slots', 'A refused value names its field');
+
+// Anything else stays general on the page, without the text of the server, which goes to the log.
+file_put_contents($log, '');
+[$code, $body] = $save(['success' => false, 'code' => 500, 'description' => 'SQLSTATE private detail', 'errors' => []]);
+$check($code === 502 && $body['reason'] === 'failed' && !str_contains(json_encode($body), 'SQLSTATE'), 'A server error stays general');
+$check(str_contains((string) file_get_contents($log), '[Webshop settings]') && str_contains((string) file_get_contents($log), '500'), 'A server error leaves a trace');
+[$code, $body] = $save(['success' => false, 'code' => 403, 'description' => 'FORBIDDEN', 'errors' => []]);
+$check($code === 403 && $body['reason'] === 'denied', 'A refused shop is said as such');
+
+$client->calls = [];
+[$code, $body] = $save(['success' => true, 'code' => 200, 'data' => []], 'wrong');
+$check($code === 403 && $client->calls === [], 'Nothing is sent without the form proof');
+[$code, $body] = $save(['success' => true, 'code' => 200, 'data' => ['settings' => ['timezone' => 'Europe/Brussels']]]);
+$check($code === 200 && $body === ['success' => true, 'data' => ['settings' => ['timezone' => 'Europe/Brussels']]], 'A save is confirmed');
+$check($client->calls === [['/panel/shops/2/webshop-settings', ['scope' => 'collect', 'settings' => [], 'slots' => ['collect' => []]]]], 'The form goes to the shop of the session, without the form proof');
+echo "PASS: webshop settings refusals: slot in use, refused value, server error, shop, form proof, save\n";
