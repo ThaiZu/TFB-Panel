@@ -5,6 +5,8 @@
   const esc = window.DashTfb.esc;
   const maj = window.DashTfb.maj;
   const ONGLETS = [['reglages', 'Réglages'], ['paiements', 'Paiements']];
+  /** Les produits (webshop-products.js) : un onglet dès que TF Buddy les donne, « en construction » en attendant. */
+  const onglets = () => st.produits ? [ONGLETS[0], ['produits', 'Produits'], ONGLETS[1]] : ONGLETS;
   const JOURS = [[1, 'lun'], [2, 'mar'], [3, 'mer'], [4, 'jeu'], [5, 'ven'], [6, 'sam'], [7, 'dim']];
   const JOURS_L = { 1: 'lundi', 2: 'mardi', 3: 'mercredi', 4: 'jeudi', 5: 'vendredi', 6: 'samedi', 7: 'dimanche' };
   const MODES = { collect: ['retrait', 'Retrait sur place', 'le retrait'], delivery: ['livraison', 'Livraison', 'la livraison'] };
@@ -16,7 +18,7 @@
 
   const st = { shop: null, api: '', el: null, onglet: 'reglages', onOnglet: null,
     D: {}, err: {}, lit: {}, msg: null, B: null, bmsg: {}, occ: {}, rs: null, rsSuppr: null, rsQ: '', confirme: false, relance: false, stripe: null, copie: null,
-    Bgarde: null, relireQ: false, aller: null };
+    Bgarde: null, relireQ: false, aller: null, produits: null, lireProduits: null, voulu: false, dessine: null };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────── */
   const C = window.DashTfb.client(st, { shopNombre: true, expire: 'post' });
@@ -30,7 +32,7 @@
       .catch(e => { st.err[cle] = e.message; st.D[cle] = e.corps && e.corps.refus ? e.corps : undefined; if (!st.D[cle]) { delete st.D[cle]; } })
       .finally(() => { delete st.lit[cle]; rendre(); if (cle === 'paiements' && st.stripe === 'retour') { st.stripe = null; stripe('actualiser'); } });
   }
-  const charger = force => lire(st.onglet, force);
+  const charger = force => st.onglet === 'produits' ? Promise.resolve() : lire(st.onglet, force);
 
   /** Le brouillon des réglages : une copie que les champs modifient, rendue telle quelle d'un rendu à l'autre. */
   function brouillon(d) {
@@ -64,7 +66,7 @@
     return [D, null];
   }
   function tete(outils) {
-    return `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Onglets">${ONGLETS.map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}<button type="button" class="page-tabs__tab sd-soon" disabled title="En construction">Produits <small>en construction</small></button></nav><div class="cai-outils">${outils || ''}</div></div>`;
+    return `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Onglets">${onglets().map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}${st.produits ? '' : '<button type="button" class="page-tabs__tab sd-soon" disabled title="En construction">Produits <small>en construction</small></button>'}</nav><div class="cai-outils">${outils || ''}</div></div>`;
   }
   /** Le pied d'un bloc : son message, son bouton. */
   function pied(bloc, lib, extra) {
@@ -195,6 +197,8 @@
       <div class="btq-cols">${blocRemises()}<div class="btq-pile">${blocFuseau(D)}${blocMail(D)}</div></div>`;
   }
 
+  const pageProduits = () => tete('') + '<div data-btq-produits></div>';
+
   /* ── Paiements ──────────────────────────────────────────────────────────────────────────────── */
   function pagePaiements() {
     const [D, x] = pret('paiements', 'les paiements de la boutique en ligne');
@@ -235,16 +239,20 @@
    *  qui vient de changer le brouillon lui-même : sinon les anciennes valeurs de la page l'écraseraient). */
   function rendre(garde) {
     if (!st.el || rend) { return; }
+    // Une lecture de fond ne redessine pas les produits : la recherche et la place dans la liste restent.
+    if (st.onglet === 'produits' && st.dessine === 'produits') { return; }
     if (garde) { garder(); }
     rend = true;
     try {
       const actif = document.activeElement;
       const champ = actif && st.el.contains(actif) && actif.dataset ? (actif.dataset.champ || actif.dataset.b || null) : null;
-      const corps = st.onglet === 'paiements' ? pagePaiements() : pageReglages();
+      const corps = st.onglet === 'paiements' ? pagePaiements() : st.onglet === 'produits' ? pageProduits() : pageReglages();
       const lecture = Object.keys(st.lit).length > 0;
       st.el.innerHTML = `<div class="cai btq">${lecture ? '<div class="cai-fil" aria-hidden="true"></div>' : ''}${message()}${corps}</div>`;
       // The special days of the Panel (panel.js) keep their own element from one drawing to the next.
       const place = st.el.querySelector('[data-btq-special]'); if (place && st.special) { place.append(st.special); }
+      const liste = st.el.querySelector('[data-btq-produits]'); if (liste) { liste.append(st.produits); }
+      st.dessine = st.onglet;
       const re = champ ? st.el.querySelector(`[data-champ="${champ}"], [data-b="${champ}"]`) : null;
       if (re) { re.focus(); }
     } finally { rend = false; }
@@ -285,9 +293,9 @@
   }
   function toutRelire() { st.relireQ = false; st.D = {}; st.err = {}; st.B = null; st.bmsg = {}; rendre(); charger(true); }
   function allerOnglet(o) {
-    if (!ONGLETS.some(x => x[0] === o)) { return; }
+    if (!onglets().some(x => x[0] === o)) { return; }
     garder();
-    st.onglet = o; st.msg = null;
+    st.voulu = false; st.onglet = o; st.msg = null;
     if (st.onOnglet) { st.onOnglet(o); }
     rendre(); charger(false);
   }
@@ -423,8 +431,9 @@
         st.el = document.createElement('div'); st.el.className = 'btq-module';
         st.el.addEventListener('click', geste); st.el.addEventListener('change', saisie); st.el.addEventListener('input', saisie);
       }
-      const L = ONGLETS.map(x => x[0]);
+      const L = onglets().map(x => x[0]);
       const i = o.intention || {};
+      st.voulu = !st.produits && (i.onglet || o.onglet) === 'produits';
       let onglet = L.includes(i.onglet) ? i.onglet : L.includes(o.onglet) ? o.onglet : (L.includes(st.onglet) ? st.onglet : 'reglages');
       // Le retour de Stripe (?stripe=retour) : l'onglet Paiements, le statut relu chez Stripe une fois.
       if (i.stripe === 'retour' || i.stripe === 'relancer') {
@@ -439,7 +448,9 @@
       rendre(!neuf); charger(false);
       return st.el;
     },
-    relire() { if (st.el) { if (demanderRelire()) { return; } toutRelire(); } },
-    onglets: () => ONGLETS.map(x => x[0]),
+    /** Les produits sont là : leur onglet s'ajoute, et s'ouvre si l'adresse le demandait. */
+    produits(el, lire) { st.produits = el; st.lireProduits = lire; if (st.voulu) { allerOnglet('produits'); } else { rendre(true); } },
+    relire() { if (st.onglet === 'produits') { st.lireProduits(); return; } if (st.el) { if (demanderRelire()) { return; } toutRelire(); } },
+    onglets: () => onglets().map(x => x[0]),
   };
 })();

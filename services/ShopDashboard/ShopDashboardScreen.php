@@ -65,7 +65,7 @@ final class ShopDashboardScreen
         'complaints' => ['produits' => '/material-complaints', 'hors' => '/material-complaints/non-product'],
         'clients' => ['b2c' => '/clients/b2c', 'b2b' => '/b2b/clients', 'an' => '/analysis/b2b'],
         'team' => ['resp' => '/team/manage?tab=responsibility', 'planning' => '/team/manage?tab=schedule'],
-        'webshop' => ['reglages' => '/webshop/settings', 'paiements' => '/webshop/payments'],
+        'webshop' => ['reglages' => '/webshop/settings', 'produits' => '/webshop/settings?tab=produits', 'paiements' => '/webshop/payments'],
         'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
         'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
             'modeles' => '/email-templates/invoice', 'profil' => '/me', 'abonnement' => '/billing'],
@@ -98,7 +98,7 @@ final class ShopDashboardScreen
         return [
             'screenTitle' => $title,
             'screenStyles' => $assets(self::ASSETS),
-            'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js'] : []),
+            'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js', 'js/webshop-products.js'] : []),
                 ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen]])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
             'screenClassic' => in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),

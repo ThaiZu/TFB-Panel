@@ -41,8 +41,8 @@
 
 1. Ajouter un réglage par magasin et par produit : `webshop_active`, `click_and_collect`, `office_delivery`. Sans réglage, la valeur est vraie : rien ne change le jour de la mise en ligne.
 2. Valeur finale = valeur du réseau ET valeur du magasin. Pour un produit obligatoire du magasin (`is_mandatory_assortment`, comme dans `production/weekly-template`), le `webshop_active` du magasin est ignoré.
-3. `GET /panel/shops/{shop}/webshop-products` : les produits publiés par le réseau, avec `id_product`, `name`, `category`, `webshop_image`, `price_gross`, `is_mandatory_assortment`, et les trois valeurs du réseau (`network`) et du magasin (`shop`).
-4. `PUT /panel/shops/{shop}/webshop-products/{id_product}` : une ou plusieurs des trois valeurs. Répondre 422 si le réseau ne le permet pas, si un obligatoire est mis hors ligne, ou s'il perd à la fois le retrait et la livraison. Répondre 403 pour un autre magasin que celui du jeton.
+3. `GET /panel/shops/{shop}/webshop-products` : `{"success":true,"data":{"products":[…]}}`, les produits publiés par le réseau, avec `id_product`, `name`, `category`, `webshop_image`, `price_gross`, `is_mandatory_assortment`, et les trois valeurs du réseau (`network`) et du magasin (`shop`).
+4. `PUT /panel/shops/{shop}/webshop-products/{id_product}` : une ou plusieurs des trois valeurs, en booléens. Répondre `{"success":true,"data":{"id_product":…,"shop":{…}}}` avec les trois valeurs enregistrées. Répondre 422 si le réseau ne le permet pas, si un obligatoire est mis hors ligne, ou s'il perd à la fois le retrait et la livraison. Répondre 403 pour un autre magasin que celui du jeton.
 5. `GET /shops/{shop}/products/available` : rendre la valeur finale dans les trois champs actuels, et appliquer le filtre `webshop_active=1` sur elle.
 6. À la commande, refuser un produit hors ligne pour ce magasin ou indisponible dans le mode choisi.
 7. Ne rien changer à la caisse, à la production ni à `PATCH /products/{id}`.

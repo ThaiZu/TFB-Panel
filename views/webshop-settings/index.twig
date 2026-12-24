@@ -2,13 +2,13 @@
 {% block title %}{{ translations.ws_title }}{% endblock %}
 {% block page_heading %}<h1>{{ translations.ws_title }}</h1>{% endblock %}
 {% block content %}
-<div data-webshop-settings data-endpoint="{{ root }}/ajax/webshop/settings" data-cutoff-endpoint="{{ root }}/ajax/webshop/pickup-cutoffs" data-weekday-discount-endpoint="{{ root }}/ajax/webshop/weekday-discounts" data-mail-endpoint="{{ root }}/ajax/webshop/mail-settings" data-csrf="{{ csrf }}">
+<div data-webshop-settings data-endpoint="{{ root }}/ajax/webshop/settings" data-cutoff-endpoint="{{ root }}/ajax/webshop/pickup-cutoffs" data-weekday-discount-endpoint="{{ root }}/ajax/webshop/weekday-discounts" data-products-endpoint="{{ root }}/ajax/webshop/products" data-mail-endpoint="{{ root }}/ajax/webshop/mail-settings" data-csrf="{{ csrf }}">
 <script type="application/json" data-ws-messages>{{ translations|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 <div data-notice role="status" class="alert alert-info">{{ translations.ws_loading }}</div>
 <button type="button" data-retry class="btn btn-outline-primary mb-3" hidden>{{ translations.ws_retry }}</button>
 <form data-settings-form hidden novalidate>
 <nav class="ws-tabs" aria-label="{{ translations.ws_sections }}">
-{% for id, label in {'special-days': 'ws_exceptions', 'collect': 'ws_collect', 'delivery': 'ws_delivery', 'pickup-cutoffs': 'ws_tab_cutoffs', 'weekday-discounts': 'ws_tab_discounts', 'mail': 'ws_tab_mail'} %}<a href="#ws-{{ id }}" data-ws-tab{% if loop.first %} aria-current="true"{% endif %}>{{ translations[label] }}</a>{% endfor %}
+{% for id, label in {'special-days': 'ws_exceptions', 'collect': 'ws_collect', 'delivery': 'ws_delivery', 'products': 'ws_products', 'pickup-cutoffs': 'ws_tab_cutoffs', 'weekday-discounts': 'ws_tab_discounts', 'mail': 'ws_tab_mail'} %}<a href="#ws-{{ id }}" data-ws-tab{% if loop.first %} aria-current="true"{% endif %}{% if id == 'products' %} hidden{% endif %}>{{ translations[label] }}</a>{% endfor %}
 </nav>
 {% include 'webshop-settings/special-days.twig' %}
 {% for mode in ['collect','delivery'] %}
@@ -33,6 +33,8 @@
 <div class="d-flex flex-wrap gap-2 mt-2"><button type="button" class="btn btn-outline-primary" data-add-slot="{{ mode }}">{{ translations.ws_add_slot }}</button><button type="button" class="btn btn-outline-secondary" data-generate="{{ mode }}">{{ translations.ws_generate }}</button></div>
 <div data-section-notice hidden role="status"></div><button type="button" class="btn btn-primary mt-3" data-save="{{ mode }}">{{ translations['ws_save_'~mode] }}</button></div></details>
 {% endfor %}
+{# Hidden until TF Buddy offers the products of the shop (webshop-settings.js). #}
+<details class="fb-card" id="ws-products" data-section="products" hidden><summary class="fb-card-header">{{ translations.ws_products }}</summary><div class="fb-card-body">{% include 'webshop-settings/products.twig' %}</div></details>
 <details class="fb-card" id="ws-pickup-cutoffs" data-section="pickup-cutoffs"><summary class="fb-card-header">{{ translations.ws_product_cutoffs }}</summary><div class="fb-card-body">
 <p class="text-muted">{{ translations.ws_product_cutoffs_help }}</p>
 <div class="row g-3 align-items-end" data-pickup-cutoff-form>
@@ -66,13 +68,13 @@
 [data-webshop-settings] h2{margin:0}
 [data-webshop-settings] details.fb-card>summary{font-size:15px}
 [data-webshop-settings] .ws-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 1rem}
-[data-webshop-settings] .ws-tabs{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;padding:8px 0;margin-bottom:6px;background:var(--fb-bg)}
+[data-webshop-settings] .ws-tabs{position:sticky;top:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:8px 0;margin-bottom:6px;background:var(--fb-bg)}
 [data-webshop-settings] .ws-tabs a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 6px;border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);background:var(--fb-surface);color:var(--fb-text-2);text-align:center;text-decoration:none;overflow-wrap:anywhere}
 [data-webshop-settings] .ws-tabs a:hover{border-color:var(--fb-text-2)}
 [data-webshop-settings] .ws-tabs a[aria-current]{background:linear-gradient(var(--fb-primary-soft),var(--fb-primary-soft)),var(--fb-surface);border-color:var(--fb-primary);color:var(--fb-primary)}
 [data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:62px}
-@media(max-width:991px){[data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:140px}[data-webshop-settings] .ws-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:767px){[data-webshop-settings] .ws-tabs a{min-height:44px}}
+@media(max-width:991px){[data-webshop-settings] :is(#ws-special-days,details.fb-card){scroll-margin-top:140px}[data-webshop-settings] .ws-tabs{grid-auto-flow:row;grid-template-columns:repeat(12,minmax(0,1fr))}[data-webshop-settings] .ws-tabs a{grid-column:span 4}[data-webshop-settings] .ws-tabs:has(>[href="#ws-products"]:not([hidden])) a:nth-child(-n+4){grid-column:span 3}}
+@media(max-width:767px){[data-webshop-settings] .ws-tabs a{min-height:44px;padding-inline:2px}}
 </style>
 {% endblock %}
-{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/webshop-special-days.js?v={{ asset_version }}" defer></script><script src="{{ root }}/assets/js/webshop-settings.js?v={{ asset_version }}" defer></script>{% endblock %}
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/webshop-special-days.js?v={{ asset_version }}" defer></script><script src="{{ root }}/assets/js/webshop-products.js?v={{ asset_version }}" defer></script><script src="{{ root }}/assets/js/webshop-settings.js?v={{ asset_version }}" defer></script>{% endblock %}
