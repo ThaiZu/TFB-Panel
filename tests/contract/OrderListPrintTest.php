@@ -164,7 +164,8 @@ $byId = array_column($terms['orders'], null, 'id');
 $check([$byId[21]['invoiced'], $byId[22]['invoiced'], $byId[23]['invoiced']] === [true, false, false] && $byId[22]['paid'], 'Only an unpaid order of an invoice client is invoiced');
 $check([$byId[21]['delivery'], $byId[23]['delivery']] === [true, false], 'An office order is a delivery');
 $old = $print($day)['days'][0];
-$check($old['due'] === 21.0 && $old['invoiced'] === 0.0 && !in_array(true, array_column($old['orders'], 'delivery'), true), 'The hub keeps its amounts');
+$check([$old['paid'], $old['invoiced'], $old['due']] === [10.5, 10.5, 10.5], 'The hub does not ask an invoice client for money either');
+$check(!in_array(true, array_column($old['orders'], 'delivery'), true), 'The hub only marks a delivery');
 $api->responses['orders']['data'] = $raw;
 foreach (['bureau', '', ['office']] as $wrong) {
     $refused = $print($day + ['channel' => $wrong]);
