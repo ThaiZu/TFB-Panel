@@ -4,6 +4,10 @@ declare(strict_types=1);
 namespace App\User\Services\Client;
 
 use App\User\Repositories\Client\Order\OrderListRepository;
+use function App\User\Services\ShopDashboard\{pcoCanal, pcoLivree, pcoPaiement};
+
+require_once dirname(__DIR__) . '/ShopDashboard/order_state.php';
+require_once dirname(__DIR__) . '/ShopDashboard/orders.php';
 
 /**
  * The three printed lists of the customer order hub, one group per pick-up day:
@@ -14,6 +18,7 @@ use App\User\Repositories\Client\Order\OrderListRepository;
 class OrderListService
 {
     public const KINDS = ['clients', 'products', 'production'];
+    public const CHANNELS = ['all', 'webshop', 'counter', 'office'];
 
     private const STATUSES = [1 => 'new', 5 => 'in_production', 2 => 'completed', 3 => 'picked_up', 4 => 'unpicked'];
     /** id_production_area of a product category; keys of the ol_area_* translations. */
@@ -28,9 +33,10 @@ class OrderListService
     /**
      * @param list<string> $sources webshop, internal
      * @param string $status a status of the hub; "orders" keeps them all
+     * @param ?string $channel one of CHANNELS: the orders of the dashboard screen, by its rule and without the cancelled ones; null: the hub
      * @return list<array> one entry per day that has orders
      */
-    public function days(string $kind, int $shop, string $from, string $to, array $sources, string $status): array
+    public function days(string $kind, int $shop, string $from, string $to, array $sources, string $status, ?string $channel = null): array
     {
         $data = $this->repository->read($shop, $from, $to, $kind !== 'clients');
         $byDay = [];
@@ -38,7 +44,14 @@ class OrderListService
             $state = self::STATUSES[(int)($order['id_order_status'] ?? 0)] ?? 'unknown';
             if (!in_array(empty($order['is_webshop']) ? 'internal' : 'webshop', $sources, true)) continue;
             if ($status !== 'orders' && $status !== $state) continue;
-            $byDay[substr($order['pick_up_datetime'], 0, 10)][] = $this->order($order);
+            $row = $this->order($order) + ['office' => false, 'invoiced' => false];
+            if ($channel !== null) {
+                $own = ['webshop' => 'webshop', 'comptoir' => 'counter', 'bureau' => 'office'][pcoCanal($order)];
+                if (($order['non_collection_id_reason'] ?? null) !== null || ($channel !== 'all' && $channel !== $own)) continue;
+                $row = ['office' => $own === 'office', 'delivery' => pcoLivree($order),
+                    'invoiced' => !$row['paid'] && pcoPaiement($order)['code'] === 'facture'] + $row;
+            }
+            $byDay[substr($order['pick_up_datetime'], 0, 10)][] = $row;
         }
         ksort($byDay);
 
@@ -49,7 +62,8 @@ class OrderListService
             unset($order);
             $times = array_column($orders, 'pickup');
             $days[] = ['date' => $date, 'first' => min($times), 'last' => max($times), 'count' => count($orders),
-                'webshop' => count(array_filter($orders, static fn(array $o): bool => $o['webshop']))]
+                'webshop' => count(array_filter($orders, static fn(array $o): bool => $o['webshop'] && !$o['office'])),
+                'office' => count(array_filter($orders, static fn(array $o): bool => $o['office']))]
                 + match ($kind) {
                     'clients' => $this->clients($orders),
                     'products' => $this->products($orders, $data['catalogue']),
@@ -62,7 +76,8 @@ class OrderListService
     private function clients(array $orders): array
     {
         $paid = array_sum(array_map(static fn(array $o): float => $o['paid'] ? $o['total'] : 0.0, $orders));
-        return ['orders' => $orders, 'paid' => $paid, 'due' => array_sum(array_column($orders, 'total')) - $paid];
+        $invoiced = array_sum(array_map(static fn(array $o): float => $o['invoiced'] ? $o['total'] : 0.0, $orders));
+        return ['orders' => $orders, 'paid' => $paid, 'invoiced' => $invoiced, 'due' => array_sum(array_column($orders, 'total')) - $paid - $invoiced];
     }
 
     private function products(array $orders, array $catalogue): array
