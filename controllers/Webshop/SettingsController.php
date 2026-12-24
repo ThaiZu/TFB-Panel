@@ -22,7 +22,11 @@ final class SettingsController extends Controller
             $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;$data=null;
             if($_SERVER['REQUEST_METHOD']!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
             return $this->json(['success'=>true,'data'=>$this->service->request($shop,$data)],200);
-        }catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'field'=>$code===422?$e->getMessage():null,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+        }catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,409,422,503],true)?$e->getCode():502;
+            // A conflict (a removed slot still used by a pickup restriction) is for the user to solve: the page says which slot and products.
+            if($code===409&&$e instanceof SettingsApiException)return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],409);
+            if(!in_array($code,[403,422],true))error_log('[Webshop settings] Settings request failed: '.$e->getCode().' '.$e->getMessage());
+            return $this->json(['success'=>false,'field'=>$code===422?$e->getMessage():null,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
     }
     public function mail(): mixed
     {
