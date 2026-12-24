@@ -8,6 +8,8 @@ final class SettingsRepository
     public function request(int $shop,?array $data=null):array
     {
         $path='/panel/shops/'.$shop.'/webshop-settings';$response=$data===null?$this->api->get($path):$this->api->put($path,$data);
+        // A confirmed save is a save, even when the answer does not repeat the settings: the page then reads them again.
+        if($data!==null&&($response['success']??false)&&!is_array($response['data']??null))return [];
         if(!($response['success']??false)||!is_array($response['data']??null))throw new SettingsApiException((string)($response['description']??'Webshop settings failed'),(int)($response['code']??502),(array)($response['errors']??[]));
         return $response['data'];
     }

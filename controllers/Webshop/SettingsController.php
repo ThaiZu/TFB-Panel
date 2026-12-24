@@ -23,10 +23,13 @@ final class SettingsController extends Controller
             if($_SERVER['REQUEST_METHOD']!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
             return $this->json(['success'=>true,'data'=>$this->service->request($shop,$data)],200);
         }catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,409,422,503],true)?$e->getCode():502;
-            // A conflict (a removed slot still used by a pickup restriction) is for the user to solve: the page says which slot and products.
-            if($code===409&&$e instanceof SettingsApiException)return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],409);
             if(!in_array($code,[403,422],true))error_log('[Webshop settings] Settings request failed: '.$e->getCode().' '.$e->getMessage());
-            return $this->json(['success'=>false,'field'=>$code===422?$e->getMessage():null,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+            // The page can report this code to the support. Only a code word of TF Buddy goes with it: the rest of its text stays in the log.
+            $word=preg_match('/\A[A-Z][A-Z0-9_]{2,59}\z/',$e->getMessage())===1?$e->getMessage():'';
+            $answer=$e instanceof SettingsApiException?['code'=>$e->getCode()>0?trim('HTTP '.$e->getCode().' '.$word):'NO_ANSWER']:[];
+            // A conflict (a removed slot still used by a pickup restriction) is for the user to solve: the page says which slot and products.
+            if($code===409&&$e instanceof SettingsApiException)return $this->json(['success'=>false,'reason'=>$word?:'failed','errors'=>$word==='WEBSHOP_PICKUP_SLOT_IN_USE'?['slot_label'=>is_string($e->errors['slot_label']??null)?$e->errors['slot_label']:'','products'=>array_values(array_filter((array)($e->errors['products']??[]),'is_string'))]:[]]+$answer,409);
+            return $this->json(['success'=>false,'field'=>$code===422&&preg_match('/\A[a-z][a-z0-9_]{1,59}\z/',$e->getMessage())===1?$e->getMessage():null,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')]+$answer,$code);}
     }
     public function mail(): mixed
     {
