@@ -86,6 +86,7 @@ export const VIEW_IDS = Object.freeze([
   "franchise/dashboard",
   "franchise/office-production-list",
   "franchise/order-details",
+  "franchise/order-list",
   "franchise/preparation",
   "franchise/print_products",
   "franchise/production-sheet",

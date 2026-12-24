@@ -43,6 +43,16 @@
         });
         document.querySelectorAll('[data-hub-status]').forEach(input => { input.value = status; });
         document.querySelectorAll('[data-hub-sources]').forEach(input => { input.value = sources.join(','); });
+        // The printed lists take the filters on screen. Unpaid online orders are not to be prepared: nothing to print.
+        document.querySelectorAll('[data-order-print]').forEach(control => {
+            control.hidden = status === 'unpaid';
+            control.querySelectorAll('a').forEach(link => {
+                const url = new URL(link.href);
+                url.searchParams.set('status', status);
+                url.searchParams.set('sources', sources.join(','));
+                link.href = url.href;
+            });
+        });
         empty.hidden = rows.some(row => !row.hidden);
         document.querySelectorAll('[data-unpaid-notice]').forEach(notice => { notice.hidden = status === 'unpaid' || countOf('unpaid') === 0; });
     };

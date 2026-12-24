@@ -18,6 +18,10 @@ return function(RouteCollector $r) {
         'method'     => 'newOrder'
     ]);
 
+    $r->addRoute('GET', '/client-orders/print/clients', ['controller' => \App\User\Controllers\Client\OrderListController::class, 'method' => 'clients']);
+    $r->addRoute('GET', '/client-orders/print/products', ['controller' => \App\User\Controllers\Client\OrderListController::class, 'method' => 'products']);
+    $r->addRoute('GET', '/client-orders/print/production', ['controller' => \App\User\Controllers\Client\OrderListController::class, 'method' => 'production']);
+
     $r->addRoute('GET', '/ajax/client-orders/{idOrder:\d+}/editor', ['controller' => \App\User\Controllers\Client\OrderController::class, 'method' => 'getEditorById']);
 
     $r->addRoute('GET', '/ajax/client-orders/editor-options', ['controller' => \App\User\Controllers\Client\OrderController::class, 'method' => 'editorOptions']);

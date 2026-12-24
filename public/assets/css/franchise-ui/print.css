@@ -26,6 +26,30 @@
 .document-stops th:nth-child(5){width:84px}
 .document-check{display:inline-block;width:14px;height:14px;border:1px solid var(--fb-text);border-radius:3px}
 .fb-document .order-document+.order-document{margin-top:40px}
+/* Order lists of the customer order hub: what matters first, the rest small on one line. */
+.order-list-facts{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:0 0 14px;color:var(--fb-muted)}
+.order-list-facts span{display:block;font-size:11px}
+.order-list-facts strong{color:var(--fb-text)}
+.order-list{width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;line-height:1.45}
+.order-list th,.order-list td{padding:6px 8px;border-bottom:1px solid var(--fb-border);vertical-align:top;overflow-wrap:break-word}
+.order-list th{font-size:11px;font-weight:400;color:var(--fb-muted);border-bottom-color:var(--fb-text)}
+.order-list-clients th:nth-child(1){width:6%}.order-list-clients th:nth-child(2){width:27%}.order-list-clients th:nth-child(4){width:11%}.order-list-clients th:nth-child(5){width:15%}
+.order-list-products th:not(:nth-child(2)){width:12%}
+.order-list-production th:not(:nth-child(3)){width:12%}.order-list-production th:nth-child(1){width:8%}
+.order-list-main{font-size:15px;line-height:1.3}
+.order-list-phone{font-size:13px;line-height:1.5;color:var(--fb-text-2,#5c5852);white-space:nowrap}
+.order-list-line{display:grid;grid-template-columns:24px 1fr;gap:8px}
+.order-list-line>strong{text-align:right;white-space:nowrap}
+.order-list-indent{padding-left:32px}
+.order-list-remark{color:var(--fb-warning)}
+.order-list-detail{font-size:9px;line-height:1.5;color:var(--fb-muted)}
+.order-list-paid{color:var(--fb-success)}
+.order-list-total{font-size:18px;line-height:1.1;font-weight:700}
+.order-list .order-list-category{padding-top:16px;font-weight:700;color:var(--fb-primary)}
+.order-list-production{font-size:15px}
+.order-list-production .order-list-total{font-size:21px}
+.order-list-production .order-list-remark{font-size:12px}
+.order-list-keep{break-inside:avoid}
 @media screen and (max-width:767px){.fb-document{margin:10px;padding:16px}.document-head{gap:12px}.document-head img{width:120px}.fb-document .table th.text-end,.fb-document .table td.text-end{padding-right:8px}.document-products th:first-child{width:38%}.document-stops th:nth-child(1){width:20px}.document-stops th:nth-child(2){width:32%}.document-stops th:nth-child(5){width:58px}.fb-document .table{font-size:11px}.fb-document .table th{font-size:11px}}
 @page{margin:14mm 14mm 18mm;@bottom-left{content:"L’Atelier By";font:11px Arial,sans-serif;color:#6b645b}@bottom-right{content:counter(page) " / " counter(pages);font:11px Arial,sans-serif;color:#6b645b}}
 @media print{

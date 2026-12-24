@@ -1,0 +1,82 @@
+{% extends 'layouts/franchise_print.twig' %}
+{% import _self as list %}
+{% macro day(date, words) %}{{ words.ol_weekdays|split(',')[date|date('N') - 1] }} {{ date|date('j') }} {{ words.ol_months|split(',')[date|date('n') - 1] }} {{ date|date('Y') }}{% endmacro %}
+{% macro fact(label, value, note) %}<div><span>{{ label }}</span><strong>{{ value }}</strong>{% if note %} {{ note }}{% endif %}</div>{% endmacro %}
+{% macro money(value, symbol) %}{{ value|number_format(2, ',', ' ') }} {{ symbol }}{% endmacro %}
+{% block title %}{{ translations['ol_title_' ~ kind] }}{% if days %} — {{ days|first.date|date('d/m/Y') }}{% if days|length > 1 %} - {{ days|last.date|date('d/m/Y') }}{% endif %}{% endif %}{% endblock %}
+{% block content %}
+{% set shop = shopContext.shop_name|default('') %}
+{% set currency = currency_symbol|default('€') %}
+<style>@page{@bottom-left{content:"{{ ('L’Atelier By' ~ (shop ? ' · ' ~ shop) ~ ' · ' ~ translations.ol_read_at ~ ' ' ~ readAt|date('d/m/Y H:i', false))|e('css') }}"}}</style>
+<div class="d-print-none mb-3">
+    <a class="btn btn-outline-secondary" href="{{ root }}/client-orders{{ backQuery ? '?' ~ backQuery }}">{{ translations.franchise_back }}</a>
+    {% if not errorKey and days %}<button class="btn btn-primary" type="button" onclick="window.print()">{{ translations.franchise_print }}</button>{% endif %}
+</div>
+{% if errorKey %}<div class="alert alert-danger">{{ translations[errorKey] }}</div>
+{% elseif not days %}<p>{{ translations.hub_no_matches }}</p>
+{% elseif kind == 'production' %}
+{% for day in days %}{% for area in day.areas %}<section class="order-document">
+    {% include 'page_components/print_header.twig' with {type: translations['ol_area_' ~ area.key], reference: translations.ol_title_production ~ ' · ' ~ list.day(day.date, translations)} %}
+    <div class="order-list-facts">
+        {{ list.fact(translations.ol_different, area.different) }}
+        {{ list.fact(translations.ol_to_make, area.pieces) }}
+        {{ list.fact(translations.ol_first_pickup, area.first) }}
+        {{ list.fact(translations.ol_included, translations.ol_included_orders) }}
+    </div>
+    <table class="order-list order-list-production">
+        <thead><tr><th>{{ translations.ol_done }}</th><th class="text-end">{{ translations.ol_to_make }}</th><th>{{ translations.franchise_product }}</th><th class="text-end">{{ translations.ol_slot_1 }}</th><th class="text-end">{{ translations.ol_slot_2 }}</th><th class="text-end">{{ translations.ol_slot_3 }}</th></tr></thead>
+        {% for category in area.categories %}{% for line in category.lines %}
+        {% if loop.first %}<tbody class="order-list-keep"><tr><td colspan="6" class="order-list-category">{{ category.name ?: translations.ol_no_category }}</td></tr>{% elseif loop.index == 2 %}<tbody>{% endif %}
+            <tr><td><span class="document-check"></span></td><td class="text-end order-list-total">{{ line.total }}</td>
+                <td>{{ line.label }}{% for note in line.notes %}<div class="order-list-remark">{{ note.quantity }} × {{ note.text }}</div>{% endfor %}</td>
+                {% for quantity in line.slots %}<td class="text-end">{{ quantity }}</td>{% endfor %}</tr>
+        {% if loop.first or loop.last %}</tbody>{% endif %}
+        {% endfor %}{% endfor %}
+        {% if area.remarks %}<tbody class="order-list-keep"><tr><td colspan="6" class="order-list-category">{{ translations.ol_other_remarks }}</td></tr>
+            {% for remark in area.remarks %}<tr><td></td><td class="text-end">{{ remark.pickup }}</td><td colspan="4"><div class="order-list-remark">{{ remark.text }}</div><div class="order-list-detail">{% for product in remark.products %}{{ product.printed }} {{ product.label }}{{ loop.last ? '' : ', ' }}{% endfor %}</div></td></tr>{% endfor %}</tbody>{% endif %}
+    </table>
+</section>{% endfor %}{% endfor %}
+{% else %}
+{% for day in days %}<section class="order-document">
+    {% include 'page_components/print_header.twig' with {type: list.day(day.date, translations), reference: translations['ol_title_' ~ kind]} %}
+    <div class="order-list-facts">
+        {{ list.fact(translations.franchise_orders, day.count, '· ' ~ day.webshop ~ ' ' ~ translations.ol_web|lower ~ ', ' ~ (day.count - day.webshop) ~ ' ' ~ translations.ol_counter|lower) }}
+        {{ list.fact(translations.ol_pickups, day.first == day.last ? day.first : day.first ~ ' - ' ~ day.last) }}
+        {% if kind == 'clients' %}
+        {{ list.fact(translations.ol_already_paid, list.money(day.paid, currency)) }}
+        {{ list.fact(translations.ol_to_collect, list.money(day.due, currency)) }}
+        {% else %}
+        {{ list.fact(translations.ol_different, day.different) }}
+        {{ list.fact(translations.ol_pieces, day.pieces) }}
+        {% endif %}
+    </div>
+    {% if kind == 'clients' %}
+    <table class="order-list order-list-clients">
+        <thead><tr><th class="text-end">{{ translations.ol_number }}</th><th>{{ translations.ol_who }}</th><th>{{ translations.ol_what }}</th><th>{{ translations.ol_pickup }}</th><th class="text-end">{{ translations.ol_payment }}</th></tr></thead>
+        <tbody>{% for order in day.orders %}<tr>
+            <td class="text-end document-muted">{{ order.number }}</td>
+            <td class="order-list-main"><strong>{{ order.last }}</strong> {{ order.first }}{% if order.phone %}<div class="order-list-phone">{{ order.phone }}</div>{% endif %}</td>
+            <td>{% for product in order.products %}<div class="order-list-line"><strong>{{ product.printed }}</strong><span>{{ product.label }}{% if product.note %}<span class="order-list-remark"> {{ product.note }}</span>{% endif %}</span></div>{% endfor %}
+                {% if order.comment %}<div class="order-list-remark order-list-indent">{{ order.comment }}</div>{% endif %}
+                <div class="order-list-detail order-list-indent">{{ order.webshop ? translations.ol_web : translations.ol_counter }}{% if order.taken %} {{ order.taken|date('d/m H:i') }}{% endif %}{% if order.taker %}, {{ order.taker }}{% endif %} · {{ translations.ol_reference }} {{ order.id }}</div></td>
+            <td class="order-list-main">{{ order.pickup }}{% if order.delivery %}<div class="order-list-detail">{{ translations.ol_delivery }}</div>{% endif %}</td>
+            <td class="text-end">{% if order.paid %}<div class="order-list-paid">{{ translations.od_payment_paid }}</div><div class="order-list-detail">{{ list.money(order.total, currency) }}</div>{% else %}<div class="order-list-due">{{ list.money(order.total, currency) }}</div><div class="order-list-detail">{{ translations.ol_to_collect|lower }}</div>{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table>
+    {% else %}
+    <table class="order-list order-list-products">
+        <thead><tr><th class="text-end">{{ translations.ol_total }}</th><th>{{ translations.franchise_product }}</th><th class="text-end">{{ translations.ol_slot_1 }}</th><th class="text-end">{{ translations.ol_slot_2 }}</th><th class="text-end">{{ translations.ol_slot_3 }}</th></tr></thead>
+        {% for category in day.categories %}{% for line in category.lines %}
+        {% if loop.first %}<tbody class="order-list-keep"><tr><td colspan="5" class="order-list-category">{{ category.name ?: translations.ol_no_category }}</td></tr>{% elseif loop.index == 2 %}<tbody>{% endif %}
+            <tr><td class="text-end order-list-total">{{ line.total }}</td>
+                <td>{{ line.label }}<div class="order-list-detail">{{ translations.ol_number }} {% for number, quantity in line.orders %}{{ number }}{% if quantity != '1' %} (×{{ quantity }}){% endif %}{{ loop.last ? '' : ' · ' }}{% endfor %}</div></td>
+                {% for quantity in line.slots %}<td class="text-end">{{ quantity }}</td>{% endfor %}</tr>
+        {% if loop.first or loop.last %}</tbody>{% endif %}
+        {% endfor %}{% endfor %}
+        {% if day.remarks %}<tbody class="order-list-keep"><tr><td colspan="5" class="order-list-category">{{ translations.ol_customer_remarks }}</td></tr>
+            {% for order in day.remarks %}<tr><td class="text-end document-muted">{{ order.number }}</td><td><strong>{{ order.last }}</strong><div class="order-list-detail">{% for product in order.products %}{{ product.printed }} {{ product.label }}{{ loop.last ? '' : ', ' }}{% endfor %}</div></td><td colspan="3" class="order-list-remark">{{ order.remark }}</td></tr>{% endfor %}</tbody>{% endif %}
+    </table>
+    {% endif %}
+</section>{% endfor %}
+{% endif %}
+{% endblock %}
