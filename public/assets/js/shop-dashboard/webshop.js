@@ -301,11 +301,11 @@
   }
 
   /* ── Les écritures ──────────────────────────────────────────────────────────────────────────── */
-  function ecrire(blocId, chemin, corps, apres) {
+  function ecrire(blocId, chemin, corps, apres, refuse) {
     if (st.occ[blocId]) { return; }
     st.occ[blocId] = true; delete st.bmsg[blocId]; rendre(true);
     return post(chemin, corps).then(r => { garder(); st.bmsg[blocId] = { texte: r.texte || 'Enregistré dans TF Buddy.' }; if (apres) { apres(r); } })
-      .catch(e => { garder(); st.bmsg[blocId] = { err: e.message }; if (e.corps && e.corps.refus) { st.D.reglages = e.corps; st.Bgarde = st.B; st.B = null; } })
+      .catch(e => { garder(); st.bmsg[blocId] = { err: e.message }; if (refuse) { refuse(e); } if (e.corps && e.corps.refus) { st.D.reglages = e.corps; st.Bgarde = st.B; st.B = null; } })
       .finally(() => { delete st.occ[blocId]; rendre(); });
   }
   /** Les réglages relus après une écriture, le brouillon des autres blocs gardé. */
@@ -316,9 +316,11 @@
     garder();
     const B = st.B;
     if (b === 'collect' || b === 'delivery') {
-      const m = B[b];
-      return ecrire(b, '/dashboard/boutique/mode', { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux, sansCompte: b === 'collect' ? !!m.sansCompte : undefined },
-        () => { relireBloc(b); if (st.onHoraires) { st.onHoraires(); } });
+      // « Achat sans compte » : envoyé seulement s'il est, ou a pu être, activé. Un TF Buddy sans cette option enregistre ainsi le reste.
+      const m = B[b], lu = b === 'collect' && st.D.reglages && st.D.reglages.retrait, sans = b === 'collect' && !!m.sansCompte;
+      return ecrire(b, '/dashboard/boutique/mode', { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux, sansCompte: sans || (lu && lu.sansCompte) ? sans : undefined },
+        () => { if (lu) { lu.sansCompte = sans; } relireBloc(b); if (st.onHoraires) { st.onHoraires(); } },
+        e => { if (lu && sans && !(e.corps && e.corps.ok === false && !e.corps.incertain)) { lu.sansCompte = true; } });
     }
     if (b === 'fuseau') { return ecrire(b, '/dashboard/boutique/fuseau', { fuseau: B.fuseau }, () => { if (st.D.reglages) { st.D.reglages.fuseau = B.fuseau; } }); }
     if (b === 'remises') { return ecrire(b, '/dashboard/boutique/remises', { remises: B.remises }, r => { if (r.remises) { B.remises = r.remises; if (st.D.reglages) { st.D.reglages.remises = r.remises; } } }); }

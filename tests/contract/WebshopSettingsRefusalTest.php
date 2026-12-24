@@ -60,7 +60,20 @@ $check($code === 422 && $body['reason'] === 'invalid' && $body['field'] === 'col
 file_put_contents($log, '');
 [$code, $body] = $save(['success' => false, 'code' => 500, 'description' => 'SQLSTATE private detail', 'errors' => []]);
 $check($code === 502 && $body['reason'] === 'failed' && !str_contains(json_encode($body), 'SQLSTATE'), 'A server error stays general');
+$check($body['code'] === 'HTTP 500', 'A server error gives its code, got ' . json_encode($body['code'] ?? null));
 $check(str_contains((string) file_get_contents($log), '[Webshop settings]') && str_contains((string) file_get_contents($log), '500'), 'A server error leaves a trace');
+[$code, $body] = $save(['success' => false, 'code' => 503, 'description' => 'WEBSHOP_SCHEMA_OUTDATED', 'errors' => []]);
+$check($code === 503 && $body['code'] === 'HTTP 503 WEBSHOP_SCHEMA_OUTDATED', 'The code word of TF Buddy goes with it');
+[$code, $body] = $save(['success' => false, 'code' => 409, 'description' => 'WEBSHOP_OTHER_CONFLICT', 'errors' => []]);
+$check($code === 409 && $body['code'] === 'HTTP 409 WEBSHOP_OTHER_CONFLICT', 'A conflict the page has no words for gives its code');
+[$code, $body] = $save(['success' => false, 'code' => 409, 'description' => 'SQLSTATE[23000] private@example.com', 'errors' => ['debug' => '/var/private.php', 'products' => ['Pain', ['private']]]]);
+$check($code === 409 && $body['reason'] === 'failed' && $body['code'] === 'HTTP 409' && !str_contains(json_encode($body), 'private'), 'A conflict in free text keeps its text, got ' . json_encode($body));
+[$code, $body] = $save(['success' => false, 'code' => 422, 'description' => 'SQL private detail', 'errors' => []]);
+$check($code === 422 && $body['reason'] === 'invalid' && $body['field'] === null, 'A refused value in free text names no field');
+[$code, $body] = $save(['success' => true, 'code' => 200, 'data' => true]);
+$check($code === 200 && $body === ['success' => true, 'data' => []], 'A save confirmed without the settings is a save, got ' . json_encode($body));
+[$code, $body] = $save(['success' => false, 'code' => 0, 'description' => 'Could not resolve host: private.example', 'errors' => []]);
+$check($code === 502 && $body['code'] === 'NO_ANSWER' && !str_contains(json_encode($body), 'private'), 'No answer is said as such');
 [$code, $body] = $save(['success' => false, 'code' => 403, 'description' => 'FORBIDDEN', 'errors' => []]);
 $check($code === 403 && $body['reason'] === 'denied', 'A refused shop is said as such');
 
