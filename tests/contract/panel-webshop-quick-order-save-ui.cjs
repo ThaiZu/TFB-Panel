@@ -76,6 +76,8 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
   s=await open({knows:true,loaded:0});
   await s.box.check();s.state.crash=true;assert.equal(await s.save(refused('HTTP 500')),1);
   await s.box.uncheck();assert.equal(await s.save(saved,2),0,'The save ends with the option off');assert.equal(s.settings.quick_order_enabled,0);
+  await s.box.check();s.state.crash=true;assert.equal(await s.save(refused('HTTP 500')),1);
+  s.state.bare=true;await s.box.uncheck();assert.equal(await s.save(saved,2),0,'Also when the answer does not repeat the settings');assert.equal(s.settings.quick_order_enabled,0);s.state.bare=false;
   // An answer without the settings keeps the pickup restrictions on the page; an aborted request has no code to report.
   s.data.pickup_cutoffs={products:[{id:3,name:'Éclair café'}],categories:[],category_groups:[],slots:[{id:1,label:'07:00–08:00'}],restrictions:[{id:7,product_id:3,product_name:'Éclair café',cutoff_time:'12:00',minimum_slot_id:1,minimum_slot_label:'07:00–08:00'}]};
   s.state.bare=true;await s.save(saved);assert.match(await s.page.locator('[data-pickup-cutoffs]').textContent(),/Éclair café/,'The restrictions stay');

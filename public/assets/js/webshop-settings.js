@@ -91,10 +91,11 @@
  return {valid,data};}
  async function save(scope){if(busy)return;validated.add(scope);section(scope).querySelector('[data-section-notice]').hidden=true;const result=validate(scope);if(!result.valid){section(scope).querySelector('[aria-invalid]')?.focus();return;}busy=true;const button=root.querySelector('[data-save="'+scope+'"]');button.disabled=true;
  let quickOrderSent=result.data.settings.quick_order_enabled,stored=false;
- try{let saved=await request(result.data);
+ const store=async()=>{stored=false;const saved=await request(result.data);stored=true;return [saved,saved?.settings&&saved.slots?saved:await request()];};
+ try{let [saved,fresh]=await store();
  // The option was left out because it looked off, but TF Buddy has it on: switch it off as the page shows it.
- if(scope==='collect'&&quickOrderSent===undefined&&Number(saved?.settings?.quick_order_enabled)===1){quickOrderOn=true;quickOrderSent=result.data.settings.quick_order_enabled=0;saved=await request(result.data);}
- stored=true;if(scope==='collect')quickOrderOn=quickOrderSent===1;const fresh=saved?.settings&&saved.slots?saved:await request();renderSpecialDays(fresh);if(['collect','delivery'].includes(scope))renderCutoffs(saved?.pickup_cutoffs||fresh?.pickup_cutoffs||cutoffData);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
+ if(scope==='collect'&&quickOrderSent===undefined&&Number(fresh?.settings?.quick_order_enabled)===1){quickOrderOn=true;quickOrderSent=result.data.settings.quick_order_enabled=0;[saved,fresh]=await store();}
+ if(scope==='collect')quickOrderOn=quickOrderSent===1;renderSpecialDays(fresh);if(['collect','delivery'].includes(scope))renderCutoffs(saved?.pickup_cutoffs||fresh?.pickup_cutoffs||cutoffData);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
  catch(e){if(quickOrderSent===1&&!String(e.code).startsWith('HTTP '))quickOrderOn=true;
  // TF Buddy has saved, only the redraw failed: never report that as a failed save.
  if(stored){console.error(e);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved_reload','success');}
