@@ -58,6 +58,27 @@ final class SettingsRepository
         if(($result['success']??null)===true&&is_array($result['data']??null))$result=$result['data'];
         return $result;
     }
+    /** The products the network publishes, with the shop's own choices. Null products: TF Buddy does not know this address yet. */
+    public function products(int $shop): array
+    {
+        $response=$this->api->get('/panel/shops/'.$shop.'/webshop-products');
+        if((int)($response['code']??0)===404)return ['products'=>null];
+        $result=$this->productsPayload($response);
+        $products=$result['products']??$result;
+        if(!is_array($products)||!array_is_list($products))throw new SettingsApiException('Webshop products failed',502);
+        return ['products'=>$products];
+    }
+    public function product(int $shop, int $id, array $data): array
+    {
+        return $this->productsPayload($this->api->put('/panel/shops/'.$shop.'/webshop-products/'.$id,$data));
+    }
+    private function productsPayload(array $response): array
+    {
+        if(!($response['success']??false)||!is_array($response['data']??null))throw new SettingsApiException((string)($response['description']??'Webshop products failed'),($response['success']??false)?502:(int)($response['code']??502),(array)($response['errors']??[]));
+        // Reads keep the API envelope, writes may already be without it (see weekdayDiscounts).
+        $result=$response['data'];
+        return ($result['success']??null)===true&&is_array($result['data']??null)?$result['data']:$result;
+    }
     public function mail(int $shop, ?array $data=null, bool $test=false): array
     {
         $path='/panel/shops/'.$shop.'/webshop-mail-settings';

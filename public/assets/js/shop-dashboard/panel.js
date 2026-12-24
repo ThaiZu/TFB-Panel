@@ -137,19 +137,25 @@
     return el;
   }
 
-  /** Online shop: its settings, with the special days of the Panel inside. */
+  /** One call to the Panel itself (not to the dashboard screens): its answer, or an error with its reason and status. */
+  const appel = (url, method, payload) => window.fetch(url, { method, credentials: 'same-origin',
+    headers: Object.assign({ Accept: 'application/json' }, payload && { 'Content-Type': 'application/json' }), body: payload && JSON.stringify(Object.assign({}, payload, { _csrf: config.csrf })) })
+    .then(r => r.json().then(b => { if (!r.ok || b.success !== true) { throw Object.assign(new Error(b.reason || 'failed'), { status: r.status }); } return b.data; }));
+
+  /** Online shop: its settings, with the special days and the products of the Panel inside. */
   function boutique(o, tabs) {
     const root = document.querySelector('[data-special-days-host]');
     let special = null, lire = () => {};
     if (root) {
-      const request = payload => window.fetch(root.dataset.endpoint, { method: payload ? 'POST' : 'GET', credentials: 'same-origin',
-        headers: Object.assign({ Accept: 'application/json' }, payload && { 'Content-Type': 'application/json' }), body: payload && JSON.stringify(Object.assign({}, payload, { _csrf: config.csrf })) })
-        .then(r => r.json().then(b => { if (!r.ok || b.success !== true) { throw new Error(b.reason || 'failed'); } return b.data; }));
-      const days = window.WebshopSpecialDays(root, { t: JSON.parse(root.querySelector('[data-ws-messages]').textContent), request, saved: () => window.DashBoutique.relire() });
+      const request = payload => appel(root.dataset.endpoint, payload ? 'POST' : 'GET', payload), t = JSON.parse(root.querySelector('[data-ws-messages]').textContent);
+      const days = window.WebshopSpecialDays(root, { t, request, saved: () => window.DashBoutique.relire() });
       lire = () => request().then(d => { days.render(d); root.hidden = false; }).catch(() => { root.hidden = true; });
       // The dialog leaves the screen, whose styles are not its own.
       const place = document.createElement('div'); place.setAttribute('data-webshop-settings', ''); place.append(root.querySelector('dialog')); document.body.append(place);
       special = root; lire();
+      const produits = document.querySelector('[data-products-host]'), adresse = produits.dataset.endpoint;
+      const { load } = window.WebshopProducts(produits, { t, request: (id, valeurs) => id ? appel(adresse + '/' + id, 'PUT', valeurs) : appel(adresse, 'GET') });
+      load().then(la => { if (la) { produits.hidden = false; window.DashBoutique.produits(produits, load); } });
     }
     return window.DashBoutique.racine(config.shop, Object.assign(o, tabs, { special, onHoraires: () => lire() }));
   }

@@ -54,9 +54,9 @@
  const tabs=[...root.querySelectorAll('[data-ws-tab]')],tabTarget=a=>root.querySelector(a.getAttribute('href'));let tabHold=0;
  const markTab=tab=>tabs.forEach(a=>a===tab?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
  function goToSection(tab){const target=tabTarget(tab);if(target.matches('details'))target.open=true;tabHold=Date.now()+800;markTab(tab);target.scrollIntoView({block:'start'});(target.querySelector(':scope>summary')||target).focus({preventScroll:true});}
- function openFromHash(){const tab=tabs.find(a=>a.getAttribute('href')===location.hash);if(tab)goToSection(tab);}
+ function openFromHash(){const tab=tabs.find(a=>!a.hidden&&a.getAttribute('href')===location.hash);if(tab)goToSection(tab);}
  tabs.forEach(a=>a.onclick=e=>{e.preventDefault();history.replaceState(history.state,'',a.getAttribute('href'));goToSection(a);});
- const followScroll=()=>{if(!root.isConnected){window.removeEventListener('scroll',followScroll);return;}if(form.hidden||Date.now()<tabHold)return;markTab(tabs.filter(a=>tabTarget(a).getBoundingClientRect().top<=150).pop()||tabs[0]);};window.addEventListener('scroll',followScroll,{passive:true});
+ const followScroll=()=>{if(!root.isConnected){window.removeEventListener('scroll',followScroll);return;}if(form.hidden||Date.now()<tabHold)return;markTab(tabs.filter(a=>!a.hidden&&tabTarget(a).getBoundingClientRect().top<=150).pop()||tabs[0]);};window.addEventListener('scroll',followScroll,{passive:true});
  function summary(mode){root.querySelectorAll('[data-slots="'+mode+'"] input').forEach(i=>i.required=field(mode+'_enabled').checked);const days=[...form.querySelectorAll('[name="'+mode+'_day"]:checked')].map(i=>t['ws_day_'+i.value]);root.querySelector('[data-mode="'+mode+'"] [data-mode-summary]').textContent=field(mode+'_enabled').checked?(t.ws_open+': '+(days.join(', ')||t.ws_no_days)+'. '+t.ws_unchecked_closed):t.ws_mode_disabled;}
  function render(data){form.querySelectorAll('input').forEach(i=>i.setCustomValidity(''));root.querySelectorAll('[data-slots]').forEach(n=>n.replaceChildren());const s=data.settings||{};let zone=s.timezone;try{zone=zone||Intl.DateTimeFormat().resolvedOptions().timeZone;}catch(_){}field('timezone').value=zone||'Europe/Brussels';if(!field('timezone').value)field('timezone').value='Europe/Brussels';
  field('quick_order_enabled').checked=Number(s.quick_order_enabled)===1;
@@ -108,7 +108,10 @@
  loadMail();}
  function changed(e){const scope=e.target.closest('[data-section]')?.dataset.section;if(!scope)return;const notice=section(scope).querySelector('[data-section-notice]');if(!notice)return;notice.hidden=true;if(validated.has(scope))validate(scope);}
  form.addEventListener('input',changed);form.addEventListener('change',changed);form.addEventListener('click',e=>{if(e.target.closest('[data-save]'))return;const scope=e.target.closest('[data-section]')?.dataset.section;if(scope&&validated.has(scope))queueMicrotask(()=>validate(scope));});
- load();loadWeekdayDiscounts();
+ // The products of the shop: their section and its link stay hidden while TF Buddy does not offer them.
+ async function productsRequest(id,values){const response=await fetch(root.dataset.productsEndpoint+(id?'/'+id:''),{method:id?'PUT':'GET',credentials:'same-origin',headers:{Accept:'application/json',...(id?{'Content-Type':'application/json'}:{})},...(id?{body:JSON.stringify({...values,_csrf:root.dataset.csrf})}:{})});const body=await response.json();if(!response.ok||body.success!==true)throw Object.assign(new Error(body.reason||'failed'),{status:response.status});return body.data;}
+ async function loadProducts(){const tab=tabs.find(a=>a.getAttribute('href')==='#ws-products'),target=tabTarget(tab);if(!await window.WebshopProducts(target,{t,request:productsRequest}).load())return;target.hidden=false;tab.hidden=false;if(location.hash==='#ws-products')openFromHash();}
+ load();loadWeekdayDiscounts();loadProducts();
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();document.addEventListener('app:page-loaded',init);document.addEventListener('page:loaded',init);
 })();

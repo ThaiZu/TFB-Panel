@@ -14,6 +14,9 @@
 <script type="application/json" data-ws-messages>{{ specialDays|json_encode(constant('JSON_HEX_TAG'))|raw }}</script>
 {% include 'webshop-settings/special-days.twig' with {translations: specialDays} %}
 </div>
+<div data-webshop-settings data-products-host data-endpoint="{{ root }}/ajax/webshop/products" hidden>
+<section class="fb-card"><div class="fb-card-body">{% include 'webshop-settings/products.twig' with {translations: specialDays} %}</div></section>
+</div>
 {% endif %}
 <script type="application/json" id="sd-config">{{ screenConfig|json_encode(15)|raw }}</script>
 {% endblock %}

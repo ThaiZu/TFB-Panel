@@ -11,9 +11,9 @@ final class SettingsController extends Controller
     public function __construct(private SettingsService $service) {}
     public function index():void
     {
-        if ($screen = ShopDashboardScreen::data('webshop', 'pdb_webshop', 'reglages')) { $this->view('shop-dashboard/index', $screen); return; }
+        if ($screen = ShopDashboardScreen::data('webshop', 'pdb_webshop', ($_GET['tab'] ?? null) === 'produits' ? 'produits' : 'reglages')) { $this->view('shop-dashboard/index', $screen); return; }
         header('Cache-Control: private, no-store');
-        $this->view('webshop-settings/index',['csrf'=>FranchiseCsrf::token(),'timezones'=>\DateTimeZone::listIdentifiers(),'asset_version'=>substr(hash('sha256',hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-settings.js').hash_file('sha256',__DIR__.'/../../public/assets/js/webshop-special-days.js')),0,12)]);
+        $this->view('webshop-settings/index',['csrf'=>FranchiseCsrf::token(),'timezones'=>\DateTimeZone::listIdentifiers(),'asset_version'=>substr(hash('sha256',implode('',array_map(static fn(string $file):string=>hash_file('sha256',__DIR__.'/../../public/assets/js/'.$file),['webshop-settings.js','webshop-special-days.js','webshop-products.js']))),0,12)]);
     }
     public function data():mixed
     {
@@ -42,6 +42,17 @@ final class SettingsController extends Controller
             $method=$_SERVER['REQUEST_METHOD'];$data=null;
             if($method!=='GET'){$data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);}
             return $this->json(['success'=>true,'data'=>$this->service->pickupCutoffs($shop,$data,$id===null?null:(int)$id,$method)],$method==='POST'?201:200);
+        }catch(SettingsApiException $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],$code);}
+        catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
+    }
+    public function products(?string $id = null): mixed
+    {
+        header('Cache-Control: private, no-store');
+        try{
+            $user=GlobalRegistry::get('user');$shop=is_object($user)&&method_exists($user,'getIdShop')?(int)$user->getIdShop():0;
+            if($id===null)return $this->json(['success'=>true,'data'=>$this->service->products($shop)],200);
+            $data=json_decode(file_get_contents('php://input'),true,512,JSON_THROW_ON_ERROR);if(!is_array($data))throw new \RuntimeException('Invalid',422);if(!FranchiseCsrf::validate($data['_csrf']??null))throw new \RuntimeException('Forbidden',403);
+            return $this->json(['success'=>true,'data'=>$this->service->product($shop,(int)$id,$data)],200);
         }catch(SettingsApiException $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$e->getMessage(),'errors'=>$e->errors],$code);}
         catch(\Throwable $e){$code=in_array($e->getCode(),[401,403,404,409,422,503],true)?$e->getCode():502;return $this->json(['success'=>false,'reason'=>$code===422?'invalid':($code===403?'denied':'failed')],$code);}
     }
