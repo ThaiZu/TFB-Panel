@@ -44,12 +44,11 @@ class OrderListService
             $state = self::STATUSES[(int)($order['id_order_status'] ?? 0)] ?? 'unknown';
             if (!in_array(empty($order['is_webshop']) ? 'internal' : 'webshop', $sources, true)) continue;
             if ($status !== 'orders' && $status !== $state) continue;
-            $row = $this->order($order) + ['office' => false, 'invoiced' => false];
+            $row = $this->order($order) + ['office' => false];
             if ($channel !== null) {
                 $own = ['webshop' => 'webshop', 'comptoir' => 'counter', 'bureau' => 'office'][pcoCanal($order)];
                 if (($order['non_collection_id_reason'] ?? null) !== null || ($channel !== 'all' && $channel !== $own)) continue;
-                $row = ['office' => $own === 'office', 'delivery' => pcoLivree($order),
-                    'invoiced' => !$row['paid'] && pcoPaiement($order)['code'] === 'facture'] + $row;
+                $row = ['office' => $own === 'office', 'delivery' => pcoLivree($order)] + $row;
             }
             $byDay[substr($order['pick_up_datetime'], 0, 10)][] = $row;
         }
@@ -163,6 +162,7 @@ class OrderListService
         $comment = self::clean($order['comment'] ?? '');
         $pickup = substr($order['pick_up_datetime'], 11, 5);
         $hour = (int)$pickup;
+        $paid = self::isPaid($order, $comment);
         return [
             'id' => (int)$order['id'],
             'last' => $last,
@@ -179,7 +179,9 @@ class OrderListService
             'comment' => $comment,
             // Production has no use for "paid".
             'remark' => trim((string)preg_replace('/\s*(?<![\p{L}\d])pay[eé]e?(?![\p{L}\d])/iu', '', $comment)),
-            'paid' => self::isPaid($order, $comment),
+            'paid' => $paid,
+            // A client on deferred payment gets an invoice later: nothing to collect, as on the dashboard screen.
+            'invoiced' => !$paid && pcoPaiement($order)['code'] === 'facture',
             'total' => (float)($order['total_value'] ?? 0),
             'products' => array_map($this->product(...), array_values($order['products'] ?? [])),
         ];
