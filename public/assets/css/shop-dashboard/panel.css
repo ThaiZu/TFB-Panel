@@ -65,6 +65,20 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 /* Special days belong to the settings; the payments page does not show them */
 #sd ~ [data-webshop-settings],#sd [data-btq-special]:empty{display:none}
 #sd [data-btq-special]{margin:0 0 14px}
+/* Online shop: the section bar of the settings, as on the previous page (webshop-settings/index.twig) */
+#sd .btq-sections{position:sticky;top:0;z-index:5;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;padding:8px 0;background:var(--fb-bg)}
+#sd .btq-sections a{display:flex;align-items:center;justify-content:center;min-height:38px;padding:7px 6px;border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);background:var(--fb-surface);color:var(--fb-text-2);font-size:13px;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+#sd .btq-sections a:hover{border-color:var(--fb-text-2)}
+#sd .btq-sections a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#sd .btq-sections a[aria-current]{border-color:var(--fb-primary);background:linear-gradient(var(--fb-primary-soft),var(--fb-primary-soft)),var(--fb-surface);color:var(--fb-primary)}
+#sd .btq:not(:has(#ws-special-days)) .btq-sections a:first-child,#sd .btq:has([data-special-days-host][hidden]) .btq-sections a:first-child{display:none}
+#sd :is(#ws-special-days,.btq-bloc){scroll-margin-top:62px}
+#sd .btq-bloc:focus{outline:0}
+@media (max-width:991px){
+#sd .btq-sections{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+#sd :is(#ws-special-days,.btq-bloc){scroll-margin-top:112px}
+}
+@media (max-width:767px){#sd .btq-sections a{min-height:44px;padding-inline:2px}}
 /* Competitors: the bar of the dashboard above the list of the Panel */
 #sd .sd-cnq{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
 #sd.sd-over{padding:0;min-height:0}
