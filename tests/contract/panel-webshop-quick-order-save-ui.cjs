@@ -8,7 +8,7 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
  // knows: TF Buddy stores the option. loaded: what it gives on opening (undefined: it does not know the option).
  async function open({knows,loaded}){
   const page=await browser.newPage({viewport:{width:1280,height:900}}),writes=[],errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(5000);
-  const settings={timezone:'Europe/Brussels',...(loaded===undefined?{}:{quick_order_enabled:loaded})},state={lost:false};
+  const settings={timezone:'Europe/Brussels',...(loaded===undefined?{}:{quick_order_enabled:loaded})},state={lost:false,crash:false,bare:false,abort:false};
   for(const m of ['collect','delivery'])Object.assign(settings,{[m+'_enabled']:m==='collect'?1:0,[m+'_open_days']:[1,2,3,4,5,6,7],[m+'_hours_start']:'07:00:00',[m+'_hours_end']:'17:30:00',[m+'_cutoff_hour']:14,[m+'_cutoff_minute']:0,[m+'_capacity_per_slot']:1500,[m+'_slot_duration_min']:60,[m+'_lead_hours']:0});
   const data={settings,slots:[{mode:'collect',label:'07:00–08:00'},{mode:'collect',label:'17:00–17:30'}],exceptions:[]};
   await page.route('https://panel.test/**',route=>{
@@ -17,8 +17,10 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
     if(request.method()==='POST'){
      const body=request.postDataJSON();writes.push(body.settings);
      if(state.lost){state.lost=false;return route.fulfill({status:502,json:{success:false,reason:'failed',code:'NO_ANSWER'}});}
+     if(state.crash){state.crash=false;Object.assign(settings,body.settings);return route.fulfill({status:502,json:{success:false,reason:'failed',code:'HTTP 500'}});}
      if(!knows&&'quick_order_enabled' in body.settings)return route.fulfill({status:502,json:{success:false,reason:'failed',code:'HTTP 500'}});
      Object.assign(settings,body.settings);
+     if(state.bare)return route.fulfill({json:{success:true,data:[]}});
     }
     return route.fulfill({json:{success:true,data}});
    }
@@ -28,8 +30,8 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
   });
   await page.goto('https://panel.test/panel/webshop/settings');await page.locator('#ws-collect summary').click();
   const box=page.locator('[name=quick_order_enabled]');
-  const save=async text=>{const before=writes.length;await page.locator('[data-save=collect]').click();await page.waitForFunction(text=>{const n=document.querySelector('[data-section=collect] [data-section-notice]');return !n.hidden&&n.textContent===text;},text);assert.equal(writes.length,before+1);return writes.at(-1).quick_order_enabled;};
-  return {page,box,save,state,errors};
+  const save=async (text,sent=1)=>{const before=writes.length;await page.locator('[data-save=collect]').click();await page.waitForFunction(text=>{const n=document.querySelector('[data-section=collect] [data-section-notice]');return !n.hidden&&n.textContent===text;},text);assert.equal(writes.length,before+sent);return writes.at(-1).quick_order_enabled;};
+  return {page,box,save,state,errors,settings,data};
  }
  async function dashboard({knows}){
   const page=await browser.newPage({viewport:{width:1280,height:900}}),writes=[],errors=[],state={lost:false};page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));
@@ -69,6 +71,16 @@ const base=path.resolve(__dirname,'../..'),t=JSON.parse(fs.readFileSync(base+'/p
   // No answer after switching on: it may be on, so switching off must be sent.
   await s.box.check();s.state.lost=true;assert.equal(await s.save(refused('NO_ANSWER')),1);
   await s.box.uncheck();assert.equal(await s.save(saved),0,'Off is sent after a doubt');
+  assert.deepEqual(s.errors,[]);await s.page.close();
+  // Switched on although the answer was an error: TF Buddy then says it is on, and the same save switches it off.
+  s=await open({knows:true,loaded:0});
+  await s.box.check();s.state.crash=true;assert.equal(await s.save(refused('HTTP 500')),1);
+  await s.box.uncheck();assert.equal(await s.save(saved,2),0,'The save ends with the option off');assert.equal(s.settings.quick_order_enabled,0);
+  // An answer without the settings keeps the pickup restrictions on the page; an aborted request has no code to report.
+  s.data.pickup_cutoffs={products:[{id:3,name:'Éclair café'}],categories:[],category_groups:[],slots:[{id:1,label:'07:00–08:00'}],restrictions:[{id:7,product_id:3,product_name:'Éclair café',cutoff_time:'12:00',minimum_slot_id:1,minimum_slot_label:'07:00–08:00'}]};
+  s.state.bare=true;await s.save(saved);assert.match(await s.page.locator('[data-pickup-cutoffs]').textContent(),/Éclair café/,'The restrictions stay');
+  await s.page.evaluate(()=>{window.fetch=()=>Promise.reject(new DOMException('aborted','AbortError'));});
+  await s.page.locator('[data-save=collect]').click();await s.page.waitForFunction(text=>document.querySelector('[data-section=collect] [data-section-notice]').textContent===text,t.ws_failed);
   assert.deepEqual(s.errors,[]);await s.page.close();
   // Already on when the page opens.
   s=await open({knows:true,loaded:1});

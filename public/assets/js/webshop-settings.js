@@ -90,14 +90,17 @@
  }
  return {valid,data};}
  async function save(scope){if(busy)return;validated.add(scope);section(scope).querySelector('[data-section-notice]').hidden=true;const result=validate(scope);if(!result.valid){section(scope).querySelector('[aria-invalid]')?.focus();return;}busy=true;const button=root.querySelector('[data-save="'+scope+'"]');button.disabled=true;
- const quickOrderSent=result.data.settings.quick_order_enabled;let stored=false;
- try{const saved=await request(result.data);stored=true;if(scope==='collect')quickOrderOn=quickOrderSent===1;renderSpecialDays(saved?.settings&&saved.slots?saved:await request());if(['collect','delivery'].includes(scope))renderCutoffs(saved.pickup_cutoffs);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
+ let quickOrderSent=result.data.settings.quick_order_enabled,stored=false;
+ try{let saved=await request(result.data);
+ // The option was left out because it looked off, but TF Buddy has it on: switch it off as the page shows it.
+ if(scope==='collect'&&quickOrderSent===undefined&&Number(saved?.settings?.quick_order_enabled)===1){quickOrderOn=true;quickOrderSent=result.data.settings.quick_order_enabled=0;saved=await request(result.data);}
+ stored=true;if(scope==='collect')quickOrderOn=quickOrderSent===1;const fresh=saved?.settings&&saved.slots?saved:await request();renderSpecialDays(fresh);if(['collect','delivery'].includes(scope))renderCutoffs(saved?.pickup_cutoffs||fresh?.pickup_cutoffs||cutoffData);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved','success');}
  catch(e){if(quickOrderSent===1&&!String(e.code).startsWith('HTTP '))quickOrderOn=true;
  // TF Buddy has saved, only the redraw failed: never report that as a failed save.
  if(stored){console.error(e);clearErrors(scope);validated.delete(scope);sectionNotice(scope,'saved_reload','success');}
  else if(e.message==='WEBSHOP_PICKUP_SLOT_IN_USE'){sectionNotice(scope,'pickup_slot_in_use','danger',{slot:e.errors.slot_label||'',products:(e.errors.products||[]).join(', ')});}else if(e.field){const target=field(e.field)||(e.field.endsWith('_open_days')?section(scope).querySelector('[name="'+scope+'_day"]').parentElement.parentElement:null)||(e.field.endsWith('_slots')?root.querySelector('[data-slots="'+scope+'"]'):null);if(target)errorAt(scope,target,e.field.endsWith('_slots')?'slots_invalid':e.field.endsWith('_open_days')?'days_required':'invalid');else sectionNotice(scope,e.message);}
  // A refusal the page has no words for: show the code of TF Buddy, so that it can be reported.
- else if(e.code&&(e.message==='failed'||!t['ws_'+e.message]))sectionNotice(scope,'failed_code','danger',{code:e.code});else sectionNotice(scope,e.message);}
+ else if(typeof e.code==='string'&&(e.message==='failed'||!t['ws_'+e.message]))sectionNotice(scope,'failed_code','danger',{code:e.code});else sectionNotice(scope,e.message);}
  finally{busy=false;button.disabled=false;}}
  root.querySelectorAll('[data-save]').forEach(b=>b.onclick=()=>save(b.dataset.save));
  cutoffSection.querySelector('[data-cutoff-save]').onclick=saveCutoff;cutoffSection.querySelector('[data-cutoff-cancel]').onclick=()=>resetCutoff();
