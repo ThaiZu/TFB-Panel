@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 use DateTimeZone;
+use stdClass;
 
 /*
  * Ported from the shop dashboard (consultant_BO: panel/src/boutique_tfb.php).
@@ -372,6 +373,9 @@ function btqChemin(int $shop, string $s): string { return '/panel/shops/' . $sho
 
 function btqOk(?array $r): bool { return tfaOk($r); }
 
+/** Un code de TF Buddy (« WEBSHOP_SCHEMA_OUTDATED »), à donner au support ; un texte libre n'en est pas un. */
+function btqMot(string $t): string { return preg_match('/\A[A-Z][A-Z0-9_]{2,59}\z/', $t) === 1 ? $t : ''; }
+
 /** Le refus de TF Buddy, dit en clair. Le corps envoyé (avec un mot de passe) n'y figure jamais. */
 function btqEchec(array $r, string $quoi, string $lire = ''): array
 {
@@ -395,7 +399,7 @@ function btqEchec(array $r, string $quoi, string $lire = ''): array
     $champ = is_string($err['field'] ?? null) ? $err['field'] : (is_string($c['field'] ?? null) ? $c['field'] : '');
     http_response_code($code === 409 ? 409 : ($code >= 400 && $code < 500 ? 422 : 502));
     $dit = BTQ_ERREURS[strtoupper($nom)] ?? BTQ_STRIPE_RAISONS[$nom] ?? null;
-    return ['ok' => false, 'error' => 'TF Buddy refuse ' . $quoi . ' : ' . ($dit ?? ($code === 0 ? 'TF Buddy ne répond pas' : ($nom !== '' && $code >= 400 && $code < 500 ? mb_substr($nom, 0, 120) : 'HTTP ' . $code)))
+    return ['ok' => false, 'error' => 'TF Buddy refuse ' . $quoi . ' : ' . ($dit ?? ($code === 0 ? 'TF Buddy ne répond pas' : ($nom !== '' && $code >= 400 && $code < 500 ? mb_substr($nom, 0, 120) : trim('HTTP ' . $code . ' ' . btqMot($nom)))))
         . ($champ !== '' && $dit === null ? ' (champ ' . mb_substr($champ, 0, 40) . ')' : '') . '.'];
 }
 
@@ -432,12 +436,26 @@ function ep_boutique_paiements(int $shop): array
     return ['ok' => true, 'magasin' => true] + btqStripeDe($r['corps']) + ['support' => btqStripeSupport(btqDonnees($r['corps']) ?? [], $shop)];
 }
 
+/** Un refus des réglages : l'écran en montre le code ou le champ, le texte libre de TF Buddy reste dans le log. */
+function btqSansTexte(array $w): array
+{
+    $c = is_array($w['corps'] ?? null) ? $w['corps'] : [];
+    $code = (int) ($w['code'] ?? 0);
+    $texte = pclTexte($c['description'] ?? $c['reason'] ?? $c['code'] ?? '');
+    $dit = btqMot($texte) !== '' || ($code === 422 && preg_match('/\A[a-z][a-z0-9_]{1,59}\z/', $texte) === 1);
+    if ($code !== 403 && !($code === 422 && $dit)) { error_log('[Webshop settings] Settings request failed: ' . $code . ' ' . $texte); }
+    if ($dit) { return $w; }
+    unset($c['description'], $c['reason'], $c['code']);
+    if ($code === 422 && !is_string($c['errors']['field'] ?? $c['field'] ?? null)) { $c['description'] = 'VALIDATION_ERROR'; }
+    return ['corps' => $c] + $w;
+}
+
 /** Un PUT des réglages (un bloc à la fois), puis le réglage relu par l'écran. */
 function btqReglages(int $shop, array $corps, string $quoi): array
 {
     $w = btqMagasin('PUT', btqChemin($shop, 'webshop-settings'), $corps);
     if ($w === null) { return btqSansMagasin('les réglages de la boutique en ligne'); }
-    if (!btqOk($w)) { return btqEchec($w, $quoi); }
+    if (!btqOk($w)) { return btqEchec(btqSansTexte($w), $quoi); }
     return ['ok' => true, 'texte' => 'Enregistré dans TF Buddy : ' . $quoi . '.'];
 }
 

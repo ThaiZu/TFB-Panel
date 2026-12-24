@@ -7,6 +7,9 @@
   const ONGLETS = [['reglages', 'Réglages'], ['paiements', 'Paiements']];
   /** Les produits (webshop-products.js) : un onglet dès que TF Buddy les donne, « en construction » en attendant. */
   const onglets = () => st.produits ? [ONGLETS[0], ['produits', 'Produits'], ONGLETS[1]] : ONGLETS;
+  /** Les sections des réglages : les mêmes, aux mêmes adresses, que sur l'ancienne page (webshop-settings/index.twig). */
+  const SECTIONS = [['ws-special-days', 'Jours spéciaux'], ['ws-collect', 'Retrait sur place'], ['ws-delivery', 'Livraison'], ['ws-pickup-cutoffs', 'Restrictions'], ['ws-weekday-discounts', 'Réductions'], ['ws-mail', 'E-mail']];
+  const ANCRES = { collect: 'ws-collect', delivery: 'ws-delivery', restrictions: 'ws-pickup-cutoffs', remises: 'ws-weekday-discounts', mail: 'ws-mail', fuseau: 'ws-timezone' };
   const JOURS = [[1, 'lun'], [2, 'mar'], [3, 'mer'], [4, 'jeu'], [5, 'ven'], [6, 'sam'], [7, 'dim']];
   const JOURS_L = { 1: 'lundi', 2: 'mardi', 3: 'mercredi', 4: 'jeudi', 5: 'vendredi', 6: 'samedi', 7: 'dimanche' };
   const MODES = { collect: ['retrait', 'Retrait sur place', 'le retrait'], delivery: ['livraison', 'Livraison', 'la livraison'] };
@@ -18,7 +21,8 @@
 
   const st = { shop: null, api: '', el: null, onglet: 'reglages', onOnglet: null,
     D: {}, err: {}, lit: {}, msg: null, B: null, bmsg: {}, occ: {}, rs: null, rsSuppr: null, rsQ: '', confirme: false, relance: false, stripe: null, copie: null,
-    Bgarde: null, relireQ: false, aller: null, produits: null, lireProduits: null, voulu: false, dessine: null };
+    Bgarde: null, relireQ: false, aller: null, produits: null, lireProduits: null, voulu: false, dessine: null,
+    section: SECTIONS[0][0], sectionTenue: 0, specialPret: null };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────── */
   const C = window.DashTfb.client(st, { shopNombre: true, expire: 'post' });
@@ -30,7 +34,7 @@
     st.lit[cle] = true; delete st.err[cle];
     return get(CH[cle]).then(d => { st.D[cle] = d; if (cle === 'reglages') { st.B = d && d.ok && st.Bgarde ? st.Bgarde : brouillon(d); if (d && d.ok && st.Bgarde) { st.Bgarde = null; st.msg = { texte: 'Vos saisies sont gardées : enregistrez chaque bloc modifié.' }; } } return d; })
       .catch(e => { st.err[cle] = e.message; st.D[cle] = e.corps && e.corps.refus ? e.corps : undefined; if (!st.D[cle]) { delete st.D[cle]; } })
-      .finally(() => { delete st.lit[cle]; rendre(); if (cle === 'paiements' && st.stripe === 'retour') { st.stripe = null; stripe('actualiser'); } });
+      .finally(() => { delete st.lit[cle]; rendre(); if (cle === 'reglages' && !force) { Promise.resolve(st.specialPret).then(suivre); ouvrirAncre(); } if (cle === 'paiements' && st.stripe === 'retour') { st.stripe = null; stripe('actualiser'); } });
   }
   const charger = force => st.onglet === 'produits' ? Promise.resolve() : lire(st.onglet, force);
 
@@ -75,9 +79,40 @@
     return `<div class="btq-pied">${m ? `<p class="cai-aide ${m.err ? 'cai-ko' : 'cai-ok'}" role="status">${esc(maj(m.err || m.texte))}</p>` : '<span></span>'}
       <span class="cai-btns">${extra || ''}<button type="button" class="btn btn--sm${occ ? ' is-busy' : ''}" data-act="enregistrer" data-bloc="${bloc}"${occ ? ' disabled' : ''}>${lib}</button></span></div>`;
   }
-  const bloc = (id, titre, etat, corps, large) => `<section class="card btq-bloc${large ? ' btq-large' : ''}" data-bloc="${id}"><div class="btq-bt"><h3 class="cai-titre2">${titre}</h3>${etat ? `<span class="btq-etat">${etat}</span>` : ''}</div>${corps}</section>`;
+  const bloc = (id, titre, etat, corps, large) => `<section class="card btq-bloc${large ? ' btq-large' : ''}" data-bloc="${id}" id="${ANCRES[id]}" tabindex="-1"><div class="btq-bt"><h3 class="cai-titre2">${titre}</h3>${etat ? `<span class="btq-etat">${etat}</span>` : ''}</div>${corps}</section>`;
   const heure = (champ, v, lab, extra) => `<input type="time" class="cai-date btq-h" data-b="${champ}" value="${esc(v || '')}"${lab ? ` aria-label="${esc(lab)}"` : ''}${extra || ''}>`;
   const nombre = (champ, v, min, max, lab) => `<input type="number" class="cai-date btq-n" data-b="${champ}" value="${esc(v == null ? '' : v)}" min="${min}" max="${max}" step="1" aria-label="${esc(lab)}">`;
+
+  /* ── Les sections des réglages ──────────────────────────────────────────────────────────────── */
+  const barre = () => `<nav class="btq-sections" aria-label="Sections de la page">${SECTIONS.map(([id, l]) => `<a href="#${id}" data-act="section" data-v="${id}"${id === st.section ? ' aria-current="true"' : ''}>${l}</a>`).join('')}</nav>`;
+  function marquer(id) {
+    st.section = id;
+    st.el.querySelectorAll('.btq-sections a').forEach(a => { if (a.dataset.v === id) { a.setAttribute('aria-current', 'true'); } else { a.removeAttribute('aria-current'); } });
+  }
+  function allerSection(id) {
+    const cible = document.getElementById(id);
+    if (!cible) { return; }
+    st.sectionTenue = Date.now() + 800;
+    marquer(id); cible.scrollIntoView({ block: 'start' }); cible.focus({ preventScroll: true });
+  }
+  /** Le défilement fait suivre la section marquée ; de deux blocs côte à côte, le premier, ou celui déjà choisi. */
+  function suivre() {
+    const nav = st.el && st.el.isConnected && st.el.querySelector('.btq-sections');
+    if (!nav) { return; }
+    // Un clic fait défiler en douceur : la section choisie reste marquée jusqu'au bout, même sur une longue page.
+    if (Date.now() < st.sectionTenue) { st.sectionTenue = Math.max(st.sectionTenue, Date.now() + 150); return; }
+    const bas = nav.getBoundingClientRect().bottom + 90;
+    const L = SECTIONS.map(([id]) => [id, document.getElementById(id)]).filter(x => x[1] && x[1].getClientRects().length).map(([id, e]) => [id, Math.round(e.getBoundingClientRect().top)]);
+    const der = L.filter(x => x[1] <= bas).pop() || L[0];
+    if (!der) { return; }
+    const rang = L.filter(x => x[1] === der[1]).map(x => x[0]);
+    if (!rang.includes(st.section)) { marquer(rang[0]); }
+  }
+  /** Une adresse avec sa section (#ws-collect) s'ouvre dessus, une fois les jours spéciaux à leur place. */
+  function ouvrirAncre() {
+    const id = window.location.hash.slice(1);
+    if (st.onglet === 'reglages' && SECTIONS.some(x => x[0] === id)) { Promise.resolve(st.specialPret).then(() => { if (st.onglet === 'reglages') { allerSection(id); } }); }
+  }
 
   /* ── Réglages ───────────────────────────────────────────────────────────────────────────────── */
   function etatMode(m) {
@@ -192,7 +227,7 @@
     if (!D) { return tete('') + x; }
     if (!st.B) { st.B = brouillon(D); }
     const avert = D.configure ? '' : '<div class="cai-msg cai-att">Le magasin n’a pas encore d’horaires dans TF Buddy : complétez le retrait ou la livraison pour que les clients puissent choisir un créneau.</div>';
-    return tete('<span class="cai-aide">Chaque bloc s’enregistre seul, dans TF Buddy.</span>') + avert + '<div data-btq-special></div>'
+    return tete('<span class="cai-aide">Chaque bloc s’enregistre seul, dans TF Buddy.</span>') + barre() + avert + '<div data-btq-special></div>'
       + `<div class="btq-cols">${blocMode('collect')}${blocMode('delivery')}</div>${blocRestrictions(D)}
       <div class="btq-cols">${blocRemises()}<div class="btq-pile">${blocFuseau(D)}${blocMail(D)}</div></div>`;
   }
@@ -301,16 +336,34 @@
   }
 
   /* ── Les écritures ──────────────────────────────────────────────────────────────────────────── */
+  const A_RECHARGER = 'Enregistré dans TF Buddy. Rechargez la page pour voir les réglages à jour.';
   function ecrire(blocId, chemin, corps, apres, refuse) {
     if (st.occ[blocId]) { return; }
     st.occ[blocId] = true; delete st.bmsg[blocId]; rendre(true);
-    return post(chemin, corps).then(r => { garder(); st.bmsg[blocId] = { texte: r.texte || 'Enregistré dans TF Buddy.' }; if (apres) { apres(r); } })
+    return post(chemin, corps).then(r => {
+      garder(); st.bmsg[blocId] = { texte: r.texte || 'Enregistré dans TF Buddy.' };
+      // TF Buddy a enregistré : un affichage qui échoue ensuite ne se dit jamais comme un enregistrement manqué.
+      try { return apres && apres(r); } catch (e) { console.error(e); st.bmsg[blocId] = { texte: A_RECHARGER }; }
+    })
       .catch(e => { garder(); st.bmsg[blocId] = { err: e.message }; if (refuse) { refuse(e); } if (e.corps && e.corps.refus) { st.D.reglages = e.corps; st.Bgarde = st.B; st.B = null; } })
       .finally(() => { delete st.occ[blocId]; rendre(); });
   }
-  /** Les réglages relus après une écriture, le brouillon des autres blocs gardé. */
-  function relireBloc(cle) {
-    return get(CH.reglages).then(d => { garder(); const neuf = brouillon(d); st.D.reglages = d; if (neuf && st.B) { st.B[cle] = neuf[cle]; } else { st.B = neuf; } rendre(); }).catch(() => {});
+  /**
+   * Les réglages relus après une écriture, le brouillon des autres blocs gardé. `corriger(d)` peut encore écrire avant qu'ils
+   * s'affichent : son refus est rendu à l'appelant. Une relecture manquée, elle, laisse l'enregistrement réussi.
+   */
+  function relireBloc(cle, corriger) {
+    let refuse = null;
+    return get(CH.reglages).then(d => Promise.resolve(corriger && corriger(d)).catch(e => { refuse = e; }).then(() => {
+      garder();
+      const neuf = brouillon(d), avant = st.D.reglages;
+      // Ce que cette lecture n'a pas rendu reste tel qu'affiché ; si c'est le bloc enregistré, la page le dit.
+      if (cle === 'restrictions' && d.restrictions == null) { st.bmsg[cle] = { texte: A_RECHARGER }; }
+      ['restrictions', 'remises', 'mail'].forEach(k => { if (d[k] == null && avant && avant[k] != null) { d[k] = avant[k]; } });
+      st.D.reglages = d;
+      if (neuf && st.B) { st.B[cle] = neuf[cle]; } else { st.B = neuf; }
+      rendre();
+    })).catch(e => { console.error(e); garder(); st.bmsg[cle] = { texte: A_RECHARGER }; if (!st.occ[cle]) { rendre(); } }).then(() => { if (refuse) { throw refuse; } });
   }
   function enregistrer(b) {
     garder();
@@ -318,8 +371,12 @@
     if (b === 'collect' || b === 'delivery') {
       // « Achat sans compte » : envoyé seulement s'il est, ou a pu être, activé. Un TF Buddy sans cette option enregistre ainsi le reste.
       const m = B[b], lu = b === 'collect' && st.D.reglages && st.D.reglages.retrait, sans = b === 'collect' && !!m.sansCompte;
-      return ecrire(b, '/dashboard/boutique/mode', { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux, sansCompte: sans || (lu && lu.sansCompte) ? sans : undefined },
-        () => { if (lu) { lu.sansCompte = sans; } relireBloc(b); if (st.onHoraires) { st.onHoraires(); } },
+      const corps = { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux.map(c => ({ debut: c.debut, fin: c.fin })), sansCompte: sans || (lu && lu.sansCompte) ? sans : undefined };
+      // Pas envoyée parce qu'elle semblait coupée, alors que TF Buddy l'a activée : la couper, comme la page le montrait.
+      const couper = d => b === 'collect' && corps.sansCompte === undefined && d.retrait && d.retrait.sansCompte
+        ? post('/dashboard/boutique/mode', Object.assign({}, corps, { sansCompte: false })).then(() => { d.retrait.sansCompte = false; }) : null;
+      return ecrire(b, '/dashboard/boutique/mode', corps,
+        () => { if (lu) { lu.sansCompte = sans; } if (st.onHoraires) { st.onHoraires(); } return relireBloc(b, couper); },
         e => { if (lu && sans && !(e.corps && e.corps.ok === false && !e.corps.incertain)) { lu.sansCompte = true; } });
     }
     if (b === 'fuseau') { return ecrire(b, '/dashboard/boutique/fuseau', { fuseau: B.fuseau }, () => { if (st.D.reglages) { st.D.reglages.fuseau = B.fuseau; } }); }
@@ -375,6 +432,7 @@
     const act = a.dataset.act, v = a.dataset.v;
     switch (act) {
       case 'onglet': allerOnglet(v); break;
+      case 'section': window.history.replaceState(window.history.state, '', '#' + v); allerSection(v); break;
       case 'relire': if (demanderRelire()) { break; } toutRelire(); break;
       case 'relire-oui': st.Bgarde = null; toutRelire(); break;
       case 'relire-non': st.relireQ = false; rendre(true); break;
@@ -426,12 +484,13 @@
   window.DashBoutique = {
     racine(shop, o) {
       o = o || {};
-      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || st.onOnglet; st.onHoraires = o.onHoraires || st.onHoraires; st.aller = o.aller || st.aller; st.special = o.special || st.special;
+      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || st.onOnglet; st.onHoraires = o.onHoraires || st.onHoraires; st.aller = o.aller || st.aller; st.special = o.special || st.special; st.specialPret = o.specialPret || st.specialPret;
       const neuf = !st.el || st.shop !== String(shop);
       if (neuf) {
         Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, B: null, bmsg: {}, occ: {}, rs: null, rsSuppr: null, rsQ: '', confirme: false, relance: false, copie: null, Bgarde: null, relireQ: false });
         st.el = document.createElement('div'); st.el.className = 'btq-module';
         st.el.addEventListener('click', geste); st.el.addEventListener('change', saisie); st.el.addEventListener('input', saisie);
+        window.removeEventListener('scroll', suivre); window.addEventListener('scroll', suivre, { passive: true });
       }
       const L = onglets().map(x => x[0]);
       const i = o.intention || {};
@@ -453,6 +512,17 @@
     /** Les produits sont là : leur onglet s'ajoute, et s'ouvre si l'adresse le demandait. */
     produits(el, lire) { st.produits = el; st.lireProduits = lire; if (st.voulu) { allerOnglet('produits'); } else { rendre(true); } },
     relire() { if (st.onglet === 'produits') { st.lireProduits(); return; } if (st.el) { if (demanderRelire()) { return; } toutRelire(); } },
+    /** Les créneaux ajoutés depuis un jour spécial ({start, end}) rejoignent la saisie en cours : l'enregistrer plus tard les garde. */
+    creneaux(mode, ajout) {
+      garder();
+      const lu = st.D.reglages && st.D.reglages[MODES[mode][0]];
+      [st.B && st.B[mode], lu].filter(Boolean).forEach(m => ajout.forEach(a => {
+        if (m.creneaux.some(c => c.debut === a.start && c.fin === a.end)) { return; }
+        const i = m.creneaux.findIndex(c => c.debut > a.start);
+        m.creneaux.splice(i < 0 ? m.creneaux.length : i, 0, { debut: a.start, fin: a.end });
+      }));
+      rendre();
+    },
     onglets: () => onglets().map(x => x[0]),
   };
 })();

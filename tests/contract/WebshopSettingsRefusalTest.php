@@ -2,10 +2,12 @@
 // Saving the webshop hours: what the page receives when TF Buddy refuses. Real controller, no request leaves this test.
 require dirname(__DIR__, 2) . '/public/vendor/autoload.php';
 foreach (['GlobalRegistry', 'Controller', 'FranchiseCsrf'] as $file) require_once dirname(__DIR__, 2) . '/core/' . $file . '.php';
+require_once dirname(__DIR__, 2) . '/services/ShopDashboard/ShopDashboard.php';
 
 use App\User\Controllers\Webshop\SettingsController;
 use App\User\Core\{ApiClient, FranchiseCsrf};
 use App\User\Repositories\Webshop\SettingsRepository;
+use App\User\Services\ShopDashboard\ShopDashboard;
 use App\User\Services\Webshop\SettingsService;
 
 // The controller reads php://input, which is empty on the command line.
@@ -25,6 +27,8 @@ $client = new class extends ApiClient {
     public array $response = [];
     public function __construct() {}
     public function put($endpoint, $data) { $this->calls[] = [$endpoint, $data]; return $this->response; }
+    // The shop dashboard: the code and the body of TF Buddy, as they came.
+    public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array { $this->calls[] = [$endpoint, $body]; return $this->response; }
 };
 $controller = (new ReflectionClass(SettingsController::class))->newInstance(new SettingsService(new SettingsRepository($client)));
 GlobalRegistry::set('user', new class { public function getIdShop(): int { return 2; } });
@@ -83,4 +87,37 @@ $check($code === 403 && $client->calls === [], 'Nothing is sent without the form
 [$code, $body] = $save(['success' => true, 'code' => 200, 'data' => ['settings' => ['timezone' => 'Europe/Brussels']]]);
 $check($code === 200 && $body === ['success' => true, 'data' => ['settings' => ['timezone' => 'Europe/Brussels']]], 'A save is confirmed');
 $check($client->calls === [['/panel/shops/2/webshop-settings', ['scope' => 'collect', 'settings' => [], 'slots' => ['collect' => []]]]], 'The form goes to the shop of the session, without the form proof');
-echo "PASS: webshop settings refusals: slot in use, refused value, server error, shop, form proof, save\n";
+// The same on the shop dashboard (services/ShopDashboard/webshop.php).
+$dashboard = static function (int $code, ?array $data, string $path = 'mode', ?array $form = null) use ($client, $log): array {
+    $client->response = ['code' => $code, 'type' => 'application/json', 'data' => $data];
+    ShopDashboard::open($client, 2, null, $form ?? ['mode' => 'collect', 'actif' => false, 'jours' => [], 'delai' => 0, 'capacite' => 10, 'duree' => 60, 'creneaux' => []]);
+    file_put_contents($log, '');
+    $before = ini_set('error_log', $log);
+    try { $answer = ShopDashboard::handle('POST', '/dashboard/boutique/' . $path); } finally { ini_set('error_log', (string) $before); }
+    return [$answer, (string) file_get_contents($log)];
+};
+[$answer] = $dashboard(409, ['success' => false, 'description' => 'WEBSHOP_PICKUP_SLOT_IN_USE', 'errors' => $errors]);
+$check(!$answer['ok'] && str_contains($answer['error'], '17:00–18:00') && str_contains($answer['error'], 'Croissant, Pains'), 'Dashboard: the slot and the products are named');
+[$answer, $trace] = $dashboard(500, ['success' => false, 'description' => 'SQLSTATE private detail']);
+$check(str_contains($answer['error'], 'HTTP 500') && !str_contains($answer['error'], 'private'), 'Dashboard: a server error gives its code only');
+$check(str_contains($trace, '[Webshop settings]') && str_contains($trace, '500'), 'Dashboard: a server error leaves a trace');
+[$answer] = $dashboard(503, ['success' => false, 'description' => 'WEBSHOP_SCHEMA_OUTDATED']);
+$check(str_contains($answer['error'], 'HTTP 503 WEBSHOP_SCHEMA_OUTDATED'), 'Dashboard: the code word of TF Buddy goes with it, got ' . $answer['error']);
+[$answer] = $dashboard(409, ['success' => false, 'description' => 'WEBSHOP_OTHER_CONFLICT']);
+$check(str_contains($answer['error'], 'WEBSHOP_OTHER_CONFLICT'), 'Dashboard: a conflict without words gives its code');
+[$answer, $trace] = $dashboard(409, ['success' => false, 'description' => 'SQLSTATE[23000] private@example.com']);
+$check(str_contains($answer['error'], 'HTTP 409') && !str_contains($answer['error'], 'private') && str_contains($trace, '409'), 'Dashboard: a conflict in free text stays in the log, got ' . $answer['error']);
+[$answer, $trace] = $dashboard(422, ['success' => false, 'description' => 'collect_slots']);
+$check(str_contains($answer['error'], 'collect_slots') && $trace === '', 'Dashboard: a refused value names its field');
+[$answer, $trace] = $dashboard(422, ['success' => false, 'description' => 'Slots of private@example.com overlap']);
+$check(!str_contains($answer['error'], 'private') && str_contains($answer['error'], 'une valeur non valable') && str_contains($trace, 'overlap'), 'Dashboard: a refused value in free text stays in the log, got ' . $answer['error']);
+[$answer] = $dashboard(422, ['success' => false, 'description' => 'Slots of private@example.com overlap', 'errors' => ['field' => 'collect_slots']]);
+$check(!str_contains($answer['error'], 'private') && str_contains($answer['error'], 'collect_slots'), 'Dashboard: the field is named next to a free text, got ' . $answer['error']);
+$client->calls = [];
+[$answer] = $dashboard(200, ['success' => true], 'fuseau', ['fuseau' => 'Europe/Paris']);
+$check($answer['ok'] === true && json_encode($client->calls) === '[["\\/panel\\/shops\\/2\\/webshop-settings",{"scope":"timezone","settings":{"timezone":"Europe\\/Paris"},"slots":{}}]]', 'Dashboard: the time zone is saved, got ' . json_encode($client->calls));
+[$answer] = $dashboard(200, ['success' => true]);
+$check($answer['ok'] === true, 'Dashboard: a save confirmed without the settings is a save');
+[$answer] = $dashboard(403, ['success' => false, 'description' => 'FORBIDDEN']);
+$check(($answer['refus'] ?? false) === true, 'Dashboard: a refused shop is said as such');
+echo "PASS: webshop settings refusals: slot in use, refused value, server error, shop, form proof, save, shop dashboard\n";

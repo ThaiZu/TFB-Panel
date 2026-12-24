@@ -145,19 +145,19 @@
   /** Online shop: its settings, with the special days and the products of the Panel inside. */
   function boutique(o, tabs) {
     const root = document.querySelector('[data-special-days-host]');
-    let special = null, lire = () => {};
+    let special = null, specialPret = null, lire = () => {};
     if (root) {
       const request = payload => appel(root.dataset.endpoint, payload ? 'POST' : 'GET', payload), t = JSON.parse(root.querySelector('[data-ws-messages]').textContent);
-      const days = window.WebshopSpecialDays(root, { t, request, saved: () => window.DashBoutique.relire() });
+      const days = window.WebshopSpecialDays(root, { t, request, slots: (mode, added) => window.DashBoutique.creneaux(mode, added), saved: () => window.DashBoutique.relire() });
       lire = () => request().then(d => { days.render(d); root.hidden = false; }).catch(() => { root.hidden = true; });
       // The dialog leaves the screen, whose styles are not its own.
       const place = document.createElement('div'); place.setAttribute('data-webshop-settings', ''); place.append(root.querySelector('dialog')); document.body.append(place);
-      special = root; lire();
+      special = root; specialPret = lire();
       const produits = document.querySelector('[data-products-host]'), adresse = produits.dataset.endpoint;
       const { load } = window.WebshopProducts(produits, { t, request: (id, valeurs) => id ? appel(adresse + '/' + id, 'PUT', valeurs) : appel(adresse, 'GET') });
       load().then(la => { if (la) { produits.hidden = false; window.DashBoutique.produits(produits, load); } });
     }
-    return window.DashBoutique.racine(config.shop, Object.assign(o, tabs, { special, onHoraires: () => lire() }));
+    return window.DashBoutique.racine(config.shop, Object.assign(o, tabs, { special, specialPret, onHoraires: () => lire() }));
   }
 
   /** Day, week, month, year, idle times: one module, one page of the menu each. */
