@@ -22,6 +22,7 @@
     horloge: 'M12 7v5l3 3M3 12a9 9 0 1 0 9-9 9 9 0 0 0-9 9',
     prep: 'M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 12l2 2 4-4M8.5 17h7',
     plus: 'M12 5v14M5 12h14',
+    imprimer: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',
     g: 'M15 18l-6-6 6-6', d: 'M9 18l6-6-6-6', x: 'M18 6L6 18M6 6l12 12',
   };
   const CANAUX = { webshop: ['Webshop', 'var(--pco-web, #1B6FA8)'], comptoir: ['Comptoir', 'var(--pco-comp, #8D1D2C)'], bureau: ['Bureau', 'var(--pco-bur, #3f7a52)'] };
@@ -112,6 +113,14 @@
       <button type="button" role="tab" aria-selected="${st.vue === 'liste'}" class="${st.vue === 'liste' ? 'is-on' : ''}" data-act="vue" data-v="liste">${SVG(ICO.liste)}Liste</button>
       <button type="button" role="tab" aria-selected="${st.vue === 'tournees'}" class="${st.vue === 'tournees' ? 'is-on' : ''}" data-act="vue" data-v="tournees">${SVG(ICO.camion)}Tournées${D && !prepa() ? ` <em>${nT}</em>` : ''}</button>${window.DashPrepa ? `
       <button type="button" role="tab" aria-selected="${st.vue === 'preparation'}" class="${st.vue === 'preparation' ? 'is-on' : ''}" data-act="vue" data-v="preparation">${SVG(ICO.prep)}Préparation</button>` : ''}</div>`;
+  }
+  /** The list on paper, three ways: the period on screen, with the channel chosen for a day. The search and « À livrer / À retirer » do not thin it out. */
+  const LISTES = [['clients', 'Clients'], ['products', 'Produits'], ['production', 'Production']];
+  function imprimer() {
+    const J = st.periode === 'jour', b = J ? { du: st.date, au: st.date } : bornes();
+    const q = new URLSearchParams({ date_from: b.du, date_to: b.au,
+      channel: (J && { webshop: 'webshop', comptoir: 'counter', bureau: 'office' }[st.canal]) || 'all' });
+    return `<div class="pco-imprimer" role="group" aria-label="Imprimer">${LISTES.map(([k, l]) => `<a class="btn btn--sm" target="_blank" rel="noopener" href="${esc(window.DashTfb.adresses.commandes + '/print/' + k + '?' + q)}">${SVG(ICO.imprimer)}${l}</a>`).join('')}</div>`;
   }
   function barre() {
     const P = st.periode, A = AUJ(), now = maintenant();
@@ -212,7 +221,7 @@
     const table = `<section class="card pco-tab"><div class="toolbar pco-outils">
         <span class="seg">${seg('canal', '', 'Toutes')}${K3.map(k => seg('canal', k, CANAUX[k][0], CANAUX[k][1])).join('')}</span>
         <span class="seg">${seg('mode', '', 'Tout')}${seg('mode', 'livrer', 'À livrer')}${seg('mode', 'retirer', 'À retirer')}</span>
-        <input type="search" id="pco-q" placeholder="Chercher un client, un bureau, un n°" value="${esc(st.q)}"></div>
+        <input type="search" id="pco-q" placeholder="Chercher un client, un bureau, un n°" value="${esc(st.q)}">${imprimer()}</div>
       <div class="pco-scroll"><table class="pco-table"><thead><tr><th>Heure</th><th>Canal</th><th>Client ou bureau</th><th>Livraison</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
     return resumeJour() + `<div class="pco-grille">${table}<aside class="pco-volet">${voletTournees()}${carteDemain()}</aside></div>`;
   }
@@ -328,7 +337,7 @@
       <td class="num">${nca(j.total)}</td>${['webshop', 'comptoir', 'bureau'].map(k => `<td class="num">${nca(j[k])}</td>`).join('')}
       <td class="num">${nca(j.livrer)}${j.sansTournee ? `<span class="pco-warn">${j.sansTournee} à placer</span>` : ''}</td><td class="num">${nca(j.retirer)}</td><td>${barreCanaux(j)}</td></tr>`).join('');
     // Pas de ligne « La semaine » : ses totaux sont ceux du résumé, juste au-dessus.
-    return resumePeriode() + `<section class="card pco-tab"><div class="pco-scroll"><table class="pco-table pco-per-table"><thead><tr><th>Jour</th><th class="num">Commandes</th>
+    return resumePeriode() + `<section class="card pco-tab"><div class="toolbar pco-outils pco-outils-d">${imprimer()}</div><div class="pco-scroll"><table class="pco-table pco-per-table"><thead><tr><th>Jour</th><th class="num">Commandes</th>
       ${['webshop', 'comptoir', 'bureau'].map(k => `<th class="num"><i class="pco-pt" style="background:${CANAUX[k][1]}"></i> ${CANAUX[k][0]}</th>`).join('')}<th class="num">Livraisons</th><th class="num">Au magasin</th><th>Canaux</th></tr></thead>
       <tbody>${lignes}</tbody></table></div>
       <p class="pco-aide pco-pied-aide">Un clic sur un jour ouvre ses commandes.</p></section>`;
@@ -348,7 +357,7 @@
         <span class="pco-mini" style="width:${Math.max(12, Math.round(100 * j.total.ca / max))}%">${['webshop', 'comptoir', 'bureau'].filter(k => j[k].ca > 0).map(k => `<i style="width:${(100 * j[k].ca / j.total.ca).toFixed(1)}%;background:${CANAUX[k][1]}"></i>`).join('')}</span>` : '<div class="pco-cal-n pco-tiret">—</div>'}</td>`;
     };
     const totSem = L => { const J = L.map(d => parD[d]).filter(Boolean); const n = J.reduce((a, j) => a + j.total.n, 0), ca = J.reduce((a, j) => a + j.total.ca, 0); return `<td class="pco-cal-s"><div class="pco-cal-t"><span>S${isoSem(L[0])}</span></div>${n ? `<div class="pco-cal-n">${n} cde${n > 1 ? 's' : ''}</div><div class="pco-cal-ca">${fE(ca)}</div>` : '<div class="pco-cal-n pco-tiret">—</div>'}</td>`; };
-    return resumePeriode() + `<section class="card pco-cal"><table><thead><tr>${['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(x => `<th>${x}</th>`).join('')}<th>Semaine</th></tr></thead>
+    return resumePeriode() + `<section class="card pco-cal"><div class="toolbar pco-outils pco-outils-d">${imprimer()}</div><table><thead><tr>${['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche'].map(x => `<th>${x}</th>`).join('')}<th>Semaine</th></tr></thead>
       <tbody>${sem.map(L => `<tr>${L.map(cellule).join('')}${totSem(L)}</tr>`).join('')}</tbody></table>
       <p class="pco-aide pco-pied-aide">Un clic sur un jour ouvre ses commandes. La barre : le montant du jour face au plus gros du mois, partagé par canal.</p></section>`;
   }
