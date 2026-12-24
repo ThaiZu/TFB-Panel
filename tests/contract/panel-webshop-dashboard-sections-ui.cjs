@@ -8,14 +8,15 @@ const settings={ok:true,magasin:true,configure:true,fuseau:'Europe/Brussels',fus
  restrictions:{liste:[],produits:[{id:3,nom:'Éclair café'}],categories:[],groupes:[],creneaux:[{id:1,nom:'07:00–08:00'}]},remises:days.map((nom,i)=>({jour:i+1,nom,pourcent:0,minimum:0})),
  mail:{configuree:false,enregistree:false,active:false,serveur:'',port:465,chiffrement:'smtps',utilisateur:'',expediteur:'',nom:'',reponse:'',majLe:null},chiffrements:[{cle:'smtps',nom:'SSL/TLS (port 465)'}],retrait:{...mode(),sansCompte:false},livraison:mode()};
 const BAR=[['ws-special-days','Jours spéciaux'],['ws-collect','Retrait sur place'],['ws-delivery','Livraison'],['ws-pickup-cutoffs','Restrictions'],['ws-weekday-discounts','Réductions'],['ws-mail','E-mail']];
+const LATER=Array.from({length:14},(_,i)=>({exception_date:(new Date().getFullYear()+1)+'-03-'+String(i+1).padStart(2,'0'),reason:'Fermé',is_closed:1}));
 async function check(browser,width){
- async function open(hash='',special=true){
+ async function open(hash='',special=true,long=false){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];page.setDefaultTimeout(5000);page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://panel.test/**',async route=>{
    const p=new URL(route.request().url()).pathname;
    if(p==='/panel/webshop/settings')return route.fulfill({contentType:'text/html',body:fs.readFileSync('/tmp/panel-webshop-dashboard-fixture.html')});
    // The special days come last: they push the sections down after the first drawing.
-   if(p.endsWith('/ajax/webshop/settings')){await new Promise(r=>setTimeout(r,250));return special?route.fulfill({json:{success:true,data:{settings:{timezone:'Europe/Brussels'},slots:[],exceptions:[]}}}):route.fulfill({status:502,json:{success:false}});}
+   if(p.endsWith('/ajax/webshop/settings')){await new Promise(r=>setTimeout(r,250));return special?route.fulfill({json:{success:true,data:{settings:{timezone:'Europe/Brussels'},slots:[],exceptions:long?LATER:[]}}}):route.fulfill({status:502,json:{success:false}});}
    if(p.includes('/ajax/shop-dashboard/'))return route.fulfill({json:settings});
    if(p.includes('/ajax/'))return route.fulfill({status:404,json:{success:false}});
    const file=path.join(base,'public',p.slice('/panel'.length));
@@ -52,9 +53,22 @@ async function check(browser,width){
  ({page,errors}=await open('#ws-pickup-cutoffs'));
  const at=await place(page,'ws-pickup-cutoffs');assert.equal(at.focus,'ws-pickup-cutoffs');assert.ok(at.section>=at.bar-1&&(at.section<=at.bar+24||at.end),'The address opens its section');assert.equal(await current(page),'#ws-pickup-cutoffs');
  assert.deepEqual(errors,[]);await page.close();
+ // On a long page, the last section stays marked once the smooth scroll ends.
+ ({page,errors}=await open('',true,true));
+ await page.locator('.btq-sections a[href="#ws-mail"]').click();await page.waitForTimeout(600);await still(page);await page.waitForTimeout(250);
+ assert.equal(await current(page),'#ws-mail','Still marked after a long scroll');assert.deepEqual(errors,[]);await page.close();
+ // Going back with the keyboard never lands under the bar.
+ ({page,errors}=await open());
+ for(const id of ['ws-delivery','ws-pickup-cutoffs','ws-weekday-discounts']){
+  await page.locator('.btq-sections a[href="#'+id+'"]').click();await still(page);await page.keyboard.press('Shift+Tab');await still(page);
+  const at=await page.evaluate(()=>({top:document.activeElement.getBoundingClientRect().top,bar:document.querySelector('.btq-sections').getBoundingClientRect().bottom,inBar:!!document.activeElement.closest('.btq-sections')}));
+  assert.ok(at.inBar||at.top>=at.bar-1,'The focus is visible before '+id+' '+JSON.stringify(at));
+ }
+ assert.deepEqual(errors,[]);await page.close();
  // Without the special days, no link leads nowhere.
  ({page,errors}=await open('',false));
  assert.equal(await page.locator('.btq-sections a[href="#ws-special-days"]').isVisible(),false);assert.equal(await page.locator('.btq-sections a:visible').count(),5);
+ assert.equal(await current(page),'#ws-collect','The first section shown is marked');
  assert.deepEqual(errors,[]);await page.close();
  console.log('PASS '+width+': same sections, focus, address, highlight, redraw, tabs, late special days');
 }

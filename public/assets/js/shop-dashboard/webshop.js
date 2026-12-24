@@ -34,7 +34,7 @@
     st.lit[cle] = true; delete st.err[cle];
     return get(CH[cle]).then(d => { st.D[cle] = d; if (cle === 'reglages') { st.B = d && d.ok && st.Bgarde ? st.Bgarde : brouillon(d); if (d && d.ok && st.Bgarde) { st.Bgarde = null; st.msg = { texte: 'Vos saisies sont gardées : enregistrez chaque bloc modifié.' }; } } return d; })
       .catch(e => { st.err[cle] = e.message; st.D[cle] = e.corps && e.corps.refus ? e.corps : undefined; if (!st.D[cle]) { delete st.D[cle]; } })
-      .finally(() => { delete st.lit[cle]; rendre(); if (cle === 'reglages' && !force) { ouvrirAncre(); } if (cle === 'paiements' && st.stripe === 'retour') { st.stripe = null; stripe('actualiser'); } });
+      .finally(() => { delete st.lit[cle]; rendre(); if (cle === 'reglages' && !force) { Promise.resolve(st.specialPret).then(suivre); ouvrirAncre(); } if (cle === 'paiements' && st.stripe === 'retour') { st.stripe = null; stripe('actualiser'); } });
   }
   const charger = force => st.onglet === 'produits' ? Promise.resolve() : lire(st.onglet, force);
 
@@ -98,7 +98,9 @@
   /** Le défilement fait suivre la section marquée ; de deux blocs côte à côte, le premier, ou celui déjà choisi. */
   function suivre() {
     const nav = st.el && st.el.isConnected && st.el.querySelector('.btq-sections');
-    if (!nav || Date.now() < st.sectionTenue) { return; }
+    if (!nav) { return; }
+    // Un clic fait défiler en douceur : la section choisie reste marquée jusqu'au bout, même sur une longue page.
+    if (Date.now() < st.sectionTenue) { st.sectionTenue = Math.max(st.sectionTenue, Date.now() + 150); return; }
     const bas = nav.getBoundingClientRect().bottom + 90;
     const L = SECTIONS.map(([id]) => [id, document.getElementById(id)]).filter(x => x[1] && x[1].getClientRects().length).map(([id, e]) => [id, Math.round(e.getBoundingClientRect().top)]);
     const der = L.filter(x => x[1] <= bas).pop() || L[0];
@@ -355,12 +357,13 @@
     return get(CH.reglages).then(d => Promise.resolve(corriger && corriger(d)).catch(e => { refuse = e; }).then(() => {
       garder();
       const neuf = brouillon(d), avant = st.D.reglages;
-      // Ce que cette lecture n'a pas rendu reste tel qu'affiché.
+      // Ce que cette lecture n'a pas rendu reste tel qu'affiché ; si c'est le bloc enregistré, la page le dit.
+      if (cle === 'restrictions' && d.restrictions == null) { st.bmsg[cle] = { texte: A_RECHARGER }; }
       ['restrictions', 'remises', 'mail'].forEach(k => { if (d[k] == null && avant && avant[k] != null) { d[k] = avant[k]; } });
       st.D.reglages = d;
       if (neuf && st.B) { st.B[cle] = neuf[cle]; } else { st.B = neuf; }
       rendre();
-    })).catch(e => { console.error(e); garder(); st.bmsg[cle] = { texte: A_RECHARGER }; }).then(() => { if (refuse) { throw refuse; } });
+    })).catch(e => { console.error(e); garder(); st.bmsg[cle] = { texte: A_RECHARGER }; if (!st.occ[cle]) { rendre(); } }).then(() => { if (refuse) { throw refuse; } });
   }
   function enregistrer(b) {
     garder();
@@ -368,7 +371,7 @@
     if (b === 'collect' || b === 'delivery') {
       // « Achat sans compte » : envoyé seulement s'il est, ou a pu être, activé. Un TF Buddy sans cette option enregistre ainsi le reste.
       const m = B[b], lu = b === 'collect' && st.D.reglages && st.D.reglages.retrait, sans = b === 'collect' && !!m.sansCompte;
-      const corps = { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux, sansCompte: sans || (lu && lu.sansCompte) ? sans : undefined };
+      const corps = { mode: b, actif: !!m.actif, jours: m.jours, debut: m.debut, fin: m.fin, limite: m.limite, delai: m.delai, capacite: m.capacite, duree: m.duree, creneaux: m.creneaux.map(c => ({ debut: c.debut, fin: c.fin })), sansCompte: sans || (lu && lu.sansCompte) ? sans : undefined };
       // Pas envoyée parce qu'elle semblait coupée, alors que TF Buddy l'a activée : la couper, comme la page le montrait.
       const couper = d => b === 'collect' && corps.sansCompte === undefined && d.retrait && d.retrait.sansCompte
         ? post('/dashboard/boutique/mode', Object.assign({}, corps, { sansCompte: false })).then(() => { d.retrait.sansCompte = false; }) : null;
@@ -509,6 +512,17 @@
     /** Les produits sont là : leur onglet s'ajoute, et s'ouvre si l'adresse le demandait. */
     produits(el, lire) { st.produits = el; st.lireProduits = lire; if (st.voulu) { allerOnglet('produits'); } else { rendre(true); } },
     relire() { if (st.onglet === 'produits') { st.lireProduits(); return; } if (st.el) { if (demanderRelire()) { return; } toutRelire(); } },
+    /** Les créneaux ajoutés depuis un jour spécial ({start, end}) rejoignent la saisie en cours : l'enregistrer plus tard les garde. */
+    creneaux(mode, ajout) {
+      garder();
+      const lu = st.D.reglages && st.D.reglages[MODES[mode][0]];
+      [st.B && st.B[mode], lu].filter(Boolean).forEach(m => ajout.forEach(a => {
+        if (m.creneaux.some(c => c.debut === a.start && c.fin === a.end)) { return; }
+        const i = m.creneaux.findIndex(c => c.debut > a.start);
+        m.creneaux.splice(i < 0 ? m.creneaux.length : i, 0, { debut: a.start, fin: a.end });
+      }));
+      rendre();
+    },
     onglets: () => onglets().map(x => x[0]),
   };
 })();

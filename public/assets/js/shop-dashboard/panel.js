@@ -148,7 +148,7 @@
     let special = null, specialPret = null, lire = () => {};
     if (root) {
       const request = payload => appel(root.dataset.endpoint, payload ? 'POST' : 'GET', payload), t = JSON.parse(root.querySelector('[data-ws-messages]').textContent);
-      const days = window.WebshopSpecialDays(root, { t, request, saved: () => window.DashBoutique.relire() });
+      const days = window.WebshopSpecialDays(root, { t, request, slots: (mode, added) => window.DashBoutique.creneaux(mode, added), saved: () => window.DashBoutique.relire() });
       lire = () => request().then(d => { days.render(d); root.hidden = false; }).catch(() => { root.hidden = true; });
       // The dialog leaves the screen, whose styles are not its own.
       const place = document.createElement('div'); place.setAttribute('data-webshop-settings', ''); place.append(root.querySelector('dialog')); document.body.append(place);

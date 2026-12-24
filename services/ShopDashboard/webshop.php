@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 use DateTimeZone;
+use stdClass;
 
 /*
  * Ported from the shop dashboard (consultant_BO: panel/src/boutique_tfb.php).
@@ -441,9 +442,11 @@ function btqSansTexte(array $w): array
     $c = is_array($w['corps'] ?? null) ? $w['corps'] : [];
     $code = (int) ($w['code'] ?? 0);
     $texte = pclTexte($c['description'] ?? $c['reason'] ?? $c['code'] ?? '');
-    if (!in_array($code, [403, 422], true)) { error_log('[Webshop settings] Settings request failed: ' . $code . ' ' . $texte); }
-    if (btqMot($texte) !== '' || ($code === 422 && preg_match('/\A[a-z][a-z0-9_]{1,59}\z/', $texte) === 1)) { return $w; }
+    $dit = btqMot($texte) !== '' || ($code === 422 && preg_match('/\A[a-z][a-z0-9_]{1,59}\z/', $texte) === 1);
+    if ($code !== 403 && !($code === 422 && $dit)) { error_log('[Webshop settings] Settings request failed: ' . $code . ' ' . $texte); }
+    if ($dit) { return $w; }
     unset($c['description'], $c['reason'], $c['code']);
+    if ($code === 422 && !is_string($c['errors']['field'] ?? $c['field'] ?? null)) { $c['description'] = 'VALIDATION_ERROR'; }
     return ['corps' => $c] + $w;
 }
 

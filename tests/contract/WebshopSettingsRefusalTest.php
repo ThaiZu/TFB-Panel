@@ -28,7 +28,7 @@ $client = new class extends ApiClient {
     public function __construct() {}
     public function put($endpoint, $data) { $this->calls[] = [$endpoint, $data]; return $this->response; }
     // The shop dashboard: the code and the body of TF Buddy, as they came.
-    public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array { return $this->response; }
+    public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array { $this->calls[] = [$endpoint, $body]; return $this->response; }
 };
 $controller = (new ReflectionClass(SettingsController::class))->newInstance(new SettingsService(new SettingsRepository($client)));
 GlobalRegistry::set('user', new class { public function getIdShop(): int { return 2; } });
@@ -88,12 +88,12 @@ $check($code === 403 && $client->calls === [], 'Nothing is sent without the form
 $check($code === 200 && $body === ['success' => true, 'data' => ['settings' => ['timezone' => 'Europe/Brussels']]], 'A save is confirmed');
 $check($client->calls === [['/panel/shops/2/webshop-settings', ['scope' => 'collect', 'settings' => [], 'slots' => ['collect' => []]]]], 'The form goes to the shop of the session, without the form proof');
 // The same on the shop dashboard (services/ShopDashboard/webshop.php).
-$dashboard = static function (int $code, ?array $data) use ($client, $log): array {
+$dashboard = static function (int $code, ?array $data, string $path = 'mode', ?array $form = null) use ($client, $log): array {
     $client->response = ['code' => $code, 'type' => 'application/json', 'data' => $data];
-    ShopDashboard::open($client, 2, null, ['mode' => 'collect', 'actif' => false, 'jours' => [], 'delai' => 0, 'capacite' => 10, 'duree' => 60, 'creneaux' => []]);
+    ShopDashboard::open($client, 2, null, $form ?? ['mode' => 'collect', 'actif' => false, 'jours' => [], 'delai' => 0, 'capacite' => 10, 'duree' => 60, 'creneaux' => []]);
     file_put_contents($log, '');
     $before = ini_set('error_log', $log);
-    try { $answer = ShopDashboard::handle('POST', '/dashboard/boutique/mode'); } finally { ini_set('error_log', (string) $before); }
+    try { $answer = ShopDashboard::handle('POST', '/dashboard/boutique/' . $path); } finally { ini_set('error_log', (string) $before); }
     return [$answer, (string) file_get_contents($log)];
 };
 [$answer] = $dashboard(409, ['success' => false, 'description' => 'WEBSHOP_PICKUP_SLOT_IN_USE', 'errors' => $errors]);
@@ -109,6 +109,13 @@ $check(str_contains($answer['error'], 'WEBSHOP_OTHER_CONFLICT'), 'Dashboard: a c
 $check(str_contains($answer['error'], 'HTTP 409') && !str_contains($answer['error'], 'private') && str_contains($trace, '409'), 'Dashboard: a conflict in free text stays in the log, got ' . $answer['error']);
 [$answer, $trace] = $dashboard(422, ['success' => false, 'description' => 'collect_slots']);
 $check(str_contains($answer['error'], 'collect_slots') && $trace === '', 'Dashboard: a refused value names its field');
+[$answer, $trace] = $dashboard(422, ['success' => false, 'description' => 'Slots of private@example.com overlap']);
+$check(!str_contains($answer['error'], 'private') && str_contains($answer['error'], 'une valeur non valable') && str_contains($trace, 'overlap'), 'Dashboard: a refused value in free text stays in the log, got ' . $answer['error']);
+[$answer] = $dashboard(422, ['success' => false, 'description' => 'Slots of private@example.com overlap', 'errors' => ['field' => 'collect_slots']]);
+$check(!str_contains($answer['error'], 'private') && str_contains($answer['error'], 'collect_slots'), 'Dashboard: the field is named next to a free text, got ' . $answer['error']);
+$client->calls = [];
+[$answer] = $dashboard(200, ['success' => true], 'fuseau', ['fuseau' => 'Europe/Paris']);
+$check($answer['ok'] === true && json_encode($client->calls) === '[["\\/panel\\/shops\\/2\\/webshop-settings",{"scope":"timezone","settings":{"timezone":"Europe\\/Paris"},"slots":{}}]]', 'Dashboard: the time zone is saved, got ' . json_encode($client->calls));
 [$answer] = $dashboard(200, ['success' => true]);
 $check($answer['ok'] === true, 'Dashboard: a save confirmed without the settings is a save');
 [$answer] = $dashboard(403, ['success' => false, 'description' => 'FORBIDDEN']);
