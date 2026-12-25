@@ -60,4 +60,12 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $lang) {
         $check($xpath->query('.//a', $item)->length === 0 && str_contains($item->textContent, $translations['pdb_building']), 'An entry without a page is grey and says so');
     }
 }
+
+// 3. The sign-in logo does not depend on the switch; the phone application keeps its page.
+$login = json_decode(file_get_contents("$root/public/resources/lang/page/fr/login.json"), true, 512, JSON_THROW_ON_ERROR);
+foreach ([[false, false, true], [true, false, true], [false, true, false]] as [$shell, $mobile, $logo]) {
+    $html = $twig->render('login/panel_auth.twig', ['root' => '/panel', 'lang_code' => 'fr', 'translations' => $login, 'dashboardShell' => $shell, 'mobile_login' => $mobile,
+        'pending' => false, 'auth_error' => null, 'auth_notice' => null, 'auth_csrf' => 'fixture', 'shellAssetVersions' => ['dashboardCss' => 'test']]);
+    $check(str_contains($html, 'class="pa-logo"') === $logo, 'Sign-in logo: shell ' . (int)$shell . ', mobile ' . (int)$mobile);
+}
 echo "PASS: new shell off by default, on for TEST, no page lost in 5 languages\n";

@@ -10,9 +10,9 @@
 {% if dashboardLogin %}<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/dashboard-shell.css?v={{ shellAssetVersions.dashboardCss }}">
 {% endif -%}
 {% if mobile_login %}{% include 'layouts/pwa/pwa_head_meta.twig' %}{% endif %}
-<style>body{min-height:100dvh;background:var(--fb-bg);display:grid;place-items:center;padding:20px}.pa-card{width:100%;max-width:460px}.pa-card input,.pa-card button{min-height:48px}.pa-actions{display:flex;gap:12px;flex-wrap:wrap}.pa-actions>*{flex:1}#pa-code{font-size:1.5rem;letter-spacing:.3em}</style>
+<style>body{min-height:100dvh;background:var(--fb-bg);display:grid;place-items:center;padding:20px}.pa-card{width:100%;max-width:460px}.pa-logo{display:block;width:212px;height:auto;margin:0 0 20px}.pa-card input,.pa-card button{min-height:48px}.pa-actions{display:flex;gap:12px;flex-wrap:wrap}.pa-actions>*{flex:1}#pa-code{font-size:1.5rem;letter-spacing:.3em}</style>
 </head><body class="fb-ui{{ dashboardLogin ? ' pdb-login' }}"><main class="card fb-card pa-card"><div class="card-body p-4">
-{% if dashboardLogin %}<img class="pa-logo" src="{{ root }}/assets/images/atelier-logo.png" alt="L’Atelier By">{% endif %}<h1 class="h4">{{ translations.pa_title }}</h1><p class="text-muted">{{ pending ? translations.pa_code_intro : translations.pa_intro }}</p>
+{% if not mobile_login %}<img class="pa-logo" src="{{ root }}/assets/images/atelier-logo.png" alt="L’Atelier By">{% endif %}<h1 class="h4">{{ translations.pa_title }}</h1><p class="text-muted">{{ pending ? translations.pa_code_intro : translations.pa_intro }}</p>
 {% if auth_error %}<div class="alert alert-danger" role="alert">{{ attribute(translations,'pa_error_' ~ auth_error) }}</div>{% endif %}
 {% if auth_notice %}<div class="alert alert-success" role="status">{{ translations.pa_sent }}</div>{% endif %}
 <form method="post" autocomplete="on">
