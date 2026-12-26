@@ -12,7 +12,7 @@ use App\User\Repositories\B2B\B2BClientRepository;
  */
 class B2BClientService
 {
-    public function __construct(private B2BClientRepository $repository) {}
+    public function __construct(private B2BClientRepository $repository, private BelgianCompanyRegister $companies) {}
 
     /**
      * Zwraca listę klientów B2B dla sklepu z opcjonalnymi filtrami.
@@ -85,17 +85,20 @@ class B2BClientService
     }
 
     /**
-     * Weryfikuje numer VAT w VIES przez API.
-     * Zwraca dane firmy lub informację o istniejącym kliencie.
-     */
-    /**
-     * Pobiera dane klienta WYŁĄCZNIE z VIES (bez sprawdzania lokalnej bazy).
+     * Pobiera oficjalne dane firmy bez sprawdzania lokalnej bazy: firma belgijska z rejestru BCE,
+     * pozostałe (lub gdy rejestr nie odpowiada) z VIES.
      */
     public function viesFetch(int $shopId, string $vatNumber): array
     {
-        return $this->repository->viesFetch($shopId, $vatNumber);
+        $company = $this->companies->find($vatNumber);
+        return $company !== null ? ['success' => true, 'data' => $company]
+            : $this->repository->viesFetch($shopId, BelgianCompanyRegister::vat($vatNumber));
     }
 
+    /**
+     * Weryfikuje numer VAT w VIES przez API.
+     * Zwraca dane firmy lub informację o istniejącym kliencie.
+     */
     public function vatLookup(int $shopId, string $vatNumber): array
     {
         return $this->repository->vatLookup($shopId, $vatNumber);

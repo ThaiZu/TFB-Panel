@@ -994,6 +994,7 @@ const T = {
     vies_status_loading:       '{{ translations.vies_status_loading }}',
     vies_status_not_found:     '{{ translations.vies_status_not_found }}',
     vies_status_ok:            '{{ translations.vies_status_ok }}',
+    b2b_company_inactive:      '{{ translations.b2b_company_inactive }}',
     vies_status_error:         '{{ translations.vies_status_error }}',
     saved_short:               '{{ translations.saved_short }}',
 
@@ -2027,7 +2028,10 @@ async function loadViesIntoEdit() {
         const d = resp.data;
         infoViesData = d;
 
-        // Uzupełnij stan i inputy
+        // Uzupełnij stan i inputy; kontakt tylko wtedy, gdy pole jest puste
+        ['email', 'phone'].forEach(k => {
+            if (d[k] && !String(infoEditState[k] ?? '').trim()) { infoEditState[k] = d[k]; _setInput('cl-edit-' + k, d[k]); }
+        });
         infoEditState.tax_number    = d.tax_number    ?? vatNumber;
         infoEditState.company_name  = d.company_name  ?? '';
         infoEditState.street        = d.street        ?? '';
@@ -2045,7 +2049,8 @@ async function loadViesIntoEdit() {
         // Ustaw readonly na polu VAT po pobraniu
         vatInput.setAttribute('readonly', true);
 
-        _setViesStatus(T.vies_status_ok, 'ok');
+        if (d.active === false) _setViesStatus(T.b2b_company_inactive, 'err');
+        else _setViesStatus(T.vies_status_ok, 'ok');
     } catch (e) {
         _setViesStatus(T.vies_status_error, 'err');
     } finally {
@@ -2523,7 +2528,8 @@ async function saveAttrSlider() {
         if (e.key === 'Enter') { e.preventDefault(); checkBtn.click(); }
     });
     checkBtn.addEventListener('click', async function () {
-        const vat = vatInput.value.trim().toUpperCase();
+        // Belgijski numer przedsiębiorstwa można wpisać bez BE i z kropkami
+        const vat = vatInput.value.replace(/[\s.\-]+/g, '').toUpperCase().replace(/^[01]\d{9}$/, 'BE$&');
         vatError.classList.add('d-none');
         stepResult.classList.add('d-none');
         createBtn.classList.add('d-none');

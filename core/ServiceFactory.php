@@ -87,6 +87,7 @@ use App\User\Repositories\ShopInsightRepository;
 use App\User\Services\B2BDashboardService;
 use App\User\Repositories\B2BDashboardRepository;
 use App\User\Services\B2B\B2BClientService;
+use App\User\Services\B2B\BelgianCompanyRegister;
 use App\User\Repositories\B2B\B2BClientRepository;
 use App\User\Services\TransactionProductService;
 use App\User\Services\TransactionService;
@@ -162,7 +163,7 @@ class ServiceFactory {
     public function createB2BClientService(): B2BClientService
     {
         $repo = new B2BClientRepository($this->apiClient);
-        return new B2BClientService($repo);
+        return new B2BClientService($repo, new BelgianCompanyRegister());
     }
 
     public function createEmployeeRoleService() {

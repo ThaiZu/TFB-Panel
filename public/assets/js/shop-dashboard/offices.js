@@ -23,6 +23,7 @@
   const manque = L => L.map(m => MANQUE[m] || m).join(', ');
   const ko = t => `<span class="pcl-ko">${t}</span>`;
   const INCERTAIN = 'Issue incertaine : TF Buddy n’a pas répondu. Relisez avant de recommencer.';
+  const INACTIVE = 'Cette entreprise n’est plus active selon la BCE.';
   const ETAPES = ['Société', 'Contacts', 'Sites', 'Départements', 'Webshop', 'Personnes', 'Récapitulatif'];
   const JOURS = [[1, 'L'], [2, 'M'], [3, 'M'], [4, 'J'], [5, 'V'], [6, 'S'], [7, 'D']];
 
@@ -275,7 +276,7 @@
       <div class="pcl-bloc"><h4>Coordonnées</h4>${ligneF('Téléphone', c.phone ? `<a href="tel:${esc(String(c.phone).replace(/\s/g, ''))}">${esc(c.phone)}</a>` : '')}${ligneF('E-mail', c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '')}${ligneF('Adresse', esc(adr))}${c.comment ? ligneF('Note', esc(c.comment)) : ''}
         ${ligneF('Compte en ligne', c.connexion ? `<span class="pcl-et-ok" title="Dernière connexion au webshop">En ligne</span> ${fD(c.connexion)}` : '<span class="pcl-et-off">Pas de compte</span>')}</div>
       <div class="pcl-bloc pcl-acts"><button type="button" class="btn btn--primary btn--sm" data-act="p-offre" data-id="${c.id}">Préparer une offre</button><button type="button" class="btn btn--sm" data-act="p-modifier">Modifier</button>
-        <button type="button" class="btn btn--sm" data-act="p-entreprise" title="Le numéro de TVA se vérifie dans TF Buddy puis dans VIES et remplit la société et l’adresse ; la fiche passe dans Entreprises B2B avec ses conditions de paiement et sa remise.">Passer en entreprise</button>${mien ? '<button type="button" class="btn btn--sm btn--danger" data-act="p-supprimer">Supprimer</button>' : ''}</div>
+        <button type="button" class="btn btn--sm" data-act="p-entreprise" title="Le numéro de TVA se vérifie dans TF Buddy, la BCE et VIES, et remplit la société et l’adresse ; la fiche passe dans Entreprises B2B avec ses conditions de paiement et sa remise.">Passer en entreprise</button>${mien ? '<button type="button" class="btn btn--sm btn--danger" data-act="p-supprimer">Supprimer</button>' : ''}</div>
 </aside>`;
   }
 
@@ -1238,7 +1239,7 @@
       : `<button type="button" class="btn btn--ghost" data-act="fermer">Annuler</button><button type="button" class="btn ${danger ? 'confirm__danger' : 'btn--primary'}${m.busy ? ' is-busy' : ''}" data-act="${act}"${m.busy ? ' disabled' : ''}>${lib}</button>`;
     const pepAide = 'schéma:identifiant — 0208:0123456789 (n° d’entreprise) ou 9925:BE0123456789 (TVA)';
     const tvaBloc = `<div class="pcl-ligne-in plein">${champ('tax_number', 'Numéro de TVA', { requis: true, aide: 'BE0123456789' })}<button type="button" class="btn btn--sm" data-act="tva">Vérifier</button></div>
-      ${m.tva ? `<p class="${m.tva.trouve ? 'pcl-ok' : 'error'} plein">${m.tva.trouve ? 'Trouvée' + (m.tva.source ? ' (' + esc(m.tva.source) + ')' : '') + (m.tva.existe ? ' · déjà cliente dans TF Buddy' + (m.tva.rattache ? ', déjà rattachée à ce magasin' : ' : elle sera rattachée à ce magasin') : '') : 'Introuvable : vérifiez le numéro.'}</p>` : ''}`;
+      ${m.tva ? `<p class="${m.tva.trouve ? 'pcl-ok' : 'error'} plein">${m.tva.trouve ? 'Trouvée' + (m.tva.source ? ' (' + esc(m.tva.source) + ')' : '') + (m.tva.existe ? ' · déjà cliente dans TF Buddy' + (m.tva.rattache ? ', déjà rattachée à ce magasin' : ' : elle sera rattachée à ce magasin') : '') : 'Introuvable : vérifiez le numéro.'}</p>${m.tva.trouve && m.tva.tvaConfirmee === false ? '<p class="error plein">TVA inconnue de VIES.</p>' : ''}${m.tva.inactive ? `<p class="error plein">${INACTIVE}</p>` : ''}` : ''}`;
     if (m.type === 'p-form') {
       const c = `<div class="pcl-form2">${champ('name', 'Prénom')}${champ('surname', 'Nom', { requis: true })}${champ('phone', 'Téléphone', { requis: true, type: 'tel' })}${champ('email', 'E-mail', { type: 'email' })}
         ${champ('street', 'Rue')}${champ('street_number', 'Numéro')}${champ('zip', 'Code postal')}${champ('city', 'Ville')}${m.id ? champ('remise', 'Remise personnelle (%)', { type: 'number', aide: '0' }) + '<span></span>' : ''}${champ('comment', 'Note', { plein: true })}</div>
@@ -1257,13 +1258,13 @@
     }
     if (m.type === 'e-ajouter') {
       return fenetre('Ajouter une entreprise', `<div class="pcl-form2">${tvaBloc}${champ('company_name', 'Société', { plein: true })}${champ('street', 'Rue')}${champ('street_number', 'Numéro')}${champ('zip', 'Code postal')}${champ('city', 'Ville')}
-        ${champ('phone', 'Téléphone', { type: 'tel' })}${champ('email', 'E-mail', { type: 'email' })}</div><p class="pcl-aide">TF Buddy complète la société depuis VIES ; une entreprise déjà cliente d’un autre magasin est rattachée à celui-ci.</p>`, pied('Ajouter', 'e-ajouter-ok'));
+        ${champ('phone', 'Téléphone', { type: 'tel' })}${champ('email', 'E-mail', { type: 'email' })}</div><p class="pcl-aide">La société se complète depuis la BCE ou VIES ; une entreprise déjà cliente d’un autre magasin est rattachée à celui-ci.</p>`, pied('Ajouter', 'e-ajouter-ok'));
     }
     if (m.type === 'e-base') {
       const M = (st.e.fiche && st.e.fiche.manques) || [];
-      // « Reprendre de VIES » (lot 4, audit B 17) : la société et l'adresse que VIES donne pour ce numéro remplissent les
+      // « Reprendre les données officielles » (lot 4, audit B 17) : la société et l'adresse que la BCE, sinon VIES, donne pour ce numéro remplissent les
       // champs ; rien ne part avant « Enregistrer » (seuls les champs changés).
-      const vies = `<p class="plein pcl-aide"><button type="button" class="linklike" data-act="e-vies"${m.busy ? ' disabled' : ''}>Reprendre la société et l’adresse de VIES</button>${m.vies ? ` · <span class="${m.vies.ok ? 'pcl-ok' : 'error'}">${esc(m.vies.ok || m.vies.ko)}</span>` : ''}</p>`;
+      const vies = `<p class="plein pcl-aide"><button type="button" class="linklike" data-act="e-vies"${m.busy ? ' disabled' : ''}>Reprendre les données officielles</button>${m.vies ? ` · <span class="${m.vies.ok ? 'pcl-ok' : 'error'}">${esc(m.vies.ok || m.vies.ko)}</span>` : ''}</p>`;
       return fenetre('Données de base', `<div class="pcl-form2">${champ('company_name', 'Société', { plein: true })}${champ('tax_number', 'TVA')}${champ('peppol_identifier', 'Identifiant Peppol', { aide: pepAide })}${vies}
         ${champ('street', 'Rue')}${champ('street_number', 'Numéro')}${champ('zip', 'Code postal')}${champ('city', 'Ville')}${champ('phone', 'Téléphone', { type: 'tel' })}${champ('email', 'E-mail', { type: 'email' })}${champ('comment', 'Note', { plein: true })}
         <h4 class="pcl-fen-h plein">Conditions</h4>${champ('differe', 'Paiement différé', { type: 'case' })}<span></span>${delaiLu(m.f.delai)}${champ('remise', 'Remise personnelle (%)', { type: 'number' })}</div>
@@ -1357,16 +1358,19 @@
         if (st.mo === m) { m.busy = false; m.incertain = inc; m.err = (m.profilFait ? 'Profil enregistré. Classement : ' : '') + (inc ? INCERTAIN : e.message); }
         rendre(); });
   }
-  /** « Reprendre de VIES » dans « Données de base » : remplit la société et l'adresse, sans rien écrire. */
+  /** « Reprendre les données officielles » dans « Données de base » : la société et l'adresse, et le téléphone et l'e-mail s'ils manquent ; rien ne s'écrit. */
   function reprendreVies() {
     const m = st.mo, tva = String(m.f.tax_number || '').trim();
     if (!tva) { m.vies = { ko: 'Donnez d’abord le numéro de TVA.' }; rendre(); return; }
     m.busy = true; m.err = null; m.vies = null; rendre();
     envoyer('/dashboard/clients/tva', { tva, vies: 1 }).then(d => {
       const s = d.societe || {}, pris = [];
-      if (!d.trouve) { m.vies = { ko: 'VIES ne connaît pas ce numéro.' }; return; }
+      if (!d.trouve) { m.vies = { ko: 'Introuvable : vérifiez le numéro.' }; return; }
       ['company_name', 'street', 'street_number', 'zip', 'city'].forEach(k => { if (s[k] && String(s[k]) !== String(m.f[k] || '')) { m.f[k] = String(s[k]); pris.push(k); } });
-      m.vies = { ok: pris.length ? 'Repris de VIES : vérifiez, puis Enregistrer.' : 'VIES donne la même société et la même adresse.' };
+      ['phone', 'email'].forEach(k => { if (s[k] && !m.f[k]) { m.f[k] = String(s[k]); pris.push(k); } });
+      if (s.tax_number) { m.f.tax_number = s.tax_number; }
+      const src = d.source === 'BCE' ? 'la BCE' : 'VIES';
+      m.vies = d.inactive ? { ko: INACTIVE } : { ok: pris.length ? `Repris de ${src} : vérifiez, puis Enregistrer.` : `Mêmes données dans ${src}.` };
     }).catch(e => { m.vies = { ko: e.message }; }).finally(() => { m.busy = false; rendre(); });
   }
   function verifierTva() {
