@@ -29,11 +29,17 @@
                         <div class="col-12">
                             <div class="card fb-card">
                                 <div class="card-body fb-card-body">
-                                    <div class="row">
+                                    <div class="row g-3">
 
                                         <div class="col-12 col-md-6 text-center">
                                             <input type="date" class="form-control"
                                                    onchange="loadKeytickets(this.value)">
+                                        </div>
+                                        <div class="col-12 col-md-6">
+                                            <input type="search" class="form-control" id="transactions_search" autocomplete="off"
+                                                   aria-label="<?= $translations['transactions_search'] ?>" aria-controls="tickets_by_day"
+                                                   placeholder="<?= $translations['transactions_search'] ?>"
+                                                   oninput="filterKeyticketTable()">
                                         </div>
                                     </div>
                                     <div class="row mt-3 g-3 align-items-center">
@@ -73,6 +79,7 @@
                                                 </thead>
                                                 <tbody id="tickets_by_day"></tbody>
                                             </table></div>
+                                            <p class="text-muted text-center my-3 d-none" id="transactions_search_empty" role="status"><?= $translations['transactions_search_empty'] ?></p>
                                         </div>
                                     </div>
                                     <div class="row text-center">
@@ -492,32 +499,36 @@
                 toggleItems(document.querySelector('input[name="client_type"]:checked'));
             });
 
+            // Same text whatever the case, the accents and the decimal separator.
+            function searchable(text) {
+                return String(text ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/(\d),(\d)/g, '$1.$2');
+            }
+
+            // Receipt number, amount, time and client. Without a client the cell only holds the assign button.
+            function transactionSearchText(row) {
+                return searchable([2, 3, 4, 6]
+                    .filter(index => !row.cells[index].querySelector('button'))
+                    .map(index => row.cells[index].textContent).join(' '));
+            }
+
             function filterKeyticketTable() {
-                const checkboxes = document.querySelectorAll('.filter-chck');
-                const checkedValues = Array.from(checkboxes)
+                const checkedValues = Array.from(document.querySelectorAll('.filter-chck'))
                     .filter(checkbox => checkbox.checked)
                     .map(checkbox => checkbox.value);
-
-                const tbody = document.getElementById('tickets_by_day');
-                const rows = Array.from(tbody.querySelectorAll('tr'));
+                const words = searchable(document.getElementById('transactions_search').value).split(/\s+/).filter(Boolean);
+                const rows = Array.from(document.getElementById('tickets_by_day').rows);
+                let visible = 0;
 
                 rows.forEach(row => {
-                    if (checkedValues.length === 0) {
-                        // Jeśli żaden checkbox nie jest zaznaczony, pokaż wszystkie wiersze
-                        row.style.display = '';
-                    } else {
-                        // Sprawdź, czy wiersz ma którąkolwiek z zaznaczonych klas
-                        const rowHasClass = checkedValues.some(val => row.classList.contains(val));
-
-                        // Jeśli wiersz nie ma żadnej z klas, ukryj go; w przeciwnym razie pokaż
-                        if (rowHasClass) {
-                            row.style.display = ''; // Pokaż wiersz
-                        } else {
-                            row.style.display = 'none'; // Ukryj wiersz
-                        }
-                    }
+                    // No box ticked: every type of client is shown.
+                    const typeMatches = checkedValues.length === 0 || checkedValues.some(value => row.classList.contains(value));
+                    const text = words.length ? transactionSearchText(row) : '';
+                    const shown = typeMatches && words.every(word => text.includes(word));
+                    row.style.display = shown ? '' : 'none';
+                    if (shown) visible++;
                 });
 
+                document.getElementById('transactions_search_empty').classList.toggle('d-none', rows.length === 0 || visible > 0);
             }
 
             function getSelectedValue() {
@@ -608,6 +619,7 @@
                 document.getElementById('id_loading_keytickets_spinner').style.visibility = "visible";
                 const tbody = document.getElementById('tickets_by_day');
                 tbody.innerHTML = "";
+                filterKeyticketTable();
 
 
                 api(`/ajax/transactions?date=${date}`, { method: 'GET' })
@@ -724,6 +736,7 @@
 
 
                         }
+                        filterKeyticketTable();
                         document.getElementById('id_loading_keytickets_spinner').style.visibility = "hidden";
 
                     });

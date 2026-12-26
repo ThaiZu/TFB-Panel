@@ -268,5 +268,7 @@
     "b2b_vat_placeholder": "e.g. BE0123456789",
     "b2b_vat_invalid_format": "Invalid format (e.g. BE0123456789).",
     "b2b_vat_add": "Add",
-    "b2b_add_client_reload": "B2B client added. Reload the page to select it."
+    "b2b_add_client_reload": "B2B client added. Reload the page to select it.",
+    "transactions_search": "Client, receipt number, amount…",
+    "transactions_search_empty": "No results"
 }

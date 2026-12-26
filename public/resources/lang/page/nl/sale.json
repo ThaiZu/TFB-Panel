@@ -268,5 +268,7 @@
     "b2b_vat_placeholder": "bijv. BE0123456789",
     "b2b_vat_invalid_format": "Ongeldig formaat (bijv. BE0123456789).",
     "b2b_vat_add": "Toevoegen",
-    "b2b_add_client_reload": "B2B-klant toegevoegd. Herlaad de pagina om deze te kiezen."
+    "b2b_add_client_reload": "B2B-klant toegevoegd. Herlaad de pagina om deze te kiezen.",
+    "transactions_search": "Klant, bonnummer, bedrag…",
+    "transactions_search_empty": "Geen resultaten"
 }
