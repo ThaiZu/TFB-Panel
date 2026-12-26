@@ -254,5 +254,19 @@
     "correction_paid_units": "Unités payantes",
     "correction_gift_units": "Unités offertes",
     "correction_gift_hint": "Le retour d’une unité offerte rembourse 0 € et ne crée pas de récompense. Seules les unités payantes retirent des tampons.",
-    "correction_allocation_invalid": "Indiquez des unités entières dans les quantités disponibles. Actualisez si un autre retour a été enregistré."
+    "correction_allocation_invalid": "Indiquez des unités entières dans les quantités disponibles. Actualisez si un autre retour a été enregistré.",
+    "b2b_add_client_title": "Ajouter un client B2B",
+    "b2b_add_client_error": "Impossible d'ajouter le client.",
+    "b2b_add_client_success": "Le client B2B a été ajouté.",
+    "b2b_already_exists_blocked": "Ce client existe déjà dans le système et ne peut pas être ajouté à nouveau.",
+    "b2b_check_vat": "Vérifier",
+    "b2b_vat_check_error": "Erreur de vérification TVA.",
+    "b2b_vat_label": "Numéro TVA",
+    "b2b_vat_not_found_vies": "Société introuvable dans le registre VIES pour ce numéro.",
+    "connection_error": "Erreur de connexion au serveur.",
+    "vies_status_no_vat": "Veuillez saisir un numéro TVA.",
+    "b2b_vat_placeholder": "ex. BE0123456789",
+    "b2b_vat_invalid_format": "Format incorrect (ex. BE0123456789).",
+    "b2b_vat_add": "Ajouter",
+    "b2b_add_client_reload": "Client B2B ajouté. Rechargez la page pour le choisir."
 }

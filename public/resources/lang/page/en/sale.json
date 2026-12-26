@@ -254,5 +254,19 @@
     "correction_paid_units": "Paid units",
     "correction_gift_units": "Free units",
     "correction_gift_hint": "Returning a free unit refunds €0 and does not issue a new reward. Only paid units remove stamps.",
-    "correction_allocation_invalid": "Select whole paid and free units within the available quantities. Refresh if another return was recorded."
+    "correction_allocation_invalid": "Select whole paid and free units within the available quantities. Refresh if another return was recorded.",
+    "b2b_add_client_title": "Add B2B client",
+    "b2b_add_client_error": "Could not add the client.",
+    "b2b_add_client_success": "B2B client has been added.",
+    "b2b_already_exists_blocked": "This client already exists in the system and cannot be added again.",
+    "b2b_check_vat": "Check",
+    "b2b_vat_check_error": "VAT verification error.",
+    "b2b_vat_label": "VAT number",
+    "b2b_vat_not_found_vies": "Company not found in the VIES register for the given number.",
+    "connection_error": "Server connection error.",
+    "vies_status_no_vat": "Please enter a VAT number.",
+    "b2b_vat_placeholder": "e.g. BE0123456789",
+    "b2b_vat_invalid_format": "Invalid format (e.g. BE0123456789).",
+    "b2b_vat_add": "Add",
+    "b2b_add_client_reload": "B2B client added. Reload the page to select it."
 }

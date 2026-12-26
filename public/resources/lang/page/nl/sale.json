@@ -254,5 +254,19 @@
     "correction_paid_units": "Betaalde stuks",
     "correction_gift_units": "Gratis stuks",
     "correction_gift_hint": "Een gratis stuk terugbrengen geeft € 0 terug en geen nieuwe beloning. Alleen betaalde stuks verminderen de stempels.",
-    "correction_allocation_invalid": "Kies hele betaalde en gratis stuks binnen de beschikbare aantallen. Vernieuw als een andere retour is geregistreerd."
+    "correction_allocation_invalid": "Kies hele betaalde en gratis stuks binnen de beschikbare aantallen. Vernieuw als een andere retour is geregistreerd.",
+    "b2b_add_client_title": "B2B-klant toevoegen",
+    "b2b_add_client_error": "Kan de klant niet toevoegen.",
+    "b2b_add_client_success": "B2B-klant is toegevoegd.",
+    "b2b_already_exists_blocked": "Deze klant bestaat al in het systeem en kan niet opnieuw worden toegevoegd.",
+    "b2b_check_vat": "Controleren",
+    "b2b_vat_check_error": "Fout bij BTW-verificatie.",
+    "b2b_vat_label": "BTW-nummer",
+    "b2b_vat_not_found_vies": "Bedrijf niet gevonden in het VIES-register voor het opgegeven nummer.",
+    "connection_error": "Verbindingsfout met de server.",
+    "vies_status_no_vat": "Voer een BTW-nummer in.",
+    "b2b_vat_placeholder": "bijv. BE0123456789",
+    "b2b_vat_invalid_format": "Ongeldig formaat (bijv. BE0123456789).",
+    "b2b_vat_add": "Toevoegen",
+    "b2b_add_client_reload": "B2B-klant toegevoegd. Herlaad de pagina om deze te kiezen."
 }

@@ -250,5 +250,19 @@
   "sales_anomalies_download_pdf_report": "Scarica il rapporto PDF",
   "sales_anomalies_filter_payment_mismatch": "Metodo di pagamento",
   "sales_anomalies_same_products_quantities_different_payment": "Stessi prodotti e quantità, metodo di pagamento diverso",
-  "sales_anomalies_same_products_quantities_same_payment": "Stessi prodotti e quantità, stesso metodo di pagamento"
+  "sales_anomalies_same_products_quantities_same_payment": "Stessi prodotti e quantità, stesso metodo di pagamento",
+    "b2b_add_client_title": "Aggiungi cliente B2B",
+    "b2b_add_client_error": "Impossibile aggiungere il cliente.",
+    "b2b_add_client_success": "Il cliente B2B è stato aggiunto.",
+    "b2b_already_exists_blocked": "Questo cliente esiste già nel sistema e non può essere aggiunto di nuovo.",
+    "b2b_check_vat": "Verifica",
+    "b2b_vat_check_error": "Errore di verifica IVA.",
+    "b2b_vat_label": "Numero IVA",
+    "b2b_vat_not_found_vies": "Società non trovata nel registro VIES per il numero indicato.",
+    "connection_error": "Errore di connessione al server.",
+    "vies_status_no_vat": "Inserire un numero IVA.",
+    "b2b_vat_placeholder": "es. BE0123456789",
+    "b2b_vat_invalid_format": "Formato non valido (es. BE0123456789).",
+    "b2b_vat_add": "Aggiungi",
+    "b2b_add_client_reload": "Cliente B2B aggiunto. Ricarica la pagina per selezionarlo."
 }
