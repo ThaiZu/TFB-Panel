@@ -254,5 +254,19 @@
     "correction_paid_units": "Sztuki płatne",
     "correction_gift_units": "Gratisy",
     "correction_gift_hint": "Zwrot gratisu: 0 €, bez nowej nagrody. Pieczątki cofamy wyłącznie za sztuki płatne.",
-    "correction_allocation_invalid": "Wskaż pełne sztuki płatne i gratisy w dostępnej liczbie. Jeśli wykonano już inny zwrot, odśwież dane."
+    "correction_allocation_invalid": "Wskaż pełne sztuki płatne i gratisy w dostępnej liczbie. Jeśli wykonano już inny zwrot, odśwież dane.",
+    "b2b_add_client_title": "Dodaj klienta B2B",
+    "b2b_add_client_error": "Nie udało się dodać klienta.",
+    "b2b_add_client_success": "Klient B2B został dodany.",
+    "b2b_already_exists_blocked": "Ten klient już istnieje w systemie i nie może zostać dodany ponownie.",
+    "b2b_check_vat": "Sprawdź",
+    "b2b_vat_check_error": "Błąd weryfikacji VAT.",
+    "b2b_vat_label": "Numer VAT",
+    "b2b_vat_not_found_vies": "Nie znaleziono firmy w rejestrze VIES dla podanego numeru.",
+    "connection_error": "Błąd połączenia z serwerem.",
+    "vies_status_no_vat": "Podaj numer VAT.",
+    "b2b_vat_placeholder": "np. BE0123456789",
+    "b2b_vat_invalid_format": "Niepoprawny format (np. BE0123456789).",
+    "b2b_vat_add": "Dodaj",
+    "b2b_add_client_reload": "Klient B2B dodany. Odśwież stronę, aby go wybrać."
 }

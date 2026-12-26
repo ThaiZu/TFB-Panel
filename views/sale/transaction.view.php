@@ -107,15 +107,15 @@
                             <div class="col-auto"></div>
                             <div class="col-10">
                                 <input type="hidden" id="id_selected_transaction">
-                                <div class="table-responsive" tabindex="0"><table class="table">
+                                <div class="table-responsive" tabindex="0"><table class="table client-form-table" style="min-width: 0">
                                     <thead>
                                     <td style="width: 40%"></td>
                                     <td style="width: 60%"></td>
                                     </thead>
                                     <tbody>
                                     <tr>
-                                        <td>
-                                            <div class="form-check">
+                                        <td class="align-top">
+                                            <div class="form-check mt-1">
                                                 <input class="form-check-input" type="radio" name="client_type"
                                                        id="b2b_client" value="b2b" onclick="toggleItems(this)" checked>
                                                 <label class="form-check-label" for="b2b_client">
@@ -124,13 +124,40 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <select class="form-select" id="select_b2b_client">
-                                                <?php if (!empty($b2b_clients)): ?>
-                                                    <?php foreach ($b2b_clients as $client): ?>
-                                                        <option value="<?= $client->getId(); ?>"><?= $client->getCompanyName(); ?></option>
-                                                    <?php endforeach; ?>
-                                                <?php endif; ?>
-                                            </select>
+                                            <div class="input-group flex-nowrap">
+                                                <select class="form-select" id="select_b2b_client" aria-label="<?= $translations['b2b_client'] ?>">
+                                                    <?php if (!empty($b2b_clients)): ?>
+                                                        <?php foreach ($b2b_clients as $client): ?>
+                                                            <option value="<?= $client->getId(); ?>"><?= $client->getCompanyName(); ?></option>
+                                                        <?php endforeach; ?>
+                                                    <?php endif; ?>
+                                                </select>
+                                                <button type="button" class="btn btn-outline-secondary" id="b2b_vat_toggle"
+                                                        aria-expanded="false" aria-controls="b2b_vat_panel"
+                                                        aria-label="<?= $translations['b2b_add_client_title'] ?>"
+                                                        title="<?= $translations['b2b_add_client_title'] ?>"
+                                                        onclick="toggleVatPanel()"><i class="icon dripicons-plus" aria-hidden="true"></i></button>
+                                            </div>
+                                            <div class="d-none mt-2" id="b2b_vat_panel">
+                                                <div class="input-group flex-nowrap">
+                                                    <input type="text" class="form-control" id="b2b_vat_input" maxlength="20" autocomplete="off"
+                                                           aria-label="<?= $translations['b2b_vat_label'] ?>" aria-describedby="b2b_vat_error"
+                                                           placeholder="<?= $translations['b2b_vat_placeholder'] ?>">
+                                                    <button type="button" class="btn btn-outline-secondary" id="b2b_vat_check"
+                                                            onclick="checkVatNumber()"><?= $translations['b2b_check_vat'] ?></button>
+                                                </div>
+                                                <div class="text-danger small mt-1" id="b2b_vat_error" role="alert"></div>
+                                                <div class="d-none mt-2" id="b2b_vat_result">
+                                                    <div class="d-flex align-items-center justify-content-between gap-2">
+                                                        <div class="small">
+                                                            <div class="fw-semibold" id="b2b_vat_company"></div>
+                                                            <div class="text-muted" id="b2b_vat_address"></div>
+                                                        </div>
+                                                        <button type="button" class="btn btn-outline-secondary flex-shrink-0" id="b2b_vat_add"
+                                                                onclick="addClientFromVat()"><?= $translations['b2b_vat_add'] ?></button>
+                                                    </div>
+                                                </div>
+                                            </div>
                                         </td>
                                     </tr>
                                     <tr>
@@ -159,7 +186,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button class="btn btn-success"
+                        <button class="btn btn-success" id="assign_ticket_button"
                                 onclick="assignTicket()"><?= $translations['assign_ticket'] ?></button>
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                             <i class="bx bx-x d-block d-sm-none"></i>
@@ -277,7 +304,188 @@
                         select.disabled = true;
                     }
                 });
+
+                const isB2b = document.getElementById('b2b_client').checked;
+                document.getElementById('b2b_vat_toggle').disabled = !isB2b;
+                if (!isB2b) resetVatPanel();
             }
+
+            // ── New B2B client from a VAT number, without leaving the receipt ──
+            const vatTexts = <?= json_encode([
+                'required' => $translations['vies_status_no_vat'],
+                'format' => $translations['b2b_vat_invalid_format'],
+                'notFound' => $translations['b2b_vat_not_found_vies'],
+                'checkError' => $translations['b2b_vat_check_error'],
+                'exists' => $translations['b2b_already_exists_blocked'],
+                'addError' => $translations['b2b_add_client_error'],
+                'added' => $translations['b2b_add_client_success'],
+                'addedReload' => $translations['b2b_add_client_reload'],
+                'connection' => $translations['connection_error'],
+            ], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
+            let vatCompany = null;
+            // Raised whenever the panel changes: an answer to an older request is then ignored.
+            let vatRequest = 0;
+
+            function clearVatResult() {
+                vatRequest++;
+                vatCompany = null;
+                document.getElementById('b2b_vat_error').textContent = '';
+                document.getElementById('b2b_vat_result').classList.add('d-none');
+                document.getElementById('b2b_vat_check').disabled = false;
+                document.getElementById('b2b_vat_add').disabled = false;
+            }
+
+            // While the panel is open the receipt cannot be assigned: the list still shows another client.
+            function lockAssignment(locked) {
+                document.getElementById('select_b2b_client').disabled = locked || !document.getElementById('b2b_client').checked;
+                document.getElementById('assign_ticket_button').disabled = locked;
+            }
+
+            function resetVatPanel() {
+                clearVatResult();
+                lockAssignment(false);
+                document.getElementById('b2b_vat_input').value = '';
+                document.getElementById('b2b_vat_panel').classList.add('d-none');
+                document.getElementById('b2b_vat_toggle').setAttribute('aria-expanded', 'false');
+            }
+
+            function toggleVatPanel() {
+                const panel = document.getElementById('b2b_vat_panel');
+                if (!panel.classList.contains('d-none')) {
+                    resetVatPanel();
+                    return;
+                }
+                panel.classList.remove('d-none');
+                lockAssignment(true);
+                document.getElementById('b2b_vat_toggle').setAttribute('aria-expanded', 'true');
+                document.getElementById('b2b_vat_input').focus();
+            }
+
+            // "BE 0123.456.789" and "0123.456.789" both become BE0123456789.
+            function normalizeVat(value) {
+                const vat = String(value ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+                return /^0\d{9}$/.test(vat) ? 'BE' + vat : vat;
+            }
+
+            function vatErrorText(resp, fallback) {
+                const text = resp.description || resp.message || '';
+                if (text === 'CLIENT_ALREADY_EXISTS' || (!text && resp.status === 409)) return vatTexts.exists;
+                if (text === 'VAT_NOT_FOUND' || (!text && resp.status === 404)) return vatTexts.notFound;
+                return /^[A-Z0-9_]*$/.test(text) ? fallback : text;
+            }
+
+            // The client of this shop that carries the VAT number, when there is one.
+            async function findClientByVat(vat) {
+                const resp = await api('/ajax/b2b/clients', { method: 'GET', data: { search: vat.slice(2) } });
+                const clients = Array.isArray(resp.data) ? resp.data : [];
+                return clients.find(client => [vat, vat.slice(2)].includes(
+                    String(client.tax_number ?? '').toUpperCase().replace(/[^0-9A-Z]/g, ''))) ?? null;
+            }
+
+            function addClientOption(id, name) {
+                const select = document.getElementById('select_b2b_client');
+                if (!Array.from(select.options).some(option => option.value === String(id))) {
+                    select.add(new Option(name, id));
+                }
+            }
+
+            function chooseClient(id) {
+                document.getElementById('select_b2b_client').value = String(id);
+                resetVatPanel();
+                document.getElementById('assign_ticket_button').focus();
+            }
+
+            async function checkVatNumber() {
+                clearVatResult();
+                const request = vatRequest;
+                const error = document.getElementById('b2b_vat_error');
+                const button = document.getElementById('b2b_vat_check');
+                const vat = normalizeVat(document.getElementById('b2b_vat_input').value);
+                if (!vat) {
+                    error.textContent = vatTexts.required;
+                    return;
+                }
+                if (!/^[A-Z]{2}[0-9A-Z]{6,12}$/.test(vat)) {
+                    error.textContent = vatTexts.format;
+                    return;
+                }
+
+                button.disabled = true;
+                try {
+                    const resp = await api('/ajax/b2b/clients/vat-lookup', { method: 'POST', data: { vat_number: vat } });
+                    if (request !== vatRequest) return;
+                    if (!resp.success) {
+                        error.textContent = vatErrorText(resp, vatTexts.checkError);
+                        return;
+                    }
+
+                    const company = resp.data ?? {};
+                    if (company.already_added) {
+                        const client = await findClientByVat(vat);
+                        if (request !== vatRequest) return;
+                        if (client) {
+                            addClientOption(client.id, client.company_name || company.company_name || vat);
+                            chooseClient(client.id);
+                            return;
+                        }
+                    }
+
+                    vatCompany = { vat, name: company.company_name || vat };
+                    document.getElementById('b2b_vat_company').textContent = vatCompany.name;
+                    document.getElementById('b2b_vat_address').textContent =
+                        [[company.street, company.street_number], [company.zip, company.city]]
+                            .map(part => part.filter(Boolean).join(' ')).filter(Boolean).join(', ');
+                    document.getElementById('b2b_vat_result').classList.remove('d-none');
+                    document.getElementById('b2b_vat_add').focus();
+                } catch (err) {
+                    if (request === vatRequest) error.textContent = vatTexts.connection;
+                } finally {
+                    if (request === vatRequest) button.disabled = false;
+                }
+            }
+
+            async function addClientFromVat() {
+                if (!vatCompany) return;
+                const { vat, name } = vatCompany;
+                const request = vatRequest;
+                const error = document.getElementById('b2b_vat_error');
+                const button = document.getElementById('b2b_vat_add');
+                error.textContent = '';
+                button.disabled = true;
+                try {
+                    const resp = await api('/ajax/b2b/clients', { method: 'POST', data: { vat_number: vat } });
+                    if (!resp.success) {
+                        if (request === vatRequest) error.textContent = vatErrorText(resp, vatTexts.addError);
+                        return;
+                    }
+
+                    let id = Number(resp.data?.id || resp.inserted_id || 0);
+                    if (!(id > 0)) {
+                        const client = await findClientByVat(vat).catch(() => null);
+                        id = Number(client?.id || 0);
+                    }
+                    if (!(id > 0)) {
+                        showSnack(true, vatTexts.addedReload);
+                        if (request === vatRequest) resetVatPanel();
+                        return;
+                    }
+
+                    addClientOption(id, resp.data?.company_name || name);
+                    showSnack(true, vatTexts.added);
+                    if (request === vatRequest) chooseClient(id);
+                } catch (err) {
+                    if (request === vatRequest) error.textContent = vatTexts.connection;
+                } finally {
+                    if (request === vatRequest) button.disabled = false;
+                }
+            }
+
+            document.getElementById('b2b_vat_input').addEventListener('input', clearVatResult);
+            document.getElementById('b2b_vat_input').addEventListener('keydown', event => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                if (!document.getElementById('b2b_vat_check').disabled) checkVatNumber();
+            });
 
             // Initialize the select states on page load
             document.addEventListener('DOMContentLoaded', () => {
@@ -604,6 +812,7 @@
             function runAssignTicket(id_transaction) {
                 document.getElementById('id_selected_transaction').value = id_transaction;
                 document.getElementById('select_b2b_client').selectedIndex = 0;
+                resetVatPanel();
                 assign_customer_modal.show();
             }
 
