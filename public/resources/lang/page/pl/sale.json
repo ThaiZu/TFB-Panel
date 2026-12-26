@@ -268,5 +268,7 @@
     "b2b_vat_placeholder": "np. BE0123456789",
     "b2b_vat_invalid_format": "Niepoprawny format (np. BE0123456789).",
     "b2b_vat_add": "Dodaj",
-    "b2b_add_client_reload": "Klient B2B dodany. Odśwież stronę, aby go wybrać."
+    "b2b_add_client_reload": "Klient B2B dodany. Odśwież stronę, aby go wybrać.",
+    "transactions_search": "Klient, numer paragonu, kwota…",
+    "transactions_search_empty": "Brak wyników"
 }
