@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 use App\User\Core\ApiClient;
+use App\User\Services\B2B\BelgianCompanyRegister;
 use LogicException;
 
 /**
@@ -19,6 +20,8 @@ final class ShopDashboard
     private static ?int $employee = null;
     /** @var array<string, mixed> body of the current request */
     public static array $body = [];
+    /** The official record of Belgian companies; a test puts its own here. */
+    public static ?BelgianCompanyRegister $companies = null;
 
     public static function open(ApiClient $api, int $shop, ?int $employee, array $body = []): void
     {
@@ -39,6 +42,7 @@ final class ShopDashboard
     }
 
     public static function api(): ApiClient { return self::$api ?? throw new LogicException('Shop dashboard not opened'); }
+    public static function companies(): BelgianCompanyRegister { return self::$companies ??= new BelgianCompanyRegister(); }
     public static function shop(): int { return self::$shop; }
     /** The signed-in employee, whom TF Buddy records on an order. */
     public static function employee(): ?int { return self::$employee; }

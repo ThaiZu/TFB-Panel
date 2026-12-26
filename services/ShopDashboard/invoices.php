@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\User\Services\ShopDashboard;
 
+use App\User\Services\B2B\BelgianCompanyRegister;
 use InvalidArgumentException;
 
 /*
@@ -1148,10 +1149,10 @@ function wr_factures(string $action): array
         }
         case 'destinataire': {
             // Le destinataire d'une facture (nom, adresse, TVA), comme la fenêtre du panel (generated.twig) ; la TVA se
-            // vérifie par VIES à l'écran (/dashboard/clients/tva). Une facture déjà remise par Peppol ne change plus.
+            // vérifie par la BCE et VIES à l'écran (/dashboard/clients/tva). Une facture déjà remise par Peppol ne change plus.
             if ($id <= 0) { return $mal('facture manquante'); }
             $nom = achTxt($b['nom'] ?? '', 200); $a1 = achTxt($b['adresse1'] ?? '', 200); $a2 = achTxt($b['adresse2'] ?? '', 200);
-            $tva = strtoupper((string) preg_replace('/[\s.\-]+/', '', achTxt($b['tva'] ?? '', 30)));
+            $tva = BelgianCompanyRegister::vat(achTxt($b['tva'] ?? '', 30));
             if ($nom === '') { return $mal('le nom du destinataire est obligatoire'); }
             if ($tva !== '' && !preg_match('/^[A-Z]{2}[0-9A-Z]{2,14}$/', $tva)) { return $mal('un numéro de TVA (BE0123456789) est attendu'); }
             [$f, $x] = facPourEcrire($shop, $id);

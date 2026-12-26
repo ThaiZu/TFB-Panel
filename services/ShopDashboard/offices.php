@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace App\User\Services\ShopDashboard;
 
+use App\User\Services\B2B\BelgianCompanyRegister;
 use DateTimeImmutable;
 use InvalidArgumentException;
 
@@ -790,7 +791,7 @@ function wr_clients_client(): array
         if ($action === 'creer') {
             $ent = !empty($b['entreprise']);
             if ($ent) {
-                $tva = strtoupper(preg_replace('/[\s.\-]+/', '', pclTexte($ch['tax_number'] ?? $ch['vat_number'] ?? '')));
+                $tva = BelgianCompanyRegister::vat(pclTexte($ch['tax_number'] ?? $ch['vat_number'] ?? ''));
                 if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,14}$/', $tva)) { http_response_code(422); return ['error' => 'un numéro de TVA (BE0123456789) est attendu']; }
                 $corps = ['vat_number' => $tva] + array_filter(pclCoordonnees($ch, ['company_name', 'street', 'street_number', 'city', 'zip', 'phone', 'email', 'comment']), static fn ($v) => $v !== null);
             } else {
@@ -861,7 +862,7 @@ function wr_clients_client(): array
             if ($refus !== null) { return $refus; }
         } elseif ($action === 'entreprise') {
             if (!empty($f['client']['is_b2b'])) { http_response_code(409); return ['error' => 'ce client est déjà une entreprise']; }
-            $tva = strtoupper(preg_replace('/[\s.\-]+/', '', pclTexte($ch['tax_number'] ?? '')));
+            $tva = BelgianCompanyRegister::vat(pclTexte($ch['tax_number'] ?? ''));
             $soc = pclTexte($ch['company_name'] ?? '');
             if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,14}$/', $tva) || $soc === '') { http_response_code(422); return ['error' => 'la société et son numéro de TVA sont attendus']; }
             // Le geste du panel (B2CClientService::convertToB2B) : la fiche devient B2B, le nom de la personne s'efface.
@@ -906,16 +907,33 @@ function wr_clients_client(): array
     return ['ok' => true, 'id' => $id, 'action' => $action, 'compte' => $r['compte'] ?? null];
 }
 
-/** POST /dashboard/clients/tva {shop, tva} — la TVA vue par TF Buddy (client existant, rattaché ?), sinon par VIES. */
+/**
+ * La réponse de la vérification de TVA avec la fiche officielle de la BCE : son nom et son adresse passent devant, le
+ * téléphone et l'e-mail connus de TF Buddy restent. `tvaConfirmee` (VIES) ne change pas : la BCE ne confirme pas une TVA.
+ */
+function pclAvecBce(array $rep, ?array $bce): array
+{
+    if ($bce === null) { return $rep; }
+    $actuel = array_filter((array) $rep['societe'], static fn ($v) => $v !== null && $v !== '');
+    $contact = array_intersect_key($actuel, array_flip(['phone', 'email']));
+    $officiel = array_filter(array_diff_key($bce, ['active' => 1]), static fn ($v) => $v !== '');
+    return ['trouve' => true, 'source' => 'BCE', 'inactive' => !$bce['active'],
+        'societe' => $contact + $officiel + $actuel] + $rep;
+}
+
+/** POST /dashboard/clients/tva {shop, tva} — la TVA vue par TF Buddy (client existant, rattaché ?), sinon par VIES. Pour une
+ *  entreprise belge, la BCE donne le nom et l'adresse officiels (pclAvecBce). */
 function wr_clients_tva(): array
 {
     $b = body();
     $shop = pclShop($b);
-    $tva = strtoupper(preg_replace('/[\s.\-]+/', '', pclTexte($b['tva'] ?? '')));
+    $tva = BelgianCompanyRegister::vat(pclTexte($b['tva'] ?? ''));
     if ($shop <= 0) { http_response_code(400); return ['error' => 'shop manquant']; }
     if (!preg_match('/^[A-Z]{2}[0-9A-Z]{6,14}$/', $tva)) { http_response_code(422); return ['error' => 'un numéro de TVA (BE0123456789) est attendu']; }
     // rafraîchir une fiche qui existe. Rien ne s'écrit ici : l'écran remplit les champs, « Enregistrer » les envoie.
     if (!empty($b['vies'])) {
+        $bce = ShopDashboard::companies()->find($tva);
+        if ($bce !== null) { return pclAvecBce(['ok' => true, 'tva' => $tva, 'existe' => false, 'rattache' => false, 'societe' => [], 'tvaConfirmee' => null], $bce); }
         $vf = pclTf('POST', '/panel/shops/' . $shop . '/b2b/clients/vies-fetch', ['vat_number' => $tva]);
         if ($vf['code'] >= 200 && $vf['code'] < 300 && is_array($vf['corps'])) {
             $c = $vf['corps'];
@@ -934,18 +952,24 @@ function wr_clients_tva(): array
         return ['error' => 'VIES ne répond pas (' . pclMotif($vf) . ' ; ' . pclMotif($v) . ')'];
     }
     $r = pclTf('POST', '/shops/' . $shop . '/clients/vat-lookup', ['vat_number' => $tva]);
+    $bce = ShopDashboard::companies()->find($tva);
     if (($r['code'] >= 200 && $r['code'] < 300 || $r['code'] === 404) && is_array($r['corps']) && array_key_exists('found', $r['corps'])) {
         $d = is_array($r['corps']['data'] ?? null) ? pclPropre($r['corps']['data']) : [];
-        return ['ok' => true, 'tva' => $tva, 'trouve' => !empty($r['corps']['found']), 'source' => pclTexte($r['corps']['source'] ?? ''),
+        $vies = strtolower(pclTexte($r['corps']['source'] ?? '')) === 'vies';
+        return pclAvecBce(['ok' => true, 'tva' => $tva, 'trouve' => !empty($r['corps']['found']), 'source' => pclTexte($r['corps']['source'] ?? ''),
             'existe' => !empty($r['corps']['client_exists']), 'rattache' => !empty($r['corps']['assigned_to_shop']),
-            'societe' => array_intersect_key($d, array_flip(['id', 'company_name', 'name', 'tax_number', 'street', 'street_number', 'city', 'zip', 'phone', 'email']))];
+            'societe' => array_intersect_key($d, array_flip(['id', 'company_name', 'name', 'tax_number', 'street', 'street_number', 'city', 'zip', 'phone', 'email'])),
+            // Un client déjà connu de TF Buddy n'est pas revérifié par VIES : rien n'est dit de sa TVA.
+            'tvaConfirmee' => empty($r['corps']['found']) ? false : ($vies ? true : null)], $bce);
     }
     $v = pclTf('POST', '/vies/lookup', ['vat_number' => $tva]);
     if (($v['code'] >= 200 && $v['code'] < 300 || $v['code'] === 404) && is_array($v['corps'])) {
         $d = is_array($v['corps']['data'] ?? null) ? pclPropre($v['corps']['data']) : [];
-        return ['ok' => true, 'tva' => $tva, 'trouve' => !empty($v['corps']['valid']), 'source' => 'vies', 'existe' => false, 'rattache' => false,
-            'societe' => ['company_name' => $d['name'] ?? null] + array_intersect_key($d, array_flip(['tax_number', 'street', 'street_number', 'city', 'zip', 'phone', 'email']))];
+        return pclAvecBce(['ok' => true, 'tva' => $tva, 'trouve' => !empty($v['corps']['valid']), 'source' => 'vies', 'existe' => false, 'rattache' => false,
+            'societe' => ['company_name' => $d['name'] ?? null] + array_intersect_key($d, array_flip(['tax_number', 'street', 'street_number', 'city', 'zip', 'phone', 'email'])),
+            'tvaConfirmee' => !empty($v['corps']['valid'])], $bce);
     }
+    if ($bce !== null) { return pclAvecBce(['ok' => true, 'tva' => $tva, 'existe' => false, 'rattache' => false, 'societe' => [], 'tvaConfirmee' => null], $bce); }
     http_response_code(502);
     return ['error' => 'la TVA ne se vérifie pas (' . pclMotif($r) . ' ; VIES : ' . pclMotif($v) . ')'];
 }

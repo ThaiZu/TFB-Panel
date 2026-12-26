@@ -5,6 +5,7 @@ use App\User\Controllers\Controller;
 use App\User\Services\ShopDashboard\ShopDashboardScreen;
 use App\User\Services\B2B\B2BClientAttributesService;
 use App\User\Services\B2B\B2BClientService;
+use App\User\Services\B2B\BelgianCompanyRegister;
 use GlobalRegistry;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -283,7 +284,7 @@ class ClientController extends Controller
     }
 
     /**
-     * AJAX POST: pobiera dane klienta WYŁĄCZNIE z VIES.
+     * AJAX POST: pobiera oficjalne dane firmy (rejestr BCE dla firm belgijskich, inaczej VIES).
      * Używane do weryfikacji / odświeżenia danych istniejącego klienta.
      * Body JSON: { "vat_number": "PL1234567890" }
      */
@@ -318,7 +319,7 @@ class ClientController extends Controller
         }
         $request   = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
         $data      = $this->getJson($request);
-        $vatNumber = trim($data['vat_number'] ?? '');
+        $vatNumber = BelgianCompanyRegister::vat(trim($data['vat_number'] ?? ''));
         if (empty($vatNumber)) {
             $this->json(['success' => false, 'message' => panelMessage('vat_required')], 422)->send();
             return;
@@ -343,7 +344,7 @@ class ClientController extends Controller
         }
         $request   = \Symfony\Component\HttpFoundation\Request::createFromGlobals();
         $data      = $this->getJson($request);
-        $vatNumber = trim($data['vat_number'] ?? '');
+        $vatNumber = BelgianCompanyRegister::vat(trim($data['vat_number'] ?? ''));
         if (empty($vatNumber)) {
             $this->json(['success' => false, 'message' => panelMessage('vat_required')], 422)->send();
             return;

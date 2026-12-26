@@ -583,10 +583,11 @@
   function viesBloc(m) {
     const v = m.vies;
     if (!String(m.f.tax_number || '').trim()) { return m.f.b2b ? 'Un compte B2B facture la société : son n° de TVA est attendu.' : ''; }
-    if (!v) { return `<button type="button" class="linklike" data-act="m-vies">Vérifier la TVA (VIES)</button>`; }
+    if (!v) { return `<button type="button" class="linklike" data-act="m-vies">Vérifier la TVA</button>`; }
     if (v.lecture) { return 'Vérification de la TVA…'; }
     if (v.err) { return `<span class="ml-ko">${esc(v.err)}</span>`; }
-    return v.trouve ? `<span class="ml-ok">TVA valide${v.nom ? ' : ' + esc(v.nom) : ''}</span>${v.rempli ? ' · les champs vides de la société sont remplis' : ''}` : '<span class="ml-ko">TVA inconnue de VIES : vérifiez le numéro.</span>';
+    if (v.inactive) { return `<span class="ml-ko">${esc(v.nom)} : cette entreprise n’est plus active selon la BCE.</span>`; }
+    return v.trouve ? `<span class="ml-ok">${v.valide ? 'TVA valide' : 'Société trouvée'}${v.nom ? ' : ' + esc(v.nom) : ''}</span>${v.rempli ? ' · les champs vides de la société sont remplis' : ''}${v.valide === false ? ' · <span class="ml-ko">TVA inconnue de VIES</span>' : ''}` : '<span class="ml-ko">Introuvable : vérifiez le numéro.</span>';
   }
   function verifierTva() {
     const m = st.mo; if (!m || m.type !== 'membre') { return; }
@@ -596,7 +597,9 @@
       const S = d.societe || {}, map = { company_name: S.company_name || S.name, street: S.street, street_number: S.street_number, zip: S.zip, city: S.city };
       let rempli = false;
       if (d.trouve) { Object.entries(map).forEach(([k, v]) => { if (v && !String(m.f[k] || '').trim()) { m.f[k] = String(v); rempli = true; } }); }
-      m.vies = { trouve: !!d.trouve, nom: map.company_name || '', rempli }; rendre();
+      if (d.trouve && d.tva) { m.f.tax_number = d.tva; }
+      // `valide` : confirmée par VIES (ou client de TF Buddy) ; la BCE seule ne confirme pas une TVA.
+      m.vies = { trouve: !!d.trouve, nom: map.company_name || '', rempli, inactive: !!d.inactive, valide: d.source === 'BCE' ? d.tvaConfirmee : true }; rendre();
     }).catch(e => { if (st.mo === m) { m.vies = { err: e.message }; rendre(); } });
   }
   /** La fiche : les champs changés, puis le compte, puis la livraison au bureau, chacun par sa route. */

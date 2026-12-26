@@ -517,7 +517,7 @@
       const v = m.vies;
       return fen(`Destinataire de la facture ${m.numero}`, `<p class="cai-aide">Le nom, l’adresse et la TVA imprimés sur la facture et envoyés par Peppol. La fiche de l’entreprise ne change pas.</p>
         <div class="fac-fen-champs">${champ('Nom', 'moNom', m.nom, ' maxlength="200"')}${champ('Adresse', 'moA1', m.adresse1, ' maxlength="200" placeholder="Rue et numéro"')}${champ('', 'moA2', m.adresse2, ' maxlength="200" placeholder="Code postal et ville" aria-label="Code postal et ville"')}
-        <div class="fac-tva">${champ('TVA', 'moTva', m.tva, ' maxlength="30" placeholder="BE0123456789"')}<button type="button" class="btn btn--sm btn--ghost" data-act="dest-vies"${v && v.busy ? ' disabled' : ''}>Vérifier (VIES)</button></div>
+        <div class="fac-tva">${champ('TVA', 'moTva', m.tva, ' maxlength="30" placeholder="BE0123456789"')}<button type="button" class="btn btn--sm btn--ghost" data-act="dest-vies"${v && v.busy ? ' disabled' : ''}>Vérifier</button></div>
         ${v && (v.texte || v.err) ? `<p class="cai-aide ${v.err ? 'cai-ko' : ''}">${esc(v.err || v.texte)}</p>` : ''}</div>${sansMagasin('corriger une facture')}`, pied('Enregistrer', 'dest-ok', String(m.nom || '').trim() !== ''));
     }
     if (m.type === 'ref') {
@@ -592,7 +592,7 @@
       : { att: `${quoi} ${d.numero} partie vers Peppol : en cours de remise ; l’état se relit dans un instant.` },
     d => { factureChange(id); if (d && (d.incertain || d.etat === 'encours')) { setTimeout(() => factureChange(id), 10000); } }];
   }
-  /** Un appel hors des Factures (la TVA vue par TF Buddy puis VIES, /dashboard/clients/tva : la même que Clients). */
+  /** Un appel hors des Factures (la TVA vue par TF Buddy, la BCE et VIES, /dashboard/clients/tva : la même que Clients). */
   const posterAilleurs = (chemin, corps) => C.entetes().then(h => window.DashTfb.fetch(st.api + chemin, { method: 'POST', credentials: 'same-origin',
     headers: Object.assign({ Accept: 'application/json', 'Content-Type': 'application/json' }, h), body: JSON.stringify(Object.assign({ shop: st.shop }, corps)) })).then(C.json);
   const ticketEnAttente = id => { const t = typeDe(st.onglet), a = st.att[t], D = st.D['tk|' + t + '|' + a.client]; return D && D.ok ? D.tickets.find(x => x.id === id) || null : null; };
@@ -718,11 +718,12 @@
         posterAilleurs('/dashboard/clients/tva', { tva: m.tva }).then(d => {
           if (st.mo !== m) { return; }
           const so = d.societe || {};
-          if (!d.trouve) { m.vies = { err: 'Ce numéro n’est pas connu de VIES.' }; } else {
+          if (!d.trouve) { m.vies = { err: 'Introuvable : vérifiez le numéro.' }; } else {
             if (so.company_name) { m.nom = so.company_name; }
             const rue = [so.street, so.street_number].filter(Boolean).join(' '), ville = [so.zip, so.city].filter(Boolean).join(' ');
             if (rue) { m.adresse1 = rue; } if (ville) { m.adresse2 = ville; } m.tva = d.tva || m.tva;
-            m.vies = { texte: `Trouvée (${d.source === 'vies' ? 'VIES' : 'TF Buddy'}) : ${[so.company_name, rue, ville].filter(Boolean).join(', ')}.` };
+            m.vies = { texte: `Trouvée (${d.source === 'vies' ? 'VIES' : d.source === 'BCE' ? 'BCE' : 'TF Buddy'}) : ${[so.company_name, rue, ville].filter(Boolean).join(', ')}.${d.tvaConfirmee === false ? ' TVA inconnue de VIES.' : ''}` };
+            if (d.inactive) { m.vies = { err: 'Cette entreprise n’est plus active selon la BCE.' }; }
           }
           rendre();
         }).catch(e => { if (st.mo === m) { m.vies = { err: e.message }; rendre(); } });
