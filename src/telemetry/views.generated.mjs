@@ -115,6 +115,7 @@ export const VIEW_IDS = Object.freeze([
   "layouts/operations",
   "layouts/pwa/pwa_head_meta",
   "layouts/pwa/pwa_sw",
+  "layouts/pwa/shop_phone",
   "layouts/shop_operations",
   "login/login",
   "login/panel_auth",
