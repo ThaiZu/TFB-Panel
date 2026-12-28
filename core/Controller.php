@@ -107,6 +107,7 @@ class Controller
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
         $data['dashboardShell'] = \App\User\Core\PanelDashboard::enabled($data['appMode']);
+        $data['phoneShell'] = \App\User\Core\PanelDashboard::phoneFor($data['appMode'], $langCode, $user ? (int)$user->getIdShop() : 0);
         // Unités de TF Buddy (polonais) traduites dans la langue de la page : filtre Twig « unit », window.panelUnit en JS.
         $data['unitLabels'] = \App\User\Core\UnitLabel::labels($data['translations'] ?? []);
         $data['autoReplenishment'] = class_exists(\App\User\Core\AutoReplenishment::class) && \App\User\Core\AutoReplenishment::enabled($data['appMode']);

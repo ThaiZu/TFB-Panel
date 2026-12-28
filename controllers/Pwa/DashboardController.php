@@ -5,6 +5,7 @@ use App\User\Controllers\Controller;
 use App\User\Services\SalesStatisticsService;
 use App\User\Services\ShopService;
 use App\User\Services\MaterialInventoryService;
+use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 class DashboardController extends Controller
 {
@@ -16,6 +17,7 @@ class DashboardController extends Controller
 
     public function index(): void
     {
+        if ($screen = ShopDashboardScreen::data('phone', 'pdb_ops', ShopDashboardScreen::phonePage($_GET['onglet'] ?? null))) { $this->view('shop-dashboard/index', $screen); return; }
         $date = $this->request['date'] ?? date('Y-m-d');
 
         $data['date']           = $date;

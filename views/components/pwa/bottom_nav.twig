@@ -1,3 +1,11 @@
+{% if phoneShell|default(false) %}
+{# The six tabs of the shop dashboard (public/assets/js/shop-dashboard/phone.js), from the pages that keep their own layout. French, like the dashboard. #}
+<nav class="pwa-bottom-nav" aria-label="Tableau de bord">
+    {% for tab in [['', 'clock', 'Opérationnel'], ['exp', 'bar-chart', 'Exploitation'], ['ctrl', 'camera', 'Contrôle'], ['tach', 'list-check', 'Tâches'], ['sem', 'calendar', 'Semaine'], ['prim', 'award', 'Primes']] %}
+    <a href="{{ root }}/pwa{{ tab[0] ? '?onglet=' ~ tab[0] : '' }}" class="pwa-nav-item"><i class="bi bi-{{ tab[1] }}"></i><span>{{ tab[2] }}</span></a>
+    {% endfor %}
+</nav>
+{% else %}
 <nav class="pwa-bottom-nav">
     <a href="{{ root }}/pwa"
        class="pwa-nav-item {% if active == 'dashboard' %}active{% endif %}">
@@ -29,3 +37,4 @@
         <i class="bi bi-trophy"></i>
         <span>{{ translations.nav_insight|default('Sieć') }}</span>
     </a></nav>
+{% endif %}

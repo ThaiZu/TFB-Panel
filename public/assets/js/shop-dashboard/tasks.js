@@ -9,7 +9,9 @@
   const garde = cle => { try { return localStorage.getItem(cle) === '1'; } catch (e) { return false; } };
   const S = { shop: null, nom: '', api: '', vue: 'taches', date: AUJ, lu: null, aux: {}, auxLu: {}, enCours: {}, err: {},
     tjQ: '', tjOuv: {}, tjF: 'tout', tjGuide: garde('db.tjGuide'), tjRT: null, tjRet: null, tjNiv: [],
-    cqVoir: null, cqFiltre: 'tout', cqTente: {}, soir: false, retour: null };
+    cqVoir: null, cqFiltre: 'tout', cqTente: {}, soir: false, retour: null,
+    /** On a phone (phone.js): its page (tach, ctrl), what draws it, and what follows its date. */
+    tel: null };
   const etroit = window.matchMedia('(max-width: 760px)');
 
   const nf = (n, d) => Number(n).toLocaleString('fr-BE', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -430,6 +432,7 @@
   function charger(force) {
     lireAux(cleTJ(S.date), cheminTJ(S.date), force);
     lireAux(cleCQ(), cheminCQ(), force);
+    if (S.tel && S.tel.vue() === 'ctrl') { rendre(); return; }
     if (S.date === AUJ) { lire('/dashboard/taches/retard').then(d => { S.tjRet = d; delete S.err.retard; }, e => { S.err.retard = e.message; }).then(rendre); }
     tjSemaine().filter(d => d !== S.date && d <= AUJ).forEach(d => lireAux(cleTJ(d), cheminTJ(d), force && d === AUJ));
     tjRechercheCharger();
@@ -442,6 +445,7 @@
     S.date = d > AUJ ? AUJ : d; S.cqVoir = null; S.lu = null;
     const u = new URL(window.location.href); if (S.date === AUJ) { u.searchParams.delete('date'); } else { u.searchParams.set('date', S.date); }
     window.history.replaceState(null, '', u);
+    if (S.tel) { S.tel.date(S.date); }
     charger(false);
   }
   function plus(n) { const t = new Date(S.date + 'T12:00:00'); t.setDate(t.getDate() + n); changerDate(iso(t)); }
@@ -457,14 +461,15 @@
     if (dedans && a.id === 'db-date' && a.value && a.value !== S.date) { return; }
     // The same control keeps the focus, and the search its cursor, from one drawing to the next.
     const repere = dedans ? [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
-    const curseur = dedans && a.dataset.tjq ? a.selectionStart : null, mob = etroit.matches;
-    $.innerHTML = outils() + `<div class="${mob ? 'tj-mob' : ''}">${rendTachesMag(mob)}</div>${annonceControle}${cqLoupe(mob)}${S.soir ? rvApercu() : ''}`;
+    const curseur = dedans && a.dataset.tjq ? a.selectionStart : null, mob = !!S.tel || etroit.matches;
+    $.innerHTML = S.tel ? S.tel.page() + cqLoupe(true) + (S.soir ? rvApercu() : '') : outils() + `<div class="${mob ? 'tj-mob' : ''}">${rendTachesMag(mob)}</div>${annonceControle}${cqLoupe(mob)}${S.soir ? rvApercu() : ''}`;
     if (repere) { const x = $.querySelector(repere); if (x) { x.focus({ preventScroll: true }); if (curseur !== null) { x.setSelectionRange(curseur, curseur); } } }
     const ba = $.querySelector('#db-cqba'), on = ba && ba.querySelector('.on');
     if (on) { ba.scrollLeft = on.offsetLeft - ba.clientWidth / 2 + on.clientWidth / 2; }
     const ouvert = $.querySelector('.db-cql,.sd-rv');
     document.documentElement.classList.toggle('db-cq-ouvert', !!ouvert);
     if (ouvert && !ouvert.contains(document.activeElement)) { ouvert.querySelector('button.x,button.rv-x').focus({ preventScroll: true }); }
+    if (S.tel) { S.tel.apres(); }
   }
 
   /* Gestures */
@@ -520,15 +525,17 @@
     $.addEventListener('error', ev => { if (ev.target.dataset && ev.target.dataset.cqimg) { ev.target.parentNode.classList.add('perdue'); ev.target.remove(); cqRelire(); } }, true);
     document.addEventListener('keydown', touche);
     etroit.addEventListener('change', rendre);
-    setInterval(() => { if (S.date === AUJ && !document.hidden && !S.cqVoir && !S.soir) { charger(true); } }, 300000);
+    setInterval(() => { if (S.date === AUJ && !document.hidden && !S.cqVoir && !S.soir && $.isConnected) { charger(true); } }, 300000);
   }
 
   window.DashTaches = {
     racine(shop, o) {
-      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, date: o.date && o.date <= AUJ ? o.date : AUJ });
-      $.className = 'sd-fig'; $.id = 'dash';
+      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, date: o.date && o.date <= AUJ ? o.date : AUJ, tel: o.tel || null });
+      $.className = S.tel ? 'sd-fig mob' : 'sd-fig'; $.id = S.tel ? '' : 'dash';
       ecouter(); charger(false);
       return $;
     },
+    /** The phone draws its own pages with the same readings and the same pieces. */
+    interne: { S, cleTJ, tjPct, tjCouleur, hhmm, cqListe, cqPhoto, cqNom, cqQuand, annonceControle, rendTachesMag, charger, changerDate, rendre },
   };
 })();

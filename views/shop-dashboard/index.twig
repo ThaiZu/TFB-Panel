@@ -1,11 +1,11 @@
-{% extends 'layouts/franchise_ui.twig' %}
+{% extends phone|default(false) ? 'layouts/pwa/shop_phone.twig' : 'layouts/franchise_ui.twig' %}
 {% block title %}{{ translations[screenTitle] }}{% endblock %}
 {% block page_heading %}<h1>{{ translations[screenTitle] }}</h1>{% endblock %}
 {% block page_styles %}{{ parent() }}
 {% for style in screenStyles %}<link rel="stylesheet" href="{{ root }}/assets/{{ style }}">
 {% endfor %}{% endblock %}
 {% block content %}
-<div id="sd" data-shop-name="{{ shopContext.shop_name|default('') }}"{% if screenConfig.tabs %} data-tabs{% endif %}>
+<div id="sd" data-shop-name="{{ shopContext.shop_name|default('') }}" data-title="{{ translations[screenTitle] }}"{% if screenConfig.tabs %} data-tabs{% endif %}>
     <div data-sd-screen><p class="sd-wait">{{ translations.pdb_loading }}</p></div>
     {% if screenClassic %}<p class="sd-classic"><a href="?{{ screenClassic }}">{{ translations.pdb_previous_page }}</a></p>{% endif %}
 </div>

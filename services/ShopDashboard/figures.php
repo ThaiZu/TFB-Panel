@@ -100,6 +100,7 @@ function figureRoute(string $method, string $path): ?array
     return match ($path) {
         '/exploitation/jour' => ep_exploitation_jour($s),
         '/exploitation/periode' => ep_exploitation_periode($s),
+        '/exploitation/semaine-jours' => ep_exploitation_semaine_jours($s),
         '/exploitation/rentabilite' => ep_exploitation_rentabilite($s),
         '/exploitation/equipe-heures' => ep_exploitation_equipe_heures($s),
         '/exploitation/canaux' => ep_exploitation_canaux($s),

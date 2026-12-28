@@ -45,7 +45,12 @@ final class ShopDashboardScreen
         'order-form' => ['order-form'],
         'cards' => ['cards'],
         'previews' => ['previews'],
+        'phone' => ['figures', 'tasks', 'previews'],
     ];
+    /** The screens the phone opens besides its own six tabs; the others keep their previous page there. */
+    private const ON_PHONE = ['phone', 'orders', 'deliveries', 'clients', 'products', 'analysis', 'till', 'webshop', 'royalties', 'support', 'complaints', 'stock'];
+    /** The six tabs of the phone. */
+    public const PHONE_PAGES = ['ops', 'exp', 'ctrl', 'tach', 'sem', 'prim'];
     /** Pages without a previous version in the Panel; the day keeps its own. */
     private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement', 'besoins'];
     private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'previews'];
@@ -86,7 +91,9 @@ final class ShopDashboardScreen
     {
         $user = GlobalRegistry::get('user');
         $shop = is_object($user) && method_exists($user, 'getIdShop') ? (int)$user->getIdShop() : 0;
-        if (!PanelDashboard::enabled(GlobalRegistry::get('appMode') ?? 'panel') || $shop <= 0 || isset($_GET['classic'])
+        $mode = GlobalRegistry::get('appMode') ?? 'panel';
+        $phone = PanelDashboard::phone($mode) && in_array($screen, self::ON_PHONE, true);
+        if (!($phone || PanelDashboard::enabled($mode)) || $shop <= 0 || isset($_GET['classic'])
             || array_intersect_key($_GET, array_flip(self::PREVIOUS_FILTERS)) !== []
             || !str_starts_with(strtolower((string)GlobalRegistry::get('lang_code')), 'fr')) return null;
 
@@ -97,18 +104,19 @@ final class ShopDashboardScreen
             => $file . '?v=' . substr(hash_file('sha256', __DIR__ . '/../../public/assets/' . $file), 0, 12), $files);
         return [
             'screenTitle' => $title,
-            'screenStyles' => $assets(self::ASSETS),
+            'phone' => $phone,
+            'screenStyles' => $assets([...self::ASSETS, ...($phone ? ['css/shop-dashboard/phone.css'] : [])]),
             'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js', 'js/webshop-products.js'] : []),
-                ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen]])]),
+                ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen], ...($phone ? ['phone'] : [])])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
             'screenClassic' => in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
             'screenConfig' => [
-                'screen' => $screen, 'page' => $page, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
+                'screen' => $screen, 'page' => $page, 'phone' => $phone, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
                 'date' => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : null,
                 'route' => is_string($route) && preg_match('/^[1-9]\d{0,9}$/D', $route) ? (int)$route : null,
                 'new' => isset($_GET['new']),
                 'api' => ROOT . '/ajax/shop-dashboard',
-                'urls' => ['commandes' => ROOT . '/client-orders', 'tournees' => ROOT . '/client-orders/delivery-routes?tab=tournees',
+                'urls' => ($phone ? self::phoneUrls() : []) + ['commandes' => ROOT . '/client-orders', 'tournees' => ROOT . '/client-orders/delivery-routes?tab=tournees',
                     'caisse' => ROOT . '/sales-corrections', 'tickets' => ROOT . '/transactions', 'clients' => ROOT . '/b2b/clients',
                     'offres' => ROOT . '/Offer/manage', 'factures' => ROOT . '/invoices/generated', 'boutique' => ROOT . '/webshop/settings',
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
@@ -122,6 +130,21 @@ final class ShopDashboardScreen
                     ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
             ],
         ];
+    }
+
+    /** The tab a link asks for; the day in progress otherwise. */
+    public static function phonePage(mixed $tab): string
+    {
+        return in_array($tab, self::PHONE_PAGES, true) ? $tab : 'ops';
+    }
+
+    /** On a phone the tasks and the bonuses are tabs, and the pages of the application stay reachable. */
+    private static function phoneUrls(): array
+    {
+        return array_map(static fn(string $url): string => ROOT . $url, ['telephone' => '/pwa', 'taches' => '/pwa?onglet=tach', 'primes' => '/pwa?onglet=prim',
+            'produits' => '/products/price-list', 'bureaux' => '/client-orders/delivery-routes?tab=offices', 'redevances' => '/royalties', 'demandes' => '/cases/requests',
+            'horaires' => '/pwa/schedule', 'employes' => '/pwa/employees', 'notifications' => '/pwa/notifications', 'reseau' => '/pwa/insight', 'profil' => '/pwa/me',
+            'sortie' => '/Auth/logout', 'ordinateur' => '/statistics/sales']);
     }
 
     public static function deliveries(mixed $tab): ?array

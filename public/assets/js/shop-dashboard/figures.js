@@ -14,7 +14,9 @@
     calVal: garde('db.calVal', ['att', 'cli'], 'ca'), opPro: garde('db.opPro', ['combi'], 'sep'), tmSeuil: +garde('db.tmSeuil', ['5', '15'], '10'),
     s12m: undefined, anm: undefined,
     stockOuvert: false, invOuvert: false, proOuvert: false, coCanal: null, anQ: null, anPli: {},
-    opVitTout: false, opVie: 'S', opOuv: {}, eqOuvert: false, eqSel: null, eqDeplie: null };
+    opVitTout: false, opVie: 'S', opOuv: {}, eqOuvert: false, eqSel: null, eqDeplie: null,
+    /** On a phone (phone.js): what draws the page, and what follows its date. */
+    tel: null };
   const nomShop = () => S.nom;
   const annonce = (titre, texte) => `<section class="card sd-soon-card" aria-disabled="true"><h2>${titre} <small>en construction</small></h2><p>${texte}</p></section>`;
 
@@ -1251,7 +1253,8 @@
     };
     const deplie = l => {
       if (l.hors || !l.srv) { return ''; }
-      lireAux(cleEqh, '/exploitation/equipe-heures?shop=' + encodeURIComponent(S.shop) + '&date=' + S.date);
+      // A refusal stays on the screen until « Relire »: asking again at each drawing would never stop.
+      if (!S.err[cleEqh]) lireAux(cleEqh, '/exploitation/equipe-heures?shop=' + encodeURIComponent(S.shop) + '&date=' + S.date);
       const HD = S.aux[cleEqh];
       const corps = (() => {
         if (!HD) { return `<div class="db-mini" style="padding:8px 0">${S.err[cleEqh] ? esc(S.err[cleEqh]) : 'lecture des tickets du jour…'}</div>`; }
@@ -2722,13 +2725,19 @@
       lireAux(cleAnN1(), cheminAnN1(), force);
       rendre(); return;
     }
+    if (S.tel && vue === 'semaine') {
+      prendre(S.res, cleRes(), '/exploitation/periode?vue=semaine&date=' + S.date, force);
+      lireAux('semJ|' + bornes()[0], '/exploitation/semaine-jours?date=' + S.date, force);
+      lireAux(cleInv(), cheminInv(), force);
+      rendre(); return;
+    }
     // The result and the sales first: a browser opens six connections, the others wait behind them.
     if (vue === 'ops') { lireJour(force); } else { prendre(S.res, cleRes(), '/exploitation/periode?vue=' + vue + '&date=' + S.date, force); }
     prendre(S.st, cleSt(), '/ventes/stats?shop=' + shop + '&vue=' + (vue === 'ops' ? 'jour' : vue) + '&date=' + dateH(), force,
       d => { if (S.heure === null && d.meilleure) { S.heure = d.meilleure.h; } });
     if (S.cVue === 'promo') { lirePromo(force); }
     if (vue === 'mois') { lireAux(clePerf(), cheminPerf(), force); }
-    else { [...new Set((vue === 'semaine' ? friseSemaines().flat() : friseJours()).map(d => d.slice(0, 7)))].filter(ym => ym <= AUJ.slice(0, 7))
+    else if (!S.tel) { [...new Set((vue === 'semaine' ? friseSemaines().flat() : friseJours()).map(d => d.slice(0, 7)))].filter(ym => ym <= AUJ.slice(0, 7))
       .forEach(ym => lireAux('frJ|' + ym, '/exploitation/periode?vue=mois&projection=calendar&date=' + finMois(ym), force)); }
     lireAux(cleCanaux(), cheminCanaux(), force);
     lireAux(cleInv(), cheminInv(), force);
@@ -2751,6 +2760,7 @@
     S.date = d; S.heure = null; S.jourH = null; S.eqSel = null; S.eqDeplie = null;
     const u = new URL(window.location.href); if (d === AUJ) { u.searchParams.delete('date'); } else { u.searchParams.set('date', d); }
     window.history.replaceState(null, '', u);
+    if (S.tel) { S.tel.date(d); }
     charger(false);
   }
   function pas(n) {
@@ -2783,7 +2793,7 @@
     // The same control keeps the focus from one drawing to the next.
     const repere = a && $.contains(a) ? [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
     const defil = [...$.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r')].map(x => x.scrollLeft);
-    $.innerHTML = outils() + friseHtml() + corps();
+    $.innerHTML = S.tel ? S.tel.page() : outils() + friseHtml() + corps();
     $.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r').forEach((x, i) => { if (defil[i]) { x.scrollLeft = defil[i]; } });
     const frise = $.querySelector('.fr-r'), choisi = frise && frise.querySelector('.fr-c.on');
     if (choisi && !defil[0]) { frise.scrollLeft += choisi.getBoundingClientRect().left - frise.getBoundingClientRect().left - (frise.clientWidth - choisi.offsetWidth) / 2; }
@@ -2792,6 +2802,7 @@
     $.querySelectorAll('details[data-acpo]').forEach(d => d.addEventListener('toggle', () => { S.cOuv['acp:' + d.dataset.acpo] = d.open; }));
     if (S.stk) { stkRendre(); }
     if (S.pd) { pdRendre(); }
+    if (S.tel) { S.tel.apres(); }
   }
 
   /* Gestures */
@@ -2853,17 +2864,20 @@
     });
     $.addEventListener('change', ev => { if (ev.target.id === 'db-date') { changerDate(ev.target.value); } });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (S.stk) { stkFermer(); } else if (S.pd) { pdFermer(); } } });
-    const relire = vues => { if (vues.includes(S.vue) && S.date === AUJ && !document.hidden && !S.stk) { charger(true); } };
+    const relire = vues => { if (vues.includes(S.vue) && S.date === AUJ && !document.hidden && !S.stk && $.isConnected) { charger(true); } };
     setInterval(relire, 120000, ['ops']); setInterval(relire, 600000, ['morts']);
   }
 
   window.DashChiffres = {
-    /** The screen: o.vue (ops, semaine, mois, annee, morts, produits), o.date, o.aller. */
+    /** The screen: o.vue (ops, semaine, mois, annee, morts, produits), o.date, o.aller; o.tel, the page of the phone. */
     racine(shop, o) {
-      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, aller: o.aller, vue: o.vue, date: o.date && o.date <= AUJ ? o.date : AUJ });
-      $.className = 'sd-fig'; $.id = 'dash';
+      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, aller: o.aller, vue: o.vue, date: o.date && o.date <= AUJ ? o.date : AUJ, tel: o.tel || null });
+      $.className = S.tel ? 'sd-fig mob' : 'sd-fig'; $.id = S.tel ? '' : 'dash';
       ecouter(); charger(false);
       return $;
     },
+    /** The phone draws its own pages with the same readings and the same pieces. */
+    interne: { S, AUJ, iso, nf, fE, fU, fP, fS, fN, fSP, fD, sensDe, opMin, opSk, bornes, magasin, panDe, panTxt, persNiveau, cascade, jourPieces, canauxData, invData, invCarte, rendStock, squelette,
+      opDonnees, opDuelBase, opDuelSplit, opDuelHeures, opVitrine, opEquipe, cleOpSuivi, cleRes, cleSt, charger, changerDate, pas, rendre },
   };
 })();
