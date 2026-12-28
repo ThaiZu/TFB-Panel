@@ -124,7 +124,7 @@ function loyaltyProducts(int $shop): array
     static $read = [];
     $today = date('Y-m-d');
     return $read[$shop] ??= array_map(static fn (array $x): array => [(string) $x[0], (string) $x[1]],
-        productSales($shop, ['q' => [dayPlus($today, -90), dayPlus($today, -1)]])['q'] ?? []);
+        productSales($shop, ['q' => [dayPlus($today, -90), dayPlus($today, -1)]], true)['q'] ?? []);
 }
 
 /** The recognised clients of these days: visits, tickets, amount, orders, families, articles. */

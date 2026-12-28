@@ -84,7 +84,15 @@ function tfaLire(string $chemin, int $timeout = 25): array
 function tfaParallele(array $chemins, int $timeout = 25): array
 {
     if ($chemins === []) { return []; }
-    return array_map(static fn ($r) => $r['success'] ? $r['data'] : null, ShopDashboard::api()->getMany($chemins, $timeout));
+    // Bound the detailed sales exports and multi-period margin reports as well as the dashboard.
+    $parallel = 4;
+    foreach ($chemins as $path) {
+        if (str_contains($path, '/statistics/sales/product-category-groups') || str_contains($path, '/statistics/monthly-summary')) {
+            $parallel = 2;
+            break;
+        }
+    }
+    return array_map(static fn ($r) => $r['success'] ? $r['data'] : null, ShopDashboard::api()->getMany($chemins, $timeout, $parallel));
 }
 
 /** The orders between two collection days: [list, read?, reason]. TF Buddy answers 404 NO_ORDERS… on a day without any. */

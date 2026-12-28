@@ -2663,7 +2663,7 @@
       d => { if (S.heure === null && d.meilleure) { S.heure = d.meilleure.h; } });
     if (vue === 'mois') { lireAux(clePerf(), cheminPerf(), force); }
     else { [...new Set((vue === 'semaine' ? friseSemaines().flat() : friseJours()).map(d => d.slice(0, 7)))].filter(ym => ym <= AUJ.slice(0, 7))
-      .forEach(ym => lireAux('frJ|' + ym, '/exploitation/periode?vue=mois&date=' + finMois(ym), force)); }
+      .forEach(ym => lireAux('frJ|' + ym, '/exploitation/periode?vue=mois&projection=calendar&date=' + finMois(ym), force)); }
     lireAux(cleCanaux(), cheminCanaux(), force);
     lireAux(cleInv(), cheminInv(), force);
     if (vue === 'ops') {

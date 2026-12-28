@@ -37,7 +37,7 @@ function lastWeeks(int $shop): array
 {
     $weeks = array_slice(apTranches(3), -13); $periods = [];
     foreach ($weeks as [$from, $to]) { $periods[$from] = [$from, $to]; }
-    return [$weeks, productSales($shop, $periods)];
+    return [$weeks, productSales($shop, $periods, true)];
 }
 
 /** The frame of an answer week by week. */
