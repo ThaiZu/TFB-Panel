@@ -256,15 +256,19 @@ function periodSales(int $shop, array $periods): array
     foreach ($periods as $k => [$from, $to]) {
         $asked[$k] = ['/shops/' . $shop . '/statistics/sales/kpis?' . http_build_query(['date_from' => $from, 'date_to' => $to]), $to];
     }
-    return keptReadings('period', $asked, static function (array $r): ?array {
-        $o = achObjet($r) ?? [];
-        $n = static function (array $keys) use ($o): ?float { foreach ($keys as $k) { if (is_numeric($o[$k] ?? null)) { return (float) $o[$k]; } } return null; };
-        $ca = $n(['ca', 'total_sales', 'sales', 'turnover']); $tk = $n(['tickets', 'ticket_count', 'transactions_count', 'transactions']);
-        if ($ca === null || $tk === null) { return null; }
-        $q = $n(['products', 'product_count', 'products_count']) ?? (($p = $n(['products_per_ticket', 'products_per_client', 'avg_products_per_transaction'])) !== null ? $p * $tk : null);
-        $b = $n(['b2b_total_sales']); $bn = $n(['b2b_transactions_count']);
-        return ['ca' => round($ca, 2), 'tickets' => (int) $tk, 'articles' => $q === null ? null : round($q, 1), 'pro' => $b === null || $bn === null ? null : round($b, 2), 'proN' => (int) $bn];
-    });
+    return keptReadings('period', $asked, static fn (array $r): ?array => salesKpis($r));
+}
+
+/** The sales of one period as TF Buddy answers them; null when the answer carries no takings or no tickets. */
+function salesKpis(array $r): ?array
+{
+    $o = achObjet($r) ?? [];
+    $n = static function (array $keys) use ($o): ?float { foreach ($keys as $k) { if (is_numeric($o[$k] ?? null)) { return (float) $o[$k]; } } return null; };
+    $ca = $n(['ca', 'total_sales', 'sales', 'turnover']); $tk = $n(['tickets', 'ticket_count', 'transactions_count', 'transactions']);
+    if ($ca === null || $tk === null) { return null; }
+    $q = $n(['products', 'product_count', 'products_count']) ?? (($p = $n(['products_per_ticket', 'products_per_client', 'avg_products_per_transaction'])) !== null ? $p * $tk : null);
+    $b = $n(['b2b_total_sales']); $bn = $n(['b2b_transactions_count']);
+    return ['ca' => round($ca, 2), 'tickets' => (int) $tk, 'articles' => $q === null ? null : round($q, 1), 'pro' => $b === null || $bn === null ? null : round($b, 2), 'proN' => (int) $bn];
 }
 
 /** The monthly revenue target set in TF Buddy, or null. */

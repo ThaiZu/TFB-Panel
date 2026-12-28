@@ -91,6 +91,7 @@ function reportDocument(int $shop): array
         if ($type === 'objectifs-csv') { rptSortieCsv(rptObjectifsCsv($targets), dmFichier('Objectifs', dmCourt($m), $month)); }
         dmSortie(rptDocObjectifs($targets, $m, $month), dmFichier('Objectifs', dmCourt($m), $month), '', 'fr');
     }
+    if (str_starts_with($type, 'comparaison-')) { return comparisonDocument($shop, substr($type, 12)); }
     $error = null;
     $file = rptFichierDe($shop, $type, $_GET, $error);
     if ($file === null) { return fileError(400, (string) $error); }

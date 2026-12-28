@@ -967,10 +967,10 @@ function rptDocMarge(array $V, array $m, string $du, string $au, ?string $choix 
 function rptRoute(string $method, string $path): ?array
 {
     if (!str_starts_with($path, '/dashboard/rapports/')) { return null; }
-    if ($method === 'GET' && preg_match('#^/dashboard/rapports/(jour|mois|objectifs|reseau|reseau/mois|efficacite|marge)$#', $path, $m)) {
+    if ($method === 'GET' && preg_match('#^/dashboard/rapports/(jour|mois|periode|objectifs|reseau|reseau/mois|efficacite|marge)$#', $path, $m)) {
         $shop = achShop();
         if ($shop <= 0) { return achMauvaisShop(); }
-        return match ($m[1]) { 'jour' => ep_rapports_jour($shop), 'mois' => ep_rapports_mois($shop), 'objectifs' => ep_rapports_objectifs($shop),
+        return match ($m[1]) { 'jour' => ep_rapports_jour($shop), 'mois' => ep_rapports_mois($shop), 'periode' => ep_rapports_periode($shop), 'objectifs' => ep_rapports_objectifs($shop),
             'reseau' => ep_rapports_reseau($shop), 'reseau/mois' => ep_rapports_reseau_mois($shop), 'efficacite' => ep_rapports_efficacite($shop), 'marge' => ep_rapports_marge($shop) };
     }
     http_response_code(404);
