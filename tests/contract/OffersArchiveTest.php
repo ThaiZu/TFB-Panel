@@ -117,6 +117,17 @@ $check(array_keys($g) === ['x1', 'x2', 'q1'] && $deals['cadeauxLus'] === true, '
 $check($g['x1']['achat'] === ['qte' => 2, 'p' => [1, 2], 'x' => [], 'c' => []] && $g['x1']['cadeau'] == ['qte' => 1, 'p' => [], 'x' => [4], 'c' => [7], 'type' => 'FREE', 'valeur' => 0.0] && $g['x1']['max'] === null, 'Both sides, no portion: ' . json_encode($g['x1']));
 $check($g['x2']['cadeau']['valeur'] === 50.0 && $g['x2']['max'] === 1 && $g['x2']['du'] === '2026-12-01', 'Read apart, once only');
 $check($g['q1']['achat']['qte'] === 2 && $g['q1']['cadeau']['qte'] === 1 && $g['q1']['cadeau']['p'] === [5], 'Three for two: two bought, one given');
+$check(array_column($deals['autres'], 'non', 'nom') === ['Promo 4' => 'bon à utiliser plus tard', 'Promo 5' => 'forme non reconnue', 'Promo 7' => 'sur des portions', 'Promo 8' => 'forme non reconnue', 'Sans nom' => 'forme non reconnue'], 'The others say why: ' . json_encode($deals['autres']));
+// A promotion tied to a product, in each way TF Buddy may say it.
+foreach ([[2], [['id' => 2]], [['product_id' => 2]], [['id_product' => 2, 'id_product_portion' => null]], [['id' => 901, 'id_product' => 2]]] as $form) {
+    $flat = ['id' => 1, 'name' => 'A', 'status' => 'ACTIVE', 'trigger_quantity' => 2, 'reward_quantity' => 1, 'reward_type' => 'FREE', 'trigger_product_ids' => $form, 'reward_product_ids' => $form];
+    $roles = ['id' => 2, 'name' => 'B', 'status' => 'ACTIVE', 'trigger' => ['quantity' => 2], 'reward' => ['quantity' => 1, 'type' => 'FREE'], 'items' => is_array($form[0]) ? [$form[0] + ['role' => 'trigger_and_reward']] : [['id_product' => 2, 'role' => 'trigger'], ['id_product' => 2, 'role' => 'reward']]];
+    $api->records = ['/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Remise', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => $form]]], $xy . $end => ['items' => [$flat, $roles]]];
+    $deals = SD\ep_offer_deals(3);
+    $check($deals['promos'][0]['p'] === [2] && array_map(static fn (array $g): array => [$g['achat']['p'], $g['cadeau']['p']], $deals['cadeaux']) === [[[2], [2]], [[2], [2]]] && $deals['autres'] === [], 'Tied to a product: ' . json_encode([$form, $deals]));
+}
+$api->records = ['/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Quart', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => [['id_product' => 2, 'id_product_portion' => 9]]]]]];
+$deals = SD\ep_offer_deals(3); $check($deals['promos'] === [] && $deals['autres'] === [['nom' => 'Quart', 'non' => 'sur des portions']], 'A portion is not the whole product');
 $api->records = []; $check(SD\ep_offer_deals(3)['cadeauxLus'] === false, 'Not allowed: said');
 
 // 5c'. The menus of the webshop, put together by dish; as there, the first step is compulsory when none is.
@@ -128,6 +139,11 @@ $_GET = ['produits' => '1,2,6,7,8,1,x'];
 $check(array_map(static fn (array $m): array => array_diff_key($m, ['id' => 0]), SD\ep_offer_deals($shop)['compo']) == [['nom' => 'Menu Lunch', 'etapes' => [['nom' => 'Une boisson', 'requis' => true, 'choix' => [['id' => 3, 'plus' => 1.9]]], ['nom' => 'Dessert', 'requis' => false, 'choix' => [['id' => 5, 'plus' => 1.9]]]],
     'plats' => [['id' => 1, 'prix' => 8.1], ['id' => 2, 'prix' => 14.5]]]], 'The menus of the webshop');
 $_GET = [];
+
+// 5c'''. A menu is written product by product, its name before that of each one.
+$api->records = [];
+[$body, $error] = SD\ocCorps(3, ['nom' => 'Midi', 'lignes' => [['idProduit' => 2, 'nom' => 'Salade', 'menu' => 'Menu Lunch', 'qte' => 2, 'pu' => 12.5, 'remiseValeur' => .07, 'remiseType' => 2], ['idProduit' => 4, 'nom' => 'Bougie', 'qte' => 1, 'pu' => 1]]], true);
+$check($error === null && array_column($body['products'], 'product_name') === ['Menu Lunch · P2', 'P4'] && $body['products'][0]['final_total_price'] === 24.86, 'The menu in the names: ' . json_encode([$error, $body]));
 
 // 5d. The logo of the shop; none for a shop without one, which keeps that of the network.
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';

@@ -500,6 +500,10 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-ph{display:block;flex:none;width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--table-head)}
 #sd .of-pr{display:flex;align-items:center;gap:8px}
 #sd .of-pr .of-in{flex:1;min-width:0}
+#sd .of-menu ul{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;padding:0;list-style:none}
+#sd .of-menu li{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted-2)}
+#sd .of-menu .of-nom{font-weight:600}
+#sd .doc-a4 .of-menu td{border-bottom:0}#sd .doc-a4 .of-menu-l td{padding-top:3px;padding-bottom:3px;border-bottom:0;color:var(--muted-2)}#sd .doc-a4 .of-avec .of-menu-l .of-ph{width:36px;height:36px}
 #sd .of-pr .of-nom{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 #sd .doc-a4 .of-avec .of-ph{width:56px;height:56px}
 #sd .doc-a4 .of-avec :is(th,td):first-child{width:72px}
