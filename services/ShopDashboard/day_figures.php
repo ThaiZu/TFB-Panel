@@ -101,7 +101,7 @@ function daySellers(int $shop, string $day): array
 /** What the last days of the same name sold hour by hour: [hour => average takings]. */
 function hourProfile(int $shop, string $day, int $n = 4): array
 {
-    $sum = []; $days = array_filter(dayHours($shop, sameWeekdays($day, $n)));
+    $sum = []; $days = array_filter(dayHours($shop, sameWeekdays($day, $n), true));
     foreach ($days as $hours) { foreach ($hours as $x) { $sum[$x['h']] = ($sum[$x['h']] ?? 0.0) + $x['ca']; } }
     ksort($sum);
     return [array_map(static fn (float $v): float => round($v / max(1, count($days)), 2), $sum), count($days)];
@@ -113,7 +113,8 @@ function ep_exploitation_jour(int $shop): array
     $day = askedDay(); $today = date('Y-m-d'); $live = $day === $today; $now = date('H:i');
     $refs = sameWeekdays($day, 4); $week = $refs[0];
     $until = $live ? 3600 * (int) date('G') + 60 * (int) date('i') + 59 : 86400;
-    $reports = dayReports($shop, array_merge([$day], $refs));
+    // Only the selected day and last week's comparison need cost data.
+    $reports = dayReports($shop, [$day]);
     $tickets = dayTickets($shop, array_merge([$day], $refs));
     $out = ['date' => $day, 'aujourdhui' => $today, 'estAujourdhui' => $live, 'relu' => $now, 'seuils' => figureThresholds(),
         'reference' => ['libelle' => 'moyenne des ' . count($refs) . ' derniers ' . weekdayName($day, true), 'jours' => $refs,
@@ -130,10 +131,10 @@ function ep_exploitation_jour(int $shop): array
     }
 
     $count = $sum[1] ?? 0;
-    $hours = dayHours($shop, [$day, $week]);
+    $hours = dayHours($shop, [$day], true);
     $products = productSales($shop, ['j' => [$day, $day]])['j'] ?? null;
     $pieces = $products === null ? null : round(array_sum(array_column($products, 2)), 1);
-    $refZ = array_filter(array_map(static fn (string $d) => $reports[$d]['z'] ?? null, $refs));
+    $refZ = array_filter(dashboardReadings($shop, $refs, 'calendar', resZ(...)));
     $refN = array_filter(array_map(static fn (string $d) => isset($tickets[$d]) ? count($tickets[$d]) : null, $refs));
     $mean = static fn (array $v): ?float => $v === [] ? null : array_sum($v) / count($v);
     $gap = static fn (?float $v, ?float $ref): ?float => $v !== null && $ref > 0 ? round(100 * ($v / $ref - 1), 1) : null;
@@ -175,7 +176,7 @@ function ep_exploitation_jour(int $shop): array
             if ($pro) { $byHour[$h]['pro'] += $amount; $byHour[$h]['proN']++; }
         }
         ksort($byHour);
-        $r7 = $reports[$week] ?? null;
+        $r7 = dayReports($shop, [$week])[$week] ?? null;
         $n7 = $cj * (1 - ($r7['tva'] ?? $vat));
         $m7 = $r7['mat'] ?? materialEstimate(productSales($shop, ['s' => [$week, $week]])['s'] ?? null, $n7);
         $week7 = ['date' => $week, 'moment' => $live ? $now : null, 'tickets' => $n, 'ca' => $c, 'ticketsJour' => $nj, 'caJour' => $cj,
@@ -354,13 +355,13 @@ function ep_production_suivi(int $shop): array
     if ($model === null) { http_response_code(502); return ['error' => 'TF Buddy ne rend pas le plan de production (' . pclMotif($r) . ')']; }
     $refs = sameWeekdays($day, 4); $periods = ['j' => [$day, $day]];
     foreach ($refs as $d) { $periods[$d] = [$d, $d]; }
-    $sales = productSales($shop, $periods); $sold = $sales['j'] ?? [];
+    $sales = productSales($shop, $periods, true); $sold = $sales['j'] ?? [];
     $past = array_intersect_key($sales, array_flip($refs));
     [$profile] = hourProfile($shop, $day); $sum = array_sum($profile);
     $hours = $profile === [] ? range(7, 18) : range(min(array_keys($profile)), max(array_keys($profile)));
     $share = []; foreach ($hours as $h) { $share[$h] = $sum > 0 ? ($profile[$h] ?? 0) / $sum : 1 / count($hours); }
     $now = $live ? (float) date('G') + (int) date('i') / 60 : 24.0;
-    $byHour = array_column(dayHours($shop, [$day])[$day] ?? [], 'ca', 'h'); $sumDay = array_sum($byHour);
+    $byHour = array_column(dayHours($shop, [$day], true)[$day] ?? [], 'ca', 'h'); $sumDay = array_sum($byHour);
     $i = (int) date('N', strtotime($day)) - 1; $out = []; $T = ['sorti' => 0, 'vendu' => 0, 'stock' => 0];
     foreach ($model['produits'] as $p) {
         $plan = ptfQuantiteDu($p, $day, $i);

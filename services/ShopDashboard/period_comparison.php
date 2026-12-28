@@ -190,7 +190,7 @@ function comparisonDays(int $shop, array $days, float $until): array
     }
     foreach (array_chunk($missing, 24, true) as $some) {
         if (microtime(true) > $until) { break; }
-        $read = array_map(static fn (array $r): float => (float) $r['z'], dayReports($shop, array_keys($some)));
+        $read = dashboardReadings($shop, array_keys($some), 'calendar', resZ(...));
         $out += $read + comparisonWithoutSale($shop, array_diff_key($some, $read));
     }
     return $out;

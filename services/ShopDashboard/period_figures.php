@@ -21,9 +21,10 @@ function askedPeriod(): array
 /** What each lived day brought: takings with and without VAT, tickets, material, waste, staff, overheads, net. */
 function dayResults(int $shop, array $days, ?array &$unread = null): array
 {
-    $reports = dayReports($shop, $days); $unread = array_values(array_filter($days, static fn ($d) => !isset($reports[$d]))); $hours = dayHours($shop, $days);
+    $reports = dayReports($shop, $days); $unread = array_values(array_filter($days, static fn ($d) => !isset($reports[$d]))); $hours = dayHours($shop, $days, true);
     $first = $days[0]; $last = end($days);
-    $sales = productSales($shop, ['p' => [$first, $last]])['p'] ?? null;
+    $needsEstimate = array_filter($reports, static fn (array $r): bool => $r['z'] > 0 && $r['mat'] === null);
+    $sales = $needsEstimate ? (productSales($shop, ['p' => [$first, $last]])['p'] ?? null) : null;
     $net = 0.0; foreach ($sales ?? [] as $x) { $net += lineNet($x, null); }
     // A day whose recipes are not all costed takes the food cost of the period, measured on the products with a known cost.
     $estimate = materialEstimate($sales, $net); $foodRate = $estimate !== null && $net > 0 ? $estimate / $net : null;
@@ -45,6 +46,22 @@ function ep_exploitation_periode(int $shop): array
     $today = date('Y-m-d'); $all = daysBetween($from, $to); $lived = daysBetween($from, $until);
     $out = ['vue' => $view, 'date' => $day, 'du' => $from, 'au' => $to, 'aujourdhui' => $today, 'jusqua' => $until, 'enCours' => $to >= $today,
         'seuils' => figureThresholds(), 'magasins' => [], 'reseau' => null];
+    // The date strip reads only Z and the target. Avoid payroll, costs, tickets and the period P&L.
+    if (($_GET['projection'] ?? '') === 'calendar') {
+        $takings = dashboardReadings($shop, $lived, 'calendar', resZ(...));
+        if ($lived && !$takings) return notRead('les ventes de cette période');
+        $line = ['shopId' => (string) $shop, 'magasin' => ''];
+        if ($until < $today && !array_filter($takings, static fn ($z) => $z > 0)) {
+            return ['magasins' => [$line + ['ouvert' => false, 'motif' => 'aucune vente lue sur la période']]] + $out;
+        }
+        $targets = resObjectifsJours($shop, $all)['jours'];
+        foreach ($all as $date) {
+            $ca = ($takings[$date] ?? 0) > 0 ? $takings[$date] : null;
+            $line['jours'][] = ['date' => $date, 'objectif' => $targets[$date] ?? null, 'ca' => $ca,
+                'ferme' => $date < $today && $ca === null, 'nonLu' => $date <= $until && !isset($takings[$date])];
+        }
+        return ['magasins' => [$line]] + $out;
+    }
     $D = dayResults($shop, $lived, $unread);
     if ($lived !== [] && count($unread) === count($lived)) { return notRead('les ventes de cette période'); }
     $targets = resObjectifsJours($shop, $all); $T = $targets['jours'];

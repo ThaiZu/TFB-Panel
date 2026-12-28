@@ -207,7 +207,7 @@ function ep_promotions(int $shop): array
     $today = date('Y-m-d');
     $read = tfaParallele(['till' => '/shops/' . $shop . '/scheduled-product-discounts/active', 'web' => '/panel/shops/' . $shop . '/webshop-weekday-discounts']);
     if ($read['till'] === null && $read['web'] === null) { return notRead('les promotions'); }
-    $names = array_map(static fn (array $x): string => $x[0], productSales($shop, ['q' => [dayPlus($today, -90), dayPlus($today, -1)]])['q'] ?? []);
+    $names = array_map(static fn (array $x): string => $x[0], productSales($shop, ['q' => [dayPlus($today, -90), dayPlus($today, -1)]], true)['q'] ?? []);
     $day = static fn (mixed $v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null; $rows = [];
     foreach (achListe($read['till']) as $p) {
         $ids = array_map(static fn ($x): int => is_array($x) ? (int) ($x['id'] ?? $x['product_id'] ?? 0) : (int) $x, (array) ($p['reward_product_ids'] ?? []));

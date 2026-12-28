@@ -31,7 +31,7 @@ function channelOrders(int $shop, string $since): ?array
 /** The till and the webshop day by day: the counter is the till without the orders paid there. */
 function channelDays(int $shop, array $days, array $orders): array
 {
-    $today = date('Y-m-d'); $hours = dayHours($shop, $days); $W = [];
+    $today = date('Y-m-d'); $hours = dayHours($shop, $days, true); $W = [];
     foreach ($orders as $c) {
         if ($c['canal'] === 'compt') { continue; }
         $j = substr($c['quand'], 0, 10); $W[$j] ??= ['cc' => [0, 0.0], 'liv' => [0, 0.0], 'enc' => 0.0];

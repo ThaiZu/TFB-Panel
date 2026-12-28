@@ -62,13 +62,30 @@ function keptReadings(string $kind, array $asked, callable $value, int $timeout 
         $kept = ReadingStore::get($kind . '|' . $path, readingAge($last));
         if ($kept !== null) { $out[$name] = $kept; } else { $missing[$name] = $path; }
     }
-    foreach (tfaParallele($missing, $timeout) as $name => $answer) {
-        $v = is_array($answer) ? $value($answer, (string) $name) : null;
-        if ($v === null) { continue; }
-        $out[$name] = $v;
-        ReadingStore::put($kind . '|' . $missing[$name], $v);
-    }
-    return $out;
+    if (!$missing) return $out;
+    $heavy = in_array($kind, ['products', 'categories', 'months'], true);
+    $read = static function () use ($kind, $value, $asked, $missing, $timeout, $heavy): array {
+        $found = [];
+        if ($heavy) {
+            foreach ($missing as $name => $path) {
+                $cached = ReadingStore::get($kind . '|' . $path, readingAge($asked[$name][1]));
+                if ($cached !== null) {
+                    $found[$name] = $cached;
+                    unset($missing[$name]);
+                }
+            }
+        }
+        if (!$missing) return $found;
+        foreach (tfaParallele($missing, $timeout) as $name => $answer) {
+            if (!is_array($answer)) continue;
+            $v = $value($answer, (string) $name);
+            if ($v === null) continue;
+            $found[$name] = $v;
+            ReadingStore::put($kind . '|' . $missing[$name], $v);
+        }
+        return $found;
+    };
+    return $out + ($heavy ? ReadingStore::sharedRead($kind . '|' . implode('|', $missing), $read) : $read());
 }
 
 /**
@@ -87,6 +104,52 @@ function dailyValues(string $name, int $shop, array $days, callable $path, calla
 }
 
 /**
+ * Request at most one date range per calendar month. Cache each day separately so that
+ * refreshing today does not force the rest of the month to be read again.
+ */
+function dashboardReadings(int $shop, array $days, string $mode, callable $project): array
+{
+    $out = $months = [];
+    $prefix = 'dashboard|' . $shop . '|' . $mode . '|';
+    $today = date('Y-m-d');
+    foreach (array_unique($days) as $day) {
+        if ($day > $today) continue;
+        $cached = ReadingStore::get($prefix . $day, readingAge($day));
+        if ($cached !== null) { $out[$day] = $cached; continue; }
+        $months[substr($day, 0, 7)][] = $day;
+    }
+    foreach ($months as $month => $dates) {
+        $out += ReadingStore::sharedRead($prefix . $month, static function () use ($shop, $mode, $prefix, $dates, $project): array {
+            $found = $missing = [];
+            foreach ($dates as $day) {
+                $cached = ReadingStore::get($prefix . $day, readingAge($day));
+                if ($cached !== null) { $found[$day] = $cached; } else { $missing[] = $day; }
+            }
+            if (!$missing) return $found;
+            $path = '/shops/' . $shop . '/statistics/daily-summary?' . http_build_query([
+                'date' => min($missing), 'through' => max($missing), 'dashboard' => $mode,
+            ]);
+            $answer = ShopDashboard::api()->getMany(['range' => $path], 40, 1)['range'] ?? null;
+            if (empty($answer['success']) || !is_array($answer['data']['days'] ?? null)) return $found;
+            foreach ($missing as $day) {
+                $raw = $answer['data']['days'][$day] ?? null;
+                if (!is_array($raw)) continue;
+                $value = $project($raw);
+                if ($value === null) continue;
+                $found[$day] = $value;
+                ReadingStore::put($prefix . $day, $value);
+            }
+            return $found;
+        });
+    }
+    $ordered = [];
+    foreach ($days as $day) {
+        if (isset($out[$day])) $ordered[$day] = $out[$day];
+    }
+    return $ordered;
+}
+
+/**
  * The day as the till report closes it: takings (« Z », VAT included), VAT part, costs.
  *
  * TF Buddy writes the VAT as « takings × rate » instead of « takings × rate ÷ (1 + rate) »: the part is brought back to
@@ -94,9 +157,12 @@ function dailyValues(string $name, int $shop, array $days, callable $path, calla
  */
 function dayReports(int $shop, array $days): array
 {
-    return dailyValues('day', $shop, $days, static fn (string $d): string => '/shops/' . $shop . '/statistics/daily-summary?date=' . $d,
+    return dashboardReadings($shop, $days, 'days',
         static function (array $r): ?array {
             $o = achObjet($r) ?? [];
+            if (!isset($o['cost_complete'], $o['sales_after_corrections'], $o['tax'])
+                || !array_key_exists('material_cost', $o) || !array_key_exists('employee_cost', $o)
+                || !array_key_exists('shop_cost', $o)) return null;
             $z = resZ($o);
             if ($z === null) { return null; }
             $after = rptM($o['sales_after_corrections'] ?? null) ?? $z; $tax = rptM($o['tax'] ?? null);
@@ -110,7 +176,7 @@ function dayReports(int $shop, array $days): array
 /** The takings of each day, VAT included: the « Z » of the till report. A day without sales is left out. */
 function dailyTakings(int $shop, array $days): array
 {
-    return array_filter(array_map(static fn (array $r): float => $r['z'], dayReports($shop, $days)), static fn (float $v): bool => $v > 0);
+    return array_filter(dashboardReadings($shop, $days, 'calendar', resZ(...)), static fn (float $v): bool => $v > 0);
 }
 
 /** The tickets of each day, sorted: [seconds since midnight, amount, business client?, seller, collected later?]. */
@@ -138,10 +204,15 @@ function tmJours(int $shop, array $days, int $budget = 0): array
 }
 
 /** The day hour by hour: tickets, takings, material, staff cost, people at work. An hour without sales is left out. */
-function dayHours(int $shop, array $days): array
+function dayHours(int $shop, array $days, bool $salesOnly = false): array
 {
-    return dailyValues('hours', $shop, $days, static fn (string $d): string => '/shops/' . $shop . '/statistics/sales/hourly-distribution/' . $d,
-        static function (array $r): array {
+    return dashboardReadings($shop, $days, $salesOnly ? 'turnover-hours' : 'hours',
+        static function (array $r) use ($salesOnly): ?array {
+            if (!array_is_list($r)) return null;
+            foreach ($r as $hour) {
+                if (!isset($hour['hour_from'], $hour['transactions_qty']) || !array_key_exists('income', $hour)
+                    || (!$salesOnly && !array_key_exists('material_cost', $hour))) return null;
+            }
             $out = [];
             foreach (analyseListe($r) as $x) {
                 if (!is_array($x) || !preg_match('/^(\d{1,2})/', (string) ($x['hour_from'] ?? $x['hour'] ?? ''), $m) || (int) $m[1] > 23) { continue; }
@@ -159,11 +230,12 @@ function dayHours(int $shop, array $days): array
  *
  * @param array<string, array{0: string, 1: string}> $periods
  */
-function productSales(int $shop, array $periods): array
+function productSales(int $shop, array $periods, bool $quantitiesOnly = false): array
 {
     $asked = [];
     foreach ($periods as $k => [$from, $to]) {
-        $asked[$k] = ['/shops/' . $shop . '/statistics/sales/product-category-groups?' . http_build_query(['date_from' => $from, 'date_to' => $to]), $to];
+        $asked[$k] = ['/shops/' . $shop . '/statistics/sales/product-category-groups?' . http_build_query(['date_from' => $from, 'date_to' => $to,
+            'projection' => $quantitiesOnly ? 'quantities' : null]), $to];
     }
     return keptReadings('products', $asked, static function (array $r): array {
         $out = apCondense($r); $known = [];
@@ -197,7 +269,7 @@ function svGroupes(): array
     if ($out !== null) { return $out; }
     $out = [];
     $today = date('Y-m-d');
-    foreach (productSales(ShopDashboard::shop(), ['q' => [dayPlus($today, -90), dayPlus($today, -1)]])['q'] ?? [] as $x) {
+    foreach (productSales(ShopDashboard::shop(), ['q' => [dayPlus($today, -90), dayPlus($today, -1)]], true)['q'] ?? [] as $x) {
         if (($x[6] ?? '') !== '' && $x[1] !== '') { $out[$x[1]] = $x[6]; }
     }
     return $out;

@@ -56,7 +56,7 @@ function needsAsked(array $q): array
 function needsSales(int $shop, array $days, float $until): array
 {
     $out = []; $missing = [];
-    $path = static fn (string $d): string => '/shops/' . $shop . '/statistics/sales/product-category-groups?' . http_build_query(['date_from' => $d, 'date_to' => $d]);
+    $path = static fn (string $d): string => '/shops/' . $shop . '/statistics/sales/product-category-groups?' . http_build_query(['date_from' => $d, 'date_to' => $d, 'projection' => 'quantities']);
     foreach ($days as $d) {
         $kept = ReadingStore::get('needs|' . $path($d), readingAge($d));
         if ($kept !== null) { $out[$d] = $kept; } else { $missing[] = $d; }
