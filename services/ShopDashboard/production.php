@@ -734,6 +734,8 @@ function ptfEcrire(int $shop, string $quoi, string $methode, string $chemin, arr
 function ptfRoute(string $method, string $path): ?array
 {
     if (!str_starts_with($path, '/dashboard/production/')) { return null; }
+    if ($method === 'GET' && $path === '/dashboard/production/besoins') { return ep_production_besoins(ShopDashboard::shop()); }
+    if ($method === 'GET' && $path === '/dashboard/production/besoins/document') { return needsDocument(ShopDashboard::shop()); }
     if ($method === 'GET' && preg_match('#^/dashboard/production/(modele|suggestions|retours|ventes|registre)$#', $path, $m)) {
         $shop = achShop();
         if ($shop <= 0) { return achMauvaisShop(); }

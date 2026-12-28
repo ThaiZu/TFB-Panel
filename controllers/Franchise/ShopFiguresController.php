@@ -7,7 +7,7 @@ use App\User\Controllers\Controller;
 use App\User\Services\ShopDashboard\ShopDashboardScreen;
 
 /**
- * Pages that exist only in the new shell: figures by period, idle times, sales analysis, product growth, QR codes, tasks of the day, action plan, Monday briefing, loyalty,
+ * Pages that exist only in the new shell: figures by period, idle times, sales analysis, product growth, QR codes, sales and orders for the production, tasks of the day, action plan, Monday briefing, loyalty,
  * promotions, and the pages still to come (absences, rotations, bonuses, cash plan, budget, vault, social networks,
  * catalogue, mailbox, automatic messages, training), the order form and the business card. */
 final class ShopFiguresController extends Controller
@@ -19,6 +19,7 @@ final class ShopFiguresController extends Controller
     public function growth(): void { $this->show('growth', 'pdb_products', 'developpement'); }
     public function analysis(): void { $this->show('analysis', 'pdb_analysis', ''); }
     public function qrCodes(): void { $this->show('qr', 'pdb_qr', ''); }
+    public function productionNeeds(): void { $this->show('production', 'pdb_production', 'besoins'); }
     public function tasks(): void { $this->show('tasks', 'pdb_tasks', ''); }
     public function actionPlan(): void { $this->show('action-plan', 'pdb_actions', ''); }
     public function briefing(): void { $this->show('briefing', 'pdb_briefing', ''); }
