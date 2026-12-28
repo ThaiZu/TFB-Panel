@@ -29,7 +29,7 @@
 
   const st = { shop: null, api: '', el: null, aller: null, nomShop: '', onglet: 'b2b', mode: 'complet', onChange: null, mo: null,
     p: { q: '', filtre: '', compte: '', d: null, err: null, lecture: false, sel: null, fiche: null, ficheErr: null },
-    e: { d: null, err: null, lecture: false, q: '', score: '', ca: '', freq: '', incompl: false, actifs: true, echus: undefined, ana: 'ca', profils: {}, sel: null, fiche: null, ficheErr: null, tri: { k: 'ca12', sens: -1 }, cmd: {}, cmdOuv: null },
+    e: { d: null, err: null, lecture: false, q: '', score: '', ca: '', freq: '', incompl: false, actifs: true, echus: undefined, profils: {}, entre: false, sel: null, fiche: null, ficheErr: null, tri: { k: 'ca12', sens: -1 }, cmd: {}, cmdOuv: null },
     b: { d: null, err: null, lecture: false, q: '', statut: '', sel: null, ong: 'livraison', det: {}, options: null, w: null },
     a: { annee: null, mois: null, d: null, err: null, lecture: false, metrique: 'ventes', anG: null, dG: null } };
 
@@ -84,10 +84,13 @@
       .catch(e => { A.err = e.message; }).finally(() => { A.lecture = false; rendre(); });
   }
   function lireFiche(X, id) {
+    const ent = X === st.e, ouvre = ent && !X.sel;
+    if (ent && X.sel !== id) { X.entre = ouvre; st.b.hautTiroir = ouvre ? null : 0; }
     X.sel = id; X.fiche = null; X.ficheErr = null; rendre();
-    if (X === st.e && X.ana !== 'ca') { lireProfil(id); }
+    if (ouvre) { const x = st.el.querySelector('#pcl-e-x'); if (x) { x.focus({ preventScroll: true }); } }
+    if (ent) { lireProfil(id); }
     // Sur un écran étroit, la fiche est sous la liste : on y descend.
-    if (window.innerWidth <= 1100) { const f = st.el.querySelector('.pcl-fiche'); if (f && f.scrollIntoView) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
+    if (!ent && window.innerWidth <= 1100) { const f = st.el.querySelector('.pcl-fiche'); if (f && f.scrollIntoView) { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }
     return lire('/dashboard/clients/fiche', { id }).then(d => { if (X.sel === id) { X.fiche = d; } })
       .catch(e => { if (X.sel === id) { X.ficheErr = e.message; } }).finally(rendre);
   }
@@ -98,7 +101,7 @@
     const X = T[id] = { reste: null };
     const tour = partiel => lire('/dashboard/clients/profil', partiel ? { id, partiel: 1 } : { id }).then(d => {
       if (d.aLire > 0 && !partiel) {
-        if (E.sel !== id || E.ana === 'ca') { delete T[id]; return null; }
+        if (E.sel !== id) { delete T[id]; return null; }
         const bloque = X.reste !== null && d.aLire >= X.reste; X.reste = d.aLire; rendre();
         return tour(bloque);
       }
@@ -394,7 +397,7 @@
     const caches = L.length || !actifs ? 0 : entreprisesVisibles(true).length;
     const table = L.length ? `<div class="table-scroll"><table class="ds-table pcl-table pcl-ent"><thead><tr>${thTri('nom', 'Société')}${riche ? thTri('score', 'Score') + thTri('type', 'Type · mode') : ''}${thTri('n12', 'Achats 12M', true)}${thTri('ca12', 'CA 12M', true)}${thTri('echu', 'Échu', true)}<th></th></tr></thead><tbody>${lignes}</tbody></table></div>`
       : `<div class="pcl-vide">${caches ? `Aucun client actif. <button type="button" class="linklike" data-act="e-actifs">Voir ${nf(caches)} ${pl(caches, 'inactif', 'inactifs')}</button>` : 'Aucune entreprise ne répond à ces filtres.'}</div>`;
-    return `<div class="pcl-2"><div>${haut}<section class="card pcl-carte">${barre}${E.lecture ? '<div class="pcl-fil"></div>' : ''}${table}<div class="pcl-pied">${nf(L.length)} sur ${nf(d.total)} entreprises</div></section></div>${ficheEntreprise()}</div>`;
+    return `<div>${haut}<section class="card pcl-carte">${barre}${E.lecture ? '<div class="pcl-fil"></div>' : ''}${table}<div class="pcl-pied">${nf(L.length)} sur ${nf(d.total)} entreprises</div></section></div>${ficheEntreprise()}`;
   }
   /** Les bureaux d'une société (la liste des bureaux, si TF Buddy la donne). */
   const bureauxDe = id => st.b.d && st.b.d.ok ? st.b.d.data.bureaux.filter(b => b.idSociete === id) : null;
@@ -410,57 +413,94 @@
     const lignes = I.factures.slice(0, 6).map(x => `<tr><td>${esc(x.numero)}</td><td class="num">${fE(x.montant)}</td><td class="num${x.retard ? ' cai-ko' : ''}">${x.echeance ? (x.retard ? 'échue le ' : 'à payer le ') + fD(x.echeance) : '—'}</td></tr>`).join('');
     return `<div class="pcl-bloc"><h4>Impayés<span>${S.n} ${pl(S.n, 'facture', 'factures')} · ${fE(S.montant)}</span></h4>${res}<table class="pcl-mini"><tbody>${lignes}</tbody></table>${I.factures.length > 6 ? `<div class="pcl-aide">et ${I.factures.length - 6} de plus, dans Factures</div>` : ''}${liens}</div>`;
   }
+  const fermerEntreprise = () => { const E = st.e; E.sel = null; E.fiche = null; E.ficheErr = null; rendre(); };
+  const E_SECTIONS = [['chiffres', 'Chiffres'], ['achats', 'Achats'], ['habitudes', 'Habitudes'], ['paiements', 'Paiements'], ['fiche', 'Coordonnées']];
+  /** La fiche d'une entreprise : un grand tiroir par-dessus la liste, toutes ses métriques d'un coup. */
   function ficheEntreprise() {
     const E = st.e;
-    if (!E.sel) { return `<aside class="card pcl-fiche pcl-fiche-vide">Choisissez une entreprise : sa fiche s’ouvre ici (le crédit, ses bureaux, ses factures).</aside>`; }
-    if (E.ficheErr) { return `<aside class="card pcl-fiche"><div class="pcl-bloc error">${esc(E.ficheErr)}</div></aside>`; }
-    const F = E.fiche, L = E.d ? E.d.entreprises.find(x => x.id === E.sel) : null;
-    if (!F) { return `<aside class="card pcl-fiche">${attente('Lecture de la fiche…')}</aside>`; }
-    const c = F.client, p = F.profil || {}, r = F.releve || {}, k = F.credit || (L && L.credit) || null;
-    const n12 = L && L.n12 != null ? L.n12 : r.n, ca12 = L && L.ca12 != null ? L.ca12 : r.ca, cy = L && L.cycle != null ? L.cycle : r.cycle;
-    const B = bureauxDe(c.id), attend = !L && E.lecture;
-    const meta = [c.tax_number || 'pas de TVA', p.depuis ? 'client depuis ' + fD(p.depuis) : '', c.can_deferral ? 'paiement différé' + (c.payment_terms ? ' à ' + nf(c.payment_terms) + ' jours' : '') : 'comptant', c.personal_discount_percent ? 'remise ' + nf(c.personal_discount_percent, 1).replace(',0', '') + ' %' : ''].filter(Boolean);
-    const mien = +c.id_main_shop === +st.shop, M = F.manques || [];
-    return `<aside class="card pcl-fiche"><div class="pcl-ft"><div class="pcl-fnom">${esc(c.nom)} ${p.score ? score(p.score) : ''}</div><div class="pcl-fmeta">${meta.map(esc).join(' · ')}</div>
-        ${M.length ? `<div class="pcl-fmeta">${ko('À compléter : ' + esc(manque(M)))} · <button type="button" class="linklike" data-act="e-base">compléter la fiche</button></div>` : ''}</div>
-      <div class="pcl-kpis"><div><div class="v">${attend ? '…' : fE0(ca12 || 0)}</div><div class="k">CA 12M</div></div><div><div class="v">${attend ? '…' : nf(n12 || 0)}</div><div class="k">${L && L.origine === 'factures' ? 'Factures' : 'Commandes'} 12M</div></div><div><div class="v">${cy != null ? '~ ' + nf(cy) + ' j' : '—'}</div><div class="k">Cycle d’achat</div></div></div>
-      ${analyseBloc(F, L)}
-      ${impayesBloc(F)}
-      ${k && k.limite ? `<div class="pcl-bloc"><h4>Crédit<span>${k.utilise != null ? fE0(k.utilise) + ' impayés sur ' : 'limite '}${fE0(k.limite)}</span></h4>${credit(k)}</div>` : ''}
-      ${commandesBloc(F)}
-      ${coordEntreprise(c, M)}
-      ${classementBloc(F, p, L)}
-      <div class="pcl-bloc"><h4>Ses bureaux<span>livrés par une tournée</span></h4>${B === null ? '<div class="pcl-aide">TF Buddy ne donne pas les bureaux.</div>' : B.length ? B.map(b => `<div class="pcl-chaine"><span>${esc(c.nom)}</span><i>›</i><span>${esc(b.nom)}</span>${b.ville ? `<i>›</i><span>${esc(b.ville)}</span>` : ''}</div>`).join('') : '<div class="pcl-aide">Aucun bureau pour cette société.</div>'}</div>
-      <div class="pcl-bloc pcl-acts"><button type="button" class="btn btn--primary btn--sm" data-act="e-offre" data-id="${c.id}">Préparer une offre</button><button type="button" class="btn btn--sm" data-act="e-base">Données de base</button><button type="button" class="btn btn--sm" data-act="e-profil">Profil commercial</button>${mien ? '<button type="button" class="btn btn--sm btn--danger" data-act="e-supprimer">Supprimer</button>' : ''}</div></aside>`;
+    if (!E.sel) { return ''; }
+    const F = E.fiche, L = E.d ? E.d.entreprises.find(x => x.id === E.sel) : null, V = entreprisesVisibles(), pos = V.findIndex(x => x.id === E.sel);
+    const c = F ? F.client : { nom: L ? L.nom : '' }, p = (F && F.profil) || {}, M = (F && F.manques) || [], entre = E.entre ? ' pcl-tir-entre' : '';
+    E.entre = false;
+    const meta = F ? [c.tax_number || 'pas de TVA', c.can_deferral ? 'paiement différé' + (c.payment_terms ? ' à ' + nf(c.payment_terms) + ' jours' : '') : 'comptant', c.personal_discount_percent ? 'remise ' + nf(c.personal_discount_percent, 1).replace(',0', '') + ' %' : ''].filter(Boolean) : [];
+    const pas = (n, l, ico) => `<button type="button" id="pcl-e-pas${n}" class="btn btn--icon btn--sm" data-act="e-pas" data-v="${n}"${pos < 0 || !V[pos + n] ? ' disabled' : ''} aria-label="${l}">${SVG(ico)}</button>`;
+    return `<div class="pcl-tir-voile" data-act="e-fermer"></div>
+      <aside class="pcl-tir pcl-tir-e${entre}" role="dialog" aria-modal="true" aria-label="${esc(c.nom)}">
+        <div class="pcl-tir-tete"><div><div class="pcl-tir-nom">${esc(c.nom)} ${p.score ? score(p.score) : ''}</div><div class="pcl-fmeta">${meta.map(esc).join(' · ')}</div>
+          ${M.length ? `<div class="pcl-fmeta">${ko('À compléter : ' + esc(manque(M)))} · <button type="button" class="linklike" data-act="e-base">compléter la fiche</button></div>` : ''}</div>
+          <div class="pcl-e-pas">${pas(-1, 'Client précédent', ICO.g)}${pos >= 0 ? `<span class="pcl-tir-pos">${pos + 1} / ${V.length}</span>` : ''}${pas(1, 'Client suivant', ICO.d)}<button type="button" id="pcl-e-x" class="btn btn--sm btn--icon" data-act="e-fermer" aria-label="Fermer">${SVG(ICO.x)}</button></div></div>
+        <nav class="pcl-tir-nav" aria-label="Sections">${F ? E_SECTIONS.map(([k, l], i) => `<button type="button" data-act="e-aller" data-v="${k}"${i ? '' : ' aria-current="true"'}>${l}</button>`).join('') : ''}</nav>
+        <div class="pcl-tir-corps">${E.ficheErr ? `<div class="error">${esc(E.ficheErr)}</div>` : F ? ficheCorps(F, L, c, p, M) : attente('Lecture de la fiche…')}</div>
+        ${F ? `<div class="pcl-tir-pied"><button type="button" class="btn btn--primary btn--sm" data-act="e-offre" data-id="${c.id}">Préparer une offre</button><button type="button" class="btn btn--sm" data-act="e-base">Données de base</button><button type="button" class="btn btn--sm" data-act="e-profil">Profil commercial</button>${+c.id_main_shop === +st.shop ? '<span class="pcl-sp"></span><button type="button" class="btn btn--sm btn--danger" data-act="e-supprimer">Supprimer</button>' : ''}</div>` : ''}
+      </aside>`;
+  }
+  function ficheCorps(F, L, c, p, M) {
+    const k = F.credit || (L && L.credit) || null, B = bureauxDe(c.id), sec = (id, corps) => `<section class="pcl-e-sec" id="pcl-sec-${id}" tabindex="-1">${corps}</section>`;
+    const bureaux = `<div class="pcl-bloc"><h4>Ses bureaux</h4>${B === null ? '<div class="pcl-aide">TF Buddy ne donne pas les bureaux.</div>' : B.length ? B.map(b => `<div class="pcl-chaine"><span>${esc(b.nom)}</span>${b.ville ? `<i>›</i><span>${esc(b.ville)}</span>` : ''}</div>`).join('') : '<div class="pcl-aide">Aucun bureau.</div>'}</div>`;
+    return sec('chiffres', tuiles(chiffresEntreprise(F, L, c, p, k)) + (L && L.ca12 ? courbeBloc(F, L) : ''))
+      + profilBlocs(L || c, sec)
+      + sec('paiements', `<div class="pcl-tir-2">${impayesBloc(F)}${commandesBloc(F)}</div>`)
+      + sec('fiche', `<div class="pcl-tir-2">${coordEntreprise(c, M)}<div>${classementBloc(F, p, L)}${bureaux}</div></div>`);
+  }
+  /** Des tuiles égales : [libellé, valeur, précision, à signaler]. */
+  const tuiles = T => `<div class="pcl-tuiles">${T.map(([l, v, s, mal]) => `<div><div class="k">${l}</div><div class="v${mal ? ' pcl-ko' : ''}">${v == null ? '<span class="muted">—</span>' : v}</div><div class="s">${s || ''}</div></div>`).join('')}</div>`;
+  const ilYA = j => j == null ? '' : j <= 0 ? 'aujourd’hui' : j === 1 ? 'hier' : 'il y a ' + nf(j) + ' j';
+  const joursDepuis = d => d ? Math.round((new Date().setHours(12, 0, 0, 0) - new Date(d + 'T12:00:00')) / 864e5) : null;
+  const moisDe = (F, L) => L && L.origine === 'factures' ? L.mois : F.moisCommandes;
+  function chiffresEntreprise(F, L, c, p, k) {
+    const E = st.e, r = F.releve || {}, attend = !L && E.lecture, fac = !!L && L.origine === 'factures', un = fac ? 'facture' : 'commande';
+    const ca = attend ? null : L ? L.ca12 : r.ca || 0, n = attend ? null : L ? L.n12 : r.n || 0, T = E.d ? E.d.entreprises : [], tot = T.reduce((t, x) => t + x.ca12, 0);
+    const evo = L && L.avant > 0 ? Math.round(100 * (L.ca12 - L.avant) / L.avant) : null, V = moisDe(F, L), top = V ? Object.keys(V).sort((a, b) => V[b] - V[a])[0] : null;
+    const der = L ? L.dernier : r.dernier, cy = L ? L.cycle : r.cycle, S = F.impayes && F.impayes.resume, x = v => v == null ? null : v;
+    return [
+      ['CA 12M', ca == null ? null : fE0(ca), evo == null ? '' : `<span class="${evo < 0 ? 'pcl-ko' : ''}">${evo > 0 ? '+' : evo < 0 ? '−' : ''}${nf(Math.abs(evo))} %</span> sur un an`],
+      ['Part du CA B2B', ca && tot > 0 ? nf(100 * ca / tot, 1) + ' %' : null, ca && tot > 0 ? `n° ${T.filter(y => y.ca12 > ca).length + 1} sur ${T.filter(actif).length}` : ''],
+      ['CA moyen par mois', ca ? fE0(ca / 12) : null],
+      ['Meilleur mois', top && V[top] > 0 ? fE0(V[top]) : null, top && V[top] > 0 ? moisLong(top) : ''],
+      [(fac ? 'Factures' : 'Commandes') + ' 12M', n == null ? null : nf(n)],
+      [un.charAt(0).toUpperCase() + un.slice(1) + ' moyenne', n ? fE(ca / n) : null],
+      ['Dernière ' + un, der ? fD(der) : null, ilYA(joursDepuis(der))],
+      ['Cycle d’achat', cy != null ? '~ ' + nf(cy) + ' j' : null, cy != null ? `entre deux ${un}s` : ''],
+      ['Impayés', S ? fE0(S.montant) : null, S && S.n ? nf(S.n) + ' ' + pl(S.n, 'facture', 'factures') : ''],
+      ['Échu', S ? fE0(S.echu.montant) : null, S && S.echu.n ? nf(S.echu.n) + ' ' + pl(S.echu.n, 'facture', 'factures') : '', S && S.echu.montant > 0],
+      ['Crédit utilisé', k && k.limite && k.pct != null ? nf(k.pct) + ' %' : null, k && k.limite ? 'limite ' + fE0(k.limite) : 'sans limite', k && k.alerte === 'danger'],
+      ['Client depuis', x(p.depuis ? fD(p.depuis) : null)],
+    ];
+  }
+  const CANAUX = { comptoir: 'Comptoir', commande: 'Commande', webshop: 'Webshop' }, J7 = ['lun', 'mar', 'mer', 'jeu', 'ven', 'sam', 'dim'];
+  const barres = (R, unite) => { const mx = Math.max(1, ...R.map(x => x[1])); return `<div class="pcl-hbs">${R.map(([l, v]) => `<div><span>${esc(l)}</span><i><b style="width:${(100 * v / mx).toFixed(1)}%"></b></i><em>${nf(v)}${unite || ''}</em></div>`).join('')}</div>`; };
+  /** Ce qu'il achète et ses habitudes : 90 jours de tickets, à côté de la moyenne des entreprises du magasin (les radars de Fidélité). */
+  function profilBlocs(L, sec) {
+    const X = st.e.profils[st.e.sel], d = X && X.d, h4 = (t, s) => `<h4>${t}<span>${s || ''}</span></h4>`;
+    const dit = X && X.err ? `<div class="error">${esc(X.err)}</div>` : !d ? `<div class="pcl-aide">Lecture des tickets${X && X.reste ? ` · encore ${nf(X.reste)} jours` : ''}…</div>` : !d.profil ? '<div class="pcl-aide">Aucun ticket à son nom.</div>' : '';
+    if (dit) { return sec('achats', h4('Ce qu’il achète', '90 jours') + dit) + sec('habitudes', h4('Habitudes', '90 jours') + dit); }
+    const P = d.profil, H = d.habitudes, gris = 'var(--color-text-muted)', c = 'var(--chart-real)', lu = `${nf(d.jours)} jours${d.aLire ? `, ${nf(d.aLire)} non lus` : ''}`;
+    const radar = (k, axes, max, u) => {
+      const Vl = P[k], My = d.moyenne[k] || {}, A = Object.fromEntries(Object.keys(axes).map(a => [a, u ? `${axes[a]} ${nf(Vl[a])}${u}` : axes[a]]));
+      return `<div class="pcl-e-radar">${window.DashRadar([{ v: My, c: gris, fond: 0.06, w: 1.2 }, { v: Vl, c, fond: 0.16, w: 2.2 }], A, 330, max, Object.keys(axes).map(a => `${axes[a]} ${nf(Vl[a])}, moyenne ${nf(My[a])}`).join(' ; '))}
+        <div class="fd-leg"><span><i style="background:${c}"></i>${esc(L.nom)}</span><span><i style="background:${gris}"></i>Moyenne B2B</span></div></div>`;
+    };
+    const mxF = Math.max(...Object.values(P.familles), ...Object.values(d.moyenne.familles || {}), 20), mxJ = Math.max(1, ...H.parJour), nCan = H.canaux ? Object.values(H.canaux).reduce((a, b) => a + b, 0) : 0;
+    const can = nCan ? Object.keys(H.canaux).sort((a, b) => H.canaux[b] - H.canaux[a])[0] : null;
+    return sec('achats', `<div class="pcl-tir-2"><div>${h4('Ce qu’il achète', lu)}${P.famLues ? radar('familles', d.famillesLib, mxF, ' %') : '<div class="pcl-aide">Les articles de ses tickets ne se lisent pas.</div>'}</div>
+        <div>${h4('Ses produits', 'quantité')}${H.articles.length ? barres(H.articles.map(a => [a.nom, a.q])) : '<div class="pcl-aide">Aucun article lu.</div>'}</div></div>`)
+      + sec('habitudes', tuiles([['Passages', nf(P.passages), 'en ' + nf(d.jours) + ' jours'], ['Ticket moyen', fE(H.panier), 'moyenne B2B ' + fE(H.panierMoyen)], ['Dernier passage', fD(P.dernier), ilYA(P.depuis)],
+        ['Canal', can ? CANAUX[can] : null, can ? nf(100 * H.canaux[can] / nCan) + ' % des tickets' : '']])
+        + `<div class="pcl-tir-2"><div>${h4('Récurrence', 'sur 100')}${radar('radar', d.axes, 100)}</div>
+        <div>${h4('Jours', 'tickets')}<div class="pcl-j7">${H.parJour.map((n, i) => `<div><em>${nf(n)}</em><i style="height:${(100 * n / mxJ).toFixed(1)}%"></i><span>${J7[i]}</span></div>`).join('')}</div>
+          ${h4('Moments', 'tickets')}${barres(Object.entries(H.moments).map(([m, n]) => [m.charAt(0).toUpperCase() + m.slice(1), n]))}</div></div>`);
   }
   /**
    * Le CA mois par mois, en ligne, sur treize mois (le même mois un an plus tôt compris) : les factures de la liste, ou les
    * commandes de la fiche. Le mois choisi (survol, doigt, flèches) se lit au-dessus ; le mois en cours n'est pas fini.
    */
-  function analyseBloc(F, L) {
-    const E = st.e;
-    if (!L || !L.ca12) { return ''; }
-    return `<div class="pcl-bloc pcl-ana">${seg('e-ana', E.ana, [['ca', 'CA'], ['radar', 'Récurrence'], ['familles', 'Type d’achat']])}${E.ana === 'ca' ? courbeBloc(F, L) : radarBloc(L, E.ana)}</div>`;
-  }
-  /** Les radars de Fidélité pour une entreprise : elle, et la moyenne des entreprises du magasin. */
-  function radarBloc(L, k) {
-    const X = st.e.profils[L.id], d = X && X.d;
-    if (X && X.err) { return `<div class="pcl-aide error">${esc(X.err)}</div>`; }
-    if (!d) { return `<div class="pcl-aide">Lecture des tickets${X && X.reste ? ` · encore ${nf(X.reste)} jours` : ''}…</div>`; }
-    if (!d.profil) { return `<div class="pcl-aide">Aucun ticket à son nom sur ${nf(d.jours)} jours.</div>`; }
-    if (k === 'familles' && !d.profil.famLues) { return '<div class="pcl-aide">Les articles de ses tickets ne se lisent pas.</div>'; }
-    const axes = k === 'radar' ? d.axes : d.famillesLib, V = d.profil[k], M = d.moyenne[k] || {}, gris = 'var(--color-text-muted)', c = 'var(--chart-real)';
-    const dit = Object.keys(axes).map(a => `${axes[a]} ${nf(V[a])}, moyenne ${nf(M[a])}`).join(' ; ');
-    return `<div class="pcl-fid-radar" title="${nf(d.jours)} derniers jours">${window.DashRadar([{ v: M, c: gris, fond: 0.06, w: 1.2 }, { v: V, c, fond: 0.16, w: 2.2 }], axes, 280, k === 'familles' ? 80 : 100, dit)}</div>
-      <div class="fd-leg"><span><i style="background:${c}"></i>${esc(L.nom)}</span><span><i style="background:${gris}"></i>Moyenne B2B</span></div>${d.aLire ? `<div class="pcl-aide">${nf(d.aLire)} jours n’ont pas pu être lus.</div>` : ''}`;
-  }
   const moisLong = m => MOIS[+m.slice(5) - 1] + ' ' + m.slice(0, 4);
   function courbeBloc(F, L) {
-    const M = st.e.d && st.e.d.mois, V = L && L.origine === 'factures' ? L.mois : F.moisCommandes;
+    const M = st.e.d && st.e.d.mois, V = moisDe(F, L);
     if (!M || !V) { return '<div class="pcl-aide">TF Buddy ne donne pas toutes les commandes de cette période.</div>'; }
     const Y = M.map(m => V[m] || 0), haut = Math.max(...Y, 1), bas = Math.min(...Y, 0), x = i => 100 * i / (M.length - 1), y = v => 100 - 100 * (v - bas) / (haut - bas), n = M.length - 1;
     return `<div class="pcl-cb"><h4>CA par mois<span data-cb-lu>${cbLu(M[n], Y[n], true)}</span></h4>
-      <div class="pcl-cb-g" tabindex="0" role="slider" aria-label="CA par mois" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${n}" aria-valuetext="${esc(cbLu(M[n], Y[n], true))}" data-cb='${JSON.stringify(M.map((m, i) => [m, Y[i], +y(Y[i]).toFixed(2)]))}'>
+      <div class="pcl-cb-g" id="pcl-cb" tabindex="0" role="slider" aria-label="CA par mois" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${n}" aria-valuetext="${esc(cbLu(M[n], Y[n], true))}" data-cb='${JSON.stringify(M.map((m, i) => [m, Y[i], +y(Y[i]).toFixed(2)]))}'>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="100" y1="${y(0)}" y2="${y(0)}"/><polyline points="${Y.map((v, i) => x(i).toFixed(2) + ',' + y(v).toFixed(2)).join(' ')}"/></svg>
         <i class="pcl-cb-v" style="left:100%"></i><i class="pcl-cb-p" style="left:100%;top:${y(Y[n]).toFixed(2)}%"></i></div>
       <div class="pcl-cb-x" aria-hidden="true">${[0, 3, 6, 9, 12].map(i => `<span style="left:${x(i)}%">${MC[+M[i].slice(5) - 1]}${i === 0 || i === 12 ? ' ' + M[i].slice(2, 4) : ''}</span>`).join('')}</div></div>`;
@@ -483,6 +523,14 @@
     const g = ev.target.closest && ev.target.closest('.pcl-cb-g'), i = g ? +g.getAttribute('aria-valuenow') : 0;
     const k = { ArrowLeft: i - 1, ArrowDown: i - 1, ArrowRight: i + 1, ArrowUp: i + 1, Home: 0, End: 12 }[ev.key];
     if (g && k !== undefined) { ev.preventDefault(); cbMontrer(g, k); }
+  }
+  /** La section du tiroir que l'on lit, soulignée dans sa barre. */
+  function sectionLue(ev) {
+    const c = ev.target;
+    if (!c.matches || !c.matches('.pcl-tir-e .pcl-tir-corps')) { return; }
+    const S = [...c.querySelectorAll('.pcl-e-sec')], bas = c.scrollTop + c.clientHeight >= c.scrollHeight - 2;
+    const lue = bas ? S[S.length - 1] : S.filter(x => x.offsetTop - c.offsetTop - 40 <= c.scrollTop).pop() || S[0];
+    st.el.querySelectorAll('.pcl-tir-nav [data-act=e-aller]').forEach(b => { if (lue && 'pcl-sec-' + b.dataset.v === lue.id) { b.setAttribute('aria-current', 'true'); } else { b.removeAttribute('aria-current'); } });
   }
   function coordEntreprise(c, M) {
     const a = k => M.includes(k), part = (v, k, l) => v ? esc(v) : (a(k) ? ko(l) : '');
@@ -1531,14 +1579,16 @@
       case 'tva': verifierTva(); break;
       // Entreprises
       case 'e-incompl': E.incompl = !E.incompl; rendre(); break;
-      case 'e-ana': E.ana = v; if (v !== 'ca') { lireProfil(E.sel); } rendre(); break;
+      case 'e-fermer': fermerEntreprise(); break;
+      case 'e-pas': { const V = entreprisesVisibles(), x = V[V.findIndex(y => y.id === E.sel) + (+v)]; if (x) { lireFiche(E, x.id); } break; }
+      case 'e-aller': { const c = st.el.querySelector('.pcl-tir-corps'), x = st.el.querySelector('#pcl-sec-' + v); if (c && x) { c.scrollTo({ top: x.offsetTop - c.offsetTop - 14, behavior: doux() ? 'smooth' : 'auto' }); x.focus({ preventScroll: true }); } break; }
       case 'e-actifs': E.actifs = !E.actifs; rendre(); break;
       case 'e-score': E.score = v; rendre(); break;
       case 'e-tri': { const d0 = TRI[v] ? TRI[v][1] : 1; E.tri = E.tri && E.tri.k === v ? { k: v, sens: -E.tri.sens } : { k: v, sens: d0 }; rendre(); break; }
       case 'e-raz': Object.assign(E, { q: '', score: '', ca: '', freq: '', incompl: false, actifs: true, tri: { k: 'ca12', sens: -1 } }); rendre(); break;
       case 'e-freq': E.freq = v; rendre(); break;
       case 'e-sel': lireFiche(E, id); break;
-      case 'ac-e': lireFiche(E, id); montrer('.pcl-fiche'); break;   // « À corriger » : la fiche, encadrée un instant
+      case 'ac-e': lireFiche(E, id); break;   // « À corriger » : la fiche
       case 'e-relancer': case 'e-factures': if (st.aller && E.fiche) { st.aller('factures', { onglet: 'emises', client: { id: E.fiche.client.id, nom: E.fiche.client.nom }, relancer: act === 'e-relancer' }); } break;
       case 'e-offre': { const c = E.d.entreprises.find(x => x.id === id) || {}; offre({ id, nom: c.nom || (E.fiche && E.fiche.client.nom), b2b: true, ville: c.ville }); break; }
       case 'e-ajouter': ouvrir('e-ajouter', { tax_number: '', company_name: '', street: '', street_number: '', zip: '', city: '', phone: '', email: '' }); break;
@@ -1698,7 +1748,7 @@
     if (ev.key !== 'Escape' || !st.el || !document.body.contains(st.el)) { return; }
     if (st.mo && st.mo.prog && !st.mo.fin) { return; }
     if (st.mo && st.mo.type === 't-tournee' && st.mo.etape > 1) { return; }   // ni une tournée saisie sur plusieurs étapes (la croix la ferme)
-    if (st.mo) { st.mo = null; rendre(); } else if (st.onglet === 'bur' && st.b.sel && !st.b.w) { st.b.sel = null; st.b.pdf = null; rendre(); }
+    if (st.mo) { st.mo = null; rendre(); } else if (st.mode === 'complet' && st.onglet === 'b2b' && st.e.sel) { fermerEntreprise(); } else if (st.onglet === 'bur' && st.b.sel && !st.b.w) { st.b.sel = null; st.b.pdf = null; rendre(); }
   });
 
   /** Vendre › Clients : l'onglet gardé, ou Entreprises B2B (« bur », l'ancien onglet Bureaux, n'en est plus un). */
@@ -1713,12 +1763,12 @@
         const auj = new Date();
         Object.assign(st, { shop: String(shop), mo: null });
         st.p = { q: '', filtre: '', compte: '', d: null, err: null, lecture: false, sel: null, fiche: null, ficheErr: null };
-        st.e = { d: null, err: null, lecture: false, q: '', score: '', ca: '', freq: '', incompl: false, actifs: true, echus: undefined, ana: 'ca', profils: {}, sel: null, fiche: null, ficheErr: null, tri: { k: 'ca12', sens: -1 }, cmd: {}, cmdOuv: null };
+        st.e = { d: null, err: null, lecture: false, q: '', score: '', ca: '', freq: '', incompl: false, actifs: true, echus: undefined, profils: {}, entre: false, sel: null, fiche: null, ficheErr: null, tri: { k: 'ca12', sens: -1 }, cmd: {}, cmdOuv: null };
         st.b = { d: null, err: null, lecture: false, q: '', statut: '', sel: null, ong: 'livraison', det: {}, options: null, w: null, pdf: null, hz: null, hzErr: null, hzF: '', hzQ: '', hzMsg: null, hzBusy: null };
         st.a = { annee: auj.getFullYear(), mois: auj.getMonth() + 1, d: null, err: null, lecture: false, metrique: 'ventes', anG: null, dG: null };
         st.el = document.createElement('div'); st.el.className = 'pcl';
         st.el.addEventListener('click', geste); st.el.addEventListener('input', saisie); st.el.addEventListener('change', saisie);
-        st.el.addEventListener('pointermove', cbPointe); st.el.addEventListener('pointerdown', cbPointe); st.el.addEventListener('keydown', cbTouche);
+        st.el.addEventListener('pointermove', cbPointe); st.el.addEventListener('pointerdown', cbPointe); st.el.addEventListener('keydown', cbTouche); st.el.addEventListener('scroll', sectionLue, true);
       }
       st.mode = mode;
       if (mode === 'bureaux') { st.onglet = 'bur'; } else if (mode === 'complet' && (neuf || st.onglet === 'bur' || avant !== 'complet')) { st.onglet = ongletGarde(o); }

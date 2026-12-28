@@ -471,47 +471,65 @@ function pclMois(string $aujourdhui): array
     return array_map(static fn (int $i): string => $debut->modify('-' . $i . ' months')->format('Y-m'), range(12, 0));
 }
 
+/** Le nombre de jours, en médiane, entre deux jours d'achat ; null sous trois jours d'achat. Fonction pure. */
+function pclCycle(array $jours): ?int
+{
+    $jours = array_values(array_unique($jours)); sort($jours);
+    if (count($jours) < 3) { return null; }
+    $ecarts = [];
+    for ($i = 1; $i < count($jours); $i++) { $ecarts[] = (int) round((strtotime($jours[$i]) - strtotime($jours[$i - 1])) / 86400); }
+    sort($ecarts); $m = intdiv(count($ecarts), 2);
+    return count($ecarts) % 2 ? $ecarts[$m] : (int) round(($ecarts[$m - 1] + $ecarts[$m]) / 2);
+}
+
 /**
- * Le chiffre d'affaires facturé par client, TVA comprise, notes de crédit déduites : [id => {n, ca, dernier, mois}].
- * `n`, `ca` et `dernier` vont de `$du` à `$au` ; `mois` prend en entier les mois de cette période. Une facture
+ * Le chiffre d'affaires facturé par client, TVA comprise, notes de crédit déduites : [id => {n, ca, dernier, cycle, mois}].
+ * `n`, `ca`, `dernier` et `cycle` (jours entre deux factures) vont de `$du` à `$au` ; `mois` prend en entier les mois de cette période. Une facture
  * entièrement créditée ne compte pas. Fonction pure.
  */
 function pclFacturesParClient(array $factures, int $shop, string $du, string $au): array
 {
-    $out = [];
+    $out = []; $jours = [];
     foreach ($factures as $f) {
         if (!is_array($f) || !achAMoi($f, $shop)) { continue; }
         $id = (int) ($f['id_client'] ?? 0);
         $jour = caiJour($f['invoiced_date'] ?? '');
         $montant = facFacture($f)['montant'];
         if ($id <= 0 || $jour < substr($du, 0, 7) . '-01' || $jour > $au || abs($montant) < 0.005) { continue; }
-        $out[$id] ??= ['n' => 0, 'ca' => 0.0, 'dernier' => null, 'mois' => []];
+        $out[$id] ??= ['n' => 0, 'ca' => 0.0, 'dernier' => null, 'cycle' => null, 'mois' => []];
         $m = substr($jour, 0, 7);
         $out[$id]['mois'][$m] = round(($out[$id]['mois'][$m] ?? 0.0) + $montant, 2);
         if ($jour < $du) { continue; }
         $out[$id]['n']++;
         $out[$id]['ca'] = round($out[$id]['ca'] + $montant, 2);
-        $out[$id]['dernier'] = max($out[$id]['dernier'] ?? '', $jour);
+        $out[$id]['dernier'] = max($out[$id]['dernier'] ?? '', $jour); $jours[$id][] = $jour;
     }
+    foreach ($jours as $id => $J) { $out[$id]['cycle'] = pclCycle($J); }
     return $out;
 }
 
-/** Les factures des douze derniers mois du magasin, par client, gardées un quart d'heure ; null si une année ne se lit pas. */
+/**
+ * Les factures des douze derniers mois du magasin, par client, gardées un quart d'heure ; null si une année ne se lit pas.
+ * `avant` : le CA des douze mois précédents, null si leur première année ne se lit pas.
+ */
 function pclFacturesDouzeMois(int $shop, string $aujourdhui, bool $frais = false): ?array
 {
-    $du = date('Y-m-d', strtotime($aujourdhui . ' -12 months'));
-    $cle = 'b2b-invoices|' . $shop . '|' . $aujourdhui;
+    $du = date('Y-m-d', strtotime($aujourdhui . ' -12 months')); $duAvant = date('Y-m-d', strtotime($du . ' -12 months')); $auAvant = date('Y-m-d', strtotime($du . ' -1 day'));
+    $cle = 'b2b-invoices-2|' . $shop . '|' . $aujourdhui;
     $garde = $frais ? null : ReadingStore::get($cle, 900);
     if (is_array($garde)) { return $garde; }
     $chemins = [];
-    foreach (range((int) substr($du, 0, 4), (int) substr($aujourdhui, 0, 4)) as $an) { $chemins[$an] = '/shops/' . $shop . '/invoices?date=' . $an; }
-    $L = [];
-    foreach (ShopDashboard::api()->getMany($chemins, 40) as $r) {
+    foreach (range((int) substr($duAvant, 0, 4), (int) substr($aujourdhui, 0, 4)) as $an) { $chemins[$an] = '/shops/' . $shop . '/invoices?date=' . $an; }
+    $L = []; $avantLu = true;
+    foreach (ShopDashboard::api()->getMany($chemins, 40) as $an => $r) {
         if ((int) $r['code'] === 404) { continue; }   // une année sans facture
+        if (empty($r['success']) && $an < (int) substr($du, 0, 4)) { $avantLu = false; continue; }
         if (empty($r['success'])) { return null; }
         array_push($L, ...achListe($r['data']));
     }
-    $out = pclFacturesParClient($L, $shop, $du, $aujourdhui);
+    $out = pclFacturesParClient($L, $shop, $du, $aujourdhui); $avant = $avantLu ? pclFacturesParClient($L, $shop, $duAvant, $auAvant) : [];
+    foreach ($out as $id => &$f) { $f['avant'] = $avantLu ? (float) ($avant[$id]['ca'] ?? 0) : null; }
+    unset($f);
     ReadingStore::put($cle, $out);
     return $out;
 }
@@ -559,9 +577,9 @@ function ep_clients_entreprises(): array
         $fac = pclFacturesDouzeMois($shop, $auj, !empty($_GET['frais']));
         foreach ($l as &$e) {
             $f = $fac[$e['id']] ?? null;
-            $e['origine'] = 'commandes'; $e['mois'] = null;
+            $e['origine'] = 'commandes'; $e['mois'] = null; $e['avant'] = null;
             if ($f === null || $f['ca'] <= $e['ca12']) { continue; }
-            $e = ['n12' => $f['n'], 'ca12' => (float) $f['ca'], 'dernier' => $f['dernier'], 'origine' => 'factures', 'mois' => $f['mois']] + $e;
+            $e = ['n12' => $f['n'], 'ca12' => (float) $f['ca'], 'dernier' => $f['dernier'], 'origine' => 'factures', 'mois' => $f['mois'], 'avant' => $f['avant'], 'cycle' => $f['cycle'], 'panier' => round($f['ca'] / $f['n'], 2)] + $e;
         }
         unset($e);
         return ['shop' => $shop, 'source' => 'panel', 'compte' => $r['compte'], 'facturesLues' => $fac !== null, 'mois' => pclMois($auj), 'entreprises' => $l, 'total' => count($l),

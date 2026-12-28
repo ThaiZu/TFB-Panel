@@ -258,6 +258,22 @@ function ep_loyalty_trend(int $shop): array
     return ['shop' => (string) $shop, 'jours' => $span, 'pas' => $step, 'aLire' => $left, 'points' => $points];
 }
 
+/** The habits of one client: tickets by channel (null when it is not said), by day of the week and part of the day, and the ten first products. */
+function loyaltyHabits(array $c, array $products): array
+{
+    $channels = ['comptoir' => 0, 'commande' => 0, 'webshop' => 0]; $articles = []; $weekday = array_fill(0, 7, 0);
+    $moments = ['matin' => 0, 'midi' => 0, 'après-midi' => 0, 'soir' => 0];
+    foreach ($c['tickets'] as [, $day, $hour, , $channel, $L]) {
+        if ($channel !== null) { $channels[$channel]++; }
+        foreach ($L as $pid => $q) { $name = $products[$pid][0] ?? 'Produit ' . $pid; $articles[$name] = ($articles[$name] ?? 0) + $q; }
+        $h = (int) $hour; $moments[$h < 11 ? 'matin' : ($h < 14 ? 'midi' : ($h < 18 ? 'après-midi' : 'soir'))]++;
+        $weekday[(int) date('N', strtotime($day)) - 1]++;
+    }
+    arsort($articles);
+    return ['parJour' => $weekday, 'moments' => $moments, 'canaux' => $c['canalLu'] > 0 ? $channels : null,
+        'articles' => array_slice(array_map(static fn ($k, $v): array => ['nom' => (string) $k, 'q' => round($v, 1)], array_keys($articles), $articles), 0, 10)];
+}
+
 /** GET /fidelite/client?client=: what one client bought over 180 days, ticket by ticket. */
 function ep_loyalty_client(int $shop): array
 {
@@ -270,17 +286,13 @@ function ep_loyalty_client(int $shop): array
     if ($c === null) { return ['error' => 'aucun ticket rattaché à ce client' . ($left ? ' sur les jours déjà lus' : ' sur 180 jours') . '.', 'aLire' => $left]; }
     $profiles = loyaltyProfiles(); $axes = LOYALTY_AXES;
     if ($c['canalLu'] === 0) { unset($axes['comptoir']); }
-    $channels = ['comptoir' => 0, 'commande' => 0, 'webshop' => 0]; $articles = []; $weekday = array_fill(0, 7, 0); $months = []; $tickets = [];
-    $moments = ['matin' => 0, 'midi' => 0, 'après-midi' => 0, 'soir' => 0];
-    foreach ($c['tickets'] as [$ticket, $day, $hour, $amount, $channel, $L]) {
-        if ($channel !== null) { $channels[$channel]++; }
+    $months = []; $tickets = [];
+    foreach ($c['tickets'] as [, $day, $hour, $amount, $channel, $L]) {
         $names = [];
         foreach ($L as $pid => $q) {
-            $name = $products[$pid][0] ?? 'Produit ' . $pid; $articles[$name] = ($articles[$name] ?? 0) + $q;
-            $names[] = $name . ' ×' . rtrim(rtrim(number_format((float) $q, 1, ',', ''), '0'), ',');
+            $names[] = ($products[$pid][0] ?? 'Produit ' . $pid) . ' ×' . rtrim(rtrim(number_format((float) $q, 1, ',', ''), '0'), ',');
         }
-        $h = (int) $hour; $moments[$h < 11 ? 'matin' : ($h < 14 ? 'midi' : ($h < 18 ? 'après-midi' : 'soir'))]++;
-        $weekday[(int) date('N', strtotime($day)) - 1]++; $months[substr($day, 0, 7)][$day] = true;
+        $months[substr($day, 0, 7)][$day] = true;
         $tickets[] = ['quand' => $day . ' ' . $hour, 'montant' => $amount, 'commande' => $channel !== null && $channel !== 'comptoir', 'canal' => $channel, 'articles' => $names];
     }
     $first = min(array_keys($c['jours'])); $byMonth = [];
@@ -290,20 +302,18 @@ function ep_loyalty_client(int $shop): array
         $rhythm = count($visits) * 30 / max(1, $length);
         $byMonth[] = ['mois' => $m, 'passages' => count($visits), 'jours' => $length, 'rythme' => round($rhythm, 1), 'profil' => loyaltyProfileAt($rhythm, $profiles)['id']];
     }
-    arsort($articles);
     $recent = loyaltyClients(array_filter($days, static fn (string $d): bool => $d >= dayPlus($to, -(LOYALTY_MEMORY - 1)), ARRAY_FILTER_USE_KEY), $products);
     $others = array_map(static fn (array $x): array => loyaltyClientProfile($x, $profiles, $to), array_values($recent));
     return ['shop' => (string) $shop, 'client' => $id, 'nom' => loyaltyNames($shop, [$id])[$id], 'du' => dayPlus($to, -179), 'au' => $to, 'fenetre' => LOYALTY_WINDOW, 'profils' => $profiles,
         'moyenne' => ['radar' => loyaltyMean($others, 'radar'), 'familles' => loyaltyMean(array_values(array_filter($others, static fn (array $x): bool => $x['famLues'])), 'familles')],
-        'axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'tk' => $c['tk'], 'eur' => round($c['eur'], 2), 'cmd' => $c['cmd'], 'canalLu' => $c['canalLu'], 'parJour' => $weekday, 'moments' => $moments,
-        'articles' => array_slice(array_map(static fn ($k, $v): array => ['nom' => (string) $k, 'q' => round($v, 1)], array_keys($articles), $articles), 0, 10),
-        'parMois' => $byMonth, 'tickets' => array_reverse($tickets), 'canaux' => $c['canalLu'] > 0 ? $channels : null, 'aLire' => $left] + loyaltyClientProfile($c, $profiles, $to);
+        'axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'tk' => $c['tk'], 'eur' => round($c['eur'], 2), 'cmd' => $c['cmd'], 'canalLu' => $c['canalLu'],
+        'parMois' => $byMonth, 'tickets' => array_reverse($tickets), 'aLire' => $left] + loyaltyHabits($c, $products) + loyaltyClientProfile($c, $profiles, $to);
 }
 
 /* The loyalty cards */
 
 /**
- * GET /dashboard/clients/profil?id=: the two radars of one company over ninety days, next to the mean of the companies
+ * GET /dashboard/clients/profil?id=: the two radars and the habits of one company over ninety days, next to the mean of the companies
  * of the shop. The tickets are read by month: `aLire` days are left, the page asks again.
  */
 function ep_company_profile(int $shop): array
@@ -315,11 +325,12 @@ function ep_company_profile(int $shop): array
     if ($days === []) { return notRead('les tickets du magasin'); }
     $out = ['client' => $id, 'jours' => LOYALTY_MEMORY, 'aLire' => $left];
     if ($left > 0 && empty($_GET['partiel'])) { return $out; }
-    $clients = loyaltyClients($days, loyaltyProducts($shop), 'b'); $profiles = loyaltyProfiles(); $axes = LOYALTY_AXES;
+    $products = loyaltyProducts($shop); $clients = loyaltyClients($days, $products, 'b'); $profiles = loyaltyProfiles(); $axes = LOYALTY_AXES;
     if (!isset($clients[$id])) { return $out + ['profil' => null]; }
     if ($clients[$id]['canalLu'] === 0) { unset($axes['comptoir']); }
     $all = array_map(static fn (array $c): array => loyaltyClientProfile($c, $profiles, $to, LOYALTY_FULL_BASKET_B2B), $clients);
-    return $out + ['axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'profil' => array_intersect_key($all[$id], array_flip(['radar', 'familles', 'famLues', 'passages'])), 'entreprises' => count($all),
+    return $out + ['axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'profil' => array_intersect_key($all[$id], array_flip(['radar', 'familles', 'famLues', 'passages', 'dernier', 'depuis'])), 'entreprises' => count($all),
+        'habitudes' => ['tk' => $clients[$id]['tk'], 'panier' => round($clients[$id]['eur'] / $clients[$id]['tk'], 2), 'panierMoyen' => round(array_sum(array_column($clients, 'eur')) / array_sum(array_column($clients, 'tk')), 2)] + loyaltyHabits($clients[$id], $products),
         'moyenne' => ['radar' => loyaltyMean(array_values($all), 'radar'), 'familles' => loyaltyMean(array_values(array_filter($all, static fn (array $x): bool => $x['famLues'])), 'familles')]];
 }
 

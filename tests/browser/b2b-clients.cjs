@@ -8,17 +8,17 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '../../public/assets');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const months = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2025, 11 + i, 1)).toISOString().slice(0, 7));
-const company = (id, nom, more) => ({ id, nom, tva: 'BE0413638187', ville: 'Gosselies', email: 1, tel: 1, score: null, type: null, mode: null, n12: 0, ca12: 0, origine: 'commandes', mois: null, dernier: null, cycle: null, recurrence: null,
+const company = (id, nom, more) => ({ id, nom, tva: 'BE0413638187', ville: 'Gosselies', email: 1, tel: 1, score: null, type: null, mode: null, n12: 0, ca12: 0, origine: 'commandes', mois: null, avant: null, dernier: null, cycle: null, recurrence: null,
     depuis: null, differe: true, credit: null, manques: [], cherche: nom.toLowerCase(), ...more });
 const series = values => Object.fromEntries(values.map((v, i) => [months[i], v]).filter(x => x[1]));
 const LIST = { shop: 3, source: 'panel', facturesLues: true, mois: months, compte: null, alertes: [], total: 5, entreprises: [
-    company(1, 'Verrerie <b>', { n12: 98, ca12: 18254, origine: 'factures', dernier: '2026-12-20', mois: series([900, 1500, 1320, 1800, 1610, 1240, 1900, 480, 700, 2100, 1750, 1980, 974]) }),
+    company(1, 'Verrerie <b>', { n12: 98, ca12: 18254, origine: 'factures', dernier: '2026-12-20', avant: 15000, cycle: 3, mois: series([900, 1500, 1320, 1800, 1610, 1240, 1900, 480, 700, 2100, 1750, 1980, 974]) }),
     company(2, 'Cabinet', { n12: 3, ca12: 500, score: 'A', type: 'corporate', dernier: '2026-11-02' }),
     company(3, 'Garage', { n12: 40, ca12: 900, dernier: '2026-12-01', manques: ['email'] }),
     company(4, 'Ancien client', { manques: ['tva'] }),
     company(5, 'Hôtel', { n12: 2, ca12: 300, dernier: '2026-10-01', credit: { limite: 1000, utilise: 950, pct: 95, alerte: 'attention' } }),
 ] };
-const record = (id, more) => ({ shop: 3, id, b2b: true, manques: [], client: { id, nom: 'x', tax_number: 'BE0413638187', city: 'Gosselies' }, profil: {}, releve: { ca: null, n: null }, credit: null, commandes: [], moisCommandes: null,
+const record = (id, more) => ({ shop: 3, id, b2b: true, manques: [], client: { id, nom: ['', 'Verrerie <b>', 'Cabinet', 'Garage', 'Ancien client', 'Hôtel'][id], tax_number: 'BE0413638187', city: 'Gosselies' }, profil: {}, releve: { ca: null, n: null }, credit: null, commandes: [], moisCommandes: null,
     impayes: null, ...more });
 const RECORDS = {
     1: record(1, { impayes: { resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } }, factures: [
@@ -26,7 +26,10 @@ const RECORDS = {
     2: record(2, { moisCommandes: series([0, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 300]) }), 3: record(3), 4: record(4), 5: record(5) };
 const AXES = { frequence: 'Fréquence', recence: 'Récence', anciennete: 'Ancienneté', panier: 'Panier', diversite: 'Diversité', comptoir: 'Comptoir' };
 const FAMILIES = { pain: 'Pain', vienno: 'Viennoiserie', antigaspi: 'Anti-gaspi', tartes: 'Tartes & fêtes', gouter: 'Goûter', sale: 'Salé' };
-const PROFILE = { client: 1, jours: 90, aLire: 0, axes: AXES, famillesLib: FAMILIES, entreprises: 12, profil: { passages: 24, famLues: true, radar: { frequence: 80, recence: 95, anciennete: 98, panier: 62, diversite: 50, comptoir: 35 },
+const PROFILE = { client: 1, jours: 90, aLire: 0, axes: AXES, famillesLib: FAMILIES, entreprises: 12,
+    habitudes: { tk: 26, panier: 186.4, panierMoyen: 92.1, parJour: [6, 5, 4, 5, 6, 0, 0], moments: { matin: 18, midi: 6, 'après-midi': 2, soir: 0 }, canaux: { comptoir: 9, commande: 17, webshop: 0 },
+        articles: [['Mini viennoiseries', 420], ['Sandwich garni', 180], ['Pain de campagne tranché', 96], ['Quiche lorraine', 40], ['Tarte au riz', 12]].map(([nom, q]) => ({ nom, q })) },
+    profil: { passages: 24, dernier: '2026-12-20', depuis: 8, famLues: true, radar: { frequence: 80, recence: 95, anciennete: 98, panier: 62, diversite: 50, comptoir: 35 },
     familles: { pain: 40, vienno: 35, antigaspi: 0, tartes: 5, gouter: 0, sale: 20 } },
     moyenne: { radar: { frequence: 30, recence: 60, anciennete: 55, panier: 40, diversite: 45, comptoir: 70 }, familles: { pain: 25, vienno: 30, antigaspi: 5, tartes: 15, gouter: 10, sale: 15 } } };
 const UNPAID = { ok: true, tous: true, clients: [{ id: 1, nom: 'Verrerie', resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } } }] };
@@ -47,8 +50,8 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
 (async () => {
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
     try {
-        for (const [name, width, height] of [['computer', 1920, 1080], ['narrow', 1100, 900], ['phone', 390, 844]]) {
-            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+        for (const [name, viewport, height] of [['computer', 1920, 1080], ['narrow', 1100, 900], ['phone', 390, 844]]) {
+            const context = await browser.newContext({ viewport: { width: viewport, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
             await context.route('**/*', r => /\/fonts\//.test(r.request().url()) ? r.fulfill({ path: path.join(root, 'fonts/franchise-ui', path.basename(new URL(r.request().url()).pathname)) }) : r.fulfill({ contentType: 'text/html', body: html }));
             const page = await context.newPage(), errors = [];
             page.setDefaultTimeout(5000);
@@ -78,27 +81,49 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.fill('#pcl-eq', 'ancien'); await page.locator('.pcl-vide [data-act=e-actifs]').click(); equal(await ids(), [4], 'An inactive client is found from the search');
             await page.locator('[data-act=e-raz]').first().click();
 
-            // One click: the revenue month by month.
-            await row(1).click(); await page.waitForSelector('.pcl-cb-g');
+            // One click: a large drawer over the list, with every figure of the client.
+            const drawer = page.locator('.pcl-tir-e'), width = async () => (await drawer.boundingBox()).width, body = page.locator('.pcl-tir-corps');
+            const asked = () => page.evaluate(() => window.calls.filter(c => c.includes('/profil')).length);
+            check(await drawer.count() === 0 && await asked() === 0, 'Closed, and no ticket read before');
+            await row(1).click(); await page.waitForSelector('.pcl-e-radar'); await page.waitForTimeout(250);
+            check(await width() >= Math.min(1280, viewport * 0.94) - 1, 'A large drawer: ' + await width());
+            check(await page.locator('#pcl-e-x').evaluate(b => b === document.activeElement), 'The keyboard enters the drawer');
+            const tiles = Object.fromEntries((await page.locator('#pcl-sec-chiffres .pcl-tuiles > div').evaluateAll(T => T.map(t => [...t.children].map(x => x.textContent.replace(/\s/g, ' '))))).map(([k, v, s]) => [k, [v, s]]));
+            equal(Object.keys(tiles).length, 12, 'Twelve figures');
+            equal([tiles['CA 12M'], tiles['Part du CA B2B'], tiles['Meilleur mois'], tiles['Cycle d’achat'], tiles['Échu']],
+                [['18 254 €', '+22 % sur un an'], ['91,5 %', 'n° 1 sur 4'], ['2 100 €', 'septembre 2026'], ['~ 3 j', 'entre deux factures'], ['100 €', '1 facture']], 'The figures');
+            const boxes = await page.locator('#pcl-sec-chiffres .pcl-tuiles > div').evaluateAll(T => T.map(t => { const b = t.getBoundingClientRect(); return Math.round(b.width) + 'x' + Math.round(b.height); }));
+            equal(new Set(boxes).size, 1, 'Equal tiles');
+            await shot('drawer');
+            if (process.env.SHOTS) { const h = await body.evaluate(b => b.scrollHeight - b.clientHeight); await page.setViewportSize({ width: viewport, height: height + h }); await shot('drawer-full'); await page.setViewportSize({ width: viewport, height }); }
+
+            // The revenue month by month.
             equal((await page.locator('.pcl-cb polyline').getAttribute('points')).split(' ').length, 13, 'Thirteen months');
             check(/^décembre 2026 \(en cours\) · 974\s€$/.test(await reading.innerText()), 'The current month: ' + await reading.innerText());
             await page.locator('.pcl-cb-g').hover({ position: { x: 1, y: 40 } }); check(/^décembre 2025 · 900\s€$/.test(await reading.innerText()), 'Hover');
             await page.locator('.pcl-cb-g').focus(); await page.keyboard.press('ArrowRight'); check(/^janvier 2026 · 1\s500\s€$/.test(await reading.innerText()), 'Arrows');
             check(/janvier 2026/.test(await page.locator('.pcl-cb-g').getAttribute('aria-valuetext')), 'Said to a screen reader');
-            check(/1 à échoir · 200,00/.test(await page.locator('.pcl-imp-res').innerText()) && /1 sans échéance · 300,00/.test(await page.locator('.pcl-imp-res').innerText()), 'Without due date is not « à échoir »');
-            await shot('ca');
 
-            // The radars of Fidélité, read when they are asked for only.
-            const asked = () => page.evaluate(() => window.calls.filter(c => c.includes('/profil')).length);
-            equal(await asked(), 0, 'No ticket read before'); await page.click('[data-act=e-ana][data-v=radar]'); await page.waitForSelector('.pcl-ana .fd-radar');
+            // What they buy and how often, next to the other companies.
             equal(await asked(), 3, 'Ninety days in three requests');
-            check(/Fréquence 80, moyenne 30/.test(await page.locator('.pcl-ana .fd-radar').getAttribute('aria-label')), 'The figures of the radar in words');
-            await shot('radar');
-            await page.click('[data-act=e-ana][data-v=familles]'); check(/Viennoiserie/.test(await page.locator('.pcl-ana .fd-radar').textContent()), 'What they buy'); equal(await asked(), 3, 'Not read again');
-            await shot('familles');
-            await row(2).click(); await page.waitForFunction(() => /Aucun ticket/.test(document.querySelector('.pcl-ana')?.textContent || '')); checks++;
-            await page.click('[data-act=e-ana][data-v=ca]'); check(/décembre 2026/.test(await reading.innerText()), 'Orders draw the line of a client without invoice');
-            await row(3).click(); await page.waitForFunction(() => /ne donne pas toutes/.test(document.querySelector('.pcl-ana')?.textContent || '')); checks++;
+            check(/Pain 40 %/.test(await page.locator('#pcl-sec-achats .fd-radar').textContent()), 'The categories, with their share');
+            check(/Pain 40, moyenne 25/.test(await page.locator('#pcl-sec-achats .fd-radar').getAttribute('aria-label')), 'The figures of the radar in words');
+            equal(await page.locator('#pcl-sec-achats .pcl-hbs > div').count(), 5, 'The products');
+            check(/Fréquence 80, moyenne 30/.test(await page.locator('#pcl-sec-habitudes .fd-radar').getAttribute('aria-label')), 'The habits');
+            check(/1 à échoir · 200,00/.test(await page.locator('.pcl-imp-res').innerText()) && /1 sans échéance · 300,00/.test(await page.locator('.pcl-imp-res').innerText()), 'Without due date is not « à échoir »');
+            check(await page.locator('.pcl-e-radar text').evaluateAll(T => T.every(t => { const b = t.getBoundingClientRect(), c = document.querySelector('.pcl-tir-corps').getBoundingClientRect(); return b.left >= c.left && b.right <= c.right; })), 'No radar label is cut');
+            await page.click('[data-act=e-aller][data-v=habitudes]'); await page.waitForFunction(() => document.querySelector('[data-act=e-aller][data-v=habitudes]').hasAttribute('aria-current'));
+            check(await page.evaluate(() => document.activeElement.id === 'pcl-sec-habitudes'), 'The section takes the focus');
+            check(await body.evaluate(b => b.scrollWidth <= b.clientWidth), 'No sideways scroll in the drawer');
+
+            // From one client to the next without closing.
+            await page.click('#pcl-e-pas1'); await page.waitForFunction(() => /Garage/.test(document.querySelector('.pcl-tir-nom').textContent) && /ne donne pas toutes/.test(document.querySelector('.pcl-tir-corps').textContent)); checks++;
+            equal(await body.evaluate(b => b.scrollTop), 0, 'The next client from the top');
+            await page.click('#pcl-e-pas1'); await page.waitForFunction(() => /Aucun ticket/.test(document.querySelector('#pcl-sec-achats')?.textContent || '')); checks++;
+            check(/décembre 2026/.test(await reading.innerText()), 'Orders draw the line of a client without invoice');
+            await page.keyboard.press('Escape'); equal(await drawer.count(), 0, 'Escape closes');
+            await row(1).click(); await page.waitForSelector('.pcl-e-radar'); equal(await asked(), 5, 'Not read again');
+            await page.click('#pcl-e-x'); equal(await drawer.count(), 0, 'The cross closes');
             check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No sideways scroll');
 
             // Without the invoices the revenue is not known: nobody is hidden, and it is said.

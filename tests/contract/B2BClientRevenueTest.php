@@ -51,9 +51,11 @@ ShopDashboard::open($api, 3, 7);
 $rows = [$invoice(1, '2025-12-27', 1000), $invoice(1, '2025-12-28', 10), $invoice(1, '2026-12-28', 20.25), $invoice(1, '2026-12-29', 5000),
     $invoice(1, '2026-06-01', 100, 40), $invoice(1, '2026-06-02', 80, 0), $invoice(1, '2026-06-03', 70, null, 4), $invoice(0, '2026-06-03', 70), ['id' => 99, 'id_client' => 1, 'invoice_value' => 70]];
 $sums = SD\pclFacturesParClient($rows, 3, '2025-12-28', '2026-12-28');
-$check($sums === [1 => ['n' => 3, 'ca' => 70.25, 'dernier' => '2026-12-28', 'mois' => ['2025-12' => 1010.0, '2026-12' => 20.25, '2026-06' => 40.0]]], 'Twelve months, credit notes taken off, this shop only: ' . json_encode($sums));
+$check($sums === [1 => ['n' => 3, 'ca' => 70.25, 'dernier' => '2026-12-28', 'cycle' => 183, 'mois' => ['2025-12' => 1010.0, '2026-12' => 20.25, '2026-06' => 40.0]]], 'Twelve months, credit notes taken off, this shop only: ' . json_encode($sums));
 
 $check(SD\pclMois('2026-12-28')[0] === '2025-12' && count(SD\pclMois('2026-12-28')) === 13 && SD\pclMois('2026-03-31')[12] === '2026-03', 'Thirteen months, up to the current one');
+
+$check(SD\pclCycle(['2026-01-01', '2026-01-08', '2026-01-08', '2026-01-15', '2026-03-01']) === 7 && SD\pclCycle(['2026-01-01', '2026-01-08']) === null, 'Days between two purchases, the median; not from two of them');
 
 // 1 bis. The months of a client without invoice: from the orders, only when they are all there.
 $order = static fn (string $day, float $amount, int $status = 3): array => ['date' => $day, 'amount' => $amount, 'id_order_status' => $status];
@@ -75,16 +77,20 @@ $check([$c[3]['ca12'], $c[3]['origine']] === [650.0, 'factures'] && [$c[5]['ca12
 $check($c[1]['mois'] === [substr($today, 0, 7) => 200.0] && $c[2]['mois'] === null && $answer['mois'] === SD\pclMois($today), 'The months of the invoices, with the list');
 $check($c[4]['ca12'] === 0.0 && $c[4]['n12'] === 0, 'No purchase stays at zero');
 $years = array_values(array_filter($api->calls, static fn ($p) => str_contains($p, '/invoices?date=')));
-$check($years === ['/shops/3/invoices?date=' . ((int) $year - 1), '/shops/3/invoices?date=' . $year], 'One read per year: ' . implode(' ', $years));
+$check($years === ['/shops/3/invoices?date=' . ((int) $year - 2), '/shops/3/invoices?date=' . ((int) $year - 1), '/shops/3/invoices?date=' . $year], 'One read per year: ' . implode(' ', $years));
 
 // 3. Kept a quarter of an hour; « relire » reads again.
 $count = static fn (): int => count(array_filter($api->calls, static fn ($p) => str_contains($p, '/invoices?date=')));
-$list(); $check($count() === 2, 'Kept from one page to the next');
-$_GET['frais'] = '1'; $list(); $check($count() === 4, 'Read again on request');
+$list(); $check($count() === 3, 'Kept from one page to the next');
+$_GET['frais'] = '1'; $list(); $check($count() === 6, 'Read again on request');
 
 // 4. A year without any invoice is not a failure; a year that cannot be read is said, and nothing half-read is kept.
 $api->codes = [(string) ((int) $year - 1) => 404];
 $check($list()[1]['ca12'] === 200.0 && $answer['facturesLues'] === true, 'A year without invoice (404) counts as empty');
+$api->codes = []; $before = date('Y-m-d', strtotime($today . ' -12 months -1 day')); $api->invoices[substr($before, 0, 4)][] = $invoice(1, $before, 160);
+$c = $list(); $check($c[1]['ca12'] === 200.0 && $c[1]['avant'] === 160.0, 'The twelve months before, apart: ' . json_encode($c[1]));
+$api->codes = [(string) ((int) $year - 2) => 500];
+$check($list()[1]['avant'] === null && $answer['facturesLues'] === true, 'The year before is only a comparison: not read, the revenue stays');
 $api->codes = [$year => 500];
 $c = $list();
 $check($answer['facturesLues'] === false && $c[1]['ca12'] === 0.0 && $c[2]['ca12'] === 210.5, 'Invoices not read: the orders, and it is said');
@@ -101,7 +107,12 @@ do { $p = ShopDashboard::handle('GET', '/dashboard/clients/profil'); $left[] = $
 $check($left === [59, 28, 0], 'Three requests for ninety days: ' . json_encode($left));
 $check($p['entreprises'] === 2 && $p['profil']['radar']['panier'] === 50 && $p['profil']['radar']['recence'] === 100 && $p['profil']['radar']['comptoir'] === 100, 'The company: ' . json_encode($p));
 $check($p['moyenne']['radar']['panier'] === 75 && $p['moyenne']['radar']['comptoir'] === 50, 'The mean of the companies, without the private clients');
+$h = $p['habitudes'];
+$check($h['tk'] === 1 && $h['panier'] === 150.0 && $h['panierMoyen'] === 300.0 && $h['moments']['matin'] === 1 && array_sum($h['parJour']) === 1 && $h['canaux']['comptoir'] === 1 && $h['articles'][0]['q'] === 2.0, 'The habits: ' . json_encode($h));
 $_GET['id'] = '4'; $check(ShopDashboard::handle('GET', '/dashboard/clients/profil')['profil'] === null, 'A company without ticket is said');
 [$days] = SD\dayBaskets(3, $today, $today); $check(array_column($days[$today]['c'], 1) === [8], 'Fidélité still leaves the companies out');
+
+$_GET = ['shop' => '3', 'client' => '8']; $f = ShopDashboard::handle('GET', '/fidelite/client');
+$check($f['tk'] === 1 && $f['eur'] === 30.0 && $f['moments']['midi'] + $f['moments']['matin'] === 1 && $f['canaux']['comptoir'] === 1 && array_sum($f['parJour']) === 1 && $f['articles'] === [] && count($f['tickets']) === 1, 'The page of a private client keeps its habits: ' . json_encode($f));
 
 echo "PASS: $checks checks\n";
