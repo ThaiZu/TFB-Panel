@@ -117,8 +117,11 @@ function ocNormaliser(array $o): array
         $net = ocNombre($p['final_total_price_net'] ?? null);
         if ($net === null) { $netOk = false; } else { $totNet += $net; }
         $totP += $tot;
+        $val = ocNombre($p['discount_value'] ?? null); $type = ocTypeRemise($p['id_discount_type'] ?? null);
+        // An amount that no value per piece gives (1 € off 3 pieces) is kept as it is.
+        if ($val !== null && $type === 2 && $rm > 0 && abs(ocCentimes($val * $q) - $rm) > 0.004) { $val = null; }
         $lignes[] = ['idProduit' => (int) ($p['id_product'] ?? 0), 'nom' => (string) ($p['product_name'] ?? ''), 'qte' => $q, 'pu' => $pu,
-            'remiseValeur' => ocNombre($p['discount_value'] ?? null), 'remiseMontant' => $rm, 'remiseType' => ocTypeRemise($p['id_discount_type'] ?? null),
+            'remiseValeur' => $val, 'remiseMontant' => $rm, 'remiseType' => $type,
             'total' => $tot, 'totalNet' => $net, 'tva' => ocNombre($p['tax_val_perc'] ?? null), 'puNet' => ocNombre($p['unit_price_net'] ?? null)];
     }
     $c = is_array($o['client'] ?? null) ? $o['client'] : null;
@@ -253,19 +256,29 @@ function ocCorps(int $shop, array $d, bool $creation): array
             }
             // La remise est recalculée ici, à la règle du panel, plutôt que reprise du navigateur (un onglet resté sur
             [$rm, $tot, $rv] = ocRemiseLigne($q, $pu, ocNombre($l['remiseValeur'] ?? null), (int) ($l['remiseType'] ?? 0), ocNombre($l['remiseMontant'] ?? null) ?? 0.0);
-            // valeur garde son montant seul.
             // An offer has no menu in TF Buddy: its name stands before that of each of its products.
             $menu = $txt($l['menu'] ?? '', 80); $name = $cat[$pid] ?? $txt($l['nom'] ?? '', 255);
+            // TF Buddy wants the value of every discount, as the other offer forms send it: one known as an amount is written per piece.
+            $type = (int) ($l['remiseType'] ?? 0) === 2 || ($rv === null && $rm > 0) ? 2 : 1;
             $p = ['id_product' => $pid, 'product_name' => $menu !== '' ? mb_substr($menu . ' · ' . $name, 0, 255) : $name, 'quantity' => $q, 'unit_price' => round($pu, 4),
-                'final_total_price' => $tot, 'id_discount_type' => (int) ($l['remiseType'] ?? 0) === 2 ? 2 : 1, 'discount_amount' => $rm];
-            if ($rv !== null || $rm <= 0) { $p['discount_value'] = $rv ?? 0.0; }
+                'final_total_price' => $tot, 'id_discount_type' => $type, 'discount_value' => $rv ?? ocCentimes($rm / $q), 'discount_amount' => $rm];
             $prod[] = $p;
         }
         if (!$prod) { return [null, 'ajoutez au moins un produit : TF Buddy ne rend pas de PDF sans produit']; }
         $c['products'] = $prod;
     }
-    if ($creation) { $c += ['active' => 1, 'status' => 0, 'realised' => 0]; }
+    if ($creation) { $c += ['id_client' => null, 'active' => 1, 'status' => 0, 'realised' => 0]; }
     return [$c, null];
+}
+
+/** What sets a refused offer apart from those TF Buddy takes: it only answers « FAILED_INSERT_OFFER ». */
+function offerToCheck(array $body): string
+{
+    $twice = array_filter(array_count_values(array_column($body['products'] ?? [], 'id_product')), static fn (int $n): bool => $n > 1);
+    $names = array_column($body['products'] ?? [], 'product_name', 'id_product');
+    $check = array_map(static fn (int $id): string => '« ' . $names[$id] . ' » y est plusieurs fois', array_keys($twice));
+    if (empty($body['id_client'])) { $check[] = 'elle n’a pas de client'; }
+    return $check ? ' À vérifier : ' . implode(', ', $check) . '.' : '';
 }
 
 /** POST /exploitation/offres-client {shop, action: creer | modifier | archiver | reactiver | supprimer | convertir, id?, offre?, …} */
@@ -307,7 +320,7 @@ function wr_offres_client(): array
         [$corps, $err] = ocCorps($shop, is_array($b['offre'] ?? null) ? $b['offre'] : [], true);
         if ($err !== null) { http_response_code(422); return ['error' => $err]; }
         $w = offerWrite('POST', '/offers', $corps);
-        if ($w['erreur'] !== null) { http_response_code(502); return ['error' => ocErreur($w, 'la création de l’offre')]; }
+        if ($w['erreur'] !== null) { http_response_code(502); return ['error' => ocErreur($w, 'la création de l’offre') . offerToCheck($corps)]; }
         $c = $w['corps'];
         $id = (int) (is_array($c) ? ($c['id'] ?? $c['data']['id'] ?? $c['offerId'] ?? 0) : (is_numeric($c) ? $c : 0));
         return $fin($shop, $id);

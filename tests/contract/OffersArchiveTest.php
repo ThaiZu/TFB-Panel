@@ -145,6 +145,22 @@ $api->records = [];
 [$body, $error] = SD\ocCorps(3, ['nom' => 'Midi', 'lignes' => [['idProduit' => 2, 'nom' => 'Salade', 'menu' => 'Menu Lunch', 'qte' => 2, 'pu' => 12.5, 'remiseValeur' => .07, 'remiseType' => 2], ['idProduit' => 4, 'nom' => 'Bougie', 'qte' => 1, 'pu' => 1]]], true);
 $check($error === null && array_column($body['products'], 'product_name') === ['Menu Lunch · P2', 'P4'] && $body['products'][0]['final_total_price'] === 24.86, 'The menu in the names: ' . json_encode([$error, $body]));
 
+// 5c4. Every field the other offer forms of the Panel send is there, whatever the discount: TF Buddy refuses the offer otherwise.
+$line = static fn (array $more): array => $more + ['idProduit' => 2, 'nom' => 'Salade', 'qte' => 3, 'pu' => 5];
+[$body] = SD\ocCorps(3, ['nom' => 'Midi', 'description' => '', 'conditions' => '', 'jour' => '', 'heure' => '', 'retrait' => true, 'livraison' => [], 'lignes' => [
+    $line(['remiseValeur' => null, 'remiseMontant' => 1, 'remiseType' => null]), $line(['idProduit' => 4, 'remiseValeur' => 10, 'remiseType' => 1]), $line(['idProduit' => 5])]], true);
+$twig = (string) file_get_contents($root . '/views/client/offer/new.twig');
+preg_match('/const data = \{(.*?)products: \[\]/s', $twig, $m); preg_match_all('/^\s+(\w+):/m', $m[1], $keys);
+preg_match('/data\.products\.push\(\{(.*?)\}\);/s', $twig, $m); preg_match_all('/^\s+(\w+):/m', $m[1], $lineKeys);
+$check(count($keys[1]) > 9 && array_diff($keys[1], array_keys($body)) === [], 'The fields of an offer: ' . json_encode(array_diff($keys[1], array_keys($body))));
+foreach ($body['products'] as $p) $check(count($lineKeys[1]) === 8 && array_diff($lineKeys[1], array_keys($p)) === [], 'The fields of a product: ' . json_encode($p));
+$check(array_map(static fn (array $p): array => [$p['id_discount_type'], $p['discount_value'], $p['discount_amount'], $p['final_total_price']], $body['products']) === [[2, 0.33, 1.0, 14.0], [1, 10.0, 1.5, 13.5], [1, 0.0, 0.0, 15.0]], 'The discounts: ' . json_encode($body['products']));
+// Read again, one euro off three pieces stays one euro.
+$read = SD\ocNormaliser(['id' => 1, 'products' => array_map(static fn (array $p): array => ['id_discount_type' => $p['id_discount_type'] === 1 ? 1 : 0] + $p, $body['products'])])['lignes'];
+$check(array_map(static fn (array $l): array => [$l['remiseValeur'], $l['remiseMontant'], $l['total']], $read) === [[null, 1.0, 14.0], [10.0, 1.5, 13.5], [0.0, 0.0, 15.0]], 'Read again: ' . json_encode($read));
+$check(SD\offerToCheck($body) === ' À vérifier : elle n’a pas de client.' && SD\offerToCheck(['id_client' => 7] + $body) === ''
+    && SD\offerToCheck(['id_client' => 7, 'products' => [$body['products'][0], $body['products'][0]]]) === ' À vérifier : « P2 » y est plusieurs fois.', 'What to check when refused');
+
 // 5d. The logo of the shop; none for a shop without one, which keeps that of the network.
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
 $check(SD\ShopDashboardScreen::shopLogo(3) === ROOT . '/assets/images/shop-logos/3.png' && SD\ShopDashboardScreen::shopLogo(999) === null, 'The logo of the shop');
