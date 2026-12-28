@@ -99,17 +99,21 @@ $check($list()[1]['ca12'] === 200.0, 'The failure did not replace what was kept'
 
 // 5. The radars: the tickets of the companies only, over ninety days, read by month.
 $api->tickets = static fn (string $day): array => $day === $today ? [
-    ['id' => 1, 'id_client' => 1, 'is_client_b2b' => 1, 'insert_timestamp' => "$day 09:00:00", 'total_gross_amount_after_discount' => 150, 'source' => 'pos', 'products' => [['id_product' => 7, 'quantity' => 2]]],
+    ['id' => 1, 'id_client' => 1, 'is_client_b2b' => 1, 'insert_timestamp' => "$day 09:00:00", 'total_gross_amount_after_discount' => 150, 'source' => 'pos', 'products' => [['id_product' => 7, 'quantity' => 2, 'total_gross_value_after_discount' => 90], ['id_product' => 9, 'quantity' => 50, 'total_gross_value_after_discount' => 60]]],
     ['id' => 2, 'id_client' => 2, 'is_client_b2b' => 1, 'insert_timestamp' => "$day 10:00:00", 'total_gross_amount_after_discount' => 450, 'source' => 'webshop', 'products' => []],
     ['id' => 3, 'id_client' => 8, 'is_client_b2b' => 0, 'insert_timestamp' => "$day 11:00:00", 'total_gross_amount_after_discount' => 30, 'source' => 'pos', 'products' => []]] : [];
 $_GET = ['shop' => '3', 'id' => '1']; $left = [];
 do { $p = ShopDashboard::handle('GET', '/dashboard/clients/profil'); $left[] = $p['aLire']; } while ($p['aLire'] > 0 && count($left) < 6);
 $check($left === [59, 28, 0], 'Three requests for ninety days: ' . json_encode($left));
-$check($p['entreprises'] === 2 && $p['profil']['radar']['panier'] === 50 && $p['profil']['radar']['recence'] === 100 && $p['profil']['radar']['comptoir'] === 100, 'The company: ' . json_encode($p));
-$check($p['moyenne']['radar']['panier'] === 75 && $p['moyenne']['radar']['comptoir'] === 50, 'The mean of the companies, without the private clients');
-$h = $p['habitudes'];
-$check($h['tk'] === 1 && $h['panier'] === 150.0 && $h['panierMoyen'] === 300.0 && $h['moments']['matin'] === 1 && array_sum($h['parJour']) === 1 && $h['canaux']['comptoir'] === 1 && $h['articles'][0]['q'] === 2.0, 'The habits: ' . json_encode($h));
-$_GET['id'] = '4'; $check(ShopDashboard::handle('GET', '/dashboard/clients/profil')['profil'] === null, 'A company without ticket is said');
+$a = $p['achats'];
+$check($p['entreprises'] === 2 && $a['tickets'] === 1 && $a['panier'] === 150.0 && $a['panierMoyen'] === 300.0 && $a['canaux']['comptoir'] === 1 && array_sum($a['parJour']) === 1, 'The companies only: ' . json_encode($p));
+$check($a['euros'] === true && array_column($a['produits'], 'v') === [90.0, 60.0] && $a['parts']['autre'] === 100, 'The products by amount, not by quantity; what has no category is said: ' . json_encode($a));
+$check($p['places'] === ['frequence' => [100, 100], 'panier' => [50, 75], 'gamme' => [100, 100]], 'The place among the companies: ' . json_encode($p['places']));
+$check(array_map(SD\companyNeed(...), ['Viennoiseries', 'Pains spéciaux', 'Sandwichs', 'Plateaux sandwichs', 'Boissons chaudes', 'Tartes', '', 'Divers'], ['Pain au chocolat', 'Gris', 'Club', '', '', '', 'Baguette', 'Sac'])
+    === ['petitdej', 'pain', 'lunch', 'plateaux', 'boissons', 'desserts', 'pain', null], 'What a company buys for');
+$bought = SD\companyPurchases([$today => ['b' => [[1, 5, '09:00', 100.0, null, [1 => 1, 2 => 30], [1 => 75.0, 2 => 25.0]]]]], [1 => ['Plateau', 'Plateaux'], 2 => ['Croissant', 'Viennoiseries']]);
+$check(SD\companyShares($bought[5]) === ['petitdej' => 25, 'lunch' => 0, 'plateaux' => 75, 'pain' => 0, 'desserts' => 0, 'boissons' => 0, 'autre' => 0], 'Shares of the amount');
+$_GET['id'] = '4'; $check(ShopDashboard::handle('GET', '/dashboard/clients/profil')['achats'] === null, 'A company without ticket is said');
 [$days] = SD\dayBaskets(3, $today, $today); $check(array_column($days[$today]['c'], 1) === [8], 'Fidélité still leaves the companies out');
 
 $_GET = ['shop' => '3', 'client' => '8']; $f = ShopDashboard::handle('GET', '/fidelite/client');

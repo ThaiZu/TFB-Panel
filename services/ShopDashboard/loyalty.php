@@ -20,9 +20,18 @@ const LOYALTY_AXES = ['frequence' => 'Fréquence', 'recence' => 'Récence', 'anc
 /** The rhythm is read on the last 30 days, a client is remembered for 90. */
 const LOYALTY_WINDOW = 30;
 const LOYALTY_MEMORY = 90;
-/** The basket worth 100 on the « Panier » axis: a private client, a company. */
+/** The basket worth 100 on the « Panier » axis. */
 const LOYALTY_FULL_BASKET = 60.0;
-const LOYALTY_FULL_BASKET_B2B = 300.0;
+/** What a company buys for, by the category of the product, else by its name: the first that fits. */
+const COMPANY_NEEDS = ['petitdej' => 'Petit-déjeuner', 'lunch' => 'Lunch', 'plateaux' => 'Plateaux', 'pain' => 'Pain', 'desserts' => 'Desserts', 'boissons' => 'Boissons'];
+const COMPANY_NEEDS_WORDS = [
+    'plateaux' => '/plateau|plateaux|catering|traiteur|buffet|r[ée]ception|assortiment|zakouski|walking/iu',
+    'boissons' => '/boisson|caf[ée]|th[ée]s?\b|\bjus\b|\beaux?\b|soda|limonade|\bvins?\b|bi[èe]re|smoothie/iu',
+    'lunch' => '/sandwich|salade|soupe|quiche|wrap|snack|lunch|poke|\bplats?\b|p[âa]tes\b|pizza|croque|bagel|panini|assiette|fromage/iu',
+    'petitdej' => '/viennoiserie|croissant|couque|brioche|pain au chocolat|cramique|craquelin|d[ée]jeuner|yaourt|granola/iu',
+    'pain' => '/\bpains?\b|boulangerie|pistolet|baguette/iu',
+    'desserts' => '/tarte|g[âa]teau|p[âa]tisserie|cookie|cake|brownie|biscuit|merveilleux|financier|mignardise|[ée]clair|dessert|glace|chocolat|macaron|f[êe]te/iu',
+];
 const LOYALTY_RETURNING_MAX = 60;
 /** Days read in one request at most; the page asks again for the rest. */
 const BASKET_DAYS_PER_REQUEST = 31;
@@ -33,7 +42,7 @@ const BASKET_SLOTS = ['matin' => 11, 'midi' => 14, 'apres' => 24];
 /**
  * The tickets of each day, with their articles, without any name:
  * n = tickets; c = tickets of a recognised private client [id, client, « HH:MM », amount, channel | null, [product => quantity]];
- * b = the same for the tickets of a company;
+ * b = the same for the tickets of a company, with what each product came to [product => amount];
  * p = pieces of each product by part of the day; l = tickets that carry their articles.
  *
  * @param int $budget days that may be read from TF Buddy now, the latest first
@@ -44,11 +53,11 @@ function dayBaskets(int $shop, string $from, string $to, int $budget = BASKET_DA
     $path = static fn (string $d): string => '/shops/' . $shop . '/transactions?date=' . $d . '&include=products';
     $to = min($to, date('Y-m-d')); $out = []; $missing = [];
     foreach (array_reverse(daysBetween($from, $to)) as $d) {
-        $kept = ReadingStore::get('baskets-b2b|' . $path($d), readingAge($d));
+        $kept = ReadingStore::get('baskets-pro|' . $path($d), readingAge($d));
         if ($kept !== null) { $out[$d] = $kept; } else { $missing[] = $d; }
     }
     if ($budget > 0 && $missing !== []) {
-        $out += dailyValues('baskets-b2b', $shop, array_slice($missing, 0, $budget), $path, basketsOf(...));
+        $out += dailyValues('baskets-pro', $shop, array_slice($missing, 0, $budget), $path, basketsOf(...));
     }
     return [$out, count(daysBetween($from, $to)) - count($out)];
 }
@@ -60,18 +69,20 @@ function basketsOf(array $answer, string $day): array
         if (!is_array($t) || !preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/', (string) ($t['insert_timestamp'] ?? $day . ' 12:00'), $m) || $m[1] !== $day) { continue; }
         $out['n']++;
         $slot = null; foreach (BASKET_SLOTS as $k => $end) { if ((int) $m[2] < $end) { $slot = $k; break; } }
-        $articles = [];
+        $articles = []; $amounts = [];
         foreach (is_array($t['products'] ?? null) ? $t['products'] : [] as $p) {
             $id = is_array($p) ? (int) ($p['id_product'] ?? 0) : 0; $q = is_array($p) ? (float) ($p['quantity'] ?? 1) : 0.0;
             if ($id <= 0 || $q <= 0) { continue; }
             $articles[$id] = round(($articles[$id] ?? 0) + $q, 2);
+            $amounts[$id] = round(($amounts[$id] ?? 0) + (float) ($p['total_gross_value_after_discount'] ?? 0), 2);
             $out['p'][$slot][$id] = round(($out['p'][$slot][$id] ?? 0) + $q, 2);
         }
         if ($articles !== []) { $out['l']++; }
         $client = (int) ($t['id_client'] ?? 0);
         if ($client <= 0) { continue; }
-        $out[!empty($t['is_client_b2b']) ? 'b' : 'c'][] = [(int) ($t['id'] ?? 0), $client, $m[2] . ':' . $m[3], round((float) ($t['total_gross_amount_after_discount'] ?? $t['total_value_after_discount'] ?? 0), 2),
+        $row = [(int) ($t['id'] ?? 0), $client, $m[2] . ':' . $m[3], round((float) ($t['total_gross_amount_after_discount'] ?? $t['total_value_after_discount'] ?? 0), 2),
             basketChannel($t), $articles];
+        if (empty($t['is_client_b2b'])) { $out['c'][] = $row; } else { $out['b'][] = [...$row, $amounts]; }
     }
     return $out;
 }
@@ -130,11 +141,11 @@ function loyaltyProducts(int $shop): array
 }
 
 /** The recognised clients of these days: visits, tickets, amount, orders, families, articles. */
-function loyaltyClients(array $days, array $products, string $kind = 'c'): array
+function loyaltyClients(array $days, array $products): array
 {
     ksort($days); $out = [];
     foreach ($days as $day => $d) {
-        foreach ($d[$kind] ?? [] as [$id, $client, $hour, $amount, $channel, $articles]) {
+        foreach ($d['c'] as [$id, $client, $hour, $amount, $channel, $articles]) {
             $c = &$out[$client];
             $c ??= ['jours' => [], 'tk' => 0, 'eur' => 0.0, 'cmd' => 0, 'canalLu' => 0, 'fam' => [], 'tickets' => []];
             $c['jours'][$day] = true; $c['tk']++; $c['eur'] += $amount;
@@ -152,7 +163,7 @@ function loyaltyClients(array $days, array $products, string $kind = 'c'): array
 }
 
 /** The profile of one client and the two radars, from 0 to 100. */
-function loyaltyClientProfile(array $c, array $profiles, string $to, float $fullBasket = LOYALTY_FULL_BASKET): array
+function loyaltyClientProfile(array $c, array $profiles, string $to): array
 {
     $days = array_keys($c['jours']); sort($days);
     $since = dayPlus($to, -(LOYALTY_WINDOW - 1));
@@ -166,7 +177,7 @@ function loyaltyClientProfile(array $c, array $profiles, string $to, float $full
         'radar' => ['frequence' => (int) min(100, round(100 * $rhythm / $profiles[0]['seuil'])),
             'recence' => (int) max(0, round(100 * (1 - $gap($last, $to) / LOYALTY_MEMORY))),
             'anciennete' => (int) min(100, round(100 * $gap($days[0], $last) / (LOYALTY_MEMORY - 1))),
-            'panier' => (int) max(0, min(100, round(100 * ($c['eur'] / $c['tk']) / $fullBasket))),
+            'panier' => (int) max(0, min(100, round(100 * ($c['eur'] / $c['tk']) / LOYALTY_FULL_BASKET))),
             'diversite' => (int) round(100 * count(array_filter($c['fam'])) / count(LOYALTY_FAMILIES)),
             'comptoir' => $c['canalLu'] > 0 ? (int) round(100 * ($c['canalLu'] - $c['cmd']) / $c['canalLu']) : 0],
         'familles' => $families, 'famLues' => $total > 0];
@@ -310,11 +321,61 @@ function ep_loyalty_client(int $shop): array
         'parMois' => $byMonth, 'tickets' => array_reverse($tickets), 'aLire' => $left] + loyaltyHabits($c, $products) + loyaltyClientProfile($c, $profiles, $to);
 }
 
-/* The loyalty cards */
+/* The purchases of the companies */
+
+/** What a product is bought for by a company; null when neither its category nor its name says it. */
+function companyNeed(string $category, string $name): ?string
+{
+    foreach ([$category, $name] as $text) {
+        foreach (COMPANY_NEEDS_WORDS as $need => $words) { if ($text !== '' && preg_match($words, $text)) { return $need; } }
+    }
+    return null;
+}
+
+/** The companies of these days: days of purchase, tickets, amount, amount by need (« autre » when it is not known), quantity and amount by product. */
+function companyPurchases(array $days, array $products): array
+{
+    $out = [];
+    foreach ($days as $day => $d) {
+        foreach ($d['b'] ?? [] as [$id, $client, $hour, $amount, $channel, $articles, $amounts]) {
+            $c = &$out[$client];
+            $c ??= ['jours' => [], 'tk' => 0, 'eur' => 0.0, 'canalLu' => 0, 'besoins' => [], 'produits' => [], 'tickets' => []];
+            $c['jours'][$day] = true; $c['tk']++; $c['eur'] += $amount; $c['canalLu'] += $channel !== null ? 1 : 0;
+            foreach ($articles as $pid => $q) {
+                [$name, $category] = $products[$pid] ?? ['', '']; $eur = (float) ($amounts[$pid] ?? 0);
+                $need = companyNeed($category, $name) ?? 'autre'; $name = $name !== '' ? $name : 'Produit ' . $pid;
+                $c['besoins'][$need] = ($c['besoins'][$need] ?? 0) + $eur;
+                $c['produits'][$name] = [($c['produits'][$name][0] ?? 0) + $q, ($c['produits'][$name][1] ?? 0) + $eur];
+            }
+            $c['tickets'][] = [$id, $day, $hour, $amount, $channel, $articles];
+            unset($c);
+        }
+    }
+    return $out;
+}
+
+/** The share of each need in what the company spent, in %; null when no amount was read. */
+function companyShares(array $c): ?array
+{
+    $total = array_sum($c['besoins']);
+    if ($total <= 0) { return null; }
+    $out = [];
+    foreach ([...array_keys(COMPANY_NEEDS), 'autre'] as $k) { $out[$k] = (int) round(100 * ($c['besoins'][$k] ?? 0) / $total); }
+    return $out;
+}
+
+/** The place of one value among all, from 0 to 100: 100 when nobody does better. With the mean of the places. */
+function companyPlace(array $values, int $id): array
+{
+    $n = count($values);
+    $place = static fn (float $v): float => 100 * ($n - count(array_filter($values, static fn ($x): bool => $x > $v))) / $n;
+    return [(int) round($place((float) $values[$id])), (int) round(array_sum(array_map(static fn ($v): float => $place((float) $v), $values)) / $n)];
+}
 
 /**
- * GET /dashboard/clients/profil?id=: the two radars and the habits of one company over ninety days, next to the mean of the companies
- * of the shop. The tickets are read by month: `aLire` days are left, the page asks again.
+ * GET /dashboard/clients/profil?id=: what one company bought over ninety days, next to the companies of the shop only:
+ * the needs in % of the amount, the products, the days, the channels, its place by frequency, order and range.
+ * The tickets are read by month: `aLire` days are left, the page asks again.
  */
 function ep_company_profile(int $shop): array
 {
@@ -325,14 +386,23 @@ function ep_company_profile(int $shop): array
     if ($days === []) { return notRead('les tickets du magasin'); }
     $out = ['client' => $id, 'jours' => LOYALTY_MEMORY, 'aLire' => $left];
     if ($left > 0 && empty($_GET['partiel'])) { return $out; }
-    $products = loyaltyProducts($shop); $clients = loyaltyClients($days, $products, 'b'); $profiles = loyaltyProfiles(); $axes = LOYALTY_AXES;
-    if (!isset($clients[$id])) { return $out + ['profil' => null]; }
-    if ($clients[$id]['canalLu'] === 0) { unset($axes['comptoir']); }
-    $all = array_map(static fn (array $c): array => loyaltyClientProfile($c, $profiles, $to, LOYALTY_FULL_BASKET_B2B), $clients);
-    return $out + ['axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'profil' => array_intersect_key($all[$id], array_flip(['radar', 'familles', 'famLues', 'passages', 'dernier', 'depuis'])), 'entreprises' => count($all),
-        'habitudes' => ['tk' => $clients[$id]['tk'], 'panier' => round($clients[$id]['eur'] / $clients[$id]['tk'], 2), 'panierMoyen' => round(array_sum(array_column($clients, 'eur')) / array_sum(array_column($clients, 'tk')), 2)] + loyaltyHabits($clients[$id], $products),
-        'moyenne' => ['radar' => loyaltyMean(array_values($all), 'radar'), 'familles' => loyaltyMean(array_values(array_filter($all, static fn (array $x): bool => $x['famLues'])), 'familles')]];
+    $products = loyaltyProducts($shop); $all = companyPurchases($days, $products); $c = $all[$id] ?? null;
+    if ($c === null) { return $out + ['achats' => null]; }
+    $shares = array_filter(array_map(companyShares(...), $all)); $habits = loyaltyHabits($c, $products);
+    $euros = array_sum(array_column($c['produits'], 1)) > 0; $list = $c['produits'];
+    uasort($list, static fn (array $a, array $b): int => $euros ? $b[1] <=> $a[1] : $b[0] <=> $a[0]);
+    $last = max(array_keys($c['jours'])); $mean = [];
+    foreach (array_keys(COMPANY_NEEDS) as $k) { $mean[$k] = $shares === [] ? 0 : (int) round(array_sum(array_column($shares, $k)) / count($shares)); }
+    return $out + ['besoins' => COMPANY_NEEDS, 'entreprises' => count($all), 'achats' => [
+        'jours' => count($c['jours']), 'dernier' => $last, 'depuis' => (int) round((strtotime($to) - strtotime($last)) / 86400), 'tickets' => $c['tk'],
+        'panier' => round($c['eur'] / $c['tk'], 2), 'panierMoyen' => round(array_sum(array_column($all, 'eur')) / array_sum(array_column($all, 'tk')), 2),
+        'parts' => $shares[$id] ?? null, 'partsMoyennes' => $mean, 'parJour' => $habits['parJour'], 'canaux' => $habits['canaux'], 'euros' => $euros,
+        'produits' => array_slice(array_map(static fn ($k, array $v): array => ['nom' => (string) $k, 'v' => round($v[$euros ? 1 : 0], 2)], array_keys($list), $list), 0, 10)],
+        'places' => ['frequence' => companyPlace(array_map(static fn (array $x): int => count($x['jours']), $all), $id), 'panier' => companyPlace(array_map(static fn (array $x): float => round($x['eur'] / $x['tk'], 2), $all), $id),
+            'gamme' => companyPlace(array_map(static fn (array $x): int => count(array_filter(array_diff_key($x['besoins'], ['autre' => 0]))), $all), $id)]];
 }
+
+/* The loyalty cards */
 
 /** The period asked by the page: the month, 30 days or the year. */
 function loyaltyPeriod(): array
