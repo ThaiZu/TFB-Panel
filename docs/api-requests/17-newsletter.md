@@ -1,96 +1,96 @@
 # 17 · Newsletter
 
-Le magasin écrit à ses clients qui ont dit oui, à un groupe choisi, et voit ce que l’envoi a donné.
+Sklep pisze do klientów, którzy wyrazili zgodę, do wybranej grupy, i widzi, co dała wysyłka.
 
-Écran du Panel : `Vendre › Offres`, l’onglet Newsletter.
+Ekran Panelu: `Vendre › Offres` (Sprzedaż › Oferty), zakładka Newsletter.
 
-Lire d'abord [les règles communes](00-regles-communes.md).
+Najpierw przeczytaj [wspólne zasady](00-wspolne-zasady.md).
 
-## Ce que TF Buddy a déjà
+## Co TF Buddy już ma
 
-Les clients ont une adresse e-mail (`/shops/{shopId}/clients`). La documentation ne montre ni accord du client pour la publicité, ni envoi groupé.
+Klienci mają adres e-mail (`/shops/{shopId}/clients`). Dokumentacja nie pokazuje ani zgody klienta na reklamę, ani wysyłki grupowej.
 
-## Tables
+## Tabele
 
 ### `client_marketing_consent`
 
-L’accord du client, par moyen de contact.
+Zgoda klienta, dla każdego kanału kontaktu.
 
-| Colonne | Type | Vide possible | Clé | Contenu |
+| Kolumna | Typ | Może być puste | Klucz | Zawartość |
 |---|---|---|---|---|
-| `id` | BIGINT UNSIGNED | non | PK | Numéro de la ligne |
-| `id_shop` | INT UNSIGNED | non |  | Le magasin |
-| `id_client` | INT UNSIGNED | non | → client | Le client |
-| `channel` | ENUM('email','sms') | non |  | Le moyen |
-| `status` | ENUM('granted','withdrawn') | non |  | Oui, ou retiré |
-| `source` | ENUM('webshop','till','form','import') | non |  | Où il l'a donné |
-| `wording_version` | VARCHAR(40) | non |  | La phrase qu'il a acceptée |
-| `granted_at` | DATETIME | non |  | Quand |
-| `withdrawn_at` | DATETIME | oui |  | Quand il l'a retiré |
-| `created_at` | DATETIME | non |  | Date de création |
-| `updated_at` | DATETIME | non |  | Date de dernière modification |
+| `id` | BIGINT UNSIGNED | nie | PK | Numer wiersza |
+| `id_shop` | INT UNSIGNED | nie |  | Sklep |
+| `id_client` | INT UNSIGNED | nie | → client | Klient |
+| `channel` | ENUM('email','sms') | nie |  | Sposób |
+| `status` | ENUM('granted','withdrawn') | nie |  | Udzielona lub wycofana |
+| `source` | ENUM('webshop','till','form','import') | nie |  | Gdzie jej udzielił |
+| `wording_version` | VARCHAR(40) | nie |  | Treść, którą zaakceptował |
+| `granted_at` | DATETIME | nie |  | Kiedy |
+| `withdrawn_at` | DATETIME | tak |  | Kiedy ją wycofał |
+| `created_at` | DATETIME | nie |  | Data utworzenia |
+| `updated_at` | DATETIME | nie |  | Data ostatniej zmiany |
 
 ### `newsletter_segment`
 
-Un groupe de clients, décrit par des règles.
+Grupa klientów opisana regułami.
 
-| Colonne | Type | Vide possible | Clé | Contenu |
+| Kolumna | Typ | Może być puste | Klucz | Zawartość |
 |---|---|---|---|---|
-| `id` | BIGINT UNSIGNED | non | PK | Numéro de la ligne |
-| `id_shop` | INT UNSIGNED | oui |  | Le magasin ; vide : tout le réseau |
-| `name` | VARCHAR(120) | non |  | Le nom |
-| `rules` | JSON | non |  | Les règles : dernier achat, panier, produits, langue |
-| `version` | INT UNSIGNED DEFAULT 1 | non |  | Augmente à chaque modification |
-| `updated_by` | INT UNSIGNED | oui |  | Le compte qui a écrit en dernier, lu dans le jeton |
-| `created_at` | DATETIME | non |  | Date de création |
-| `updated_at` | DATETIME | non |  | Date de dernière modification |
+| `id` | BIGINT UNSIGNED | nie | PK | Numer wiersza |
+| `id_shop` | INT UNSIGNED | tak |  | Sklep; puste: cała sieć |
+| `name` | VARCHAR(120) | nie |  | Nazwa |
+| `rules` | JSON | nie |  | Reguły: ostatni zakup, koszyk, produkty, język |
+| `version` | INT UNSIGNED DEFAULT 1 | nie |  | Rośnie przy każdej zmianie |
+| `updated_by` | INT UNSIGNED | tak |  | Konto, które zapisało jako ostatnie, odczytane z tokena |
+| `created_at` | DATETIME | nie |  | Data utworzenia |
+| `updated_at` | DATETIME | nie |  | Data ostatniej zmiany |
 
 ### `newsletter_campaign`
 
-Un envoi.
+Wysyłka.
 
-| Colonne | Type | Vide possible | Clé | Contenu |
+| Kolumna | Typ | Może być puste | Klucz | Zawartość |
 |---|---|---|---|---|
-| `id` | BIGINT UNSIGNED | non | PK | Numéro de la ligne |
-| `id_shop` | INT UNSIGNED | non |  | Le magasin |
-| `id_segment` | BIGINT UNSIGNED | non | → `newsletter_segment` | Le groupe |
-| `name` | VARCHAR(160) | non |  | Le nom, pour le magasin |
-| `status` | ENUM('draft','scheduled','sending','sent','cancelled') DEFAULT 'draft' | non |  | Où il en est |
-| `scheduled_at` | DATETIME | oui |  | Quand il part |
-| `sent_at` | DATETIME | oui |  | Quand il est parti |
-| `version` | INT UNSIGNED DEFAULT 1 | non |  | Augmente à chaque modification |
-| `updated_by` | INT UNSIGNED | oui |  | Le compte qui a écrit en dernier, lu dans le jeton |
-| `created_at` | DATETIME | non |  | Date de création |
-| `updated_at` | DATETIME | non |  | Date de dernière modification |
+| `id` | BIGINT UNSIGNED | nie | PK | Numer wiersza |
+| `id_shop` | INT UNSIGNED | nie |  | Sklep |
+| `id_segment` | BIGINT UNSIGNED | nie | → `newsletter_segment` | Grupa |
+| `name` | VARCHAR(160) | nie |  | Nazwa dla sklepu |
+| `status` | ENUM('draft','scheduled','sending','sent','cancelled') DEFAULT 'draft' | nie |  | Obecny stan |
+| `scheduled_at` | DATETIME | tak |  | Kiedy ma wyjść |
+| `sent_at` | DATETIME | tak |  | Kiedy wyszło |
+| `version` | INT UNSIGNED DEFAULT 1 | nie |  | Rośnie przy każdej zmianie |
+| `updated_by` | INT UNSIGNED | tak |  | Konto, które zapisało jako ostatnie, odczytane z tokena |
+| `created_at` | DATETIME | nie |  | Data utworzenia |
+| `updated_at` | DATETIME | nie |  | Data ostatniej zmiany |
 
 ### `newsletter_content`
 
-Le texte, par langue.
+Treść, dla każdego języka.
 
-| Colonne | Type | Vide possible | Clé | Contenu |
+| Kolumna | Typ | Może być puste | Klucz | Zawartość |
 |---|---|---|---|---|
-| `id_campaign` | BIGINT UNSIGNED | non | → `newsletter_campaign` | L'envoi |
-| `lang` | CHAR(2) | non | PK | fr, nl ou en |
-| `subject` | VARCHAR(200) | non |  | L'objet |
-| `body` | MEDIUMTEXT | non |  | Le texte |
+| `id_campaign` | BIGINT UNSIGNED | nie | → `newsletter_campaign` | Wysyłka |
+| `lang` | CHAR(2) | nie | PK | fr, nl lub en |
+| `subject` | VARCHAR(200) | nie |  | Temat |
+| `body` | MEDIUMTEXT | nie |  | Treść |
 
 ### `newsletter_delivery`
 
-Une ligne par client et par envoi.
+Jeden wiersz na klienta i wysyłkę.
 
-| Colonne | Type | Vide possible | Clé | Contenu |
+| Kolumna | Typ | Może być puste | Klucz | Zawartość |
 |---|---|---|---|---|
-| `id` | BIGINT UNSIGNED | non | PK | Numéro de la ligne |
-| `id_campaign` | BIGINT UNSIGNED | non | → `newsletter_campaign` | L'envoi |
-| `id_client` | INT UNSIGNED | non | → client | Le client |
-| `status` | ENUM('queued','sent','bounced','failed') DEFAULT 'queued' | non |  | Où il en est |
-| `token_hash` | CHAR(64) | non | UK | Le code du lien de désinscription, haché |
-| `sent_at` | DATETIME | oui |  | Parti |
-| `opened_at` | DATETIME | oui |  | Ouvert |
-| `clicked_at` | DATETIME | oui |  | Cliqué |
-| `unsubscribed_at` | DATETIME | oui |  | Désinscrit depuis cet envoi |
+| `id` | BIGINT UNSIGNED | nie | PK | Numer wiersza |
+| `id_campaign` | BIGINT UNSIGNED | nie | → `newsletter_campaign` | Wysyłka |
+| `id_client` | INT UNSIGNED | nie | → client | Klient |
+| `status` | ENUM('queued','sent','bounced','failed') DEFAULT 'queued' | nie |  | Obecny stan |
+| `token_hash` | CHAR(64) | nie | UK | Kod z linku rezygnacji, zahaszowany |
+| `sent_at` | DATETIME | tak |  | Wysłano |
+| `opened_at` | DATETIME | tak |  | Otwarto |
+| `clicked_at` | DATETIME | tak |  | Kliknięto |
+| `unsubscribed_at` | DATETIME | tak |  | Rezygnacja z tej wysyłki |
 
-### Liens entre les tables
+### Powiązania między tabelami
 
 ```mermaid
 erDiagram
@@ -104,7 +104,7 @@ erDiagram
   client ||--o{ newsletter_delivery : id_client
 ```
 
-### Migration SQL
+### Migracja SQL
 
 ```sql
 CREATE TABLE client_marketing_consent (
@@ -179,31 +179,31 @@ CREATE TABLE newsletter_delivery (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 ```
 
-## API à créer
+## API do utworzenia
 
-Toutes les adresses commencent par `/api/v1/panel/shops/{shop}`.
+Wszystkie adresy zaczynają się od `/api/v1/panel/shops/{shop}`.
 
-| Méthode | Adresse | À quoi elle sert |
+| Metoda | Adres | Do czego służy |
 |---|---|---|
-| GET | `/newsletter/segments` | Les groupes, avec leur nombre de clients joignables |
-| POST | `/newsletter/segments` | Crée un groupe |
-| GET | `/newsletter/campaigns` | Les envois et leurs résultats |
-| POST | `/newsletter/campaigns` | Prépare un envoi |
-| PATCH | `/newsletter/campaigns/{id}` | Le corrige avant le départ |
-| POST | `/newsletter/campaigns/{id}/test` | L'envoie à l'adresse du magasin |
-| POST | `/newsletter/campaigns/{id}/schedule` | Le programme |
-| POST | `/newsletter/campaigns/{id}/cancel` | L'annule avant le départ |
-| PUT | `/clients/{client}/marketing-consent` | Note l'accord ou le retrait |
-| POST | `/api/v1/newsletter/unsubscribe` | Publique, adresse complète : désinscrit avec le code du lien |
+| GET | `/newsletter/segments` | Grupy z liczbą klientów, do których można napisać |
+| POST | `/newsletter/segments` | Tworzy grupę |
+| GET | `/newsletter/campaigns` | Wysyłki i ich wyniki |
+| POST | `/newsletter/campaigns` | Przygotowuje wysyłkę |
+| PATCH | `/newsletter/campaigns/{id}` | Poprawia ją przed wysłaniem |
+| POST | `/newsletter/campaigns/{id}/test` | Wysyła ją na adres sklepu |
+| POST | `/newsletter/campaigns/{id}/schedule` | Ustawia termin wysyłki |
+| POST | `/newsletter/campaigns/{id}/cancel` | Anuluje ją przed wysłaniem |
+| PUT | `/clients/{client}/marketing-consent` | Zapisuje zgodę lub jej wycofanie |
+| POST | `/api/v1/newsletter/unsubscribe` | Publiczny, pełny adres: wypisuje za pomocą kodu z linku |
 
-Un envoi dans la liste :
+Wysyłka na liście:
 
 ```json
 {
   "id": 6,
-  "name": "Galettes",
+  "name": "Ciasto Trzech Króli",
   "status": "sent",
-  "segment": {"id": 2, "name": "Clients de décembre"},
+  "segment": {"id": 2, "name": "Klienci z grudnia"},
   "sent_at": "2026-12-27T09:00:00+01:00",
   "results": {"sent": 412, "bounced": 6, "opened": 188, "clicked": 41, "unsubscribed": 2},
   "languages": ["fr", "nl"],
@@ -211,18 +211,18 @@ Un envoi dans la liste :
 }
 ```
 
-## Règles
+## Zasady
 
-- Aucun envoi sans accord enregistré. Un client déjà connu n'a pas donné son accord pour autant.
-- Relire l'accord au moment de l'envoi, pas seulement à la préparation.
-- Chaque e-mail contient un lien de désinscription qui marche sans se connecter.
-- Le même client ne reçoit pas plus d'une newsletter du magasin par semaine.
-- Le magasin voit des totaux. Il ne voit pas quel client a ouvert.
-- Un envoi demande d'abord un test réussi.
-- Nettoyer le texte : pas de script ni de formulaire dans l'e-mail.
+- Żadnej wysyłki bez zapisanej zgody. To, że klient jest już znany, nie oznacza zgody.
+- Sprawdź zgodę w chwili wysyłki, a nie tylko przy przygotowaniu.
+- Każdy e-mail zawiera link rezygnacji, który działa bez logowania.
+- Ten sam klient dostaje najwyżej jeden newsletter sklepu na tydzień.
+- Sklep widzi sumy. Nie widzi, który klient otworzył wiadomość.
+- Wysyłka wymaga najpierw udanego testu.
+- Oczyść treść: żadnych skryptów ani formularzy w e-mailu.
 
-## C'est prêt quand
+## Gotowe, gdy
 
-- [ ] Un client qui se désinscrit ne reçoit plus rien, même si un envoi est déjà programmé.
-- [ ] Une panne au milieu de l'envoi ne fait pas partir deux fois le même e-mail.
-- [ ] Un groupe sans client joignable ne peut pas être programmé.
+- [ ] Klient, który się wypisze, nie dostaje już niczego, nawet jeśli wysyłka jest zaplanowana.
+- [ ] Awaria w trakcie wysyłki nie powoduje wysłania tego samego e-maila dwa razy.
+- [ ] Nie można zaplanować wysyłki do grupy bez klientów, do których można napisać.

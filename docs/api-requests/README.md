@@ -1,49 +1,49 @@
-# API manquantes pour le nouveau tableau de bord
+# Brakujące API dla nowego pulpitu sklepu
 
-Bonjour. Ces fiches s'adressent à l'agent de code qui travaille sur TF Buddy pour Szymon.
+Dzień dobry. Te karty są przeznaczone dla agenta kodującego, który pracuje nad TF Buddy dla Szymona.
 
-Le nouveau tableau de bord du Panel contient des écrans qui montrent encore des exemples, ou une partie seulement des chiffres, parce que TF Buddy n'a pas d'API pour eux. Il y en a 26. Chaque fiche décrit ce que l'écran attend, ce qui existe déjà, les tables, le SQL, les adresses, les règles et ce qu'il faut vérifier.
+W nowym pulpicie Panelu są ekrany, które pokazują jeszcze przykładowe dane albo tylko część liczb, bo TF Buddy nie ma dla nich API. Jest ich 26. Każda karta opisuje, czego potrzebuje ekran, co już istnieje, tabele, SQL, adresy, zasady i co trzeba sprawdzić.
 
-Lis d'abord [les règles communes](00-regles-communes.md), puis prends les fiches une par une. Les tables sont des propositions à rapprocher du vrai schéma. Si une table existante convient, utilise-la.
+Przeczytaj najpierw [wspólne zasady](00-wspolne-zasady.md), a potem bierz karty po kolei. Tabele są propozycjami do porównania z prawdziwym schematem. Jeśli pasuje istniejąca tabela, użyj jej.
 
-## Les 26 fiches
+## 26 kart
 
-| N° | Fiche | Travail | Tables | Routes |
+| Nr | Karta | Praca | Tabele | Endpointy |
 |---|---|---|---|---|
-| 1 | [Absences et congés](01-absences.md) | À créer | 2 | 6 |
-| 2 | [Roulements](02-roulements.md) | À créer | 3 | 4 |
-| 3 | [Primes](03-primes.md) | À créer | 3 | 5 |
-| 4 | [Formations](04-formations.md) | À créer | 1 | 4 |
-| 5 | [TVA des frais](05-tva-des-frais.md) | Champs à ajouter | 2 | 6 |
-| 6 | [Trésorerie](06-tresorerie.md) | À créer | 4 | 8 |
-| 7 | [Fournisseurs et paiements](07-fournisseurs-et-paiements.md) | À créer | 2 | 6 |
-| 8 | [Budget annuel](08-budget-annuel.md) | À créer | 3 | 4 |
-| 9 | [Rappels de paiement automatiques](09-rappels-de-paiement.md) | À compléter | 4 | 7 |
-| 10 | [Coffre](10-coffre.md) | À créer | 4 | 7 |
-| 11 | [Comparaison au réseau](11-comparaison-au-reseau.md) | À compléter | 1 | 4 |
-| 12 | [La promotion de chaque ligne de ticket](12-promotion-sur-le-ticket.md) | Champ à ajouter | 1 | 3 |
-| 13 | [Lire toutes les promotions](13-lire-toutes-les-promotions.md) | À ouvrir au magasin | aucune | 2 |
-| 14 | [Lancer un bundle](14-lancer-un-bundle.md) | À ouvrir au magasin | 1 | 4 |
-| 15 | [Règles de fidélité et Bingo](15-regles-de-fidelite.md) | À ouvrir au magasin | aucune | 2 |
-| 16 | [Profils de fidélité](16-profils-de-fidelite.md) | À créer | 1 | 3 |
-| 17 | [Newsletter](17-newsletter.md) | À créer | 5 | 10 |
-| 18 | [Contrôle qualité](18-controle-qualite.md) | À compléter | 2 | 5 |
-| 19 | [Plan d’action](19-plan-d-action.md) | À créer | 3 | 7 |
-| 20 | [Revue du soir](20-revue-du-soir.md) | À créer | 4 | 4 |
-| 21 | [Note du jour et défis de la semaine](21-note-du-jour-et-defis.md) | À créer | 2 | 4 |
-| 22 | [Journal des invendus](22-journal-des-invendus.md) | À ouvrir au magasin | 1 | 1 |
-| 23 | [Google et réseaux sociaux](23-google-et-reseaux-sociaux.md) | À créer | 7 | 13 |
-| 24 | [Catalogue du magasin](24-catalogue.md) | À créer | 3 | 8 |
-| 25 | [Boîte mail et messages automatiques](25-boite-mail-et-messages-automatiques.md) | À créer | 4 | 13 |
-| 26 | [Appels d’offres](26-appels-d-offres.md) | À créer | 4 | 9 |
+| 1 | [Nieobecności i urlopy](01-nieobecnosci.md) | Utworzyć | 2 | 6 |
+| 2 | [Rotacje](02-rotacje.md) | Utworzyć | 3 | 4 |
+| 3 | [Premie](03-premie.md) | Utworzyć | 3 | 5 |
+| 4 | [Szkolenia](04-szkolenia.md) | Utworzyć | 1 | 4 |
+| 5 | [VAT kosztów](05-vat-kosztow.md) | Dodać pola | 2 | 6 |
+| 6 | [Płynność finansowa](06-plynnosc-finansowa.md) | Utworzyć | 4 | 8 |
+| 7 | [Dostawcy i płatności](07-dostawcy-i-platnosci.md) | Utworzyć | 2 | 6 |
+| 8 | [Budżet roczny](08-budzet-roczny.md) | Utworzyć | 3 | 4 |
+| 9 | [Automatyczne przypomnienia o płatności](09-przypomnienia-o-platnosci.md) | Uzupełnić | 4 | 7 |
+| 10 | [Sejf](10-sejf.md) | Utworzyć | 4 | 7 |
+| 11 | [Porównanie z siecią](11-porownanie-z-siecia.md) | Uzupełnić | 1 | 4 |
+| 12 | [Promocja w każdej pozycji paragonu](12-promocja-na-paragonie.md) | Dodać pole | 1 | 3 |
+| 13 | [Odczyt wszystkich promocji](13-odczyt-promocji.md) | Udostępnić sklepowi | brak | 2 |
+| 14 | [Uruchomienie zestawu](14-uruchomienie-zestawu.md) | Udostępnić sklepowi | 1 | 4 |
+| 15 | [Zasady lojalnościowe i Bingo](15-zasady-lojalnosciowe.md) | Udostępnić sklepowi | brak | 2 |
+| 16 | [Profile lojalnościowe](16-profile-lojalnosciowe.md) | Utworzyć | 1 | 3 |
+| 17 | [Newsletter](17-newsletter.md) | Utworzyć | 5 | 10 |
+| 18 | [Kontrola jakości](18-kontrola-jakosci.md) | Uzupełnić | 2 | 5 |
+| 19 | [Plan działań](19-plan-dzialan.md) | Utworzyć | 3 | 7 |
+| 20 | [Przegląd wieczorny](20-przeglad-wieczorny.md) | Utworzyć | 4 | 4 |
+| 21 | [Notatka dnia i wyzwania tygodnia](21-notatka-dnia-i-wyzwania.md) | Utworzyć | 2 | 4 |
+| 22 | [Dziennik strat](22-dziennik-strat.md) | Udostępnić sklepowi | 1 | 1 |
+| 23 | [Google i media społecznościowe](23-google-i-media-spolecznosciowe.md) | Utworzyć | 7 | 13 |
+| 24 | [Katalog sklepu](24-katalog.md) | Utworzyć | 3 | 8 |
+| 25 | [Poczta i wiadomości automatyczne](25-poczta-i-wiadomosci-automatyczne.md) | Utworzyć | 4 | 13 |
+| 26 | [Zapytania ofertowe](26-zapytania-ofertowe.md) | Utworzyć | 4 | 9 |
 
-Le nombre de tables compte celles à créer et celles à compléter. Le nombre de routes compte aussi celles qui existent et changent.
+Liczba tabel obejmuje tabele do utworzenia i do uzupełnienia. Liczba endpointów obejmuje też istniejące, które się zmieniają.
 
-## Ordre proposé
+## Proponowana kolejność
 
-1. Rapide, les données existent déjà : [La promotion de chaque ligne de ticket](12-promotion-sur-le-ticket.md), [Lire toutes les promotions](13-lire-toutes-les-promotions.md), [Règles de fidélité et Bingo](15-regles-de-fidelite.md), [Journal des invendus](22-journal-des-invendus.md), [TVA des frais](05-tva-des-frais.md), [Contrôle qualité](18-controle-qualite.md).
-2. Utile chaque jour : [Absences et congés](01-absences.md), [Roulements](02-roulements.md), [Note du jour et défis de la semaine](21-note-du-jour-et-defis.md), [Revue du soir](20-revue-du-soir.md), [Rappels de paiement automatiques](09-rappels-de-paiement.md), [Lancer un bundle](14-lancer-un-bundle.md), [Plan d’action](19-plan-d-action.md).
-3. Gestion et suivi : [Budget annuel](08-budget-annuel.md), [Fournisseurs et paiements](07-fournisseurs-et-paiements.md), [Trésorerie](06-tresorerie.md), [Coffre](10-coffre.md), [Formations](04-formations.md), [Profils de fidélité](16-profils-de-fidelite.md), [Comparaison au réseau](11-comparaison-au-reseau.md), [Primes](03-primes.md).
-4. Projets plus longs : [Boîte mail et messages automatiques](25-boite-mail-et-messages-automatiques.md), [Google et réseaux sociaux](23-google-et-reseaux-sociaux.md), [Newsletter](17-newsletter.md), [Catalogue du magasin](24-catalogue.md), [Appels d’offres](26-appels-d-offres.md).
+1. Szybkie, dane w większości już istnieją: [Promocja w każdej pozycji paragonu](12-promocja-na-paragonie.md), [Odczyt wszystkich promocji](13-odczyt-promocji.md), [Zasady lojalnościowe i Bingo](15-zasady-lojalnosciowe.md), [Dziennik strat](22-dziennik-strat.md), [VAT kosztów](05-vat-kosztow.md), [Kontrola jakości](18-kontrola-jakosci.md).
+2. Przydatne na co dzień: [Nieobecności i urlopy](01-nieobecnosci.md), [Rotacje](02-rotacje.md), [Notatka dnia i wyzwania tygodnia](21-notatka-dnia-i-wyzwania.md), [Przegląd wieczorny](20-przeglad-wieczorny.md), [Automatyczne przypomnienia o płatności](09-przypomnienia-o-platnosci.md), [Uruchomienie zestawu](14-uruchomienie-zestawu.md), [Plan działań](19-plan-dzialan.md).
+3. Zarządzanie i kontrola: [Budżet roczny](08-budzet-roczny.md), [Dostawcy i płatności](07-dostawcy-i-platnosci.md), [Płynność finansowa](06-plynnosc-finansowa.md), [Sejf](10-sejf.md), [Szkolenia](04-szkolenia.md), [Profile lojalnościowe](16-profile-lojalnosciowe.md), [Porównanie z siecią](11-porownanie-z-siecia.md), [Premie](03-premie.md).
+4. Dłuższe projekty: [Poczta i wiadomości automatyczne](25-poczta-i-wiadomosci-automatyczne.md), [Google i media społecznościowe](23-google-i-media-spolecznosciowe.md), [Newsletter](17-newsletter.md), [Katalog sklepu](24-katalog.md), [Zapytania ofertowe](26-zapytania-ofertowe.md).
 
-La fiche 7 demande une réponse avant le code : le contenu des pages « Fournisseurs » et « Paiements » n'est pas encore fixé. Pour la fiche 23, la demande d'accès chez Google et Meta peut partir tout de suite, car elle prend du temps.
+Karta 7 wymaga odpowiedzi przed kodowaniem: zawartość stron „Fournisseurs” (dostawcy) i „Paiements” (płatności) nie jest jeszcze ustalona. Dla karty 23 wniosek o dostęp do Google i Meta można złożyć od razu, bo to trwa.
