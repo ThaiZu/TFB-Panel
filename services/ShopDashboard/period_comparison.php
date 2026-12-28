@@ -20,7 +20,7 @@ const COMPARISON_DAYS_MAX = 62;
 /** How long one answer may keep reading, in seconds. What is read is kept: « Relire » goes on from there. */
 const COMPARISON_SECONDS = 30;
 
-const COMPARISON_MODES = ['dates' => 'mêmes dates', 'jours' => 'mêmes jours de semaine', 'sans' => ''];
+const COMPARISON_MODES = ['dates' => 'mêmes dates', 'jours' => 'mêmes semaines', 'sans' => ''];
 
 const COMPARISON_MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
@@ -41,18 +41,26 @@ function comparisonAsked(array $q): array
 }
 
 /**
- * The same period a year earlier: the same dates, or the same weekdays (364 days before).
+ * The same period a year earlier: the same dates, or the same weeks: Monday against Monday, week 45 against week 45.
+ * The year of the last week decides (`$end`, the last day of the whole period): 364 days, or 371 after a year of 53 weeks.
+ * Week 53 against a year of 52 falls on the week that follows.
  * A 29 February alone has no counterpart: null. A period that ends with February ends with it a year earlier too.
  */
-function yearBefore(string $from, string $to, string $mode): ?array
+function yearBefore(string $from, string $to, string $mode, ?string $end = null): ?array
 {
-    if ($mode === 'jours') { return [dayPlus($from, -364), dayPlus($to, -364)]; }
+    if ($mode === 'jours') {
+        $shift = -7 * (int) date('W', strtotime(((int) date('o', strtotime($end ?? $to)) - 1) . '-12-28'));
+        return [dayPlus($from, $shift), dayPlus($to, $shift)];
+    }
     $year = static fn (string $d): string => sprintf('%04d', (int) substr($d, 0, 4) - 1);
     $first = $year($from) . (substr($from, 5) === '02-29' ? '-03-01' : substr($from, 4));
     $last = substr($to, 5) === '02-29' ? $year($to) . '-02-28' : $year($to) . substr($to, 4);
     if (substr($to, 5) === '02-28' && $from < $to && checkdate(2, 29, (int) $year($to))) { $last = $year($to) . '-02-29'; }
     return $first <= $last ? [$first, $last] : null;
 }
+
+/** « S45 »: the number of the week of a day. */
+function comparisonWeek(string $d): string { return 'S' . (int) date('W', strtotime($d)); }
 
 function comparisonDay(string $d): string { return (int) substr($d, 8) . ' ' . COMPARISON_MONTHS[(int) substr($d, 5, 2) - 1]; }
 
@@ -262,7 +270,7 @@ function comparisonTable(int $shop, array $asked): ?array
     $lines = comparisonLines($asked['du'], $asked['fin'], $asked['par']); $periods = [$key($span) => $span] + ($before !== null ? [$key($before) => $before] : []); $past = [];
     foreach ($lines as $i => [, , $a, $b]) {
         $periods[$key([$a, $b])] = [$a, $b];
-        $past[$i] = $before === null ? null : yearBefore($a, $b, $asked['cmp']);
+        $past[$i] = $before === null ? null : yearBefore($a, $b, $asked['cmp'], $asked['fin']);
         if ($past[$i] !== null) { $periods[$key($past[$i])] = $past[$i]; }
     }
     $tickets += comparisonTickets($shop, array_values(array_diff_key($periods, $tickets)));
@@ -281,8 +289,11 @@ function comparisonTable(int $shop, array $asked): ?array
     foreach ($lines as $i => [$label, $note, $a, $b]) {
         $missing = $unread([$a, $b]) || $unread($past[$i]);
         $count += $missing ? 1 : 0;
-        $rows[] = ['lib' => $label, 'sous' => $note, 'du' => $a, 'au' => $b, 'nonLu' => $missing,
-            'n1Jour' => $asked['par'] === 'jour' && $past[$i] !== null ? substr(weekdayName($past[$i][0]), 0, 3) . '. ' . comparisonDay($past[$i][0]) : '']
+        // Week against week: the number of each week, and its days under it.
+        $weeks = $asked['par'] === 'semaine' && $asked['cmp'] === 'jours'; $other = '';
+        if ($past[$i] !== null && $asked['par'] === 'jour') { $other = substr(weekdayName($past[$i][0]), 0, 3) . '. ' . comparisonDay($past[$i][0]); }
+        if ($weeks) { $note = $label; $label = comparisonWeek($a); $other = comparisonWeek($past[$i][0]) . ' · ' . comparisonSpan(...$past[$i]); }
+        $rows[] = ['lib' => $label, 'sous' => $note, 'du' => $a, 'au' => $b, 'nonLu' => $missing, 'n1Jour' => $other]
             + comparisonRow($of([$a, $b]), $of($past[$i]));
     }
     return ['nonLues' => $count, 'total' => comparisonRow($of($span), $of($before)), 'lignes' => $rows] + $out;
@@ -325,13 +336,15 @@ function comparisonValue(array $row, array $column): int|float|null
 function comparisonSigned(int|float $v, string $text): string { return ($v > 0 ? '+' : ($v < 0 ? '−' : '')) . ltrim($text, '-−'); }
 
 /** The first columns of a line in a spreadsheet: real dates, which can be sorted. */
-function comparisonHead(string $by): array
+function comparisonHead(string $by, string $mode): array
 {
+    if ($by === 'semaine' && $mode === 'jours') { return [['Semaine', 'Du', 'Au', 'Semaine N-1'], ['txt', 'date', 'date', 'txt'], [10, 12, 12, 24]]; }
     return match ($by) { 'categorie' => [['Catégorie'], ['txt'], [28]], 'jour' => [['Date', 'Jour'], ['date', 'txt'], [12, 11]], default => [['Du', 'Au'], ['date', 'date'], [12, 12]] };
 }
 
-function comparisonHeadOf(array $row, string $by): array
+function comparisonHeadOf(array $row, string $by, string $mode): array
 {
+    if ($by === 'semaine' && $mode === 'jours') { return [$row['lib'], $row['du'], $row['au'], $row['n1Jour']]; }
     return match ($by) { 'categorie' => [$row['lib']], 'jour' => [$row['du'], weekdayName($row['du'])], default => [$row['du'], $row['au']] };
 }
 
@@ -339,7 +352,7 @@ function comparisonHeadOf(array $row, string $by): array
 function comparisonSheet(array $T, string $shopName): array
 {
     $columns = comparisonColumns($T['par'], $T['cmp'] !== 'sans');
-    [$titles, $formats, $widths] = comparisonHead($T['par']);
+    [$titles, $formats, $widths] = comparisonHead($T['par'], $T['cmp']);
     $figures = static fn (array $row): array => array_map(static function (array $c) use ($row): int|float|null {
         $v = comparisonValue($row, $c);
         return $v !== null && $c[3] === 'pct' ? round($v / 100, 4) : $v;
@@ -348,7 +361,7 @@ function comparisonSheet(array $T, string $shopName): array
         'entetes' => [...$titles, ...array_column($columns, 4)],
         'formats' => [...$formats, ...array_map(static fn (array $c): string => ['eur' => 'eur', 'q' => $c[1] === 'tickets' ? 'int' : 'txt', 'pct' => 'pct', 'pt' => 'txt'][$c[3]], $columns)],
         'largeurs' => [...$widths, ...array_fill(0, count($columns), 14)],
-        'lignes' => array_map(static fn (array $row): array => [...comparisonHeadOf($row, $T['par']), ...$figures($row)], $T['lignes']),
+        'lignes' => array_map(static fn (array $row): array => [...comparisonHeadOf($row, $T['par'], $T['cmp']), ...$figures($row)], $T['lignes']),
         'total' => [...array_pad(['Total'], count($titles), null), ...$figures($T['total'])]];
 }
 
@@ -356,8 +369,8 @@ function comparisonSheet(array $T, string $shopName): array
 function comparisonCsv(array $T): array
 {
     $columns = comparisonColumns($T['par'], $T['cmp'] !== 'sans');
-    [$titles, $formats] = comparisonHead($T['par']);
-    $head = static fn (array $row): array => array_map(static fn ($v, string $f) => $f === 'date' ? dmDate((string) $v) : $v, comparisonHeadOf($row, $T['par']), $formats);
+    [$titles, $formats] = comparisonHead($T['par'], $T['cmp']);
+    $head = static fn (array $row): array => array_map(static fn ($v, string $f) => $f === 'date' ? dmDate((string) $v) : $v, comparisonHeadOf($row, $T['par'], $T['cmp']), $formats);
     $figures = static fn (array $row): array => array_map(static fn (array $c) => comparisonValue($row, $c), $columns);
     $lines = array_map(static fn (array $row): array => [...$head($row), ...$figures($row)], $T['lignes']);
     $lines[] = [...array_pad(['Total'], count($titles), null), ...$figures($T['total'])];

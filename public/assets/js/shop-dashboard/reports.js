@@ -26,7 +26,7 @@
 
   const st = { shop: null, api: '', el: null, onglet: 'jour', onOnglet: null, aller: null, onChoix: null,
     D: {}, err: {}, lit: {}, msg: null, tele: {}, date: null, mois: null, du: null, au: null, mdu: null, mau: null, omois: null, tard: false,
-    rmois: null, edu: null, eau: null, graphe: null, cmp: 'dates', par: null, cat: false,
+    rmois: null, edu: null, eau: null, graphe: null, cmp: 'dates', cmpChoisi: false, par: null, cat: false,
     ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '' };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -233,10 +233,15 @@
     if (jours(du, au) > JOURS_MAX) { return [false, `Une période d’au plus ${JOURS_MAX} jours.`]; }
     return [true, ''];
   }
+  /** La dernière semaine finie, du lundi au dimanche. */
+  function semaineAvant() {
+    const lundi = decaler(AUJ(), -((new Date(AUJ() + 'T12:00:00').getDay() + 6) % 7) - 7);
+    return [lundi, decaler(lundi, 6)];
+  }
   function raccourcis(a, b, entre) {
     const auj = AUJ(), m0 = auj.slice(0, 7), mp = moisDecale(m0, -1);
     const fin = mp + '-' + String(new Date(+mp.slice(0, 4), +mp.slice(5, 7), 0).getDate()).padStart(2, '0');
-    const L = [['Ce mois-ci', m0 + '-01', auj], ['Le mois d’avant', mp + '-01', fin], ['Les 7 derniers jours', decaler(auj, -6), auj], ['Cette année', auj.slice(0, 4) + '-01-01', auj]];
+    const L = [['Ce mois-ci', m0 + '-01', auj], ['Le mois d’avant', mp + '-01', fin], ...(a === 'du' ? [['La semaine d’avant', ...semaineAvant()]] : []), ['Les 7 derniers jours', decaler(auj, -6), auj], ['Cette année', auj.slice(0, 4) + '-01-01', auj]];
     return `<span class="rpt-racc">${L.map(([l, du, au]) => `<button type="button" class="linklike${st[a] === du && st[b] === au ? ' rpt-on' : ''}" data-act="racc" data-a="${a}" data-b="${b}" data-du="${du}" data-au="${au}">${l}</button>`).join(entre == null ? ' · ' : entre)}</span>`;
   }
   /* Période : les ventes face à la même période un an plus tôt. Le serveur fait les lignes et les écarts. */
@@ -289,7 +294,7 @@
     const flux = okFlux ? `<section class="cai-barre rpt-flux"><span>Flux de caisse</span><span class="cai-btns">${btnF('periode-caisse', P, 'Flux de caisse (CSV)', 'Flux de caisse')}${btnF('periode-eclate', P, 'Répartition des flux (CSV)', 'Répartition des flux de caisse')}</span></section>` : '';
     const par = ok ? (st.cat ? 'categorie' : detail()) : '', F = Object.assign({ cmp: st.cmp, par }, P);
     const barre = `<section class="cai-barre rpt-outils">${raccourcis('du', 'au', ' ')}
-      <label class="field">Comparer à <select data-champ="cmp">${[['dates', 'N-1, mêmes dates'], ['jours', 'N-1, mêmes jours de semaine'], ['sans', 'Sans comparaison']].map(([v, l]) => `<option value="${v}"${v === st.cmp ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label class="field">Comparer à <select data-champ="cmp">${[['dates', 'N-1, mêmes dates'], ['jours', 'N-1, mêmes semaines'], ['sans', 'Sans comparaison']].map(([v, l]) => `<option value="${v}"${v === st.cmp ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       ${ok ? `<span class="cai-btns">${btnF('comparaison-pdf', F, 'PDF', 'Ventes de la période')}${btnF('comparaison-csv', F, 'CSV', 'Ventes')}${btnF('comparaison-xlsx', F, 'Excel', 'Ventes', true)}</span>` : ''}</section>`;
     const haut = tete(choixPeriode('du', 'au')) + barre;
     if (!ok) { return haut + `<div class="cai-vide card cai-ko">${esc(e)}</div>` + flux; }
@@ -674,7 +679,7 @@
       case 'pas': { const d = decaler(st.date, +v); if (d <= AUJ()) { st.date = d; st.msg = null; rendre(); R.jour(d); } break; }
       case 'mpas': { const c = a.dataset.champ2, m = moisDecale(st[c], +v); if (m <= AUJ().slice(0, 7)) { st[c] = m; st.msg = null; st.tard = false; rendre(); charger(false); } break; }
       case 'par': st.cat = v === 'categorie'; if (!st.cat) { st.par = v; } st.msg = null; rendre(); charger(false); break;
-      case 'racc': st[a.dataset.a] = a.dataset.du; if (a.dataset.a === 'du') { st.par = null; } st[a.dataset.b] = a.dataset.au; st.msg = null; rendre(); charger(false); break;
+      case 'racc': st[a.dataset.a] = a.dataset.du; if (a.dataset.a === 'du') { st.par = null; if (!st.cmpChoisi) { st.cmp = a.dataset.du === semaineAvant()[0] && a.dataset.au === semaineAvant()[1] ? 'jours' : 'dates'; } } st[a.dataset.b] = a.dataset.au; st.msg = null; rendre(); charger(false); break;
       case 'tard': st.tard = true; rendre(); break;
       case 'graphe': {
         st.graphe = a.dataset.v && a.dataset.v !== st.graphe ? a.dataset.v : null; rendre(); grapheLire();
@@ -732,7 +737,7 @@
     if (c === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val <= AUJ()) { st.date = val; st.msg = null; rendre(); R.jour(val); } else { refuse(st.date, val > AUJ() ? 'pas de rapport pour un jour futur : le jour montré reste le ' + fJ(st.date) + '.' : 'date illisible : le jour montré reste le ' + fJ(st.date) + '.'); } return; }
     if (c === 'edu' || c === 'eau') { if (/^\d{4}-\d{2}$/.test(val)) { st[c] = val; st.msg = null; rendre(); charger(false); } return; }
     if (c === 'mois' || c === 'omois' || c === 'rmois') { if (/^\d{4}-\d{2}$/.test(val) && val <= AUJ().slice(0, 7)) { st[c] = val; st.msg = null; st.tard = false; rendre(); charger(false); } else { refuse(st[c], (val > AUJ().slice(0, 7) ? 'pas de rapport pour un mois futur' : 'mois illisible') + ' : le mois montré reste ' + fM(st[c]) + '.'); } return; }
-    if (c === 'cmp') { st.cmp = val; st.msg = null; rendre(); charger(false); return; }
+    if (c === 'cmp') { st.cmp = val; st.cmpChoisi = true; st.msg = null; rendre(); charger(false); return; }
     if (c === 'du' || c === 'au') { st.par = null; }
     if (['du', 'au', 'mdu', 'mau'].includes(c)) { if (/^\d{4}-\d{2}-\d{2}$/.test(val)) { st[c] = val; st.msg = null; rendre(); charger(false); } }
   }
@@ -744,7 +749,7 @@
       const neuf = !st.el || st.shop !== String(shop);
       if (neuf) {
         const a = AUJ(), avant = moisDecale(a.slice(0, 7), -1), premier = a.slice(8) === '01';   // le 1er du mois : le mois d'avant, celui-ci n'a rien encore
-        Object.assign(st, { cmp: 'dates', par: null, cat: false, shop: String(shop), D: {}, err: {}, lit: {}, msg: null, tele: {}, tard: false, ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '',
+        Object.assign(st, { cmp: 'dates', cmpChoisi: false, par: null, cat: false, shop: String(shop), D: {}, err: {}, lit: {}, msg: null, tele: {}, tard: false, ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '',
           date: a, mois: a.slice(0, 7), du: (premier ? avant : a.slice(0, 7)) + '-01', au: premier ? decaler(a, -1) : a, mdu: a.slice(0, 7) + '-01', mau: a, omois: a.slice(0, 7),
           rmois: a.slice(0, 7), edu: a.slice(0, 4) + '-01', eau: a.slice(0, 7) });
         st.el = document.createElement('div'); st.el.className = 'rpt-module';
