@@ -51,9 +51,30 @@ function ep_offer_products(int $shop): array
     return ['shop' => (string) $shop, 'produits' => $products];
 }
 
-/** GET /exploitation/promos-magasin/clients?type=b2b|particulier&q= */
+/** GET /exploitation/offres-client/photos: [product => address of its webshop photo]; empty when TF Buddy does not give them. */
+function ep_offer_photos(int $shop): array
+{
+    [$d] = tfaLire('/panel/shops/' . $shop . '/webshop-products');
+    $d = is_array($d['data'] ?? null) ? $d['data'] : $d;
+    $photos = [];
+    foreach (is_array($d['products'] ?? null) ? $d['products'] : [] as $p) {
+        $id = (int) ($p['id_product'] ?? $p['id'] ?? 0);
+        $url = is_array($p['webshop_image'] ?? null) ? ($p['webshop_image']['url'] ?? null) : ($p['webshop_image'] ?? null);
+        if ($id > 0 && is_string($url) && preg_match('~^https://[^\s"\'<>]+$~D', $url)) { $photos[$id] = $url; }
+    }
+    return ['shop' => (string) $shop, 'photos' => (object) $photos];
+}
+
+/** GET /exploitation/promos-magasin/clients?type=b2b|particulier&q=, or ?id= for one client with its VAT number and address. */
 function ep_offer_clients(int $shop): array
 {
+    $id = (int) ($_GET['id'] ?? 0);
+    if ($id > 0) {
+        $r = pclTf('GET', '/shops/' . $shop . '/clients/' . $id);
+        $c = is_array($r['corps']['client'] ?? null) ? $r['corps']['client'] : $r['corps'];
+        if ($r['code'] < 200 || $r['code'] >= 300 || !is_array($c)) { http_response_code($r['code'] === 404 ? 404 : 502); return ['error' => 'fiche illisible : ' . pclMotif($r)]; }
+        return ['shop' => (string) $shop, 'client' => array_intersect_key(pclCourt($c + ['id' => $id]), array_flip(['id', 'b2b', 'nom', 'tva', 'rue', 'cp', 'ville', 'email', 'tel']))];
+    }
     $type = ($_GET['type'] ?? '') === 'b2b' ? 'b2b' : 'b2c';
     $q = mb_substr(pclTexte($_GET['q'] ?? ''), 0, 80);
     $all = pclListe($shop, $type);
@@ -83,6 +104,7 @@ function offerRoute(string $method, string $path): ?array
         'GET /exploitation/offres-client' => ep_offres_client(),
         'POST /exploitation/offres-client' => wr_offres_client(),
         'GET /exploitation/offres-client/employes' => ep_offres_client_employes(),
+        'GET /exploitation/offres-client/photos' => ep_offer_photos(ShopDashboard::shop()),
         'GET /exploitation/offres-client/pdf' => ep_offres_client_pdf(),
         'GET /exploitation/promos-magasin/produits' => ep_offer_products(ShopDashboard::shop()),
         'GET /exploitation/promos-magasin/clients' => ep_offer_clients(ShopDashboard::shop()),

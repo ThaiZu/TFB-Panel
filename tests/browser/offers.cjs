@@ -1,0 +1,177 @@
+// Offers: the past ones archived together, the drawer, the form and the record of the client; with the page's own scripts and styles, TF Buddy's answers are fixtures.
+// Run: node tests/browser/offers.cjs   (SHOTS=<folder> keeps the pictures)
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '../../public/assets');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const NOW = '2026-12-28T10:00:00Z', PAST = 23;
+const NAMES = ['Petit-déjeuner réunion', 'Anniversaire', 'Buffet de fin d’année', 'Plateaux conseil', 'Communion'];
+const clients = {
+    10: { id: 10, b2b: true, nom: 'SA AGC GLASS EUROPE', contact: '', tva: 'BE0413638187', rue: 'Avenue Jean Monnet 4', cp: '1348', ville: 'Louvain-la-Neuve', email: 'achats@agc.test', tel: '' },
+    11: { id: 11, b2b: true, nom: 'Cabinet <b>', contact: '', tva: '', rue: 'Rue du Bois 1', cp: '6041', ville: 'Gosselies', email: '', tel: '' },
+    12: { id: 12, b2b: false, nom: 'Camille Dupont', contact: '', tva: '', rue: '', cp: '', ville: 'Gosselies', email: 'camille@test.test', tel: '' },
+};
+const line = (idProduit, nom, qte, pu) => ({ idProduit, nom, qte, pu, remiseValeur: null, remiseMontant: 0, remiseType: null, total: qte * pu, totalNet: qte * pu / 1.06, tva: 6, puNet: pu / 1.06 });
+const offer = (id, nom, client, jour, etat = 'cours', more) => { const lignes = [line(1, 'Mini viennoiseries', 20 + id % 7, 1.5), line(2, 'Sandwich garni', 10, 4.5)], t = lignes.reduce((s, l) => s + l.total, 0); return { id, shop: 3, nom, description: '', client: clients[client] || null, retrait: id % 3 > 0,
+    livraison: { rue: 'Rue du Bois 1', cp: '6041', ville: 'Gosselies', frais: 0 }, conditions: '', jour, heure: '', cree: '2026-06-01 09:00:00', etat, lignes, totalProduits: t, totalNet: t / 1.06, total: t, ...more }; };
+const day = n => new Date(Date.UTC(2026, 11, 28 - n)).toISOString().slice(0, 10);
+const LIST = [offer(203, 'Réveillon', 12, '2026-12-31'), offer(202, 'Réunion du personnel', 10, '2027-01-08'), offer(201, 'Demande sans date', 11, ''),
+    ...Array.from({ length: PAST }, (_, i) => offer(200 - i, NAMES[i % 5], [10, 12, 11][i % 3], day(4 + 9 * i))), offer(90, 'Goûter', 12, '2026-05-02', 'conv'), offer(89, 'Journée sportive', 10, '2026-04-02', 'conv')];
+LIST[2].lignes = [];
+const PRODUCTS = [{ id: 1, nom: 'Mini viennoiseries', prixTtc: 1.5, prixHt: 1.42, tva: 6, cout: .42 }, { id: 2, nom: 'Sandwich garni', prixTtc: 4.5, prixHt: 4.25, tva: 6, cout: 1.6 }];
+const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
+const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
+${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div class="pdb"><div id="sd" data-shop-name="Gosselies"><div data-sd-screen></div></div></div>
+<script type="application/json" id="sd-config">${json({ screen: 'offers', page: '', shop: 3, csrf: 'x', api: '/api', urls: { clients: '/panel/b2b/clients', particuliers: '/panel/clients/b2c' }, tabs: {}, logo: '' })}</script><script>
+const LIST=${json(LIST)},PRODUCTS=${json(PRODUCTS)},CLIENTS=${json(clients)};{const q=new URLSearchParams(location.search),c=document.getElementById('sd-config');if(q.get('screen')){c.textContent=JSON.stringify({...JSON.parse(c.textContent),screen:q.get('screen'),page:q.get('page')});window.DashClients={racine:(s,o)=>{window.asked=o.client||null;return document.createElement('div');}};}}
+window.writes=[];window.refuse=[];window.ignore=[];window.busy=0;window.most=0;
+window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathname,out=(a,s=200)=>({ok:s<300,status:s,redirected:false,url:String(u),json:async()=>structuredClone(a)});
+ if(o&&o.method==='POST'){const b=JSON.parse(o.body);window.writes.push(b);window.most=Math.max(window.most,++window.busy);await new Promise(r=>setTimeout(r,window.slow||0));window.busy--;
+  if(b.ids){const faites=[],refus=[];for(const id of b.ids){if(window.refuse.includes(id)){refus.push({id,motif:'HTTP 403'});continue;}if(!window.ignore.includes(id))LIST.find(x=>x.id===id).etat=b.action==='archiver'?'arch':'cours';faites.push(id);}return out({ok:true,faites,refus});}
+  if(b.action==='archiver')LIST.find(x=>x.id===b.id).etat='arch';
+  if(b.action==='creer'){const n={...structuredClone(LIST[0]),id:300,nom:b.offre.nom,jour:b.offre.jour,client:CLIENTS[b.offre.clientId]||null};LIST.unshift(n);return out({ok:true,id:300,offre:n});}
+  return out({ok:true,id:b.id});}
+ if(p.endsWith('/offres-client'))return out({offres:LIST,n:{cours:26,conv:2,arch:0,tout:28},lu:'10:00'});
+ if(p.endsWith('/produits'))return out({produits:PRODUCTS});
+ if(p.endsWith('/photos'))return window.noPhotos?out({error:'x'},502):out({photos:{1:'https://img.test/1.svg',2:'https://img.test/2.svg'}});
+ if(p.endsWith('/employes'))return out({employes:[{id:7,nom:'Lina'}]});
+ if(p.endsWith('/clients')){const id=u.searchParams.get('id');if(id)return CLIENTS[id]?out({client:CLIENTS[id]}):out({error:'fiche illisible'},502);return out({clients:Object.values(CLIENTS).filter(c=>c.b2b===(u.searchParams.get('type')==='b2b')).map(({id,nom,b2b,ville,tva})=>({id,nom,b2b,ville,tva}))});}
+ return out({error:'route'},404);};
+</script><script>${read('js/shop-dashboard/panel.js')}</script><script>${read('js/shop-dashboard/offers.js')}</script></body></html>`;
+
+let checks = 0;
+const check = (ok, text) => { assert.ok(ok, text); checks++; };
+const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
+
+(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+    try {
+        await Promise.all([['computer', 1920, 1080], ['narrow', 1000, 900], ['phone', 390, 844]].map(async ([name, width, height]) => {
+            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, timezoneId: 'Europe/Brussels' });
+            await context.route('**/*', r => /img\.test/.test(r.request().url()) ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#c98b4a" d="M0 0h9v9H0z"/></svg>' }) : /\/fonts\//.test(r.request().url()) ? r.fulfill({ path: path.join(root, 'fonts/franchise-ui', path.basename(new URL(r.request().url()).pathname)) }) : r.fulfill({ contentType: 'text/html', body: html }));
+            const page = await context.newPage(), errors = [];
+            page.setDefaultTimeout(5000);
+            page.on('pageerror', e => errors.push(e.message));
+            await page.clock.install({ time: new Date(NOW) }); await page.clock.resume();
+            const open = async passage => {
+                await page.goto('https://panel.test/');
+                if (passage) { await page.evaluate(p => sessionStorage.setItem('sd-passage', JSON.stringify(p)), passage); await page.reload(); }
+                await page.waitForSelector('.of-gr');
+            };
+            const shot = async part => { if (process.env.SHOTS) { await page.waitForTimeout(250); await page.screenshot({ path: path.join(process.env.SHOTS, `offres-${name}-${part}.png`) }); } };
+            const ids = () => page.locator('[data-ofsel]').evaluateAll(r => r.map(x => +x.dataset.ofsel));
+            const group = k => page.locator(`#of-g-${k}`), count = async k => +(await group(k).locator('b').innerText());
+            const wide = async text => check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.of-tir,.of-gr,.of-g')].every(e => e.scrollWidth <= e.clientWidth + 1)), `${name}: nothing overflows (${text})`);
+            const focus = () => page.evaluate(() => document.activeElement.id);
+
+            // 1. Four groups instead of a wall of buttons.
+            await open();
+            equal([await count('cours'), await count('pass'), await count('conv'), await count('arch')], [3, PAST, 2, 0], 'The groups');
+            equal(await ids(), [203, 202, 201], 'The next event first, without a date last');
+            check(/sans produit/.test(await page.locator('#of-l-201').innerText()), 'What is missing is said in the line');
+            check(await page.locator('.of-t b').count() === 0, 'Names are escaped');
+            check(await page.locator('#of-archiver,.of-tir').count() === 0, 'Nothing to archive here, and no drawer');
+            const w = await page.locator('.of-gr-b').evaluateAll(b => b.map(x => Math.round(x.getBoundingClientRect().width)));
+            check(Math.max(...w) - Math.min(...w) <= 1, 'Four equal tiles');
+            await wide('list'); await shot('liste');
+
+            // 2. The past ones: all ticked, one unticked, archived a few at a time, then put back.
+            await group('pass').click();
+            equal((await ids()).length, PAST, 'Every past offer'); equal((await ids())[0], 200, 'The latest first');
+            await wide('past'); await shot('passees');
+            await page.locator('[data-ofcoche="200"]').click();
+            check(await page.locator('.of-tir').count() === 0, 'Ticking does not open the offer');
+            const go = page.locator('#of-archiver');
+            equal(await go.innerText(), `Archiver ${PAST - 1} offres`, 'The button says how many');
+            await go.click(); await page.locator('.dash-fen [data-fen]').click();
+            equal(await page.evaluate(() => window.writes.length), 0, 'Cancelled: nothing is sent');
+            await page.evaluate(() => { window.slow = 60; });
+            await go.click(); await page.locator('.dash-fen [type=submit]').click();
+            await page.waitForSelector('.of-lot'); await shot('archivage');
+            await page.waitForSelector('.of-ok');
+            equal(await page.evaluate(() => [window.writes.map(x => x.ids.length), window.writes.every(x => x.action === 'archiver'), window.writes.some(x => x.ids.includes(200)), window.most]), [[10, 10, 2], true, false, 1], 'Ten at most, one call after the other, without the unticked one');
+            equal([await count('pass'), await count('arch')], [1, PAST - 1], 'Archived');
+            check(/22 offres archivées/.test(await page.locator('.of-ok').innerText()), 'The result is said'); equal(await focus(), 'of-annuler-lot', 'The way back has the focus');
+            await shot('archivees');
+            await page.locator('#of-annuler-lot').click(); await page.waitForFunction(() => /remises en cours/.test((document.querySelector('.of-ok') || {}).textContent));
+            equal([await count('pass'), await count('arch')], [PAST, 0], 'Put back');
+            // Refused, or accepted but not kept: never said to be archived.
+            await page.evaluate(() => { window.writes = []; window.slow = 0; window.refuse = [200]; window.ignore = [199]; });
+            await page.locator('#of-toutes').check(); await go.click(); await page.locator('.dash-fen [type=submit]').click(); await page.waitForSelector('.db-err');
+            check(/21 offres archivées\. 2 non archivées : HTTP 403/.test(await page.locator('.db-err').innerText()), 'What failed is counted: ' + await page.locator('.db-err').innerText());
+            equal(await count('pass'), 2, 'They are still there');
+            await open(); await page.evaluate(() => { window.refuse = LIST.map(o => o.id); }); await group('pass').click(); await go.click(); await page.locator('.dash-fen [type=submit]').click(); await page.waitForSelector('.db-err');
+            equal(await page.evaluate(() => window.writes.length), 1, 'A whole batch refused: the others are not tried');
+
+            // 3. A search goes through every group.
+            await open(); await page.locator('#of-q').pressSequentially('sportive');
+            equal(await ids(), [89], 'Found among the converted ones'); equal(await focus(), 'of-q', 'The search keeps the focus');
+            check(/convertie/.test(await page.locator('#of-l-89').innerText()), 'Its state is said');
+            await page.locator('#of-q').fill('zzz'); check(await page.locator('.of-vide').isVisible(), 'Nothing found');
+
+            // 4. The drawer: the offer, the record of its client, the next one, closed with Escape.
+            await open(); await page.locator('#of-l-202').click(); await page.waitForSelector('.of-marge-k');
+            equal(await focus(), 'of-x', 'The focus is in the drawer');
+            check(/TVA BE0413638187/.test(await page.locator('.of-avant').innerText()), 'The client is complete');
+            await page.waitForFunction(() => document.querySelectorAll('.doc-a4 .of-ph').length === 2 && [...document.querySelectorAll('.doc-a4 .of-ph')].every(i => i.naturalWidth)); checks++;
+            const card = page.locator('.of-tir [data-offiche]');
+            equal([await card.getAttribute('href'), await card.getAttribute('target')], ['/panel/b2b/clients?client=10', '_blank'], 'The record of a company');
+            await wide('drawer'); await shot('tiroir');
+            await page.locator('#of-pas-1').click(); equal(await card.getAttribute('href'), '/panel/clients/b2c?client=12', 'The record of a private client');
+            await page.locator('#of-b-conv').click(); equal(await focus(), 'of-conv-quand', 'Converting starts with the date'); await shot('convertir');
+            for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
+            check(await page.evaluate(() => document.querySelector('.of-tir').contains(document.activeElement)), 'Tab stays in the drawer');
+            await page.keyboard.press('Escape'); check(await page.locator('.of-tir').count() === 0, 'Escape closes'); equal(await focus(), 'of-l-203', 'The focus is back on the line');
+            await page.keyboard.press('Enter'); await page.locator('#of-b-arch').click(); await page.waitForSelector('.of-tir .of-ok');
+            check(await page.locator('#of-b-arch').innerText() === 'Remettre en cours', 'Archived from the drawer');
+
+            // 5. The form prepared from the record of a client: only the name is known, the record says the rest.
+            await open({ vue: 'offres', id: { offre: { client: { id: 10, nom: 'SA AGC GLASS EUROPE', b2b: true, ville: '' }, note: 'Offre pour …' } } });
+            await page.waitForFunction(() => /BE0413638187/.test((document.querySelector('.of-avant') || {}).textContent));
+            check(!/manque/.test(await page.locator('.of-avant').innerText()), 'The VAT number is not said to be missing');
+            equal(await page.locator('.of-cli-choisi [data-offiche]').getAttribute('href'), '/panel/b2b/clients?client=10', 'The record from the form');
+            await wide('form'); await shot('formulaire');
+            // Completed in the other tab, then back: read again, and the draft is still there.
+            await page.locator('#of-f-nom').fill('Petit-déjeuner');
+            await page.evaluate(() => { CLIENTS[10].tva = 'BE0000000097'; document.querySelector('.of-tir [data-offiche]').addEventListener('click', e => e.preventDefault()); });
+            await page.locator('.of-tir [data-offiche]').click(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+            await page.waitForFunction(() => /BE0000000097/.test(document.querySelector('.of-avant').textContent));
+            equal(await page.locator('#of-f-nom').inputValue(), 'Petit-déjeuner', 'The draft is kept');
+            // Another client: chosen, then the date.
+            await page.locator('#of-clix').click(); await page.locator('[data-ofcli="11"]').click(); equal(await focus(), 'of-f-jour', 'Then the date');
+            await page.waitForFunction(() => /il manque la TVA/.test(document.querySelector('.of-avant').textContent)); checks++;
+            await page.locator('#of-r-0').click(); equal(await focus(), 'of-l-rue', 'Delivery: then the address'); await page.locator('#of-r-1').click();
+            // A product, then its quantity; the click that ends the typing still counts.
+            await page.locator('#of-ajout').click(); await page.locator('[data-ofc=nom]').fill('Sandwich garni'); await page.locator('[data-ofc=nom]').press('Tab');
+            await page.waitForFunction(() => document.activeElement.dataset.ofc === 'qte'); checks++;
+            check(await page.locator('.of-lignes .of-ph').count() === 1, 'The photo of the chosen product');
+            await page.locator('[data-ofc=qte]').fill('12'); await wide('form with a line'); await shot('ligne');
+            await page.keyboard.press('Escape'); check(await page.locator('.dash-fen').isVisible(), 'A draft is not lost without asking');
+            await page.keyboard.press('Escape'); equal(await page.locator('.dash-fen').count(), 0, 'Escape there keeps the draft'); check(await page.locator('.of-form').isVisible(), 'The form is still open');
+            await page.waitForTimeout(50); await page.locator('[data-ofc=qte]').focus(); await page.keyboard.press('Control+A'); await page.keyboard.type('14');
+            const b = await page.locator('#of-enr').boundingBox(); await page.mouse.click(b.x + 8, b.y + 8);
+            await page.waitForSelector('.of-vue');
+            equal(await page.evaluate(() => [window.writes[0].action, window.writes[0].offre.clientId, window.writes[0].offre.lignes[0].qte]), ['creer', 11, 14], 'Saved in one click, with the last quantity');
+            // An empty form closes at once; without a name it says so.
+            await open(); await page.locator('#of-nouvelle').click(); equal(await focus(), 'of-f-nom', 'The name first');
+            await page.locator('#of-enr').click(); check(/nom/.test(await page.locator('.of-tir .db-err').innerText()), 'The reason stands by the button');
+            await page.locator('#of-ann').click(); equal(await page.locator('.of-tir').count(), 0, 'Closed'); equal(await focus(), 'of-nouvelle', 'Back on the button');
+
+            // The link opens the record on the page of the clients.
+            const record = async (query, passage) => { await page.goto('https://panel.test/'); if (passage) await page.evaluate(p => sessionStorage.setItem('sd-passage', JSON.stringify(p)), passage); await page.goto('https://panel.test/?screen=clients&' + query); return page.evaluate(() => window.asked); };
+            equal(await record('page=b2b&client=10'), { id: '10', entreprise: true }, 'A company'); equal(await record('page=b2c&client=12'), '12', 'A private client');
+            equal(await record('page=b2b&client=x'), null, 'Not a number: the list'); equal(await record('page=b2b', { vue: 'clients', id: { client: { id: 10, entreprise: true, completer: true } } }), { id: 10, entreprise: true, completer: true }, 'From an invoice');
+            await open();
+
+            // No round mark anywhere.
+            await page.locator('#of-l-202').click(); await page.waitForSelector('.of-marge-k');
+            equal(await page.evaluate(() => [...document.querySelectorAll('.of-racine *')].filter(e => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 12 || /%/.test(getComputedStyle(e).borderTopLeftRadius)).length), 0, 'Rectangles only');
+            equal(errors, [], `${name}: no script error`);
+            await context.close();
+        }));
+        console.log(`${checks} PASS`);
+    } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });
