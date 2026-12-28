@@ -37,7 +37,7 @@
     occupe: false,
     produits: null, prodErr: null, employes: null, empErr: null,
     compo: null,          // {cle, ligne, choix} : le menu ou la promotion qu'on compose
-    formules: null,       // {promos, menus, compo} de TF Buddy ; vides quand le compte ne peut pas les lire
+    formules: null,       // {promos, menus, compo, cadeaux} de TF Buddy ; vides quand le compte ne peut pas les lire
     seuils: { ko: 1.67, att: 2.5, food: 40 },   // ceux de « Recette & marge », relus avec les produits
     cli: { type: 'particulier', q: '', l: null, err: null, enCours: false },
     aller: null,          // le dashboard : aller('boite', intention)
@@ -91,10 +91,10 @@
   }
   function chargerFormules() {
     if (st.formules || !st.produits) { return; }
-    st.formules = { promos: [], menus: [], compo: [], lu: false, promosLues: false };
+    st.formules = { promos: [], menus: [], compo: [], cadeaux: [], lu: false, promosLues: false, cadeauxLus: false };
     const F = st.formules, plats = st.produits.filter(p => p.menu).slice(0, 120).map(p => p.id);
     // A line being typed is not in the draft yet: it is redrawn once it is.
-    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; }).catch(() => {})
+    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo', 'cadeaux'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; F.cadeauxLus = d.cadeauxLus !== false; }).catch(() => {})
       .finally(() => { F.lu = true; if (st.formules === F && st.mode === 'edit' && !(document.activeElement && document.activeElement.dataset.ofl)) { rendre(); } });
   }
   /** The photo of the webshop. Without one the product is simply shown without photo. */
@@ -245,7 +245,7 @@
       <div class="doc__refs">${refs.map(([k, v]) => `<div><div class="doc__label">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
       ${o.description ? `<div class="doc__objet"><div class="doc__label">Objet</div><p>${esc(o.description)}</p></div>` : ''}
       <table${avec ? ' class="of-avec"' : ''}><thead><tr>${avec ? '<th></th>' : ''}<th>Désignation</th><th class="num">Qté</th><th class="num">PU TTC</th><th class="num">TVA</th><th class="num">Total TTC</th></tr></thead><tbody>
-        ${L.map((l, i) => `${titre(L, i) ? `<tr class="of-cat"><td colspan="${avec ? 6 : 5}">${esc(titre(L, i))}</td></tr>` : ''}<tr>${avec ? `<td>${photo(l.idProduit)}</td>` : ''}<td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
+        ${L.map((l, i) => `${titre(L, i) ? `<tr class="of-cat"><td colspan="${avec ? 6 : 5}">${esc(titre(L, i))}</td></tr>` : ''}<tr>${avec ? `<td>${photo(l.idProduit)}</td>` : ''}<td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">${l.total === 0 ? 'offert' : `remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}`}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
         ${!o.retrait && o.livraison.frais > 0 ? `<tr>${avec ? '<td></td>' : ''}<td><b>Livraison</b></td><td class="num">1</td><td class="num">${eur(o.livraison.frais)}</td><td class="num"></td><td class="num">${eur(o.livraison.frais)}</td></tr>` : ''}
       </tbody></table>
       <table class="doc__totals"><tbody>
@@ -390,12 +390,33 @@
     const promos = F.promos.filter(x => (!x.du || j >= x.du) && (!x.au || j <= x.au) && !x.x.includes(p.id) && (x.p.includes(p.id) || x.c.includes(p.catId))
       && (x.type === 'PERCENTAGE_DISCOUNT' || (!(p.part < 1) && x.valeur < pu)))
       .map(x => ({ cle: 'p' + x.id, nom: [x.nom, x.texte].filter(Boolean).join(' · '), promo: x }));
+    // « X bought, Y given » opens the choice of what is given.
+    const cadeaux = F.cadeaux.filter(x => valable(x, j) && dans(x.achat, p) && donnes(x, p).length).map(x => ({ cle: 'o' + x.id, nom: nomCadeau(x), promo: x }));
     const ici = l.formule ? l.formule.cle : '';
     const menus = F.menus.filter(m => (!m.compose || 'm' + m.id === ici) && m.produits.length > 1 && m.produits.some(x => x.id === p.id) && partMenu(m, l))
       .map(m => ({ cle: 'm' + m.id, nom: `${m.nom} · ${eur(m.prix)} · ${m.produits.map(x => (x.qte === 1 ? '' : nq(x.qte) + ' ') + produitDe(x.id).nom).join(' + ')}`, menu: m }));
     // A menu to put together opens its choices, with this product as its dish.
     const compo = F.compo.filter(m => m.plats.some(x => x.id === p.id)).map(m => ({ cle: 'c' + m.id, nom: m.nom + '…', menu: m, compo: m }));
-    return [...promos, ...menus, ...compo];
+    return [...promos, ...cadeaux, ...menus, ...compo];
+  }
+  const valable = (x, j) => (!x.du || j >= x.du) && (!x.au || j <= x.au);
+  const dans = (cote, p) => p.prixTtc > 0 && !(p.part < 1) && !cote.x.includes(p.id) && (cote.p.includes(p.id) || cote.c.includes(p.catId));
+  /** What may be given with this product: TF Buddy gives the cheapest, so nothing dearer when each could be the other. */
+  const donnes = (x, p) => st.produits.filter(y => dans(x.cadeau, y) && !(y.prixTtc > p.prixTtc && dans(x.achat, y) && dans(x.cadeau, p))
+    && (x.cadeau.type === 'FREE' || x.cadeau.type === 'PERCENTAGE_DISCOUNT' || x.cadeau.valeur < y.prixTtc));
+  const prixCadeau = (x, pu) => centimes(Math.max(0, { FREE: 0, PERCENTAGE_DISCOUNT: pu * (1 - x.cadeau.valeur / 100), FIXED_AMOUNT_DISCOUNT: pu - x.cadeau.valeur, FIXED_PRICE: x.cadeau.valeur }[x.cadeau.type]));
+  const aPrix = x => ({ FREE: x.cadeau.qte > 1 ? 'offerts' : 'offert', PERCENTAGE_DISCOUNT: 'à − ' + pctT(x.cadeau.valeur), FIXED_AMOUNT_DISCOUNT: 'à − ' + eur(x.cadeau.valeur), FIXED_PRICE: 'à ' + eur(x.cadeau.valeur) }[x.cadeau.type]);
+  const nomCadeau = x => `${x.nom} · ${x.achat.qte} acheté${x.achat.qte > 1 ? 's' : ''}, ${x.cadeau.qte} ${aPrix(x)}`;
+  /** How many times the promotion counts for this quantity. */
+  const fois = (x, q) => Math.min(Math.floor((q || 0) / x.achat.qte + 1e-9), x.max || Infinity);
+  /** Puts the given product under the bought one, as a line of its own: the client sees what is offered. */
+  function poserCadeau(l, x, id) {
+    const f = st.form, lot = Math.max(0, ...f.lignes.map(y => y.formule ? y.formule.lot : 0)) + 1, c = ligneDe(id);
+    if (fois(x, lireNombre(l.qte)) < 1) { l.qte = x.achat.qte; }
+    c.qte = fois(x, lireNombre(l.qte)) * x.cadeau.qte;
+    if (x.cadeau.type === 'FREE') { remettre(c, 1, 100); } else if (x.cadeau.type === 'PERCENTAGE_DISCOUNT') { remettre(c, 1, x.cadeau.valeur); } else { remettre(c, 2, c.pu - prixCadeau(x, c.pu)); }
+    l.formule = { cle: 'o' + x.id, lot, cadeau: x }; c.formule = { cle: 'o' + x.id, lot, cadeau: x, donne: true };
+    f.lignes.splice(f.lignes.indexOf(l) + 1, 0, c);
   }
   /** The discount of each piece of a menu, in euros, so that the whole comes to its price; null when a product is not sold here or nothing is saved. */
   function partMenu(m, l) {
@@ -412,7 +433,11 @@
   /** Takes the promotion off a line; a menu leaves all its lines at once. */
   function defaire(l) {
     const g = l.formule;
-    if (g) { st.form.lignes.filter(x => x.formule && x.formule.lot === g.lot).forEach(x => { delete x.formule; Object.assign(x, { remiseValeur: null, remiseMontant: 0, remiseType: null }); }); }
+    if (!g) { return; }
+    const L = st.form.lignes.filter(x => x.formule && x.formule.lot === g.lot);
+    // What was given goes with its promotion.
+    if (g.cadeau) { st.form.lignes = st.form.lignes.filter(x => !(L.includes(x) && x.formule.donne)); L.forEach(x => { delete x.formule; }); return; }
+    L.forEach(x => { delete x.formule; Object.assign(x, { remiseValeur: null, remiseMontant: 0, remiseType: null }); });
   }
   function appliquer(l, cle) {
     const f = st.form, x = formulesDe(l).find(y => y.cle === cle), lot = Math.max(0, ...f.lignes.map(y => y.formule ? y.formule.lot : 0)) + 1;
@@ -435,14 +460,16 @@
     f.trier = true;
   }
   /** What can be added at once: the menus, then the promotions that hold a product of the shop. */
+  const achetes = x => st.produits.filter(p => dans(x.achat, p) && donnes(x, p).length);
   const couverts = x => st.produits.filter(p => p.prixTtc > 0 && formulesDe({ idProduit: p.id, pu: p.prixTtc }).some(y => y.cle === 'p' + x.id));
   function choixOffres() {
     const F = st.formules;
     if (!F || !F.lu) { return ''; }
     const menus = [...F.compo.map(m => ['c' + m.id, m.nom]), ...F.menus.filter(m => !m.compose && produitDe(m.produits[0].id) && partMenu(m, ligneDe(m.produits[0].id))).map(m => ['m' + m.id, `${m.nom} · ${eur(m.prix)}`])];
     const promos = F.promos.filter(x => couverts(x).length).map(x => ['p' + x.id, [x.nom, x.texte].filter(Boolean).join(' · ')]);
-    const G = (nom, L, vide) => `<optgroup label="${nom}">${L.length ? L.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') : `<option disabled>${vide}</option>`}</optgroup>`;
-    return `<select class="of-in of-offres" id="of-offres" aria-label="Menus et promotions"><option value="">Menus et promotions…</option>${G('Menus', menus, 'aucun menu')}${G('Promotions', promos, F.promosLues ? 'aucune en cours' : 'votre compte ne les lit pas')}</select>`;
+    const j = st.form.jour || auj(), offerts = F.cadeaux.filter(x => valable(x, j) && achetes(x).length).map(x => ['o' + x.id, `${nomCadeau(x)}${x.horaire ? ' · ' + x.horaire : ''}`]);
+    const G = (nom, L, vide) => `<optgroup label="${nom}">${L.length ? L.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') : `<option disabled>${vide}</option>`}</optgroup>`, pas = 'votre compte ne les lit pas';
+    return `<select class="of-in of-offres" id="of-offres" aria-label="Menus et promotions"><option value="">Menus et promotions…</option>${G('Menus', menus, 'aucun menu')}${G('Promotions', promos, F.promosLues ? 'aucune en cours' : pas)}${G('X achetés, Y offerts', offerts, F.cadeauxLus ? 'aucune en cours' : pas)}</select>`;
   }
   const ligneDe = id => { const p = produitDe(id); return { idProduit: id, nom: p.nom, qte: 1, pu: p.prixTtc, remiseValeur: null, remiseMontant: 0, remiseType: null }; };
   /** The menu or the promotion being put together: its steps, the menu it makes once complete, and its price. */
@@ -450,6 +477,16 @@
     const C = st.compo, F = st.formules;
     if (!C || !F) { return null; }
     if (C.cle[0] === 'p') { const x = F.promos.find(y => 'p' + y.id === C.cle); return x && { nom: x.nom, etapes: [{ nom: 'Produit', requis: true, choix: couverts(x) }], pret: !!C.choix[0] }; }
+    if (C.cle[0] === 'o') {
+      const x = F.cadeaux.find(y => 'o' + y.id === C.cle), p = C.choix[0] && produitDe(C.choix[0]);
+      if (!x) { return null; }
+      const L = p ? donnes(x, p) : [];
+      // The same product is given unless another one is chosen.
+      if (p && !L.some(y => y.id === C.choix[1])) { C.choix[1] = L.some(y => y.id === p.id) ? p.id : L.length === 1 ? L[0].id : 0; }
+      const d = p && C.choix[1] ? produitDe(C.choix[1]) : null, q = C.ligne ? lireNombre(C.ligne.qte) : 0, n = Math.max(1, fois(x, q)), a = Math.max(q || 0, x.achat.qte), pu = C.ligne ? lireNombre(C.ligne.pu) : p && p.prixTtc;
+      return { nom: x.nom, etapes: [{ nom: x.achat.qte + ' acheté' + (x.achat.qte > 1 ? 's' : ''), requis: true, choix: achetes(x) }, { nom: x.cadeau.qte + ' ' + aPrix(x), requis: true, choix: L }], pret: !!d, cadeau: x,
+        prix: d && centimes(a * pu + n * x.cadeau.qte * prixCadeau(x, d.prixTtc)), piece: d && centimes(a * pu + n * x.cadeau.qte * d.prixTtc) };
+    }
     const m = F.compo.find(y => 'c' + y.id === C.cle);
     if (!m) { return null; }
     const vendu = L => L.map(x => produitDe(x.id)).filter(p => p && p.prixTtc > 0);
@@ -465,10 +502,10 @@
   function composer() {
     const K = composition(), C = st.compo;
     if (!K) { return ''; }
-    const moins = K.menu && K.prix < K.piece;
+    const calcule = K.menu || K.cadeau && K.pret, moins = calcule && K.prix < K.piece;
     return `<div class="of-compo" role="group" aria-label="${esc(K.nom)}"><b>${esc(K.nom)}</b><button type="button" class="of-x" data-ofcompox="1" title="Fermer" aria-label="Fermer">×</button>
       <div class="of-compo-c">${K.etapes.map((e, i) => `<label>${esc(e.nom)}<select class="of-in" id="of-c-${i}" data-ofcompo="${i}"><option value="">${e.requis ? 'Choisir…' : 'Sans'}</option>${e.choix.map(p => `<option value="${p.id}"${p.id === C.choix[i] ? ' selected' : ''}>${esc(p.choix)}</option>`).join('')}</select></label>`).join('')}</div>
-      <div class="of-compo-b"><button type="button" class="btn btn--primary btn--sm" id="of-c-ok" data-ofcompook="1"${K.pret ? '' : ' disabled'}>Ajouter</button>${K.menu ? `<span><b>${eur(moins ? K.prix : K.piece)}</b> <small${moins ? '' : ' class="of-mz att"'}>${moins ? `au lieu de ${eur(K.piece)}` : K.prix > K.piece ? `moins cher à la pièce : le menu coûterait ${eur(K.prix)}` : 'même prix à la pièce'}</small></span>` : ''}</div></div>`;
+      <div class="of-compo-b"><button type="button" class="btn btn--primary btn--sm" id="of-c-ok" data-ofcompook="1"${K.pret ? '' : ' disabled'}>Ajouter</button>${calcule ? `<span><b>${eur(moins ? K.prix : K.piece)}</b> <small${moins ? '' : ' class="of-mz att"'}>${moins ? `au lieu de ${eur(K.piece)}` : K.prix > K.piece ? `moins cher à la pièce : le menu coûterait ${eur(K.prix)}` : 'même prix à la pièce'}</small></span>` : ''}</div></div>`;
   }
   /** Puts what was put together in the offer; a menu dearer than its products leaves them at their own price. */
   function ajouterCompo() {
@@ -477,7 +514,8 @@
     const l = C.ligne && f.lignes.includes(C.ligne) ? C.ligne : ligneDe(C.choix[0]);
     if (l !== C.ligne) { f.lignes.push(l); }
     defaire(l);
-    if (!K.menu) { appliquer(l, C.cle); }
+    if (K.cadeau) { poserCadeau(l, K.cadeau, C.choix[1]); }
+    else if (!K.menu) { appliquer(l, C.cle); }
     else {
       if (K.prix < K.piece) {
         if (!st.formules.menus.some(m => m.id === K.menu.id)) { st.formules.menus.push(K.menu); }
@@ -491,12 +529,22 @@
   function suivre(l, c) {
     const g = l.formule;
     if (!g) { return; }
+    if (g.cadeau) {
+      const L = st.form.lignes.filter(x => x.formule && x.formule.lot === g.lot), q = lireNombre(l.qte), x = g.cadeau;
+      if (g.donne) {
+        const n = q / x.cadeau.qte, a = L.find(y => !y.formule.donne);
+        // More given than the promotion allows, or another price: the line is one like the others.
+        if (c !== 'qte' || !(n >= 1 && Number.isInteger(n) && n <= (x.max || Infinity))) { L.forEach(y => { delete y.formule; }); if (c === 'qte') { Object.assign(l, { remiseValeur: null, remiseMontant: 0, remiseType: null }); } } else if (fois(x, lireNombre(a.qte)) !== n) { a.qte = n * x.achat.qte; }
+      } else if (c === 'qte') { const n = fois(x, q); if (n >= 1) { L.find(y => y.formule.donne).qte = n * x.cadeau.qte; } else { defaire(l); } }
+      return;
+    }
     if (c === 'qte' && g.qte) {
       const n = lireNombre(l.qte) / g.qte;
       if (n >= 1 && Number.isInteger(n)) { st.form.lignes.forEach(x => { if (x.formule && x.formule.lot === g.lot) { x.qte = n * x.formule.qte; } }); } else { defaire(l); }
     } else if (c === 'pu' || c === 'nom') { defaire(l); } else if (c !== 'qte') { st.form.lignes.forEach(x => { if (x.formule && x.formule.lot === g.lot) { delete x.formule; } }); }
   }
   function choixFormule(l, i) {
+    if (l.formule && l.formule.donne) { return `<small class="of-mu">${esc(l.formule.cadeau.nom)}</small>`; }
     const F = formulesDe(l), ici = l.formule ? l.formule.cle : '';
     if (!F.length) { return ''; }
     const G = (nom, k) => { const L = F.filter(x => x[k]); return L.length ? `<optgroup label="${nom}">${L.map(x => `<option value="${x.cle}"${x.cle === ici ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</optgroup>` : ''; };
@@ -507,7 +555,7 @@
     chargerProduits(); chargerFormules();
     const f = st.form, nouveau = f.id == null;
     const K = compte(f), M = K.M;
-    const L = K.L.map((x, i) => { const { l, t } = x; return `${titre(f.lignes, i) ? `<tr class="of-cat"><td>${esc(titre(f.lignes, i))}</td></tr>` : ''}<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc((produitDe(l.idProduit) || {}).choix || l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}${choixFormule(l, i)}</td>
+    const L = K.L.map((x, i) => { const { l, t } = x; return `${titre(f.lignes, i) ? `<tr class="of-cat"><td>${esc(titre(f.lignes, i))}</td></tr>` : ''}<tr><td><div class="of-pr">${photo(l.idProduit)}${l.idProduit ? `<b class="of-nom">${esc((produitDe(l.idProduit) || {}).choix || l.nom)}</b>` : `<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit">`}</div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}${choixFormule(l, i)}</td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="qte" aria-label="Quantité" value="${esc(nq(l.qte))}" inputmode="decimal"></td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="pu" aria-label="Prix TTC" value="${esc(l.pu == null ? '' : String(l.pu).replace('.', ','))}" inputmode="decimal"></td>
       <td class="n"><span class="of-rem"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="remiseValeur" value="${esc(l.remiseValeur == null ? '' : String(l.remiseValeur).replace('.', ','))}" inputmode="decimal" placeholder="0" aria-label="Remise"><select class="of-in of-in--u" data-ofl="${i}" data-ofc="remiseType" aria-label="Remise en"><option value="1"${l.remiseType !== 2 ? ' selected' : ''}>%</option><option value="2"${l.remiseType === 2 ? ' selected' : ''}>€ / pièce</option></select></span>${remiseHors(l) ? `<small class="of-ko">${remiseHors(l)}</small>` : t && t.rm > 0 ? `<small class="of-mu">− ${eur(t.rm)}</small>` : ''}</td><td class="n of-l-t">${celTotal(x)}</td>
@@ -690,8 +738,8 @@
       if (c === 'nom' && l.idProduit) { f.trier = true; st.vers = () => `[data-ofl="${f.lignes.indexOf(l)}"][data-ofc="qte"]`; }
       apresGeste();
     });
-    on('[data-oflx]', 'click', e => { const i = +e.currentTarget.dataset.oflx; defaire(f.lignes[i]); f.lignes.splice(i, 1); rendre(); });
-    on('[data-offormule]', 'change', e => { const l = f.lignes[e.currentTarget.dataset.offormule], v = e.currentTarget.value; if (v[0] === 'c') { ouvrirCompo(v, l); return rendre(); } appliquer(l, v); st.vers = () => `[data-offormule="${f.lignes.indexOf(l)}"]`; rendre(); });
+    on('[data-oflx]', 'click', e => { const i = +e.currentTarget.dataset.oflx; const l = f.lignes[i]; defaire(l); f.lignes = f.lignes.filter(x => x !== l); rendre(); });
+    on('[data-offormule]', 'change', e => { const l = f.lignes[e.currentTarget.dataset.offormule], v = e.currentTarget.value; if (v[0] === 'c' || v[0] === 'o') { ouvrirCompo(v, l); return rendre(); } appliquer(l, v); st.vers = () => `[data-offormule="${f.lignes.indexOf(l)}"]`; rendre(); });
     on('#of-offres', 'change', e => {
       const v = e.currentTarget.value;
       if (v[0] !== 'm') { st.compo = null; if (v) { ouvrirCompo(v); } return rendre(); }

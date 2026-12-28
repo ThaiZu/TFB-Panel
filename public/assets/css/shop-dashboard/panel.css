@@ -500,6 +500,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-ph{display:block;flex:none;width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--table-head)}
 #sd .of-pr{display:flex;align-items:center;gap:8px}
 #sd .of-pr .of-in{flex:1;min-width:0}
+#sd .of-pr .of-nom{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
 #sd .doc-a4 .of-avec .of-ph{width:56px;height:56px}
 #sd .doc-a4 .of-avec :is(th,td):first-child{width:72px}
 #sd .doc-a4 .of-avec td{vertical-align:middle}

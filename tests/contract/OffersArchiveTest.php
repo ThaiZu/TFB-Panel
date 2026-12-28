@@ -104,6 +104,21 @@ $api->records = []; $deals = SD\ep_offer_deals(3);
 $check($deals['promosLues'] === false, 'Promotions the account may not read are not said to be absent');
 $check($deals['menus'] === [] && $deals['promos'] === [], 'Not allowed to read them: none, and no error');
 
+// 5c''. Buy X, get Y: both lists of TF Buddy, the content read apart when a list leaves it out; what an offer cannot hold is left out.
+$xy = '/admin/promotions/buy-x-get-y'; $qt = '/admin/promotions/quantity'; $end = '?id_shop=3&status=ACTIVE&limit=40';
+$gift = static fn (int $id, array $buy = [], array $give = [], array $more = []): array => $more + ['id' => $id, 'name' => 'Promo ' . $id, 'status' => 'ACTIVE', 'activation_mode' => 'AUTOMATIC', 'is_repeatable' => true,
+    'trigger' => $buy + ['quantity' => '2.000', 'quantity_unit' => 'ITEM', 'product_ids' => [1, ['id_product' => 2], ['id_product' => 3, 'id_product_portion' => 9]], 'category_ids' => []], 'reward' => $give + ['quantity' => 1, 'type' => 'FREE', 'value' => null, 'product_ids' => [], 'category_ids' => [7], 'excluded_product_ids' => [4]]];
+$api->records = [$xy . $end => ['items' => [$gift(1), ['id' => 2, 'name' => 'Courte', 'status' => 'ACTIVE'], $gift(3, [], [], ['activation_mode' => 'VOUCHER_ONLY']), $gift(4, [], ['delivery_mode' => 'VOUCHER']), $gift(5, ['quantity' => '1.5']), $gift(6, [], [], ['status' => 'DRAFT']), $gift(7, ['product_ids' => [['id_product' => 3, 'id_product_portion' => 9]]]), $gift(8, ['quantity_unit' => 'KG'])]],
+    $xy . '/2' => ['data' => $gift(2, [], ['type' => 'PERCENTAGE_DISCOUNT', 'value' => '50.00'], ['is_repeatable' => false, 'name' => 'Courte', 'valid_from' => '2026-12-01 00:00:00'])],
+    $qt . $end => ['items' => [['id' => 1, 'name' => '3 pour 2', 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'BUY_X_GET_Y', 'bundle_quantity' => 3, 'free_quantity' => 1], 'eligible_product_ids' => [5], 'eligible_category_ids' => []],
+        ['id' => 2, 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'FIXED_PRICE', 'bundle_quantity' => 3], 'eligible_product_ids' => [5]]]]];
+$deals = SD\ep_offer_deals(3); $g = array_column($deals['cadeaux'], null, 'id');
+$check(array_keys($g) === ['x1', 'x2', 'q1'] && $deals['cadeauxLus'] === true, 'The ones an offer can hold: ' . json_encode(array_keys($g)));
+$check($g['x1']['achat'] === ['qte' => 2, 'p' => [1, 2], 'x' => [], 'c' => []] && $g['x1']['cadeau'] == ['qte' => 1, 'p' => [], 'x' => [4], 'c' => [7], 'type' => 'FREE', 'valeur' => 0.0] && $g['x1']['max'] === null, 'Both sides, no portion: ' . json_encode($g['x1']));
+$check($g['x2']['cadeau']['valeur'] === 50.0 && $g['x2']['max'] === 1 && $g['x2']['du'] === '2026-12-01', 'Read apart, once only');
+$check($g['q1']['achat']['qte'] === 2 && $g['q1']['cadeau']['qte'] === 1 && $g['q1']['cadeau']['p'] === [5], 'Three for two: two bought, one given');
+$api->records = []; $check(SD\ep_offer_deals(3)['cadeauxLus'] === false, 'Not allowed: said');
+
 // 5c'. The menus of the webshop, put together by dish; as there, the first step is compulsory when none is.
 $shop = random_int(100000, 999999); $slot = static fn (string $label, array $choices, array $more = []): array => $more + ['label' => $label, 'required' => false, 'min_select' => 0, 'max_select' => 1, 'choices' => array_map(static fn (array $c): array => ['product_id' => $c[0], 'delta' => $c[1], 'product_portion_id' => $c[2] ?? null], $choices)];
 $set = static fn (float $base, array $more = []): array => $more + ['menu_id' => 5, 'menu_name' => 'Menu Lunch', 'name' => '& Boisson', 'base_total' => $base, 'base_portion_id' => null, 'slots' => [$slot('Une boisson ?', [[3, 1.9], [4, 1.9, 8]]), $slot('& Dessert ?', [[5, 1.9]])]];

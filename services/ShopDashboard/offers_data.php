@@ -114,6 +114,57 @@ function offerSetMenus(array $read): array
     return array_values($out);
 }
 
+/** What a list of promotions leaves out of one of them is read apart; the vouchers and those that do not run are left out. */
+function offerPromotions(mixed $answer, string $path, callable $whole): array
+{
+    $out = $ask = [];
+    foreach (array_slice(achListe($answer), 0, OC_MENUS) as $p) {
+        $id = (int) ($p['id'] ?? 0);
+        if ($id < 1 || ($p['activation_mode'] ?? '') === 'VOUCHER_ONLY' || strtoupper((string) ($p['status'] ?? 'ACTIVE')) !== 'ACTIVE') { continue; }
+        $out[$id] = $p;
+        if (!$whole($p)) { $ask[$id] = $path . '/' . $id; }
+    }
+    foreach ($ask === [] ? [] : tfaParallele($ask) as $id => $d) { $out[$id] = array_merge($out[$id], achObjet($d) ?? []); }
+    return $out;
+}
+
+/**
+ * « Buy X, get Y » as the form uses it: what is bought, what is given and at which price. TF Buddy keeps it in two places:
+ * buy-x-get-y (two sides) and quantity (« 3 for 2 », one side). Null when an offer cannot hold it.
+ */
+function offerGift(array $p): ?array
+{
+    $q = $p['quantity_promotion'] ?? null;
+    if (is_array($q)) {
+        if (($q['mechanism_type'] ?? '') !== 'BUY_X_GET_Y') { return null; }
+        $free = (float) ($q['free_quantity'] ?? 0);
+        $side = ['product_ids' => $p['eligible_product_ids'] ?? [], 'category_ids' => $p['eligible_category_ids'] ?? []];
+        $buy = $side + ['quantity' => (float) ($q['bundle_quantity'] ?? 0) - $free]; $give = $side + ['quantity' => $free, 'type' => 'FREE'];
+    } else { $buy = (array) ($p['trigger'] ?? []); $give = (array) ($p['reward'] ?? []); }
+    // Whole pieces only: neither a weight, nor a portion, nor a voucher for later, nor a minimum amount.
+    $count = static fn (array $x): int => is_numeric($x['quantity'] ?? null) && (float) $x['quantity'] >= 1 && floor((float) $x['quantity']) === (float) $x['quantity'] ? (int) $x['quantity'] : 0;
+    $type = (string) ($give['type'] ?? ''); $value = (float) (pdtNb($give['value'] ?? null) ?? 0);
+    if ($count($buy) < 1 || $count($give) < 1 || !in_array($buy['quantity_unit'] ?? 'ITEM', ['ITEM', 'PIECE_FRACTION'], true) || ($give['delivery_mode'] ?? '') === 'VOUCHER'
+        || (float) ($p['minimum_receipt_gross'] ?? 0) > 0 || !in_array($type, ['FREE', 'PERCENTAGE_DISCOUNT', 'FIXED_AMOUNT_DISCOUNT', 'FIXED_PRICE'], true)
+        || ($type !== 'FREE' && $type !== 'FIXED_PRICE' && $value <= 0)) { return null; }
+    $products = static function (mixed $L): array {
+        $ids = [];
+        foreach ((array) ($L ?? []) as $x) {
+            if (is_array($x) && (int) ($x['id_product_portion'] ?? $x['product_portion_id'] ?? 0) > 0) { continue; }
+            $ids[] = is_array($x) ? (int) ($x['id_product'] ?? $x['product_id'] ?? $x['id'] ?? 0) : (int) $x;
+        }
+        return array_values(array_filter($ids));
+    };
+    $part = static fn (array $x): array => ['qte' => $count($x), 'p' => $products($x['product_ids'] ?? null), 'x' => $products($x['excluded_product_ids'] ?? null),
+        'c' => array_values(array_filter(array_map(static fn ($c): int => is_array($c) ? (int) ($c['id'] ?? $c['id_category'] ?? $c['category_id'] ?? 0) : (int) $c, (array) ($x['category_ids'] ?? []))))];
+    $day = static fn (mixed $v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null;
+    $a = $part($buy); $b = $part($give);
+    if ($a['p'] === [] && $a['c'] === [] || $b['p'] === [] && $b['c'] === []) { return null; }
+    $most = (int) ($p['max_applications_per_transaction'] ?? 0);
+    return ['nom' => pclTexte($p['name'] ?? '') ?: 'Sans nom', 'horaire' => promotionHours($p['schedule'] ?? null), 'du' => $day($p['valid_from'] ?? null), 'au' => $day($p['valid_to'] ?? null),
+        'achat' => $a, 'cadeau' => $b + ['type' => $type, 'valeur' => $value], 'max' => array_key_exists('is_repeatable', $p) && !$p['is_repeatable'] ? 1 : ($most > 0 ? $most : null)];
+}
+
 /**
  * GET /exploitation/offres-client/formules?produits=1,2: the promotions, the bundles and the menus of the webshop, those of these products.
  * What the account may not read is left out; `promosLues` tells whether the promotions were read.
@@ -123,7 +174,13 @@ function ep_offer_deals(int $shop): array
     $products = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($_GET['produits'] ?? ''))), static fn (int $id): bool => $id > 0))), 0, OC_MENU_PRODUCTS);
     // A shop account reads the promotions that run now; one that manages them also reads those to come.
     $read = tfaParallele(['promos' => '/shops/' . $shop . '/scheduled-product-discounts/active', 'toutes' => '/admin/promotions/scheduled-product-discount?id_shop=' . $shop . '&status=ACTIVE&limit=100',
-        'menus' => '/admin/promotions/bundles?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS]);
+        'menus' => '/admin/promotions/bundles?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS,
+        'xy' => '/admin/promotions/buy-x-get-y?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS, 'quantite' => '/admin/promotions/quantity?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS]);
+    $gifts = [];
+    foreach (['x' => offerPromotions($read['xy'], '/admin/promotions/buy-x-get-y', static fn (array $p): bool => isset($p['trigger'], $p['reward'])),
+        'q' => offerPromotions($read['quantite'], '/admin/promotions/quantity', static fn (array $p): bool => isset($p['quantity_promotion']) && (isset($p['eligible_product_ids']) || isset($p['eligible_category_ids'])))] as $from => $L) {
+        foreach ($L as $id => $p) { $g = offerGift($p); if ($g !== null) { $gifts[] = ['id' => $from . $id] + $g; } }
+    }
     $menus = $ask = $asked = [];
     foreach (array_slice(achListe($read['menus']), 0, OC_MENUS) as $m) {
         $id = (int) ($m['id'] ?? 0);
@@ -140,6 +197,7 @@ function ep_offer_deals(int $shop): array
     $sets = $asked === [] ? [] : keptReadings('menus', $asked, static fn (mixed $answer): ?array => is_array($answer) && array_is_list($answer) ? $answer : (is_array($answer['data'] ?? null) ? $answer['data'] : null));
     ksort($sets);
     return ['shop' => (string) $shop, 'promos' => discountRules(array_values($promos)), 'promosLues' => $read['promos'] !== null || $read['toutes'] !== null,
+        'cadeaux' => $gifts, 'cadeauxLus' => $read['xy'] !== null || $read['quantite'] !== null,
         'menus' => array_values(array_filter(array_map(static fn (?array $m): ?array => $m === null ? null : offerMenu($m, $today), $menus))), 'compo' => offerSetMenus($sets)];
 }
 
