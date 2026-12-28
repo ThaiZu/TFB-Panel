@@ -210,8 +210,8 @@ function ep_promotions(int $shop): array
     $names = array_map(static fn (array $x): string => $x[0], productSales($shop, ['q' => [dayPlus($today, -90), dayPlus($today, -1)]], true)['q'] ?? []);
     $day = static fn (mixed $v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null; $rows = [];
     foreach (achListe($read['till']) as $p) {
-        $ids = array_map(static fn ($x): int => is_array($x) ? (int) ($x['id'] ?? $x['product_id'] ?? 0) : (int) $x, (array) ($p['reward_product_ids'] ?? []));
-        $products = array_values(array_unique(array_map(static fn (int $id): string => $names[$id] ?? 'produit ' . $id, array_filter($ids))));
+        $ids = promotionTargets($p['reward_product_ids'] ?? null)[0];
+        $products = array_values(array_unique(array_map(static fn (int $id): string => $names[$id] ?? 'produit ' . $id, $ids)));
         $rows[] = ['id' => (int) ($p['id'] ?? 0), 'nom' => trim((string) ($p['name'] ?? '')) ?: 'Sans nom', 'gain' => promotionGain($p), 'fixe' => ($p['discount_type'] ?? '') === 'FIXED_PRICE',
             'produits' => $products, 'categories' => count((array) ($p['reward_category_ids'] ?? [])), 'exclus' => count((array) ($p['excluded_product_ids'] ?? [])),
             'du' => $day($p['valid_from'] ?? null), 'au' => $day($p['valid_to'] ?? null), 'cren' => promotionHours($p['schedule'] ?? null), 'reseau' => ($p['shop_scope_type'] ?? '') === 'ALL_SHOPS'];

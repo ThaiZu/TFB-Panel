@@ -155,7 +155,7 @@ function printedOffers(mixed $read): array
     $out = [];
     foreach (achListe($read) as $p) {
         if (promotionHours($p['schedule'] ?? null) !== 'tous les jours · toute la journée') { continue; }
-        $ids = static fn (string $k): array => array_values(array_filter(array_map(static fn ($x): int => is_array($x) ? (int) ($x['id'] ?? $x['product_id'] ?? $x['category_id'] ?? 0) : (int) $x, (array) ($p[$k] ?? []))));
+        $ids = static fn (string $k): array => promotionTargets($p[$k] ?? null)[0];
         $a = $date($p['valid_from'] ?? null); $b = $date($p['valid_to'] ?? null);
         $name = plainName($p['name'] ?? '') ?: promotionGain($p);
         if ($name === '') { continue; }

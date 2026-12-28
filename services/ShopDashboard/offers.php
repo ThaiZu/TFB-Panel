@@ -254,7 +254,9 @@ function ocCorps(int $shop, array $d, bool $creation): array
             // La remise est recalculée ici, à la règle du panel, plutôt que reprise du navigateur (un onglet resté sur
             [$rm, $tot, $rv] = ocRemiseLigne($q, $pu, ocNombre($l['remiseValeur'] ?? null), (int) ($l['remiseType'] ?? 0), ocNombre($l['remiseMontant'] ?? null) ?? 0.0);
             // valeur garde son montant seul.
-            $p = ['id_product' => $pid, 'product_name' => $cat[$pid] ?? $txt($l['nom'] ?? '', 255), 'quantity' => $q, 'unit_price' => round($pu, 4),
+            // An offer has no menu in TF Buddy: its name stands before that of each of its products.
+            $menu = $txt($l['menu'] ?? '', 80); $name = $cat[$pid] ?? $txt($l['nom'] ?? '', 255);
+            $p = ['id_product' => $pid, 'product_name' => $menu !== '' ? mb_substr($menu . ' · ' . $name, 0, 255) : $name, 'quantity' => $q, 'unit_price' => round($pu, 4),
                 'final_total_price' => $tot, 'id_discount_type' => (int) ($l['remiseType'] ?? 0) === 2 ? 2 : 1, 'discount_amount' => $rm];
             if ($rv !== null || $rm <= 0) { $p['discount_value'] = $rv ?? 0.0; }
             $prod[] = $p;

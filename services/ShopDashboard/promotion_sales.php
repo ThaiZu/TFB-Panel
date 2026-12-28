@@ -51,10 +51,26 @@ function dayDiscounts(int $shop, array $days, ?bool &$without = null): array
     return [$out, count($days) - count($out)];
 }
 
+/**
+ * The products or categories a promotion points at. TF Buddy says them as numbers or as records, and a record names
+ * its product `id_product` or `product_id`; `id` alone may be that of the record.
+ *
+ * @return array{0: int[], 1: bool}  their numbers, and whether some are portions only
+ */
+function promotionTargets(mixed $list): array
+{
+    $ids = []; $portions = false;
+    foreach (is_array($list) ? $list : [] as $x) {
+        if (is_array($x) && (int) ($x['id_product_portion'] ?? $x['product_portion_id'] ?? 0) > 0) { $portions = true; }
+        $ids[] = is_array($x) ? (int) ($x['id_product'] ?? $x['product_id'] ?? $x['id_category'] ?? $x['category_id'] ?? $x['id'] ?? 0) : (int) $x;
+    }
+    return [array_values(array_unique(array_filter($ids, static fn (int $id): bool => $id > 0))), $portions];
+}
+
 /** The scheduled discounts a shop account may read, as the recognition uses them. */
 function discountRules(mixed $answer): array
 {
-    $ids = static fn (mixed $L): array => array_values(array_filter(array_map(static fn ($x): int => is_array($x) ? (int) ($x['id'] ?? $x['product_id'] ?? $x['category_id'] ?? 0) : (int) $x, (array) ($L ?? []))));
+    $ids = static fn (mixed $L): array => promotionTargets($L)[0];
     $day = static fn (mixed $v): ?string => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}/', $v) ? substr($v, 0, 10) : null;
     $out = [];
     foreach (achListe($answer) as $p) {
