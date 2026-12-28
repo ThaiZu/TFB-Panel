@@ -14,7 +14,7 @@ final class ShopDashboardScreen
     private const SCRIPTS = [
         'orders' => ['document', 'preparation', 'orders'],
         'deliveries' => ['document', 'offices', 'deliveries'],
-        'production' => ['document', 'production'],
+        'production' => ['document', 'production', 'production-needs'],
         'till' => ['document', 'till'],
         'invoices' => ['document', 'invoices'],
         'costs' => ['costs'],
@@ -47,7 +47,7 @@ final class ShopDashboardScreen
         'previews' => ['previews'],
     ];
     /** Pages without a previous version in the Panel; the day keeps its own. */
-    private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement'];
+    private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement', 'besoins'];
     private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'previews'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [

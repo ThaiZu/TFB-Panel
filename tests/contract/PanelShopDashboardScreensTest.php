@@ -104,7 +104,7 @@ $check(isset(Screen::data('webshop', 'pdb_webshop', 'reglages')['specialDays']),
 $check(str_contains(file_get_contents($root . '/controllers/Statistics/SalesStatisticsController.php'), "ShopDashboardScreen::data('figures', 'pdb_ops', 'ops')"), 'The day opens the new screen');
 $check(Screen::data('figures', 'pdb_ops', 'ops')['screenClassic'] !== null && Screen::data('figures', 'pdb_week', 'semaine')['screenClassic'] === null, 'Only the day has a previous page');
 $dispatcher = FastRoute\simpleDispatcher(require $root . '/core/Routes/Franchise/ShopDashboardRoutes.php');
-foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes', '/tasks/today', '/tasks/action-plan', '/statistics/briefing',
+foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes', '/production/sales-orders', '/tasks/today', '/tasks/action-plan', '/statistics/briefing',
     '/clients/loyalty', '/clients/cards', '/products/promotions', '/team/absences', '/team/rotations', '/team/bonus', '/finance/cash', '/finance/budget', '/finance/vault',
     '/marketing/order-form', '/marketing/business-cards', '/marketing/social', '/marketing/catalogue', '/mailbox', '/settings/messages', '/training'] as $path) {
     $check($dispatcher->dispatch('GET', $path)[0] === FastRoute\Dispatcher::FOUND, "Page $path");

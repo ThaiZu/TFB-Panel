@@ -11,7 +11,7 @@ return function (RouteCollector $r): void {
     $r->addRoute('GET', '/ajax/shop-dashboard/plan', ['controller' => ShopDashboardController::class, 'method' => 'yearPlan']);
     foreach (['/statistics/week' => 'week', '/statistics/month' => 'month', '/statistics/year' => 'year', '/statistics/idle-times' => 'idle',
         '/products/growth' => 'growth', '/analysis/products' => 'analysis', '/marketing/qr-codes' => 'qrCodes',
-        '/tasks/today' => 'tasks', '/tasks/action-plan' => 'actionPlan', '/statistics/briefing' => 'briefing',
+        '/production/sales-orders' => 'productionNeeds', '/tasks/today' => 'tasks', '/tasks/action-plan' => 'actionPlan', '/statistics/briefing' => 'briefing',
         '/clients/loyalty' => 'loyalty', '/clients/cards' => 'loyaltyCards', '/products/promotions' => 'promotions', '/team/absences' => 'absences', '/team/rotations' => 'rotations',
         '/team/bonus' => 'bonuses', '/finance/cash' => 'cash', '/finance/budget' => 'budget', '/finance/vault' => 'vault',
         '/marketing/order-form' => 'orderForm', '/marketing/business-cards' => 'businessCards', '/marketing/social' => 'social', '/marketing/catalogue' => 'catalogue',

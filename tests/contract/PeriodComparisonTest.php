@@ -83,6 +83,8 @@ ShopDashboard::open($api, 7, null);
 // 1. The same period a year earlier.
 $check(SD\yearBefore('2026-11-01', '2026-11-30', 'dates') === ['2025-11-01', '2025-11-30'], 'Same dates');
 $check(SD\yearBefore('2026-11-02', '2026-11-08', 'jours') === ['2025-11-03', '2025-11-09'], 'Same weekdays: a Monday against a Monday');
+$check(SD\yearBefore('2027-11-08', '2027-11-14', 'jours') === ['2026-11-02', '2026-11-08'], 'After a year of 53 weeks: week 45 against week 45');
+$check(SD\yearBefore('2026-12-28', '2027-01-03', 'jours') === ['2025-12-29', '2026-01-04'], 'Week 53 against a year of 52');
 $check(SD\yearBefore('2028-02-29', '2028-02-29', 'dates') === null, 'A 29 February alone has no counterpart');
 $check(SD\yearBefore('2028-02-01', '2028-02-29', 'dates') === ['2027-02-01', '2027-02-28'], 'A leap February against a short one');
 $check(SD\yearBefore('2029-02-01', '2029-02-28', 'dates') === ['2028-02-01', '2028-02-29'], 'A short February against a leap one');
@@ -110,6 +112,13 @@ $check($api->calls === [], 'What was read is kept');
 
 $d = $ask(['du' => '2026-11-02', 'au' => '2026-11-08', 'cmp' => 'jours', 'par' => 'jour']);
 $check($d['lignes'][0]['lib'] === 'lun. 2 nov.' && $d['lignes'][0]['n1Jour'] === 'lun. 3 nov.' && $d['total']['n']['ca'] === 600.0 && $d['total']['p']['ca'] === 480.0, 'Weekday against weekday');
+$d = $ask(['du' => '2026-11-01', 'au' => '2026-11-30', 'cmp' => 'jours', 'par' => 'semaine']);
+$check($d['lignes'][1]['lib'] === 'S45' && $d['lignes'][1]['sous'] === '2 – 8 nov.' && $d['lignes'][1]['n1Jour'] === 'S45 · 3 – 9 nov.' && $d['lignes'][1]['p']['ca'] === 480.0, 'Week 45 against week 45');
+$check(abs(array_sum(array_map(static fn ($l) => $l['p']['ca'] ?? 0, $d['lignes'])) - $d['total']['p']['ca']) < 0.01, 'The weeks a year earlier add up to their total');
+$T = SD\comparisonTable(7, SD\comparisonAsked($_GET)); [$head, $lines] = SD\comparisonCsv($T);
+$check(array_slice($head, 0, 4) === ['Semaine', 'Du', 'Au', 'Semaine N-1'] && array_slice($lines[1], 0, 4) === ['S45', '02/11/2026', '08/11/2026', 'S45 · 3 – 9 nov.'] && count($lines[6]) === count($head), 'The weeks in the files');
+$sheet = SD\comparisonSheet($T, 'Exemple');
+$check(count($sheet['total']) === count($sheet['entetes']) && count($sheet['formats']) === count($sheet['entetes']), 'The weeks in the workbook');
 $d = $ask(['du' => '2025-11-01', 'au' => '2025-11-30', 'cmp' => 'dates', 'par' => 'mois']);
 $check($d['total']['n']['ca'] === 2000.0 && $d['total']['p'] === null && $d['nonLues'] === 0, 'A shop without sales a year earlier');
 $d = $ask(['du' => '2026-10-01', 'au' => '2026-11-30', 'cmp' => 'sans', 'par' => 'mois']);

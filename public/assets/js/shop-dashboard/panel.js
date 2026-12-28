@@ -182,7 +182,7 @@
     const screen = {
       orders: () => window.DashCommandes.racine(config.shop, o),
       deliveries: () => window.DashLivraison.racine(config.shop, Object.assign(o, { page: config.page, intention: config.route || null })),
-      production: () => window.DashProdTfb.racine(config.shop, Object.assign(o, { onglet: config.page })),
+      production: () => config.page === 'besoins' ? window.DashBesoins.racine(config.shop, o) : window.DashProdTfb.racine(config.shop, Object.assign(o, { onglet: config.page })),
       till: () => window.DashCaisse.racine(config.shop, Object.assign(o, tabs)),
       invoices: () => { Object.assign(tabs.intention, passage('factures')); return window.DashFactures.racine(config.shop, Object.assign(o, tabs)); },
       reports: () => window.DashRapports.racine(config.shop, Object.assign(o, tabs)),
