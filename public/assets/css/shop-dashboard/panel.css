@@ -446,11 +446,29 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-vide{margin:0;padding:30px 12px;text-align:center;font-size:13px;color:var(--muted)}
 #sd .of-tir .pcl-fmeta{display:flex;flex-wrap:wrap;gap:2px 16px}
 #sd .of-tir a.of-lien{text-decoration:underline;text-underline-offset:2px}
-#sd .of-tir .pcl-tir-corps{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
-#sd .of-tir .of-edit{grid-template-columns:minmax(0,1fr) 300px}
-#sd .of-tir :is(.of-form,.of-cote,.of-apercu){min-width:0}
-#sd .of-apercu-c .doc-a4{border-radius:6px}
+#sd .of-tir{width:96vw}
+#sd .of-tir .pcl-tir-corps{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);align-content:stretch;gap:0;padding:0;overflow:hidden}
+#sd .of-tir :is(.of-form,.of-cote,.of-apercu){min-width:0;padding:20px 26px 26px;overflow-y:auto;overscroll-behavior:contain}
+#sd .of-tir .of-apercu{border-left:1px solid var(--line);background:var(--table-head)}
+#sd .of-apercu-c{margin:0 auto}
+#sd .of-apercu-c .doc-a4{border-radius:6px;padding-bottom:84px}
+#sd .of-bas{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px 36px;margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+/* A line of the form: the product over its whole width, its figures below. */
+#sd .of-form .of-lignes :is(thead,tbody){display:block}
+#sd .of-form .of-lignes tr{display:grid;grid-template-columns:84px 84px 158px minmax(80px,1fr) minmax(84px,1fr);align-items:center}
+#sd .of-form .of-lignes :is(th,td):nth-child(n){width:auto}
+#sd .of-form .of-lignes th:is(:first-child,:last-child){display:none}
+#sd .of-form .of-lignes tbody tr{border-top:1px solid var(--row-line);padding:4px 0}
+#sd .of-form .of-lignes td{border:0}
+#sd .of-form .of-lignes td:first-child{grid-column:1/-1;grid-row:1;padding-right:48px}
+#sd .of-form .of-lignes td:last-child{grid-column:5;grid-row:1;justify-self:end}
+#sd .of-form .of-rem{flex-direction:row;width:142px}
+#sd .of-form .of-lignes .of-rem .of-in--n{width:54px}
+#sd .of-form .of-lignes .of-rem .of-in--u{flex:1;width:auto;min-width:0}
+#sd .of-total{margin-left:auto;font-size:13px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+#sd .of-total b{margin-left:8px;font-size:17px;color:var(--ink)}
 #sd .of-bloc+.of-bloc{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+#sd .of-bas .of-bloc{margin:0;padding:0;border:0}
 #sd .of-bloc h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
 #sd .of-bloc h3:last-child{margin-bottom:0}
 #sd .of-bloc :is(p,dl,dd){margin:0}
@@ -461,6 +479,11 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-avant .of-av-l{flex:none}
 #sd .of-avant .of-mu{min-width:0;text-align:right;overflow-wrap:anywhere}
 #sd .of-panneau{margin:0 0 22px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--table-head)}
+#sd .of-mail dl{margin:0}
+#sd .of-mail dl>div{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;padding:4px 0;font-size:13px}
+#sd .of-mail dt{color:var(--muted-2)}
+#sd .of-mail dd{margin:0;overflow-wrap:anywhere}
+#sd .of-mail-t{max-height:260px;margin-top:10px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow-y:auto;font-size:13px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 #sd .of-form .seg{display:flex}
 #sd .of-form .of-lab .seg button{flex:1}
 #sd .of-quand>label,#sd .of-quand .of-in{min-width:0}
@@ -477,9 +500,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-pied .pcl-tir-pied{flex-wrap:wrap;border:0;background:none}
 #sd .of-pied>:is(.of-ok,.db-err){margin:12px 26px 0}
 #sd .of-pied .pcl-tir-pied>.btn--primary{margin-left:0}
-@media (max-width:1100px){#sd .of-tir .pcl-tir-corps{grid-template-columns:minmax(0,1fr);gap:22px 0}#sd .of-vue .of-cote{order:-1}#sd .of-pied .sd-soon{display:none}}
+@media (max-width:1100px){#sd .of-tir .pcl-tir-corps{display:block;overflow-y:auto}#sd .of-tir :is(.of-form,.of-cote,.of-apercu){overflow:visible}#sd .of-tir .of-apercu{border:0;border-top:1px solid var(--line)}#sd .of-pied .sd-soon{display:none}}
 @media (max-width:900px){#sd .of-t .c-li{display:none}}
 @media (max-width:700px){#sd .of-gr{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .of-outils{flex-wrap:wrap}#sd .of-outils .of-q{flex-basis:100%}#sd .of-outils>:is(.db-btn,.of-lot){width:100%}
-#sd .of-t :is(.c-no,.c-cl){display:none}#sd .of-t :is(th,td){padding-left:8px;padding-right:8px}#sd .of-ch2,#sd .of-liv{grid-template-columns:minmax(0,1fr)}#sd .of-lignes{min-width:620px}
-#sd .of-tir :is(.pcl-tir-tete,.pcl-tir-corps,.pcl-tir-pied){padding-left:16px;padding-right:16px}#sd .of-pied>:is(.of-ok,.db-err){margin:12px 16px 0}#sd .of-pied .pcl-sp{display:none}}
+#sd .of-t :is(.c-no,.c-cl){display:none}#sd .of-t :is(th,td){padding-left:8px;padding-right:8px}#sd .of-ch2,#sd .of-liv{grid-template-columns:minmax(0,1fr)}#sd .of-lignes{min-width:492px}
+#sd .of-tir{width:100vw}#sd .of-tir :is(.pcl-tir-tete,.of-form,.of-cote,.of-apercu,.pcl-tir-pied){padding-left:16px;padding-right:16px}#sd .of-pied>:is(.of-ok,.db-err){margin:12px 16px 0}#sd .of-pied .pcl-sp{display:none}}
 @media (prefers-reduced-motion:reduce){#sd .of-lot b{transition:none}}

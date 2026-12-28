@@ -51,16 +51,30 @@ function ep_offer_products(int $shop): array
     return ['shop' => (string) $shop, 'produits' => $products];
 }
 
-/** GET /exploitation/offres-client/photos: [product => address of its webshop photo]; empty when TF Buddy does not give them. */
+/** The products whose photos are read in one request. */
+const OC_PHOTOS = 30;
+
+/**
+ * GET /exploitation/offres-client/photos?ids=1,2: [product => address of its photo], the products without one left out.
+ * The photo of the webshop when the product carries it, else that of its recipe, as on the record of the product.
+ */
 function ep_offer_photos(int $shop): array
 {
-    [$d] = tfaLire('/panel/shops/' . $shop . '/webshop-products');
-    $d = is_array($d['data'] ?? null) ? $d['data'] : $d;
-    $photos = [];
-    foreach (is_array($d['products'] ?? null) ? $d['products'] : [] as $p) {
-        $id = (int) ($p['id_product'] ?? $p['id'] ?? 0);
+    $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($_GET['ids'] ?? ''))), static fn (int $id): bool => $id > 0)));
+    if ($ids === [] || count($ids) > OC_PHOTOS) { http_response_code(400); return ['error' => 'de 1 à ' . OC_PHOTOS . ' produits']; }
+    $photos = $recipes = [];
+    foreach (tfaParallele(array_combine($ids, array_map(static fn (int $id): string => '/shops/' . $shop . '/products/' . $id, $ids))) as $id => $d) {
+        $p = achObjet($d);
+        if ($p === null || (isset($p['id']) && (int) $p['id'] !== $id)) { continue; }
         $url = is_array($p['webshop_image'] ?? null) ? ($p['webshop_image']['url'] ?? null) : ($p['webshop_image'] ?? null);
-        if ($id > 0 && is_string($url) && preg_match('~^https://[^\s"\'<>]+$~D', $url)) { $photos[$id] = $url; }
+        if (is_string($url) && preg_match('~^https://[^\s"\'<>]+$~D', $url)) { $photos[$id] = $url; }
+        elseif ((int) ($p['id_recipe'] ?? 0) > 0) { $recipes[$id] = '/recipes/' . (int) $p['id_recipe']; }
+    }
+    foreach (tfaParallele($recipes) as $id => $d) {
+        $r = achObjet($d) ?? [];
+        foreach (['main_photo_path', 'photo_1_path', 'photo_2_path', 'photo_3_path'] as $k) {
+            if (($url = pdtPhotoUrl($r[$k] ?? null)) !== null) { $photos[$id] = $url; break; }
+        }
     }
     return ['shop' => (string) $shop, 'photos' => (object) $photos];
 }
@@ -73,7 +87,7 @@ function ep_offer_clients(int $shop): array
         $r = pclTf('GET', '/shops/' . $shop . '/clients/' . $id);
         $c = is_array($r['corps']['client'] ?? null) ? $r['corps']['client'] : $r['corps'];
         if ($r['code'] < 200 || $r['code'] >= 300 || !is_array($c)) { http_response_code($r['code'] === 404 ? 404 : 502); return ['error' => 'fiche illisible : ' . pclMotif($r)]; }
-        return ['shop' => (string) $shop, 'client' => array_intersect_key(pclCourt($c + ['id' => $id]), array_flip(['id', 'b2b', 'nom', 'tva', 'rue', 'cp', 'ville', 'email', 'tel']))];
+        return ['shop' => (string) $shop, 'client' => array_intersect_key(pclCourt($c + ['id' => $id]), array_flip(['id', 'b2b', 'nom', 'tva', 'rue', 'cp', 'ville', 'email', 'tel'])) + ['langue' => ocLangue($c)]];
     }
     $type = ($_GET['type'] ?? '') === 'b2b' ? 'b2b' : 'b2c';
     $q = mb_substr(pclTexte($_GET['q'] ?? ''), 0, 80);
@@ -104,6 +118,7 @@ function offerRoute(string $method, string $path): ?array
         'GET /exploitation/offres-client' => ep_offres_client(),
         'POST /exploitation/offres-client' => wr_offres_client(),
         'GET /exploitation/offres-client/employes' => ep_offres_client_employes(),
+        'GET /exploitation/offres-client/email' => ep_offer_email(ShopDashboard::shop()),
         'GET /exploitation/offres-client/photos' => ep_offer_photos(ShopDashboard::shop()),
         'GET /exploitation/offres-client/pdf' => ep_offres_client_pdf(),
         'GET /exploitation/promos-magasin/produits' => ep_offer_products(ShopDashboard::shop()),

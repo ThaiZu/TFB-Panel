@@ -25,17 +25,18 @@
     shop: null, api: '', nomShop: '', el: null, onCompte: null,
     liste: null, n: null, lu: null, err: null, charge: false,
     onglet: 'cours', q: '', sel: null,
-    mode: null,           // null | 'edit' | 'conv' | 'suppr'
+    mode: null,           // null | 'edit' | 'conv' | 'suppr' | 'mail'
     hors: new Set(),      // « Passées »: the offers unticked, left out of the archiving
     lot: null,            // {fait, total, action}: several offers being archived, or put back
     fiche: false,         // the record of a client was opened: read it again when this page comes back
     entre: false, vers: null,   // the drawer slides in once; where the focus goes at the next drawing
     form: null,           // le brouillon de l'offre (nouvelle ou modifiée)
     conv: null,           // {retrait, employe}
+    mail: null,           // {a, langue, objet, message} or {motif}: the e-mail about to leave
     msg: null,            // {ok, texte}
     occupe: false,
     produits: null, prodErr: null, employes: null, empErr: null,
-    photos: null,         // {produit: adresse}, celles de la boutique en ligne
+    photos: {},           // {produit: adresse}, '' quand il n'y en a pas (ou pas encore)
     seuils: { ko: 1.67, att: 2.5, food: 40 },   // ceux de « Recette & marge », relus avec les produits
     cli: { type: 'particulier', q: '', l: null, err: null, enCours: false },
     aller: null,          // le dashboard : aller('boite', intention)
@@ -62,13 +63,22 @@
     lire('/exploitation/promos-magasin/produits').then(d => { st.produits = (d.produits || []).filter(p => p.id > 0).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); st.prodErr = null; if (d.seuils) { st.seuils = d.seuils; } })
       .catch(e => { st.prodErr = e.message; }).finally(rendre);
   }
-  /** The photos of the online shop. Without them the offer is simply shown without photo. */
-  function chargerPhotos() {
-    if (st.photos) { return; }
-    st.photos = {};
-    lire('/exploitation/offres-client/photos').then(d => { st.photos = d.photos || {}; rendre(); }).catch(() => {});
+  /** The photos of these products, each asked for once. Without one the product is simply shown without photo. */
+  function chargerPhotos(ids) {
+    const neufs = [...new Set(ids)].filter(id => id > 0 && !(id in st.photos)), P = st.photos;
+    neufs.forEach(id => { P[id] = ''; });
+    for (let i = 0; i < neufs.length; i += 30) {
+      lire('/exploitation/offres-client/photos', { ids: neufs.slice(i, i + 30).join(',') }).then(d => {
+        if (P !== st.photos || !Object.keys(d.photos || {}).length) { return; }
+        Object.assign(P, d.photos);
+        // A name being typed is not in the draft yet: the form is completed, not redrawn.
+        if (st.mode !== 'edit' || !st.form) { return rendre(); }
+        st.el.querySelectorAll('[data-ofc="nom"]').forEach(n => { const l = st.form.lignes[n.dataset.ofl]; if (l && !n.previousElementSibling) { n.insertAdjacentHTML('beforebegin', photo(l.idProduit)); } });
+        vif();
+      }).catch(() => {});
+    }
   }
-  const photo = id => { const u = (st.photos || {})[id]; return u ? `<img class="of-ph" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''; };
+  const photo = id => st.photos[id] ? `<img class="of-ph" src="${esc(st.photos[id])}" alt="" decoding="sync" referrerpolicy="no-referrer">` : '';
   function chargerEmployes() {
     if (st.employes || st.empErr === '…') { return; }
     st.empErr = '…';
@@ -159,9 +169,10 @@
     if (M.nOk && M.food != null) { const bon = M.food <= food + 0.05; r.push(avLigne(bon ? 'ok' : 'att', 'Matière ' + pct1(M.food), 'objectif ' + pctT(food) + ' au plus')); }
     return r.join('');
   }
+  const avMail = c => !c || (!c.lu && !('langue' in c)) ? '' : c.email ? avLigne('ok', 'E-mail', esc(c.email) + (c.langue ? ' · ' + LANGUES[c.langue] : '')) : avLigne('att', 'Pas d’e-mail', 'l’offre ne peut pas partir');
   function avant(client, M) {
     const c = avClient(client);
-    return `<section class="of-bloc of-avant"><h3>Avant d’envoyer</h3><ul>${avLigne(c.ton, c.l, esc(c.d))}${avMarge(M)}</ul></section>`;
+    return `<section class="of-bloc of-avant"><h3>Avant d’envoyer</h3><ul>${avLigne(c.ton, c.l, esc(c.d))}${avMail(client)}${avMarge(M)}</ul></section>`;
   }
 
   const produitDe = id => (st.produits || []).find(p => p.id === id) || null;
@@ -201,14 +212,14 @@
 
   /* L'aperçu, au gabarit A4 version A (§13.4) : les champs de l'offre, rien d'autre. */
   function apercu(o) {
-    chargerPhotos();
+    chargerPhotos((o.lignes || []).map(l => l.idProduit));
     const c = o.client, avec = (o.lignes || []).some(l => photo(l.idProduit));
     const ht = o.totalNet, tva = ht != null ? o.totalProduits - ht : null;
     const refs = [['Date', dFr(o.cree)], ['Jour de l’événement', o.jour ? dFr(o.jour) + (o.heure ? ' à ' + o.heure.replace(':', ' h ') : '') : '—'],
       [o.retrait ? 'Retrait' : 'Livraison', o.retrait ? 'en magasin' : [o.livraison.rue, [o.livraison.cp, o.livraison.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
       ['Conditions', o.conditions || '—']];
     return `<div class="doc-a4">
-      <div class="doc__head"><img class="doc__logo" src="${esc(st.logo)}" alt="L’Atelier By"><div class="doc__type"><b>Offre de prix</b>N° ${o.id} · ${dFr(o.cree)}</div></div>
+      <div class="doc__head"><img class="doc__logo" src="${esc(st.logo)}" alt="L’Atelier By"><div class="doc__type"><b>Offre de prix</b>${o.id == null ? '' : `N° ${o.id} · `}${dFr(o.cree)}</div></div>
       <div class="doc__parties"><div><div class="doc__label">Émetteur</div><p><b>${esc(st.nomShop || 'L’Atelier By')}</b></p></div>
         <div><div class="doc__label">Destinataire</div>${c ? `<p><b>${esc(c.nom)}</b></p>${c.contact ? `<p>${esc(c.contact)}</p>` : ''}${c.rue || c.cp || c.ville ? `<p>${esc([c.rue, [c.cp, c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</p>` : ''}${c.tva ? `<p>TVA ${esc(c.tva)}</p>` : ''}` : '<p class="doc__manque">pas de client sur l’offre</p>'}</div></div>
       <div class="doc__refs">${refs.map(([k, v]) => `<div><div class="doc__label">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
@@ -226,6 +237,8 @@
     </div>`;
   }
 
+  /** The right half of the drawer: the A4 page. */
+  const volet = o => `<div class="of-apercu" id="of-a4"><div class="of-apercu-c">${apercu(o)}</div></div>`;
   /** The drawer: head, body, foot; one offer, or the form. */
   function tiroir(nom, meta, actions, corps, pied, cls) {
     const entre = st.entre ? ' pcl-tir-entre' : ''; st.entre = false;
@@ -241,13 +254,13 @@
     const V = visibles(), i = V.findIndex(x => x.id === o.id);
     const pas = (n, l, d) => `<button type="button" id="of-pas${n}" class="btn btn--icon btn--sm" data-ofpas="${n}"${i < 0 || !V[i + n] ? ' disabled' : ''} aria-label="${l}">${ico(d)}</button>`;
     const meta = [`n° ${o.id}`, etat(o), o.client ? `${esc(o.client.nom)} ${lienFiche(o.client)}` : 'sans client', datee(o.jour) ? 'événement le ' + dFr(o.jour) + (o.heure ? ' à ' + esc(o.heure.replace(':', ' h ')) : '') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
-    const cote = st.mode === 'conv' ? convForm(o) : st.mode === 'suppr' ? supprForm(o) : '';
+    const cote = st.mode === 'conv' ? convForm(o) : st.mode === 'suppr' ? supprForm(o) : st.mode === 'mail' ? mailForm() : '';
     return tiroir(o.nom || 'Offre sans nom', meta, pas(-1, 'Offre précédente', I.g) + (i >= 0 ? `<span class="pcl-tir-pos">${i + 1} / ${V.length}</span>` : '') + pas(1, 'Offre suivante', I.d),
-      `<div class="of-apercu"><div class="of-apercu-c">${apercu(o)}</div></div><div class="of-cote">${cote}${margeDetail(o)}</div>`,
+      `<div class="of-cote" id="of-g">${cote}${margeDetail(o)}</div>${volet(o)}`,
       `${conv || o.etat === 'arch' ? '' : `<button type="button" id="of-b-conv" class="btn btn--primary btn--sm" data-ofgeste="convertir"${(o.lignes || []).length ? dis : ' disabled'}>Convertir en commande</button>`}
         ${conv ? '' : `<button type="button" id="of-b-modif" class="btn btn--sm" data-ofgeste="modifier"${dis}>Modifier</button>`}
         ${pdfOk ? `<span class="of-pdf">PDF ${['fr', 'nl', 'en', 'it', 'pl'].map(l => `<a href="${pdf(l)}" target="_blank" rel="noopener">${l.toUpperCase()}</a>`).join('')}</span>` : ''}
-        <button type="button" class="btn btn--sm sd-soon" disabled title="En construction">Envoyer par e-mail <small>en construction</small></button><span class="pcl-sp"></span>
+        ${o.etat === 'arch' ? '' : `<button type="button" id="of-b-mail" class="btn btn--sm" data-ofgeste="envoyer"${dis}>Envoyer par e-mail</button>`}<span class="pcl-sp"></span>
         ${conv ? '' : o.etat === 'arch' ? `<button type="button" id="of-b-arch" class="btn btn--sm" data-ofgeste="reactiver"${dis}>Remettre en cours</button>` : `<button type="button" id="of-b-arch" class="btn btn--sm" data-ofgeste="archiver"${dis}>Archiver</button>`}
         ${conv ? '' : `<button type="button" id="of-b-suppr" class="btn btn--sm btn--danger" data-ofgeste="supprimer"${dis}>Supprimer</button>`}`, 'of-vue');
   }
@@ -262,6 +275,14 @@
         <label>Préparée par${st.employes ? `<select class="of-in" id="of-conv-emp"><option value="">choisir…</option>${emps}</select>` : `<span class="of-in of-in--ro">${st.empErr && st.empErr !== '…' ? esc(st.empErr) : 'lecture de l’équipe…'}</span>`}</label></div>
       <div class="of-actions"><button type="button" class="db-btn" data-ofretour="1">Annuler</button><button type="button" id="of-conv-ok" class="db-btn prim" data-ofconvertir="1"${st.occupe ? ' disabled' : ''}>Créer la commande</button></div></section>`;
   }
+  const LANGUES = { fr: 'français', nl: 'néerlandais', en: 'anglais', pl: 'polonais' };
+  function mailForm() {
+    const m = st.mail, annuler = '<button type="button" class="db-btn" id="of-mail-non" data-ofretour="1">Annuler</button>';
+    if (!m || m.motif) { return `<section class="of-panneau"><h3>Envoyer l’offre</h3><p>${m ? esc(m.motif) + '.' : 'lecture du message…'}</p><div class="of-actions">${annuler}</div></section>`; }
+    return `<section class="of-panneau of-mail"><h3>Envoyer l’offre</h3><dl><div><dt>À</dt><dd>${esc(m.a)}</dd></div><div><dt>Langue</dt><dd>${esc(m.langue)}</dd></div>${m.objet ? `<div><dt>Objet</dt><dd>${esc(m.objet)}</dd></div>` : ''}</dl>
+      <div class="of-mail-t">${m.message ? esc(m.message) : 'Le message ne se lit pas ici ; TF Buddy enverra le sien.'}</div>
+      <div class="of-actions">${annuler}<button type="button" id="of-mail-ok" class="db-btn prim" data-ofenvoyer="1"${st.occupe ? ' disabled' : ''}>Envoyer</button></div></section>`;
+  }
   function supprForm(o) {
     return `<section class="of-panneau of-panneau--stop"><h3>Supprimer l’offre n° ${o.id} ?</h3><p>Elle disparaît définitivement de TF Buddy.</p>
       <div class="of-actions"><button type="button" class="db-btn" id="of-suppr-non" data-ofretour="1">Annuler</button><button type="button" class="db-btn of-stop" data-ofsupprimer="1"${st.occupe ? ' disabled' : ''}>Supprimer</button></div></section>`;
@@ -273,8 +294,8 @@
       return { id: null, nom: '', description: '', client: null, jour: '', heure: '', retrait: true, livraison: { rue: '', cp: '', ville: '', frais: '' }, conditions: '',
         lignes: [], lignesDepart: '[]' };
     }
-    const lignes = (o.lignes || []).map(l => ({ idProduit: l.idProduit, nom: l.nom, qte: l.qte, pu: l.pu, remiseValeur: l.remiseValeur, remiseMontant: l.remiseMontant, remiseType: l.remiseType }));
-    return { id: o.id, nom: o.nom, description: o.description, client: o.client ? { id: o.client.id, nom: o.client.nom, b2b: o.client.b2b, ville: o.client.ville, cp: o.client.cp, rue: o.client.rue, tva: o.client.tva, email: o.client.email, tel: o.client.tel, contact: o.client.contact, lu: true } : null,
+    const lignes = (o.lignes || []).map(l => ({ idProduit: l.idProduit, nom: l.nom, qte: l.qte, pu: l.pu, remiseValeur: l.remiseValeur, remiseMontant: l.remiseMontant, remiseType: l.remiseType, tva: l.tva }));
+    return { id: o.id, nom: o.nom, description: o.description, client: o.client ? { id: o.client.id, nom: o.client.nom, b2b: o.client.b2b, ville: o.client.ville, cp: o.client.cp, rue: o.client.rue, tva: o.client.tva, email: o.client.email, tel: o.client.tel, contact: o.client.contact, langue: o.client.langue, lu: true } : null,
       jour: /^\d{4}-\d{2}-\d{2}$/.test(o.jour) ? o.jour : '', heure: o.heure || '', retrait: o.retrait,
       livraison: { rue: o.livraison.rue || '', cp: o.livraison.cp || '', ville: o.livraison.ville || '', frais: o.livraison.frais ? String(o.livraison.frais).replace('.', ',') : '' },
       conditions: o.conditions, lignes, lignesDepart: JSON.stringify(lignes), clientDepart: !!o.client };
@@ -300,23 +321,62 @@
     const piece = val <= 0 ? 0 : Math.min(centimes(l.remiseType === 2 ? val : pu * val / 100), pu);
     return { brut, piece, rm: centimes(piece * q), total: centimes((pu - piece) * q) };
   }
+  /** The draft as an offer, for the A4 page. */
+  function vueDe(f) {
+    const o = f.id != null ? offre(f.id) : null;
+    const lignes = f.lignes.filter(l => l.nom || l.idProduit).map(l => {
+      const t = totalLigne(l), p = produitDe(l.idProduit), tva = l.tva != null ? l.tva : p ? p.tva : null, total = t ? t.total : null;
+      return { idProduit: l.idProduit, nom: l.nom, qte: lireNombre(l.qte), pu: lireNombre(l.pu), remiseValeur: l.remiseValeur, remiseType: l.remiseType, remiseMontant: t ? t.rm : 0,
+        tva, total, net: total != null && tva != null ? total / (1 + tva / 100) : null };
+    });
+    const frais = f.retrait ? 0 : lireNombre(f.livraison.frais) || 0, som = k => lignes.reduce((s, l) => s + (l[k] || 0), 0);
+    return { id: f.id, cree: o ? o.cree : auj(), description: f.description, client: f.client, jour: f.jour, heure: f.heure || '', retrait: f.retrait, conditions: f.conditions,
+      livraison: Object.assign({}, f.livraison, { frais }), lignes, totalProduits: som('total'), totalNet: lignes.length && lignes.every(l => l.net != null) ? som('net') : null, total: som('total') + frais };
+  }
+  /** Redraws the A4 page alone, at each key; `f`: the draft with what is being typed. */
+  /** What the lines of a draft come to: the total and the margin of each one, and those of the offer. */
+  function compte(f) {
+    const L = f.lignes.map(l => { const t = totalLigne(l), m = margeLigne(l.idProduit, lireNombre(l.qte), t ? t.total : null, null, null); return { l, t, m }; }), P = L.filter(x => x.l.idProduit);
+    return { L, M: P.length ? margeOffre(P.map(x => x.m)) : null };
+  }
+  const celTotal = x => x.t ? eur(x.t.total) : '—';
+  const celMarge = x => x.m.marge != null ? `${eur(x.m.marge)}<small class="of-mz ${zoneMarge(x.m.pct)}">${pc1(x.m.pct)}</small>` : `<span class="of-mu">${x.l.idProduit && st.produits ? 'sans coût' : '—'}</span>`;
+  const bas = (f, M) => avant(f.client, M) + margeBloc(M);
+  function vif(f) {
+    const c = st.el.querySelector('.of-edit .of-apercu-c'); if (!c) { return; }
+    const v = vueDe(f || st.form), t = st.el.querySelector('#of-total');
+    c.innerHTML = apercu(v); if (t) { t.textContent = eur(v.total); }
+    const { L, M } = compte(f || st.form), poserHtml = (n, h) => { if (n) { n.innerHTML = h; } };
+    st.el.querySelectorAll('.of-lignes tbody tr').forEach((tr, i) => { if (L[i]) { poserHtml(tr.querySelector('.of-l-t'), celTotal(L[i])); poserHtml(tr.querySelector('.of-l-m'), celMarge(L[i])); } });
+    poserHtml(st.el.querySelector('.of-bas'), bas(f || st.form, M));
+    echelle();
+  }
+  /** Puts what a field of a line holds in that line. */
+  function poser(l, c, v) {
+    if (c === 'nom') {
+      const p = (st.produits || []).find(x => x.nom === v);
+      l.nom = v; l.idProduit = p ? p.id : 0;
+      if (p && p.prixTtc != null && (l.pu == null || l.pu === '' || !l.puTouche)) { l.pu = p.prixTtc; }
+      l.remiseMontant = 0; l.remiseValeur = null; l.remiseType = null; l.tva = null;
+    } else if (c === 'remiseValeur') { const x = lireNombre(v); l.remiseValeur = x == null || x === undefined ? null : centimes(x); if (l.remiseValeur == null) { l.remiseMontant = 0; } if (!l.remiseType) { l.remiseType = 1; } }
+    else if (c === 'remiseType') { l.remiseType = +v === 2 ? 2 : 1; }
+    else { l[c] = v; if (c === 'pu') { l.puTouche = true; } }
+    return l;
+  }
   function formulaire() {
-    chargerProduits(); chargerPhotos();
+    chargerProduits();
     const f = st.form, nouveau = f.id == null;
-    const ms = f.lignes.map(l => { const t = totalLigne(l); return margeLigne(l.idProduit, lireNombre(l.qte), t ? t.total : null, null, null); });
-    const L = f.lignes.map((l, i) => { const t = totalLigne(l), m = ms[i]; return `<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}</td>
+    const K = compte(f), M = K.M;
+    const L = K.L.map((x, i) => { const { l, t } = x; return `<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}</td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="qte" aria-label="Quantité" value="${esc(nq(l.qte))}" inputmode="decimal"></td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="pu" aria-label="Prix TTC" value="${esc(l.pu == null ? '' : String(l.pu).replace('.', ','))}" inputmode="decimal"></td>
-      <td class="n"><span class="of-rem"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="remiseValeur" value="${esc(l.remiseValeur == null ? '' : String(l.remiseValeur).replace('.', ','))}" inputmode="decimal" placeholder="0" aria-label="Remise"><select class="of-in of-in--u" data-ofl="${i}" data-ofc="remiseType" aria-label="Remise en"><option value="1"${l.remiseType !== 2 ? ' selected' : ''}>%</option><option value="2"${l.remiseType === 2 ? ' selected' : ''}>€ / pièce</option></select></span>${remiseHors(l) ? `<small class="of-ko">${remiseHors(l)}</small>` : t && t.rm > 0 ? `<small class="of-mu">− ${eur(t.rm)}</small>` : ''}</td><td class="n">${t ? eur(t.total) : '—'}</td>
-      <td class="n">${m.marge != null ? `${eur(m.marge)}<small class="of-mz ${zoneMarge(m.pct)}">${pc1(m.pct)}</small>` : `<span class="of-mu">${l.idProduit && st.produits ? 'sans coût' : '—'}</span>`}</td>
+      <td class="n"><span class="of-rem"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="remiseValeur" value="${esc(l.remiseValeur == null ? '' : String(l.remiseValeur).replace('.', ','))}" inputmode="decimal" placeholder="0" aria-label="Remise"><select class="of-in of-in--u" data-ofl="${i}" data-ofc="remiseType" aria-label="Remise en"><option value="1"${l.remiseType !== 2 ? ' selected' : ''}>%</option><option value="2"${l.remiseType === 2 ? ' selected' : ''}>€ / pièce</option></select></span>${remiseHors(l) ? `<small class="of-ko">${remiseHors(l)}</small>` : t && t.rm > 0 ? `<small class="of-mu">− ${eur(t.rm)}</small>` : ''}</td><td class="n of-l-t">${celTotal(x)}</td>
+      <td class="n of-l-m">${celMarge(x)}</td>
       <td><button type="button" class="of-x" data-oflx="${i}" title="Retirer la ligne" aria-label="Retirer la ligne">×</button></td></tr>`; }).join('');
-    const totP = f.lignes.reduce((s, l) => s + ((totalLigne(l) || {}).total || 0), 0);
-    const frais = f.retrait ? 0 : (lireNombre(f.livraison.frais) || 0);
     const c = st.cli;
-    const M = f.lignes.some(l => l.idProduit) ? margeOffre(ms.filter((m, i) => f.lignes[i].idProduit)) : null;
+    const v = vueDe(f), mail = !!(f.client && f.client.email);
     const res = c.l ? c.l.map(x => `<button type="button" class="of-cli" data-ofcli="${x.id}"><span>${esc(x.nom)}${x.b2b ? ' · B2B' : ''}</span><small>${esc([x.ville, x.tva ? 'TVA ' + x.tva : '', x.contact].filter(Boolean).join(' · '))}</small></button>`).join('') : '';
-    const total = `<section class="of-bloc"><h3>Total TTC <span>${eur(totP + frais)}</span></h3>${f.retrait || !frais ? '' : `<dl class="of-tot"><div><dt>Produits</dt><dd>${eur(totP)}</dd></div><div><dt>Livraison</dt><dd>${eur(frais)}</dd></div></dl>`}</section>`;
-    return tiroir(nouveau ? 'Nouvelle offre' : f.nom || 'Offre sans nom', nouveau ? '' : `<span>n° ${f.id}</span>`, '', `<div class="of-form">
+    return tiroir(nouveau ? 'Nouvelle offre' : f.nom || 'Offre sans nom', nouveau ? '' : `<span>n° ${f.id}</span>`, '', `<div class="of-form" id="of-g">
         <div class="of-ch2">
           <label class="large">Nom de l’offre<input class="of-in" id="of-f-nom" data-off="nom" value="${esc(f.nom)}" placeholder="Anniversaire 21/11"></label>
           <div class="large of-client"><span class="of-lab">Client</span>
@@ -335,17 +395,18 @@
         <datalist id="of-produits">${(st.produits || []).map(p => `<option value="${esc(p.nom)}"></option>`).join('')}</datalist>
         <div class="table-scroll"><table class="of-lignes"><thead><tr><th>Produit</th><th class="n">Quantité</th><th class="n">Prix TTC</th><th class="n">Remise</th><th class="n">Total TTC</th><th class="n">Marge HT</th><th></th></tr></thead><tbody>${L}</tbody></table></div>
         <button type="button" id="of-ajout" class="btn btn--sm of-ajout" data-ofajout="1">${ico(I.plus)}Ajouter un produit</button>${st.prodErr && st.prodErr !== '…' ? `<p class="of-ko">Les produits ne se lisent pas : ${esc(st.prodErr)}</p>` : ''}
-      </div><div class="of-cote">${total}${avant(f.client, M)}${margeBloc(M)}</div>`,
-      `<button type="button" id="of-enr" class="btn btn--primary btn--sm" data-ofenregistrer="1"${st.occupe ? ' disabled' : ''}>${nouveau ? 'Créer l’offre' : 'Enregistrer'}</button><button type="button" id="of-ann" class="btn btn--sm" data-offermer="1">Annuler</button>`, 'of-edit');
+        <div class="of-bas">${bas(f, M)}</div>
+      </div>${volet(v)}`,
+      `${mail ? `<button type="button" id="of-env" class="btn btn--primary btn--sm" data-ofenregistrer="envoi"${st.occupe ? ' disabled' : ''}>${nouveau ? 'Créer et envoyer' : 'Enregistrer et envoyer'}</button>` : ''}<button type="button" id="of-enr" class="btn btn--sm${mail ? '' : ' btn--primary'}" data-ofenregistrer="1"${st.occupe ? ' disabled' : ''}>${nouveau ? mail ? 'Créer sans envoyer' : 'Créer l’offre' : 'Enregistrer'}</button><button type="button" id="of-ann" class="btn btn--sm" data-offermer="1">Annuler</button><span class="of-total">Total TTC <b id="of-total">${eur(v.total)}</b></span>`, 'of-edit');
   }
 
   function html() {
     const edition = st.mode === 'edit' && st.form, o = !edition && st.sel != null ? offre(st.sel) : null, passees = st.onglet === 'pass' && !cherche();
     const tete = `<div class="of-tete"><button type="button" class="db-btn sd-soon" disabled title="En construction">Newsletter <small>en construction</small></button><button type="button" id="of-nouvelle" class="db-btn${passees && st.liste && cochees().length ? '' : ' prim'}" data-ofnouvelle="1">${ico(I.plus)}Nouvelle offre</button></div>`;
-    const volet = edition ? formulaire() : o ? detail(o) : '', msg = st.msg && !volet ? message() : '';
-    if (st.err && !st.liste) { return tete + msg + `<div class="db-err"><span>Les offres ne se lisent pas : ${esc(st.err)}</span><button type="button" class="of-lien" data-ofrelire="1">Relire</button></div>` + volet; }
-    if (!st.liste) { return tete + '<div class="of-charge"><div class="db-sk" style="height:84px;margin-bottom:14px"></div><div class="db-sk" style="height:320px"></div></div>' + volet; }
-    return tete + groupes() + msg + liste() + volet;
+    const tir = edition ? formulaire() : o ? detail(o) : '', msg = st.msg && !tir ? message() : '';
+    if (st.err && !st.liste) { return tete + msg + `<div class="db-err"><span>Les offres ne se lisent pas : ${esc(st.err)}</span><button type="button" class="of-lien" data-ofrelire="1">Relire</button></div>` + tir; }
+    if (!st.liste) { return tete + '<div class="of-charge"><div class="db-sk" style="height:84px;margin-bottom:14px"></div><div class="db-sk" style="height:320px"></div></div>' + tir; }
+    return tete + groupes() + msg + liste() + tir;
   }
 
   /* --- les gestes ----------------------------------------------------------------------------------------------- */
@@ -378,7 +439,7 @@
     if (st.onglet === 'pass' && !visibles().length) { st.onglet = 'cours'; }
     st.vers = st.msg.annuler ? '#of-annuler-lot' : '#of-g-' + st.onglet; rendre();
   }
-  function ouvrir(id) { st.entre = st.sel == null; st.sel = id; st.mode = null; st.msg = null; st.vers = st.entre ? '#of-x' : null; rendre(); }
+  function ouvrir(id) { st.entre = st.sel == null; st.sel = id; st.mode = null; st.mail = null; st.msg = null; st.vers = st.entre ? '#of-x' : null; rendre(); }
   /** Closes the drawer; a form with something written in it asks first. */
   async function fermer() {
     if (st.occupe) { return; }
@@ -386,7 +447,7 @@
       && !await window.DashTfb.confirmer({ titre: 'Abandonner vos changements ?', ok: 'Abandonner', danger: true })) { return; }
     const id = st.sel;
     if (st.mode === 'edit') { st.form = null; st.mode = null; st.msg = null; st.vers = id != null ? '#of-b-modif' : '#of-nouvelle'; return rendre(); }
-    Object.assign(st, { sel: null, mode: null, conv: null, msg: null, vers: '#of-l-' + id }); rendre();
+    Object.assign(st, { sel: null, mode: null, conv: null, mail: null, msg: null, vers: '#of-l-' + id }); rendre();
   }
   const empreinte = f => JSON.stringify([f.nom, f.description, f.client && f.client.id, f.jour, f.heure, f.retrait, f.livraison, f.conditions, f.lignes]);
   function editer(f) {
@@ -395,7 +456,8 @@
     if (f.client && !f.client.lu) { lireClient(); }
     rendre();
   }
-  function enregistrer() {
+  /** Saves the draft, then sends it when asked: one click, two writes, and each one says how it ended. */
+  function enregistrer(envoi) {
     const f = st.form;
     const lignes = f.lignes.map(l => { const t = totalLigne(l); return { idProduit: l.idProduit, nom: l.nom, qte: lireNombre(l.qte), pu: lireNombre(l.pu), remiseValeur: l.remiseValeur, remiseMontant: t ? t.rm : 0, remiseType: l.remiseType }; });
     if (!f.nom.trim()) { st.msg = { ok: false, texte: 'Donnez un nom à l’offre.' }; return rendre(); }
@@ -411,11 +473,15 @@
     const depart = JSON.stringify(f.lignes);
     if (f.id == null || depart !== f.lignesDepart) { corps.lignes = lignes; }
     const nouveau = f.id == null;
-    finir(ecrire(nouveau ? { action: 'creer', offre: corps } : { action: 'modifier', id: f.id, offre: corps }),
-      nouveau ? 'Offre créée.' : 'Offre enregistrée.',
+    const fait = nouveau ? 'Offre créée' : 'Offre enregistrée';
+    const ecrit = ecrire(nouveau ? { action: 'creer', offre: corps } : { action: 'modifier', id: f.id, offre: corps });
+    finir(!envoi ? ecrit : ecrit.then(r => (r.id ? ecrire({ action: 'envoyer', id: r.id }) : Promise.reject(new Error('son numéro n’est pas connu : ouvrez-la pour l’envoyer.')))
+      .then(m => Object.assign({}, r, { a: m.a }), e => Object.assign({}, r, { rate: e.message }))),
+      fait + '.',
       r => {
         st.mode = null; st.form = null;
         st.vers = '#of-x';
+        if (envoi) { st.msg = r.a ? { ok: true, texte: `${fait} et envoyée à ${r.a}.` } : { ok: false, texte: `${fait}, mais pas envoyée. ${r.rate}` }; }
         // The list read next holds it; until then the answer does.
         if (r && r.id) { st.sel = r.id; if (r.offre) { st.liste = [r.offre, ...(st.liste || []).filter(o => o.id !== r.id)]; } }
       });
@@ -437,7 +503,7 @@
     on('[data-ofrelire]', 'click', () => charger(true));
     on('[data-ofnouvelle]', 'click', () => editer(brouillon(null)));
     on('[data-offermer]', 'click', fermer);
-    on('[data-ofretour]', 'click', () => { st.vers = st.mode === 'conv' ? '#of-b-conv' : '#of-b-suppr'; st.mode = null; st.conv = null; st.msg = null; rendre(); });
+    on('[data-ofretour]', 'click', () => { st.vers = { conv: '#of-b-conv', mail: '#of-b-mail' }[st.mode] || '#of-b-suppr'; st.mode = null; st.conv = null; st.mail = null; st.msg = null; rendre(); });
     on('[data-offiche]', 'click', () => { st.fiche = true; });
     on('[data-ofpas]', 'click', e => { const V = visibles(), o = V[V.findIndex(x => x.id === st.sel) + +e.currentTarget.dataset.ofpas]; if (o) { ouvrir(o.id); } });
     on('[data-ofgeste]', 'click', e => {
@@ -446,9 +512,16 @@
       st.msg = null;
       if (g === 'modifier') { return editer(brouillon(o)); }
       if (g === 'convertir') { st.mode = 'conv'; st.conv = { retrait: convDepart(o), employe: '' }; st.vers = '#of-conv-quand'; return rendre(); }
+      if (g === 'envoyer') {
+        st.mode = 'mail'; st.mail = null; st.vers = '#of-mail-non'; rendre();
+        const mien = () => st.mode === 'mail' && st.sel === o.id;
+        return lire('/exploitation/offres-client/email', { id: o.id }).then(m => { if (mien()) { st.mail = m; st.vers = m.motif ? '#of-mail-non' : '#of-mail-ok'; rendre(); } })
+          .catch(err => { if (mien()) { st.mail = { motif: err.message.replace(/\.$/, '') }; rendre(); } });
+      }
       if (g === 'supprimer') { st.mode = 'suppr'; st.vers = '#of-suppr-non'; return rendre(); }
       if (g === 'archiver' || g === 'reactiver') { finir(ecrire({ action: g, id: o.id }), g === 'archiver' ? 'Offre archivée.' : 'Offre remise en cours.'); }
     });
+    on('[data-ofenvoyer]', 'click', () => { const o = offre(st.sel); if (o) { finir(ecrire({ action: 'envoyer', id: o.id }), 'Offre envoyée à ' + st.mail.a + '.', () => { st.mode = null; st.mail = null; st.vers = '#of-b-mail'; }); } });
     on('[data-ofsupprimer]', 'click', () => { const o = offre(st.sel); if (o) { finir(ecrire({ action: 'supprimer', id: o.id }), 'Offre n° ' + o.id + ' supprimée.', () => { st.mode = null; st.sel = null; }); } });
     on('[data-ofconvertir]', 'click', () => {
       const o = offre(st.sel), q = el.querySelector('#of-conv-quand'), em = el.querySelector('#of-conv-emp');
@@ -463,22 +536,17 @@
     if (q) { q.addEventListener('input', () => { st.q = q.value; const p = q.selectionStart; rendre(); const q2 = st.el.querySelector('#of-q'); if (q2) { q2.focus(); q2.setSelectionRange(p, p); } }); }
     if (st.mode !== 'edit' || !st.form) { return; }
     const f = st.form;
-    on('[data-off]', 'input', e => { f[e.currentTarget.dataset.off] = e.currentTarget.value; });
-    on('[data-ofliv]', 'input', e => { f.livraison[e.currentTarget.dataset.ofliv] = e.currentTarget.value; });
-    on('[data-ofliv="frais"]', 'change', apresGeste);
+    on('[data-off]', 'input', e => { f[e.currentTarget.dataset.off] = e.currentTarget.value; vif(); });
+    on('[data-ofliv]', 'input', e => { f.livraison[e.currentTarget.dataset.ofliv] = e.currentTarget.value; vif(); });
+    on('[data-ofl]', 'input', e => {
+      const { ofl: i, ofc: c } = e.currentTarget.dataset, v = e.currentTarget.value;
+      if (c === 'qte' || c === 'pu') { poser(f.lignes[i], c, v); }
+      vif(Object.assign({}, f, { lignes: f.lignes.map((l, k) => k === +i ? poser(Object.assign({}, l), c, v) : l) }));
+    });
     on('[data-ofretrait]', 'click', e => { f.retrait = e.currentTarget.dataset.ofretrait === '1'; st.vers = f.retrait ? '#of-f-cond' : '#of-l-rue'; rendre(); });
     on('[data-ofl]', 'change', e => {
-      const i = +e.currentTarget.dataset.ofl, c = e.currentTarget.dataset.ofc, v = e.currentTarget.value, l = f.lignes[i];
-      if (c === 'nom') {
-        const p = (st.produits || []).find(x => x.nom === v);
-        l.nom = v; l.idProduit = p ? p.id : 0;
-        if (p && (l.pu == null || l.pu === '') && p.prixTtc != null) { l.pu = p.prixTtc; }
-        if (p && p.prixTtc != null && l.pu !== p.prixTtc && !l.puTouche) { l.pu = p.prixTtc; }
-        l.remiseMontant = 0; l.remiseValeur = null; l.remiseType = null;
-        if (p) { st.vers = `[data-ofl="${i}"][data-ofc="qte"]`; }
-      } else if (c === 'remiseValeur') { const x = lireNombre(v); l.remiseValeur = x == null || x === undefined ? null : centimes(x); if (l.remiseValeur == null) { l.remiseMontant = 0; } if (!l.remiseType) { l.remiseType = 1; } }
-      else if (c === 'remiseType') { l.remiseType = +v === 2 ? 2 : 1; }
-      else { l[c] = v; if (c === 'pu') { l.puTouche = true; } }
+      const { ofl: i, ofc: c } = e.currentTarget.dataset, l = poser(f.lignes[i], c, e.currentTarget.value);
+      if (c === 'nom' && l.idProduit) { st.vers = `[data-ofl="${i}"][data-ofc="qte"]`; }
       apresGeste();
     });
     on('[data-oflx]', 'click', e => { f.lignes.splice(+e.currentTarget.dataset.oflx, 1); rendre(); });
@@ -488,7 +556,7 @@
     if (cliq) { cliq.addEventListener('input', () => { st.cli.q = cliq.value; const p = cliq.selectionStart; chercherClients(); const c2 = st.el.querySelector('#of-cli-q'); if (c2 && c2 !== cliq) { c2.focus(); c2.setSelectionRange(p, p); } }); }
     on('[data-ofcli]', 'click', e => { const x = (st.cli.l || []).find(c => String(c.id) === e.currentTarget.dataset.ofcli); if (x) { f.client = { id: x.id, nom: x.nom, b2b: x.b2b, ville: x.ville, tva: x.tva, contact: x.contact }; st.vers = '#of-f-jour'; lireClient(); rendre(); } });
     on('[data-ofclix]', 'click', () => { f.client = null; st.cli.q = ''; st.cli.l = null; st.vers = '#of-cli-q'; if (st.cli.type === 'b2b') { chercherClients(); } rendre(); });
-    on('[data-ofenregistrer]', 'click', enregistrer);
+    on('[data-ofenregistrer]', 'click', e => enregistrer(e.currentTarget.dataset.ofenregistrer === 'envoi'));
   }
 
   /** A value typed in a line redraws the form once the pointer is up and the focus has moved: the click that ended the typing still counts. */
@@ -512,13 +580,13 @@
     if (st.mode === 'edit') { lireClient(); } else { charger(true); }
   });
 
-  /** L'aperçu A4 se réduit à la largeur de sa colonne. */
+  /** L'aperçu A4 prend la largeur de sa moitié, sa taille réelle au plus. */
   function echelle() {
-    const c = st.el && st.el.querySelector('.of-apercu-c');
-    if (!c || !c.parentElement.clientWidth) { return; }
-    const k = Math.max(0.3, Math.min(0.9, c.parentElement.clientWidth / 794));
-    c.style.width = Math.round(794 * k) + 'px'; c.style.height = Math.round(1123 * k) + 'px';
-    const d = c.querySelector('.doc-a4'); if (d) { d.style.transform = 'scale(' + k + ')'; }
+    const c = st.el && st.el.querySelector('.of-apercu-c'), d = c && c.querySelector('.doc-a4');
+    if (!d || !c.parentElement.clientWidth) { return; }
+    const s = getComputedStyle(c.parentElement), k = Math.max(0.3, Math.min(1, (c.parentElement.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight)) / 794));
+    d.style.transform = 'scale(' + k + ')';
+    c.style.width = Math.round(794 * k) + 'px'; c.style.height = Math.round(d.offsetHeight * k) + 'px';
   }
   window.addEventListener('resize', echelle);
 
@@ -527,12 +595,12 @@
     // Le champ qui a la main la garde (une lecture qui arrive ne doit pas faire perdre la saisie).
     const a = document.activeElement, dans = a && st.el.contains(a) ? a : null, pos = dans && dans.selectionStart != null ? dans.selectionStart : null;
     const cle = st.vers || (dans ? dans.id ? '#' + dans.id : dans.dataset.ofl ? `[data-ofl="${dans.dataset.ofl}"][data-ofc="${dans.dataset.ofc}"]` : null : null), vers = !!st.vers;
-    const c = st.el.querySelector('#of-corps'), vue = st.mode === 'edit' ? 'f' : st.sel, haut = c && st.vue === vue ? c.scrollTop : 0;
+    const vue = st.mode === 'edit' ? 'f' : st.sel, hauts = st.vue === vue ? ['#of-corps', '#of-g', '#of-a4'].map(k => [k, (st.el.querySelector(k) || {}).scrollTop]) : [];
     st.vue = vue; st.vers = null;
     st.el.innerHTML = html();
     brancher();
     echelle(); requestAnimationFrame(echelle);
-    const c2 = st.el.querySelector('#of-corps'); if (c2 && haut) { c2.scrollTop = haut; }
+    hauts.forEach(([k, h]) => { const n = h && st.el.querySelector(k); if (n) { n.scrollTop = h; } });
     const b = cle ? st.el.querySelector(cle) : null;
     if (b) { b.focus({ preventScroll: !vers }); if (!vers && pos != null && b.setSelectionRange) { try { b.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } }
   }
@@ -549,7 +617,7 @@
       if (o.aller) { st.aller = o.aller; }
       if (!st.el || String(st.shop) !== String(shop)) {
         st.shop = String(shop); st.el = document.createElement('div'); st.el.className = 'of-racine';
-        Object.assign(st, { liste: null, n: null, sel: null, onglet: 'cours', q: '', hors: new Set(), lot: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null, photos: null });
+        Object.assign(st, { liste: null, n: null, sel: null, onglet: 'cours', q: '', hors: new Set(), lot: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null, photos: {} });
         charger(false);
       }
       return st.el;

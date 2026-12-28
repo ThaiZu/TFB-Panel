@@ -65,6 +65,45 @@ function ocTypeRemise($t): ?int
     return (string) $t === '1' || $t === '%' ? 1 : 2;
 }
 
+/** The language of a client among those TF Buddy has messages in; '' when the record does not say. */
+function ocLangue(array $c): string
+{
+    $l = strtolower(substr(trim((string) ($c['locale'] ?? '')), 0, 2));
+    return isset(RGL_LANGUES_MODELE[$l]) ? $l : '';
+}
+
+/** What an offer needs to leave by e-mail: [address, language, null], or [null, null, why not]. */
+function ocDestinataire(int $shop, array $o): array
+{
+    if ($o['etat'] === 'arch') { return [null, null, 'l’offre est archivée : remettez-la en cours pour l’envoyer']; }
+    if (!$o['client']) { return [null, null, 'choisissez un client sur l’offre']; }
+    if (!$o['lignes']) { return [null, null, 'l’offre n’a pas de produit']; }
+    if (filter_var($o['client']['email'], FILTER_VALIDATE_EMAIL) === false) { return [null, null, 'le client n’a pas d’adresse e-mail valable']; }
+    $langue = $o['client']['langue'];
+    if ($langue === '') {
+        [$c] = tfaLire('/shops/' . $shop . '/clients/' . $o['client']['id']);
+        $langue = ocLangue(is_array($c['client'] ?? null) ? $c['client'] : (array) $c);
+    }
+    return [$o['client']['email'], $langue ?: 'fr', null];
+}
+
+/** GET /exploitation/offres-client/email?id=: the message TF Buddy sends with the offer, in the language of the client. */
+function ep_offer_email(int $shop): array
+{
+    [$o, $code, $err] = ocMienne($shop, (int) ($_GET['id'] ?? 0));
+    if ($o === null) { http_response_code($code); return ['error' => $err]; }
+    [$a, $langue, $motif] = ocDestinataire($shop, $o);
+    if ($motif !== null) { return ['id' => $o['id'], 'motif' => $motif]; }
+    [$m] = rglModeleLu($shop, 'offer', $langue);
+    http_response_code(200);   // A message that cannot be read does not prevent the sending.
+    $texte = static fn (string $t): string => (string) preg_replace_callback('/\[\[\s*(\w+)\s*\]\]/', static fn (array $v): string => match ($v[1]) {
+        'client_contact_name' => $o['client']['contact'] ?: $o['client']['nom'], 'total_ttc' => number_format($o['total'], 2, ',', ' '), 'offer_number' => (string) $o['id'],
+        'franchise_name' => '[nom du magasin]', 'franchise_email' => '[e-mail du magasin]', 'franchise_phone' => '[téléphone du magasin]', default => $v[0] }, $t);
+    $m = $m === null ? null : rglModeleDe($m, 'offer');
+    return ['id' => $o['id'], 'a' => $a, 'langue' => RGL_LANGUES_MODELE[$langue], 'objet' => $m === null ? null : $texte($m['objet']),
+        'message' => $m === null ? null : $texte(implode("\n\n", array_filter([$m['corps'], $m['complement'], $m['franchiseur']])))];
+}
+
 /** Une offre de TF Buddy (OfferRecord, avec products et client) dans la forme du dashboard. */
 function ocNormaliser(array $o): array
 {
@@ -90,7 +129,7 @@ function ocNormaliser(array $o): array
         $client = ['id' => (int) $c['id'], 'b2b' => $b2b, 'nom' => $b2b && trim((string) ($c['company_name'] ?? '')) !== '' ? trim((string) $c['company_name']) : $perso,
             'contact' => $b2b ? $perso : '', 'tva' => trim((string) ($c['tax_number'] ?? '')),
             'rue' => trim((string) ($c['street'] ?? '') . ' ' . (string) ($c['street_number'] ?? '')), 'cp' => trim((string) ($c['zip'] ?? '')),
-            'ville' => trim((string) ($c['city'] ?? '')), 'email' => trim((string) ($c['email'] ?? '')), 'tel' => trim((string) ($c['phone'] ?? ''))];
+            'ville' => trim((string) ($c['city'] ?? '')), 'email' => trim((string) ($c['email'] ?? '')), 'tel' => trim((string) ($c['phone'] ?? '')), 'langue' => ocLangue($c)];
     }
     $frais = ocNombre($o['delivery_cost'] ?? null) ?? 0.0;
     $statut = $o['status'] ?? null;
@@ -291,6 +330,13 @@ function wr_offres_client(): array
             $w = offerWrite('PATCH', '/offers/' . $id, ['active' => $action === 'archiver' ? 0 : 1]);
             if ($w['erreur'] !== null) { http_response_code(502); return ['error' => ocErreur($w, $action === 'archiver' ? 'l’archivage de l’offre' : 'la remise en cours de l’offre')]; }
             return $fin($shop, $id);
+        case 'envoyer':
+            [$a, $langue, $motif] = ocDestinataire($shop, $o);
+            if ($motif !== null) { http_response_code(422); return ['error' => 'L’offre ne part pas : ' . $motif . '.']; }
+            $r = ShopDashboard::api()->exchange('POST', '/offers/' . $id . '/email', ['id_shop' => $shop, 'id_employee' => ShopDashboard::employee()], 60, true, $langue);
+            if ($r['code'] === 0) { http_response_code(502); return ['error' => 'TF Buddy n’a pas répondu : l’e-mail est peut-être parti. Demandez au client avant de renvoyer.']; }
+            if ($r['code'] < 200 || $r['code'] >= 300) { http_response_code(502); return ['error' => 'TF Buddy n’a pas envoyé l’e-mail (' . pclMotif(['code' => $r['code'], 'corps' => $r['data']]) . ').']; }
+            return ['ok' => true, 'id' => $id, 'a' => $a];
         case 'supprimer':
             if ($o['etat'] === 'conv') { http_response_code(409); return ['error' => 'l’offre est convertie en commande : archivez-la plutôt'];  }
             $w = offerWrite('DELETE', '/offers/' . $id);
