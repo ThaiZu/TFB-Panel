@@ -124,12 +124,19 @@ final class ShopDashboardScreen
                     'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
                     'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences',
                     'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus', 'aide' => ROOT . '/cases/new'],
-                'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png',
+                'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png', 'shopLogo' => self::shopLogo($shop),
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,
                     ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
             ],
         ];
+    }
+
+    /** The logo of the shop, « by … » included: public/assets/images/shop-logos/{shop}.png; null for a shop without one, which keeps that of the network. */
+    public static function shopLogo(int $shop): ?string
+    {
+        $file = '/assets/images/shop-logos/' . $shop . '.png';
+        return is_file(__DIR__ . '/../../public' . $file) ? ROOT . $file : null;
     }
 
     /** The tab a link asks for; the day in progress otherwise. */

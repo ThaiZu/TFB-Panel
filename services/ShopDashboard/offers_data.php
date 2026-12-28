@@ -38,7 +38,7 @@ function offerProducts(int $shop): ?array
         $out[] = ['id' => $id, 'nom' => pclTexte($p['name'] ?? '') ?: 'produit n° ' . $id, 'catId' => (int) ($p['id_category'] ?? 0),
             'cat' => pclTexte($p['category_name'] ?? $p['category']['name'] ?? ''), 'prixTtc' => $gross > 0 ? round($gross / $part, 4) : null,
             'prixHt' => $net > 0 ? round($net / $part, 4) : null, 'tva' => $vat, 'cout' => $cost > 0 ? round($cost, 4) : null,
-            'source' => $cost > 0 ? 'magasin' : null];
+            'source' => $cost > 0 ? 'magasin' : null, 'part' => $part];
     }
     return $read[$shop] = $out;
 }
@@ -72,11 +72,48 @@ function ep_offer_photos(int $shop): array
     }
     foreach (tfaParallele($recipes) as $id => $d) {
         $r = achObjet($d) ?? [];
-        foreach (['main_photo_path', 'photo_1_path', 'photo_2_path', 'photo_3_path'] as $k) {
+        foreach (['main_photo_path', 'shop_photo_path', 'photo_1_path', 'photo_2_path', 'photo_3_path'] as $k) {
             if (($url = pdtPhotoUrl($r[$k] ?? null)) !== null) { $photos[$id] = $url; break; }
         }
     }
     return ['shop' => (string) $shop, 'photos' => (object) $photos];
+}
+
+/** The menus whose content is read in one request. */
+const OC_MENUS = 40;
+
+/** A menu (bundle) of TF Buddy as an offer can carry it: whole products and one price; null when it is not one. */
+function offerMenu(array $m, string $today): ?array
+{
+    $price = pdtNb($m['bundle_promotion']['bundle_price'] ?? $m['bundle_price'] ?? null);
+    $items = [];
+    foreach ((array) ($m['items'] ?? $m['bundle_items'] ?? $m['bundle_promotion']['items'] ?? []) as $x) {
+        $id = is_array($x) ? (int) ($x['id_product'] ?? $x['product_id'] ?? 0) : 0;
+        $n = is_array($x) ? pdtNb($x['quantity'] ?? null) : null;
+        // A line of an offer has no portion.
+        if ($id < 1 || !($n > 0) || (int) ($x['id_product_portion'] ?? $x['product_portion_id'] ?? 0) > 0) { return null; }
+        $items[$id] = ['id' => $id, 'qte' => ($items[$id]['qte'] ?? 0) + $n];
+    }
+    $from = substr((string) ($m['valid_from'] ?? ''), 0, 10); $to = substr((string) ($m['valid_to'] ?? ''), 0, 10);
+    if (!($price > 0) || $items === [] || strtoupper((string) ($m['status'] ?? 'ACTIVE')) !== 'ACTIVE' || ($m['activation_mode'] ?? '') === 'VOUCHER_ONLY'
+        || ($from !== '' && $from > $today) || ($to !== '' && $to < $today)) { return null; }
+    return ['id' => (int) ($m['id'] ?? 0), 'nom' => pclTexte($m['name'] ?? '') ?: 'Menu', 'prix' => round($price, 2), 'produits' => array_values($items)];
+}
+
+/** GET /exploitation/offres-client/formules: the promotions and the menus of the shop; empty for an account that may not read them. */
+function ep_offer_deals(int $shop): array
+{
+    $read = tfaParallele(['promos' => '/shops/' . $shop . '/scheduled-product-discounts/active', 'menus' => '/admin/promotions/bundles?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS]);
+    $menus = $ask = [];
+    foreach (array_slice(achListe($read['menus']), 0, OC_MENUS) as $m) {
+        $id = (int) ($m['id'] ?? 0);
+        if ($id < 1) { continue; }
+        if (isset($m['items']) || isset($m['bundle_items']) || isset($m['bundle_promotion']['items'])) { $menus[$id] = $m; } else { $menus[$id] = null; $ask[$id] = '/admin/promotions/bundles/' . $id; }
+    }
+    foreach ($ask === [] ? [] : tfaParallele($ask) as $id => $d) { $menus[$id] = achObjet($d); }
+    $today = date('Y-m-d');
+    return ['shop' => (string) $shop, 'promos' => discountRules($read['promos']),
+        'menus' => array_values(array_filter(array_map(static fn (?array $m): ?array => $m === null ? null : offerMenu($m, $today), $menus)))];
 }
 
 /** GET /exploitation/promos-magasin/clients?type=b2b|particulier&q=, or ?id= for one client with its VAT number and address. */
@@ -119,6 +156,7 @@ function offerRoute(string $method, string $path): ?array
         'POST /exploitation/offres-client' => wr_offres_client(),
         'GET /exploitation/offres-client/employes' => ep_offres_client_employes(),
         'GET /exploitation/offres-client/email' => ep_offer_email(ShopDashboard::shop()),
+        'GET /exploitation/offres-client/formules' => ep_offer_deals(ShopDashboard::shop()),
         'GET /exploitation/offres-client/photos' => ep_offer_photos(ShopDashboard::shop()),
         'GET /exploitation/offres-client/pdf' => ep_offres_client_pdf(),
         'GET /exploitation/promos-magasin/produits' => ep_offer_products(ShopDashboard::shop()),

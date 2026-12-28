@@ -74,7 +74,7 @@ function ftePhoto(array $d): ?string
 {
     $ph = is_array($d['photos'] ?? null) ? $d['photos'] : [];
     $o = is_array($d['object'] ?? null) ? $d['object'] : [];
-    foreach ([$ph['main_photo'] ?? null, $ph['main_photo_path'] ?? null, $o['main_photo_path'] ?? null, $ph['shop_photo_path'] ?? null, $ph['photo_1'] ?? null, $ph['photo_1_path'] ?? null] as $c) {
+    foreach ([$ph['main_photo'] ?? null, $ph['main_photo_path'] ?? null, $o['main_photo_path'] ?? null, $ph['shop_photo_path'] ?? null, $o['shop_photo_path'] ?? null, $ph['photo_1'] ?? null, $ph['photo_1_path'] ?? null] as $c) {
         $u = pdtPhotoUrl($c);
         if ($u !== null) { return $u; }
     }
@@ -738,7 +738,7 @@ function pdtFiche(array $p, ?array $rec, ?array $cout): array
     $comp = array_values(array_filter(array_map(static fn ($c) => is_array($c) ? mb_substr(pclTexte($c['name'] ?? ''), 0, 80) : '', (array) ($p['required_competences'] ?? []))));
     // Les photos de la recette : https, l'hôte de TF Buddy seulement.
     $ph = [];
-    foreach (['main_photo_path', 'photo_1_path', 'photo_2_path', 'photo_3_path'] as $k) { if (($u = pdtPhotoUrl($rec[$k] ?? null)) !== null && !in_array($u, $ph, true)) { $ph[] = $u; } }
+    foreach (['main_photo_path', 'shop_photo_path', 'photo_1_path', 'photo_2_path', 'photo_3_path'] as $k) { if (($u = pdtPhotoUrl($rec[$k] ?? null)) !== null && !in_array($u, $ph, true)) { $ph[] = $u; } }
     // Les allergènes : l'union de ceux des éléments, sous-recettes comprises ; les sous-recettes, pour leur fiche technique.
     $al = []; $sr = [];
     $tour = static function (array $E) use (&$tour, &$al, &$sr): void {

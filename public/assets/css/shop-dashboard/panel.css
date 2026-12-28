@@ -352,6 +352,8 @@ body:has(.brf-feuille)::before,body:has(.brf-feuille)::after,body :has(.brf-feui
 @media (prefers-reduced-motion:reduce){#sd .pcl-sw i,#sd .pcl-sw i::after{transition:none}#sd .pcl-os{animation:none}}
 /* The record of a B2B client: a large drawer with every figure, sections one under the other */
 #sd .pcl-tir-e{width:min(1280px,94vw)}
+/* The menu of the Panel stays open, above everything, from 1200px: a drawer stops at its edge. */
+@media (min-width:1200px){body:has(#sidebar.active) #sd .pcl-tir{max-width:calc(100% - var(--fb-rail))}}
 #sd .pcl-tir-e .pcl-tir-corps{gap:0;overscroll-behavior:contain}
 body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pcl-tir-e .pcl-tir-nav [aria-current]{color:var(--accent);border-bottom-color:var(--accent)}
@@ -446,7 +448,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-vide{margin:0;padding:30px 12px;text-align:center;font-size:13px;color:var(--muted)}
 #sd .of-tir .pcl-fmeta{display:flex;flex-wrap:wrap;gap:2px 16px}
 #sd .of-tir a.of-lien{text-decoration:underline;text-underline-offset:2px}
-#sd .of-tir{width:96vw}
+#sd .of-tir{width:96vw;container-type:inline-size}
 #sd .of-tir .pcl-tir-corps{grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);align-content:stretch;gap:0;padding:0;overflow:hidden}
 #sd .of-tir :is(.of-form,.of-cote,.of-apercu){min-width:0;padding:20px 26px 26px;overflow-y:auto;overscroll-behavior:contain}
 #sd .of-tir .of-apercu{border-left:1px solid var(--line);background:var(--table-head)}
@@ -461,10 +463,17 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-form .of-lignes tbody tr{border-top:1px solid var(--row-line);padding:4px 0}
 #sd .of-form .of-lignes td{border:0}
 #sd .of-form .of-lignes td:first-child{grid-column:1/-1;grid-row:1;padding-right:48px}
-#sd .of-form .of-lignes td:last-child{grid-column:5;grid-row:1;justify-self:end}
+#sd .of-form .of-lignes td:last-child:not(:first-child){grid-column:5;grid-row:1;place-self:start end;padding-top:11px}
+#sd .of-form .of-lignes tr.of-cat{display:block;padding:8px 0 0}
+#sd .of-form .of-lignes tr.of-cat td{display:block;padding:6px 8px 0;font-size:12.5px;font-weight:700;color:var(--accent)}
+#sd .of-form .of-lignes tr.of-cat+tr{border-top:0}
+#sd .of-form .of-formule{width:100%;margin-top:6px;font-size:12.5px;color:var(--muted-2);text-overflow:ellipsis}
+#sd .of-form .of-formule.est{color:var(--ink)}
+#sd .doc-a4 .of-logo{height:64px}
+#sd .doc-a4 tr.of-cat td{width:auto;padding:14px 8px 5px;font-size:11px;font-weight:700;color:var(--accent)}
 #sd .of-form .of-rem{flex-direction:row;width:142px}
 #sd .of-form .of-lignes .of-rem .of-in--n{width:54px}
-#sd .of-form .of-lignes .of-rem .of-in--u{flex:1;width:auto;min-width:0}
+#sd .of-form .of-lignes .of-rem .of-in--u{flex:1;width:auto;min-width:0;padding-left:6px;padding-right:0}
 #sd .of-total{margin-left:auto;font-size:13px;color:var(--muted-2);font-variant-numeric:tabular-nums}
 #sd .of-total b{margin-left:8px;font-size:17px;color:var(--ink)}
 #sd .of-bloc+.of-bloc{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
@@ -500,7 +509,8 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-pied .pcl-tir-pied{flex-wrap:wrap;border:0;background:none}
 #sd .of-pied>:is(.of-ok,.db-err){margin:12px 26px 0}
 #sd .of-pied .pcl-tir-pied>.btn--primary{margin-left:0}
-@media (max-width:1100px){#sd .of-tir .pcl-tir-corps{display:block;overflow-y:auto}#sd .of-tir :is(.of-form,.of-cote,.of-apercu){overflow:visible}#sd .of-tir .of-apercu{border:0;border-top:1px solid var(--line)}#sd .of-pied .sd-soon{display:none}}
+@container (max-width:1300px){#sd .of-form .of-ch2{grid-template-columns:minmax(0,1fr)}}
+@container (max-width:1060px){#sd .of-tir .pcl-tir-corps{display:block;overflow-y:auto}#sd .of-tir :is(.of-form,.of-cote,.of-apercu){overflow:visible}#sd .of-tir .of-apercu{border:0;border-top:1px solid var(--line)}}
 @media (max-width:900px){#sd .of-t .c-li{display:none}}
 @media (max-width:700px){#sd .of-gr{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .of-outils{flex-wrap:wrap}#sd .of-outils .of-q{flex-basis:100%}#sd .of-outils>:is(.db-btn,.of-lot){width:100%}
 #sd .of-t :is(.c-no,.c-cl){display:none}#sd .of-t :is(th,td){padding-left:8px;padding-right:8px}#sd .of-ch2,#sd .of-liv{grid-template-columns:minmax(0,1fr)}#sd .of-lignes{min-width:492px}

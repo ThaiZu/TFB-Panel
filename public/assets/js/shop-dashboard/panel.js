@@ -125,7 +125,7 @@
 
   /** Offers: the prefilled one that waited in the tab opens as soon as the list is drawn. */
   function offres(o) {
-    const el = window.DashOffres.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })), p = passage('offres');
+    const el = window.DashOffres.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo, logoShop: config.shopLogo })), p = passage('offres');
     if (p && p.offre) { setTimeout(() => window.DashOffres.nouvelle(p.offre), 0); }
     return el;
   }

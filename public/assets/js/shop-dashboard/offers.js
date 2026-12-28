@@ -37,6 +37,7 @@
     occupe: false,
     produits: null, prodErr: null, employes: null, empErr: null,
     photos: {},           // {produit: adresse}, '' quand il n'y en a pas (ou pas encore)
+    formules: null,       // {promos, menus} de TF Buddy ; vides quand le compte ne peut pas les lire
     seuils: { ko: 1.67, att: 2.5, food: 40 },   // ceux de « Recette & marge », relus avec les produits
     cli: { type: 'particulier', q: '', l: null, err: null, enCours: false },
     aller: null,          // le dashboard : aller('boite', intention)
@@ -60,8 +61,32 @@
   function chargerProduits() {
     if (st.produits || st.prodErr === '…') { return; }
     st.prodErr = '…';
-    lire('/exploitation/promos-magasin/produits').then(d => { st.produits = (d.produits || []).filter(p => p.id > 0).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); st.prodErr = null; if (d.seuils) { st.seuils = d.seuils; } })
+    lire('/exploitation/promos-magasin/produits').then(d => { st.produits = (d.produits || []).filter(p => p.id > 0).sort((a, b) => parCat(a.cat, b.cat) || a.nom.localeCompare(b.nom, 'fr')); st.prodErr = null; if (d.seuils) { st.seuils = d.seuils; } })
       .catch(e => { st.prodErr = e.message; }).finally(rendre);
+  }
+  /** Categories in order, no category last. */
+  const parCat = (a, b) => (a ? 0 : 1) - (b ? 0 : 1) || (a || '').localeCompare(b || '', 'fr');
+  const rayon = l => (produitDe(l.idProduit) || {}).cat || '';
+  /** The lines by category, each category in the order it was entered; a line still empty stays last. */
+  const parRayon = L => L.map((l, i) => ({ l, i })).sort((a, b) => (a.l.idProduit ? 0 : 1) - (b.l.idProduit ? 0 : 1) || parCat(rayon(a.l), rayon(b.l)) || a.i - b.i).map(x => x.l);
+  /** The name of the category above line `i`, when it starts there. */
+  const titre = (L, i) => { const c = rayon(L[i]); return !L[i].idProduit || (i ? L[i - 1].idProduit && rayon(L[i - 1]) === c : !c) ? '' : c || 'Autres'; };
+  /** Puts the lines of the form in order, once the products are known. Returns where a line went. */
+  function trier() {
+    const f = st.mode === 'edit' && st.form, L = f && f.lignes;
+    if (!f || !f.trier || !st.produits) { return i => i; }
+    const tel = JSON.stringify(L) === f.lignesDepart;
+    f.trier = false; f.lignes = parRayon(L);
+    // The order alone is not a change to write.
+    if (tel) { f.lignesDepart = JSON.stringify(f.lignes); }
+    return i => f.lignes.indexOf(L[i]);
+  }
+  function chargerFormules() {
+    if (st.formules) { return; }
+    st.formules = { promos: [], menus: [] };
+    const F = st.formules;
+    // A line being typed is not in the draft yet: it is redrawn once it is.
+    lire('/exploitation/offres-client/formules').then(d => { F.promos = d.promos || []; F.menus = d.menus || []; if (st.formules === F && F.promos.length + F.menus.length && !(document.activeElement && document.activeElement.dataset.ofl)) { rendre(); } }).catch(() => {});
   }
   /** The photos of these products, each asked for once. Without one the product is simply shown without photo. */
   function chargerPhotos(ids) {
@@ -78,7 +103,7 @@
       }).catch(() => {});
     }
   }
-  const photo = id => st.photos[id] ? `<img class="of-ph" src="${esc(st.photos[id])}" alt="" decoding="sync" referrerpolicy="no-referrer">` : '';
+  const photo = id => st.photos[id] ? `<img class="of-ph" src="${esc(st.photos[id])}" alt="" decoding="sync" referrerpolicy="no-referrer" onerror="this.remove()">` : '';
   function chargerEmployes() {
     if (st.employes || st.empErr === '…') { return; }
     st.empErr = '…';
@@ -202,7 +227,7 @@
   /** La marge d'une offre de TF Buddy, ligne par ligne (le détail, à droite de la liste). */
   function margeDetail(o) {
     chargerProduits();
-    const L = (o.lignes || []).map(l => Object.assign({ nom: l.nom }, margeLigne(l.idProduit, l.qte, l.total, l.totalNet, l.tva)));
+    const L = parRayon(o.lignes || []).map(l => Object.assign({ nom: l.nom }, margeLigne(l.idProduit, l.qte, l.total, l.totalNet, l.tva)));
     const M = margeOffre(L);
     const t = L.length ? `<table class="of-marge-t"><thead><tr><th>Produit</th><th class="n">HT</th><th class="n">Coût</th><th class="n">Marge</th></tr></thead><tbody>
       ${L.map(m => `<tr><td>${esc(m.nom)}${m.reseau ? '<small>coût du réseau</small>' : ''}</td><td class="n">${eur(m.ht)}</td><td class="n">${m.cout != null ? eur(m.cout) : '<span class="of-mu">—</span>'}</td>
@@ -212,20 +237,21 @@
 
   /* L'aperçu, au gabarit A4 version A (§13.4) : les champs de l'offre, rien d'autre. */
   function apercu(o) {
-    chargerPhotos((o.lignes || []).map(l => l.idProduit));
-    const c = o.client, avec = (o.lignes || []).some(l => photo(l.idProduit));
+    const L = parRayon(o.lignes || []);
+    chargerPhotos(L.map(l => l.idProduit));
+    const c = o.client, avec = L.some(l => photo(l.idProduit));
     const ht = o.totalNet, tva = ht != null ? o.totalProduits - ht : null;
     const refs = [['Date', dFr(o.cree)], ['Jour de l’événement', o.jour ? dFr(o.jour) + (o.heure ? ' à ' + o.heure.replace(':', ' h ') : '') : '—'],
       [o.retrait ? 'Retrait' : 'Livraison', o.retrait ? 'en magasin' : [o.livraison.rue, [o.livraison.cp, o.livraison.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
       ['Conditions', o.conditions || '—']];
     return `<div class="doc-a4">
-      <div class="doc__head"><img class="doc__logo" src="${esc(st.logo)}" alt="L’Atelier By"><div class="doc__type"><b>Offre de prix</b>${o.id == null ? '' : `N° ${o.id} · `}${dFr(o.cree)}</div></div>
+      <div class="doc__head"><img class="doc__logo${st.logoShop ? ' of-logo' : ''}" src="${esc(st.logoShop || st.logo)}" alt="${esc(st.nomShop || 'L’Atelier By')}"><div class="doc__type"><b>Offre de prix</b>${o.id == null ? '' : `N° ${o.id} · `}${dFr(o.cree)}</div></div>
       <div class="doc__parties"><div><div class="doc__label">Émetteur</div><p><b>${esc(st.nomShop || 'L’Atelier By')}</b></p></div>
         <div><div class="doc__label">Destinataire</div>${c ? `<p><b>${esc(c.nom)}</b></p>${c.contact ? `<p>${esc(c.contact)}</p>` : ''}${c.rue || c.cp || c.ville ? `<p>${esc([c.rue, [c.cp, c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</p>` : ''}${c.tva ? `<p>TVA ${esc(c.tva)}</p>` : ''}` : '<p class="doc__manque">pas de client sur l’offre</p>'}</div></div>
       <div class="doc__refs">${refs.map(([k, v]) => `<div><div class="doc__label">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
       ${o.description ? `<div class="doc__objet"><div class="doc__label">Objet</div><p>${esc(o.description)}</p></div>` : ''}
       <table${avec ? ' class="of-avec"' : ''}><thead><tr>${avec ? '<th></th>' : ''}<th>Désignation</th><th class="num">Qté</th><th class="num">PU TTC</th><th class="num">TVA</th><th class="num">Total TTC</th></tr></thead><tbody>
-        ${(o.lignes || []).map(l => `<tr>${avec ? `<td>${photo(l.idProduit)}</td>` : ''}<td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
+        ${L.map((l, i) => `${titre(L, i) ? `<tr class="of-cat"><td colspan="${avec ? 6 : 5}">${esc(titre(L, i))}</td></tr>` : ''}<tr>${avec ? `<td>${photo(l.idProduit)}</td>` : ''}<td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
         ${!o.retrait && o.livraison.frais > 0 ? `<tr>${avec ? '<td></td>' : ''}<td><b>Livraison</b></td><td class="num">1</td><td class="num">${eur(o.livraison.frais)}</td><td class="num"></td><td class="num">${eur(o.livraison.frais)}</td></tr>` : ''}
       </tbody></table>
       <table class="doc__totals"><tbody>
@@ -292,13 +318,13 @@
   function brouillon(o) {
     if (!o) {
       return { id: null, nom: '', description: '', client: null, jour: '', heure: '', retrait: true, livraison: { rue: '', cp: '', ville: '', frais: '' }, conditions: '',
-        lignes: [], lignesDepart: '[]' };
+        lignes: [], lignesDepart: '[]', trier: true };
     }
     const lignes = (o.lignes || []).map(l => ({ idProduit: l.idProduit, nom: l.nom, qte: l.qte, pu: l.pu, remiseValeur: l.remiseValeur, remiseMontant: l.remiseMontant, remiseType: l.remiseType, tva: l.tva }));
     return { id: o.id, nom: o.nom, description: o.description, client: o.client ? { id: o.client.id, nom: o.client.nom, b2b: o.client.b2b, ville: o.client.ville, cp: o.client.cp, rue: o.client.rue, tva: o.client.tva, email: o.client.email, tel: o.client.tel, contact: o.client.contact, langue: o.client.langue, lu: true } : null,
       jour: /^\d{4}-\d{2}-\d{2}$/.test(o.jour) ? o.jour : '', heure: o.heure || '', retrait: o.retrait,
       livraison: { rue: o.livraison.rue || '', cp: o.livraison.cp || '', ville: o.livraison.ville || '', frais: o.livraison.frais ? String(o.livraison.frais).replace('.', ',') : '' },
-      conditions: o.conditions, lignes, lignesDepart: JSON.stringify(lignes), clientDepart: !!o.client };
+      conditions: o.conditions, lignes, lignesDepart: JSON.stringify(lignes), clientDepart: !!o.client, trier: true };
   }
   /** Au centime comme le panel TF Buddy : toFixed(2), sur la valeur binaire exacte (0,285 → 0,28 ; 0,125 → 0,13). */
   const centimes = x => +(+x).toFixed(2);
@@ -347,7 +373,7 @@
     const v = vueDe(f || st.form), t = st.el.querySelector('#of-total');
     c.innerHTML = apercu(v); if (t) { t.textContent = eur(v.total); }
     const { L, M } = compte(f || st.form), poserHtml = (n, h) => { if (n) { n.innerHTML = h; } };
-    st.el.querySelectorAll('.of-lignes tbody tr').forEach((tr, i) => { if (L[i]) { poserHtml(tr.querySelector('.of-l-t'), celTotal(L[i])); poserHtml(tr.querySelector('.of-l-m'), celMarge(L[i])); } });
+    st.el.querySelectorAll('.of-lignes tbody tr:not(.of-cat)').forEach((tr, i) => { if (L[i]) { poserHtml(tr.querySelector('.of-l-t'), celTotal(L[i])); poserHtml(tr.querySelector('.of-l-m'), celMarge(L[i])); } });
     poserHtml(st.el.querySelector('.of-bas'), bas(f || st.form, M));
     echelle();
   }
@@ -363,11 +389,71 @@
     else { l[c] = v; if (c === 'pu') { l.puTouche = true; } }
     return l;
   }
+  /** What TF Buddy sells this product with: its promotions, then the menus it is part of. */
+  function formulesDe(l) {
+    const p = produitDe(l.idProduit), F = st.formules, pu = lireNombre(l.pu), j = st.form.jour || auj();
+    if (!p || !F || !(pu > 0)) { return []; }
+    const promos = F.promos.filter(x => (!x.du || j >= x.du) && (!x.au || j <= x.au) && !x.x.includes(p.id) && (x.p.includes(p.id) || x.c.includes(p.catId))
+      && (x.type === 'PERCENTAGE_DISCOUNT' || (!(p.part < 1) && x.valeur < pu)))
+      .map(x => ({ cle: 'p' + x.id, nom: [x.nom, x.texte].filter(Boolean).join(' · '), promo: x }));
+    const menus = F.menus.filter(m => m.produits.length > 1 && m.produits.some(x => x.id === p.id) && partMenu(m, l))
+      .map(m => ({ cle: 'm' + m.id, nom: `${m.nom} · ${eur(m.prix)} · ${m.produits.map(x => (x.qte === 1 ? '' : nq(x.qte) + ' ') + produitDe(x.id).nom).join(' + ')}`, menu: m }));
+    return [...promos, ...menus];
+  }
+  /** The discount of each piece of a menu, in euros, so that the whole comes to its price; null when a product is not sold here or nothing is saved. */
+  function partMenu(m, l) {
+    const P = m.produits.map(x => { const p = produitDe(x.id); return { id: x.id, qte: x.qte, pu: x.id === l.idProduit ? lireNombre(l.pu) : p && p.prixTtc }; });
+    if (P.some(x => !(x.pu > 0))) { return null; }
+    const som = P.reduce((s, x) => s + x.pu * x.qte, 0), gain = Math.round((som - m.prix) * 100);
+    if (gain <= 0) { return null; }
+    P.forEach(x => { x.r = Math.floor(gain * x.pu / som + 1e-9); });
+    let reste = gain - P.reduce((s, x) => s + x.r * x.qte, 0);
+    [...P].sort((a, b) => a.qte - b.qte).forEach(x => { const n = Math.min(Math.floor(reste / x.qte + 1e-9), Math.floor(x.pu * 100) - x.r); if (n > 0) { x.r += n; reste -= n * x.qte; } });
+    return P;
+  }
+  const remettre = (l, type, v) => Object.assign(l, { remiseType: type, remiseValeur: centimes(v), remiseMontant: 0 });
+  /** Takes the promotion off a line; a menu leaves all its lines at once. */
+  function defaire(l) {
+    const g = l.formule;
+    if (g) { st.form.lignes.filter(x => x.formule && x.formule.lot === g.lot).forEach(x => { delete x.formule; Object.assign(x, { remiseValeur: null, remiseMontant: 0, remiseType: null }); }); }
+  }
+  function appliquer(l, cle) {
+    const f = st.form, x = formulesDe(l).find(y => y.cle === cle), lot = Math.max(0, ...f.lignes.map(y => y.formule ? y.formule.lot : 0)) + 1;
+    defaire(l);
+    if (!x) { return; }
+    if (x.promo) {
+      const { type, valeur } = x.promo;
+      remettre(l, type === 'PERCENTAGE_DISCOUNT' ? 1 : 2, type === 'FIXED_PRICE' ? lireNombre(l.pu) - valeur : valeur); l.formule = { cle, lot }; return;
+    }
+    const P = partMenu(x.menu, l), n = Math.max(1, Math.round((lireNombre(l.qte) || 1) / P.find(y => y.id === l.idProduit).qte));
+    P.forEach(y => {
+      const p = produitDe(y.id), c = y.id === l.idProduit ? l : { idProduit: p.id, nom: p.nom, pu: p.prixTtc, tva: null };
+      c.qte = y.qte * n; c.formule = { cle, lot, qte: y.qte }; remettre(c, 2, y.r / 100);
+      if (c !== l) { f.lignes.push(c); }
+    });
+    f.trier = true;
+  }
+  /** A menu keeps its proportions: its other lines follow the quantity, or it is undone. */
+  function suivre(l, c) {
+    const g = l.formule;
+    if (!g) { return; }
+    if (c === 'qte' && g.qte) {
+      const n = lireNombre(l.qte) / g.qte;
+      if (n >= 1 && Number.isInteger(n)) { st.form.lignes.forEach(x => { if (x.formule && x.formule.lot === g.lot) { x.qte = n * x.formule.qte; } }); } else { defaire(l); }
+    } else if (c === 'pu' || c === 'nom') { defaire(l); } else if (c !== 'qte') { st.form.lignes.forEach(x => { if (x.formule && x.formule.lot === g.lot) { delete x.formule; } }); }
+  }
+  function choixFormule(l, i) {
+    const F = formulesDe(l), ici = l.formule ? l.formule.cle : '';
+    if (!F.length) { return ''; }
+    const G = (nom, k) => { const L = F.filter(x => x[k]); return L.length ? `<optgroup label="${nom}">${L.map(x => `<option value="${x.cle}"${x.cle === ici ? ' selected' : ''}>${esc(x.nom)}</option>`).join('')}</optgroup>` : ''; };
+    const quoi = [F.some(x => x.promo) ? 'promotion' : '', F.some(x => x.menu) ? 'menu' : ''].filter(Boolean).join(' ou '), nom = quoi[0].toUpperCase() + quoi.slice(1);
+    return `<select class="of-in of-formule${ici ? ' est' : ''}" data-offormule="${i}" aria-label="${nom}"><option value="">${ici ? 'Sans ' + quoi : nom + '…'}</option>${G('Promotions', 'promo')}${G('Menus', 'menu')}</select>`;
+  }
   function formulaire() {
-    chargerProduits();
+    chargerProduits(); chargerFormules();
     const f = st.form, nouveau = f.id == null;
     const K = compte(f), M = K.M;
-    const L = K.L.map((x, i) => { const { l, t } = x; return `<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}</td>
+    const L = K.L.map((x, i) => { const { l, t } = x; return `${titre(f.lignes, i) ? `<tr class="of-cat"><td>${esc(titre(f.lignes, i))}</td></tr>` : ''}<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}${choixFormule(l, i)}</td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="qte" aria-label="Quantité" value="${esc(nq(l.qte))}" inputmode="decimal"></td>
       <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="pu" aria-label="Prix TTC" value="${esc(l.pu == null ? '' : String(l.pu).replace('.', ','))}" inputmode="decimal"></td>
       <td class="n"><span class="of-rem"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="remiseValeur" value="${esc(l.remiseValeur == null ? '' : String(l.remiseValeur).replace('.', ','))}" inputmode="decimal" placeholder="0" aria-label="Remise"><select class="of-in of-in--u" data-ofl="${i}" data-ofc="remiseType" aria-label="Remise en"><option value="1"${l.remiseType !== 2 ? ' selected' : ''}>%</option><option value="2"${l.remiseType === 2 ? ' selected' : ''}>€ / pièce</option></select></span>${remiseHors(l) ? `<small class="of-ko">${remiseHors(l)}</small>` : t && t.rm > 0 ? `<small class="of-mu">− ${eur(t.rm)}</small>` : ''}</td><td class="n of-l-t">${celTotal(x)}</td>
@@ -392,7 +478,7 @@
           <label class="large">Conditions<input class="of-in" id="of-f-cond" data-off="conditions" value="${esc(f.conditions)}" placeholder="Acompte de 30 %"></label>
           <label class="large">Description<textarea class="of-in" id="of-f-desc" data-off="description" rows="2">${esc(f.description)}</textarea></label>
         </div>
-        <datalist id="of-produits">${(st.produits || []).map(p => `<option value="${esc(p.nom)}"></option>`).join('')}</datalist>
+        <datalist id="of-produits">${(st.produits || []).map(p => `<option value="${esc(p.nom)}"${p.cat ? ` label="${esc(p.cat)}"` : ''}></option>`).join('')}</datalist>
         <div class="table-scroll"><table class="of-lignes"><thead><tr><th>Produit</th><th class="n">Quantité</th><th class="n">Prix TTC</th><th class="n">Remise</th><th class="n">Total TTC</th><th class="n">Marge HT</th><th></th></tr></thead><tbody>${L}</tbody></table></div>
         <button type="button" id="of-ajout" class="btn btn--sm of-ajout" data-ofajout="1">${ico(I.plus)}Ajouter un produit</button>${st.prodErr && st.prodErr !== '…' ? `<p class="of-ko">Les produits ne se lisent pas : ${esc(st.prodErr)}</p>` : ''}
         <div class="of-bas">${bas(f, M)}</div>
@@ -546,10 +632,12 @@
     on('[data-ofretrait]', 'click', e => { f.retrait = e.currentTarget.dataset.ofretrait === '1'; st.vers = f.retrait ? '#of-f-cond' : '#of-l-rue'; rendre(); });
     on('[data-ofl]', 'change', e => {
       const { ofl: i, ofc: c } = e.currentTarget.dataset, l = poser(f.lignes[i], c, e.currentTarget.value);
-      if (c === 'nom' && l.idProduit) { st.vers = `[data-ofl="${i}"][data-ofc="qte"]`; }
+      suivre(l, c);
+      if (c === 'nom' && l.idProduit) { f.trier = true; st.vers = () => `[data-ofl="${f.lignes.indexOf(l)}"][data-ofc="qte"]`; }
       apresGeste();
     });
-    on('[data-oflx]', 'click', e => { f.lignes.splice(+e.currentTarget.dataset.oflx, 1); rendre(); });
+    on('[data-oflx]', 'click', e => { const i = +e.currentTarget.dataset.oflx; defaire(f.lignes[i]); f.lignes.splice(i, 1); rendre(); });
+    on('[data-offormule]', 'change', e => { const l = f.lignes[e.currentTarget.dataset.offormule]; appliquer(l, e.currentTarget.value); st.vers = () => `[data-offormule="${f.lignes.indexOf(l)}"]`; rendre(); });
     on('[data-ofajout]', 'click', () => { f.lignes.push({ idProduit: 0, nom: '', qte: 1, pu: null, remiseValeur: null, remiseMontant: 0, remiseType: null }); rendre(); const n = st.el.querySelectorAll('[data-ofc="nom"]'); if (n.length) { n[n.length - 1].focus(); } });
     on('[data-oftype]', 'click', e => { st.cli.type = e.currentTarget.dataset.oftype; st.cli.l = null; st.vers = '#of-cli-q'; chercherClients(); rendre(); });
     const cliq = el.querySelector('#of-cli-q');
@@ -592,9 +680,11 @@
 
   function rendre() {
     if (!st.el) { return; }
+    const ou = trier();
+    if (typeof st.vers === 'function') { st.vers = st.vers(); }
     // Le champ qui a la main la garde (une lecture qui arrive ne doit pas faire perdre la saisie).
     const a = document.activeElement, dans = a && st.el.contains(a) ? a : null, pos = dans && dans.selectionStart != null ? dans.selectionStart : null;
-    const cle = st.vers || (dans ? dans.id ? '#' + dans.id : dans.dataset.ofl ? `[data-ofl="${dans.dataset.ofl}"][data-ofc="${dans.dataset.ofc}"]` : null : null), vers = !!st.vers;
+    const cle = st.vers || (dans ? dans.id ? '#' + dans.id : dans.dataset.ofl ? `[data-ofl="${ou(+dans.dataset.ofl)}"][data-ofc="${dans.dataset.ofc}"]` : null : null), vers = !!st.vers;
     const vue = st.mode === 'edit' ? 'f' : st.sel, hauts = st.vue === vue ? ['#of-corps', '#of-g', '#of-a4'].map(k => [k, (st.el.querySelector(k) || {}).scrollTop]) : [];
     st.vue = vue; st.vers = null;
     st.el.innerHTML = html();
@@ -612,12 +702,13 @@
       if (o.apiBase) { st.api = o.apiBase; }
       // Le nom du magasin arrive avec la liste des magasins : l'aperçu (l'émetteur) se redessine quand il change.
       if (o.logo) { st.logo = o.logo; }
+      st.logoShop = o.logoShop || null;
       if (o.nomShop && o.nomShop !== st.nomShop) { st.nomShop = o.nomShop; if (st.el && st.mode !== 'edit') { setTimeout(rendre, 0); } }
       if (o.onCompte) { st.onCompte = o.onCompte; }
       if (o.aller) { st.aller = o.aller; }
       if (!st.el || String(st.shop) !== String(shop)) {
         st.shop = String(shop); st.el = document.createElement('div'); st.el.className = 'of-racine';
-        Object.assign(st, { liste: null, n: null, sel: null, onglet: 'cours', q: '', hors: new Set(), lot: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null, photos: {} });
+        Object.assign(st, { liste: null, n: null, sel: null, onglet: 'cours', q: '', hors: new Set(), lot: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null, photos: {}, formules: null });
         charger(false);
       }
       return st.el;
