@@ -28,7 +28,7 @@ final class ShopDashboard
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
-            'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'receipt', 'files',
+            'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'receipt', 'files',
             'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }

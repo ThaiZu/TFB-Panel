@@ -250,6 +250,7 @@ function ep_offres_client_pdf(): array
     if (!$offer['client'] || !$offer['lignes']) { return fileError(422, 'Le PDF demande un client et au moins un produit sur l’offre.'); }
     [$code, $bytes] = tfaBinaire('/offers/' . $id . '/document?lang=' . $lang, 60);
     if ($code !== 200 || !is_string($bytes) || !str_starts_with($bytes, '%PDF')) { return fileError(502, 'TF Buddy ne rend pas le PDF de l’offre (HTTP ' . $code . ').'); }
+    $bytes = offerPdfWithLogo($bytes, offerLogo(ShopDashboard::shop()));
     sendFile($bytes, 'application/pdf', dmFichier('Offre', (string) $id, (string) $offer['client']['nom']) . '.pdf', empty($_GET['telecharger']));
 }
 
