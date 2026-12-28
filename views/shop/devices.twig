@@ -9,8 +9,8 @@
             <h2 class="h5 mb-0">{{ translations.pa_title }}</h2>
             <button type="button" class="btn btn-outline-secondary" data-reload>{{ translations.od_reload }}</button>
         </div>
-        {% for type in ['webshop_order', 'product_label', 'recipe_ticket', 'order_list', 'order_product_list'] %}
-        <form data-type="{{ type }}" class="border-bottom py-3">
+        {% for type in ['webshop_order', 'product_label', 'recipe_ticket', 'order_list', 'order_product_list', 'pickup_list'] %}
+        <form data-type="{{ type }}" class="border-bottom py-3"{% if type == 'pickup_list' %} hidden{% endif %}>
             <label class="form-label" for="device-{{ type }}">{{ translations['pa_' ~ type] }}</label>
             <div class="d-flex flex-wrap gap-2">
                 <select id="device-{{ type }}" aria-describedby="device-hint-{{ type }}" class="form-select w-auto mw-100 flex-grow-1" required disabled></select>

@@ -53,16 +53,28 @@
     for (const form of forms) {
       const type = form.dataset.type;
       const assignment = data.assignments.find(item => item.type === type);
-      if (!assignment) throw new Error('Missing print assignment');
       const select = form.querySelector('select');
+      if (type === 'pickup_list') {
+        // Older APIs still serve the other five assignments.
+        form.hidden = !assignment;
+        if (!assignment) {
+          select.replaceChildren();
+          dirty.delete(type);
+          continue;
+        }
+      }
+      if (!assignment) throw new Error('Missing print assignment');
       const keepDraft = dirty.has(type) && type !== savedType;
       const selection = keepDraft ? select.value
         : assignment.mode === 'device' ? String(assignment.device_id) : assignment.mode;
       select.replaceChildren();
       if (type !== 'webshop_order') select.add(new Option(messages.pa_paused, 'paused'));
       if (type === 'recipe_ticket') select.add(new Option(messages.pa_inherit_webshop, 'inherit_webshop'));
-      if (type === 'order_list' || type === 'order_product_list') select.add(new Option(messages.pa_local, 'local'));
-      for (const device of devices) select.add(new Option(device.name, String(device.id)));
+      if (['order_list', 'order_product_list', 'pickup_list'].includes(type)) select.add(new Option(messages.pa_local, 'local'));
+      for (const device of devices) {
+        if (type === 'pickup_list' && !(Array.isArray(device.supported_types) && device.supported_types.includes(type))) continue;
+        select.add(new Option(device.name, String(device.id)));
+      }
       // An unavailable assignment or draft has no matching option and must be replaced before saving.
       select.value = selection;
       if (!keepDraft) {

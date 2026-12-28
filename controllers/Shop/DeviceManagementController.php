@@ -44,6 +44,7 @@ final class DeviceManagementController extends Controller
             'recipe_ticket' => ['device', 'paused', 'inherit_webshop'],
             'order_list' => ['device', 'paused', 'local'],
             'order_product_list' => ['device', 'paused', 'local'],
+            'pickup_list' => ['device', 'paused', 'local'],
         ];
         $type = $body['type'] ?? null;
         $mode = $body['mode'] ?? null;

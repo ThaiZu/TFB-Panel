@@ -78,6 +78,7 @@
   "pa_recipe_ticket": "Recipes and ingredient quantities",
   "pa_order_list": "Order lists (A4)",
   "pa_order_product_list": "Lists of products from orders (A4)",
+  "pa_pickup_list": "Pickup and delivery list (A4)",
   "pa_local": "Print locally at the operator’s register",
   "pa_paused": "Pause printing",
   "pa_inherit_webshop": "Use the WebShop order register",

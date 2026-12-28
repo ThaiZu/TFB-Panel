@@ -72,6 +72,7 @@
     const L = D.appareils.length ? `<table class="rgl-t"><thead><tr><th>Appareil</th><th>Type</th><th>Imprime</th></tr></thead><tbody>${D.appareils.map(a => `<tr><td>${esc(a.nom)}</td><td class="cai-faible">${esc(a.type)}</td><td>${a.id === D.imprimante ? 'les commandes en ligne' : '<span class="cai-faible">—</span>'}</td></tr>`).join('')}</tbody></table>`
       : '<p class="cai-faible rgl-p">Aucun appareil enregistré pour ce magasin.</p>';
     return carte('Impression automatique des commandes', etat + choix, 'Chaque nouvelle commande en ligne s’imprime sur la caisse choisie.')
+      + carte('Impressions A4', '<a class="btn" href="?classic=1#device-order_list">Configurer les listes de commandes, de produits et de retraits</a>')
       + carte('Les appareils du magasin', L, 'Les caisses et tablettes enregistrées dans TF Buddy. Un appareil s’ajoute depuis la caisse elle-même.');
   }
 
