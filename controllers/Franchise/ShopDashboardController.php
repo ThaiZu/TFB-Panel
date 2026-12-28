@@ -143,7 +143,8 @@ final class ShopDashboardController extends Controller
 
     private function open(array $body): void
     {
-        if (!PanelDashboard::enabled(GlobalRegistry::get('appMode') ?? 'panel')) throw new RuntimeException('Page introuvable.', 404);
+        $mode = GlobalRegistry::get('appMode') ?? 'panel';
+        if (!PanelDashboard::enabled($mode) && !PanelDashboard::phone($mode)) throw new RuntimeException('Page introuvable.', 404);
         if ($this->shop() <= 0) throw new RuntimeException('Aucun magasin n’est ouvert dans votre session.', 403);
         $user = GlobalRegistry::get('user');
         $employee = method_exists($user, 'getId') ? (int)$user->getId() : 0;

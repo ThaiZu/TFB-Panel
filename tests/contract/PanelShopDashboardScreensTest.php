@@ -44,12 +44,31 @@ foreach (['orders', 'deliveries', 'production', 'till', 'invoices', 'costs', 'ro
     }
 }
 
+// 2 bis. The phone version: the screens the application shows, in the layout of the phone, with links of the Panel only.
+GlobalRegistry::set('appMode', 'pwa'); $_GET = [];
+$phone = Screen::data('phone', 'pdb_ops', Screen::phonePage('ctrl'));
+$check($phone['phone'] === true && $phone['screenConfig']['page'] === 'ctrl' && $phone['screenConfig']['shop'] === 3, 'The phone screen opens on the asked tab');
+$check(Screen::phonePage('x') === 'ops' && Screen::phonePage(['x']) === 'ops' && Screen::phonePage(null) === 'ops', 'An unknown tab opens the day');
+$check(str_contains(implode(' ', $phone['screenStyles']), 'phone.css') && str_contains((string) end($phone['screenScripts']), 'phone.js'), 'Styles and script of the phone');
+foreach (array_merge($phone['screenStyles'], $phone['screenScripts']) as $asset) $check(is_file($root . '/public/assets/' . strtok($asset, '?')), "Missing asset $asset");
+foreach ($phone['screenConfig']['urls'] as $url) $check(str_starts_with($url, '/panel/'), "A link of the phone leaves the Panel: $url");
+$check(Screen::data('orders', 'pdb_orders')['phone'] === true && Screen::data('team', 'pdb_team') === null, 'Orders have a phone version, the team keeps its page');
+$twig = new Twig\Environment(new Twig\Loader\FilesystemLoader($root . '/views'), ['autoescape' => 'html', 'strict_variables' => false]);
+$labels = json_decode(file_get_contents("$root/public/resources/lang/page/fr/page_components.json"), true, 512, JSON_THROW_ON_ERROR);
+$html = $twig->render('shop-dashboard/index.twig', $phone + ['root' => '/panel', 'lang_code' => 'fr', 'translations' => $labels, 'user' => ['idShop' => 3], 'shopContext' => ['shop_name' => '<b>Halle'], 'shellAssetVersions' => []]);
+$check(str_contains($html, 'data-sd-shops') && !str_contains($html, 'data-pdb-group') && !str_contains($html, '<b>Halle'), 'The layout of the phone, without the menu of the computer');
+if (getenv('PHONE_HTML')) file_put_contents(getenv('PHONE_HTML'), $html);
+$_GET = ['classic' => '1']; $check(Screen::data('phone', 'pdb_ops', 'ops') === null, 'The previous phone page stays reachable');
+$_GET = []; GlobalRegistry::set('lang_code', 'nl'); $check(Screen::data('phone', 'pdb_ops', 'ops') === null, 'French only on the phone too');
+GlobalRegistry::set('lang_code', 'fr'); GlobalRegistry::set('appMode', 'panel');
+$check(Screen::data('orders', 'pdb_orders')['phone'] === false, 'The computer keeps its layout');
+
 // 3. The styles stay inside the screen.
-$css = preg_replace('~/\*.*?\*/~s', '', file_get_contents($root . '/public/assets/css/shop-dashboard/dashboard.css'));
+$css = preg_replace('~/\*.*?\*/~s', '', file_get_contents($root . '/public/assets/css/shop-dashboard/dashboard.css') . file_get_contents($root . '/public/assets/css/shop-dashboard/phone.css'));
 $css = preg_replace('~@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}~', '', $css);
 preg_match_all('~(?:^|[{}])\s*([^{}@]+)\{~', preg_replace('~@(?:media|supports|container)[^{]+\{~', '}', $css), $rules);
 foreach ($rules[1] as $selectors) {
-    foreach (preg_split('~,(?![^(]*\))~', $selectors) as $selector) $check(str_starts_with(trim($selector), '#sd'), 'Rule outside #sd: ' . trim($selector));
+    foreach (preg_split('~(\((?:[^()]|(?1))*\))(*SKIP)(*F)|,~', $selectors) as $selector) $check(preg_match('~^(?:body:has\(#sd [^{]*\) )?#sd~', trim($selector)) === 1, 'Rule outside #sd: ' . trim($selector));
 }
 
 // 4. The data address: closed with the switch, protected writes, no way to pick another shop.

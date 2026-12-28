@@ -28,9 +28,12 @@ function taskHour(mixed $v): ?string { return preg_match('/^\d{2}:\d{2}/', is_st
 function taskMoment(mixed $v): ?string { return is_string($v) && $v !== '' ? str_replace('T', ' ', substr($v, 0, 16)) : null; }
 
 /** The tasks of a day; null when TF Buddy does not answer. */
-function dayTasks(int $shop, string $day): ?array
+function dayTasks(int $shop, string $day): ?array { return tasksOfDays($shop, [$day])[$day] ?? null; }
+
+/** The same for several days, asked together. @return array<string, array> */
+function tasksOfDays(int $shop, array $days): array
 {
-    return dailyValues('tasks', $shop, [$day], static fn (string $d): string => '/consultant/shops/' . $shop . '/tasks?date=' . $d, static function (array $answer): array {
+    return dailyValues('tasks', $shop, $days, static fn (string $d): string => '/consultant/shops/' . $shop . '/tasks?date=' . $d, static function (array $answer): array {
         $out = [];
         foreach (taskRows($answer) as $t) {
             $id = (int) ($t['task_id'] ?? $t['id'] ?? 0);
@@ -43,20 +46,23 @@ function dayTasks(int $shop, string $day): ?array
                 'obligatoire' => !empty($t['is_mandatory']), 'photo' => !empty($t['requires_photo']), 'note' => trim((string) ($t['note'] ?? '')) ?: null];
         }
         return $out;
-    })[$day] ?? null;
+    });
 }
 
 /** The checklists of a day: [number, name, hour]; null when TF Buddy does not answer. */
-function dayChecklists(int $shop, string $day): ?array
+function dayChecklists(int $shop, string $day): ?array { return checklistsOfDays($shop, [$day])[$day] ?? null; }
+
+/** The same for several days, asked together. @return array<string, array> */
+function checklistsOfDays(int $shop, array $days): array
 {
-    return dailyValues('checklists', $shop, [$day], static fn (string $d): string => '/consultant/shops/' . $shop . '/checklists?date=' . $d, static function (array $answer): array {
+    return dailyValues('checklists', $shop, $days, static fn (string $d): string => '/consultant/shops/' . $shop . '/checklists?date=' . $d, static function (array $answer): array {
         $out = [];
         foreach (taskRows($answer) as $c) {
             $id = (int) ($c['id'] ?? $c['checklist_id'] ?? 0); $name = trim((string) ($c['name'] ?? $c['checklist_name'] ?? ''));
             if ($id > 0) { $out[] = ['id' => $id, 'nom' => $name, 'heure' => taskHour($c['execution_time'] ?? $c['time'] ?? null)]; }
         }
         return $out;
-    })[$day] ?? null;
+    });
 }
 
 /**
@@ -84,6 +90,42 @@ function dayTaskPhotos(int $shop, string $day, array $tasks, ?array $lists): arr
     $photos = [];
     foreach ($progress as $list => $rows) { foreach ($rows as [$task, $file, $record]) { $photos[$task] ??= [$file, (int) $list, $record]; } }
     return [$photos, count($progress) === count($asked)];
+}
+
+/** Whether a task is handed in: yes, no, or null when it is ticked without the photo it asks for. A photo that could not be read is not a missing one. */
+function taskHanded(array $task, bool $photo, bool $read): ?bool
+{
+    if ($photo) { return true; }
+    if (!$task['faite']) { return false; }
+    return $task['photo'] && $read ? null : true;
+}
+
+/**
+ * GET /exploitation/semaine-jours?date=: the mandatory tasks and the waste of each day of the week, for the table of the phone.
+ * A day to come, and what TF Buddy does not give, stays null.
+ */
+function ep_exploitation_semaine_jours(int $shop): array
+{
+    $today = date('Y-m-d'); $week = ptfSemaine(askedDay()); $past = array_values(array_filter($week, static fn (string $d): bool => $d <= $today));
+    $waste = wasteLines($shop, array_combine($past, array_map(static fn (string $d): array => [$d, $d], $past)));
+    $tasksOf = tasksOfDays($shop, $past); $listsOf = checklistsOfDays($shop, $past); $days = [];
+    foreach ($week as $d) {
+        $tasks = $tasksOf[$d] ?? null; $checks = null;
+        if ($tasks !== null) {
+            $asked = array_values(array_filter($tasks, static fn (array $t): bool => $t['obligatoire']));
+            [$photos, $read] = $asked === [] ? [[], true] : dayTaskPhotos($shop, $d, $tasks, $listsOf[$d] ?? null);
+            $checks = ['total' => count($asked), 'rendus' => 0, 'manquent' => [], 'sansPhotoNoms' => []];
+            foreach ($asked as $t) {
+                $handed = taskHanded($t, isset($photos[$t['id']]), $read);
+                if ($handed) { $checks['rendus']++; } else { $checks[$handed === null ? 'sansPhotoNoms' : 'manquent'][] = $t['nom']; }
+            }
+            $checks['sansPhoto'] = count($checks['sansPhotoNoms']);
+        }
+        $lost = wasteSummary($waste[$d] ?? null);
+        $days[] = ['date' => $d, 'futur' => $d > $today, 'aujourdhui' => $d === $today, 'controles' => $checks,
+            'poubelle' => $lost === null ? null : ['pieces' => $lost['pieces'], 'cout' => $lost['cout']]];
+    }
+    return ['shop' => (string) $shop, 'du' => $week[0], 'au' => $week[6], 'jours' => $days];
 }
 
 /** GET /pwa/tasks?date=: the day of the shop. */

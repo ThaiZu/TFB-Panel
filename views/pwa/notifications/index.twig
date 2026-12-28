@@ -16,7 +16,7 @@
         display: flex; align-items: center; justify-content: center;
         flex-shrink: 0; font-size: 1.1rem;
     }
-    .notif-icon.info    { background: #eff6ff; color: #2563eb; }
+    .notif-icon.info    { background: var(--pwa-soft, #eff6ff); color: var(--pwa-accent, #2563eb); }
     .notif-icon.warning { background: #fef9c3; color: #ca8a04; }
     .notif-icon.error   { background: #fef2f2; color: #dc2626; }
     .notif-icon.success { background: #f0fdf4; color: #16a34a; }
@@ -25,7 +25,7 @@
     .notif-time   { font-size: .7rem; color: #9ca3af; margin-top: .25rem; }
     .notif-unread-dot {
         width: 8px; height: 8px; border-radius: 50%;
-        background: #2563eb; flex-shrink: 0; margin-top: 6px;
+        background: var(--pwa-accent, #2563eb); flex-shrink: 0; margin-top: 6px;
     }
     #notif-skeleton .sk-row { height: 60px; border-radius: 12px; margin-bottom: 8px; }
 </style>
@@ -35,7 +35,7 @@
 
 <div id="notif-filter" style="display:flex;gap:.5rem;margin-bottom:1rem;overflow-x:auto;padding-bottom:2px;">
     <button class="filter-pill active" data-filter="unread"
-            style="border:none;border-radius:999px;padding:.35rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;background:#2563eb;color:#fff;">
+            style="border:none;border-radius:999px;padding:.35rem .9rem;font-size:.78rem;font-weight:700;cursor:pointer;white-space:nowrap;background:var(--pwa-accent, #2563eb);color:#fff;">
         {{ translations.unread|default('Nieprzeczytane') }}
     </button>
     <button class="filter-pill" data-filter="all"
@@ -161,7 +161,7 @@
             document.querySelectorAll('#notif-filter .filter-pill').forEach(function (b) {
                 b.style.background = '#f3f4f6'; b.style.color = '#374151';
             });
-            btn.style.background = '#2563eb'; btn.style.color = '#fff';
+            btn.style.background = 'var(--pwa-accent, #2563eb)'; btn.style.color = '#fff';
             currentFilter = btn.dataset.filter;
             load();
         });

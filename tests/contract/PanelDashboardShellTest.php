@@ -13,12 +13,15 @@ mkdir($dir . '/config', 0700, true);
 $check(!PanelDashboard::enabled('panel', $dir), 'The shell must be off by default');
 touch($dir . '/' . PanelDashboard::MARKER);
 $check(PanelDashboard::enabled('panel', $dir), 'The marker file switches the shell on');
-$check(!PanelDashboard::enabled('pwa', $dir), 'The phone application keeps its shell');
+$check(!PanelDashboard::enabled('pwa', $dir), 'The menu of the new shell stays on the computer');
+$check(PanelDashboard::phone('pwa', $dir) && !PanelDashboard::phone('panel', $dir), 'The same switch opens the phone version, in the application only');
 putenv('PANEL_NEW_DASHBOARD=0');
 $check(!PanelDashboard::enabled('panel', $dir), 'PANEL_NEW_DASHBOARD=0 wins over the marker');
+$check(!PanelDashboard::phone('pwa', $dir), 'Switch off: the application keeps its pages');
 unlink($dir . '/' . PanelDashboard::MARKER);
 putenv('PANEL_NEW_DASHBOARD=1');
 $check(PanelDashboard::enabled('panel', $dir), 'PANEL_NEW_DASHBOARD=1 switches the shell on');
+$check(PanelDashboard::phoneFor('pwa', 'fr', 2) && !PanelDashboard::phoneFor('pwa', 'nl', 2) && !PanelDashboard::phoneFor('pwa', 'fr', 0), 'The phone version: French, with a shop');
 putenv('PANEL_NEW_DASHBOARD=true');
 $check(!PanelDashboard::enabled('panel', $dir), 'Any other value stays off');
 putenv('PANEL_NEW_DASHBOARD'); rmdir($dir . '/config'); rmdir($dir);
@@ -69,5 +72,13 @@ foreach ([[false, false, true], [true, false, true], [false, true, false]] as [$
     $html = $twig->render('login/panel_auth.twig', ['root' => '/panel', 'lang_code' => 'fr', 'translations' => $login, 'dashboardShell' => $shell, 'mobile_login' => $mobile,
         'pending' => false, 'auth_error' => null, 'auth_notice' => null, 'auth_csrf' => 'fixture', 'shellAssetVersions' => ['dashboardCss' => 'test']]);
     $check(str_contains($html, 'class="pa-logo"') === $logo, 'Sign-in logo: shell ' . (int)$shell . ', mobile ' . (int)$mobile);
+}
+// 4. The pages of the application that keep their own layout: the tabs of the dashboard with the phone version, their own menu without it.
+$labels = json_decode(file_get_contents("$root/public/resources/lang/page/fr/page_components.json"), true, 512, JSON_THROW_ON_ERROR);
+foreach ([false, true] as $phone) {
+    $html = $twig->render('layouts/mobile_base.twig', ['root' => '/panel', 'lang_code' => 'fr', 'translations' => $labels, 'phoneShell' => $phone, 'user' => ['idShop' => 2], 'shopContext' => [], 'theme' => [], 'shellAssetVersions' => ['tokens' => 'test']]);
+    $check(str_contains($html, '/panel/pwa?onglet=ctrl') === $phone && str_contains($html, '/panel/pwa/employees"') === !$phone, 'Menu of the application, phone version ' . (int) $phone);
+    $check(str_contains($html, "p === ROOT + '/pwa' ||") === !$phone, 'The new dashboard opens as a whole page');
+    $check(str_contains($html, '--pwa-accent:var(--fb-primary)') === $phone, 'Colours of the dashboard');
 }
 echo "PASS: new shell off by default, on for TEST and production, no page lost in 5 languages\n";

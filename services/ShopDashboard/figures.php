@@ -19,7 +19,7 @@ const NO_NETWORK = 'Votre compte ne lit que les ventes de votre magasin.';
 function shopCatalogue(int $shop): array
 {
     return keptReadings('catalogue', ['c' => ['/shops/' . $shop . '/products/available', date('Y-m-d')]], static fn (array $r): array => array_map(
-        static fn (array $l): array => array_intersect_key($l, array_flip(['id', 'product_id', 'id_product', 'portion_size', 'is_divisible', 'portion_price_gross', 'portion_price', 'portion_price_net', 'tax_value_percent', 'tax_val_perc', 'recipe_cost_net'])),
+        static fn (array $l): array => array_intersect_key($l, array_flip(['id', 'product_id', 'id_product', 'id_category', 'portion_size', 'is_divisible', 'portion_price_gross', 'portion_price', 'portion_price_net', 'tax_value_percent', 'tax_val_perc', 'recipe_cost_net'])),
         achListe($r)))['c'] ?? [];
 }
 
@@ -100,6 +100,7 @@ function figureRoute(string $method, string $path): ?array
     return match ($path) {
         '/exploitation/jour' => ep_exploitation_jour($s),
         '/exploitation/periode' => ep_exploitation_periode($s),
+        '/exploitation/semaine-jours' => ep_exploitation_semaine_jours($s),
         '/exploitation/rentabilite' => ep_exploitation_rentabilite($s),
         '/exploitation/equipe-heures' => ep_exploitation_equipe_heures($s),
         '/exploitation/canaux' => ep_exploitation_canaux($s),
@@ -107,6 +108,7 @@ function figureRoute(string $method, string $path): ?array
         '/exploitation/invendus', '/exploitation/invendus/detail' => ep_exploitation_invendus($s),
         '/exploitation/temps-morts' => ep_temps_morts(),
         '/ventes/stats' => ep_ventes_stats($s),
+        '/ventes/promotions' => ep_ventes_promotions($s),
         '/ventes/semaines' => ep_ventes_semaines($s),
         '/ventes/mensuel' => ep_ventes_mensuel($s),
         '/ventes/stock' => ep_ventes_stock($s),

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="{{ lang_code|default('fr') }}">
+<head>
+    {# The shop dashboard on a phone: no menu of the Panel around it, the screens bring their own header and tabs (phone.js). #}
+    <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
+    {% include 'page_components/shop_context_head.twig' %}
+    {% include 'page_components/browser_telemetry.twig' %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>{% block title %}{{ pageTitle|default('Panel') }}{% endblock %}</title>
+    <link rel="icon" href="{{ shared_files_url }}/tfb-images/favicon.ico" sizes="any">
+    <link rel="manifest" href="{{ root }}/manifest.json">
+    <meta name="theme-color" content="#faf7f2">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="TFBuddy">
+    <link rel="apple-touch-icon" href="{{ root }}/icons/icon-192.png">
+    {% block page_styles %}<link rel="stylesheet" href="{{ root }}/assets/css/bootstrap.css">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css?v={{ shellAssetVersions.tokens }}">
+    <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css?v={{ shellAssetVersions.ui }}">
+    <style>body{margin:0;background:var(--fb-bg)}#employee-phone-alert{margin:max(10px,env(safe-area-inset-top,0px)) 14px 0;font-size:12px}</style>{% endblock %}
+</head>
+<body>
+<main class="fb-ui">
+{% include 'employee/phone-alert.twig' %}
+{% block content %}{% endblock %}
+</main>
+<div data-sd-shops hidden>{% include 'page_components/shop_context_selector.twig' %}</div>
+<script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
+{% block scripts %}{% endblock %}
+{% include 'page_components/task_reminder.twig' %}
+{% include 'login/session_deadline.twig' %}
+{% include 'layouts/pwa/pwa_sw.twig' %}
+</body>
+</html>

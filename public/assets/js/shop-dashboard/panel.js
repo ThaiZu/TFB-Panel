@@ -187,12 +187,13 @@
       invoices: () => { Object.assign(tabs.intention, passage('factures')); return window.DashFactures.racine(config.shop, Object.assign(o, tabs)); },
       reports: () => window.DashRapports.racine(config.shop, Object.assign(o, tabs)),
       costs: () => window.DashFrais.racine(config.shop, o),
-      products: () => window.DashProduits.racine(config.shop, Object.assign(o, tabs)),
+      // On a phone the price list and the till names are read; they are changed on a computer.
+      products: () => window.DashProduits.racine(config.shop, Object.assign(o, tabs, { lecture: config.phone && ['tarifs', 'caisse'].includes(config.page) })),
       materials: purchases('matieres'),
       'supplier-orders': purchases('cmdfour'),
       stock: purchases('stock'),
       complaints: () => window.DashReclamations.racine(config.shop, Object.assign(o, tabs)),
-      royalties: () => window.DashRedevances.racine(config.shop, o),
+      royalties: () => window.DashRedevances.racine(config.shop, Object.assign(o, { mobile: config.phone })),
       clients: () => clients(o, tabs),
       offers: () => offres(o),
       competitors: concurrents,
@@ -218,9 +219,11 @@
       loyalty: () => window.DashFidelite.racine(config.shop, Object.assign(o, { onglet: config.page, tabs: config.tabs, nomShop: host.dataset.shopName })),
       promotions: () => window.DashPromotions.racine(config.shop, o),
       previews: () => window.DashApercus.racine(config.page, config.urls),
+      phone: () => window.DashTelephone.racine(config.shop, Object.assign(o, { onglet: config.page, nomShop: host.dataset.shopName })),
       briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),
     }[config.screen];
     host.querySelector('[data-sd-screen]').replaceChildren(screen());
+    if (config.phone && config.screen !== 'phone') { window.DashTelephone.cadre(host.dataset.title); }
     if (config.new) { host.querySelector('[data-act="nouvelle"]')?.click(); }
   });
 })();

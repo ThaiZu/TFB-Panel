@@ -241,15 +241,21 @@ function svPeriodes(array $heures): array
     return ['bornes' => array_map(static fn ($b) => ['cle' => $b[0], 'nom' => $b[1], 'de' => $b[2], 'a' => $b[3]], $bornes), 'jours' => $jours];
 }
 
-/** GET /ventes/stats?vue=jour|semaine|mois&date=: the hours of the day and the sales by category and product. */
-function ep_ventes_stats(int $shop): array
+/** The period asked by ?vue=jour|semaine|mois&date=, today at the latest: [view, day, first day, last day]. */
+function salesPeriod(): array
 {
     $day = askedDay(); $view = in_array($_GET['vue'] ?? '', ['semaine', 'mois'], true) ? $_GET['vue'] : 'jour';
-    [$from, $to] = match ($view) {
+    return [$view, $day, ...match ($view) {
         'semaine' => [ptfSemaine($day)[0], min(ptfSemaine($day)[6], date('Y-m-d'))],
         'mois' => [substr($day, 0, 7) . '-01', min(date('Y-m-t', strtotime($day)), date('Y-m-d'))],
         default => [$day, $day],
-    };
+    }];
+}
+
+/** GET /ventes/stats?vue=jour|semaine|mois&date=: the hours of the day and the sales by category and product. */
+function ep_ventes_stats(int $shop): array
+{
+    [$view, $day, $from, $to] = salesPeriod();
     $days = daysBetween($from, $to);
     $H = []; $read = dayHours($shop, $days);
     $products = productSales($shop, ['p' => [$from, $to]])['p'] ?? null;
@@ -294,7 +300,7 @@ function ep_ventes_stats(int $shop): array
             'mbPct' => $percent($sum('mb'), $takings), 'trav' => $sum('trav'), 'res' => $sum('res'), 'resPct' => $percent($sum('res'), $takings)],
         'nJoursOuverts' => count(array_filter($read)), 'joursServis' => array_keys($read), 'periodes' => svPeriodes($read),
         'heures' => $hours, 'categories' => saleCategories($products ?? []), 'meilleure' => $edge($ranked[0] ?? null), 'pire' => $edge($ranked === [] ? null : $ranked[count($ranked) - 1]),
-        'produits' => ['aSuivre' => false], 'aCompleter' => null, 'portions' => null, 'promos' => null];
+        'produits' => ['aSuivre' => false], 'aCompleter' => null, 'portions' => null];
 }
 
 /** The categories of a period, and their products: takings, share, material and margin of the known recipes. */

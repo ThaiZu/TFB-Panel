@@ -10,11 +10,13 @@
   const retenir = (cle, v) => { try { localStorage.setItem(cle, v); } catch (e) { /* storage refused: the choice lasts until the page is left */ } };
   const S = { shop: null, nom: '', api: '', aller: null, vue: 'ops', date: AUJ, lu: null,
     res: {}, st: {}, aux: {}, enCours: {}, err: {}, relances: {},
-    heure: null, jourH: null, mode: 'moy', perCol: 'ca', perOuvert: false, cOuv: {}, cVue: garde('db.cVue', ['treemap'], 'liste'),
+    heure: null, jourH: null, mode: 'moy', perCol: 'ca', perOuvert: false, cOuv: {}, cVue: garde('db.cVue', ['treemap', 'promo'], 'liste'),
     calVal: garde('db.calVal', ['att', 'cli'], 'ca'), opPro: garde('db.opPro', ['combi'], 'sep'), tmSeuil: +garde('db.tmSeuil', ['5', '15'], '10'),
     s12m: undefined, anm: undefined,
     stockOuvert: false, invOuvert: false, proOuvert: false, coCanal: null, anQ: null, anPli: {},
-    opVitTout: false, opVie: 'S', opOuv: {}, eqOuvert: false, eqSel: null, eqDeplie: null };
+    opVitTout: false, opVie: 'S', opOuv: {}, eqOuvert: false, eqSel: null, eqDeplie: null,
+    /** On a phone (phone.js): what draws the page, and what follows its date. */
+    tel: null };
   const nomShop = () => S.nom;
   const annonce = (titre, texte) => `<section class="card sd-soon-card" aria-disabled="true"><h2>${titre} <small>en construction</small></h2><p>${texte}</p></section>`;
 
@@ -1251,7 +1253,8 @@
     };
     const deplie = l => {
       if (l.hors || !l.srv) { return ''; }
-      lireAux(cleEqh, '/exploitation/equipe-heures?shop=' + encodeURIComponent(S.shop) + '&date=' + S.date);
+      // A refusal stays on the screen until « Relire »: asking again at each drawing would never stop.
+      if (!S.err[cleEqh]) lireAux(cleEqh, '/exploitation/equipe-heures?shop=' + encodeURIComponent(S.shop) + '&date=' + S.date);
       const HD = S.aux[cleEqh];
       const corps = (() => {
         if (!HD) { return `<div class="db-mini" style="padding:8px 0">${S.err[cleEqh] ? esc(S.err[cleEqh]) : 'lecture des tickets du jour…'}</div>`; }
@@ -1682,10 +1685,11 @@
     // dessin par l'écart à la référence qui basculerait sur la marge vingt
     // secondes plus tard — une carte qui change sous les yeux se relit en entier.
     const catsAttend = !st && !S.err[cleSt()];
+    const promo = S.cVue === 'promo' && parMarge, cVue = S.cVue === 'promo' && !parMarge ? 'liste' : S.cVue;
     h += catsAttend
       ? `<div class="db-card"><div class="ct"><span class="db-lab">Ventes par catégorie</span><span class="db-mini">lecture des tickets en cours…</span></div><div class="db-acc"><div class="db-sk" style="height:300px"></div></div></div>`
-      : `<div class="db-card"><div class="ct"><span class="db-lab">Ventes par catégorie${enHt && parMarge ? ' · hors TVA' : ''}</span><span class="db-ong db-cvue db-ong--seg"><button data-cvue="liste" class="${S.cVue !== 'treemap' ? 'on' : ''}">Liste</button><button data-cvue="treemap" class="${S.cVue === 'treemap' ? 'on' : ''}">Treemap</button></span></div>
-      ${(parMarge ? catsM : cats).length ? (S.cVue === 'treemap' ? `<div class="db-tm">${treemap(parMarge ? catsH : cats)}</div>` : accordeon(parMarge ? catsH : cats, parMarge, m && m.ca != null && m.margeBrute != null ? (enHt && m.caHt != null ? { ca: m.caHt, m: m.margeBrute, A: st && st.aCompleter ? Object.assign({}, st.aCompleter, { caLignes: (st.aCompleter.caLignes || 0) * (1 - (m.tvaPart || 0) / 100), caTickets: (st.aCompleter.caTickets || 0) * (1 - (m.tvaPart || 0) / 100) }) : null } : { ca: m.ca, m: m.coutMatiere != null ? m.ca - m.coutMatiere : m.margeBrute, A: st && st.aCompleter }) : null)) + `<div class="db-leg">${lc.map(e => `<span><i class="${e.c === 'or' ? 'or' : ''}" style="${e.c === 'or' ? '' : 'background:' + e.c}"></i>${e.l}</span>`).join('')}<span><i style="background:#B9B2A8"></i>${parMarge ? 'coût matière inconnu' : 'sans référence'}</span></div>` : `<div class="db-note" style="padding-top:12px">Pas de ventilation par catégorie pour ce jour.</div>`}</div>`;
+      : `<div class="db-card"><div class="ct"><span class="db-lab">Ventes par catégorie${promo ? ' · TVA comprise' : enHt && parMarge ? ' · hors TVA' : ''}</span><span class="db-ong db-cvue db-ong--seg">${[['liste', 'Liste'], ['treemap', 'Treemap'], ...(parMarge ? [['promo', 'Promotions']] : [])].map(([k, n]) => `<button data-cvue="${k}" class="${k === cVue ? 'on' : ''}" aria-pressed="${k === cVue}">${n}</button>`).join('')}</span></div>
+      ${promo ? promoOnglet(st, catsM) : (parMarge ? catsM : cats).length ? (S.cVue === 'treemap' ? `<div class="db-tm">${treemap(parMarge ? catsH : cats)}</div>` : accordeon(parMarge ? catsH : cats, parMarge, m && m.ca != null && m.margeBrute != null ? (enHt && m.caHt != null ? { ca: m.caHt, m: m.margeBrute, A: st && st.aCompleter ? Object.assign({}, st.aCompleter, { caLignes: (st.aCompleter.caLignes || 0) * (1 - (m.tvaPart || 0) / 100), caTickets: (st.aCompleter.caTickets || 0) * (1 - (m.tvaPart || 0) / 100) }) : null } : { ca: m.ca, m: m.coutMatiere != null ? m.ca - m.coutMatiere : m.margeBrute, A: st && st.aCompleter }) : null)) + `<div class="db-leg">${lc.map(e => `<span><i class="${e.c === 'or' ? 'or' : ''}" style="${e.c === 'or' ? '' : 'background:' + e.c}"></i>${e.l}</span>`).join('')}<span><i style="background:#B9B2A8"></i>${parMarge ? 'coût matière inconnu' : 'sans référence'}</span></div>` : `<div class="db-note" style="padding-top:12px">Pas de ventilation par catégorie pour ce jour.</div>`}</div>`;
     P.categories = h + aCompleterCarte(st, m);
     return P;
   }
@@ -2631,6 +2635,70 @@
     </div>`;
   }
 
+  /* The promotions found in the tickets: the third tab of the sales by category. One colour per promotion, in the order
+   * of their sales; the discounts without a name in grey. Weights are over the whole takings, VAT included. */
+  const PROMO_COUL = ['#2a78d6', '#eb6834', '#3f7a52', '#8e44ad', '#c2185b', '#00838f', '#b8860b'];
+  const promoPct = p => p > 0 && p < 10 ? fP(p) : fP0(p);
+  const promoPastille = p => `<span class="pr-pl" style="background:rgba(42,120,214,${(0.12 + 0.48 * Math.min(1, p / 80)).toFixed(2)})">${promoPct(p)}</span>`;
+  const clePromo = () => 'promo|' + cleSt();
+  /** Read when the tab is open only. A long period comes in parts: ask again as long as days are being read. */
+  function lirePromo(force, avant) {
+    const cle = clePromo();
+    prendre(S.aux, cle, '/ventes/promotions?vue=' + (S.vue === 'ops' ? 'jour' : S.vue) + '&date=' + dateH(), force, d => {
+      d.suite = d.aLire > 0 && (avant == null || d.aLire < avant);
+      if (d.suite) { setTimeout(() => { if (clePromo() === cle && S.cVue === 'promo') { lirePromo(true, d.aLire); } else { delete S.aux[cle]; } }); }
+    });
+  }
+  function promoOnglet(st, catsM) {
+    const P = S.aux[clePromo()], err = S.err[clePromo()] || (P && P.error), jour = S.vue !== 'ops' && S.vue !== 'jour' ? 'sur la période' : S.date === AUJ ? 'aujourd’hui' : 'ce jour';
+    if (err) { return `<div class="db-note" style="padding-top:12px">Promotions : ${esc(err)}</div>`; }
+    if (!P || P.suite) { return `<div class="db-note" style="padding-top:12px" role="status">Lecture des tickets…${P ? ' encore ' + pl(P.aLire, 'jour') : ''}</div><div class="db-acc"><div class="db-sk" style="height:300px"></div></div>`; }
+    const regle = {}, coul = {}; let i = 0;
+    P.regles.forEach(r => { regle[r.id] = r; coul[r.id] = r.id === 'x' ? '#9a9187' : PROMO_COUL[i++ % PROMO_COUL.length]; });
+    const PP = P.produits || {}, tot = (st.totaux && st.totaux.ca) || catsM.reduce((a, c) => a + c.ca, 0), tickets = st.totaux && st.totaux.tickets;
+    const part = (v, ca) => ca > 0 ? 100 * v / ca : 0;
+    const bande = `<div class="pr-bd"><div class="k"><b>${promoPct(part(P.v, tot))}</b><span>du CA en promotion<br>${fU(P.v)} sur ${fU(tot)}</span></div>
+      <div class="k"><b>${fU(P.r)}</b><span>de remises<br>${promoPct(part(P.r, tot))} du CA</span></div>
+      <div class="k"><b>${fN(P.tickets)}${tickets ? ' / ' + fN(tickets) : ''}</b><span>tickets avec<br>une promotion</span></div>
+      <div class="pr-chips">${P.regles.map(r => `<span class="pr-tg" style="--c:${coul[r.id]}" title="${esc(r.texte || '')}">${esc(r.nom)} <b>×${fN(r.fois)}</b></span>`).join('') || `<span class="db-mini">aucune promotion ${jour}</span>`}</div></div>`;
+    const sans = P.aLire > 0 ? `<div class="db-mini pr-sans">${pl(P.aLire, 'jour')} sans lecture des tickets : sans promotions.</div>` : '';
+    const G = {};
+    catsM.forEach(c => {
+      const g = (c.groupe || 'Autres').split(' · ')[0], f = G[g] || (G[g] = { nom: g, ca: 0, q: 0, cats: [], nCats: 0, pv: 0, pq: 0, pr: 0 });
+      f.ca += c.ca; f.q += c.q || 0; f.nCats++;
+      const cx = { nom: c.categorie, ca: c.ca, q: c.q || 0, refs: c.refs, prods: [], pv: 0, pq: 0, pr: 0 };
+      c.produits.forEach(p => {
+        const x = PP[String(p.id)]; if (!x) { return; }
+        const s = { p, x, pq: 0, pv: 0, pr: 0 }; Object.values(x).forEach(a => { s.pq += a[0]; s.pv += a[1]; s.pr += a[2]; });
+        cx.prods.push(s); ['pv', 'pq', 'pr'].forEach(k => { cx[k] += s[k]; });
+      });
+      if (cx.prods.length) { f.cats.push(cx); ['pv', 'pq', 'pr'].forEach(k => { f[k] += cx[k]; }); }
+    });
+    const parPart = (a, b) => part(b.pv, b.ca) - part(a.pv, a.ca);
+    const touches = Object.values(G).filter(f => f.cats.length).sort(parPart), autres = Object.values(G).filter(f => !f.cats.length).sort((a, b) => b.ca - a.ca);
+    const barre = (w, c) => `<span class="barre"><i style="width:${w > 0 ? Math.max(1, Math.min(100, w)).toFixed(1) : 0}%;background:${c || '#2a78d6'}"></i></span>`;
+    const remise = r => r > 0.004 ? '−' + fU(r) : '<span class="mu">—</span>';
+    const pieces = q => nf(q, q % 1 ? 1 : 0);
+    const cols = (ca, x, q) => `${barre(part(x.pv, ca))}<span class="n">${fU(ca)}</span><span class="n pr-pv">${fU(x.pv)}</span><span class="n">${promoPastille(part(x.pv, ca))}</span><span class="n pr-rm">${remise(x.pr)}</span><span class="n">${pieces(x.pq)}<small> / ${fN(q)}</small></span>`;
+    // The first group and its first category open by themselves; a click closes them (key « ! »).
+    const pli = (cle, premier) => { const k = premier ? cle + '!' : cle, on = premier ? !S.cOuv[k] : !!S.cOuv[k]; return { on, attr: `data-cacc="${esc(k)}"`, tog: `<span><span class="db-tog ${on ? 'on' : ''}">${on ? '▾' : '▸'}</span></span>` }; };
+    const promos = s => Object.entries(s.x).sort((a, b) => b[1][1] - a[1][1]).map(([id, x]) => { const R = regle[id] || {};
+      return `<div class="db-al u3" title="${esc(R.texte || '')}"><span></span><span class="nom"><i class="pr-pd" style="background:${coul[id]}"></i>${esc(R.nom)}<span class="sub">${fN(x[3])} fois</span></span>${barre(part(x[1], s.p.v), coul[id])}<span class="n"></span><span class="n pr-pv">${fU(x[1])}</span><span class="n mu">${promoPct(part(x[1], s.p.v))}</span><span class="n pr-rm">${remise(x[2])}</span><span class="n">${pieces(x[0])}</span></div>`; }).join('');
+    const produit = (s, c) => { const p = s.p;
+      return `<div class="db-al p clic" data-fprod="${esc(p.id)}" data-fnom="${esc(p.nom)}" data-fq="${p.q}" data-fv="${p.v}" data-ft="${p.taux != null ? p.taux : ''}" data-fc="${p.c != null ? p.c : ''}" data-fcat="${esc(c.nom)}" role="button" tabindex="0" title="les ventes sur 12 semaines, le prix face au réseau, la recette et la marge"><span></span><span class="nom">${esc(p.nom)}<span class="sub">${pieces(p.q)} vendu${p.q > 1 ? 's' : ''}</span></span>${cols(p.v, s, p.q)}</div>` + promos(s); };
+    let rows = touches.map((f, gi) => {
+      const o = pli('pg:' + f.nom, gi === 0);
+      return `<div class="db-al g" ${o.attr}>${o.tog}<span class="nom">${esc(f.nom)}<span class="sub">${pl(f.nCats, 'catégorie')}${f.cats.length < f.nCats ? ' · ' + f.cats.length + ' avec promotion' : ''}</span></span>${cols(f.ca, f, f.q)}</div>` + (!o.on ? '' : f.cats.sort(parPart).map((c, ci) => {
+        const oc = pli('pc:' + c.nom, gi === 0 && ci === 0);
+        return `<div class="db-al c" ${oc.attr}>${oc.tog}<span class="nom">${esc(c.nom)}<span class="sub">${c.refs} réf. · ${pieces(c.q)} pièces${c.prods.length < c.refs ? ' · ' + c.prods.length + ' en promotion' : ''}</span></span>${cols(c.ca, c, c.q)}</div>`
+          + (!oc.on ? '' : c.prods.sort((a, b) => part(b.pv, b.p.v) - part(a.pv, a.p.v) || b.p.v - a.p.v).map(s => produit(s, c)).join(''));
+      }).join(''));
+    }).join('');
+    if (autres.length) { rows += `<div class="db-al g eteint"><span></span><span class="nom">Sans promotion ${jour}<span class="sub">${autres.map(f => esc(f.nom)).join(' · ')}</span></span>${barre(0)}<span class="n">${fU(autres.reduce((a, f) => a + f.ca, 0))}</span><span class="n mu">—</span><span class="n"></span><span class="n"></span><span class="n"></span></div>`; }
+    rows += `<div class="db-al tot"><span></span><span class="nom">Total<span class="sub">${pl(Object.keys(G).length, 'groupe')} · ${touches.length} avec promotion</span></span>${cols(tot, { pv: P.v, pr: P.r, pq: P.q }, catsM.reduce((a, c) => a + (c.q || 0), 0))}</div>`;
+    return bande + sans + `<div class="db-acc pro promo"><div class="db-ent"><span></span><span>Groupe › catégorie › produit</span><span>Part vendue en promotion</span><span class="n">CA</span><span class="n">En promo</span><span class="n">Part</span><span class="n">Remise</span><span class="n">Pièces</span></div>${rows}</div>`;
+  }
+
   /* Reading */
   function lire(chemin) {
     return window.DashTfb.fetch(S.api + chemin, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
@@ -2657,12 +2725,19 @@
       lireAux(cleAnN1(), cheminAnN1(), force);
       rendre(); return;
     }
+    if (S.tel && vue === 'semaine') {
+      prendre(S.res, cleRes(), '/exploitation/periode?vue=semaine&date=' + S.date, force);
+      lireAux('semJ|' + bornes()[0], '/exploitation/semaine-jours?date=' + S.date, force);
+      lireAux(cleInv(), cheminInv(), force);
+      rendre(); return;
+    }
     // The result and the sales first: a browser opens six connections, the others wait behind them.
     if (vue === 'ops') { lireJour(force); } else { prendre(S.res, cleRes(), '/exploitation/periode?vue=' + vue + '&date=' + S.date, force); }
     prendre(S.st, cleSt(), '/ventes/stats?shop=' + shop + '&vue=' + (vue === 'ops' ? 'jour' : vue) + '&date=' + dateH(), force,
       d => { if (S.heure === null && d.meilleure) { S.heure = d.meilleure.h; } });
+    if (S.cVue === 'promo') { lirePromo(force); }
     if (vue === 'mois') { lireAux(clePerf(), cheminPerf(), force); }
-    else { [...new Set((vue === 'semaine' ? friseSemaines().flat() : friseJours()).map(d => d.slice(0, 7)))].filter(ym => ym <= AUJ.slice(0, 7))
+    else if (!S.tel) { [...new Set((vue === 'semaine' ? friseSemaines().flat() : friseJours()).map(d => d.slice(0, 7)))].filter(ym => ym <= AUJ.slice(0, 7))
       .forEach(ym => lireAux('frJ|' + ym, '/exploitation/periode?vue=mois&projection=calendar&date=' + finMois(ym), force)); }
     lireAux(cleCanaux(), cheminCanaux(), force);
     lireAux(cleInv(), cheminInv(), force);
@@ -2685,6 +2760,7 @@
     S.date = d; S.heure = null; S.jourH = null; S.eqSel = null; S.eqDeplie = null;
     const u = new URL(window.location.href); if (d === AUJ) { u.searchParams.delete('date'); } else { u.searchParams.set('date', d); }
     window.history.replaceState(null, '', u);
+    if (S.tel) { S.tel.date(d); }
     charger(false);
   }
   function pas(n) {
@@ -2717,7 +2793,7 @@
     // The same control keeps the focus from one drawing to the next.
     const repere = a && $.contains(a) ? [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
     const defil = [...$.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r')].map(x => x.scrollLeft);
-    $.innerHTML = outils() + friseHtml() + corps();
+    $.innerHTML = S.tel ? S.tel.page() : outils() + friseHtml() + corps();
     $.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r').forEach((x, i) => { if (defil[i]) { x.scrollLeft = defil[i]; } });
     const frise = $.querySelector('.fr-r'), choisi = frise && frise.querySelector('.fr-c.on');
     if (choisi && !defil[0]) { frise.scrollLeft += choisi.getBoundingClientRect().left - frise.getBoundingClientRect().left - (frise.clientWidth - choisi.offsetWidth) / 2; }
@@ -2726,6 +2802,7 @@
     $.querySelectorAll('details[data-acpo]').forEach(d => d.addEventListener('toggle', () => { S.cOuv['acp:' + d.dataset.acpo] = d.open; }));
     if (S.stk) { stkRendre(); }
     if (S.pd) { pdRendre(); }
+    if (S.tel) { S.tel.apres(); }
   }
 
   /* Gestures */
@@ -2754,7 +2831,7 @@
     vitq: v => { const [k, c] = v.split(':'), F = (S.vitFb || (S.vitFb = {}))[k] || (S.vitFb[k] = { ko: true, att: true, ok: false }); F[c] = !F[c]; (S.vitOuv || (S.vitOuv = {}))[k] = true; rendre(); },
     vitall: v => { bascule(S.vitTout || (S.vitTout = {}), v); rendre(); }, vitb: v => { bascule(S.vitOuv || (S.vitOuv = {}), v); rendre(); },
     vitcarte: () => { S.vitCarte = !S.vitCarte; rendre(); }, opcrb: v => { S.opCrb = v; rendre(); }, oppro: choix('opPro', 'db.opPro'),
-    opouv: v => { bascule(S.opOuv, v); rendre(); }, cvue: choix('cVue', 'db.cVue'), cacc: v => { S.cOuv[v] = !S.cOuv[v]; rendre(); },
+    opouv: v => { bascule(S.opOuv, v); rendre(); }, cvue: v => { choix('cVue', 'db.cVue')(v); if (v === 'promo') { lirePromo(false); } }, cacc: v => { S.cOuv[v] = !S.cOuv[v]; rendre(); },
     perdrop: () => { S.perOuvert = !S.perOuvert; rendre(); }, percol: v => { S.perCol = v; rendre(); }, calval: choix('calVal', 'db.calVal'),
     s12m: choix('s12m', 'db.s12m'), anm: choix('anm', 'db.anm'), stdrop: () => { S.stockOuvert = !S.stockOuvert; rendre(); },
     cmdliste: () => { S.cmdListeOuvert = !S.cmdListeOuvert; rendre(); }, vue: v => S.aller(v),
@@ -2787,17 +2864,20 @@
     });
     $.addEventListener('change', ev => { if (ev.target.id === 'db-date') { changerDate(ev.target.value); } });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape') { if (S.stk) { stkFermer(); } else if (S.pd) { pdFermer(); } } });
-    const relire = vues => { if (vues.includes(S.vue) && S.date === AUJ && !document.hidden && !S.stk) { charger(true); } };
+    const relire = vues => { if (vues.includes(S.vue) && S.date === AUJ && !document.hidden && !S.stk && $.isConnected) { charger(true); } };
     setInterval(relire, 120000, ['ops']); setInterval(relire, 600000, ['morts']);
   }
 
   window.DashChiffres = {
-    /** The screen: o.vue (ops, semaine, mois, annee, morts, produits), o.date, o.aller. */
+    /** The screen: o.vue (ops, semaine, mois, annee, morts, produits), o.date, o.aller; o.tel, the page of the phone. */
     racine(shop, o) {
-      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, aller: o.aller, vue: o.vue, date: o.date && o.date <= AUJ ? o.date : AUJ });
-      $.className = 'sd-fig'; $.id = 'dash';
+      Object.assign(S, { shop: String(shop), nom: o.nomShop, api: o.apiBase, aller: o.aller, vue: o.vue, date: o.date && o.date <= AUJ ? o.date : AUJ, tel: o.tel || null });
+      $.className = S.tel ? 'sd-fig mob' : 'sd-fig'; $.id = S.tel ? '' : 'dash';
       ecouter(); charger(false);
       return $;
     },
+    /** The phone draws its own pages with the same readings and the same pieces. */
+    interne: { S, AUJ, iso, nf, fE, fU, fP, fS, fN, fSP, fD, sensDe, opMin, opSk, bornes, magasin, panDe, panTxt, persNiveau, cascade, jourPieces, canauxData, invData, invCarte, rendStock, squelette,
+      opDonnees, opDuelBase, opDuelSplit, opDuelHeures, opVitrine, opEquipe, cleOpSuivi, cleRes, cleSt, charger, changerDate, pas, rendre },
   };
 })();
