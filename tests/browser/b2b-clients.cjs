@@ -32,7 +32,7 @@ const PROFILE = { client: 1, jours: 90, aLire: 0, besoins: NEEDS, entreprises: 1
 const UNPAID = { ok: true, tous: true, clients: [{ id: 1, nom: 'Verrerie', resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } } }] };
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
-${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div class="pdb"><div id="sd"></div></div><script>
+${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><div id="sidebar"><div class="sidebar-wrapper"><div class="sidebar-menu">Menu</div></div></div><div id="main"><div id="main-content"><div id="sd"></div></div></div><script>if(innerWidth>1199)document.getElementById('sidebar').classList.add('active')</script><script>
 const LIST=${json(LIST)},RECORDS=${json(RECORDS)},PROFILE=${json(PROFILE)};window.UNPAID=${json(UNPAID)};window.left=[59,28];window.calls=[];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 window.DashTfb={esc,entetes:async()=>({}),adresses:{},fetch:async url=>{const u=new URL(url,'https://panel.test'),p=u.pathname,id=+u.searchParams.get('id');window.calls.push(p+u.search);
@@ -84,6 +84,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             check(await drawer.count() === 0 && await asked() === 0, 'Closed, and no ticket read before');
             await row(1).click(); await page.waitForSelector('.pcl-e-radar'); await page.waitForTimeout(250);
             check(await width() >= Math.min(1280, viewport * 0.94) - 1, 'A large drawer: ' + await width());
+            if (name === 'computer') { await page.setViewportSize({ width: 1366, height: 768 }); const [m, t] = await Promise.all(['.sidebar-wrapper', '.pcl-tir-e'].map(s => page.locator(s).boundingBox())); check(t.x >= m.x + m.width - 1 && t.width > 1000, 'On a laptop the menu does not cover the drawer'); await page.setViewportSize({ width: viewport, height }); }
             check(await page.locator('#pcl-e-x').evaluate(b => b === document.activeElement), 'The keyboard enters the drawer');
             const tiles = Object.fromEntries((await page.locator('#pcl-sec-chiffres .pcl-tuiles > *').evaluateAll(T => T.map(t => [...t.children].map(x => x.textContent.replace(/\s/g, ' '))))).map(([k, v, s]) => [k, [v, s]]));
             equal(tiles, { 'CA 12M': ['18 254 €', '+22 % sur un an'], 'Part du CA B2B': ['91,5 %', 'n° 1 sur 4'], 'Cycle d’achat': ['~ 3 j', tiles['Cycle d’achat'][1]], 'Échu': ['100 €', 'sur 600 € impayés'] }, 'Four figures first');

@@ -237,13 +237,14 @@ function achSansMagasin(string $quoi): array
     return tfaRefusMagasin('Pour ' . $quoi . ', TF Buddy demande un employé, et votre session n’en porte pas : reconnectez-vous.');
 }
 
-/** The photo of a product: an https address on TF Buddy's own host, or a path on this Panel's host; nothing else. */
+/** The photo of a product: an address on TF Buddy's own host, a signed one of its storage at Cloudflare, or a path on this Panel's host; nothing else. */
 function pdtPhotoUrl(mixed $path): ?string
 {
     if (!is_string($path) || ($path = trim($path)) === '') { return null; }
     $host = (string) parse_url(API_BASE_URL, PHP_URL_HOST);
     if (preg_match('#^https?://#i', $path)) {
         $of = strtolower((string) parse_url($path, PHP_URL_HOST));
+        if (preg_match('/^[0-9a-f]{32}\.r2\.cloudflarestorage\.com$/D', $of)) { return preg_match('#^https://[^/\s"\'<>]+/tfbuddy-[^\s"\'<>]+$#iD', $path) ? $path : null; }
         return $of === strtolower($host) || $of === 'tfbuddy.com' || str_ends_with($of, '.tfbuddy.com') ? $path : null;
     }
     return preg_match('#^/?[\w][\w./ -]*$#', $path) && !str_contains($path, '..') ? '/' . ltrim($path, '/') : null;

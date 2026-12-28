@@ -21,12 +21,15 @@ const day = n => new Date(Date.UTC(2026, 11, 28 - n)).toISOString().slice(0, 10)
 const LIST = [offer(203, 'Réveillon', 12, '2026-12-31'), offer(202, 'Réunion du personnel', 10, '2027-01-08'), offer(201, 'Demande sans date', 11, ''),
     ...Array.from({ length: PAST }, (_, i) => offer(200 - i, NAMES[i % 5], [10, 12, 11][i % 3], day(4 + 9 * i))), offer(90, 'Goûter', 12, '2026-05-02', 'conv'), offer(89, 'Journée sportive', 10, '2026-04-02', 'conv')];
 LIST[2].lignes = [];
-const PRODUCTS = [{ id: 1, nom: 'Mini viennoiseries', prixTtc: 1.5, prixHt: 1.42, tva: 6, cout: .42 }, { id: 2, nom: 'Sandwich garni', prixTtc: 4.5, prixHt: 4.25, tva: 6, cout: 1.6 }];
+const PRODUCTS = [{ id: 1, nom: 'Mini viennoiseries', prixTtc: 1.5, prixHt: 1.42, tva: 6, cout: .42, catId: 7, cat: 'Viennoiseries', part: 1 }, { id: 2, nom: 'Sandwich garni', prixTtc: 4.5, prixHt: 4.25, tva: 6, cout: 1.6, catId: 5, cat: 'Sandwichs', part: 1 },
+    { id: 3, nom: 'Café', prixTtc: 2.6, prixHt: 2.45, tva: 6, cout: .3, catId: 2, cat: 'Boissons', part: 1 }, { id: 4, nom: 'Bougie', prixTtc: 1, prixHt: .94, tva: 6, cout: null, catId: 0, cat: '', part: 1 }];
+const DEALS = { promos: [{ id: 5, nom: 'Matin', texte: '− 20 % · tous les jours', type: 'PERCENTAGE_DISCOUNT', valeur: 20, du: null, au: null, p: [], c: [7], x: [] }, { id: 6, nom: 'Finie', texte: '− 50 %', type: 'PERCENTAGE_DISCOUNT', valeur: 50, du: null, au: '2026-12-01', p: [1], c: [], x: [] }],
+    menus: [{ id: 8, nom: 'Menu midi', prix: 6, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 9, nom: 'Trop cher', prix: 60, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 10, nom: 'Inconnu', prix: 3, produits: [{ id: 2, qte: 1 }, { id: 99, qte: 1 }] }] };
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
-${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div class="pdb"><div id="sd" data-shop-name="Gosselies"><div data-sd-screen></div></div></div>
-<script type="application/json" id="sd-config">${json({ screen: 'offers', page: '', shop: 3, csrf: 'x', api: '/api', urls: { clients: '/panel/b2b/clients', particuliers: '/panel/clients/b2c' }, tabs: {}, logo: '' })}</script><script>
-const LIST=${json(LIST)},PRODUCTS=${json(PRODUCTS)},CLIENTS=${json(clients)};{const q=new URLSearchParams(location.search),c=document.getElementById('sd-config');if(q.get('screen')){c.textContent=JSON.stringify({...JSON.parse(c.textContent),screen:q.get('screen'),page:q.get('page')});window.DashClients={racine:(s,o)=>{window.asked=o.client||null;return document.createElement('div');}};}}
+${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><div id="sidebar"><div class="sidebar-wrapper"><div class="sidebar-menu">Menu</div></div></div><div id="main"><div id="main-content"><div id="sd" data-shop-name="Gosselies"><div data-sd-screen></div></div></div></div><script>if(innerWidth>1199)document.getElementById('sidebar').classList.add('active')</script>
+<script type="application/json" id="sd-config">${json({ screen: 'offers', page: '', shop: 3, csrf: 'x', api: '/api', urls: { clients: '/panel/b2b/clients', particuliers: '/panel/clients/b2c' }, tabs: {}, logo: '', shopLogo: 'https://img.test/shop.svg' })}</script><script>
+const LIST=${json(LIST)},PRODUCTS=${json(PRODUCTS)},DEALS=${json(DEALS)},CLIENTS=${json(clients)};{const q=new URLSearchParams(location.search),c=document.getElementById('sd-config');if(q.get('screen')){c.textContent=JSON.stringify({...JSON.parse(c.textContent),screen:q.get('screen'),page:q.get('page')});window.DashClients={racine:(s,o)=>{window.asked=o.client||null;return document.createElement('div');}};}}
 window.writes=[];window.refuse=[];window.ignore=[];window.busy=0;window.most=0;
 window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathname,out=(a,s=200)=>({ok:s<300,status:s,redirected:false,url:String(u),json:async()=>structuredClone(a)});
  if(o&&o.method==='POST'){const b=JSON.parse(o.body);window.writes.push(b);window.most=Math.max(window.most,++window.busy);await new Promise(r=>setTimeout(r,window.slow||0));window.busy--;
@@ -37,6 +40,7 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
   return out({ok:true,id:b.id});}
  if(p.endsWith('/offres-client'))return out({offres:LIST,n:{cours:26,conv:2,arch:0,tout:28},lu:'10:00'});
  if(p.endsWith('/produits'))return out({produits:PRODUCTS});
+ if(p.endsWith('/formules'))return window.noDeals?out({error:'403'},403):out(DEALS);
  if(p.endsWith('/photos')){const q=u.searchParams.get('ids').split(',');(window.asks=window.asks||[]).push(...q);return out({photos:Object.fromEntries(q.map(i=>[i,'https://img.test/'+i+'.svg']))});}
  if(p.endsWith('/email')){const o=LIST.find(x=>x.id===+u.searchParams.get('id')),c=o.client;return out(!c||!c.email?{id:o.id,motif:'le client n’a pas d’adresse e-mail valable'}:{id:o.id,a:c.email,langue:c.langue==='nl'?'Néerlandais':'Français',objet:'Offerte '+o.id,message:'Dag '+c.nom+',\\n\\nHierbij onze offerte.'});}
  if(p.endsWith('/employes'))return out({employes:[{id:7,nom:'Lina'}]});
@@ -124,6 +128,8 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await wide('drawer'); await shot('tiroir');
             // Two halves: what is known of the offer, then the A4 page.
             const halves = async () => { const [l, r, a] = await Promise.all(['#of-g', '#of-a4', '.doc-a4'].map(s => page.locator('.of-tir ' + s).boundingBox())); return { l, r, a }; };
+            const beside = async () => { const [m, t] = await Promise.all(['.sidebar-wrapper', '.pcl-tir'].map(s => page.locator(s).boundingBox())); return t.x >= m.x + m.width - 1; };
+            if (width >= 1200) check(await beside(), 'The menu does not cover the drawer');
             { const { l, r, a } = await halves(); if (width > 1100) { check(Math.abs(l.width - r.width) <= 2 && r.x >= l.x + l.width - 1 && Math.abs(l.y - r.y) <= 1, 'Two equal halves'); check(a.width > 600 && a.width <= 795, 'The page is readable: ' + a.width); } else check(r.y >= l.y + l.height - 1, 'One above the other'); check(a.x >= r.x && a.x + a.width <= r.x + r.width + 1, 'The page fits'); }
             // Sent by e-mail: the address, the language and the message first; then once.
             await page.locator('#of-b-mail').click(); await page.waitForSelector('#of-mail-ok'); equal(await focus(), 'of-mail-ok', 'Ready to leave');
@@ -154,7 +160,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await page.locator('#of-f-nom').inputValue(), 'Petit-déjeuner', 'The draft is kept');
             // The A4 page follows each key, without redrawing the field.
             const sheet = () => page.locator('.of-edit .doc-a4').innerText();
-            check(/BE0000000097/.test(await sheet()), 'The client on the page');
+            check(/BE0000000097/.test(await sheet()), 'The client on the page'); equal(await page.locator('.of-edit .doc__logo').evaluate(e => [e.getAttribute('src'), e.alt]), ['https://img.test/shop.svg', 'Gosselies'], 'The logo of the shop');
             await page.locator('#of-f-cond').evaluate(e => { e.mine = true; }); await page.locator('#of-f-cond').pressSequentially('Acompte'); check(/Acompte/.test(await sheet()) && await page.locator('#of-f-cond').evaluate(e => e.mine && e === document.activeElement), 'As it is typed');
             await page.locator('#of-f-jour').fill('2027-01-15'); check(/15\/01\/2027/.test(await sheet()), 'The day'); await page.locator('#of-f-desc').fill('<i>Buffet</i>'); check(/<i>Buffet<\/i>/.test(await sheet()), 'Escaped');
             check(await page.locator('#of-env').innerText() === 'Créer et envoyer', 'A client with an address: created and sent in one click');
@@ -172,7 +178,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             { const { l, r } = await halves(); if (width > 1100) check(Math.abs(l.width - r.width) <= 2, 'The form and the page side by side'); }
             check(await page.locator('.of-form .table-scroll').evaluate(e => innerWidth < 701 || e.scrollWidth <= e.clientWidth + 1), 'The lines fit');
             const named = async () => (await page.locator('[data-ofc=nom]').boundingBox()).width; check(await named() > 230, 'The product is readable');
-            if (width > 1100) { await page.setViewportSize({ width: 1366, height: 768 }); await wide('1366'); check(await named() > 230 && await page.locator('.of-form .table-scroll').evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'And on a laptop'); await shot('portable'); await page.setViewportSize({ width, height }); } await wide('form with a line'); await shot('ligne');
+            if (width > 1100) { await page.setViewportSize({ width: 1366, height: 768 }); await wide('1366'); check(await beside(), 'The menu does not cover the drawer on a laptop'); check(await named() > 230 && await page.locator('.of-form .table-scroll').evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'And on a laptop'); await shot('portable'); await page.setViewportSize({ width, height }); } await wide('form with a line'); await shot('ligne');
             await page.keyboard.press('Escape'); check(await page.locator('.dash-fen').isVisible(), 'A draft is not lost without asking');
             await page.keyboard.press('Escape'); equal(await page.locator('.dash-fen').count(), 0, 'Escape there keeps the draft'); check(await page.locator('.of-form').isVisible(), 'The form is still open');
             await page.waitForTimeout(50); await page.locator('[data-ofc=qte]').focus(); await page.keyboard.press('Control+A'); await page.keyboard.type('14');
@@ -186,6 +192,32 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 equal(await page.evaluate(() => window.writes.map(w => [w.action, w.id || 0])), [['creer', 0], ['envoyer', 300]], 'Created, then sent');
                 check((refused ? /Offre créée, mais pas envoyée/ : /Offre créée et envoyée à achats@agc\.test/).test(await page.locator('.of-tir :is(.of-ok,.db-err)').innerText()), 'Each one says how it ended');
             }
+            // By category: in the list of products, in the form and on the page, in the order it is saved.
+            await open(); await page.locator('#of-nouvelle').click(); await page.waitForSelector('#of-produits option', { state: 'attached' });
+            equal(await page.locator('#of-produits option').evaluateAll(o => o.map(x => [x.label, x.value])), [['Boissons', 'Café'], ['Sandwichs', 'Sandwich garni'], ['Viennoiseries', 'Mini viennoiseries'], ['', 'Bougie']], 'The list says the category');
+            const add = async nom => { await page.locator('#of-ajout').click(); await page.locator('[data-ofc=nom]').last().fill(nom); await page.locator('.of-lignes').evaluate(e => { e.old = true; }); await page.keyboard.press('Tab'); await page.waitForFunction(n => { const a = document.activeElement; return !document.querySelector('.of-lignes').old && a.dataset.ofc === 'qte' && document.querySelector(`[data-ofl="${a.dataset.ofl}"][data-ofc=nom]`).value === n; }, nom); checks++; };
+            const names = () => page.locator('[data-ofc=nom]').evaluateAll(n => n.map(x => x.value)), cats = s => page.locator(s + ' .of-cat').allInnerTexts();
+            for (const nom of ['Bougie', 'Mini viennoiseries', 'Sandwich garni']) await add(nom);
+            equal(await names(), ['Sandwich garni', 'Mini viennoiseries', 'Bougie'], 'By category, without one last'); equal([await cats('.of-lignes'), await cats('.doc-a4')], [['Sandwichs', 'Viennoiseries', 'Autres'], ['Sandwichs', 'Viennoiseries', 'Autres']], 'Each one named'); check(await page.locator('.of-lignes .of-cat td').first().evaluate(e => getComputedStyle(e).paddingTop === '6px' && ['left', 'start'].includes(getComputedStyle(e).textAlign) && e.getBoundingClientRect().width > 200), 'On the left, above its products');
+            // A menu: only those that hold the product, that are sold here and cheaper than their products.
+            const deal = nom => page.locator('.of-lignes tr', { has: page.locator(`[data-ofc=nom][value="${nom}"]`) }).locator('[data-offormule]'), total = () => page.locator('#of-total').innerText(), values = c => page.locator(`[data-ofc=${c}]`).evaluateAll(n => n.map(x => x.value));
+            equal(await deal('Sandwich garni').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'm8'], 'The menu of the sandwich'); equal(await deal('Mini viennoiseries').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'p5'], 'The promotion of the category, not the one that ended'); equal(await deal('Bougie').count(), 0, 'Nothing for the others');
+            await deal('Sandwich garni').selectOption('m8');
+            equal([await names(), await cats('.of-lignes')], [['Café', 'Sandwich garni', 'Mini viennoiseries', 'Bougie'], ['Boissons', 'Sandwichs', 'Viennoiseries', 'Autres']], 'The rest of the menu is added in its category');
+            check(/8,50/.test(await total()), 'The price of the menu, to the cent: ' + await total()); check(await deal('Sandwich garni').evaluate(e => e === document.activeElement), 'The choice keeps the focus');
+            await page.locator('[data-ofc=qte]').nth(1).fill('10'); await page.keyboard.press('Tab'); await page.waitForFunction(() => /62,50/.test(document.querySelector('#of-total').textContent)); equal(await values('qte'), ['10', '10', '1', '1'], 'Ten menus');
+            await deal('Mini viennoiseries').selectOption('p5'); check(/62,20/.test(await total()), 'Twenty per cent: ' + await total()); await wide('menu'); await shot('menu');
+            if (width > 1100) { await page.setViewportSize({ width: 1366, height: 768 }); await wide('menu 1366'); await shot('menu-portable'); await page.setViewportSize({ width, height }); }
+            await page.locator('[data-oflx]').first().click(); check(/47,20/.test(await total()), 'Without its drink the menu is undone: ' + await total()); await deal('Mini viennoiseries').selectOption(''); check(/47,50/.test(await total()), 'The promotion taken off');
+            await page.locator('#of-f-nom').fill('Midi'); await page.locator('#of-enr').click(); await page.waitForSelector('.of-vue');
+            equal(await page.evaluate(() => window.writes[0].offre.lignes.map(l => [l.idProduit, l.remiseMontant])), [[2, 0], [1, 0], [4, 0]], 'Saved in that order');
+            // An offer opened again: put in order on the screen, its lines not written for that alone.
+            await open(); await page.locator('#of-l-202').click(); await page.waitForSelector('.of-vue .doc-a4 .of-cat'); equal(await cats('.of-vue .doc-a4'), ['Sandwichs', 'Viennoiseries'], 'The offer by category');
+            await page.locator('#of-b-modif').click(); await page.waitForSelector('.of-lignes .of-cat'); equal(await names(), ['Sandwich garni', 'Mini viennoiseries'], 'The form too'); await page.locator('#of-enr').click(); await page.waitForSelector('.of-vue');
+            check(await page.evaluate(() => !('lignes' in window.writes[0].offre)), 'The order alone is not written');
+            // An account that may not read them: the form works without.
+            await page.goto('https://panel.test/'); await page.evaluate(() => { window.noDeals = true; }); await page.waitForSelector('.of-gr'); await page.locator('#of-nouvelle').click(); await add('Sandwich garni'); equal(await page.locator('[data-offormule],.db-err').count(), 0, 'No menu, no error');
+
             // An empty form closes at once; without a name it says so.
             await open(); await page.locator('#of-nouvelle').click(); equal(await focus(), 'of-f-nom', 'The name first');
             await page.locator('#of-enr').click(); check(/nom/.test(await page.locator('.of-tir .db-err').innerText()), 'The reason stands by the button');

@@ -84,6 +84,29 @@ $check($photos('1,2,3,4,5,6,2') === '{"1":"https://img.test/a.webp","2":"https:/
 $check(!in_array('/recipes/71', $api->reads, true), 'No recipe is read for a product that has its photo');
 $check($photos('') === 'null' && $photos(implode(',', range(1, 31))) === 'null' && http_response_code() === 400, 'One product at least, thirty at most');
 
+// 5b. The photos TF Buddy keeps at Cloudflare come with a signed address; another store, or another folder there, is refused.
+$store = 'https://' . str_repeat('0a', 16) . '.r2.cloudflarestorage.com/tfbuddy-production/recipes/72/shop_photo/x.webp?X-Amz-Expires=3600&X-Amz-Signature=ab%2Fc';
+$api->records['/recipes/72'] = ['id' => 72, 'main_photo_path' => '', 'shop_photo_path' => $store];
+$check($photos('2') === json_encode([2 => $store], JSON_UNESCAPED_SLASHES), 'A signed photo: ' . $photos('2'));
+foreach ([str_replace('tfbuddy-production', 'other', $store), str_replace('0a0a', 'evil', $store), str_replace('.com/', '.com.evil.test/', $store), str_replace('https', 'http', $store), $store . '"x'] as $bad) $check(SD\pdtPhotoUrl($bad) === null, 'Refused: ' . $bad);
+
+// 5c. The promotions and the menus: a menu holds whole products and a price; its content is read apart when the list leaves it out.
+$menu = static fn (array $more): array => $more + ['id' => 8, 'name' => 'Menu midi', 'status' => 'ACTIVE', 'activation_mode' => 'AUTOMATIC', 'bundle_promotion' => ['bundle_price' => '6.00'], 'items' => [['id_product' => 2, 'quantity' => 1], ['id_product' => 3, 'quantity' => '2']]];
+$list = '/admin/promotions/bundles?id_shop=3&status=ACTIVE&limit=40';
+$short = $menu(['id' => 9, 'name' => 'Court']); unset($short['items']);
+$api->records = [$list => ['items' => [$menu([]), $short, $menu(['id' => 10, 'activation_mode' => 'VOUCHER_ONLY']), $menu(['id' => 11, 'items' => [['id_product' => 2, 'id_product_portion' => 4, 'quantity' => 1]]]), $menu(['id' => 12, 'valid_to' => '2020-01-01']), $menu(['id' => 13, 'status' => 'DRAFT'])], 'pagination' => []],
+    '/admin/promotions/bundles/9' => ['data' => $menu(['id' => 9, 'name' => 'Court'])],
+    '/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Matin', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => [], 'reward_category_ids' => [7]]]]];
+$deals = SD\ep_offer_deals(3); $content = [['id' => 2, 'qte' => 1.0], ['id' => 3, 'qte' => 2.0]];
+$check($deals['menus'] == [['id' => 8, 'nom' => 'Menu midi', 'prix' => 6.0, 'produits' => $content], ['id' => 9, 'nom' => 'Court', 'prix' => 6.0, 'produits' => $content]], 'The menus: ' . json_encode($deals['menus']));
+$check(count($deals['promos']) === 1 && $deals['promos'][0]['c'] === [7] && $deals['promos'][0]['valeur'] === 20.0, 'The promotions');
+$api->records = []; $deals = SD\ep_offer_deals(3);
+$check($deals['menus'] === [] && $deals['promos'] === [], 'Not allowed to read them: none, and no error');
+
+// 5d. The logo of the shop; none for a shop without one, which keeps that of the network.
+require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
+$check(SD\ShopDashboardScreen::shopLogo(3) === ROOT . '/assets/images/shop-logos/3.png' && SD\ShopDashboardScreen::shopLogo(999) === null, 'The logo of the shop');
+
 // 6. The e-mail: the message shown and the sending are in the language of the client; nothing leaves without an address, a product or a client.
 $sale = static fn (array $client, array $more = []): array => $more + ['id' => 7, 'id_shop' => 3, 'status' => 0, 'active' => 1, 'products' => [['id_product' => 1, 'quantity' => 2, 'unit_price' => 5, 'final_total_price' => 10]],
     'client' => $client + ['id' => 10, 'is_b2b' => 1, 'company_name' => 'AGC', 'email' => 'achats@agc.test', 'locale' => 'nl_BE']];
