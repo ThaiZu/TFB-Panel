@@ -17,7 +17,10 @@ use App\User\Services\ShopDashboard\ShopDashboard;
 $checks = 0;
 $check = static function (bool $ok, string $what) use (&$checks): void { $checks++; if (!$ok) throw new RuntimeException($what); };
 
-/** Each day sells 100 € in 10 tickets in 2026 and 80 € in 10 tickets before; closed on Sundays; nothing before 2025. */
+/**
+ * Each day sells 100 € in 10 tickets in 2026 and 80 € in 10 tickets before; closed on Sundays; nothing before 2025.
+ * These are the takings of the till report (daily and monthly summaries); statistics/sales/kpis says 2 % more, as TF Buddy does.
+ */
 $api = new class extends ApiClient {
     public array $calls = [];
     public array $down = [];
@@ -36,16 +39,33 @@ $api = new class extends ApiClient {
         return ['code' => 200, 'type' => 'application/json', 'data' => str_contains($endpoint, 'products/available') ? [['id' => 1, 'tax_value_percent' => 6], ['id' => 2, 'tax_value_percent' => 6]]
             : ['data' => ['representative_name' => 'Atelier by Test - Exemple']]];
     }
-    private function answer(string $path): array
+    private function takings(string $from, string $to, ?int &$days = 0): int
     {
-        parse_str((string) parse_url($path, PHP_URL_QUERY), $q);
-        if ($this->kpis !== null) return $this->kpis;
         $sum = 0; $days = 0;
-        for ($d = $q['date_from']; $d <= $q['date_to']; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+        for ($d = $from; $d <= $to; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
             if (date('N', strtotime($d)) === '7' || $d < '2025-01-01') continue;
             $days++; $sum += $d >= '2026-01-01' ? 100 : 80;
         }
-        if (str_contains($path, '/kpis')) return ['data' => ['total_sales' => $days ? $sum : null, 'transactions_count' => $days * 10]];
+        return $sum;
+    }
+    private function answer(string $path): array
+    {
+        parse_str((string) parse_url($path, PHP_URL_QUERY), $q);
+        if (str_contains($path, '/daily-summary')) {
+            $z = $this->takings($q['date'], $q['date']);
+            return ['data' => $z > 0 ? ['sales_before_corrections' => (string) $z, 'sales_after_corrections' => $z - 1] : []];
+        }
+        if (str_contains($path, '/monthly-summary')) {
+            $months = [];
+            for ($m = $q['date_from']; $m <= $q['date_to']; $m = date('Y-m', strtotime($m . '-01 +1 month'))) {
+                $z = $this->takings($m . '-01', date('Y-m-t', strtotime($m . '-01')));
+                if ($z > 0) $months[] = ['period' => $m, 'transactions_count' => 1, 'total_sales' => $z - 5, 'sales_before_corrections' => (string) $z];
+            }
+            return ['data' => $months];
+        }
+        if ($this->kpis !== null) return $this->kpis;
+        $sum = $this->takings($q['date_from'], $q['date_to'], $days);
+        if (str_contains($path, '/kpis')) return ['data' => ['total_sales' => $days ? $sum * 1.02 : null, 'transactions_count' => $days * 10]];
         if (!$days) return ['data' => []];
         $line = static fn (int $id, string $cat, float $ttc, float $cost): array => ['product_id' => $id, 'product_name' => 'P' . $id, 'group_name' => 'G', 'category_name' => $cat,
             'sold_qty' => 5, 'sales_value' => $ttc, 'sales_net' => $ttc / 1.06, 'total_cost' => $cost];
@@ -84,7 +104,7 @@ $check($d['total']['n'] === ['ca' => 2500.0, 'tickets' => 250, 'panier' => 10.0]
 $check(((array) $d['total']['e'])['ca'] === [500.0, 25.0] && ((array) $d['total']['e'])['tickets'][1] === 0.0, 'The gaps');
 $check(abs(array_sum(array_map(static fn ($l) => $l['n']['ca'] ?? 0, $d['lignes'])) - 2500) < 0.01 && abs(array_sum(array_map(static fn ($l) => $l['p']['ca'] ?? 0, $d['lignes'])) - 2000) < 0.01, 'The lines add up to the totals');
 $check($d['lignes'][0]['n'] === null && !$d['lignes'][0]['nonLu'] && $d['lignes'][0]['p']['ca'] === 80.0 && ((array) $d['lignes'][0]['e'])['ca'] === [null, null], 'A closed day is empty, neither a zero nor unread');
-$check(count($api->calls) === count(array_unique($api->calls)) && count($api->calls) === 14, 'Each period is read once');
+$check(count($api->calls) === count(array_unique($api->calls)) && count(array_filter($api->calls, static fn ($c) => str_contains($c, 'monthly-summary'))) === 2, 'Each period is read once');
 $ask(['du' => '2026-11-01', 'au' => '2026-11-30', 'cmp' => 'dates', 'par' => 'semaine']);
 $check($api->calls === [], 'What was read is kept');
 
@@ -95,6 +115,13 @@ $check($d['total']['n']['ca'] === 2000.0 && $d['total']['p'] === null && $d['non
 $d = $ask(['du' => '2026-10-01', 'au' => '2026-11-30', 'cmp' => 'sans', 'par' => 'mois']);
 $check(count($d['lignes']) === 2 && $d['lignes'][1]['lib'] === 'Novembre 2026' && $d['total']['p'] === null && !str_contains($d['texte'], 'face'), 'Without comparison');
 $check(array_filter($api->calls, static fn ($c) => str_contains($c, '2025')) === [], 'Without comparison, the year before is not read');
+
+$whole = static fn (array $calls): int => count(array_filter($calls, static fn ($c) => str_contains($c, 'daily-summary')));
+$d = $ask(['du' => '2026-01-01', 'au' => '2026-10-31', 'cmp' => 'jours', 'par' => 'mois']);
+$check($d['nonLues'] === 0 && $d['total']['n']['ca'] === 26100.0 && $d['total']['p']['ca'] === 20880.0 && $whole($api->calls) < 30, 'Months against the same weekdays: the months less a few days');
+$check(abs(array_sum(array_map(static fn ($l) => $l['p']['ca'], $d['lignes'])) - 20880) < 0.01, 'And they still add up');
+$d = $ask(['du' => '2026-01-01', 'au' => '2026-10-31', 'cmp' => 'dates', 'par' => 'mois']);
+$check($d['lignes'][9]['n']['ca'] === 2700.0 && $whole($api->calls) === 0, 'Whole months are read at once');
 
 // 4. By category: the rules of Ventes et marge.
 $d = $ask(['du' => '2026-11-01', 'au' => '2026-11-30', 'cmp' => 'dates', 'par' => 'categorie']);
@@ -112,18 +139,18 @@ foreach ([[$today, $today], ['2026-11-30', '2026-11-01'], ['2026-02-30', '2026-0
 }
 $ask(['du' => '2026-01-01', 'au' => '2026-06-30', 'par' => 'jour']);
 $check(http_response_code() === 400 && $api->calls === [], 'Day by day stops at 62 days');
-$api->down = ['date_from=2026-09-07&date_to=2026-09-13'];
+$api->down = ['date=2026-09-09'];
 $d = $ask(['du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine']);
-$check($d['nonLues'] === 1 && $d['lignes'][1]['nonLu'] && $d['lignes'][1]['n'] === null && !$d['lignes'][0]['nonLu'], 'A line TF Buddy does not give is said unread');
+$check($d['nonLues'] === 1 && $d['lignes'][1]['nonLu'] && $d['lignes'][1]['n']['ca'] === null && !$d['lignes'][0]['nonLu'] && $d['total']['n']['ca'] === 2600.0, 'A line TF Buddy does not give is said unread');
 $_GET = ['type' => 'comparaison-csv', 'du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine'];
 $check(isset(ShopDashboard::handle('GET', '/dashboard/rapports/document')['error']) && http_response_code() === 502, 'No file with a missing line');
 $api->down = [];
 $check($ask(['du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine'])['nonLues'] === 0 && count($api->calls) === 1, 'Read again, only what was missing');
 $api->down = ['/shops/7'];
-$check(isset($ask(['du' => '2026-08-01', 'au' => '2026-08-31'])['error']) && http_response_code() === 502, 'Nothing read: an error, never zeros');
-$check(isset($ask(['du' => '2026-08-01', 'au' => '2026-08-31', 'par' => 'categorie'])['error']) && http_response_code() === 502, 'Same for the categories');
+$check(isset($ask(['du' => '2026-08-04', 'au' => '2026-08-29'])['error']) && http_response_code() === 502, 'Nothing read: an error, never zeros');
+$check(isset($ask(['du' => '2026-08-04', 'au' => '2026-08-29', 'par' => 'categorie'])['error']) && http_response_code() === 502, 'Same for the categories');
 $api->down = []; $api->kpis = ['message' => 'maintenance'];
-$check(isset($ask(['du' => '2026-08-01', 'au' => '2026-08-31'])['error']), 'An answer of another shape is not a zero');
+$check(isset($ask(['du' => '2026-08-04', 'au' => '2026-08-29'])['error']), 'An answer of another shape is not a zero');
 $api->kpis = null;
 
 // 6. The files carry the table of the screen.

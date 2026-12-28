@@ -241,12 +241,15 @@ function monthReports(int $shop, string $from, string $to): ?array
 {
     $to = min($to, date('Y-m'));
     $path = '/shops/' . $shop . '/statistics/monthly-summary?' . http_build_query(['date_from' => $from, 'date_to' => $to]);
-    $R = keptReadings('months', ['m' => [$path, date('Y-m-t', strtotime($to . '-01'))]], static function (array $r): ?array {
-        $out = [];
-        foreach (achListe($r) as $x) { if (is_array($x) && ($m = rptMoisVentes($x)) !== null) { $out[$m['mois']] = $m; } }
-        return $out === [] ? null : $out;
-    });
-    return $R['m'] ?? null;
+    return keptReadings('months', ['m' => [$path, date('Y-m-t', strtotime($to . '-01'))]], static fn (array $r): ?array => monthsOfAnswer($r))['m'] ?? null;
+}
+
+/** What monthReports keeps of an answer; null without any month. */
+function monthsOfAnswer(array $r): ?array
+{
+    $out = [];
+    foreach (achListe($r) as $x) { if (is_array($x) && ($m = rptMoisVentes($x)) !== null) { $out[$m['mois']] = $m; } }
+    return $out === [] ? null : $out;
 }
 
 /** The sales of several periods: name => takings, tickets, products; a period TF Buddy does not give is left out. */
