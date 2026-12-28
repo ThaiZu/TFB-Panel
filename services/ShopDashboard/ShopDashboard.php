@@ -29,7 +29,7 @@ final class ShopDashboard
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
             'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'receipt', 'files',
-            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'marketing'] as $module) {
+            'readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'marketing'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;

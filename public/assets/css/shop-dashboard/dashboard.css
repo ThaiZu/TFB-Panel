@@ -3291,6 +3291,25 @@
 #sd .rpt table.rpt-marge tr.rpt-grp td:first-child{font-size: 11px; letter-spacing: 0.07em; text-transform: uppercase; color: var(--muted);}
 #sd .rpt table.rpt-marge td.rpt-cat{padding-left: 18px;}
 #sd .rpt table.rpt-marge td .sub{display: block;}
+#sd .rpt-outils .field select{max-width: 100%;}
+#sd .rpt-tuiles{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px;}
+#sd .rpt-tuiles .card{margin: 0; padding: 14px 18px;}
+#sd .rpt-tuiles p{margin: 0; font-size: 12px; color: var(--muted);}
+#sd .rpt-tuiles .rpt-tu-v{margin: 5px 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap;}
+#sd .rpt-tuiles .rpt-tu-n{display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; font-variant-numeric: tabular-nums;}
+#sd .rpt-par-l{align-items: center; margin-top: 4px;}
+#sd .rpt-par{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));}
+#sd .rpt-par button{min-width: 84px;}
+#sd .rpt-par button:disabled{color: var(--faint); cursor: not-allowed;}
+#sd .rpt table.rpt-cmp :is(th, td){white-space: nowrap; font-variant-numeric: tabular-nums;}
+#sd .rpt table.rpt-cmp :is(tbody, tfoot) th{padding: 10px 14px; font: inherit; letter-spacing: 0; text-align: left; text-transform: none; color: var(--ink);}
+#sd .rpt table.rpt-cmp tbody th{background: none; border-top: 1px solid var(--row-line);}
+#sd .rpt table.rpt-cmp tfoot :is(th, td){padding: 10px 14px; background: var(--total-line);}
+#sd .rpt table.rpt-cmp .rpt-deb{border-left: 1px solid var(--line);}
+#sd .rpt table.rpt-cmp .rpt-n1{color: var(--muted);}
+#sd .rpt-flux{padding: 6px 8px 6px 16px; font-size: 13px;}
+@media (max-width: 900px){#sd .rpt-tuiles{grid-template-columns: repeat(2, minmax(0, 1fr));}}
+@media (max-width: 560px){#sd .rpt-tuiles .card{padding: 12px 14px;}#sd .rpt-tuiles .rpt-tu-v{font-size: 19px;}#sd .rpt-par{width: 100%;}#sd .rpt-par button{min-width: 0; padding-inline: 4px;}}
 #sd .rpt table.rpt-eff th .rpt-g-col{font: inherit; color: inherit; text-transform: inherit; letter-spacing: inherit; padding: 0; border: 0; background: none; text-decoration: none; cursor: pointer;}
 #sd .rpt table.rpt-eff th .rpt-g-col:hover{color: var(--accent);}
 #sd .rpt table.rpt-eff th.rpt-g-on .rpt-g-col{color: var(--accent); text-decoration: underline; text-underline-offset: 3px;}

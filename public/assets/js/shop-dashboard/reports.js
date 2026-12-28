@@ -21,12 +21,12 @@
   const pl = (n, un, plusieurs) => Math.abs(n) > 1 ? plusieurs : un;
   const JOURS_MAX = 366;
   const ONGLETS = [['jour', 'Jour'], ['mois', 'Mois'], ['periode', 'Période'], ['marge', 'Ventes et marge'], ['efficacite', 'Efficacité'], ['objectifs', 'Objectifs'], ['reseau', 'Réseau']];
-  const CSV = ['jour-csv', 'jour-caisse', 'mois-csv', 'mois-caisse', 'periode-caisse', 'periode-eclate', 'marge-csv', 'marge-xlsx', 'objectifs-csv'];   // se téléchargent
+  const CSV = ['jour-csv', 'jour-caisse', 'mois-csv', 'mois-caisse', 'periode-caisse', 'periode-eclate', 'marge-csv', 'marge-xlsx', 'objectifs-csv', 'comparaison-csv', 'comparaison-xlsx'];   // se téléchargent
   const NIV = { good: 'cai-ok', medium: 'cai-att', medium_bad: 'cai-att', bad: 'cai-ko', no_target: 'cai-faible', no_data: 'cai-faible' };
 
   const st = { shop: null, api: '', el: null, onglet: 'jour', onOnglet: null, aller: null, onChoix: null,
     D: {}, err: {}, lit: {}, msg: null, tele: {}, date: null, mois: null, du: null, au: null, mdu: null, mau: null, omois: null, tard: false,
-    rmois: null, edu: null, eau: null, graphe: null,
+    rmois: null, edu: null, eau: null, graphe: null, cmp: 'dates', par: null, cat: false,
     ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '' };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -48,9 +48,11 @@
     reseau: (m, f) => lire('r|' + m, '/dashboard/rapports/reseau', { mois: m }, f),
     reseauMois: (du, au, f) => lire('rm|' + du + '|' + au, '/dashboard/rapports/reseau/mois', { du, au }, f),
     efficacite: (du, au, f) => lire('e|' + du + '|' + au, '/dashboard/rapports/efficacite', { du, au }, f),
+    periode: (par, f) => lire(cleCmp(par), '/dashboard/rapports/periode', { du: st.du, au: st.au, cmp: st.cmp, par }, f),
     marge: (du, au, f) => lire('g|' + du + '|' + au, '/dashboard/rapports/marge', { du, au }, f),
   };
   function charger(force) {
+    if (st.onglet === 'periode') { return cmpOk()[0] ? Promise.all([R.periode(detail(), force), R.periode('categorie', force)]) : Promise.resolve(); }
     if (st.onglet === 'jour') { return R.jour(st.date, force); }
     if (st.onglet === 'mois') { return R.mois(st.mois, force); }
     if (st.onglet === 'objectifs') { return R.objectifs(st.omois, force); }
@@ -75,7 +77,7 @@
     tfb().then(h => window.DashTfb.fetch(url, { headers: h, credentials: 'same-origin' })).then(r => {
       if (!r.ok) { return r.json().catch(() => ({})).then(j => { throw new Error(j.error || ('erreur ' + r.status)); }); }
       return r.blob().then(b => {
-        const nom = window.DashDoc && window.DashDoc._nomDe ? window.DashDoc._nomDe(r, titre, b.type) : titre + (type === 'marge-xlsx' ? '.xlsx' : '.csv');
+        const nom = window.DashDoc && window.DashDoc._nomDe ? window.DashDoc._nomDe(r, titre, b.type) : titre + (/-xlsx$/.test(type) ? '.xlsx' : '.csv');
         const u = URL.createObjectURL(b);
         if (window.DashDoc && window.DashDoc.telecharger) { window.DashDoc.telecharger(u, nom); } else { const a = document.createElement('a'); a.href = u; a.download = nom; document.body.appendChild(a); a.click(); a.remove(); }
         setTimeout(() => URL.revokeObjectURL(u), 60000);
@@ -231,22 +233,77 @@
     if (jours(du, au) > JOURS_MAX) { return [false, `Une période d’au plus ${JOURS_MAX} jours.`]; }
     return [true, ''];
   }
-  function raccourcis(a, b) {
+  function raccourcis(a, b, entre) {
     const auj = AUJ(), m0 = auj.slice(0, 7), mp = moisDecale(m0, -1);
     const fin = mp + '-' + String(new Date(+mp.slice(0, 4), +mp.slice(5, 7), 0).getDate()).padStart(2, '0');
     const L = [['Ce mois-ci', m0 + '-01', auj], ['Le mois d’avant', mp + '-01', fin], ['Les 7 derniers jours', decaler(auj, -6), auj], ['Cette année', auj.slice(0, 4) + '-01-01', auj]];
-    return `<span class="rpt-racc">${L.map(([l, du, au]) => `<button type="button" class="linklike${st[a] === du && st[b] === au ? ' rpt-on' : ''}" data-act="racc" data-a="${a}" data-b="${b}" data-du="${du}" data-au="${au}">${l}</button>`).join(' · ')}</span>`;
+    return `<span class="rpt-racc">${L.map(([l, du, au]) => `<button type="button" class="linklike${st[a] === du && st[b] === au ? ' rpt-on' : ''}" data-act="racc" data-a="${a}" data-b="${b}" data-du="${du}" data-au="${au}">${l}</button>`).join(entre == null ? ' · ' : entre)}</span>`;
+  }
+  /* Période : les ventes face à la même période un an plus tôt. Le serveur fait les lignes et les écarts. */
+  const JOUR_MAX = 62;
+  const cleCmp = par => ['p', st.du, st.au, st.cmp, par].join('|');
+  /** Les dates du tableau : la journée en cours n'y est pas, une période qui commence aujourd'hui n'a donc rien à montrer. */
+  function cmpOk() {
+    const r = periodeOk(st.du, st.au);
+    return r[0] && st.du === AUJ() ? [false, 'La journée est en cours : choisissez une période qui commence avant aujourd’hui.'] : r;
+  }
+  /** Le détail des ventes : celui qu'on a choisi, sinon selon la longueur de la période. */
+  function detail() {
+    const n = jours(st.du, st.au === AUJ() ? decaler(st.au, -1) : st.au);
+    return st.par && (st.par !== 'jour' || n <= JOUR_MAX) ? st.par : n <= 14 ? 'jour' : n <= JOUR_MAX ? 'semaine' : 'mois';
+  }
+  const signe = (v, t) => (v > 0 ? '+' : v < 0 ? '−' : '') + t.replace(/^−/, '');
+  const ton = v => v > 0 ? 'cai-ok' : v < 0 ? 'cai-ko' : '';
+  const FMT = { eur: fE, q: v => nf(v, v % 1 ? 1 : 0), pct: v => nf(v, 1) + ' %', pt: v => nf(v, 1) + ' pt' };
+  /** Une case : la valeur, celle de N-1, l'écart (e) ou l'écart en % (e%). */
+  function valeur(x, k, quoi, fmt) {
+    const e = x.e && x.e[k], v = quoi === 'e' ? e && e[0] : quoi === 'e%' ? e && e[1] : x[quoi] && x[quoi][k];
+    if (v == null) { return ['—', 'cai-faible']; }
+    return quoi === 'n' ? [FMT[fmt](v), ''] : quoi === 'p' ? [FMT[fmt](v), 'rpt-n1'] : [signe(v, FMT[fmt](v)), ton(v)];
+  }
+  function colonnes(cat, avec) {
+    const L = cat ? [['CA HT', 'ca', 'eur'], ['Quantité', 'qte', 'q'], ['Marge', 'marge', 'pct']] : [['CA TTC', 'ca', 'eur'], ['Tickets', 'tickets', 'q'], ['Panier', 'panier', 'eur']];
+    return L.flatMap(([t, k, f]) => [[t, k, 'n', f]].concat(!avec ? [] : [['N-1', k, 'p', f]].concat(k === 'ca' ? [['Écart', k, 'e', f]] : [], [k === 'marge' ? ['Écart', k, 'e', 'pt'] : ['%', k, 'e%', 'pct']])));
+  }
+  function tableCmp(D) {
+    const cat = D.par === 'categorie', C = colonnes(cat, D.cmp !== 'sans');
+    const cases = x => C.map(([, k, q, f]) => {
+      const [t, cls] = valeur(x, k, q, f);
+      return `<td class="num ${q === 'n' ? 'rpt-deb' : ''} ${cls}">${t}${k === 'ca' && q === 'p' && x.n1Jour ? `<span class="sub">${esc(x.n1Jour)}</span>` : ''}</td>`;
+    }).join('');
+    const par = D.par, sous = x => x.nonLu ? `<span class="sub cai-ko">${par === 'semaine' ? 'pas lue' : 'pas lu'}</span>` : x.sous ? `<span class="sub">${esc(x.sous)}</span>` : '';
+    return carte(`<table class="rpt-cmp"><thead><tr><th scope="col">${{ jour: 'Jour', semaine: 'Semaine', mois: 'Mois', categorie: 'Catégorie' }[D.par]}</th>${C.map(c => `<th scope="col" class="num${c[2] === 'n' ? ' rpt-deb' : ''}">${c[0]}</th>`).join('')}</tr></thead>
+      <tbody>${D.lignes.map(x => `<tr><th scope="row">${esc(x.lib)}${sous(x)}</th>${cases(x)}</tr>`).join('')}</tbody>
+      <tfoot><tr><th scope="row">Total</th>${cases(D.total)}</tr></tfoot></table>`);
+  }
+  function tuilesCmp(T, M) {
+    const avec = st.cmp !== 'sans', attend = !M && st.lit[cleCmp('categorie')];
+    const t = (lib, x, k, f, q) => {
+      const [v] = x ? valeur(x, k, 'n', f) : [attend ? '…' : '—'], [p] = x ? valeur(x, k, 'p', f) : ['—'], [e, cls] = x ? valeur(x, k, q, q === 'e' ? 'pt' : 'pct') : ['', ''];
+      return `<div class="card"><p>${lib}</p><p class="rpt-tu-v">${v}</p>${avec ? `<p class="rpt-tu-n"><span>N-1 ${p}</span><span class="${cls}">${e === '—' ? '' : e}</span></p>` : ''}</div>`;
+    };
+    return `<section class="rpt-tuiles" aria-label="Totaux">${t('CA TTC', T.total, 'ca', 'eur', 'e%')}${t('Tickets', T.total, 'tickets', 'q', 'e%')}${t('Panier moyen', T.total, 'panier', 'eur', 'e%')}${t('Marge', M && M.total, 'marge', 'pct', 'e')}</section>`;
   }
   function pagePeriode() {
-    const [ok, e] = periodeOk(st.du, st.au), P = { du: st.du, au: st.au };
-    const n = ok ? jours(st.du, st.au) : 0;
-    const corps = `<section class="card cai-form rpt-form">
-      <div class="rpt-ligne"><p class="cai-lab">Le flux de caisse d’une période</p>${raccourcis('du', 'au')}</div>
-      <p class="cai-rem">Du ${esc(fJ(st.du))} au ${esc(fJ(st.au))}${ok ? ` · ${n} ${pl(n, 'jour', 'jours')}` : ''}.</p>
-      ${ok ? '' : `<p class="cai-aide cai-ko">${esc(e)}</p>`}
-      <div class="cai-acts rpt-acts">${ok ? btnF('periode-caisse', P, 'Flux de caisse (CSV)', 'Flux de caisse', true) + btnF('periode-eclate', P, 'Répartition des flux (CSV)', 'Répartition des flux de caisse') : ''}</div>
-      <p class="cai-aide">Les deux fichiers de la page « Rapport personnalisé » de TF Buddy, tels quels : le flux de caisse de la période, et le même réparti comme TF Buddy le découpe. Le rapport du jour et celui du mois sont dans leurs onglets.</p></section>`;
-    return tete(choixPeriode('du', 'au')) + corps;
+    const [okFlux] = periodeOk(st.du, st.au), [ok, e] = cmpOk(), P = { du: st.du, au: st.au };
+    const flux = okFlux ? `<section class="cai-barre rpt-flux"><span>Flux de caisse</span><span class="cai-btns">${btnF('periode-caisse', P, 'Flux de caisse (CSV)', 'Flux de caisse')}${btnF('periode-eclate', P, 'Répartition des flux (CSV)', 'Répartition des flux de caisse')}</span></section>` : '';
+    const par = ok ? (st.cat ? 'categorie' : detail()) : '', F = Object.assign({ cmp: st.cmp, par }, P);
+    const barre = `<section class="cai-barre rpt-outils">${raccourcis('du', 'au', ' ')}
+      <label class="field">Comparer à <select data-champ="cmp">${[['dates', 'N-1, mêmes dates'], ['jours', 'N-1, mêmes jours de semaine'], ['sans', 'Sans comparaison']].map(([v, l]) => `<option value="${v}"${v === st.cmp ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      ${ok ? `<span class="cai-btns">${btnF('comparaison-pdf', F, 'PDF', 'Ventes de la période')}${btnF('comparaison-csv', F, 'CSV', 'Ventes')}${btnF('comparaison-xlsx', F, 'Excel', 'Ventes', true)}</span>` : ''}</section>`;
+    const haut = tete(choixPeriode('du', 'au')) + barre;
+    if (!ok) { return haut + `<div class="cai-vide card cai-ko">${esc(e)}</div>` + flux; }
+    const lu = k => { const D = st.D[cleCmp(k)]; return D && D.ok ? D : null; };
+    // Les totaux sont les mêmes pour chaque détail : ils restent pendant qu'un autre détail se lit.
+    const T = lu(detail()) || lu('jour') || lu('semaine') || lu('mois'), [D, vide] = pret(cleCmp(par), 'les ventes de la période');
+    if (!T && !st.cat) { return haut + vide + flux; }
+    const n = jours(st.du, st.au === AUJ() ? decaler(st.au, -1) : st.au), long = n > JOUR_MAX;
+    const seg = `<div class="seg rpt-par" role="group" aria-label="Détail du tableau">${[['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois'], ['categorie', 'Catégorie']].map(([k, l]) => `<button type="button" class="${k === par ? 'is-on' : ''}" aria-pressed="${k === par}" data-act="par" data-v="${k}" data-foc="par-${k}"${k === 'jour' && long ? ` disabled title="${JOUR_MAX} jours au plus"` : ''}>${l}</button>`).join('')}</div>`;
+    const S = D || T, dit = S ? esc(S.texte) + (S.sansAujourdhui ? ' · sans aujourd’hui' : '') + (S.cmp !== 'sans' && !S.nonLues && S.total.n && !S.total.p ? ' · pas de ventes en N-1' : '') : '';
+    const manque = D && D.nonLues ? `<p class="cai-aide cai-ko">TF Buddy n’a pas rendu toutes les ventes. <button type="button" class="linklike" data-act="relire">Relire</button></p>` : '';
+    const note = D && D.par === 'categorie' ? '<p class="cai-aide">Hors TVA. Marge sur les produits au coût connu.</p>' : '';
+    return haut + (T ? tuilesCmp(T, lu('categorie')) : '') + `<div class="rpt-ligne rpt-par-l">${seg}<span class="cai-aide">${dit}</span></div>` + manque
+      + (D ? (D.total.n || D.total.p ? tableCmp(D) : '<div class="cai-vide card">Aucune vente sur la période.</div>') : vide) + note + flux;
   }
   const pc1 = v => v == null ? '—' : nf(v, 1) + ' %';
   function chiffresMarge(t) {
@@ -616,7 +673,8 @@
       case 'tfb-connecter': C.connecter(() => { st.D = {}; st.err = {}; st.msg = null; rendre(); charger(true); }); break;
       case 'pas': { const d = decaler(st.date, +v); if (d <= AUJ()) { st.date = d; st.msg = null; rendre(); R.jour(d); } break; }
       case 'mpas': { const c = a.dataset.champ2, m = moisDecale(st[c], +v); if (m <= AUJ().slice(0, 7)) { st[c] = m; st.msg = null; st.tard = false; rendre(); charger(false); } break; }
-      case 'racc': st[a.dataset.a] = a.dataset.du; st[a.dataset.b] = a.dataset.au; st.msg = null; rendre(); charger(false); break;
+      case 'par': st.cat = v === 'categorie'; if (!st.cat) { st.par = v; } st.msg = null; rendre(); charger(false); break;
+      case 'racc': st[a.dataset.a] = a.dataset.du; if (a.dataset.a === 'du') { st.par = null; } st[a.dataset.b] = a.dataset.au; st.msg = null; rendre(); charger(false); break;
       case 'tard': st.tard = true; rendre(); break;
       case 'graphe': {
         st.graphe = a.dataset.v && a.dataset.v !== st.graphe ? a.dataset.v : null; rendre(); grapheLire();
@@ -674,6 +732,8 @@
     if (c === 'date') { if (/^\d{4}-\d{2}-\d{2}$/.test(val) && val <= AUJ()) { st.date = val; st.msg = null; rendre(); R.jour(val); } else { refuse(st.date, val > AUJ() ? 'pas de rapport pour un jour futur : le jour montré reste le ' + fJ(st.date) + '.' : 'date illisible : le jour montré reste le ' + fJ(st.date) + '.'); } return; }
     if (c === 'edu' || c === 'eau') { if (/^\d{4}-\d{2}$/.test(val)) { st[c] = val; st.msg = null; rendre(); charger(false); } return; }
     if (c === 'mois' || c === 'omois' || c === 'rmois') { if (/^\d{4}-\d{2}$/.test(val) && val <= AUJ().slice(0, 7)) { st[c] = val; st.msg = null; st.tard = false; rendre(); charger(false); } else { refuse(st[c], (val > AUJ().slice(0, 7) ? 'pas de rapport pour un mois futur' : 'mois illisible') + ' : le mois montré reste ' + fM(st[c]) + '.'); } return; }
+    if (c === 'cmp') { st.cmp = val; st.msg = null; rendre(); charger(false); return; }
+    if (c === 'du' || c === 'au') { st.par = null; }
     if (['du', 'au', 'mdu', 'mau'].includes(c)) { if (/^\d{4}-\d{2}-\d{2}$/.test(val)) { st[c] = val; st.msg = null; rendre(); charger(false); } }
   }
 
@@ -683,9 +743,9 @@
       st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || st.onOnglet; st.aller = o.aller || st.aller; st.onChoix = o.onChoix || st.onChoix;
       const neuf = !st.el || st.shop !== String(shop);
       if (neuf) {
-        const a = AUJ();
-        Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, tele: {}, tard: false, ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '',
-          date: a, mois: a.slice(0, 7), du: a.slice(0, 7) + '-01', au: a, mdu: a.slice(0, 7) + '-01', mau: a, omois: a.slice(0, 7),
+        const a = AUJ(), avant = moisDecale(a.slice(0, 7), -1), premier = a.slice(8) === '01';   // le 1er du mois : le mois d'avant, celui-ci n'a rien encore
+        Object.assign(st, { cmp: 'dates', par: null, cat: false, shop: String(shop), D: {}, err: {}, lit: {}, msg: null, tele: {}, tard: false, ch: { s: [], c: [], p: [] }, jour: false, prix: true, dd: null, ddq: '',
+          date: a, mois: a.slice(0, 7), du: (premier ? avant : a.slice(0, 7)) + '-01', au: premier ? decaler(a, -1) : a, mdu: a.slice(0, 7) + '-01', mau: a, omois: a.slice(0, 7),
           rmois: a.slice(0, 7), edu: a.slice(0, 4) + '-01', eau: a.slice(0, 7) });
         st.el = document.createElement('div'); st.el.className = 'rpt-module';
         st.el.addEventListener('click', geste); st.el.addEventListener('change', saisie); st.el.addEventListener('input', cherche);
