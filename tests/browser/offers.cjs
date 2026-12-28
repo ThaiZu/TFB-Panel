@@ -10,9 +10,9 @@ const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const NOW = '2026-12-28T10:00:00Z', PAST = 23;
 const NAMES = ['Petit-déjeuner réunion', 'Anniversaire', 'Buffet de fin d’année', 'Plateaux conseil', 'Communion'];
 const clients = {
-    10: { id: 10, b2b: true, nom: 'SA AGC GLASS EUROPE', contact: '', tva: 'BE0413638187', rue: 'Avenue Jean Monnet 4', cp: '1348', ville: 'Louvain-la-Neuve', email: 'achats@agc.test', tel: '' },
-    11: { id: 11, b2b: true, nom: 'Cabinet <b>', contact: '', tva: '', rue: 'Rue du Bois 1', cp: '6041', ville: 'Gosselies', email: '', tel: '' },
-    12: { id: 12, b2b: false, nom: 'Camille Dupont', contact: '', tva: '', rue: '', cp: '', ville: 'Gosselies', email: 'camille@test.test', tel: '' },
+    10: { id: 10, b2b: true, nom: 'SA AGC GLASS EUROPE', contact: '', tva: 'BE0413638187', rue: 'Avenue Jean Monnet 4', cp: '1348', ville: 'Louvain-la-Neuve', email: 'achats@agc.test', tel: '', langue: 'nl' },
+    11: { id: 11, b2b: true, nom: 'Cabinet <b>', contact: '', tva: '', rue: 'Rue du Bois 1', cp: '6041', ville: 'Gosselies', email: '', tel: '', langue: '' },
+    12: { id: 12, b2b: false, nom: 'Camille Dupont', contact: '', tva: '', rue: '', cp: '', ville: 'Gosselies', email: 'camille@test.test', tel: '', langue: 'fr' },
 };
 const line = (idProduit, nom, qte, pu) => ({ idProduit, nom, qte, pu, remiseValeur: null, remiseMontant: 0, remiseType: null, total: qte * pu, totalNet: qte * pu / 1.06, tva: 6, puNet: pu / 1.06 });
 const offer = (id, nom, client, jour, etat = 'cours', more) => { const lignes = [line(1, 'Mini viennoiseries', 20 + id % 7, 1.5), line(2, 'Sandwich garni', 10, 4.5)], t = lignes.reduce((s, l) => s + l.total, 0); return { id, shop: 3, nom, description: '', client: clients[client] || null, retrait: id % 3 > 0,
@@ -31,12 +31,14 @@ window.writes=[];window.refuse=[];window.ignore=[];window.busy=0;window.most=0;
 window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathname,out=(a,s=200)=>({ok:s<300,status:s,redirected:false,url:String(u),json:async()=>structuredClone(a)});
  if(o&&o.method==='POST'){const b=JSON.parse(o.body);window.writes.push(b);window.most=Math.max(window.most,++window.busy);await new Promise(r=>setTimeout(r,window.slow||0));window.busy--;
   if(b.ids){const faites=[],refus=[];for(const id of b.ids){if(window.refuse.includes(id)){refus.push({id,motif:'HTTP 403'});continue;}if(!window.ignore.includes(id))LIST.find(x=>x.id===id).etat=b.action==='archiver'?'arch':'cours';faites.push(id);}return out({ok:true,faites,refus});}
+  if(b.action==='envoyer')return window.noMail?out({error:'TF Buddy n’a pas envoyé l’e-mail (HTTP 500).'},502):out({ok:true,id:b.id,a:(LIST.find(x=>x.id===b.id).client||{}).email});
   if(b.action==='archiver')LIST.find(x=>x.id===b.id).etat='arch';
   if(b.action==='creer'){const n={...structuredClone(LIST[0]),id:300,nom:b.offre.nom,jour:b.offre.jour,client:CLIENTS[b.offre.clientId]||null};LIST.unshift(n);return out({ok:true,id:300,offre:n});}
   return out({ok:true,id:b.id});}
  if(p.endsWith('/offres-client'))return out({offres:LIST,n:{cours:26,conv:2,arch:0,tout:28},lu:'10:00'});
  if(p.endsWith('/produits'))return out({produits:PRODUCTS});
- if(p.endsWith('/photos'))return window.noPhotos?out({error:'x'},502):out({photos:{1:'https://img.test/1.svg',2:'https://img.test/2.svg'}});
+ if(p.endsWith('/photos')){const q=u.searchParams.get('ids').split(',');(window.asks=window.asks||[]).push(...q);return out({photos:Object.fromEntries(q.map(i=>[i,'https://img.test/'+i+'.svg']))});}
+ if(p.endsWith('/email')){const o=LIST.find(x=>x.id===+u.searchParams.get('id')),c=o.client;return out(!c||!c.email?{id:o.id,motif:'le client n’a pas d’adresse e-mail valable'}:{id:o.id,a:c.email,langue:c.langue==='nl'?'Néerlandais':'Français',objet:'Offerte '+o.id,message:'Dag '+c.nom+',\\n\\nHierbij onze offerte.'});}
  if(p.endsWith('/employes'))return out({employes:[{id:7,nom:'Lina'}]});
  if(p.endsWith('/clients')){const id=u.searchParams.get('id');if(id)return CLIENTS[id]?out({client:CLIENTS[id]}):out({error:'fiche illisible'},502);return out({clients:Object.values(CLIENTS).filter(c=>c.b2b===(u.searchParams.get('type')==='b2b')).map(({id,nom,b2b,ville,tva})=>({id,nom,b2b,ville,tva}))});}
  return out({error:'route'},404);};
@@ -120,6 +122,16 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const card = page.locator('.of-tir [data-offiche]');
             equal([await card.getAttribute('href'), await card.getAttribute('target')], ['/panel/b2b/clients?client=10', '_blank'], 'The record of a company');
             await wide('drawer'); await shot('tiroir');
+            // Two halves: what is known of the offer, then the A4 page.
+            const halves = async () => { const [l, r, a] = await Promise.all(['#of-g', '#of-a4', '.doc-a4'].map(s => page.locator('.of-tir ' + s).boundingBox())); return { l, r, a }; };
+            { const { l, r, a } = await halves(); if (width > 1100) { check(Math.abs(l.width - r.width) <= 2 && r.x >= l.x + l.width - 1 && Math.abs(l.y - r.y) <= 1, 'Two equal halves'); check(a.width > 600 && a.width <= 795, 'The page is readable: ' + a.width); } else check(r.y >= l.y + l.height - 1, 'One above the other'); check(a.x >= r.x && a.x + a.width <= r.x + r.width + 1, 'The page fits'); }
+            // Sent by e-mail: the address, the language and the message first; then once.
+            await page.locator('#of-b-mail').click(); await page.waitForSelector('#of-mail-ok'); equal(await focus(), 'of-mail-ok', 'Ready to leave');
+            check(/achats@agc\.test[\s\S]*Néerlandais[\s\S]*Offerte 202[\s\S]*Dag SA AGC/.test(await page.locator('.of-mail').innerText()), 'What leaves, and to whom'); equal(await page.evaluate(() => window.writes.length), 0, 'Nothing has left yet');
+            await wide('e-mail'); await shot('email');
+            await page.evaluate(() => { window.noMail = true; }); await page.locator('#of-mail-ok').click(); await page.waitForSelector('.of-tir .db-err'); check(await page.locator('#of-mail-ok').isEnabled(), 'Refused: it can be tried again');
+            await page.evaluate(() => { window.noMail = false; window.writes = []; }); await page.locator('#of-mail-ok').click(); await page.waitForSelector('.of-tir .of-ok');
+            equal(await page.evaluate(() => window.writes), [{ action: 'envoyer', id: 202 }], 'Sent once'); check(/achats@agc\.test/.test(await page.locator('.of-tir .of-ok').innerText()), 'To whom');
             await page.locator('#of-pas-1').click(); equal(await card.getAttribute('href'), '/panel/clients/b2c?client=12', 'The record of a private client');
             await page.locator('#of-b-conv').click(); equal(await focus(), 'of-conv-quand', 'Converting starts with the date'); await shot('convertir');
             for (let i = 0; i < 25; i++) await page.keyboard.press('Tab');
@@ -140,6 +152,12 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.locator('.of-tir [data-offiche]').click(); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
             await page.waitForFunction(() => /BE0000000097/.test(document.querySelector('.of-avant').textContent));
             equal(await page.locator('#of-f-nom').inputValue(), 'Petit-déjeuner', 'The draft is kept');
+            // The A4 page follows each key, without redrawing the field.
+            const sheet = () => page.locator('.of-edit .doc-a4').innerText();
+            check(/BE0000000097/.test(await sheet()), 'The client on the page');
+            await page.locator('#of-f-cond').evaluate(e => { e.mine = true; }); await page.locator('#of-f-cond').pressSequentially('Acompte'); check(/Acompte/.test(await sheet()) && await page.locator('#of-f-cond').evaluate(e => e.mine && e === document.activeElement), 'As it is typed');
+            await page.locator('#of-f-jour').fill('2027-01-15'); check(/15\/01\/2027/.test(await sheet()), 'The day'); await page.locator('#of-f-desc').fill('<i>Buffet</i>'); check(/<i>Buffet<\/i>/.test(await sheet()), 'Escaped');
+            check(await page.locator('#of-env').innerText() === 'Créer et envoyer', 'A client with an address: created and sent in one click');
             // Another client: chosen, then the date.
             await page.locator('#of-clix').click(); await page.locator('[data-ofcli="11"]').click(); equal(await focus(), 'of-f-jour', 'Then the date');
             await page.waitForFunction(() => /il manque la TVA/.test(document.querySelector('.of-avant').textContent)); checks++;
@@ -147,14 +165,27 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             // A product, then its quantity; the click that ends the typing still counts.
             await page.locator('#of-ajout').click(); await page.locator('[data-ofc=nom]').fill('Sandwich garni'); await page.locator('[data-ofc=nom]').press('Tab');
             await page.waitForFunction(() => document.activeElement.dataset.ofc === 'qte'); checks++;
-            check(await page.locator('.of-lignes .of-ph').count() === 1, 'The photo of the chosen product');
-            await page.locator('[data-ofc=qte]').fill('12'); await wide('form with a line'); await shot('ligne');
+            await page.waitForSelector('.of-lignes .of-ph'); check(await page.locator('.of-lignes .of-ph').count() === 1 && await page.evaluate(() => document.activeElement.dataset.ofc === 'qte'), 'The photo of the chosen product, without losing the field');
+            await page.locator('[data-ofc=qte]').fill('12'); check(/54,00/.test(await sheet()) && /54,00/.test(await page.locator('#of-total').innerText()), 'The total before leaving the field'); check(/54,00/.test(await page.locator('.of-l-t').innerText()) && /31,/.test(await page.locator('.of-l-m').innerText()) && /31,/.test(await page.locator('.of-bas').innerText()), 'The line and the margin too');
+            await page.waitForFunction(() => document.querySelector('.of-edit .doc-a4 .of-ph')); checks++; equal(await page.evaluate(() => window.asks.filter(i => i === '2').length), 1, 'Each photo is asked for once');
+            equal(await page.locator('#of-env').count(), 0, 'Without an address, nothing to send');
+            { const { l, r } = await halves(); if (width > 1100) check(Math.abs(l.width - r.width) <= 2, 'The form and the page side by side'); }
+            check(await page.locator('.of-form .table-scroll').evaluate(e => innerWidth < 701 || e.scrollWidth <= e.clientWidth + 1), 'The lines fit');
+            const named = async () => (await page.locator('[data-ofc=nom]').boundingBox()).width; check(await named() > 230, 'The product is readable');
+            if (width > 1100) { await page.setViewportSize({ width: 1366, height: 768 }); await wide('1366'); check(await named() > 230 && await page.locator('.of-form .table-scroll').evaluate(e => e.scrollWidth <= e.clientWidth + 1), 'And on a laptop'); await shot('portable'); await page.setViewportSize({ width, height }); } await wide('form with a line'); await shot('ligne');
             await page.keyboard.press('Escape'); check(await page.locator('.dash-fen').isVisible(), 'A draft is not lost without asking');
             await page.keyboard.press('Escape'); equal(await page.locator('.dash-fen').count(), 0, 'Escape there keeps the draft'); check(await page.locator('.of-form').isVisible(), 'The form is still open');
             await page.waitForTimeout(50); await page.locator('[data-ofc=qte]').focus(); await page.keyboard.press('Control+A'); await page.keyboard.type('14');
             const b = await page.locator('#of-enr').boundingBox(); await page.mouse.click(b.x + 8, b.y + 8);
             await page.waitForSelector('.of-vue');
             equal(await page.evaluate(() => [window.writes[0].action, window.writes[0].offre.clientId, window.writes[0].offre.lignes[0].qte]), ['creer', 11, 14], 'Saved in one click, with the last quantity');
+            // Created and sent; or created, and the e-mail refused.
+            for (const refused of [false, true]) {
+                await open({ vue: 'offres', id: { offre: { client: { id: 10, nom: 'AGC', b2b: true }, lignes: [{ idProduit: 1, nom: 'Mini viennoiseries', qte: 3, pu: 1.5 }] } } });
+                await page.evaluate(r => { window.noMail = r; }, refused); await page.locator('#of-env').waitFor(); await page.locator('#of-f-nom').fill('Café'); await page.locator('#of-env').click(); await page.waitForSelector('.of-vue');
+                equal(await page.evaluate(() => window.writes.map(w => [w.action, w.id || 0])), [['creer', 0], ['envoyer', 300]], 'Created, then sent');
+                check((refused ? /Offre créée, mais pas envoyée/ : /Offre créée et envoyée à achats@agc\.test/).test(await page.locator('.of-tir :is(.of-ok,.db-err)').innerText()), 'Each one says how it ended');
+            }
             // An empty form closes at once; without a name it says so.
             await open(); await page.locator('#of-nouvelle').click(); equal(await focus(), 'of-f-nom', 'The name first');
             await page.locator('#of-enr').click(); check(/nom/.test(await page.locator('.of-tir .db-err').innerText()), 'The reason stands by the button');
