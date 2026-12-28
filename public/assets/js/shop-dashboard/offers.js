@@ -1,32 +1,41 @@
-/* Offers: list, detail with margin, form.
+/* Offers: four groups, a full-width list, and one large drawer for an offer or its form.
    Ported from the shop dashboard (consultant_BO: panel/public/dashboard/offres.js); panel.js gives it its connection. */
 (function () {
   'use strict';
 
   const ETATS = { cours: 'en cours', conv: 'convertie', arch: 'archivée' };
-  const ONGLETS = [['cours', 'En cours'], ['conv', 'Converties'], ['arch', 'Archivées'], ['tout', 'Toutes']];
+  /** The groups of the list. « Passées »: still open in TF Buddy although the day of the event is over. */
+  const ONGLETS = [['cours', 'En cours'], ['pass', 'Passées'], ['conv', 'Converties'], ['arch', 'Archivées']];
+  const VIDES = { cours: 'Aucune offre en cours.', pass: 'Aucune offre passée.', conv: 'Aucune offre convertie.', arch: 'Aucune offre archivée.' };
+  const LOT = 10;       // offers per call (OC_LOT, services/ShopDashboard/offers.php)
   const nf2 = new Intl.NumberFormat('fr-BE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const eur = v => (v == null || isNaN(v)) ? '—' : nf2.format(v).replace(/[  ]/g, ' ') + ' €';
   const nq = v => (v == null || isNaN(v)) ? '' : (Math.round(v) === v ? String(v) : String(v).replace('.', ','));
   const esc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   const auj = () => { const t = new Date(); return t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0'); };
   const dFr = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : (s || '—');
-  const dCourt = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(8, 10) + '/' + s.slice(5, 7) : (s || '—');
-  const hCourt = s => /\d{2}:\d{2}/.test(s || '') ? s.match(/(\d{2}:\d{2})/)[1] : '';
+  /** A day in the list: with its weekday this year, with its year otherwise. */
+  const dListe = s => { if (!datee(s)) { return '—'; } const [a, m, j] = s.split('-').map(Number); return a === new Date().getFullYear() || s >= auj() ? new Date(a, m - 1, j).toLocaleDateString('fr-BE', { weekday: 'short', day: '2-digit', month: '2-digit' }) + (a !== new Date().getFullYear() ? '/' + a : '') : dFr(s); };
+  const datee = s => /^(?!0000)\d{4}-\d{2}-\d{2}$/.test(s || '');
   const lireNombre = t => { const s = String(t == null ? '' : t).trim().replace(/[\s  €]/g, '').replace(',', '.'); if (s === '') { return null; } const v = parseFloat(s); return isNaN(v) ? undefined : v; };
   const ico = d => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"></path></svg>`;
-  const I = { plus: 'M12 5v14M5 12h14', pdf: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M12 18v-6M9 15l3 3 3-3', panier: 'M6 6h15l-1.5 9h-12zM6 6L5 3H2M9 20a1 1 0 1 0 0-.01M18 20a1 1 0 1 0 0-.01', chercher: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.2-5.2' };
+  const I = { plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6L6 18', g: 'M15 5l-7 7 7 7', d: 'M9 5l7 7-7 7', chercher: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5.2-5.2' };
 
   const st = {
     shop: null, api: '', nomShop: '', el: null, onCompte: null,
     liste: null, n: null, lu: null, err: null, charge: false,
     onglet: 'cours', q: '', sel: null,
     mode: null,           // null | 'edit' | 'conv' | 'suppr'
+    hors: new Set(),      // « Passées »: the offers unticked, left out of the archiving
+    lot: null,            // {fait, total, action}: several offers being archived, or put back
+    fiche: false,         // the record of a client was opened: read it again when this page comes back
+    entre: false, vers: null,   // the drawer slides in once; where the focus goes at the next drawing
     form: null,           // le brouillon de l'offre (nouvelle ou modifiée)
     conv: null,           // {retrait, employe}
     msg: null,            // {ok, texte}
     occupe: false,
     produits: null, prodErr: null, employes: null, empErr: null,
+    photos: null,         // {produit: adresse}, celles de la boutique en ligne
     seuils: { ko: 1.67, att: 2.5, food: 40 },   // ceux de « Recette & marge », relus avec les produits
     cli: { type: 'particulier', q: '', l: null, err: null, enCours: false },
     aller: null,          // le dashboard : aller('boite', intention)
@@ -41,10 +50,9 @@
   const ecrire = corps => appel(st.api + '/exploitation/offres-client', { method: 'POST', body: JSON.stringify(corps) });
   function charger(frais) {
     st.charge = true; st.err = null; rendre();
-    lire('/exploitation/offres-client', frais ? { frais: 1 } : null).then(d => {
+    return lire('/exploitation/offres-client', frais ? { frais: 1 } : null).then(d => {
       st.liste = d.offres || []; st.n = d.n || null; st.lu = d.lu || null;
-      if (st.sel != null && !st.liste.some(o => o.id === st.sel)) { st.sel = null; }
-      if (st.sel == null) { const v = visibles(); st.sel = v.length ? v[0].id : null; }
+      if (st.sel != null && !st.liste.some(o => o.id === st.sel)) { st.sel = null; if (st.mode !== 'edit') { st.mode = null; } }
       if (st.onCompte) { st.onCompte(st.n ? st.n.cours : null); }
     }).catch(e => { st.err = e.message; }).finally(() => { st.charge = false; rendre(); });
   }
@@ -54,11 +62,26 @@
     lire('/exploitation/promos-magasin/produits').then(d => { st.produits = (d.produits || []).filter(p => p.id > 0).sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); st.prodErr = null; if (d.seuils) { st.seuils = d.seuils; } })
       .catch(e => { st.prodErr = e.message; }).finally(rendre);
   }
+  /** The photos of the online shop. Without them the offer is simply shown without photo. */
+  function chargerPhotos() {
+    if (st.photos) { return; }
+    st.photos = {};
+    lire('/exploitation/offres-client/photos').then(d => { st.photos = d.photos || {}; rendre(); }).catch(() => {});
+  }
+  const photo = id => { const u = (st.photos || {})[id]; return u ? `<img class="of-ph" src="${esc(u)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ''; };
   function chargerEmployes() {
     if (st.employes || st.empErr === '…') { return; }
     st.empErr = '…';
     lire('/exploitation/offres-client/employes').then(d => { st.employes = d.employes || []; st.empErr = null; })
       .catch(e => { st.empErr = e.message; }).finally(rendre);
+  }
+  /** The client of the form as its record says it: the page that prepared the offer only knows its name. */
+  function lireClient() {
+    const c = st.form && st.form.client;
+    if (!c) { return; }
+    c.lecture = true; c.err = null;
+    lire('/exploitation/promos-magasin/clients', { id: c.id }).then(d => { Object.assign(c, d.client, { lu: true }); })
+      .catch(e => { c.err = e.message; }).finally(() => { c.lecture = false; rendre(); });
   }
   let tCli = null;
   function chercherClients() {
@@ -75,44 +98,40 @@
 
   /* --- ce qui se voit ------------------------------------------------------------------------------------------- */
   const offre = id => (st.liste || []).find(o => o.id === id) || null;
+  const groupe = o => o.etat === 'cours' && datee(o.jour) && o.jour < auj() ? 'pass' : o.etat;
+  const cherche = () => st.q.trim() !== '';
+  /** The offers of the chosen group; a search looks through all of them. The next event first, the others from the latest. */
   function visibles() {
-    const q = st.q.trim().toLowerCase();
-    return (st.liste || []).filter(o => (st.onglet === 'tout' || o.etat === st.onglet) && (!q
-      || [String(o.id), o.nom, o.description, o.client ? o.client.nom : '', ...(o.lignes || []).map(l => l.nom)].join(' ').toLowerCase().includes(q)));
+    const q = st.q.trim().toLowerCase(), suite = o => datee(o.jour) ? o.jour : '9999';
+    const L = (st.liste || []).filter(o => q ? [String(o.id), o.nom, o.description, o.client ? o.client.nom : '', ...(o.lignes || []).map(l => l.nom)].join(' ').toLowerCase().includes(q) : groupe(o) === st.onglet);
+    if (q || st.onglet === 'conv' || st.onglet === 'arch') { return L; }
+    return L.sort((a, b) => st.onglet === 'pass' ? b.jour.localeCompare(a.jour) : suite(a).localeCompare(suite(b)));
   }
-  const lieu = o => o.retrait ? 'retrait en magasin' : 'livraison' + (o.livraison && (o.livraison.cp || o.livraison.ville) ? ' · ' + [o.livraison.cp, o.livraison.ville].filter(Boolean).join(' ') : '');
-  const etat = o => `<span class="of-etat ${o.etat}">${ETATS[o.etat] || o.etat}</span>`;
+  const cochees = () => (st.liste || []).filter(o => groupe(o) === 'pass' && !st.hors.has(o.id)).map(o => o.id);
+  const lieu = o => o.retrait ? 'retrait en magasin' : 'livraison' + (o.livraison && (o.livraison.cp || o.livraison.ville) ? ' ' + [o.livraison.cp, o.livraison.ville].filter(Boolean).join(' ') : '');
+  const etat = o => { const g = groupe(o); return `<span class="of-etat ${g}">${g === 'pass' ? 'événement passé' : ETATS[g] || g}</span>`; };
+  /** The record of the client, in another tab: the offer being written stays as it is. */
+  const lienFiche = c => { const a = (window.DashTfb.adresses || {})[c.b2b ? 'clients' : 'particuliers']; return a && c.id ? `<a class="of-lien" href="${esc(a)}?client=${+c.id}" target="_blank" rel="noopener" data-offiche="1">Fiche client</a>` : ''; };
 
-  function kpis() {
-    const L = st.liste || [];
-    const som = e => L.filter(o => o.etat === e).reduce((t, o) => t + (o.total || 0), 0);
-    const nb = e => L.filter(o => o.etat === e).length;
-    const faites = nb('conv') + nb('cours') + nb('arch');
-    const datee = o => o.etat === 'cours' && /^\d{4}-\d{2}-\d{2}$/.test(o.jour);
-    const prochain = L.filter(o => datee(o) && o.jour >= auj()).sort((a, b) => a.jour.localeCompare(b.jour))[0];
-    const A = [], b = (o, sig, txt, titre) => A.push(`<button type="button" class="btn btn--sm of-res-b" data-ofac="${o.id}" title="${esc(titre)}"><i class="of-pt of-pt--${sig}" aria-hidden="true"></i><span class="of-res-j">n° ${o.id}</span>${txt}</button>`);
-    L.filter(o => datee(o) && o.jour < auj()).sort((x, y) => x.jour.localeCompare(y.jour))
-      .forEach(o => b(o, 'stop', `événement passé le ${dCourt(o.jour)} : à convertir ou à archiver`, 'Ouvrir l’offre : « Convertir en commande » ou « Archiver »'));
-    if (prochain) { b(prochain, 'prize', `${esc(prochain.nom)} : événement le ${dCourt(prochain.jour)}, à convertir en commande`, 'Le prochain événement d’une offre en cours : ouvrir l’offre'); }
-    L.filter(o => o.etat === 'cours' && (!o.client || !(o.lignes || []).length))
-      .forEach(o => b(o, 'prize', !o.client ? 'pas de client : pas de PDF' : 'pas de produit : pas de PDF', 'Ouvrir l’offre : « Modifier »'));
-    const l2 = A.length ? `<div class="of-res-l2" role="region" aria-label="À corriger"><span class="of-res-t">À corriger</span><span class="of-res-l">${A.join('')}</span></div>`
-      : `<div class="of-res-l2"><p class="of-res-ok">${nb('cours') ? 'Rien à corriger : aucune offre en cours n’attend un geste.' : 'Rien à corriger : aucune offre en cours.'}</p></div>`;
-    return `<section class="of-res" aria-label="Résumé des offres"><div class="of-res-l1">
-        <div class="of-res-v"><span class="of-res-kv">${eur(som('cours'))}</span></div>
-        <div class="of-res-q">${nb('cours')} offre${nb('cours') > 1 ? 's' : ''} en cours<span>envoyées ou à envoyer, dans TF Buddy</span></div>
-        <div class="of-res-c of-res-sep">${nb('conv')} converti${nb('conv') > 1 ? 'es' : 'e'} en commande · ${eur(som('conv'))}<span>taux de conversion ${faites ? Math.round(100 * nb('conv') / faites) + ' %' : '—'} : ${nb('conv')} sur ${faites} offre${faites > 1 ? 's' : ''}</span></div></div>${l2}</section>`;
+  /** The four groups: what they hold, what they are worth, and the way to see them. */
+  function groupes() {
+    return `<div class="of-gr" role="group" aria-label="Offres">${ONGLETS.map(([k, l]) => {
+      const L = (st.liste || []).filter(o => groupe(o) === k), on = !cherche() && st.onglet === k;
+      return `<button type="button" id="of-g-${k}" class="of-gr-b${on ? ' is-on' : ''}" data-ofong="${k}" aria-pressed="${on}"><span>${l}</span><b>${L.length}</b><small>${eur(L.reduce((t, o) => t + (o.total || 0), 0))}</small></button>`;
+    }).join('')}</div>`;
   }
 
   function liste() {
-    const v = visibles();
-    const lignes = v.map(o => `<tr data-ofsel="${o.id}"${o.id === st.sel ? ' class="on"' : ''}><td class="n">${o.id}</td>
-        <td>${esc(o.nom || 'Offre sans nom')}<small>${o.client ? esc(o.client.nom) + (o.client.b2b ? ' · B2B' : '') : 'sans client'}${o.cree ? ' · créée le ' + dCourt(o.cree) : ''}</small></td>
-        <td class="c-ev">${o.jour ? dCourt(o.jour) : '—'}<small>${esc(lieu(o))}</small></td><td class="n">${eur(o.total)}</td><td>${etat(o)}</td></tr>`).join('');
-    return `<div class="of-g" id="of-liste"><div class="of-outils"><label class="of-q">${ico(I.chercher)}<input id="of-q" type="search" placeholder="Chercher une offre, un client, un produit…" value="${esc(st.q)}"></label></div>
-      <table class="of-t"><thead><tr><th>N°</th><th>Offre · client</th><th class="c-ev">Événement</th><th class="n">Total TTC</th><th>État</th></tr></thead><tbody>
-      ${lignes || `<tr><td colspan="5" class="of-vide">${st.q ? 'Aucune offre ne répond à cette recherche.' : 'Aucune offre ' + ({ cours: 'en cours', conv: 'convertie', arch: 'archivée', tout: '' }[st.onglet]) + '.'}</td></tr>`}
-      </tbody></table><div class="of-pied">${(st.liste || []).length} offre${(st.liste || []).length > 1 ? 's' : ''} dans TF Buddy${st.lu ? ' · lues à ' + st.lu : ''} · <button type="button" class="of-lien" data-ofrelire="1">relire</button></div></div>`;
+    const v = visibles(), q = cherche(), passees = !q && st.onglet === 'pass' && v.length > 0, n = cochees().length, bloque = st.occupe || st.lot;
+    const manque = o => !o.client ? 'sans client' : !(o.lignes || []).length ? 'sans produit' : '';
+    const lignes = v.map(o => `<tr id="of-l-${o.id}" data-ofsel="${o.id}" tabindex="0"${o.id === st.sel ? ' class="on"' : ''}>${passees ? `<td class="c-co"><input type="checkbox" id="of-c-${o.id}" data-ofcoche="${o.id}" aria-label="Archiver l’offre n° ${o.id}"${st.hors.has(o.id) ? '' : ' checked'}${bloque ? ' disabled' : ''}></td>` : ''}
+        <td class="c-no">${o.id}</td><td class="c-of">${esc(o.nom || 'Offre sans nom')}${manque(o) && o.etat === 'cours' ? `<small class="of-mz att">${manque(o)}</small>` : ''}</td><td class="c-cl">${o.client ? esc(o.client.nom) : '—'}</td>
+        <td class="c-ev">${dListe(o.jour)}</td><td class="c-li">${esc(lieu(o))}</td>${q ? `<td>${etat(o)}</td>` : ''}<td class="n">${eur(o.total)}</td></tr>`).join('');
+    const lot = st.lot ? `<div class="of-lot" role="status"><span>${st.lot.action === 'archiver' ? 'Archivage' : 'Remise en cours'} ${st.lot.fait} / ${st.lot.total}</span><i><b style="width:${Math.round(100 * st.lot.fait / st.lot.total)}%"></b></i></div>`
+      : passees ? `<button type="button" id="of-archiver" class="db-btn prim" data-oflot="1"${n && !bloque ? '' : ' disabled'}>Archiver${n ? ` ${n} offre${n > 1 ? 's' : ''}` : ''}</button>` : '';
+    return `<div class="of-g" id="of-liste"><div class="of-outils"><label class="of-q">${ico(I.chercher)}<input id="of-q" type="search" aria-label="Chercher une offre" placeholder="Offre, client, produit" value="${esc(st.q)}"></label>${lot}</div>
+      ${v.length ? `<table class="of-t"><thead><tr>${passees ? `<th class="c-co"><input type="checkbox" id="of-toutes" data-oftoutes="1" aria-label="Tout cocher"${n === v.length ? ' checked' : ''}${bloque ? ' disabled' : ''}></th>` : ''}<th class="c-no">N°</th><th>Offre</th><th class="c-cl">Client</th><th class="c-ev">Événement</th><th class="c-li">Retrait ou livraison</th>${q ? '<th>État</th>' : ''}<th class="n">Total TTC</th></tr></thead><tbody>${lignes}</tbody></table>`
+        : `<p class="of-vide">${q ? 'Aucune offre trouvée.' : VIDES[st.onglet]}</p>`}</div>`;
   }
 
   const NB = ' ';
@@ -120,46 +139,29 @@
   const pct1 = v => String(Math.round(v * 10) / 10).replace('.', ',') + NB + '%';
   /** Le client est-il complet pour une offre ? B2B : TVA et adresse ; particulier : e-mail ou téléphone. */
   function avClient(c) {
-    if (!c) { return { sig: 'prize', ton: 'att', l: 'Pas de client', d: 'TF Buddy ne rend pas de PDF sans client' }; }
+    if (!c) { return { ton: 'att', l: 'Pas de client', d: 'pas de PDF' }; }
+    if (c.lecture && !c.lu) { return { ton: 'mu', l: 'Client', d: 'lecture…' }; }
+    if (c.err && !c.lu) { return { ton: 'mu', l: 'Client', d: c.err }; }
     const adr = [c.rue, [c.cp, c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ');
     if (c.b2b) {
       const m = [!c.tva ? 'la TVA' : '', !adr ? 'l’adresse' : ''].filter(Boolean);
-      return m.length ? { sig: 'prize', ton: 'att', l: 'Client incomplet', d: 'il manque ' + m.join(' et ') }
-        : { sig: 'green', ton: 'ok', l: 'Client complet', d: 'TVA ' + c.tva + ' · ' + adr };
+      return m.length ? { ton: 'att', l: 'Client incomplet', d: 'il manque ' + m.join(' et ') } : { ton: 'ok', l: 'Client complet', d: 'TVA ' + c.tva + ' · ' + adr };
     }
     const j = c.email || c.tel || c.contact;
-    return j ? { sig: 'green', ton: 'ok', l: 'Client complet', d: c.email || c.tel || 'contact renseigné' }
-      : { sig: 'prize', ton: 'att', l: 'Client incomplet', d: 'ni e-mail ni téléphone' };
+    return j ? { ton: 'ok', l: 'Client complet', d: c.email || c.tel || 'contact renseigné' } : { ton: 'att', l: 'Client incomplet', d: 'ni e-mail ni téléphone' };
   }
-  function avLigne(sig, ton, l, d, extra) {
-    return `<li><i class="of-pt of-pt--${sig}" aria-hidden="true"></i><span class="of-av-l ${ton}${extra && extra.cls ? ' ' + extra.cls : ''}">${l}</span><span class="of-mu">${d}</span>${extra && extra.bouton ? extra.bouton : ''}</li>`;
-  }
+  const avLigne = (ton, l, d) => `<li><span class="of-av-l ${ton}">${l}</span><span class="of-mu">${d}</span></li>`;
   /** Les coûts et la marge de l'offre, face à l'objectif du réseau (st.seuils.food, 40 %). */
   function avMarge(M) {
-    if (!st.produits) { return avLigne('prize', 'mu', 'Coûts', st.prodErr && st.prodErr !== '…' ? 'ne se lisent pas' + NB + ': ' + esc(st.prodErr) : 'lecture du catalogue…'); }
+    if (!st.produits) { return avLigne('mu', 'Coûts', st.prodErr && st.prodErr !== '…' ? esc(st.prodErr) : 'lecture…'); }
     if (!M || !M.n) { return ''; }
-    const food = st.seuils.food, r = [];
-    r.push(M.nOk === M.n ? avLigne('green', 'ok', 'Chaque produit a son coût', `la marge se calcule sur les ${M.n} ligne${M.n > 1 ? 's' : ''}`)
-      : avLigne('prize', 'att', `${M.n - M.nOk} produit${M.n - M.nOk > 1 ? 's' : ''} sans coût`, 'hors du calcul de la marge'));
-    if (M.nOk && M.pct != null) {
-      const bon = M.pct >= food;
-      r.push(avLigne(bon ? 'green' : 'prize', bon ? 'ok' : 'att', 'Marge de l’offre ' + pct1(M.pct), (bon ? 'dans' : 'sous') + ' l’objectif de ' + pctT(food) + ' du réseau'));
-    }
+    const food = st.seuils.food, sans = M.n - M.nOk, r = [sans ? avLigne('att', `${sans} produit${sans > 1 ? 's' : ''} sans coût`, 'hors de la marge') : ''];
+    if (M.nOk && M.food != null) { const bon = M.food <= food + 0.05; r.push(avLigne(bon ? 'ok' : 'att', 'Matière ' + pct1(M.food), 'objectif ' + pctT(food) + ' au plus')); }
     return r.join('');
   }
-  const avCadre = (lignes, note) => `<div class="of-avant" aria-label="Avant d’envoyer"><div class="of-eyebrow">Avant d’envoyer</div><ul>${lignes}</ul>${note || ''}</div>`;
-  /** Le formulaire : la remise face au plafond (la demande part toute seule à l'enregistrement), les coûts, la marge. */
-  function avantForm(f, ms) {
-    const M = f.lignes.some(l => l.idProduit) ? margeOffre(ms.filter((m, i) => f.lignes[i].idProduit)) : null;
-    const c = avClient(f.client);
-    return avCadre(avLigne(c.sig, c.ton, c.l, esc(c.d)) + avMarge(M), '');
-  }
-  /** La fiche d'une offre en cours : l'état de l'accord du siège, ou la demande à faire. */
-  function avantFiche(o) {
-    const c = avClient(o.client);
-    const L = (o.lignes || []).map(l => margeLigne(l.idProduit, l.qte, l.total, l.totalNet, l.tva));
-    chargerProduits();
-    return avCadre(avLigne(c.sig, c.ton, c.l, esc(c.d)) + avMarge(st.produits ? margeOffre(L) : null), '');
+  function avant(client, M) {
+    const c = avClient(client);
+    return `<section class="of-bloc of-avant"><h3>Avant d’envoyer</h3><ul>${avLigne(c.ton, c.l, esc(c.d))}${avMarge(M)}</ul></section>`;
   }
 
   const produitDe = id => (st.produits || []).find(p => p.id === id) || null;
@@ -179,46 +181,28 @@
       n: ms.length, nOk: ok.length, nReseau: ok.filter(m => m.reseau).length };
   }
   const zoneMarge = pct => pct == null || isNaN(pct) ? 'mu' : pct < 40 ? 'ko' : pct < 60 ? 'att' : 'ok';
-  const ZONES_MARGE = { ok: 'marge brute bonne : 60 % ou plus', att: 'marge brute à surveiller : 40 à 60 %', ko: 'marge brute faible : sous 40 %', mu: 'pas de coût de recette' };
-  const LEGENDE_MARGE = 'marge brute : <span class="of-mz ko">sous 40 % faible</span> · <span class="of-mz att">40 à 60 % à surveiller</span> · <span class="of-mz ok">60 % et plus bonne</span>';
-  /** Le bloc « Marge de l'offre » : prix HT, coût matière, marge brute, et l'écart à l'objectif du réseau. */
+  /** « Marge » : prix HT, coût matière, marge brute. */
   function margeBloc(M, lignesHtml) {
-    if (!st.produits) {
-      return `<div class="of-marge of-marge--mu"><span class="of-eyebrow">Marge de l’offre</span><p class="of-mu">${st.prodErr && st.prodErr !== '…' ? 'Les coûts de recette ne se lisent pas : ' + esc(st.prodErr) : 'Lecture des coûts de recette du magasin…'}</p></div>`;
-    }
-    if (!M.n) { return ''; }
-    const z = zoneMarge(M.pct), food = st.seuils.food;
-    const objectif = M.nOk && M.food != null && M.food > food + 0.05 ? M.cout * 100 / food : null;
-    const notes = [];
-    if (M.nOk < M.n) { notes.push(`${M.n - M.nOk} ligne${M.n - M.nOk > 1 ? 's' : ''} sans coût de recette dans TF Buddy : hors du calcul`); }
-    if (M.nReseau) { notes.push(`${M.nReseau} coût${M.nReseau > 1 ? 's' : ''} du réseau (celui du magasin n’est pas encore calculé)`); }
-    notes.push('livraison hors marge');
-    return `<div class="of-marge of-marge--${z}">
-      <div class="of-marge-h"><span class="of-eyebrow">Marge de l’offre</span>${M.nOk ? `<span class="of-marge-z"><i class="of-pt of-pt--${{ ok: 'green', att: 'prize', ko: 'stop' }[z]}" aria-hidden="true"></i>${ZONES_MARGE[z]}</span>` : ''}</div>
-      ${M.nOk ? `<div class="of-marge-k">
-        <div><span class="k">Prix HT</span><span class="v">${eur(M.ht)}</span><span class="s">payé par le client, remises déduites</span></div>
-        <div><span class="k">Coût matière</span><span class="v">${eur(M.cout)}</span><span class="s">${pc1(M.food)} du prix HT</span></div>
-        <div class="du"><span class="k">Marge brute</span><span class="v">${eur(M.marge)}</span><span class="s">${pc1(M.pct)} · coefficient × ${M.coef != null ? String(Math.round(M.coef * 100) / 100).replace('.', ',') : '—'}</span></div></div>
-        <p class="of-marge-o">${objectif != null ? `Objectif du réseau, matière à ${pc1(food)} : il faudrait ${eur(objectif)} HT, soit ${eur(objectif - M.ht)} de plus.` : `Dans l’objectif du réseau : matière à ${pc1(food)} du prix HT au plus.`}</p>`
-        : '<p class="of-mu">Aucun produit de l’offre n’a de coût de recette dans TF Buddy : la marge ne se calcule pas.</p>'}
-      ${lignesHtml || ''}
-      <p class="of-marge-n">${notes.join(' · ')}.${lignesHtml ? '<br>' + LEGENDE_MARGE : ''}</p></div>`;
+    if (!st.produits || !M || !M.n) { return ''; }
+    if (!M.nOk) { return '<section class="of-bloc"><h3>Marge</h3><p class="of-mu">Aucun produit n’a de coût de recette.</p></section>'; }
+    return `<section class="of-bloc"><h3>Marge <span class="of-mz ${zoneMarge(M.pct)}">${pc1(M.pct)}</span></h3><dl class="of-marge-k">
+        <div><dt>Prix HT</dt><dd>${eur(M.ht)}</dd></div><div><dt>Coût matière</dt><dd>${eur(M.cout)}</dd></div><div><dt>Marge brute</dt><dd>${eur(M.marge)}</dd></div></dl>${lignesHtml || ''}</section>`;
   }
   /** La marge d'une offre de TF Buddy, ligne par ligne (le détail, à droite de la liste). */
   function margeDetail(o) {
     chargerProduits();
     const L = (o.lignes || []).map(l => Object.assign({ nom: l.nom }, margeLigne(l.idProduit, l.qte, l.total, l.totalNet, l.tva)));
-    if (!st.produits) { return margeBloc(null); }
     const M = margeOffre(L);
     const t = L.length ? `<table class="of-marge-t"><thead><tr><th>Produit</th><th class="n">HT</th><th class="n">Coût</th><th class="n">Marge</th></tr></thead><tbody>
-      ${L.map(m => `<tr><td>${esc(m.nom)}${m.reseau ? ' <small>coût réseau</small>' : ''}</td><td class="n">${eur(m.ht)}</td><td class="n">${m.cout != null ? eur(m.cout) : '<span class="of-mu">—</span>'}</td>
+      ${L.map(m => `<tr><td>${esc(m.nom)}${m.reseau ? '<small>coût du réseau</small>' : ''}</td><td class="n">${eur(m.ht)}</td><td class="n">${m.cout != null ? eur(m.cout) : '<span class="of-mu">—</span>'}</td>
         <td class="n">${m.marge != null ? `<span class="of-mz ${zoneMarge(m.pct)}">${pc1(m.pct)}</span>` : '<span class="of-mu">sans coût</span>'}</td></tr>`).join('')}</tbody></table>` : '';
-    return margeBloc(M, t);
+    return avant(o.client, st.produits ? M : null) + margeBloc(M, t);
   }
 
   /* L'aperçu, au gabarit A4 version A (§13.4) : les champs de l'offre, rien d'autre. */
   function apercu(o) {
-    const c = o.client;
+    chargerPhotos();
+    const c = o.client, avec = (o.lignes || []).some(l => photo(l.idProduit));
     const ht = o.totalNet, tva = ht != null ? o.totalProduits - ht : null;
     const refs = [['Date', dFr(o.cree)], ['Jour de l’événement', o.jour ? dFr(o.jour) + (o.heure ? ' à ' + o.heure.replace(':', ' h ') : '') : '—'],
       [o.retrait ? 'Retrait' : 'Livraison', o.retrait ? 'en magasin' : [o.livraison.rue, [o.livraison.cp, o.livraison.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ') || '—'],
@@ -229,9 +213,9 @@
         <div><div class="doc__label">Destinataire</div>${c ? `<p><b>${esc(c.nom)}</b></p>${c.contact ? `<p>${esc(c.contact)}</p>` : ''}${c.rue || c.cp || c.ville ? `<p>${esc([c.rue, [c.cp, c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', '))}</p>` : ''}${c.tva ? `<p>TVA ${esc(c.tva)}</p>` : ''}` : '<p class="doc__manque">pas de client sur l’offre</p>'}</div></div>
       <div class="doc__refs">${refs.map(([k, v]) => `<div><div class="doc__label">${k}</div><div class="v">${esc(v)}</div></div>`).join('')}</div>
       ${o.description ? `<div class="doc__objet"><div class="doc__label">Objet</div><p>${esc(o.description)}</p></div>` : ''}
-      <table><thead><tr><th>Désignation</th><th class="num">Qté</th><th class="num">PU TTC</th><th class="num">TVA</th><th class="num">Total TTC</th></tr></thead><tbody>
-        ${(o.lignes || []).map(l => `<tr><td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
-        ${!o.retrait && o.livraison.frais > 0 ? `<tr><td><b>Livraison</b></td><td class="num">1</td><td class="num">${eur(o.livraison.frais)}</td><td class="num"></td><td class="num">${eur(o.livraison.frais)}</td></tr>` : ''}
+      <table${avec ? ' class="of-avec"' : ''}><thead><tr>${avec ? '<th></th>' : ''}<th>Désignation</th><th class="num">Qté</th><th class="num">PU TTC</th><th class="num">TVA</th><th class="num">Total TTC</th></tr></thead><tbody>
+        ${(o.lignes || []).map(l => `<tr>${avec ? `<td>${photo(l.idProduit)}</td>` : ''}<td><b>${esc(l.nom)}</b>${l.remiseMontant > 0 ? `<span class="sub">remise ${l.remiseValeur != null && l.remiseType !== 2 ? nq(l.remiseValeur) + ' % · ' : ''}${eur(l.remiseMontant)}</span>` : ''}</td><td class="num">${nq(l.qte)}</td><td class="num">${eur(l.pu)}</td><td class="num">${l.tva != null ? nq(l.tva) + ' %' : ''}</td><td class="num">${eur(l.total)}</td></tr>`).join('') || '<tr><td colspan="5" class="doc__manque">pas de produit sur l’offre</td></tr>'}
+        ${!o.retrait && o.livraison.frais > 0 ? `<tr>${avec ? '<td></td>' : ''}<td><b>Livraison</b></td><td class="num">1</td><td class="num">${eur(o.livraison.frais)}</td><td class="num"></td><td class="num">${eur(o.livraison.frais)}</td></tr>` : ''}
       </tbody></table>
       <table class="doc__totals"><tbody>
         ${ht != null ? `<tr><td>Total HT des produits</td><td class="num">${eur(ht)}</td></tr><tr><td>TVA</td><td class="num">${eur(tva)}</td></tr>` : ''}
@@ -242,29 +226,30 @@
     </div>`;
   }
 
+  /** The drawer: head, body, foot; one offer, or the form. */
+  function tiroir(nom, meta, actions, corps, pied, cls) {
+    const entre = st.entre ? ' pcl-tir-entre' : ''; st.entre = false;
+    return `<div class="pcl-tir-voile" data-offermer="1"></div><aside class="pcl-tir pcl-tir-e of-tir${entre}" role="dialog" aria-modal="true" aria-label="${esc(nom)}">
+      <div class="pcl-tir-tete"><div><div class="pcl-tir-nom">${esc(nom)}</div><div class="pcl-fmeta">${meta}</div></div><div class="pcl-e-pas">${actions}<button type="button" id="of-x" class="btn btn--sm btn--icon" data-offermer="1" aria-label="Fermer">${ico(I.x)}</button></div></div>
+      <div class="pcl-tir-corps ${cls}" id="of-corps">${corps}</div><div class="of-pied">${st.msg ? message() : ''}<div class="pcl-tir-pied">${pied}</div></div></aside>`;
+  }
+  const message = () => `<div class="${st.msg.ok ? 'of-ok' : 'db-err'}" role="${st.msg.ok ? 'status' : 'alert'}"><span>${esc(st.msg.texte)}</span>${st.msg.annuler ? '<button type="button" id="of-annuler-lot" class="of-lien" data-ofdefaire="1">Annuler</button>' : ''}</div>`;
+
   function detail(o) {
-    if (!o) { return `<div class="of-d of-d--vide">${st.liste && st.liste.length ? 'Choisissez une offre dans la liste.' : 'Pas encore d’offre : « Nouvelle offre » en crée une dans TF Buddy.'}</div>`; }
-    const conv = o.etat === 'conv', pdfOk = !!o.client && (o.lignes || []).length > 0;
-    const pdf = l => `${url('/exploitation/offres-client/pdf', { id: o.id, lang: l })}`;
-    const dis = st.occupe ? ' disabled' : '';
-    return `<div class="of-d" id="of-detail">
-      <div class="of-d-h"><div><span class="of-eyebrow">Offre n° ${o.id} · ${etat(o)}</span><h2>${esc(o.nom || 'Offre sans nom')}</h2>
-        <p>${o.client ? esc(o.client.nom) + (o.client.b2b ? ' · B2B' : '') : 'sans client'}${o.cree ? ' · créée le ' + dFr(o.cree) + (hCourt(o.cree) ? ' à ' + hCourt(o.cree) : '') : ''}${o.client && o.client.email ? ' · ' + esc(o.client.email) : ''}${o.client && o.client.tel ? ' · ' + esc(o.client.tel) : ''}</p></div></div>
-      <div class="of-gestes">
-        <button type="button" class="db-btn" data-ofgeste="modifier"${conv ? ' disabled title="Une offre convertie en commande ne se modifie plus."' : dis}>Modifier</button>
-        ${pdfOk ? `<span class="of-pdf">${ico(I.pdf)}PDF <a href="${pdf('fr')}" target="_blank" rel="noopener">FR</a><a href="${pdf('nl')}" target="_blank" rel="noopener">NL</a><a href="${pdf('en')}" target="_blank" rel="noopener">EN</a><a href="${pdf('it')}" target="_blank" rel="noopener">IT</a><a href="${pdf('pl')}" target="_blank" rel="noopener">PL</a></span>`
-          : `<button type="button" class="db-btn" disabled title="TF Buddy ne rend le PDF qu’avec un client et au moins un produit.">${ico(I.pdf)}PDF</button>`}
-        <button type="button" class="db-btn sd-soon" disabled title="En construction">Envoyer par e-mail <small>en construction</small></button>
-        <button type="button" class="db-btn" data-ofgeste="convertir"${conv || !(o.lignes || []).length ? ' disabled' : dis}>${ico(I.panier)}Convertir en commande</button>
-        ${o.etat === 'arch' ? `<button type="button" class="db-btn" data-ofgeste="reactiver"${dis}>Remettre en cours</button>` : `<button type="button" class="db-btn" data-ofgeste="archiver"${dis}>Archiver</button>`}
-        <button type="button" class="db-btn" data-ofgeste="supprimer"${conv ? ' disabled title="Une offre convertie en commande s’archive, elle ne se supprime pas."' : dis}>Supprimer</button>
-      </div>
-      ${!pdfOk ? `<div class="of-note">${!o.client ? 'Pas de client sur l’offre : TF Buddy ne rend pas de PDF sans client. « Modifier » permet d’en choisir un.' : 'Pas de produit sur l’offre : ajoutez-en un avec « Modifier ».'}</div>` : ''}
-      ${st.mode === 'conv' ? convForm(o) : ''}${st.mode === 'suppr' ? supprForm(o) : ''}
-      ${o.etat === 'cours' ? avantFiche(o) : ''}
-      ${(o.lignes || []).length ? `<div class="of-marge-p">${margeDetail(o)}</div>` : ''}
-      <div class="of-apercu"><div class="of-apercu-l">Aperçu · gabarit A4</div><div class="of-apercu-c">${apercu(o)}</div></div>
-    </div>`;
+    const conv = o.etat === 'conv', pdfOk = !!o.client && (o.lignes || []).length > 0, dis = st.occupe ? ' disabled' : '';
+    const pdf = l => url('/exploitation/offres-client/pdf', { id: o.id, lang: l });
+    const V = visibles(), i = V.findIndex(x => x.id === o.id);
+    const pas = (n, l, d) => `<button type="button" id="of-pas${n}" class="btn btn--icon btn--sm" data-ofpas="${n}"${i < 0 || !V[i + n] ? ' disabled' : ''} aria-label="${l}">${ico(d)}</button>`;
+    const meta = [`n° ${o.id}`, etat(o), o.client ? `${esc(o.client.nom)} ${lienFiche(o.client)}` : 'sans client', datee(o.jour) ? 'événement le ' + dFr(o.jour) + (o.heure ? ' à ' + esc(o.heure.replace(':', ' h ')) : '') : ''].filter(Boolean).map(x => `<span>${x}</span>`).join('');
+    const cote = st.mode === 'conv' ? convForm(o) : st.mode === 'suppr' ? supprForm(o) : '';
+    return tiroir(o.nom || 'Offre sans nom', meta, pas(-1, 'Offre précédente', I.g) + (i >= 0 ? `<span class="pcl-tir-pos">${i + 1} / ${V.length}</span>` : '') + pas(1, 'Offre suivante', I.d),
+      `<div class="of-apercu"><div class="of-apercu-c">${apercu(o)}</div></div><div class="of-cote">${cote}${margeDetail(o)}</div>`,
+      `${conv || o.etat === 'arch' ? '' : `<button type="button" id="of-b-conv" class="btn btn--primary btn--sm" data-ofgeste="convertir"${(o.lignes || []).length ? dis : ' disabled'}>Convertir en commande</button>`}
+        ${conv ? '' : `<button type="button" id="of-b-modif" class="btn btn--sm" data-ofgeste="modifier"${dis}>Modifier</button>`}
+        ${pdfOk ? `<span class="of-pdf">PDF ${['fr', 'nl', 'en', 'it', 'pl'].map(l => `<a href="${pdf(l)}" target="_blank" rel="noopener">${l.toUpperCase()}</a>`).join('')}</span>` : ''}
+        <button type="button" class="btn btn--sm sd-soon" disabled title="En construction">Envoyer par e-mail <small>en construction</small></button><span class="pcl-sp"></span>
+        ${conv ? '' : o.etat === 'arch' ? `<button type="button" id="of-b-arch" class="btn btn--sm" data-ofgeste="reactiver"${dis}>Remettre en cours</button>` : `<button type="button" id="of-b-arch" class="btn btn--sm" data-ofgeste="archiver"${dis}>Archiver</button>`}
+        ${conv ? '' : `<button type="button" id="of-b-suppr" class="btn btn--sm btn--danger" data-ofgeste="supprimer"${dis}>Supprimer</button>`}`, 'of-vue');
   }
 
   const convDepart = o => (/^\d{4}-\d{2}-\d{2}$/.test(o.jour) ? o.jour : auj()) + 'T' + (/^\d{2}:\d{2}/.test(o.heure || '') ? o.heure.slice(0, 5) : '10:00');
@@ -272,15 +257,14 @@
     chargerEmployes();
     const c = st.conv;
     const emps = st.employes ? st.employes.map(e => `<option value="${e.id}"${String(e.id) === String(c.employe) ? ' selected' : ''}>${esc(e.nom)}</option>`).join('') : '';
-    return `<section class="of-panneau"><h3>Convertir l’offre n° ${o.id} en commande</h3>
-      <p>La commande se crée dans TF Buddy avec les produits de l’offre ; l’offre passe en « convertie ».</p>
-      <div class="of-ch2"><label>Retrait ou départ de la livraison<input class="of-in" type="datetime-local" id="of-conv-quand" value="${esc(c.retrait)}"></label>
+    return `<section class="of-panneau"><h3>Convertir en commande</h3>
+      <div class="of-ch2"><label>${o.retrait ? 'Retrait' : 'Départ de la livraison'}<input class="of-in" type="datetime-local" id="of-conv-quand" value="${esc(c.retrait)}"></label>
         <label>Préparée par${st.employes ? `<select class="of-in" id="of-conv-emp"><option value="">choisir…</option>${emps}</select>` : `<span class="of-in of-in--ro">${st.empErr && st.empErr !== '…' ? esc(st.empErr) : 'lecture de l’équipe…'}</span>`}</label></div>
-      <div class="of-actions"><button type="button" class="db-btn" data-ofannuler="1">Annuler</button><button type="button" class="db-btn prim" data-ofconvertir="1"${st.occupe ? ' disabled' : ''}>${ico(I.panier)}Convertir en commande</button></div></section>`;
+      <div class="of-actions"><button type="button" class="db-btn" data-ofretour="1">Annuler</button><button type="button" id="of-conv-ok" class="db-btn prim" data-ofconvertir="1"${st.occupe ? ' disabled' : ''}>Créer la commande</button></div></section>`;
   }
   function supprForm(o) {
-    return `<section class="of-panneau of-panneau--stop"><h3>Supprimer l’offre n° ${o.id} ?</h3><p>Elle disparaît de TF Buddy avec ses lignes. Pour la garder sans la voir, archivez-la plutôt.</p>
-      <div class="of-actions"><button type="button" class="db-btn" data-ofannuler="1">Annuler</button><button type="button" class="db-btn of-stop" data-ofsupprimer="1"${st.occupe ? ' disabled' : ''}>Supprimer</button></div></section>`;
+    return `<section class="of-panneau of-panneau--stop"><h3>Supprimer l’offre n° ${o.id} ?</h3><p>Elle disparaît définitivement de TF Buddy.</p>
+      <div class="of-actions"><button type="button" class="db-btn" id="of-suppr-non" data-ofretour="1">Annuler</button><button type="button" class="db-btn of-stop" data-ofsupprimer="1"${st.occupe ? ' disabled' : ''}>Supprimer</button></div></section>`;
   }
 
   /* --- le formulaire : les champs de OfferInput ----------------------------------------------------------------- */
@@ -290,7 +274,7 @@
         lignes: [], lignesDepart: '[]' };
     }
     const lignes = (o.lignes || []).map(l => ({ idProduit: l.idProduit, nom: l.nom, qte: l.qte, pu: l.pu, remiseValeur: l.remiseValeur, remiseMontant: l.remiseMontant, remiseType: l.remiseType }));
-    return { id: o.id, nom: o.nom, description: o.description, client: o.client ? { id: o.client.id, nom: o.client.nom, b2b: o.client.b2b, ville: o.client.ville, cp: o.client.cp, rue: o.client.rue, tva: o.client.tva, email: o.client.email, tel: o.client.tel, contact: o.client.contact } : null,
+    return { id: o.id, nom: o.nom, description: o.description, client: o.client ? { id: o.client.id, nom: o.client.nom, b2b: o.client.b2b, ville: o.client.ville, cp: o.client.cp, rue: o.client.rue, tva: o.client.tva, email: o.client.email, tel: o.client.tel, contact: o.client.contact, lu: true } : null,
       jour: /^\d{4}-\d{2}-\d{2}$/.test(o.jour) ? o.jour : '', heure: o.heure || '', retrait: o.retrait,
       livraison: { rue: o.livraison.rue || '', cp: o.livraison.cp || '', ville: o.livraison.ville || '', frais: o.livraison.frais ? String(o.livraison.frais).replace('.', ',') : '' },
       conditions: o.conditions, lignes, lignesDepart: JSON.stringify(lignes), clientDepart: !!o.client };
@@ -317,58 +301,51 @@
     return { brut, piece, rm: centimes(piece * q), total: centimes((pu - piece) * q) };
   }
   function formulaire() {
-    chargerProduits();
+    chargerProduits(); chargerPhotos();
     const f = st.form, nouveau = f.id == null;
     const ms = f.lignes.map(l => { const t = totalLigne(l); return margeLigne(l.idProduit, lireNombre(l.qte), t ? t.total : null, null, null); });
-    const L = f.lignes.map((l, i) => { const t = totalLigne(l), m = ms[i]; return `<tr><td><input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" placeholder="produit du catalogue du magasin">${l.idProduit ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}</td>
-      <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="qte" value="${esc(nq(l.qte))}" inputmode="decimal"></td>
-      <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="pu" value="${esc(l.pu == null ? '' : String(l.pu).replace('.', ','))}" inputmode="decimal"></td>
+    const L = f.lignes.map((l, i) => { const t = totalLigne(l), m = ms[i]; return `<tr><td><div class="of-pr">${photo(l.idProduit)}<input class="of-in" list="of-produits" data-ofl="${i}" data-ofc="nom" value="${esc(l.nom)}" aria-label="Produit" placeholder="Produit"></div>${l.idProduit || !l.nom ? '' : '<small class="of-ko">choisissez un produit de la liste</small>'}</td>
+      <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="qte" aria-label="Quantité" value="${esc(nq(l.qte))}" inputmode="decimal"></td>
+      <td class="n"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="pu" aria-label="Prix TTC" value="${esc(l.pu == null ? '' : String(l.pu).replace('.', ','))}" inputmode="decimal"></td>
       <td class="n"><span class="of-rem"><input class="of-in of-in--n" data-ofl="${i}" data-ofc="remiseValeur" value="${esc(l.remiseValeur == null ? '' : String(l.remiseValeur).replace('.', ','))}" inputmode="decimal" placeholder="0" aria-label="Remise"><select class="of-in of-in--u" data-ofl="${i}" data-ofc="remiseType" aria-label="Remise en"><option value="1"${l.remiseType !== 2 ? ' selected' : ''}>%</option><option value="2"${l.remiseType === 2 ? ' selected' : ''}>€ / pièce</option></select></span>${remiseHors(l) ? `<small class="of-ko">${remiseHors(l)}</small>` : t && t.rm > 0 ? `<small class="of-mu">− ${eur(t.rm)}</small>` : ''}</td><td class="n">${t ? eur(t.total) : '—'}</td>
       <td class="n">${m.marge != null ? `${eur(m.marge)}<small class="of-mz ${zoneMarge(m.pct)}">${pc1(m.pct)}</small>` : `<span class="of-mu">${l.idProduit && st.produits ? 'sans coût' : '—'}</span>`}</td>
       <td><button type="button" class="of-x" data-oflx="${i}" title="Retirer la ligne" aria-label="Retirer la ligne">×</button></td></tr>`; }).join('');
     const totP = f.lignes.reduce((s, l) => s + ((totalLigne(l) || {}).total || 0), 0);
     const frais = f.retrait ? 0 : (lireNombre(f.livraison.frais) || 0);
     const c = st.cli;
+    const M = f.lignes.some(l => l.idProduit) ? margeOffre(ms.filter((m, i) => f.lignes[i].idProduit)) : null;
     const res = c.l ? c.l.map(x => `<button type="button" class="of-cli" data-ofcli="${x.id}"><span>${esc(x.nom)}${x.b2b ? ' · B2B' : ''}</span><small>${esc([x.ville, x.tva ? 'TVA ' + x.tva : '', x.contact].filter(Boolean).join(' · '))}</small></button>`).join('') : '';
-    return `<section class="of-d of-f"><div class="of-d-h"><div><span class="of-eyebrow">${nouveau ? 'Nouvelle offre · TF Buddy' : 'Offre n° ' + f.id + ' · modifier'}</span><h2>${nouveau ? 'Nouvelle offre' : esc(f.nom || 'Offre sans nom')}</h2></div></div>
-      <div class="of-form">
+    const total = `<section class="of-bloc"><h3>Total TTC <span>${eur(totP + frais)}</span></h3>${f.retrait || !frais ? '' : `<dl class="of-tot"><div><dt>Produits</dt><dd>${eur(totP)}</dd></div><div><dt>Livraison</dt><dd>${eur(frais)}</dd></div></dl>`}</section>`;
+    return tiroir(nouveau ? 'Nouvelle offre' : f.nom || 'Offre sans nom', nouveau ? '' : `<span>n° ${f.id}</span>`, '', `<div class="of-form">
         <div class="of-ch2">
-          <label class="large">Nom de l’offre<input class="of-in" data-off="nom" value="${esc(f.nom)}" placeholder="ex. Anniversaire 21/11"></label>
-          <div class="large of-client"><span class="of-lab">Client <small>(TF Buddy ne rend pas de PDF sans client)</small></span>
-            ${f.client ? `<div class="of-cli-choisi"><span>${esc(f.client.nom)}${f.client.b2b ? ' · B2B' : ''}${f.client.ville ? ' · ' + esc(f.client.ville) : ''}</span><button type="button" class="of-lien" data-ofclix="1">changer</button></div>`
-              : `<div class="of-cli-q"><span class="seg"><button type="button" data-oftype="particulier" class="${c.type === 'particulier' ? 'is-on' : ''}">Particulier</button><button type="button" data-oftype="b2b" class="${c.type === 'b2b' ? 'is-on' : ''}">B2B</button></span>
-                <input class="of-in" id="of-cli-q" type="search" value="${esc(c.q)}" placeholder="${c.type === 'b2b' ? 'société, TVA… (vide : toutes)' : 'nom, e-mail, téléphone, ville…'}"></div>
-                <div class="of-cli-l">${c.enCours ? '<span class="of-mu">lecture…</span>' : ''}${c.err ? `<span class="of-ko">${esc(c.err)}</span>` : ''}${res}${c.l && !c.l.length ? '<span class="of-mu">aucun client trouvé dans TF Buddy</span>' : ''}</div>`}</div>
-          <div class="of-quand"><label>Jour de l’événement<input class="of-in" type="date" data-off="jour" value="${esc(f.jour)}"></label><label>Heure<input class="of-in" type="time" data-off="heure" value="${esc(f.heure || '')}"></label></div>
-          <div><span class="of-lab">Retrait ou livraison</span><span class="seg"><button type="button" data-ofretrait="1" class="${f.retrait ? 'is-on' : ''}">Retrait en magasin</button><button type="button" data-ofretrait="0" class="${f.retrait ? '' : 'is-on'}">Livraison</button></span></div>
-          ${f.retrait ? '' : `<label class="large">Adresse de livraison<input class="of-in" data-ofliv="rue" value="${esc(f.livraison.rue)}"></label>
-            <label>Code postal<input class="of-in" data-ofliv="cp" value="${esc(f.livraison.cp)}"></label><label>Ville<input class="of-in" data-ofliv="ville" value="${esc(f.livraison.ville)}"></label>
-            <label>Frais de livraison (€ TTC)<input class="of-in" data-ofliv="frais" value="${esc(f.livraison.frais)}" inputmode="decimal"></label>`}
-          <label class="large">Conditions<input class="of-in" data-off="conditions" value="${esc(f.conditions)}" placeholder="ex. acompte de 30 % · offre valable jusqu’au 20/11"></label>
-          <label class="large">Description<textarea class="of-in" data-off="description" rows="2" placeholder="ce que le client demande">${esc(f.description)}</textarea></label>
+          <label class="large">Nom de l’offre<input class="of-in" id="of-f-nom" data-off="nom" value="${esc(f.nom)}" placeholder="Anniversaire 21/11"></label>
+          <div class="large of-client"><span class="of-lab">Client</span>
+            ${f.client ? `<div class="of-cli-choisi"><span>${esc([f.client.nom, f.client.b2b ? 'B2B' : '', f.client.ville].filter(Boolean).join(' · '))}</span>${lienFiche(f.client)}<button type="button" id="of-clix" class="of-lien" data-ofclix="1">Changer</button></div>`
+              : `<div class="of-cli-q"><span class="seg"><button type="button" id="of-t-p" data-oftype="particulier" class="${c.type === 'particulier' ? 'is-on' : ''}">Particulier</button><button type="button" id="of-t-b" data-oftype="b2b" class="${c.type === 'b2b' ? 'is-on' : ''}">B2B</button></span>
+                <input class="of-in" id="of-cli-q" type="search" aria-label="Chercher un client" value="${esc(c.q)}" placeholder="${c.type === 'b2b' ? 'Société ou TVA' : 'Nom, e-mail, téléphone'}"></div>
+                <div class="of-cli-l">${c.enCours ? '<span class="of-mu">lecture…</span>' : ''}${c.err ? `<span class="of-ko">${esc(c.err)}</span>` : ''}${res}${c.l && !c.l.length ? '<span class="of-mu">Aucun client trouvé.</span>' : ''}</div>`}</div>
+          <div class="of-quand"><label>Jour de l’événement<input class="of-in" id="of-f-jour" type="date" data-off="jour" value="${esc(f.jour)}"></label><label>Heure<input class="of-in" id="of-f-heure" type="time" data-off="heure" value="${esc(f.heure || '')}"></label></div>
+          <div class="of-lab"><span>Retrait ou livraison</span><span class="seg"><button type="button" id="of-r-1" data-ofretrait="1" class="${f.retrait ? 'is-on' : ''}">Retrait en magasin</button><button type="button" id="of-r-0" data-ofretrait="0" class="${f.retrait ? '' : 'is-on'}">Livraison</button></span></div>
+          ${f.retrait ? '' : `<label class="large">Adresse de livraison<input class="of-in" id="of-l-rue" data-ofliv="rue" value="${esc(f.livraison.rue)}"></label>
+            <div class="large of-liv"><label>Code postal<input class="of-in" id="of-l-cp" data-ofliv="cp" value="${esc(f.livraison.cp)}"></label><label>Ville<input class="of-in" id="of-l-ville" data-ofliv="ville" value="${esc(f.livraison.ville)}"></label>
+            <label>Frais (€ TTC)<input class="of-in" id="of-l-frais" data-ofliv="frais" value="${esc(f.livraison.frais)}" inputmode="decimal"></label></div>`}
+          <label class="large">Conditions<input class="of-in" id="of-f-cond" data-off="conditions" value="${esc(f.conditions)}" placeholder="Acompte de 30 %"></label>
+          <label class="large">Description<textarea class="of-in" id="of-f-desc" data-off="description" rows="2">${esc(f.description)}</textarea></label>
         </div>
         <datalist id="of-produits">${(st.produits || []).map(p => `<option value="${esc(p.nom)}"></option>`).join('')}</datalist>
-        <table class="of-lignes"><thead><tr><th>Produit du catalogue</th><th class="n">Quantité</th><th class="n">Prix TTC</th><th class="n">Remise</th><th class="n">Total TTC</th><th class="n">Marge HT</th><th></th></tr></thead><tbody>
-          ${L || '<tr><td colspan="7" class="of-mu">Pas encore de produit.</td></tr>'}
-          <tr><td colspan="7"><button type="button" class="of-lien" data-ofajout="1">${ico(I.plus)} Ajouter un produit</button>${st.prodErr && st.prodErr !== '…' ? ` <span class="of-ko">les produits ne se lisent pas : ${esc(st.prodErr)}</span>` : (!st.produits ? ' <span class="of-mu">lecture du catalogue…</span>' : '')}</td></tr></tbody></table>
-        <div class="of-tot"><span class="k">Produits</span><span>${eur(totP)}</span>${f.retrait ? '' : `<span class="k">Livraison</span><span>${eur(frais)}</span>`}<span class="k du">Total TTC</span><span class="du">${eur(totP + frais)}</span></div>
-        ${f.lignes.some(l => l.idProduit) ? margeBloc(margeOffre(ms.filter((m, i) => f.lignes[i].idProduit))) : ''}
-        ${avantForm(f, ms)}
-        <div class="of-actions"><button type="button" class="db-btn" data-ofannuler="1">Annuler</button><button type="button" class="db-btn prim" data-ofenregistrer="1"${st.occupe ? ' disabled' : ''}>${nouveau ? 'Créer l’offre dans TF Buddy' : 'Enregistrer l’offre'}</button></div>
-      </div></section>`;
+        <div class="table-scroll"><table class="of-lignes"><thead><tr><th>Produit</th><th class="n">Quantité</th><th class="n">Prix TTC</th><th class="n">Remise</th><th class="n">Total TTC</th><th class="n">Marge HT</th><th></th></tr></thead><tbody>${L}</tbody></table></div>
+        <button type="button" id="of-ajout" class="btn btn--sm of-ajout" data-ofajout="1">${ico(I.plus)}Ajouter un produit</button>${st.prodErr && st.prodErr !== '…' ? `<p class="of-ko">Les produits ne se lisent pas : ${esc(st.prodErr)}</p>` : ''}
+      </div><div class="of-cote">${total}${avant(f.client, M)}${margeBloc(M)}</div>`,
+      `<button type="button" id="of-enr" class="btn btn--primary btn--sm" data-ofenregistrer="1"${st.occupe ? ' disabled' : ''}>${nouveau ? 'Créer l’offre' : 'Enregistrer'}</button><button type="button" id="of-ann" class="btn btn--sm" data-offermer="1">Annuler</button>`, 'of-edit');
   }
 
   function html() {
-    const n = st.n || {};
-    const edition = st.mode === 'edit' && st.form;
-    const enTete = `<div class="of-onglets"><div class="page-tabs">${ONGLETS.map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-ofong="${k}">${l}${st.liste ? ` <span class="page-tabs__count">${n[k] != null ? n[k] : 0}</span>` : ''}</button>`).join('')}<button type="button" class="page-tabs__tab sd-soon" disabled title="En construction">Newsletter <small>en construction</small></button></div>
-      <span style="flex:1"></span><button type="button" class="db-btn${st.mode ? '' : ' prim'}" data-ofnouvelle="1">${ico(I.plus)}Nouvelle offre</button></div>`;
-    const msg = st.msg ? `<div class="${st.msg.ok ? 'of-ok' : 'db-err'}">${esc(st.msg.texte)}</div>` : '';
-    // Une offre en cours d'écriture (née d'un e-mail, par exemple) s'affiche même si la liste n'est pas encore lue.
-    if (st.err && !st.liste && !edition) { return enTete + msg + `<div class="db-err">Les offres ne se lisent pas : ${esc(st.err)}</div>`; }
-    if (!st.liste && !edition) { return enTete + '<div class="of-charge"><div class="db-sk" style="height:60px;margin-bottom:12px"></div><div class="db-sk" style="height:320px"></div></div>'; }
-    // On consulte : « mes offres » sur 2/3. On fait une offre : le formulaire sur 2/3, la liste se resserre sur 1/3.
-    return enTete + msg + kpis() + `<div class="of${edition ? ' of--edition' : ''}">${liste()}${edition ? formulaire() : detail(offre(st.sel))}</div>`;
+    const edition = st.mode === 'edit' && st.form, o = !edition && st.sel != null ? offre(st.sel) : null, passees = st.onglet === 'pass' && !cherche();
+    const tete = `<div class="of-tete"><button type="button" class="db-btn sd-soon" disabled title="En construction">Newsletter <small>en construction</small></button><button type="button" id="of-nouvelle" class="db-btn${passees && st.liste && cochees().length ? '' : ' prim'}" data-ofnouvelle="1">${ico(I.plus)}Nouvelle offre</button></div>`;
+    const volet = edition ? formulaire() : o ? detail(o) : '', msg = st.msg && !volet ? message() : '';
+    if (st.err && !st.liste) { return tete + msg + `<div class="db-err"><span>Les offres ne se lisent pas : ${esc(st.err)}</span><button type="button" class="of-lien" data-ofrelire="1">Relire</button></div>` + volet; }
+    if (!st.liste) { return tete + '<div class="of-charge"><div class="db-sk" style="height:84px;margin-bottom:14px"></div><div class="db-sk" style="height:320px"></div></div>' + volet; }
+    return tete + groupes() + msg + liste() + volet;
   }
 
   /* --- les gestes ----------------------------------------------------------------------------------------------- */
@@ -377,6 +354,46 @@
     return p.then(r => { st.msg = { ok: true, texte }; if (apres) { apres(r); } charger(true); })
       .catch(e => { st.msg = { ok: false, texte: e.message }; })
       .finally(() => { st.occupe = false; rendre(); });
+  }
+  /** Several offers archived, or put back, a few at a time. What TF Buddy really kept is read again at the end. */
+  async function plusieurs(action, ids) {
+    const faites = [], refus = []; let arret = null;
+    st.lot = { action, fait: 0, total: ids.length }; st.msg = null; rendre();
+    for (let i = 0; i < ids.length && !arret; i += LOT) {
+      const part = ids.slice(i, i + LOT);
+      try {
+        const r = await ecrire({ action, ids: part });
+        faites.push(...r.faites); refus.push(...r.refus);
+        // A whole batch refused: the next ones would be too.
+        if (!r.faites.length) { arret = (r.refus[0] || {}).motif || 'refusé'; }
+      } catch (e) { arret = e.message; }
+      st.lot.fait = Math.min(ids.length, i + LOT); rendre();
+    }
+    await charger(true);
+    const archive = action === 'archiver', p = n => n > 1 ? 's' : '', cours = new Set((st.liste || []).filter(o => o.etat === 'cours').map(o => o.id));
+    const ok = st.err ? faites : faites.filter(id => archive ? !cours.has(id) : cours.has(id)), manque = ids.length - ok.length;
+    st.lot = null;
+    st.msg = { ok: !manque, annuler: archive && ok.length ? ok : null, texte: `${ok.length} offre${p(ok.length)} ${archive ? 'archivée' + p(ok.length) : 'remise' + p(ok.length) + ' en cours'}.`
+      + (manque ? ` ${manque} non ${archive ? 'archivée' : 'remise'}${p(manque)}${arret || refus.length ? ' : ' + (arret || refus[0].motif) : ''}.` : '') };
+    if (st.onglet === 'pass' && !visibles().length) { st.onglet = 'cours'; }
+    st.vers = st.msg.annuler ? '#of-annuler-lot' : '#of-g-' + st.onglet; rendre();
+  }
+  function ouvrir(id) { st.entre = st.sel == null; st.sel = id; st.mode = null; st.msg = null; st.vers = st.entre ? '#of-x' : null; rendre(); }
+  /** Closes the drawer; a form with something written in it asks first. */
+  async function fermer() {
+    if (st.occupe) { return; }
+    if (st.mode === 'edit' && st.form && empreinte(st.form) !== st.form.depart
+      && !await window.DashTfb.confirmer({ titre: 'Abandonner vos changements ?', ok: 'Abandonner', danger: true })) { return; }
+    const id = st.sel;
+    if (st.mode === 'edit') { st.form = null; st.mode = null; st.msg = null; st.vers = id != null ? '#of-b-modif' : '#of-nouvelle'; return rendre(); }
+    Object.assign(st, { sel: null, mode: null, conv: null, msg: null, vers: '#of-l-' + id }); rendre();
+  }
+  const empreinte = f => JSON.stringify([f.nom, f.description, f.client && f.client.id, f.jour, f.heure, f.retrait, f.livraison, f.conditions, f.lignes]);
+  function editer(f) {
+    st.entre = st.sel == null; f.depart = empreinte(f); st.form = f; st.mode = 'edit'; st.msg = null; st.vers = '#of-f-nom';
+    st.cli = { type: f.client && f.client.b2b ? 'b2b' : 'particulier', q: '', l: null, err: null, enCours: false };
+    if (f.client && !f.client.lu) { lireClient(); }
+    rendre();
   }
   function enregistrer() {
     const f = st.form;
@@ -395,43 +412,50 @@
     if (f.id == null || depart !== f.lignesDepart) { corps.lignes = lignes; }
     const nouveau = f.id == null;
     finir(ecrire(nouveau ? { action: 'creer', offre: corps } : { action: 'modifier', id: f.id, offre: corps }),
-      nouveau ? 'Offre créée dans TF Buddy.' : 'Offre enregistrée dans TF Buddy.',
+      nouveau ? 'Offre créée.' : 'Offre enregistrée.',
       r => {
         st.mode = null; st.form = null;
-        if (r && r.id) { st.sel = r.id; st.onglet = 'cours'; }
+        st.vers = '#of-x';
+        // The list read next holds it; until then the answer does.
+        if (r && r.id) { st.sel = r.id; if (r.offre) { st.liste = [r.offre, ...(st.liste || []).filter(o => o.id !== r.id)]; } }
       });
   }
 
   function brancher() {
     const el = st.el;
     const on = (sel, ev, fn) => el.querySelectorAll(sel).forEach(n => n.addEventListener(ev, fn));
-    on('[data-ofong]', 'click', e => { st.onglet = e.currentTarget.dataset.ofong; const v = visibles(); if (!v.some(o => o.id === st.sel)) { st.sel = v.length ? v[0].id : null; } if (st.mode !== 'edit') { st.mode = null; } rendre(); });
-    on('[data-ofac]', 'click', e => {
-      if (st.mode === 'edit') { return; }
-      const id = +e.currentTarget.dataset.ofac;
-      if (!visibles().some(o => o.id === id)) { st.onglet = 'cours'; st.q = ''; }
-      st.sel = id; st.mode = null; st.msg = null; rendre(); montrer('#of-detail');
+    on('[data-ofong]', 'click', e => { st.onglet = e.currentTarget.dataset.ofong; st.q = ''; rendre(); });
+    on('[data-ofsel]', 'click', e => { if (!e.target.closest('.c-co')) { ouvrir(+e.currentTarget.dataset.ofsel); } });
+    on('[data-ofsel]', 'keydown', e => { if (e.key === 'Enter' && e.target === e.currentTarget) { e.preventDefault(); ouvrir(+e.currentTarget.dataset.ofsel); } });
+    on('[data-ofcoche]', 'change', e => { const id = +e.currentTarget.dataset.ofcoche; if (e.currentTarget.checked) { st.hors.delete(id); } else { st.hors.add(id); } rendre(); });
+    on('[data-oftoutes]', 'change', e => { st.hors = e.currentTarget.checked ? new Set() : new Set(visibles().map(o => o.id)); rendre(); });
+    on('[data-oflot]', 'click', async () => {
+      const ids = cochees(), n = ids.length;
+      if (n && await window.DashTfb.confirmer({ titre: `Archiver ${n} offre${n > 1 ? 's' : ''} ?`, texte: n > 1 ? 'Leur événement est passé.' : 'Son événement est passé.', ok: 'Archiver' })) { plusieurs('archiver', ids); }
     });
-    on('[data-ofsel]', 'click', e => { if (st.mode === 'edit') { return; } const id = +e.currentTarget.dataset.ofsel; if (id !== st.sel) { } st.sel = id; st.mode = null; st.msg = null; rendre(); });
+    on('[data-ofdefaire]', 'click', () => plusieurs('reactiver', st.msg.annuler));
     on('[data-ofrelire]', 'click', () => charger(true));
-    on('[data-ofnouvelle]', 'click', () => { st.form = brouillon(null); st.mode = 'edit'; st.msg = null; st.cli = { type: 'particulier', q: '', l: null, err: null, enCours: false }; rendre(); });
-    on('[data-ofannuler]', 'click', () => { st.mode = null; st.form = null; st.conv = null; rendre(); });
+    on('[data-ofnouvelle]', 'click', () => editer(brouillon(null)));
+    on('[data-offermer]', 'click', fermer);
+    on('[data-ofretour]', 'click', () => { st.vers = st.mode === 'conv' ? '#of-b-conv' : '#of-b-suppr'; st.mode = null; st.conv = null; st.msg = null; rendre(); });
+    on('[data-offiche]', 'click', () => { st.fiche = true; });
+    on('[data-ofpas]', 'click', e => { const V = visibles(), o = V[V.findIndex(x => x.id === st.sel) + +e.currentTarget.dataset.ofpas]; if (o) { ouvrir(o.id); } });
     on('[data-ofgeste]', 'click', e => {
       const g = e.currentTarget.dataset.ofgeste, o = offre(st.sel);
       if (!o) { return; }
       st.msg = null;
-      if (g === 'modifier') { st.form = brouillon(o); st.mode = 'edit'; st.cli = { type: o.client && o.client.b2b ? 'b2b' : 'particulier', q: '', l: null, err: null, enCours: false }; return rendre(); }
-      if (g === 'convertir') { st.mode = 'conv'; st.conv = { retrait: convDepart(o), employe: '' }; return rendre(); }
-      if (g === 'supprimer') { st.mode = 'suppr'; return rendre(); }
-      if (g === 'archiver' || g === 'reactiver') { finir(ecrire({ action: g, id: o.id }), g === 'archiver' ? 'Offre n° ' + o.id + ' archivée.' : 'Offre n° ' + o.id + ' remise en cours.'); }
+      if (g === 'modifier') { return editer(brouillon(o)); }
+      if (g === 'convertir') { st.mode = 'conv'; st.conv = { retrait: convDepart(o), employe: '' }; st.vers = '#of-conv-quand'; return rendre(); }
+      if (g === 'supprimer') { st.mode = 'suppr'; st.vers = '#of-suppr-non'; return rendre(); }
+      if (g === 'archiver' || g === 'reactiver') { finir(ecrire({ action: g, id: o.id }), g === 'archiver' ? 'Offre archivée.' : 'Offre remise en cours.'); }
     });
-    on('[data-ofsupprimer]', 'click', () => { const o = offre(st.sel); if (o) { finir(ecrire({ action: 'supprimer', id: o.id }), 'Offre n° ' + o.id + ' supprimée de TF Buddy.', () => { st.mode = null; st.sel = null; }); } });
+    on('[data-ofsupprimer]', 'click', () => { const o = offre(st.sel); if (o) { finir(ecrire({ action: 'supprimer', id: o.id }), 'Offre n° ' + o.id + ' supprimée.', () => { st.mode = null; st.sel = null; }); } });
     on('[data-ofconvertir]', 'click', () => {
       const o = offre(st.sel), q = el.querySelector('#of-conv-quand'), em = el.querySelector('#of-conv-emp');
       st.conv.retrait = q ? q.value : st.conv.retrait; st.conv.employe = em ? em.value : st.conv.employe;
       if (!st.conv.retrait) { st.msg = { ok: false, texte: 'La date et l’heure de retrait sont obligatoires.' }; return rendre(); }
       if (!st.conv.employe) { st.msg = { ok: false, texte: 'Choisissez qui prépare la commande.' }; return rendre(); }
-      if (o) { finir(ecrire({ action: 'convertir', id: o.id, retrait: st.conv.retrait, employe: +st.conv.employe }), 'Offre n° ' + o.id + ' convertie en commande dans TF Buddy.', () => { st.mode = null; st.conv = null; }); }
+      if (o) { finir(ecrire({ action: 'convertir', id: o.id, retrait: st.conv.retrait, employe: +st.conv.employe }), 'Commande créée.', () => { st.mode = null; st.conv = null; }); }
     });
     const cq = el.querySelector('#of-conv-quand'); if (cq) { cq.addEventListener('change', () => { st.conv.retrait = cq.value; }); }
     const ce = el.querySelector('#of-conv-emp'); if (ce) { ce.addEventListener('change', () => { st.conv.employe = ce.value; }); }
@@ -441,8 +465,8 @@
     const f = st.form;
     on('[data-off]', 'input', e => { f[e.currentTarget.dataset.off] = e.currentTarget.value; });
     on('[data-ofliv]', 'input', e => { f.livraison[e.currentTarget.dataset.ofliv] = e.currentTarget.value; });
-    on('[data-ofliv="frais"]', 'change', rendre);
-    on('[data-ofretrait]', 'click', e => { f.retrait = e.currentTarget.dataset.ofretrait === '1'; rendre(); });
+    on('[data-ofliv="frais"]', 'change', apresGeste);
+    on('[data-ofretrait]', 'click', e => { f.retrait = e.currentTarget.dataset.ofretrait === '1'; st.vers = f.retrait ? '#of-f-cond' : '#of-l-rue'; rendre(); });
     on('[data-ofl]', 'change', e => {
       const i = +e.currentTarget.dataset.ofl, c = e.currentTarget.dataset.ofc, v = e.currentTarget.value, l = f.lignes[i];
       if (c === 'nom') {
@@ -451,37 +475,48 @@
         if (p && (l.pu == null || l.pu === '') && p.prixTtc != null) { l.pu = p.prixTtc; }
         if (p && p.prixTtc != null && l.pu !== p.prixTtc && !l.puTouche) { l.pu = p.prixTtc; }
         l.remiseMontant = 0; l.remiseValeur = null; l.remiseType = null;
+        if (p) { st.vers = `[data-ofl="${i}"][data-ofc="qte"]`; }
       } else if (c === 'remiseValeur') { const x = lireNombre(v); l.remiseValeur = x == null || x === undefined ? null : centimes(x); if (l.remiseValeur == null) { l.remiseMontant = 0; } if (!l.remiseType) { l.remiseType = 1; } }
       else if (c === 'remiseType') { l.remiseType = +v === 2 ? 2 : 1; }
       else { l[c] = v; if (c === 'pu') { l.puTouche = true; } }
-      rendre();
+      apresGeste();
     });
     on('[data-oflx]', 'click', e => { f.lignes.splice(+e.currentTarget.dataset.oflx, 1); rendre(); });
     on('[data-ofajout]', 'click', () => { f.lignes.push({ idProduit: 0, nom: '', qte: 1, pu: null, remiseValeur: null, remiseMontant: 0, remiseType: null }); rendre(); const n = st.el.querySelectorAll('[data-ofc="nom"]'); if (n.length) { n[n.length - 1].focus(); } });
-    on('[data-oftype]', 'click', e => { st.cli.type = e.currentTarget.dataset.oftype; st.cli.l = null; chercherClients(); rendre(); });
+    on('[data-oftype]', 'click', e => { st.cli.type = e.currentTarget.dataset.oftype; st.cli.l = null; st.vers = '#of-cli-q'; chercherClients(); rendre(); });
     const cliq = el.querySelector('#of-cli-q');
     if (cliq) { cliq.addEventListener('input', () => { st.cli.q = cliq.value; const p = cliq.selectionStart; chercherClients(); const c2 = st.el.querySelector('#of-cli-q'); if (c2 && c2 !== cliq) { c2.focus(); c2.setSelectionRange(p, p); } }); }
-    on('[data-ofcli]', 'click', e => { const x = (st.cli.l || []).find(c => String(c.id) === e.currentTarget.dataset.ofcli); if (x) { f.client = { id: x.id, nom: x.nom, b2b: x.b2b, ville: x.ville, tva: x.tva, contact: x.contact }; rendre(); } });
-    on('[data-ofclix]', 'click', () => { f.client = null; st.cli.q = ''; st.cli.l = null; if (st.cli.type === 'b2b') { chercherClients(); } rendre(); });
+    on('[data-ofcli]', 'click', e => { const x = (st.cli.l || []).find(c => String(c.id) === e.currentTarget.dataset.ofcli); if (x) { f.client = { id: x.id, nom: x.nom, b2b: x.b2b, ville: x.ville, tva: x.tva, contact: x.contact }; st.vers = '#of-f-jour'; lireClient(); rendre(); } });
+    on('[data-ofclix]', 'click', () => { f.client = null; st.cli.q = ''; st.cli.l = null; st.vers = '#of-cli-q'; if (st.cli.type === 'b2b') { chercherClients(); } rendre(); });
     on('[data-ofenregistrer]', 'click', enregistrer);
   }
 
-  /** Le bloc où mène un point de « À corriger » : à l'écran (défilement doux seulement sans prefers-reduced-motion: reduce),
-   *  encadré de --accent un instant (§7.13). */
-  function montrer(sel) {
-    const el = st.el && st.el.querySelector(sel);
-    if (!el) { return; }
-    const doux = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    el.style.scrollMarginTop = '16px';
-    el.scrollIntoView({ behavior: doux ? 'smooth' : 'auto', block: 'start' });
-    el.classList.remove('of-vu'); void el.offsetWidth; el.classList.add('of-vu');
-    setTimeout(() => el.classList.remove('of-vu'), 1800);
-  }
-  /** L'aperçu A4 se réduit à la largeur de sa colonne (1/3 quand on consulte). */
+  /** A value typed in a line redraws the form once the pointer is up and the focus has moved: the click that ended the typing still counts. */
+  let appui = false;
+  document.addEventListener('pointerdown', () => { appui = true; }, true);
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { appui = false; }, true));
+  function apresGeste() { setTimeout(() => { if (appui) { document.addEventListener('pointerup', () => setTimeout(rendre, 0), { once: true, capture: true }); } else { rendre(); } }, 0); }
+  /** Drawer: Escape closes it, Tab stays in it. */
+  document.addEventListener('keydown', ev => {
+    const t = st.el && st.el.isConnected ? st.el.querySelector('.of-tir') : null;
+    if (!t || document.querySelector('.dash-fen')) { return; }
+    if (ev.key === 'Escape') { ev.preventDefault(); fermer(); return; }
+    if (ev.key !== 'Tab') { return; }
+    const L = [...t.querySelectorAll('button:not(:disabled),a[href],input,select,textarea')].filter(x => x.offsetParent), a = L[0], z = L[L.length - 1], ici = document.activeElement;
+    if (!t.contains(ici) || (!ev.shiftKey && ici === z)) { ev.preventDefault(); a.focus(); } else if (ev.shiftKey && ici === a) { ev.preventDefault(); z.focus(); }
+  });
+  /** Back from the record of the client: what was completed there counts here. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden || !st.fiche || !st.el || !st.el.isConnected) { return; }
+    st.fiche = false;
+    if (st.mode === 'edit') { lireClient(); } else { charger(true); }
+  });
+
+  /** L'aperçu A4 se réduit à la largeur de sa colonne. */
   function echelle() {
     const c = st.el && st.el.querySelector('.of-apercu-c');
     if (!c || !c.parentElement.clientWidth) { return; }
-    const k = Math.max(0.3, Math.min(0.64, (c.parentElement.clientWidth - 28) / 794));
+    const k = Math.max(0.3, Math.min(0.9, c.parentElement.clientWidth / 794));
     c.style.width = Math.round(794 * k) + 'px'; c.style.height = Math.round(1123 * k) + 'px';
     const d = c.querySelector('.doc-a4'); if (d) { d.style.transform = 'scale(' + k + ')'; }
   }
@@ -490,11 +525,16 @@
   function rendre() {
     if (!st.el) { return; }
     // Le champ qui a la main la garde (une lecture qui arrive ne doit pas faire perdre la saisie).
-    const a = document.activeElement, dans = a && st.el.contains(a) && a.id ? a.id : null, pos = dans && a.selectionStart != null ? a.selectionStart : null;
+    const a = document.activeElement, dans = a && st.el.contains(a) ? a : null, pos = dans && dans.selectionStart != null ? dans.selectionStart : null;
+    const cle = st.vers || (dans ? dans.id ? '#' + dans.id : dans.dataset.ofl ? `[data-ofl="${dans.dataset.ofl}"][data-ofc="${dans.dataset.ofc}"]` : null : null), vers = !!st.vers;
+    const c = st.el.querySelector('#of-corps'), vue = st.mode === 'edit' ? 'f' : st.sel, haut = c && st.vue === vue ? c.scrollTop : 0;
+    st.vue = vue; st.vers = null;
     st.el.innerHTML = html();
     brancher();
     echelle(); requestAnimationFrame(echelle);
-    if (dans) { const b = st.el.querySelector('#' + dans); if (b) { b.focus(); if (pos != null && b.setSelectionRange) { try { b.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } } }
+    const c2 = st.el.querySelector('#of-corps'); if (c2 && haut) { c2.scrollTop = haut; }
+    const b = cle ? st.el.querySelector(cle) : null;
+    if (b) { b.focus({ preventScroll: !vers }); if (!vers && pos != null && b.setSelectionRange) { try { b.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } }
   }
 
   window.DashOffres = {
@@ -509,28 +549,25 @@
       if (o.aller) { st.aller = o.aller; }
       if (!st.el || String(st.shop) !== String(shop)) {
         st.shop = String(shop); st.el = document.createElement('div'); st.el.className = 'of-racine';
-        Object.assign(st, { liste: null, n: null, sel: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null });
+        Object.assign(st, { liste: null, n: null, sel: null, onglet: 'cours', q: '', hors: new Set(), lot: null, mode: null, form: null, msg: null, produits: null, prodErr: null, employes: null, empErr: null, photos: null });
         charger(false);
       }
       return st.el;
     },
     relire() { if (st.el) { charger(true); } },
-    /** Une offre pré-remplie depuis un e-mail (boite.js) : {nom, description, jour, retrait, client, clientQ, lignes, note, source}. */
+    /** Une offre pré-remplie : {nom, description, jour, retrait, client, clientQ, lignes}. */
     nouvelle(p) {
       if (!st.el || !p) { return; }
       const f = brouillon(null);
       Object.assign(f, { nom: p.nom || '', description: p.description || '', jour: p.jour || '', retrait: p.retrait !== false, client: p.client || null,
         lignes: (p.lignes || []).map(l => ({ idProduit: l.idProduit, nom: l.nom, qte: l.qte, pu: l.pu, remiseValeur: null, remiseMontant: 0, remiseType: null })) });
-      st.form = f; st.mode = 'edit'; st.source = p.source || null;
-      st.msg = p.note ? { ok: true, texte: p.note } : null;
-      st.cli = { type: 'particulier', q: p.clientQ || '', l: null, err: null, enCours: false };
-      if (!p.client && p.clientQ) { chercherClients(); }
-      rendre();
+      st.sel = null; editer(f);
+      if (!p.client && p.clientQ) { st.cli.q = p.clientQ; chercherClients(); }
     },
-    /** Ouvre une offre (citée dans un e-mail) : l'onglet « Toutes », l'offre choisie. */
+    /** Ouvre une offre (citée dans un e-mail) : son tiroir. */
     voir(id) {
       if (!st.el) { return; }
-      st.onglet = 'tout'; st.sel = +id; st.mode = null; st.form = null;
+      st.form = null; ouvrir(+id);
       if (st.liste && !st.liste.some(o => o.id === +id)) { st.msg = { ok: false, texte: 'L’offre n° ' + id + ' n’est pas une offre de ce magasin dans TF Buddy.' }; }
       rendre();
     },

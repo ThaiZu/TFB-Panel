@@ -8,6 +8,9 @@ namespace App\User\Services\ShopDashboard;
  * Same rules and same answers; every call to TF Buddy goes through gateway.php.
  */
 
+/** How many offers one call archives: each is one read and one write in TF Buddy. */
+const OC_LOT = 10;
+
 function ocShop(?array $b = null): int
 {
     return (int) ($b !== null ? ($b['shop'] ?? 0) : ($_GET['shop'] ?? 0));
@@ -225,6 +228,29 @@ function ocCorps(int $shop, array $d, bool $creation): array
 }
 
 /** POST /exploitation/offres-client {shop, action: creer | modifier | archiver | reactiver | supprimer | convertir, id?, offre?, …} */
+/**
+ * « archiver » or « reactiver » on several offers, a few at a time (the screen sends the next ones after each answer).
+ * Each one is read first: an offer of another shop, unreadable or already converted is left as it is, with its reason.
+ */
+function ocPlusieurs(int $shop, array $ids, string $action): array
+{
+    $ids = array_values(array_unique(array_filter(array_map(static fn ($i): int => is_scalar($i) ? (int) $i : 0, $ids), static fn (int $i): bool => $i > 0)));
+    if (!$ids || count($ids) > OC_LOT) { http_response_code(400); return ['error' => 'de 1 à ' . OC_LOT . ' offres à la fois']; }
+    @set_time_limit(120);
+    $lues = tfaParallele(array_combine($ids, array_map(static fn (int $id): string => '/offers/' . $id . '?include=products,client', $ids)));
+    $faites = []; $refus = [];
+    foreach ($ids as $id) {
+        $o = $lues[$id] ?? null;
+        if (is_array($o) && !isset($o['id']) && is_array($o['data'] ?? null)) { $o = $o['data']; }
+        if (!is_array($o)) { $refus[] = ['id' => $id, 'motif' => 'TF Buddy ne rend pas cette offre']; continue; }
+        if ((int) ($o['id_shop'] ?? 0) !== $shop) { $refus[] = ['id' => $id, 'motif' => 'offre introuvable pour ce magasin']; continue; }
+        if (ocNormaliser($o)['etat'] === 'conv') { $refus[] = ['id' => $id, 'motif' => 'déjà convertie en commande']; continue; }
+        $w = offerWrite('PATCH', '/offers/' . $id, ['active' => $action === 'archiver' ? 0 : 1]);
+        if ($w['erreur'] === null) { $faites[] = $id; } else { $refus[] = ['id' => $id, 'motif' => (string) $w['erreur']]; }
+    }
+    return ['ok' => true, 'faites' => $faites, 'refus' => $refus];
+}
+
 function wr_offres_client(): array
 {
     $b = body();
@@ -245,6 +271,7 @@ function wr_offres_client(): array
         $id = (int) (is_array($c) ? ($c['id'] ?? $c['data']['id'] ?? $c['offerId'] ?? 0) : (is_numeric($c) ? $c : 0));
         return $fin($shop, $id);
     }
+    if (is_array($b['ids'] ?? null) && in_array($action, ['archiver', 'reactiver'], true)) { return ocPlusieurs($shop, $b['ids'], $action); }
     $id = (int) ($b['id'] ?? 0);
     [$o, $code, $err] = ocMienne($shop, $id);
     if ($o === null) { http_response_code($code); return ['error' => $err]; }

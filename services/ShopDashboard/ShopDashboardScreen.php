@@ -117,7 +117,7 @@ final class ShopDashboardScreen
                 'new' => isset($_GET['new']),
                 'api' => ROOT . '/ajax/shop-dashboard',
                 'urls' => ($phone ? self::phoneUrls() : []) + ['commandes' => ROOT . '/client-orders', 'tournees' => ROOT . '/client-orders/delivery-routes?tab=tournees',
-                    'caisse' => ROOT . '/sales-corrections', 'tickets' => ROOT . '/transactions', 'clients' => ROOT . '/b2b/clients',
+                    'caisse' => ROOT . '/sales-corrections', 'tickets' => ROOT . '/transactions', 'clients' => ROOT . '/b2b/clients', 'particuliers' => ROOT . '/clients/b2c',
                     'offres' => ROOT . '/Offer/manage', 'factures' => ROOT . '/invoices/generated', 'boutique' => ROOT . '/webshop/settings',
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',

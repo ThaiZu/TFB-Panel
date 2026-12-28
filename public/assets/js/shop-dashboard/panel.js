@@ -116,8 +116,12 @@
     if (url && !ici) { window.history.replaceState(null, '', url); }
   }
 
-  /** Clients: the tab asked for, one client from a link, and an offer prepared from the record of a client. */
-  const clients = (o, tabs) => window.DashClients.racine(config.shop, Object.assign(o, tabs, { mode: 'complet', nomShop: host.dataset.shopName, titre: false }));
+  /** Clients: the tab asked for, one client from a link (« ?client= », or the one that waited in the tab), and an offer prepared from the record of a client. */
+  function clients(o, tabs) {
+    const p = passage('clients'), id = /^[1-9]\d{0,9}$/.test(tabs.intention.client || '') ? tabs.intention.client : null;
+    const client = p ? p.client : id && (config.page === 'b2b' ? { id, entreprise: true } : id);
+    return window.DashClients.racine(config.shop, Object.assign(o, tabs, client && { client }, { mode: 'complet', nomShop: host.dataset.shopName, titre: false }));
+  }
 
   /** Offers: the prefilled one that waited in the tab opens as soon as the list is drawn. */
   function offres(o) {

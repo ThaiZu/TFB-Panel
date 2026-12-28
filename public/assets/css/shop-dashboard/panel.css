@@ -415,3 +415,71 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pcl-j7 span{color:var(--muted)}
 @media (max-width:900px){#sd .pcl-tir-e{width:100vw}#sd #pcl-sec-paiements .pcl-tir-1{max-width:none}#sd #pcl-sec-fiche .pcl-tir-1 .pcl-bloc{grid-template-columns:minmax(0,1fr)}#sd .pcl-e-ca{grid-template-columns:minmax(0,1fr);gap:16px}#sd .pcl-tuiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:700px){#sd .pcl-tir-e :is(.pcl-tir-tete,.pcl-tir-corps,.pcl-tir-pied){padding-left:16px;padding-right:16px}#sd .pcl-tir-e .pcl-tir-nav{padding:0 10px;overflow-x:auto}#sd .pcl-tir-e .pcl-tir-pied{flex-wrap:wrap}#sd .pcl-tir-e .pcl-tir-pied>.btn--primary{margin-left:0}#sd .pcl-e-radar .fd-radar{max-width:84%;margin-top:-10px}#sd .pcl-tuiles .v{font-size:20px}#sd .pcl-cb-x .p{display:none}}
+/* Offers: four groups, a full-width list, an offer or its form in the large drawer */
+#sd :is(.of-tete,.of-actions) .db-btn{display:inline-flex;align-items:center;gap:6px}
+#sd .of-tete{display:flex;justify-content:flex-end;gap:8px;margin:0 0 14px}
+#sd .of-gr{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 14px}
+#sd .of-gr-b{display:grid;gap:4px;min-width:0;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink);text-align:left;cursor:pointer;font-variant-numeric:tabular-nums}
+#sd .of-gr-b span{font-size:12.5px;color:var(--muted-2)}
+#sd .of-gr-b b{font-size:24px;line-height:1.15}
+#sd .of-gr-b small{font-size:12px;color:var(--muted)}
+#sd .of-gr-b:hover{border-color:var(--accent)}
+#sd .of-gr-b.is-on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+#sd .of-gr-b.is-on span{color:var(--accent)}
+#sd :is(.of-ok,.db-err):has(>span){display:flex;align-items:center;gap:12px}
+#sd .of-ok>span{flex:none}
+#sd .of-outils{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line)}
+#sd .of-outils .of-q{flex:1;min-width:0;margin:0}
+#sd .of-outils>.db-btn{flex:none;min-width:168px;min-height:34px}
+#sd .of-q:focus-within{border-color:var(--accent);outline:2px solid rgba(141,29,44,.35)}
+#sd .of-q input,#sd .of-q input:focus-visible{flex:1;min-width:0;padding:0;border:0;outline:0;font:inherit;font-size:13px;color:var(--ink);background:none}
+#sd .of-lot{flex:none;display:grid;gap:5px;width:168px;font-size:12px;color:var(--muted-2);font-variant-numeric:tabular-nums}
+#sd .of-lot i{height:6px;border-radius:2px;background:var(--chip);overflow:hidden}
+#sd .of-lot b{display:block;height:100%;background:var(--accent);transition:width .2s}
+#sd .of-t :is(th,td).n{text-align:right}
+#sd .of-t :is(.c-no,.c-ev,.c-li){white-space:nowrap}
+#sd .of-t :is(.c-no,.c-li){color:var(--muted-2)}
+#sd .of-t .c-co{width:42px;padding-right:0;cursor:default}
+#sd .of-t .c-co input{display:block;width:16px;height:16px;margin:1px 0 0;accent-color:var(--accent);cursor:pointer}
+#sd .of-t tr:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+#sd .of-t small.att{color:var(--prize-ink);font-size:11.5px}
+#sd .of-vide{margin:0;padding:30px 12px;text-align:center;font-size:13px;color:var(--muted)}
+#sd .of-tir .pcl-fmeta{display:flex;flex-wrap:wrap;gap:2px 16px}
+#sd .of-tir a.of-lien{text-decoration:underline;text-underline-offset:2px}
+#sd .of-tir .pcl-tir-corps{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 36px}
+#sd .of-tir .of-edit{grid-template-columns:minmax(0,1fr) 300px}
+#sd .of-tir :is(.of-form,.of-cote,.of-apercu){min-width:0}
+#sd .of-apercu-c .doc-a4{border-radius:6px}
+#sd .of-bloc+.of-bloc{margin-top:22px;padding-top:22px;border-top:1px solid var(--line)}
+#sd .of-bloc h3{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:0 0 10px;font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums}
+#sd .of-bloc h3:last-child{margin-bottom:0}
+#sd .of-bloc :is(p,dl,dd){margin:0}
+#sd .of-bloc dl>div{display:flex;justify-content:space-between;gap:12px;padding:6px 0;font-size:13px;font-variant-numeric:tabular-nums}
+#sd .of-bloc dt{color:var(--muted-2)}
+#sd .of-avant ul{list-style:none;margin:0;padding:0}
+#sd .of-avant li{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:6px 0;font-size:13px}
+#sd .of-avant .of-av-l{flex:none}
+#sd .of-avant .of-mu{min-width:0;text-align:right;overflow-wrap:anywhere}
+#sd .of-panneau{margin:0 0 22px;padding:16px;border:1px solid var(--line);border-radius:10px;background:var(--table-head)}
+#sd .of-form .seg{display:flex}
+#sd .of-form .of-lab .seg button{flex:1}
+#sd .of-quand>label,#sd .of-quand .of-in{min-width:0}
+#sd .of-form .of-cli-choisi{gap:14px;padding:6px 10px}
+#sd .of-ph{display:block;flex:none;width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--table-head)}
+#sd .of-pr{display:flex;align-items:center;gap:8px}
+#sd .of-pr .of-in{flex:1;min-width:0}
+#sd .doc-a4 .of-avec .of-ph{width:56px;height:56px}
+#sd .doc-a4 .of-avec :is(th,td):first-child{width:72px}
+#sd .doc-a4 .of-avec td{vertical-align:middle}
+#sd .of-ajout{gap:6px;margin-top:10px}
+#sd .of-liv{display:grid;grid-template-columns:120px minmax(0,1fr) 120px;gap:12px 14px}
+#sd .of-pied{border-top:1px solid var(--line);background:var(--table-head)}
+#sd .of-pied .pcl-tir-pied{flex-wrap:wrap;border:0;background:none}
+#sd .of-pied>:is(.of-ok,.db-err){margin:12px 26px 0}
+#sd .of-pied .pcl-tir-pied>.btn--primary{margin-left:0}
+@media (max-width:1100px){#sd .of-tir .pcl-tir-corps{grid-template-columns:minmax(0,1fr);gap:22px 0}#sd .of-vue .of-cote{order:-1}#sd .of-pied .sd-soon{display:none}}
+@media (max-width:900px){#sd .of-t .c-li{display:none}}
+@media (max-width:700px){#sd .of-gr{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .of-outils{flex-wrap:wrap}#sd .of-outils .of-q{flex-basis:100%}#sd .of-outils>:is(.db-btn,.of-lot){width:100%}
+#sd .of-t :is(.c-no,.c-cl){display:none}#sd .of-t :is(th,td){padding-left:8px;padding-right:8px}#sd .of-ch2,#sd .of-liv{grid-template-columns:minmax(0,1fr)}#sd .of-lignes{min-width:620px}
+#sd .of-tir :is(.pcl-tir-tete,.pcl-tir-corps,.pcl-tir-pied){padding-left:16px;padding-right:16px}#sd .of-pied>:is(.of-ok,.db-err){margin:12px 16px 0}#sd .of-pied .pcl-sp{display:none}}
+@media (prefers-reduced-motion:reduce){#sd .of-lot b{transition:none}}
