@@ -168,13 +168,15 @@ function comparisonTakings(int $shop, array $periods, bool $short, float $until)
  */
 function comparisonMonths(int $shop, array $months, float $until): array
 {
-    $asked = []; $out = [];
-    foreach ($months as $m) { $asked[$m] = ['/shops/' . $shop . '/statistics/monthly-summary?' . http_build_query(['date_from' => $m, 'date_to' => $m]), date('Y-m-t', strtotime($m . '-01'))]; }
-    foreach (array_chunk($asked, 4, true) as $some) {
-        if (microtime(true) > $until) { break; }
+    $out = [];
+    foreach (monthSlices($months, 24) as $some) {
+        if (microtime(true) > $until) break;
         $missing = [];
-        $read = keptReadings('months', $some, static fn (array $r): ?array => monthsOfAnswer($r), 20);
-        foreach ($some as $m => [, $last]) { if (isset($read[$m][$m])) { $out[$m] = (float) $read[$m][$m]['ca']; } else { $missing[$m] = [$m . '-01', $last]; } }
+        $read = readReportMonths($shop, $some);
+        foreach ($some as $m) {
+            if (isset($read[$m])) $out[$m] = (float) $read[$m]['ca'];
+            else $missing[$m] = [$m . '-01', date('Y-m-t', strtotime($m . '-01'))];
+        }
         $out += comparisonWithoutSale($shop, $missing);
     }
     return $out;
