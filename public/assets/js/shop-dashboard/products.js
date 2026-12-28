@@ -265,11 +265,17 @@
     if (+s.stock <= 0) { return n >= COMPTE_SANS_REPERE ? nfi(n) + ', pour un stock<br>attendu de\u00a0' + nfi(s.stock) : ''; }
     return n > COMPTE_FOIS * s.stock ? nfi(n) + ', soit plus de dix fois<br>le stock attendu\u00a0(' + nfi(s.stock) + ')' : '';
   };
-  /** La saisie du comptage : le libellé de la case suit le nombre ; s'il change, la case se décoche (elle confirme le nombre écrit). */
+  /** Plus en caisse : compté au moins une fois, et plus rien à vendre. */
+  const plusEnCaisse = s => s.initialise !== null && (s.dispo || 0) <= 0;
+  const compteLu = v => QTE.test(String(v).trim()) ? +String(v).trim().replace(',', '.') : null;
+  /** « Enregistrer » : un nombre lisible, différent du stock ; un nombre anormal attend sa case. */
+  const comptePret = (s, e) => { const n = compteLu(e.val); return n !== null && !(s.initialise !== null && n === +s.stock) && (!compteDit(s, e.val) || e.conf) && !st.busy && magasinConnecte(); };
+  /** La saisie du comptage : la case d'un nombre anormal suit ce nombre ; s'il change, elle se décoche. Le champ garde la main. */
   function saisieCompte(val) {
-    const e = st.s.edit, s = ((st.D.stock || {}).produits || []).find(x => x.id === e.id), avant = QTE.test(String(e.val).trim()), dit = compteDit(s, e.val);
+    const e = st.s.edit, s = ((st.D.stock || {}).produits || []).find(x => x.id === e.id); if (!s) { return; }
+    const dit = compteDit(s, e.val), pret = comptePret(s, e);
     e.val = val;
-    if (dit !== compteDit(s, val)) { e.conf = false; rendre(); } else if (avant !== QTE.test(val.trim())) { rendre(); }
+    if (dit !== compteDit(s, val)) { e.conf = false; rendre(); } else if (pret !== comptePret(s, e)) { rendre(); }
   }
   function pageStock() {
     const vue = seg('svue', [['stock', 'Stock'], ['mouvements', 'Mouvements']], st.s.vue);
@@ -279,25 +285,25 @@
     if (!D) { return tete(outils) + vide; }
     const S = D.resume;
     const nonSuivis = D.produits.filter(s => !s.suivi).length;
-    const filtres = `<div class="pdt-filtres">${seg('sfiltre', [['tous', 'Suivis ' + S.n], ['jamais', 'Jamais comptés ' + S.jamais], ['vides', 'Sans stock ' + S.vides], ['nonsuivis', 'Non suivis ' + nonSuivis]]
+    const filtres = `<div class="pdt-filtres">${seg('sfiltre', [['tous', 'Tous ' + S.n], ['vides', 'Plus en caisse ' + S.vides], ['jamais', 'Jamais comptés ' + S.jamais], ['nonsuivis', 'Non suivis ' + nonSuivis]]
       .filter(([k]) => k === 'tous' || k === st.s.filtre || (k === 'jamais' ? S.jamais : k === 'vides' ? S.vides : nonSuivis) > 0), st.s.filtre)}</div>`;
     // La recherche du panel (editor.twig) : un nom, ou « #123 » pour un produit précis.
     const q = norm(st.s.q), num = /^#\d+$/.test(q) ? +q.slice(1) : null;
-    const V = D.produits.filter(s => (st.s.filtre === 'nonsuivis' ? !s.suivi : s.suivi && (st.s.filtre === 'tous' || (st.s.filtre === 'jamais' ? s.initialise === null : s.initialise !== null && (s.dispo || 0) <= 0)))
-      && (!q || (num !== null ? s.id === num : norm(s.nom).includes(q))));
+    // Ce qui n'est plus en caisse d'abord ; un produit qu'on corrige, ou qui vient de l'être, garde sa place.
+    const haut = s => s.suivi && (plusEnCaisse(s) || st.s.fait === s.id && st.s.faitHaut);
+    const V = D.produits.filter(s => (st.s.filtre === 'nonsuivis' ? !s.suivi : s.suivi && (st.s.filtre === 'tous' || (st.s.filtre === 'jamais' ? s.initialise === null : haut(s))))
+      && (!q || (num !== null ? s.id === num : norm(s.nom).includes(q)))).sort((x, y) => haut(y) - haut(x));
     const lignes = V.map(s => {
-      const e = st.s.edit && st.s.edit.id === s.id ? st.s.edit : null, dit = e ? compteDit(s, e.val) : '';
-      const compter = e ? `<span class="pdt-edit pdt-compte"><input class="input pdt-prix" id="pdt-compte" inputmode="decimal" value="${esc(e.val)}" aria-label="Nombre compté">
-          <label class="cai-case${dit ? ' cai-att' : ''}"><input type="checkbox" data-champ="sconf"${e.conf ? ' checked' : ''}> ${dit ? `<span>${dit}</span>` : 'c’est le nombre compté'}</label>
-          <button type="button" class="btn btn--sm btn--primary${st.busy ? ' is-busy' : ''}" data-act="compte-ok"${e.conf && QTE.test(String(e.val).trim()) && !st.busy && magasinConnecte() ? '' : ' disabled'}>Enregistrer</button><button type="button" class="linklike" data-act="compte-annuler">annuler</button></span>`
-        : s.piece && s.suivi ? `<button type="button" class="linklike" data-act="compter" data-id="${s.id}">compter</button>` : `<span class="cai-faible">${s.suivi ? 'au poids' : 'non suivi'}</span>`;
-      const fait = st.s.fait === s.id;
-      return `<tr><td>${esc(s.nom)} <span class="cai-faible">#${s.id}</span>${fait ? '<span class="sub cai-ok">compté à l’instant</span>' : ''}</td><td class="num${fait ? ' cai-ok' : ''}">${s.initialise === null ? '<span class="cai-att">jamais compté</span>' : fQ(s.stock)}</td><td class="num">${s.reserve > 0 ? fQ(s.reserve) : '<span class="cai-faible">—</span>'}</td>
-        <td class="num ${s.initialise !== null && (s.dispo || 0) <= 0 ? 'cai-ko' : ''}">${s.initialise === null ? '—' : fQ(s.dispo)}</td><td>${s.initialise ? fD(s.initialise) : '<span class="cai-faible">—</span>'}</td>
-        <td class="cai-act">${compter}${e ? '' : ` <button type="button" class="linklike cai-faible" data-act="vers-mv" data-id="${s.id}">mouvements</button>`}</td></tr>`;
-    }).join('') || `<tr><td colspan="6" class="cai-plus">Aucun produit ne correspond.</td></tr>`;
-    return tete(outils) + filtres + carte(`<table><thead><tr><th>Produit</th><th class="num">En stock</th><th class="num">Réservé</th><th class="num">Disponible</th><th>1er comptage</th><th></th></tr></thead><tbody>${lignes}</tbody></table>`)
-      + `<p class="cai-aide">Compter : le nombre sur place, pas un ajout (une pièce entamée : 12,25). Si une vente ou une production a fait bouger le stock entre-temps, TF Buddy refuse et la liste se relit.</p>${sansMagasin('compter le stock')}`;
+      const e = st.s.edit && st.s.edit.id === s.id ? st.s.edit : null, dit = e ? compteDit(s, e.val) : '', n = e ? compteLu(e.val) : null, fait = st.s.fait === s.id;
+      const action = e ? `<div class="pdt-corr"><span class="pdt-pas"><button type="button" data-act="compte-moins" aria-label="Un de moins"${n === null || n > 0 ? '' : ' disabled'}>−</button><input class="input" id="pdt-compte" inputmode="decimal" autocomplete="off" value="${esc(e.val)}" aria-label="${esc('Stock de ' + s.nom)}"><button type="button" data-act="compte-plus" aria-label="Un de plus">+</button></span>
+          <button type="button" class="btn" data-act="compte-annuler">Annuler</button><button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="compte-ok"${comptePret(s, e) ? '' : ' disabled'}>Enregistrer</button>
+          ${dit ? `<label class="cai-case cai-att"><input type="checkbox" data-champ="sconf"${e.conf ? ' checked' : ''}> <span>Oui, ${dit}</span></label>` : ''}</div>`
+        : s.piece && s.suivi ? `<button type="button" class="btn" data-act="compter" data-id="${s.id}" aria-label="${esc('Corriger le stock de ' + s.nom)}"${magasinConnecte() ? '' : ' disabled'}>Corriger</button>` : `<span class="cai-faible">${s.suivi ? 'au poids' : 'non suivi'}</span>`;
+      const etat = fait ? '<span class="sub cai-ok">Stock corrigé</span>' : !s.suivi ? '' : s.initialise === null ? '<span class="sub cai-att">Jamais compté</span>' : plusEnCaisse(s) ? '<span class="sub cai-ko">Plus en caisse</span>' : '';
+      const nombre = s.initialise === null ? '–' : fQ(s.stock), reserve = s.reserve > 0 ? fQ(s.reserve) : '';
+      return `<tr${e ? ' class="is-corr"' : ''}><td><button type="button" class="linklike pdt-nom" data-act="vers-mv" data-id="${s.id}" title="Voir ses mouvements">${esc(s.nom)}</button>${etat}${s.initialise === null || (s.suivi && plusEnCaisse(s) && !reserve) ? '' : `<span class="sub pdt-tel">En stock : ${nombre}${reserve ? ', réservé : ' + reserve : ''}</span>`}</td><td class="num">${nombre}</td><td class="num">${reserve || '<span class="cai-faible">–</span>'}</td><td class="cai-act">${action}</td></tr>`;
+    }).join('') || `<tr><td colspan="4" class="cai-plus">Aucun produit ne correspond.</td></tr>`;
+    return tete(outils) + filtres + carte(`<table class="pdt-stock"><thead><tr><th>Produit</th><th class="num">En stock</th><th class="num">Réservé</th><th></th></tr></thead><tbody>${lignes}</tbody></table>`) + sansMagasin('corriger le stock');
   }
   const MV_TYPES = [['', 'Tous les types'], ['PRODUCTION', 'Production'], ['SALE', 'Ventes'], ['WASTE', 'Pertes'], ['RETURN', 'Retours'], ['ADJUSTMENT', 'Comptages']];
   function pageMouvements(vue) {
@@ -471,9 +477,9 @@
   }
   function enregistrerCompte() {
     const e = st.s.edit, D = st.D.stock; if (!e || !D) { return; }
-    const s = D.produits.find(x => x.id === e.id); if (!s) { return; }
+    const s = D.produits.find(x => x.id === e.id); if (!s || !comptePret(s, e)) { return; }
     ecrire('stock', { id: s.id, compte: String(e.val).trim().replace(',', '.'), confirme: 1, cle: e.cle, attendu: s.stock == null ? 0 : s.stock, attenduInit: s.initialise, attenduMouvement: s.mouvement },
-      d => `Stock de ${d.nom} : ${fQ(d.stock)} (avant ${d.avant == null ? 'jamais compté' : fQ(d.avant)}).`, () => { st.s.fait = s.id; st.s.edit = null; delete st.D.caisse; R.stock(true); });
+      d => `Stock de ${d.nom} : ${fQ(d.stock)} (avant ${d.avant == null ? 'jamais compté' : fQ(d.avant)}).`, () => { st.s.fait = s.id; st.s.faitHaut = plusEnCaisse(s); st.s.edit = null; delete st.D.caisse; R.stock(true); });
   }
 
   /** Déclarer une perte : le produit, la quantité, la raison ; une clé d'opération (jamais renvoyée en aveugle). */
@@ -537,9 +543,11 @@
       // Stock.
       case 'svue': st.s.vue = v; st.s.edit = null; rendre(); charger(false); break;
       case 'sfiltre': st.s.filtre = v; rendre(); break;
-      case 'compter': { const s = (st.D.stock.produits || []).find(x => x.id === id); st.s.edit = { id, val: s && s.stock != null ? String(s.stock) : '', conf: false, cle: cleUnique() }; st.msg = null; rendre();
+      case 'compter': { const s = (st.D.stock.produits || []).find(x => x.id === id); st.s.edit = { id, val: s && s.stock != null ? String(Math.max(0, +s.stock)).replace('.', ',') : '', conf: false, cle: cleUnique() }; st.msg = null; rendre();
         const i = st.el.querySelector('#pdt-compte'); if (i) { i.focus(); i.select(); } break; }
       case 'compte-annuler': st.s.edit = null; rendre(); break;
+      case 'compte-moins': case 'compte-plus': { const e = st.s.edit; if (!e) { break; } const n = Math.max(0, Math.round(((compteLu(e.val) || 0) + (act === 'compte-plus' ? 1 : -1)) * 1e4) / 1e4);
+        e.val = String(n).replace('.', ','); e.conf = false; rendre(); break; }
       case 'compte-ok': enregistrerCompte(); break;
       case 'ssens': st.s.sens = v; mvDuDebut(); break;
       case 'mv-csv': doc(Object.assign({ type: 'mouvements' }, filtresMv())); break;
@@ -594,6 +602,7 @@
   function rendreSansPerdre() { rendre(); }
   function touche(ev) {
     if (ev.key === 'Enter' && ev.target.id === 'pdt-mq') { ev.preventDefault(); st.s.mq = ev.target.value.trim(); st.s.mqTape = null; mvDuDebut(); return; }
+    if (ev.key === 'Enter' && ev.target.id === 'pdt-compte') { ev.preventDefault(); enregistrerCompte(); return; }
     if (ev.key === 'Enter' && ev.target.id === 'pdt-prix') { ev.preventDefault(); apercuPrix(); }
     if (ev.key === 'Escape' && (st.t.edit || st.s.edit || st.mo || st.w.decl || st.t.recalc)) { st.t.edit = null; st.s.edit = null; st.mo = null; st.w.decl = null; st.t.recalc = false; rendre(); }
   }
