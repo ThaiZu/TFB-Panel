@@ -165,6 +165,29 @@ $check(SD\offerToCheck($body) === ' À vérifier : elle n’a pas de client.' &&
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
 $check(SD\ShopDashboardScreen::shopLogo(3) === ROOT . '/assets/images/shop-logos/3.png' && SD\ShopDashboardScreen::shopLogo(999) === null, 'The logo of the shop');
 
+// 5e. The logo on the PDF of TF Buddy, which leaves its place empty: added at the end of the file, once, and only to a file read in full.
+$pdf = static function (string $resources, string $more = ''): string {
+    $draw = '2 0 0 2 0 0 cm 0 0 10 10 re f';
+    $parts = [1 => '<< /Type /Pages /Kids [ 3 0 R ] /Count 1 >>', 2 => $resources, 3 => '<< /Type /Page /Parent 1 0 R /Resources 2 0 R /MediaBox [0.000000 0.000000 595.276000 841.890000] /Contents 4 0 R >>',
+        4 => '<< /Length ' . strlen($draw) . " >> stream\n$draw\nendstream", 5 => '<< /Type /Catalog /Pages 1 0 R >>'];
+    $out = "%PDF-1.7\n"; $table = "0000000000 65535 f \n";
+    foreach ($parts as $n => $part) { $table .= sprintf("%010d 00000 n \n", strlen($out)); $out .= "$n 0 obj\n$part\nendobj\n"; }
+    return $out . "xref\n0 6\n{$table}trailer\n<< /Size 6 /Root 5 0 R$more >>\nstartxref\n" . strlen($out) . "\n%%EOF\n";
+};
+foreach (['<< /Font << >> /XObject << >> >>', '<< /Font << >> >>'] as $resources) {
+    $plain = $pdf($resources); $with = SD\offerPdfWithLogo($plain, SD\offerLogo(3));
+    $check(str_starts_with($with, rtrim($plain)) && substr_count($with, '/OfferLogo') === 2 && str_contains($with, '/Contents [ 7 0 R 4 0 R 8 0 R ]') && str_contains($with, '/Size 9 '), 'The logo is added');
+    preg_match_all('~^(\\d+) 1\\n(\\d{10}) 00000 n $~m', $with, $rows, PREG_SET_ORDER);
+    $check(count($rows) === 5, 'Its objects');
+    foreach ($rows as $row) $check(str_starts_with(substr($with, (int) $row[2]), $row[1] . " 0 obj\n"), 'Object ' . $row[1] . ' where the table says');
+    preg_match('~startxref\\n(\\d+)\\n%%EOF\\n$~', $with, $end); $check(str_starts_with(substr($with, (int) $end[1]), "xref\n"), 'The table where the file says');
+    $check(SD\offerPdfWithLogo($with, SD\offerLogo(3)) === $with, 'Once');
+}
+$plain = $pdf('<< >>');
+foreach ([$pdf('<< >>', ' /Prev 9'), $pdf('<< >>', ' /Encrypt 9 0 R'), '%PDF-1.7 other', str_replace('/Contents 4 0 R', '/Contents 9', $plain), str_replace("xref\n0 6", "xref\n1 6", $plain)] as $other) $check(SD\offerPdfWithLogo($other, SD\offerLogo(3)) === $other, 'Left as it is');
+$check(SD\offerPdfWithLogo($plain, '/none.jpg') === $plain && basename(SD\offerLogo(3)) === '3-print.jpg' && basename(SD\offerLogo(999)) === 'document-logo-print.jpg', 'The logo of the shop, otherwise that of the network');
+foreach (glob($root . '/public/assets/images/shop-logos/*[0-9].png') as $file) $check(is_file(substr($file, 0, -4) . '-print.jpg'), 'Every logo of a shop has its print: ' . $file);
+
 // 6. The e-mail: the message shown and the sending are in the language of the client; nothing leaves without an address, a product or a client.
 $sale = static fn (array $client, array $more = []): array => $more + ['id' => 7, 'id_shop' => 3, 'status' => 0, 'active' => 1, 'products' => [['id_product' => 1, 'quantity' => 2, 'unit_price' => 5, 'final_total_price' => 10]],
     'client' => $client + ['id' => 10, 'is_b2b' => 1, 'company_name' => 'AGC', 'email' => 'achats@agc.test', 'locale' => 'nl_BE']];
