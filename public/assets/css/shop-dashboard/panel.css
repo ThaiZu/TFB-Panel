@@ -16,7 +16,8 @@ body:has(#sd[data-tabs]) .fb-page-tabs{display:none}
 /* The camera viewfinder covers the page: the page behind it stays still */
 html.rc-direct-ouvert{overflow:hidden}
 /* The shell draws every svg as an icon: a chart is not one */
-#sd :is(.rpt-g-svg,.eqp-fp-gr svg){stroke:none}
+#sd :is(.rpt-g-svg,.eqp-fp-gr svg,.fd-radar,.pcl-donut){stroke:none}
+#sd .fd-radar{stroke-width:1}
 /* Costs: the message stands clear of the card below it, and the month total has nothing to correct under it */
 #sd .fx>.frl-msg{margin:0 0 12px}
 #sd .fx .ac-cle:last-child{border-bottom:0;padding-bottom:0;margin-bottom:0}

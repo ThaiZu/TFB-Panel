@@ -32,7 +32,7 @@ const PROFILE = { client: 1, jours: 90, aLire: 0, besoins: NEEDS, entreprises: 1
 const UNPAID = { ok: true, tous: true, clients: [{ id: 1, nom: 'Verrerie', resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } } }] };
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
-${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div id="sd"></div><script>
+${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div class="pdb"><div id="sd"></div></div><script>
 const LIST=${json(LIST)},RECORDS=${json(RECORDS)},PROFILE=${json(PROFILE)};window.UNPAID=${json(UNPAID)};window.left=[59,28];window.calls=[];
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 window.DashTfb={esc,entetes:async()=>({}),adresses:{},fetch:async url=>{const u=new URL(url,'https://panel.test'),p=u.pathname,id=+u.searchParams.get('id');window.calls.push(p+u.search);
@@ -103,6 +103,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             check(/janvier 2026/.test(await page.locator('.pcl-cb-g').getAttribute('aria-valuetext')), 'Said to a screen reader');
 
             check(await page.locator('.pcl-cb-t').evaluate(t => t.getBoundingClientRect().left >= document.querySelector('.pcl-cb-g').getBoundingClientRect().left - 1), 'The amount stays in the frame');
+
+            // The shell draws every svg as an icon: the words of a chart must not get its outline.
+            equal(await page.locator('.pcl-tir-e svg text').evaluateAll(L => [...new Set(L.map(t => getComputedStyle(t).stroke))]), ['none'], 'The words of the radars have no outline');
 
             // What they buy and how often, next to the other companies.
             equal(await asked(), 3, 'Ninety days in three requests');
