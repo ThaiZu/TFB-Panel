@@ -39,6 +39,7 @@ const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="v
 ${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><div id="sidebar"><div class="sidebar-wrapper"><div class="sidebar-menu">Menu</div></div></div><div id="main"><div id="main-content"><div id="sd" data-shop-name="Gosselies"><div data-sd-screen></div></div></div></div><script>if(innerWidth>1199)document.getElementById('sidebar').classList.add('active')</script>
 <script type="application/json" id="sd-config">${json({ screen: 'offers', page: '', shop: 3, csrf: 'x', api: '/api', urls: { clients: '/panel/b2b/clients', particuliers: '/panel/clients/b2c' }, tabs: {}, logo: '', shopLogo: 'https://img.test/shop.svg' })}</script><script>
 const LIST=${json(LIST)},PRODUCTS=${json(PRODUCTS)},DEALS=${json(DEALS)},CLIENTS=${json(clients)};{const q=new URLSearchParams(location.search),c=document.getElementById('sd-config');if(q.get('screen')){c.textContent=JSON.stringify({...JSON.parse(c.textContent),screen:q.get('screen'),page:q.get('page')});window.DashClients={racine:(s,o)=>{window.asked=o.client||null;return document.createElement('div');}};}}
+if(sessionStorage.getItem('nus'))LIST[0].lignes.forEach(l=>{l.nom=l.nom.replace('Menu midi · ','');});
 window.writes=[];window.refuse=[];window.ignore=[];window.busy=0;window.most=0;
 window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathname,out=(a,s=200)=>({ok:s<300,status:s,redirected:false,url:String(u),json:async()=>structuredClone(a)});
  if(o&&o.method==='POST'){const b=JSON.parse(o.body);window.writes.push(b);window.most=Math.max(window.most,++window.busy);await new Promise(r=>setTimeout(r,window.slow||0));window.busy--;
@@ -46,9 +47,10 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
   if(b.action==='envoyer')return window.noMail?out({error:'TF Buddy n’a pas envoyé l’e-mail (HTTP 500).'},502):out({ok:true,id:b.id,a:(LIST.find(x=>x.id===b.id).client||{}).email});
   if(b.action==='archiver')LIST.find(x=>x.id===b.id).etat='arch';
   if(b.action==='creer'){const n={...structuredClone(LIST[0]),id:300,nom:b.offre.nom,jour:b.offre.jour,client:CLIENTS[b.offre.clientId]||null};LIST.unshift(n);return out({ok:true,id:300,offre:n});}
+  if(p.endsWith('/pdf'))return window.noPdf?out({error:'non'},502):out({ok:true,cle:'k'.repeat(32)});
   return out({ok:true,id:b.id});}
  if(p.endsWith('/offres-client'))return out({offres:LIST,n:{cours:26,conv:2,arch:0,tout:28},lu:'10:00'});
- if(p.endsWith('/produits'))return out({produits:PRODUCTS});
+ if(p.endsWith('/produits'))return out({produits:PRODUCTS,vendeur:{nom:'Atelier by Test - Ville',lignes:['Test SRL','Rue Basse 2, 6041 Ville'],pied:'Test SRL · IBAN BE00'}});
  if(p.endsWith('/formules'))return window.noDeals?out({error:'403'},403):out(DEALS);
  if(p.endsWith('/email')){const o=LIST.find(x=>x.id===+u.searchParams.get('id')),c=o.client;return out(!c||!c.email?{id:o.id,motif:'le client n’a pas d’adresse e-mail valable'}:{id:o.id,a:c.email,langue:c.langue==='nl'?'Néerlandais':'Français',objet:'Offerte '+o.id,message:'Dag '+c.nom+',\\n\\nHierbij onze offerte.'});}
  if(p.endsWith('/employes'))return out({employes:[{id:7,nom:'Lina'}]});
@@ -65,7 +67,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
     try {
         await Promise.all([['computer', 1920, 1080], ['narrow', 1000, 900], ['phone', 390, 844]].map(async ([name, width, height]) => {
             const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1, timezoneId: 'Europe/Brussels' });
-            await context.route('**/*', r => /img\.test/.test(r.request().url()) ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#c98b4a" d="M0 0h9v9H0z"/></svg>' }) : /\/fonts\//.test(r.request().url()) ? r.fulfill({ path: path.join(root, 'fonts/franchise-ui', path.basename(new URL(r.request().url()).pathname)) }) : r.fulfill({ contentType: 'text/html', body: html }));
+            await context.route('**/*', r => /img\.test/.test(decodeURIComponent(r.request().url())) ? r.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path fill="#c98b4a" d="M0 0h9v9H0z"/></svg>' }) : /\/fonts\//.test(r.request().url()) ? r.fulfill({ path: path.join(root, 'fonts/franchise-ui', path.basename(new URL(r.request().url()).pathname)) }) : r.fulfill({ contentType: 'text/html', body: html }));
             const page = await context.newPage(), errors = [];
             page.setDefaultTimeout(5000);
             page.on('pageerror', e => errors.push(e.message));
@@ -231,6 +233,21 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.locator('#of-b-modif').click(); await page.waitForSelector('.of-lignes .of-menu'); equal([await names(), await lots(), await inMenu()], [['Menu midi', 'Mini viennoiseries'], ['3'], ['Sandwich garni', 'Café']], 'The form too'); check(/21,00/.test(await total()), 'Its total: ' + await total());
             await page.locator('#of-enr').click(); await page.waitForSelector('.of-vue'); check(await page.evaluate(() => !('lignes' in window.writes[0].offre)), 'Opened and saved: nothing rewritten');
             // An offer opened again: put in order on the screen, its lines not written for that alone.
+            // TF Buddy gives the products back without the name of their menu: it is found by what it holds and its price.
+            await page.evaluate(() => sessionStorage.setItem('nus', '1')); await open(); await page.locator('#of-l-203').click(); await page.waitForSelector('.of-vue .doc-a4 .of-menu');
+            const page4 = async () => (await page.locator('.doc-a4').innerText()).replace(/\s+/g, ' ');
+            check(/Menu midi au lieu de 7,10 € 3 6,00 € 6 % 18,00 € Sandwich garni Café/.test(await page4()) && !/remise/.test(await page4()), 'Found again: ' + await page4());
+            check(/Atelier by Test - Ville Test SRL Rue Basse 2, 6041 Ville/.test(await page4()) && /Test SRL · IBAN BE00/.test(await page4()) && !/TF Buddy|Aperçu/.test(await page4()), 'The shop on its page: ' + await page4());
+            // The PDF is this page: its order, its menus, its photos.
+            const pdf = async (lang, refused) => { await page.evaluate(n => { window.noPdf = n; }, !!refused); const [tab] = await Promise.all([context.waitForEvent('page'), page.locator(`[data-ofpdf=${lang}]`).click()]); await tab.waitForURL(/\/pdf\?/); const u = new URL(tab.url()); await tab.close(); return u; };
+            const made = await pdf('nl'), sent = await page.evaluate(() => window.writes.at(-1));
+            equal([made.searchParams.get('id'), made.searchParams.get('lang'), made.searchParams.get('cle')], ['203', 'nl', 'k'.repeat(32)], 'The PDF just written');
+            equal([sent.id, sent.lang, sent.blocs], [203, 'nl', [{ menu: 'Menu midi', n: 3, lignes: [0, 2] }, { menu: '', n: 0, lignes: [1] }]], 'The lines in the order of the screen');
+            equal([Object.keys(sent.photos), Object.values(sent.photos).every(p => p.startsWith('data:image/jpeg;base64,') && p.length < 90000)], [['1', '2', '3'], true], 'Its photos, small');
+            const kept = await pdf('fr', true); equal([kept.searchParams.get('lang'), kept.searchParams.get('cle')], ['fr', null], 'TF Buddy’s own when it cannot be written');
+            await page.locator('#of-b-modif').click(); await page.waitForSelector('.of-lignes .of-menu'); equal([await names(), await lots(), await inMenu()], [['Menu midi', 'Mini viennoiseries'], ['3'], ['Sandwich garni', 'Café']], 'And in the form');
+            await page.locator('[data-ofc=lot]').fill('5'); await page.locator('#of-enr').click(); await page.waitForSelector('.of-vue'); equal(await page.evaluate(() => window.writes.at(-1).offre.lignes.map(l => [l.menu || '', l.idProduit, l.qte])), [['Menu midi', 2, 5], ['Menu midi', 3, 5], ['', 1, 2]], 'Saved as a menu again');
+            await page.evaluate(() => sessionStorage.removeItem('nus'));
             await open(); await page.locator('#of-l-202').click(); await page.waitForSelector('.of-vue .doc-a4 .of-cat'); equal(await cats('.of-vue .doc-a4'), ['Sandwichs', 'Viennoiseries'], 'The offer by category');
             await page.locator('#of-b-modif').click(); await page.waitForSelector('.of-lignes .of-cat'); equal(await names(), ['Sandwich garni', 'Mini viennoiseries'], 'The form too'); await page.locator('#of-enr').click(); await page.waitForSelector('.of-vue');
             check(await page.evaluate(() => !('lignes' in window.writes[0].offre)), 'The order alone is not written');

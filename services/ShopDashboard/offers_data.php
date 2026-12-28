@@ -16,13 +16,22 @@ function offerWrite(string $method, string $path, ?array $body = null): array
         'erreur' => $ok ? null : (!empty($r['incertain']) ? 'pas de réponse, issue incertaine : relisez la liste avant de recommencer' : pclMotif($r))];
 }
 
+/** A read, in the language of the session or in another one: TF Buddy names the products in it. */
+function offerRead(string $path, ?string $lang, int $timeout = 30): array
+{
+    $r = ShopDashboard::api()->exchange('GET', $path, null, $timeout, true, $lang);
+    return ['code' => $r['code'], 'corps' => $r['data'], 'erreur' => null, 'compte' => 'magasin'];
+}
+
 /** The products of the shop, with the price of the whole piece, its recipe cost without VAT and the photo of the webshop; null when unreadable. */
-function offerProducts(int $shop): ?array
+function offerProducts(int $shop, ?string $lang = null): ?array
 {
     static $read = [];
-    if (array_key_exists($shop, $read)) { return $read[$shop]; }
-    [$d] = tfaLire('/shops/' . $shop . '/products/available?include=webshop', 40);
-    if ($d === null) { return $read[$shop] = null; }
+    $kept = $shop . $lang;
+    if (array_key_exists($kept, $read)) { return $read[$kept]; }
+    $r = offerRead('/shops/' . $shop . '/products/available?include=webshop', $lang, 40);
+    if ($r['code'] < 200 || $r['code'] >= 300) { return $read[$kept] = null; }
+    $d = $r['corps'] ?? [];
     $out = [];
     foreach (achListe($d) as $p) {
         $id = (int) ($p['id'] ?? 0);
@@ -43,7 +52,7 @@ function offerProducts(int $shop): ?array
             'source' => $cost > 0 ? 'magasin' : null, 'part' => $part,
             'menu' => !empty($p['has_menu_options']), 'photo' => is_string($photo) && preg_match('~^https://[^\s"\'<>]+$~D', $photo) ? $photo : null];
     }
-    return $read[$shop] = $out;
+    return $read[$kept] = $out;
 }
 
 /** GET /exploitation/promos-magasin/produits */
@@ -51,7 +60,7 @@ function ep_offer_products(int $shop): array
 {
     $products = offerProducts($shop);
     if ($products === null) { http_response_code(502); return ['error' => 'les produits du magasin ne se lisent pas dans TF Buddy']; }
-    return ['shop' => (string) $shop, 'produits' => $products];
+    return ['shop' => (string) $shop, 'produits' => $products, 'vendeur' => offerSeller(dmMagasin($shop), 'fr')];
 }
 
 /** The menus whose content is read in one request. */
@@ -240,7 +249,7 @@ function ep_offer_clients(int $shop): array
             'tva' => $c['b2b'] && $c['tva'] !== '' ? $c['tva'] : null, 'contact' => pclMasqueTel($c['tel']) ?: null], array_slice($found, 0, 30))];
 }
 
-/** GET /exploitation/offres-client/pdf: the offer as TF Buddy prints it. */
+/** GET /exploitation/offres-client/pdf: the page just written by wr_offer_pdf (`cle`), otherwise the offer as TF Buddy prints it. */
 function ep_offres_client_pdf(): array
 {
     $lang = in_array($_GET['lang'] ?? 'fr', ['fr', 'nl', 'en', 'it', 'pl'], true) ? (string) ($_GET['lang'] ?? 'fr') : 'fr';
@@ -248,10 +257,14 @@ function ep_offres_client_pdf(): array
     [$offer, $code, $error] = ocMienne(ShopDashboard::shop(), $id);
     if ($offer === null) { return fileError($code, (string) $error); }
     if (!$offer['client'] || !$offer['lignes']) { return fileError(422, 'Le PDF demande un client et au moins un produit sur l’offre.'); }
+    $name = dmFichier('Offre', (string) $id, (string) $offer['client']['nom']) . '.pdf';
+    $key = is_string($_GET['cle'] ?? null) && preg_match('/^[0-9a-f]{32}$/D', $_GET['cle']) ? $_GET['cle'] : '';
+    $bytes = $key !== '' ? @file_get_contents(offerPdfFile(ShopDashboard::shop(), $id, $key)) : false;
+    if (is_string($bytes) && str_starts_with($bytes, '%PDF')) { sendFile($bytes, 'application/pdf', $name, true); }
     [$code, $bytes] = tfaBinaire('/offers/' . $id . '/document?lang=' . $lang, 60);
     if ($code !== 200 || !is_string($bytes) || !str_starts_with($bytes, '%PDF')) { return fileError(502, 'TF Buddy ne rend pas le PDF de l’offre (HTTP ' . $code . ').'); }
     $bytes = offerPdfWithLogo($bytes, offerLogo(ShopDashboard::shop()));
-    sendFile($bytes, 'application/pdf', dmFichier('Offre', (string) $id, (string) $offer['client']['nom']) . '.pdf', empty($_GET['telecharger']));
+    sendFile($bytes, 'application/pdf', $name, empty($_GET['telecharger']));
 }
 
 function offerRoute(string $method, string $path): ?array
@@ -263,6 +276,8 @@ function offerRoute(string $method, string $path): ?array
         'GET /exploitation/offres-client/email' => ep_offer_email(ShopDashboard::shop()),
         'GET /exploitation/offres-client/formules' => ep_offer_deals(ShopDashboard::shop()),
         'GET /exploitation/offres-client/pdf' => ep_offres_client_pdf(),
+        'POST /exploitation/offres-client/pdf' => wr_offer_pdf(ShopDashboard::shop()),
+        'GET /exploitation/offres-client/photo' => ep_offer_photo(),
         'GET /exploitation/promos-magasin/produits' => ep_offer_products(ShopDashboard::shop()),
         'GET /exploitation/promos-magasin/clients' => ep_offer_clients(ShopDashboard::shop()),
         default => null,
