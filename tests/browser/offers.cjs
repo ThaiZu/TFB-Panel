@@ -22,9 +22,12 @@ const LIST = [offer(203, 'Réveillon', 12, '2026-12-31'), offer(202, 'Réunion d
     ...Array.from({ length: PAST }, (_, i) => offer(200 - i, NAMES[i % 5], [10, 12, 11][i % 3], day(4 + 9 * i))), offer(90, 'Goûter', 12, '2026-05-02', 'conv'), offer(89, 'Journée sportive', 10, '2026-04-02', 'conv')];
 LIST[2].lignes = [];
 const PRODUCTS = [{ id: 1, nom: 'Mini viennoiseries', prixTtc: 1.5, prixHt: 1.42, tva: 6, cout: .42, catId: 7, cat: 'Viennoiseries', part: 1 }, { id: 2, nom: 'Sandwich garni', prixTtc: 4.5, prixHt: 4.25, tva: 6, cout: 1.6, catId: 5, cat: 'Sandwichs', part: 1 },
-    { id: 3, nom: 'Café', prixTtc: 2.6, prixHt: 2.45, tva: 6, cout: .3, catId: 2, cat: 'Boissons', part: 1 }, { id: 4, nom: 'Bougie', prixTtc: 1, prixHt: .94, tva: 6, cout: null, catId: 0, cat: '', part: 1 }];
+    { id: 3, nom: 'Café', prixTtc: 2.6, prixHt: 2.45, tva: 6, cout: .3, catId: 2, cat: 'Boissons', part: 1 }, { id: 4, nom: 'Bougie', prixTtc: 1, prixHt: .94, tva: 6, cout: null, catId: 0, cat: '', part: 1 },
+    ...[[20, 'Dessert', 3.9], [21, 'Tartes – Ø 28 cm', 22.5]].map(([id, cat, prixTtc]) => ({ id, nom: 'Brownies', prixTtc, prixHt: prixTtc / 1.06, tva: 6, cout: 1, catId: id, cat, part: 1 })),
+    ...[[22, 12.5], [23, 0], [24, 0]].map(([id, prixTtc]) => ({ id, nom: 'Tartocake', prixTtc, prixHt: prixTtc / 1.06, tva: 6, cout: 1, catId: 22, cat: 'Tartocake', part: 1 }))].map(p => ({ ...p, photo: p.id === 4 ? null : `https://img.test/${p.id}.svg`, menu: p.id === 2 }));
 const DEALS = { promos: [{ id: 5, nom: 'Matin', texte: '− 20 % · tous les jours', type: 'PERCENTAGE_DISCOUNT', valeur: 20, du: null, au: null, p: [], c: [7], x: [] }, { id: 6, nom: 'Finie', texte: '− 50 %', type: 'PERCENTAGE_DISCOUNT', valeur: 50, du: null, au: '2026-12-01', p: [1], c: [], x: [] }],
-    menus: [{ id: 8, nom: 'Menu midi', prix: 6, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 9, nom: 'Trop cher', prix: 60, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 10, nom: 'Inconnu', prix: 3, produits: [{ id: 2, qte: 1 }, { id: 99, qte: 1 }] }] };
+    menus: [{ id: 8, nom: 'Menu midi', prix: 6, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 9, nom: 'Trop cher', prix: 60, produits: [{ id: 2, qte: 1 }, { id: 3, qte: 1 }] }, { id: 10, nom: 'Inconnu', prix: 3, produits: [{ id: 2, qte: 1 }, { id: 99, qte: 1 }] }],
+    compo: [{ id: 'ab', nom: 'Menu Lunch', etapes: [{ nom: 'Une boisson', requis: true, choix: [{ id: 3, plus: 1.9 }] }, { nom: 'Dessert', requis: false, choix: [{ id: 20, plus: 1.9 }, { id: 1, plus: 1.9 }, { id: 99, plus: 0 }] }], plats: [{ id: 2, prix: 6.5 }] }] };
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
 ${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><div id="sidebar"><div class="sidebar-wrapper"><div class="sidebar-menu">Menu</div></div></div><div id="main"><div id="main-content"><div id="sd" data-shop-name="Gosselies"><div data-sd-screen></div></div></div></div><script>if(innerWidth>1199)document.getElementById('sidebar').classList.add('active')</script>
@@ -41,7 +44,6 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
  if(p.endsWith('/offres-client'))return out({offres:LIST,n:{cours:26,conv:2,arch:0,tout:28},lu:'10:00'});
  if(p.endsWith('/produits'))return out({produits:PRODUCTS});
  if(p.endsWith('/formules'))return window.noDeals?out({error:'403'},403):out(DEALS);
- if(p.endsWith('/photos')){const q=u.searchParams.get('ids').split(',');(window.asks=window.asks||[]).push(...q);return out({photos:Object.fromEntries(q.map(i=>[i,'https://img.test/'+i+'.svg']))});}
  if(p.endsWith('/email')){const o=LIST.find(x=>x.id===+u.searchParams.get('id')),c=o.client;return out(!c||!c.email?{id:o.id,motif:'le client n’a pas d’adresse e-mail valable'}:{id:o.id,a:c.email,langue:c.langue==='nl'?'Néerlandais':'Français',objet:'Offerte '+o.id,message:'Dag '+c.nom+',\\n\\nHierbij onze offerte.'});}
  if(p.endsWith('/employes'))return out({employes:[{id:7,nom:'Lina'}]});
  if(p.endsWith('/clients')){const id=u.searchParams.get('id');if(id)return CLIENTS[id]?out({client:CLIENTS[id]}):out({error:'fiche illisible'},502);return out({clients:Object.values(CLIENTS).filter(c=>c.b2b===(u.searchParams.get('type')==='b2b')).map(({id,nom,b2b,ville,tva})=>({id,nom,b2b,ville,tva}))});}
@@ -173,7 +175,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.waitForFunction(() => document.activeElement.dataset.ofc === 'qte'); checks++;
             await page.waitForSelector('.of-lignes .of-ph'); check(await page.locator('.of-lignes .of-ph').count() === 1 && await page.evaluate(() => document.activeElement.dataset.ofc === 'qte'), 'The photo of the chosen product, without losing the field');
             await page.locator('[data-ofc=qte]').fill('12'); check(/54,00/.test(await sheet()) && /54,00/.test(await page.locator('#of-total').innerText()), 'The total before leaving the field'); check(/54,00/.test(await page.locator('.of-l-t').innerText()) && /31,/.test(await page.locator('.of-l-m').innerText()) && /31,/.test(await page.locator('.of-bas').innerText()), 'The line and the margin too');
-            await page.waitForFunction(() => document.querySelector('.of-edit .doc-a4 .of-ph')); checks++; equal(await page.evaluate(() => window.asks.filter(i => i === '2').length), 1, 'Each photo is asked for once');
+            await page.waitForFunction(() => document.querySelector('.of-edit .doc-a4 .of-ph')); checks++; equal(await page.locator('.of-edit .doc-a4 .of-ph').getAttribute('src'), 'https://img.test/2.svg', 'The photo of the webshop');
             equal(await page.locator('#of-env').count(), 0, 'Without an address, nothing to send');
             { const { l, r } = await halves(); if (width > 1100) check(Math.abs(l.width - r.width) <= 2, 'The form and the page side by side'); }
             check(await page.locator('.of-form .table-scroll').evaluate(e => innerWidth < 701 || e.scrollWidth <= e.clientWidth + 1), 'The lines fit');
@@ -194,14 +196,17 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             }
             // By category: in the list of products, in the form and on the page, in the order it is saved.
             await open(); await page.locator('#of-nouvelle').click(); await page.waitForSelector('#of-produits option', { state: 'attached' });
-            equal(await page.locator('#of-produits option').evaluateAll(o => o.map(x => [x.label, x.value])), [['Boissons', 'Café'], ['Sandwichs', 'Sandwich garni'], ['Viennoiseries', 'Mini viennoiseries'], ['', 'Bougie']], 'The list says the category');
+            equal(await page.locator('#of-produits option').evaluateAll(o => o.map(x => [x.label, x.value.replace(/\s/g, ' ')])), [['Boissons', 'Café'], ['Dessert', 'Brownies · Dessert'], ['Sandwichs', 'Sandwich garni'], ['Tartes – Ø 28 cm', 'Brownies · Tartes – Ø 28 cm'], ['Tartocake', 'Tartocake · Tartocake · 12,50 €'], ['Tartocake', 'Tartocake · Tartocake · 0,00 € · n° 23'], ['Tartocake', 'Tartocake · Tartocake · 0,00 € · n° 24'], ['Viennoiseries', 'Mini viennoiseries'], ['', 'Bougie']], 'The list says the category, and tells apart the products of one name');
             const add = async nom => { await page.locator('#of-ajout').click(); await page.locator('[data-ofc=nom]').last().fill(nom); await page.locator('.of-lignes').evaluate(e => { e.old = true; }); await page.keyboard.press('Tab'); await page.waitForFunction(n => { const a = document.activeElement; return !document.querySelector('.of-lignes').old && a.dataset.ofc === 'qte' && document.querySelector(`[data-ofl="${a.dataset.ofl}"][data-ofc=nom]`).value === n; }, nom); checks++; };
             const names = () => page.locator('[data-ofc=nom]').evaluateAll(n => n.map(x => x.value)), cats = s => page.locator(s + ' .of-cat').allInnerTexts();
+            // Two products of one name: the one that was chosen, with its price and its photo.
+            await add('Brownies · Tartes – Ø 28 cm'); equal([await page.locator('[data-ofc=pu]').inputValue(), await page.locator('.of-lignes .of-ph').getAttribute('src'), await page.locator('.doc-a4 tbody b').first().innerText()], ['22,5', 'https://img.test/21.svg', 'Brownies'], 'The tart, not the slice');
+            await page.locator('[data-ofc=nom]').fill('Brownies'); await page.keyboard.press('Tab'); await page.waitForSelector('.of-ko'); checks++; await page.locator('[data-oflx]').click();
             for (const nom of ['Bougie', 'Mini viennoiseries', 'Sandwich garni']) await add(nom);
             equal(await names(), ['Sandwich garni', 'Mini viennoiseries', 'Bougie'], 'By category, without one last'); equal([await cats('.of-lignes'), await cats('.doc-a4')], [['Sandwichs', 'Viennoiseries', 'Autres'], ['Sandwichs', 'Viennoiseries', 'Autres']], 'Each one named'); check(await page.locator('.of-lignes .of-cat td').first().evaluate(e => getComputedStyle(e).paddingTop === '6px' && ['left', 'start'].includes(getComputedStyle(e).textAlign) && e.getBoundingClientRect().width > 200), 'On the left, above its products');
             // A menu: only those that hold the product, that are sold here and cheaper than their products.
             const deal = nom => page.locator('.of-lignes tr', { has: page.locator(`[data-ofc=nom][value="${nom}"]`) }).locator('[data-offormule]'), total = () => page.locator('#of-total').innerText(), values = c => page.locator(`[data-ofc=${c}]`).evaluateAll(n => n.map(x => x.value));
-            equal(await deal('Sandwich garni').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'm8'], 'The menu of the sandwich'); equal(await deal('Mini viennoiseries').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'p5'], 'The promotion of the category, not the one that ended'); equal(await deal('Bougie').count(), 0, 'Nothing for the others');
+            equal(await deal('Sandwich garni').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'm8', 'cab'], 'The menus of the sandwich'); equal(await deal('Mini viennoiseries').locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'p5'], 'The promotion of the category, not the one that ended'); equal(await deal('Bougie').count(), 0, 'Nothing for the others');
             await deal('Sandwich garni').selectOption('m8');
             equal([await names(), await cats('.of-lignes')], [['Café', 'Sandwich garni', 'Mini viennoiseries', 'Bougie'], ['Boissons', 'Sandwichs', 'Viennoiseries', 'Autres']], 'The rest of the menu is added in its category');
             check(/8,50/.test(await total()), 'The price of the menu, to the cent: ' + await total()); check(await deal('Sandwich garni').evaluate(e => e === document.activeElement), 'The choice keeps the focus');
@@ -217,6 +222,27 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             check(await page.evaluate(() => !('lignes' in window.writes[0].offre)), 'The order alone is not written');
             // An account that may not read them: the form works without.
             await page.goto('https://panel.test/'); await page.evaluate(() => { window.noDeals = true; }); await page.waitForSelector('.of-gr'); await page.locator('#of-nouvelle').click(); await add('Sandwich garni'); equal(await page.locator('[data-offormule],.db-err').count(), 0, 'No menu, no error');
+
+            check(/votre compte ne les lit pas/.test(await page.locator('#of-offres').innerText()), 'Said, not hidden');
+            // The menus and the promotions can be seen and added before any product.
+            await open(); await page.locator('#of-nouvelle').click(); await page.waitForSelector('#of-offres');
+            const all = page.locator('#of-offres'), price = () => page.locator('.of-compo-b').innerText(), pick = (i, v) => page.locator('#of-c-' + i).selectOption(v);
+            equal(await all.locator('option').evaluateAll(o => o.map(x => x.value)), ['', 'cab', 'm8', 'p5'], 'All of them, less those that ended or are not sold here');
+            await all.selectOption('cab'); equal(await focus(), 'of-c-0', 'First the dish'); check(await page.locator('#of-c-ok').isDisabled(), 'Not yet');
+            await pick(0, '2'); equal(await focus(), 'of-c-1', 'Then the drink'); await pick(1, '3'); equal(await focus(), 'of-c-2', 'Then the dessert');
+            equal(await page.locator('#of-c-2 option').evaluateAll(o => o.map(x => x.value)), ['', '20', '1'], 'What the shop does not sell is left out');
+            check(/7,10 €/.test(await price()) && /8,40 €/.test(await price()), 'Dearer than its products, it says so: ' + await price());
+            await pick(2, '20'); equal(await focus(), 'of-c-ok', 'Then it is added'); check(/10,30 € au lieu de 11,00 €/.test((await price()).replace(/\s+/g, ' ')), 'The price of the webshop: ' + await price()); await wide('compo'); await shot('compo');
+            await page.locator('#of-c-ok').click(); equal(await names(), ['Café', 'Brownies · Dessert', 'Sandwich garni'], 'Its three products'); check(/10,30/.test(await total()), 'At its price: ' + await total()); equal(await page.locator('.of-compo').count(), 0, 'Closed');
+            check(await page.evaluate(() => { const a = document.activeElement; return a.dataset.ofc === 'qte' && document.querySelector(`[data-ofl="${a.dataset.ofl}"][data-ofc=nom]`).value === 'Sandwich garni'; }), 'Then how many');
+            await page.keyboard.press('Control+A'); await page.keyboard.type('5'); await page.keyboard.press('Tab'); await page.waitForFunction(() => /51,50/.test(document.querySelector('#of-total').textContent)); checks++;
+            await deal('Sandwich garni').selectOption(''); check(/55,00/.test(await total()), 'Undone: ' + await total());
+            // From its line, the product is the dish; a menu dearer than its products leaves them at their price.
+            await deal('Sandwich garni').selectOption('cab'); equal([await page.locator('#of-c-0').inputValue(), await focus()], ['2', 'of-c-1'], 'The dish is known'); await pick(1, '3'); await page.locator('#of-c-ok').click();
+            check(/68,00/.test(await total()) && await names().then(n => n.length) === 4, 'Five more drinks, no supplement: ' + await total());
+            await all.selectOption('p5'); equal(await page.locator('#of-c-0 option').evaluateAll(o => o.map(x => x.value)), ['', '1'], 'The products of the promotion'); await pick(0, '1'); await page.locator('#of-c-ok').click(); check(/69,20/.test(await total()), 'With its discount: ' + await total());
+            await all.selectOption('m8'); check(/75,20/.test(await total()), 'A bundle at once: ' + await total());
+            await all.selectOption('cab'); await page.locator('[data-ofcompox]').click(); equal([await page.locator('.of-compo').count(), await focus()], [0, 'of-offres'], 'Closed without adding');
 
             // An empty form closes at once; without a name it says so.
             await open(); await page.locator('#of-nouvelle').click(); equal(await focus(), 'of-f-nom', 'The name first');
