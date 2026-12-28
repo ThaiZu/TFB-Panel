@@ -29,7 +29,7 @@ Do 1199 px kolumna główna ma zerowy lewy margines, menu jest początkowo schow
 
 ### Nowa powłoka za przełącznikiem
 
-**Wariant za przełącznikiem.** Gdy `PanelDashboard::enabled()` zwraca prawdę, `base.twig` montuje `dashboard_sidebar.twig` i `dashboard_topbar.twig` zamiast `sidebar.twig` i `navbar.twig`, a `body` dostaje klasę `.pdb`. Bez przełącznika wynik jest taki sam jak wcześniej. Włącza go `PANEL_NEW_DASHBOARD=1` albo plik `config/new-dashboard.enabled`, tworzony tylko przez wdrożenie TEST; `PANEL_NEW_DASHBOARD=0` zawsze wyłącza.
+**Wariant za przełącznikiem.** Gdy `PanelDashboard::enabled()` zwraca prawdę, `base.twig` montuje `dashboard_sidebar.twig` i `dashboard_topbar.twig` zamiast `sidebar.twig` i `navbar.twig`, a `body` dostaje klasę `.pdb`. Bez przełącznika wynik jest taki sam jak wcześniej. Włącza go `PANEL_NEW_DASHBOARD=1` albo plik `config/new-dashboard.enabled`, tworzony przez wdrożenia TEST i produkcji; `PANEL_NEW_DASHBOARD=0` zawsze wyłącza.
 
 Menu ma siedem niezależnie zwijanych grup w kolejności dashboardu. Wpis z `url` otwiera istniejącą stronę, wpis z `tabs` pokazuje strony jako `.fb-page-tabs`, a wpis bez adresu jest szary i nieklikalny. Ustawienia, konto i wylogowanie są w oknie pod kołem zębatym. Górny pasek zawiera tytuł widoku przeniesiony z `.fb-page-header`, trzy ikony stanu, wyszukiwarkę sklepu (`/`) i powiadomienia, które nie pojawiają się już jako banery. Otwieranie, filtr i zaznaczanie menu pozostają w `franchise-ui.js`. [Style](../../public/assets/css/franchise-ui/dashboard-shell.css) · [JS](../../public/assets/js/dashboard-shell.js) · [Test](../../tests/contract/PanelDashboardShellTest.php)
 

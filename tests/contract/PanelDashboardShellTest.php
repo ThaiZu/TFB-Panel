@@ -1,5 +1,5 @@
 <?php
-/** New Panel shell: closed by default, on for TEST only, and every page of the current menu stays reachable. */
+/** New Panel shell: closed by default, on for TEST and production, and every page of the current menu stays reachable. */
 $root = dirname(__DIR__, 2);
 require $root . '/public/vendor/autoload.php';
 require_once $root . '/core/PanelDashboard.php';
@@ -25,7 +25,9 @@ putenv('PANEL_NEW_DASHBOARD'); rmdir($dir . '/config'); rmdir($dir);
 $check(str_contains((string)file_get_contents($root . '/.gitignore'), '/' . PanelDashboard::MARKER), 'The marker must not be committed');
 if (is_dir($root . '/.github/workflows')) {
     $check(str_contains(file_get_contents($root . '/.github/workflows/deploy-test.yml'), 'touch ' . PanelDashboard::MARKER), 'TEST must switch the shell on');
-    $check(!str_contains(file_get_contents($root . '/.github/workflows/deploy-production.yml'), PanelDashboard::MARKER), 'Production must keep the current shell');
+    $production = file_get_contents($root . '/.github/workflows/deploy-production.yml');
+    $check(str_contains($production, 'touch ' . PanelDashboard::MARKER), 'Production must switch the shell on');
+    $check(!str_contains($production, 'auto-replenishment.enabled'), 'The automatic SL Food order stays off in production');
 }
 
 // 2. The menu.
@@ -68,4 +70,4 @@ foreach ([[false, false, true], [true, false, true], [false, true, false]] as [$
         'pending' => false, 'auth_error' => null, 'auth_notice' => null, 'auth_csrf' => 'fixture', 'shellAssetVersions' => ['dashboardCss' => 'test']]);
     $check(str_contains($html, 'class="pa-logo"') === $logo, 'Sign-in logo: shell ' . (int)$shell . ', mobile ' . (int)$mobile);
 }
-echo "PASS: new shell off by default, on for TEST, no page lost in 5 languages\n";
+echo "PASS: new shell off by default, on for TEST and production, no page lost in 5 languages\n";

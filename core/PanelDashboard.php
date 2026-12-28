@@ -4,8 +4,8 @@ namespace App\User\Core;
 /**
  * Switch of the new Panel shell (menu, top bar, sign-in taken from the shop dashboard).
  *
- * Off unless PANEL_NEW_DASHBOARD=1 or config/new-dashboard.enabled is present. The TEST deployment
- * creates that file; the production deployment does not. PANEL_NEW_DASHBOARD=0 always switches it off.
+ * Off unless PANEL_NEW_DASHBOARD=1 or config/new-dashboard.enabled is present. Both deployments
+ * (TEST and production) create that file. PANEL_NEW_DASHBOARD=0 always switches it off.
  */
 final class PanelDashboard
 {

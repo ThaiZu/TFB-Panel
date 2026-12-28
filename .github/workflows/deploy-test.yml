@@ -109,11 +109,11 @@ jobs:
               echo "Basic directory permissions OK"
             '
 
-      # The production workflow does not create this file: the new shell stays off there.
+      # The production workflow creates this file too.
       - name: Switch the new dashboard shell on for TEST
         run: touch config/new-dashboard.enabled
 
-      # Same rule: the automatic SL Food order (tab under supplier orders) stays off in production.
+      # The automatic SL Food order (tab under supplier orders) is for TEST only: it stays off in production.
       - name: Switch the automatic SL Food order on for TEST
         run: touch config/auto-replenishment.enabled
 
