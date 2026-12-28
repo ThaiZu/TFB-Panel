@@ -178,10 +178,10 @@ function ep_offres_client(): array
 }
 
 /** L'offre n° $id, relue à l'ERP, si elle est de ce magasin : [offre normalisée | null, code HTTP, erreur]. */
-function ocMienne(int $shop, int $id): array
+function ocMienne(int $shop, int $id, ?string $lang = null): array
 {
     if ($shop <= 0 || $id <= 0) { return [null, 400, 'magasin ou offre manquant']; }
-    $r = tfaMagasin('GET', '/offers/' . $id . '?include=products,client');
+    $r = offerRead('/offers/' . $id . '?include=products,client', $lang);
     if ((int) $r['code'] === 404) { return [null, 404, 'cette offre n’existe plus dans TF Buddy']; }
     if ($r['code'] < 200 || $r['code'] >= 300 || !is_array($r['corps'])) { return [null, 502, ocErreur($r, 'la lecture de l’offre n° ' . $id)]; }
     $o = isset($r['corps']['data']) && is_array($r['corps']['data']) && !isset($r['corps']['id']) ? $r['corps']['data'] : $r['corps'];

@@ -122,6 +122,12 @@ function receiptSheet(array $data, array $shop, ?array $customer, string $lang):
  */
 function receiptPdf(string $html, string $foot, string $lang): string
 {
+    return sheetPdf($html, $foot, dmT($lang)['page'], dirname(__DIR__, 2) . '/public/assets/images/document-logo-print.jpg');
+}
+
+/** The same for any sheet of dmDoc(), with the word for « page » and this logo, a JPEG. */
+function sheetPdf(string $html, string $foot, string $page, string $logo): string
+{
     $assets = dirname(__DIR__, 2) . '/public/assets';
     // dompdf keeps the metrics of the fonts between two receipts.
     $cache = sys_get_temp_dir() . '/panel-receipt-fonts-' . (function_exists('posix_geteuid') ? posix_geteuid() : 'web');
@@ -130,7 +136,7 @@ function receiptPdf(string $html, string $foot, string $lang): string
     foreach (['Light' => 200, 'Medium' => 500] as $name => $weight) {
         $fonts .= "@font-face{font-family:'GothamDoc';src:url('file://$assets/fonts/documents/GothamDocument-$name.ttf') format('truetype');font-weight:$weight;font-style:normal}";
     }
-    $logo = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($assets . '/images/document-logo-print.jpg'));
+    $logo = 'data:image/jpeg;base64,' . base64_encode((string) file_get_contents($logo));
     $html = str_replace([dmPolices(), dmLogo(), '</head>'], [$fonts, $logo, '<style>@page{margin:14mm 14mm 20mm}</style></head>'], $html);
 
     $pdf = new Dompdf(new Options(['chroot' => $assets, 'fontDir' => $cache, 'fontCache' => $cache, 'tempDir' => sys_get_temp_dir(),
@@ -142,7 +148,7 @@ function receiptPdf(string $html, string $foot, string $lang): string
     $grey = array_map(static fn (string $c): float => hexdec($c) / 255, str_split(ltrim(DOC_MUTED, '#'), 2));
     $side = 14 / 25.4 * 72; $y = $canvas->get_height() - $side;
     $canvas->page_text($side, $y, dmTexte($foot), $font, 6.5, $grey);
-    $canvas->page_text($canvas->get_width() - $side - 34, $y, dmT($lang)['page'] . ' {PAGE_NUM} / {PAGE_COUNT}', $font, 6.5, $grey);
+    $canvas->page_text($canvas->get_width() - $side - 34, $y, $page . ' {PAGE_NUM} / {PAGE_COUNT}', $font, 6.5, $grey);
     return (string) $pdf->output();
 }
 
