@@ -325,3 +325,31 @@ body:has(.brf-feuille)::before,body:has(.brf-feuille)::after,body :has(.brf-feui
 #sd .db-acc.promo .db-al.p{padding-left:22px}
 #sd .db-acc.promo .db-al.u3{padding-left:30px}
 }
+/* B2B clients: figures under their title, the switch of the active clients, and the revenue of the client month by month */
+#sd table.pcl-table thead th.num{text-align:right}
+#sd .pcl-ca{font-weight:700}
+#sd .pcl-mini td.num{white-space:nowrap}
+#sd .pcl-sw{display:inline-flex;align-items:center;gap:8px;min-height:34px;margin:0;padding:0 2px;border:0;background:none;color:var(--ink);font:400 13px var(--fb-font);cursor:pointer}
+#sd .pcl-sw i{position:relative;flex:none;width:34px;height:20px;border-radius:6px;background:var(--faint);transition:background .15s}
+#sd .pcl-sw i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:4px;background:#fff;transition:transform .15s}
+#sd .pcl-sw[aria-checked=true] i{background:var(--accent)}
+#sd .pcl-sw[aria-checked=true] i::after{transform:translateX(14px)}
+#sd .pcl-sw:disabled{opacity:.5;cursor:default}
+#sd :is(.pcl-sw,.pcl-cb-g):focus-visible{outline:2px solid var(--accent);outline-offset:4px;border-radius:6px}
+#sd .pcl-ana .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:12px}
+#sd .pcl-ana .seg button{padding:6px 4px;font-size:12px}
+#sd .pcl-ana .fd-leg{gap:6px 16px;flex-wrap:wrap}
+#sd .pcl-cb h4 [data-cb-lu]{color:var(--ink);font-variant-numeric:tabular-nums}
+#sd .pcl-cb-g{position:relative;height:84px;margin:14px 5px 6px;cursor:crosshair;touch-action:pan-y}
+#sd .pcl-cb-g svg{display:block;width:100%;height:100%;overflow:visible}
+#sd .pcl-cb-g :is(line,polyline){fill:none;vector-effect:non-scaling-stroke}
+#sd .pcl-cb-g line{stroke:var(--line);stroke-width:1}
+#sd .pcl-cb-g polyline{stroke:var(--chart-real);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+#sd .pcl-cb-v{position:absolute;top:0;bottom:0;width:1px;background:var(--line)}
+#sd .pcl-cb-p{position:absolute;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:2px;background:var(--chart-real);box-shadow:0 0 0 2px #fff}
+#sd .pcl-cb-x{position:relative;height:16px;margin:0 5px;font-size:11px;color:var(--muted)}
+#sd .pcl-cb-x span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#sd .pcl-cb-x span:first-child{transform:none}
+#sd .pcl-cb-x span:last-child{transform:translateX(-100%)}
+@media (max-width:700px){#sd .pcl-ent :is(th,td):is(:nth-child(2),:nth-child(3),:nth-child(4)){display:none}#sd .pcl-ent :is(th,td){padding-left:8px;padding-right:8px}}
+@media (prefers-reduced-motion:reduce){#sd .pcl-sw i,#sd .pcl-sw i::after{transition:none}}

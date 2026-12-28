@@ -704,6 +704,7 @@ function ep_factures_impayes_clients(int $shop): array
         if (!is_array($c) || (int) ($c['id'] ?? 0) <= 0 || (isset($c['is_b2b']) && !(int) $c['is_b2b'])) { continue; }
         $C[(int) $c['id']] = facClient($c);
     }
+    $tous = count($C) <= 80;
     $C = array_slice($C, 0, 80, true);
     $ch = [];
     foreach (array_keys($C) as $id) { $ch[$id] = '/shops/' . $shop . '/clients/' . $id . '/unpaid-invoices'; }
@@ -717,7 +718,7 @@ function ep_factures_impayes_clients(int $shop): array
         if ($res !== null) { $tot['n'] += $res['n']; $tot['montant'] += $res['montant']; $tot['echu'] += $res['echu']['montant']; }
     }
     usort($out, static fn ($a, $b) => [-($a['resume']['echu']['montant'] ?? 0), -($a['resume']['montant'] ?? 0), $a['nom']] <=> [-($b['resume']['echu']['montant'] ?? 0), -($b['resume']['montant'] ?? 0), $b['nom']]);
-    return ['ok' => true, 'clients' => $out, 'total' => ['entreprises' => count($out), 'n' => $tot['n'], 'montant' => round($tot['montant'], 2), 'echu' => round($tot['echu'], 2)], 'magasin' => caiMagasin()];
+    return ['ok' => true, 'tous' => $tous, 'clients' => $out, 'total' => ['entreprises' => count($out), 'n' => $tot['n'], 'montant' => round($tot['montant'], 2), 'echu' => round($tot['echu'], 2)], 'magasin' => caiMagasin()];
 }
 
 /** GET /dashboard/factures/client?client= — toutes les factures d'un client, payées comprises (`/shops/{s}/clients/{c}/invoices`). */

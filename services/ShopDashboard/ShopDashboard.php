@@ -104,6 +104,7 @@ final class ShopDashboard
         if ($path === '/dashboard/bureaux-dev/hors-zone' && $method === 'GET') return outOfAreaRequests(self::$shop);
         if ($path === '/dashboard/bureaux-dev/hors-zone/statut' && $method === 'POST') return wr_boutique_demande(self::$body, self::$shop);
         if ($path === '/dashboard/clients/nettoyage') return $method === 'POST' ? wr_client_cleanup(self::$shop) : ep_client_cleanup(self::$shop);
+        if ($path === '/dashboard/clients/profil' && $method === 'GET') return ep_company_profile(self::$shop);
         return pclRoute($method, $path);
     }
 }

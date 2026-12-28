@@ -20,8 +20,9 @@ const LOYALTY_AXES = ['frequence' => 'Fréquence', 'recence' => 'Récence', 'anc
 /** The rhythm is read on the last 30 days, a client is remembered for 90. */
 const LOYALTY_WINDOW = 30;
 const LOYALTY_MEMORY = 90;
-/** The basket worth 100 on the « Panier » axis. */
+/** The basket worth 100 on the « Panier » axis: a private client, a company. */
 const LOYALTY_FULL_BASKET = 60.0;
+const LOYALTY_FULL_BASKET_B2B = 300.0;
 const LOYALTY_RETURNING_MAX = 60;
 /** Days read in one request at most; the page asks again for the rest. */
 const BASKET_DAYS_PER_REQUEST = 31;
@@ -32,6 +33,7 @@ const BASKET_SLOTS = ['matin' => 11, 'midi' => 14, 'apres' => 24];
 /**
  * The tickets of each day, with their articles, without any name:
  * n = tickets; c = tickets of a recognised private client [id, client, « HH:MM », amount, channel | null, [product => quantity]];
+ * b = the same for the tickets of a company;
  * p = pieces of each product by part of the day; l = tickets that carry their articles.
  *
  * @param int $budget days that may be read from TF Buddy now, the latest first
@@ -42,18 +44,18 @@ function dayBaskets(int $shop, string $from, string $to, int $budget = BASKET_DA
     $path = static fn (string $d): string => '/shops/' . $shop . '/transactions?date=' . $d . '&include=products';
     $to = min($to, date('Y-m-d')); $out = []; $missing = [];
     foreach (array_reverse(daysBetween($from, $to)) as $d) {
-        $kept = ReadingStore::get('baskets|' . $path($d), readingAge($d));
+        $kept = ReadingStore::get('baskets-b2b|' . $path($d), readingAge($d));
         if ($kept !== null) { $out[$d] = $kept; } else { $missing[] = $d; }
     }
     if ($budget > 0 && $missing !== []) {
-        $out += dailyValues('baskets', $shop, array_slice($missing, 0, $budget), $path, basketsOf(...));
+        $out += dailyValues('baskets-b2b', $shop, array_slice($missing, 0, $budget), $path, basketsOf(...));
     }
     return [$out, count(daysBetween($from, $to)) - count($out)];
 }
 
 function basketsOf(array $answer, string $day): array
 {
-    $out = ['n' => 0, 'l' => 0, 'c' => [], 'p' => []];
+    $out = ['n' => 0, 'l' => 0, 'c' => [], 'b' => [], 'p' => []];
     foreach (analyseListe($answer) as $t) {
         if (!is_array($t) || !preg_match('/^(\d{4}-\d{2}-\d{2})[ T](\d{2}):(\d{2})/', (string) ($t['insert_timestamp'] ?? $day . ' 12:00'), $m) || $m[1] !== $day) { continue; }
         $out['n']++;
@@ -67,8 +69,8 @@ function basketsOf(array $answer, string $day): array
         }
         if ($articles !== []) { $out['l']++; }
         $client = (int) ($t['id_client'] ?? 0);
-        if ($client <= 0 || !empty($t['is_client_b2b'])) { continue; }
-        $out['c'][] = [(int) ($t['id'] ?? 0), $client, $m[2] . ':' . $m[3], round((float) ($t['total_gross_amount_after_discount'] ?? $t['total_value_after_discount'] ?? 0), 2),
+        if ($client <= 0) { continue; }
+        $out[!empty($t['is_client_b2b']) ? 'b' : 'c'][] = [(int) ($t['id'] ?? 0), $client, $m[2] . ':' . $m[3], round((float) ($t['total_gross_amount_after_discount'] ?? $t['total_value_after_discount'] ?? 0), 2),
             basketChannel($t), $articles];
     }
     return $out;
@@ -128,11 +130,11 @@ function loyaltyProducts(int $shop): array
 }
 
 /** The recognised clients of these days: visits, tickets, amount, orders, families, articles. */
-function loyaltyClients(array $days, array $products): array
+function loyaltyClients(array $days, array $products, string $kind = 'c'): array
 {
     ksort($days); $out = [];
     foreach ($days as $day => $d) {
-        foreach ($d['c'] as [$id, $client, $hour, $amount, $channel, $articles]) {
+        foreach ($d[$kind] ?? [] as [$id, $client, $hour, $amount, $channel, $articles]) {
             $c = &$out[$client];
             $c ??= ['jours' => [], 'tk' => 0, 'eur' => 0.0, 'cmd' => 0, 'canalLu' => 0, 'fam' => [], 'tickets' => []];
             $c['jours'][$day] = true; $c['tk']++; $c['eur'] += $amount;
@@ -150,7 +152,7 @@ function loyaltyClients(array $days, array $products): array
 }
 
 /** The profile of one client and the two radars, from 0 to 100. */
-function loyaltyClientProfile(array $c, array $profiles, string $to): array
+function loyaltyClientProfile(array $c, array $profiles, string $to, float $fullBasket = LOYALTY_FULL_BASKET): array
 {
     $days = array_keys($c['jours']); sort($days);
     $since = dayPlus($to, -(LOYALTY_WINDOW - 1));
@@ -164,7 +166,7 @@ function loyaltyClientProfile(array $c, array $profiles, string $to): array
         'radar' => ['frequence' => (int) min(100, round(100 * $rhythm / $profiles[0]['seuil'])),
             'recence' => (int) max(0, round(100 * (1 - $gap($last, $to) / LOYALTY_MEMORY))),
             'anciennete' => (int) min(100, round(100 * $gap($days[0], $last) / (LOYALTY_MEMORY - 1))),
-            'panier' => (int) max(0, min(100, round(100 * ($c['eur'] / $c['tk']) / LOYALTY_FULL_BASKET))),
+            'panier' => (int) max(0, min(100, round(100 * ($c['eur'] / $c['tk']) / $fullBasket))),
             'diversite' => (int) round(100 * count(array_filter($c['fam'])) / count(LOYALTY_FAMILIES)),
             'comptoir' => $c['canalLu'] > 0 ? (int) round(100 * ($c['canalLu'] - $c['cmd']) / $c['canalLu']) : 0],
         'familles' => $families, 'famLues' => $total > 0];
@@ -299,6 +301,27 @@ function ep_loyalty_client(int $shop): array
 }
 
 /* The loyalty cards */
+
+/**
+ * GET /dashboard/clients/profil?id=: the two radars of one company over ninety days, next to the mean of the companies
+ * of the shop. The tickets are read by month: `aLire` days are left, the page asks again.
+ */
+function ep_company_profile(int $shop): array
+{
+    $id = (int) (is_scalar($_GET['id'] ?? 0) ? $_GET['id'] ?? 0 : 0);
+    if ($id <= 0) { http_response_code(422); return ['error' => 'Client manquant.']; }
+    $to = date('Y-m-d');
+    [$days, $left] = dayBaskets($shop, dayPlus($to, -(LOYALTY_MEMORY - 1)), $to);
+    if ($days === []) { return notRead('les tickets du magasin'); }
+    $out = ['client' => $id, 'jours' => LOYALTY_MEMORY, 'aLire' => $left];
+    if ($left > 0 && empty($_GET['partiel'])) { return $out; }
+    $clients = loyaltyClients($days, loyaltyProducts($shop), 'b'); $profiles = loyaltyProfiles(); $axes = LOYALTY_AXES;
+    if (!isset($clients[$id])) { return $out + ['profil' => null]; }
+    if ($clients[$id]['canalLu'] === 0) { unset($axes['comptoir']); }
+    $all = array_map(static fn (array $c): array => loyaltyClientProfile($c, $profiles, $to, LOYALTY_FULL_BASKET_B2B), $clients);
+    return $out + ['axes' => $axes, 'famillesLib' => LOYALTY_FAMILIES, 'profil' => array_intersect_key($all[$id], array_flip(['radar', 'familles', 'famLues', 'passages'])), 'entreprises' => count($all),
+        'moyenne' => ['radar' => loyaltyMean(array_values($all), 'radar'), 'familles' => loyaltyMean(array_values(array_filter($all, static fn (array $x): bool => $x['famLues'])), 'familles')]];
+}
 
 /** The period asked by the page: the month, 30 days or the year. */
 function loyaltyPeriod(): array

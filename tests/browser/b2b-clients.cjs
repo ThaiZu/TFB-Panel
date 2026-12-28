@@ -1,0 +1,113 @@
+// Clients B2B, on a computer and on a phone, with the page's own scripts and styles; TF Buddy's answers are fixtures.
+// Run: node tests/browser/b2b-clients.cjs
+const { chromium } = require('playwright');
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+
+const root = path.resolve(__dirname, '../../public/assets');
+const read = file => fs.readFileSync(path.join(root, file), 'utf8');
+const months = Array.from({ length: 13 }, (_, i) => new Date(Date.UTC(2025, 11 + i, 1)).toISOString().slice(0, 7));
+const company = (id, nom, more) => ({ id, nom, tva: 'BE0413638187', ville: 'Gosselies', email: 1, tel: 1, score: null, type: null, mode: null, n12: 0, ca12: 0, origine: 'commandes', mois: null, dernier: null, cycle: null, recurrence: null,
+    depuis: null, differe: true, credit: null, manques: [], cherche: nom.toLowerCase(), ...more });
+const series = values => Object.fromEntries(values.map((v, i) => [months[i], v]).filter(x => x[1]));
+const LIST = { shop: 3, source: 'panel', facturesLues: true, mois: months, compte: null, alertes: [], total: 5, entreprises: [
+    company(1, 'Verrerie <b>', { n12: 98, ca12: 18254, origine: 'factures', dernier: '2026-12-20', mois: series([900, 1500, 1320, 1800, 1610, 1240, 1900, 480, 700, 2100, 1750, 1980, 974]) }),
+    company(2, 'Cabinet', { n12: 3, ca12: 500, score: 'A', type: 'corporate', dernier: '2026-11-02' }),
+    company(3, 'Garage', { n12: 40, ca12: 900, dernier: '2026-12-01', manques: ['email'] }),
+    company(4, 'Ancien client', { manques: ['tva'] }),
+    company(5, 'Hôtel', { n12: 2, ca12: 300, dernier: '2026-10-01', credit: { limite: 1000, utilise: 950, pct: 95, alerte: 'attention' } }),
+] };
+const record = (id, more) => ({ shop: 3, id, b2b: true, manques: [], client: { id, nom: 'x', tax_number: 'BE0413638187', city: 'Gosselies' }, profil: {}, releve: { ca: null, n: null }, credit: null, commandes: [], moisCommandes: null,
+    impayes: null, ...more });
+const RECORDS = {
+    1: record(1, { impayes: { resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } }, factures: [
+        { id: 1, numero: 'F1', date: '2026-10-01', echeance: '2026-11-01', montant: 100, retard: 57 }, { id: 2, numero: 'F2', date: '2026-12-01', echeance: '2027-01-15', montant: 200, retard: 0 }, { id: 3, numero: 'F3', date: '2026-12-02', echeance: null, montant: 300, retard: 0 }] } }),
+    2: record(2, { moisCommandes: series([0, 0, 0, 0, 200, 0, 0, 0, 0, 0, 0, 300]) }), 3: record(3), 4: record(4), 5: record(5) };
+const AXES = { frequence: 'Fréquence', recence: 'Récence', anciennete: 'Ancienneté', panier: 'Panier', diversite: 'Diversité', comptoir: 'Comptoir' };
+const FAMILIES = { pain: 'Pain', vienno: 'Viennoiserie', antigaspi: 'Anti-gaspi', tartes: 'Tartes & fêtes', gouter: 'Goûter', sale: 'Salé' };
+const PROFILE = { client: 1, jours: 90, aLire: 0, axes: AXES, famillesLib: FAMILIES, entreprises: 12, profil: { passages: 24, famLues: true, radar: { frequence: 80, recence: 95, anciennete: 98, panier: 62, diversite: 50, comptoir: 35 },
+    familles: { pain: 40, vienno: 35, antigaspi: 0, tartes: 5, gouter: 0, sale: 20 } },
+    moyenne: { radar: { frequence: 30, recence: 60, anciennete: 55, panier: 40, diversite: 45, comptoir: 70 }, familles: { pain: 25, vienno: 30, antigaspi: 5, tartes: 15, gouter: 10, sale: 15 } } };
+const UNPAID = { ok: true, tous: true, clients: [{ id: 1, nom: 'Verrerie', resume: { n: 3, montant: 600, echu: { n: 1, montant: 100 }, aEchoir: { n: 2, montant: 500 } } }] };
+const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
+const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
+${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body><div id="sd"></div><script>
+const LIST=${json(LIST)},RECORDS=${json(RECORDS)},PROFILE=${json(PROFILE)};window.UNPAID=${json(UNPAID)};window.left=[59,28];window.calls=[];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+window.DashTfb={esc,entetes:async()=>({}),adresses:{},fetch:async url=>{const u=new URL(url,'https://panel.test'),p=u.pathname,id=+u.searchParams.get('id');window.calls.push(p+u.search);
+ const a=p.endsWith('/entreprises')?LIST:p.endsWith('/fiche')?RECORDS[id]:p.endsWith('/impayes-clients')?window.UNPAID:p.endsWith('/profil')?(window.left.length?{client:id,jours:90,aLire:window.left.shift()}:id===1?PROFILE:{client:id,jours:90,aLire:0,profil:null}):p.endsWith('/bureaux')?{ok:true,data:{bureaux:[]}}:null;
+ return a?{ok:true,status:200,json:async()=>structuredClone(a)}:{ok:false,status:502,json:async()=>({error:'TF Buddy ne répond pas'})};}};
+</script><script>${read('js/shop-dashboard/radar.js')}</script><script>${read('js/shop-dashboard/offices.js')}</script></body></html>`;
+
+let checks = 0;
+const check = (ok, text) => { assert.ok(ok, text); checks++; };
+const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
+
+(async () => {
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+    try {
+        for (const [name, width, height] of [['computer', 1920, 1080], ['narrow', 1100, 900], ['phone', 390, 844]]) {
+            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 });
+            await context.route('**/*', r => /\/fonts\//.test(r.request().url()) ? r.fulfill({ path: path.join(root, 'fonts/franchise-ui', path.basename(new URL(r.request().url()).pathname)) }) : r.fulfill({ contentType: 'text/html', body: html }));
+            const page = await context.newPage(), errors = [];
+            page.setDefaultTimeout(5000);
+            page.on('pageerror', error => errors.push(error.message));
+            const open = async before => {
+                await page.goto('https://panel.test/');
+                if (before) await page.evaluate(before);
+                await page.evaluate(() => { document.getElementById('sd').append(window.DashClients.racine(3, { apiBase: '', onglet: 'b2b', titre: false, aller() {} })); });
+                await page.waitForSelector('tr[data-id="1"]');
+            };
+            const ids = () => page.locator('tr[data-id]').evaluateAll(rows => rows.map(r => +r.dataset.id));
+            const shot = async part => { if (process.env.SHOTS) await page.screenshot({ path: path.join(process.env.SHOTS, `b2b-${name}-${part}.png`), fullPage: true }); };
+            const sw = page.locator('[data-act=e-actifs][role=switch]'), row = id => page.locator(`tr[data-id="${id}"]`), reading = page.locator('[data-cb-lu]');
+
+            // The active clients first, by revenue; the others one click away.
+            await open(); await page.waitForFunction(() => document.querySelector('tr[data-id="1"] .pcl-ko'));
+            equal(await sw.getAttribute('aria-checked'), 'true', 'On by default');
+            equal(await ids(), [1, 3, 2, 5], 'Active clients, the highest revenue first');
+            check(/18\s254\s€/.test(await row(1).innerText()), 'The invoiced revenue');
+            check(/100\s€/.test(await row(1).locator('.pcl-ko').innerText()), 'What is overdue');
+            check(await page.locator('table.pcl-ent b b').count() === 0, 'Names are escaped');
+            check(await page.evaluate(() => document.querySelector('tr[data-id="1"] .pcl-ko').getBoundingClientRect().right <= innerWidth), 'The overdue amount is on the screen');
+            await shot('liste');
+            await sw.click(); equal(await ids().then(l => l.length), 5, 'Everyone'); equal(await sw.getAttribute('aria-checked'), 'false', 'Off');
+            check(await sw.evaluate(b => b === document.activeElement), 'The switch keeps the keyboard');
+            await page.locator('[data-act=e-raz]').first().click(); equal(await ids().then(l => l.length), 4, 'The reset brings the default back');
+            await page.fill('#pcl-eq', 'ancien'); await page.locator('.pcl-vide [data-act=e-actifs]').click(); equal(await ids(), [4], 'An inactive client is found from the search');
+            await page.locator('[data-act=e-raz]').first().click();
+
+            // One click: the revenue month by month.
+            await row(1).click(); await page.waitForSelector('.pcl-cb-g');
+            equal((await page.locator('.pcl-cb polyline').getAttribute('points')).split(' ').length, 13, 'Thirteen months');
+            check(/^décembre 2026 \(en cours\) · 974\s€$/.test(await reading.innerText()), 'The current month: ' + await reading.innerText());
+            await page.locator('.pcl-cb-g').hover({ position: { x: 1, y: 40 } }); check(/^décembre 2025 · 900\s€$/.test(await reading.innerText()), 'Hover');
+            await page.locator('.pcl-cb-g').focus(); await page.keyboard.press('ArrowRight'); check(/^janvier 2026 · 1\s500\s€$/.test(await reading.innerText()), 'Arrows');
+            check(/janvier 2026/.test(await page.locator('.pcl-cb-g').getAttribute('aria-valuetext')), 'Said to a screen reader');
+            check(/1 à échoir · 200,00/.test(await page.locator('.pcl-imp-res').innerText()) && /1 sans échéance · 300,00/.test(await page.locator('.pcl-imp-res').innerText()), 'Without due date is not « à échoir »');
+            await shot('ca');
+
+            // The radars of Fidélité, read when they are asked for only.
+            const asked = () => page.evaluate(() => window.calls.filter(c => c.includes('/profil')).length);
+            equal(await asked(), 0, 'No ticket read before'); await page.click('[data-act=e-ana][data-v=radar]'); await page.waitForSelector('.pcl-ana .fd-radar');
+            equal(await asked(), 3, 'Ninety days in three requests');
+            check(/Fréquence 80, moyenne 30/.test(await page.locator('.pcl-ana .fd-radar').getAttribute('aria-label')), 'The figures of the radar in words');
+            await shot('radar');
+            await page.click('[data-act=e-ana][data-v=familles]'); check(/Viennoiserie/.test(await page.locator('.pcl-ana .fd-radar').textContent()), 'What they buy'); equal(await asked(), 3, 'Not read again');
+            await shot('familles');
+            await row(2).click(); await page.waitForFunction(() => /Aucun ticket/.test(document.querySelector('.pcl-ana')?.textContent || '')); checks++;
+            await page.click('[data-act=e-ana][data-v=ca]'); check(/décembre 2026/.test(await reading.innerText()), 'Orders draw the line of a client without invoice');
+            await row(3).click(); await page.waitForFunction(() => /ne donne pas toutes/.test(document.querySelector('.pcl-ana')?.textContent || '')); checks++;
+            check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No sideways scroll');
+
+            // Without the invoices the revenue is not known: nobody is hidden, and it is said.
+            await open(() => { LIST.facturesLues = false; window.UNPAID = null; }); await page.waitForFunction(() => /non lu/.test(document.querySelector('tr[data-id="1"]').textContent));
+            equal(await ids().then(l => l.length), 5, 'Nobody is hidden'); check(await sw.isDisabled(), 'The switch waits for the invoices');
+            check(/Factures non lues/.test(await page.locator('#sd').innerText()), 'It is said');
+            equal(errors, [], 'No script error');
+            await context.close();
+        }
+    } finally { await browser.close(); }
+    console.log(`PASS: ${checks} checks`);
+})().catch(error => { console.error('FAIL:', error.message); process.exit(1); });
