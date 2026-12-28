@@ -36,7 +36,7 @@ final class ReadingStore
     }
 
     /** Recheck the cache inside the lock. A slow or unwritable cache must not block a request indefinitely. */
-    public static function sharedRead(string $key, callable $read): array
+    public static function sharedRead(string $key, callable $read, ?int $waitSeconds = null): array
     {
         $directory = self::directory();
         if (!is_dir($directory) && !@mkdir($directory, 0700, true) && !is_dir($directory)) return $read();
@@ -45,8 +45,10 @@ final class ReadingStore
         $lock = @fopen($file, 'c');
         if (!$lock) return $read();
         try {
-            $until = microtime(true) + 8;
-            while (!flock($lock, LOCK_EX | LOCK_NB) && microtime(true) < $until) {
+            $until = microtime(true) + ($waitSeconds ?? 8);
+            while (!flock($lock, LOCK_EX | LOCK_NB)) {
+                // A bounded monthly read must not start a duplicate export after a timeout.
+                if (microtime(true) >= $until) return $waitSeconds === null ? $read() : [];
                 usleep(50000);
             }
             return $read();

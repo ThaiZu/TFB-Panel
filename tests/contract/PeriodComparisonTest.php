@@ -52,10 +52,18 @@ $api = new class extends ApiClient {
     {
         parse_str((string) parse_url($path, PHP_URL_QUERY), $q);
         if (str_contains($path, '/daily-summary')) {
-            $z = $this->takings($q['date'], $q['date']);
-            return ['data' => $z > 0 ? ['sales_before_corrections' => (string) $z, 'sales_after_corrections' => $z - 1] : []];
+            $rows = [];
+            foreach (SD\daysBetween($q['date'], $q['through']) as $day) {
+                if (in_array("date=$day", $this->down, true)) continue;
+                $z = $this->takings($day, $day);
+                $rows[$day] = ['sales_before_corrections' => (string) $z, 'sales_after_corrections' => $z - 1];
+            }
+            return ['days' => $rows];
         }
         if (str_contains($path, '/monthly-summary')) {
+            if (($q['projection'] ?? '') === 'revisions') {
+                return ['months' => array_fill_keys(explode(',', $q['months']), 'v1')];
+            }
             $months = [];
             for ($m = $q['date_from']; $m <= $q['date_to']; $m = date('Y-m', strtotime($m . '-01 +1 month'))) {
                 $z = $this->takings($m . '-01', date('Y-m-t', strtotime($m . '-01')));
@@ -106,9 +114,10 @@ $check($d['total']['n'] === ['ca' => 2500.0, 'tickets' => 250, 'panier' => 10.0]
 $check(((array) $d['total']['e'])['ca'] === [500.0, 25.0] && ((array) $d['total']['e'])['tickets'][1] === 0.0, 'The gaps');
 $check(abs(array_sum(array_map(static fn ($l) => $l['n']['ca'] ?? 0, $d['lignes'])) - 2500) < 0.01 && abs(array_sum(array_map(static fn ($l) => $l['p']['ca'] ?? 0, $d['lignes'])) - 2000) < 0.01, 'The lines add up to the totals');
 $check($d['lignes'][0]['n'] === null && !$d['lignes'][0]['nonLu'] && $d['lignes'][0]['p']['ca'] === 80.0 && ((array) $d['lignes'][0]['e'])['ca'] === [null, null], 'A closed day is empty, neither a zero nor unread');
-$check(count($api->calls) === count(array_unique($api->calls)) && count(array_filter($api->calls, static fn ($c) => str_contains($c, 'monthly-summary'))) === 2, 'Each period is read once');
+$check(count($api->calls) === count(array_unique($api->calls)) && count(array_filter($api->calls, static fn ($c) => str_contains($c, 'monthly-summary?date_from='))) === 2, 'Each period is read once');
 $ask(['du' => '2026-11-01', 'au' => '2026-11-30', 'cmp' => 'dates', 'par' => 'semaine']);
-$check($api->calls === [], 'What was read is kept');
+$check(count($api->calls) === 2 && count(array_filter($api->calls, static fn ($path) => str_contains($path, 'projection=revisions'))) === 2,
+    'Only the two revisions are checked on a warm range');
 
 $d = $ask(['du' => '2026-11-02', 'au' => '2026-11-08', 'cmp' => 'jours', 'par' => 'jour']);
 $check($d['lignes'][0]['lib'] === 'lun. 2 nov.' && $d['lignes'][0]['n1Jour'] === 'lun. 3 nov.' && $d['total']['n']['ca'] === 600.0 && $d['total']['p']['ca'] === 480.0, 'Weekday against weekday');
@@ -154,7 +163,7 @@ $check($d['nonLues'] === 1 && $d['lignes'][1]['nonLu'] && $d['lignes'][1]['n']['
 $_GET = ['type' => 'comparaison-csv', 'du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine'];
 $check(isset(ShopDashboard::handle('GET', '/dashboard/rapports/document')['error']) && http_response_code() === 502, 'No file with a missing line');
 $api->down = [];
-$check($ask(['du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine'])['nonLues'] === 0 && count($api->calls) === 1, 'Read again, only what was missing');
+$check($ask(['du' => '2026-09-01', 'au' => '2026-09-30', 'par' => 'semaine'])['nonLues'] === 0 && count(array_filter($api->calls, static fn ($path) => !str_contains($path, 'projection=revisions'))) === 1, 'Read again, only what was missing');
 $api->down = ['/shops/7'];
 $check(isset($ask(['du' => '2026-08-04', 'au' => '2026-08-29'])['error']) && http_response_code() === 502, 'Nothing read: an error, never zeros');
 $check(isset($ask(['du' => '2026-08-04', 'au' => '2026-08-29', 'par' => 'categorie'])['error']) && http_response_code() === 502, 'Same for the categories');

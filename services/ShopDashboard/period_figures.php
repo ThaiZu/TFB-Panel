@@ -154,7 +154,7 @@ function ep_ventes_semaines(int $shop): array
             'joursServis' => $live ? (int) round((strtotime($end) - strtotime($from)) / 86400) + 1 : null, 'n1Du' => $n1];
         if (!$future) { $periods['a' . $i] = [$from, $end]; $periods['b' . $i] = [$n1, $n1End]; }
     }
-    $R = periodSales($shop, $periods);
+    $R = $view === 'annee' ? yearKpis($shop, $periods) : periodSales($shop, $periods);
     if ($periods !== [] && $R === []) { return notRead('les ventes de ces périodes'); }
     $out = [];
     foreach ($rows as $i => $w) {
@@ -190,12 +190,19 @@ function ep_ventes_mensuel(int $shop): array
 }
 
 /** The months of one or two years with their target: what the month and year tables show. */
-function monthFigures(int $shop, array $years): ?array
+function monthFigures(int $shop, array $years, bool $annualPlan = false): ?array
 {
-    $now = date('Y-m'); $M = monthReports($shop, min($years) . '-01', max($years) . '-12');
-    if ($M === null) { return null; }
+    $now = date('Y-m');
     $keys = []; foreach ($years as $y) { for ($m = 1; $m <= 12; $m++) { $keys[] = sprintf('%04d-%02d', $y, $m); } }
-    $targets = monthTargets($shop, $keys); $out = [];
+    $elapsed = array_filter($keys, static fn ($month) => $month <= $now);
+    // The year screen always opens the plan together with N and N-1. Either request can win the lock.
+    $range = $annualPlan && $elapsed ? reportMonths(($years[0] - 1) . '-01', end($elapsed)) : $elapsed;
+    $M = array_intersect_key(readReportMonths($shop, $range, $versions), array_flip($elapsed));
+    if (!$M || count($M) !== count($elapsed)) return null;
+    $targets = monthTargets($shop, $keys);
+    $needed = array_keys(array_filter($M, static fn ($row) => $row['ca'] > 0 && $row['matiereMontant'] === null));
+    $products = monthProducts($shop, $needed, $versions, date('Y-m-d'), condensedSales(...));
+    $out = [];
     foreach ($keys as $k) {
         $m = $k <= $now ? $M[$k] ?? null : null; $target = $targets[$k] ?? null;
         if ($m !== null && $m['ca'] <= 0) { $m = null; }
@@ -203,7 +210,7 @@ function monthFigures(int $shop, array $years): ?array
             'labourCostPct' => null, 'overheadPct' => null, 'margeNette' => null, 'margePct' => null, 'sansPlanning' => 0, 'coutsManque' => false];
         if ($m !== null) {
             $ht = $m['ca'] - $m['tva']; $pct = static fn (?float $v): ?float => $v !== null && $ht > 0 ? round(100 * $v / $ht, 1) : null;
-            $material = $m['matiereMontant'] ?? materialEstimate(productSales($shop, ['m' => [$k . '-01', min(date('Y-m-t', strtotime($k . '-01')), date('Y-m-d'))]])['m'] ?? null, $ht);
+            $material = $m['matiereMontant'] ?? materialEstimate($products[$k] ?? null, $ht);
             $net = $material !== null && $m['personnelMontant'] !== null && $m['fraisMontant'] !== null ? $ht - $material - (float) $m['pertesMontant'] - $m['personnelMontant'] - $m['fraisMontant'] : null;
             $row = ['ca' => round($m['ca'], 2), 'tickets' => $m['tickets'], 'panierMoyen' => $m['panier'], 'foodCostPct' => $pct($material), 'labourCostPct' => $pct($m['personnelMontant']), 'overheadPct' => $pct($m['fraisMontant']),
                 'margeNette' => $net === null ? null : round($net, 2), 'margePct' => $net === null || $ht <= 0 ? null : round($net / $ht, 4), 'coutsManque' => $net === null]
@@ -227,7 +234,7 @@ function ep_stores_perf(int $shop): array
 function ep_plan(int $shop): array
 {
     $year = (int) ($_GET['exercice'] ?? 0); if ($year < 2000 || $year > 2100) { $year = (int) date('Y'); }
-    $today = date('Y-m-d'); $now = date('Y-m'); $F = monthFigures($shop, [$year]);
+    $today = date('Y-m-d'); $now = date('Y-m'); $F = monthFigures($shop, [$year], true);
     if ($F === null) { return notRead('les ventes des mois'); }
     $elapsed = (int) date('j') / (int) date('t');
     $quarters = []; $Y = ['objectif' => 0.0, 'attendu' => 0.0, 'realise' => 0.0]; $complete = true;

@@ -471,22 +471,25 @@ function rptBornesMois(string $m): array
     return [$m . '-01', min($fin, rptAujourdhui())];
 }
 
-function rptComplements(int $shop, array $besoins): array
+function rptComplements(int $shop, array $besoins, array $versions): array
 {
-    $out = []; $chemins = [];
+    $out = []; $waste = []; $needed = [];
     foreach ($besoins as $m => [$mat, $per]) {
         $out[$m] = ['mat' => null, 'per' => null];
-        $q = http_build_query(array_combine(['date_from', 'date_to'], rptBornesMois($m)));
-        if ($mat) { $chemins['m|' . $m] = '/shops/' . $shop . '/statistics/sales/product-category-groups?' . $q; }
-        if ($per) { $chemins['p|' . $m] = '/shops/' . $shop . '/products/waste?' . $q; }
+        if ($mat) $needed[] = $m;
+        if ($per) {
+            $q = http_build_query(array_combine(['date_from', 'date_to'], rptBornesMois($m)));
+            $waste[$m] = "/shops/$shop/products/waste?" . $q;
+        }
     }
-    if ($chemins === []) { return $out; }
-    $taux = array_filter(array_column($besoins, 0)) !== [] ? rptTauxTva($shop) : [];   // le CA HT de la matière : TTC ÷ (1 + TVA du produit)
-    foreach (achParallele($chemins, 40) as $k => $d) {
-        [$t, $m] = explode('|', (string) $k, 2);
-        $out[$m][$t === 'm' ? 'mat' : 'per'] = $t === 'm' ? rptMatiereDe($d, $taux) : rptPertesDe($d);
-        unset($d);   // la réponse brute (la fiche du magasin, avec les pertes) ne va pas plus loin
+    if ($needed) {
+        $taux = rptTauxTva($shop);
+        $estimate = static fn (array $rows) => rptMatiereDe($rows, $taux);
+        foreach (monthProducts($shop, $needed, $versions, rptAujourdhui(), $estimate) as $m => $material) {
+            $out[$m]['mat'] = $material;
+        }
     }
+    foreach (achParallele($waste, 40) as $m => $d) $out[$m]['per'] = rptPertesDe($d);
     return $out;
 }
 
@@ -580,11 +583,15 @@ function ep_rapports_efficacite(int $shop): array
     if ($du > $au) { http_response_code(400); return ['error' => 'le mois de début vient après celui de fin']; }
     $n = ((int) substr($au, 0, 4) - (int) substr($du, 0, 4)) * 12 + (int) substr($au, 5, 2) - (int) substr($du, 5, 2) + 1;
     if ($n > RPT_MOIS_MAX) { http_response_code(400); return ['error' => 'une période d’au plus ' . RPT_MOIS_MAX . ' mois']; }
-    $q = static fn (string $a, string $b): string => '/shops/' . $shop . '/statistics/monthly-summary?' . http_build_query(['date_from' => $a, 'date_to' => $b]);
-    $R = achParallele(['n' => $q($du, $au), 'n1' => $q(rptMoisPlus($du, -12), rptMoisPlus($au, -12))], 40);
-    if ($R['n'] === null) { [, $r] = achLire($q($du, $au), 40); return rptRefus($r, 'les ventes mois par mois'); }
-    $lire = static function ($d): array { $o = []; foreach (achListe($d) as $x) { if (($m = rptMoisVentes($x)) !== null) { $o[$m['mois']] = $m; } } return $o; };
-    $N = $lire($R['n']); $N1 = $R['n1'] === null ? null : $lire($R['n1']);
+    $current = reportMonths($du, $au);
+    $previous = reportMonths(rptMoisPlus($du, -12), rptMoisPlus($au, -12));
+    $read = readReportMonths($shop, array_unique(array_merge($previous, $current)), $versions, $failure);
+    $N = array_intersect_key($read, array_flip($current));
+    if (count($N) !== count($current)) {
+        return rptRefus($failure ?? ['code' => 502], 'les ventes mois par mois');
+    }
+    $N1 = array_intersect_key($read, array_flip($previous));
+    if (count($N1) !== count($previous)) $N1 = null;
     // Un mois sans vente est « pas de ventes » : TF Buddy y met ses frais fixes en résultat (Halle, janvier 2026 : −20 000 €).
     $N = array_filter($N, static fn ($x) => $x['ca'] > 0 || $x['tickets'] > 0);
     $besoins = [];
@@ -593,7 +600,7 @@ function ep_rapports_efficacite(int $shop): array
         $b = [$x['matiere'] === null, $x['pertesMontant'] === null];
         if ($b[0] || $b[1]) { $besoins[$m] = $b; }
     }
-    $C = $besoins === [] ? [] : rptComplements($shop, $besoins);
+    $C = $besoins === [] ? [] : rptComplements($shop, $besoins, $versions);
     foreach ($N as $m => $x) { if ($x['ca'] > 0) { $N[$m] = rptCompleter($x, $C[$m] ?? null); } }
     $W = rptWebshop($shop, array_values(array_filter(array_keys($N), static fn ($m) => $m >= $du && $m <= $au)));
     foreach ($W as $m => $w) { $N[$m]['webRetrait'] = $w['retrait'] ?? null; $N[$m]['webLivraison'] = $w['livraison'] ?? null; }

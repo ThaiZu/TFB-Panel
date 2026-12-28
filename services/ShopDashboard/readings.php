@@ -237,18 +237,21 @@ function productSales(int $shop, array $periods, bool $quantitiesOnly = false): 
         $asked[$k] = ['/shops/' . $shop . '/statistics/sales/product-category-groups?' . http_build_query(['date_from' => $from, 'date_to' => $to,
             'projection' => $quantitiesOnly ? 'quantities' : null]), $to];
     }
-    return keptReadings('products', $asked, static function (array $r): array {
-        $out = apCondense($r); $known = [];
-        foreach (analyseListe($r) as $l) {
-            $id = (int) ($l['product_id'] ?? 0);
-            if (!isset($out[$id])) { continue; }
-            $out[$id][6] ??= trim((string) ($l['group_name'] ?? ''));
-            if (!empty($l['cost_unknown']) || !is_numeric($l['total_cost'] ?? null) || (float) $l['total_cost'] <= 0) { continue; }
-            $known[$id] = ($known[$id] ?? 0.0) + (float) $l['total_cost'];
-        }
-        foreach ($known as $id => $cost) { if (($out[$id][4] ?? 0) !== 1) { $out[$id][7] = round($cost, 2); } }
-        return $out;
-    }, 60);
+    return keptReadings('products', $asked, condensedSales(...), 60);
+}
+
+function condensedSales(array $r): array
+{
+    $out = apCondense($r); $known = [];
+    foreach (analyseListe($r) as $l) {
+        $id = (int) ($l['product_id'] ?? 0);
+        if (!isset($out[$id])) { continue; }
+        $out[$id][6] ??= trim((string) ($l['group_name'] ?? ''));
+        if (!empty($l['cost_unknown']) || !is_numeric($l['total_cost'] ?? null) || (float) $l['total_cost'] <= 0) { continue; }
+        $known[$id] = ($known[$id] ?? 0.0) + (float) $l['total_cost'];
+    }
+    foreach ($known as $id => $cost) { if (($out[$id][4] ?? 0) !== 1) { $out[$id][7] = round($cost, 2); } }
+    return $out;
 }
 
 /** Takings without VAT of one product line: its own rate, the catalogue's, else 6 %. */
@@ -309,18 +312,22 @@ function wasteSummary(?array $lines): ?array
 }
 
 /** The months of the shop: « YYYY-MM » => the figures of Rapports › Efficacité (rptMoisVentes); null when TF Buddy does not answer. */
-function monthReports(int $shop, string $from, string $to): ?array
+function monthReports(int $shop, string $from, string $to, ?array &$versions = null): ?array
 {
-    $to = min($to, date('Y-m'));
-    $path = '/shops/' . $shop . '/statistics/monthly-summary?' . http_build_query(['date_from' => $from, 'date_to' => $to]);
-    return keptReadings('months', ['m' => [$path, date('Y-m-t', strtotime($to . '-01'))]], static fn (array $r): ?array => monthsOfAnswer($r))['m'] ?? null;
+    $months = reportMonths($from, min($to, date('Y-m')));
+    $rows = readReportMonths($shop, $months, $versions);
+    return $rows && count($rows) === count($months) ? $rows : null;
 }
 
 /** What monthReports keeps of an answer; null without any month. */
 function monthsOfAnswer(array $r): ?array
 {
     $out = [];
-    foreach (achListe($r) as $x) { if (is_array($x) && ($m = rptMoisVentes($x)) !== null) { $out[$m['mois']] = $m; } }
+    foreach (achListe($r) as $x) {
+        if (!is_numeric($x['total_sales'] ?? null) || !is_numeric($x['transactions_count'] ?? null)) continue;
+        $m = rptMoisVentes($x);
+        if ($m !== null) $out[$m['mois']] = $m;
+    }
     return $out === [] ? null : $out;
 }
 
@@ -349,15 +356,16 @@ function salesKpis(array $r): ?array
 /** The monthly revenue target set in TF Buddy, or null. */
 function monthTargets(int $shop, array $months): array
 {
-    $asked = [];
-    foreach (array_unique($months) as $m) {
-        $asked[$m] = ['/panel/shops/' . $shop . '/targets/evaluation?' . http_build_query(['year' => (int) substr($m, 0, 4), 'month' => (int) substr($m, 5, 2)]), date('Y-m-d')];
-    }
-    return array_filter(array_map(static fn ($v): float => (float) $v, keptReadings('target', $asked, static function (array $r): float {
-        foreach (achListe($r) as $x) {
-            $m = is_array($x) ? rptMesure($x) : null;
-            if ($m !== null && $m['cle'] === 'revenue') { return (float) ($m['seuils'][0] ?? 0); }
+    $out = [];
+    foreach (array_chunk(array_unique($months), 24) as $slice) {
+        $path = "/panel/shops/$shop/targets/evaluation?" . http_build_query([
+            'projection' => 'revenue', 'months' => implode(',', $slice),
+        ]);
+        $answer = tfaParallele(['targets' => $path], 20)['targets'] ?? null;
+        foreach ($slice as $month) {
+            $target = rptM($answer['months'][$month] ?? null);
+            if ($target !== null && $target > 0) $out[$month] = $target;
         }
-        return 0.0;
-    })), static fn (float $v): bool => $v > 0);
+    }
+    return $out;
 }
