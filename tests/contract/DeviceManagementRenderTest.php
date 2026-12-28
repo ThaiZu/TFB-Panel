@@ -11,8 +11,8 @@ foreach (['pl','en','fr','nl','it'] as $lang) {
     if (!str_contains($html, 'data-print-assignments') || !str_contains($html, 'data-devices') || !str_contains($html,'/panel/assets/js/shop-devices.js?v=test')) throw new RuntimeException('Missing device form');
     if (str_contains($html, 'data-csrf="<test-token>"')) throw new RuntimeException('CSRF attribute must be escaped');
     $dom = new DOMDocument(); @$dom->loadHTML($html); $xpath = new DOMXPath($dom);
-    if ($xpath->query('//form[@data-type]//select[@required]')->length !== 5 || $xpath->query('//p[@role="status"]')->length !== 1) throw new RuntimeException('Form accessibility contract');
-    foreach (['product_label','webshop_order','recipe_ticket','order_list','order_product_list'] as $type) {
+    if ($xpath->query('//form[@data-type]//select[@required]')->length !== 6 || $xpath->query('//p[@role="status"]')->length !== 1) throw new RuntimeException('Form accessibility contract');
+    foreach (['product_label','webshop_order','recipe_ticket','order_list','order_product_list','pickup_list'] as $type) {
         if ($xpath->query('//form[@data-type="'.$type.'"]//label[@for="device-'.$type.'"]')->length !== 1) throw new RuntimeException('Missing print type');
     }
     if ($lang === 'pl' && getenv('PANEL_PRINT_HTML')) file_put_contents(getenv('PANEL_PRINT_HTML'), $html);

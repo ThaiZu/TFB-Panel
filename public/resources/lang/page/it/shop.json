@@ -78,6 +78,7 @@
   "pa_recipe_ticket": "Ricette e quantità degli ingredienti",
   "pa_order_list": "Elenchi degli ordini (A4)",
   "pa_order_product_list": "Elenchi dei prodotti ordinati (A4)",
+  "pa_pickup_list": "Elenco dei ritiri e delle consegne (A4)",
   "pa_local": "Stampa sulla cassa dell’operatore",
   "pa_paused": "Sospendi la stampa",
   "pa_inherit_webshop": "Stessa cassa degli ordini WebShop",

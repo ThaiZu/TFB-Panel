@@ -78,6 +78,7 @@
   "pa_recipe_ticket": "Recepten en hoeveelheden ingrediënten",
   "pa_order_list": "Bestellijsten (A4)",
   "pa_order_product_list": "Lijsten met bestelde producten (A4)",
+  "pa_pickup_list": "Afhaal- en leveringslijst (A4)",
   "pa_local": "Lokaal afdrukken op de kassa van de medewerker",
   "pa_paused": "Afdrukken pauzeren",
   "pa_inherit_webshop": "Dezelfde kassa als voor WebShop-bestellingen",

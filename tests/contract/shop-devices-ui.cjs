@@ -152,8 +152,46 @@ const assert = require('node:assert/strict');
       await recipe.selectOption('inherit_webshop');
       assert.equal(await support('recipe_ticket').textContent(), 'Second · '+messages.pa_last_seen+' 2020-01-01 10:00:00 UTC · '+messages.pa_unknown);
       assert.equal(await button('recipe_ticket').isEnabled(), true);
+      // A Panel upgrade must not break older APIs without the new assignment.
+      const pickup = page.locator('#device-pickup_list');
+      assert.equal(await pickup.isHidden(), true);
+      assert.equal(await pickup.isDisabled(), true);
+      choices.push({type:'pickup_list',mode:'local',device_id:null});
+      const refresh = async () => {
+        await page.locator('[data-reload]').click();
+        await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+      };
+      await refresh();
+      assert.equal(await pickup.isVisible(), true);
+      assert.equal(await page.locator('label[for="device-pickup_list"]').textContent(), messages.pa_pickup_list);
+      assert.equal(await pickup.inputValue(), 'local');
+      assert.deepEqual(await pickup.locator('option').evaluateAll(options=>options.map(o=>o.value)), ['paused','local']);
+      devices[0].supported_types.push('pickup_list');
+      devices[0].ready_types = [];
+      await refresh();
+      await pickup.selectOption('1');
+      assert.equal(await support('pickup_list').textContent(),messages.pa_configure_printer);
+      const savePickup = async (mode,device_id) => {
+        await button('pickup_list').click();
+        await page.waitForFunction(()=>!document.querySelector('[data-reload]').disabled);
+        assert.deepEqual(writes.at(-1),{type:'pickup_list',mode,device_id});
+      };
+      await savePickup('device',1);
+      devices[0].supported_types = null;
+      await refresh();
+      assert.equal(await button('pickup_list').isDisabled(),true);
+      assert.equal(await support('pickup_list').textContent(),messages.pa_device_unavailable);
+      await pickup.selectOption('paused');
+      await savePickup('paused',null);
+      await pickup.selectOption('local');
+      await savePickup('local',null);
+      choices.pop();
+      await refresh();
+      assert.equal(await pickup.isHidden(), true);
+      assert.equal(await button('pickup_list').isDisabled(),true);
+      assert.equal(await label.isEnabled(),true);
       await page.close();
     }
-    console.log('PASS: five roles, two viewport widths, complete inventory, POS selectors, refreshed options and retained eligible drafts, invalidated draft recovery, printer readiness, edits, CSRF, save, reload, failure and retry');
+    console.log('PASS: six roles and legacy API, two viewport widths, complete inventory, POS selectors, refreshed options and retained eligible drafts, invalidated draft recovery, printer readiness, edits, CSRF, save, reload, failure and retry');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

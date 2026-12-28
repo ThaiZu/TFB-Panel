@@ -78,6 +78,7 @@
   "pa_recipe_ticket": "Recettes et quantités d’ingrédients",
   "pa_order_list": "Listes des commandes (A4)",
   "pa_order_product_list": "Listes des produits commandés (A4)",
+  "pa_pickup_list": "Liste des retraits et livraisons (A4)",
   "pa_local": "Imprimer sur la caisse de l’opérateur",
   "pa_paused": "Suspendre l’impression",
   "pa_inherit_webshop": "Même caisse que pour les commandes WebShop",
