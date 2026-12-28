@@ -8,11 +8,17 @@ use Throwable;
 /*
  * Rapports › Période: the sales of a period against the same period a year earlier, on the screen and in files.
  *
+ * The takings are the « Z » of the till report, before corrections, as in Rapports › Mois; the tickets come from
+ * statistics/sales/kpis, whose own takings are not those of the till report (Sombreffe, November 2026: 70 821,62 € for 69 774,45 €).
+ *
  * A line TF Buddy did not answer is said « pas lue »: it is never shown as a zero, and no file leaves without it.
  */
 
 /** Day by day, two readings a day: the same limit as Ventes et marge. */
 const COMPARISON_DAYS_MAX = 62;
+
+/** How long one answer may keep reading, in seconds. What is read is kept: « Relire » goes on from there. */
+const COMPARISON_SECONDS = 30;
 
 const COMPARISON_MODES = ['dates' => 'mêmes dates', 'jours' => 'mêmes jours de semaine', 'sans' => ''];
 
@@ -79,17 +85,17 @@ function comparisonLines(string $from, string $to, string $by): array
 }
 
 /**
- * The takings and tickets of several periods: « first_last » => [ca, tickets], null without any sale. A period TF Buddy
- * did not answer is left out. What is read is kept as it comes, so that a long table is never read twice.
+ * The tickets of several periods: « first_last » => their number, null without any sale. A period TF Buddy did not
+ * answer is left out. What is read is kept as it comes, so that a long table is never read twice.
  *
  * @param list<array{0: string, 1: string}> $periods
  */
-function comparisonSales(int $shop, array $periods): array
+function comparisonTickets(int $shop, array $periods): array
 {
     $out = []; $missing = [];
     foreach ($periods as [$from, $to]) {
         $name = $from . '_' . $to;
-        $path = '/shops/' . $shop . '/statistics/sales/kpis?' . http_build_query(['date_from' => $from, 'date_to' => $to]);
+        $path = comparisonPath($shop, $from, $to);
         $kept = ReadingStore::get('period|' . $path, readingAge($to));
         if ($kept !== null) { $out[$name] = $kept; } else { $missing[$name] = $path; }
     }
@@ -106,8 +112,89 @@ function comparisonSales(int $shop, array $periods): array
         }
         if (count($missing) === $before) { break; }
     }
-    return array_map(static fn (array $s): ?array => $s['tickets'] === 0 && abs($s['ca']) < 0.005 ? null
-        : ['ca' => (float) $s['ca'], 'tickets' => $s['tickets'], 'panier' => $s['tickets'] > 0 ? round($s['ca'] / $s['tickets'], 2) : null], $out);
+    return array_map(static fn (array $s): ?int => comparisonIsEmpty($s) ? null : $s['tickets'], $out);
+}
+
+function comparisonPath(int $shop, string $from, string $to): string
+{
+    return '/shops/' . $shop . '/statistics/sales/kpis?' . http_build_query(['date_from' => $from, 'date_to' => $to]);
+}
+
+function comparisonIsEmpty(array $sales): bool { return $sales['tickets'] === 0 && abs((float) $sales['ca']) < 0.005; }
+
+/**
+ * The takings of several periods: « first_last » => the « Z ». A period that lacks a day or a month is left out.
+ *
+ * A whole month is read at once, the other days one by one. With `$short`, most of a month is the month less its other
+ * days: twelve months against the same weekdays a year earlier take a few readings, not 365.
+ *
+ * @param list<array{0: string, 1: string}> $periods
+ */
+function comparisonTakings(int $shop, array $periods, bool $short, float $until): array
+{
+    $parts = []; $months = []; $days = []; $today = rptAujourdhui();
+    foreach ($periods as [$from, $to]) {
+        $name = $from . '_' . $to; $parts[$name] = [];
+        for ($first = substr($from, 0, 7) . '-01'; $first <= $to; $first = dayPlus($last, 1)) {
+            $last = date('Y-m-t', strtotime($first)); $month = substr($first, 0, 7);
+            $in = daysBetween(max($from, $first), min($to, $last)); $rest = array_values(array_diff(daysBetween($first, $last), $in));
+            $whole = $last < $today && ($rest === [] || ($short && count($rest) < count($in)));
+            if ($whole) { $parts[$name][$month] = 1; $months[$month] = true; }
+            foreach ($whole ? $rest : $in as $d) { $parts[$name][$d] = $whole ? -1 : 1; $days[$d] = true; }
+        }
+    }
+    $Z = comparisonMonths($shop, array_keys($months), $until) + comparisonDays($shop, array_keys($days), $until);
+    $out = [];
+    foreach ($parts as $name => $signs) {
+        if (array_diff_key($signs, $Z) !== []) { continue; }
+        $sum = 0.0;
+        foreach ($signs as $k => $sign) { $sum += $sign * $Z[$k]; }
+        $out[$name] = round($sum, 2);
+    }
+    return $out;
+}
+
+/**
+ * The takings of whole months: « YYYY-MM » => the « Z », 0 for a month without sales. TF Buddy takes 3 to 5 seconds a
+ * month: only those of the table are asked, not the ones between the two years.
+ */
+function comparisonMonths(int $shop, array $months, float $until): array
+{
+    $asked = []; $out = [];
+    foreach ($months as $m) { $asked[$m] = ['/shops/' . $shop . '/statistics/monthly-summary?' . http_build_query(['date_from' => $m, 'date_to' => $m]), date('Y-m-t', strtotime($m . '-01'))]; }
+    foreach (array_chunk($asked, 4, true) as $some) {
+        if (microtime(true) > $until) { break; }
+        $missing = [];
+        $read = keptReadings('months', $some, static fn (array $r): ?array => monthsOfAnswer($r), 20);
+        foreach ($some as $m => [, $last]) { if (isset($read[$m][$m])) { $out[$m] = (float) $read[$m][$m]['ca']; } else { $missing[$m] = [$m . '-01', $last]; } }
+        $out += comparisonWithoutSale($shop, $missing);
+    }
+    return $out;
+}
+
+/** The takings of days: « YYYY-MM-DD » => the « Z », 0 for a closed day. */
+function comparisonDays(int $shop, array $days, float $until): array
+{
+    $out = []; $missing = [];
+    foreach ($days as $d) {
+        $kept = ReadingStore::get('period|' . comparisonPath($shop, $d, $d), readingAge($d));
+        if ($kept !== null && comparisonIsEmpty($kept)) { $out[$d] = 0.0; } else { $missing[$d] = [$d, $d]; }
+    }
+    foreach (array_chunk($missing, 24, true) as $some) {
+        if (microtime(true) > $until) { break; }
+        $read = array_map(static fn (array $r): float => (float) $r['z'], dayReports($shop, array_keys($some)));
+        $out += $read + comparisonWithoutSale($shop, array_diff_key($some, $read));
+    }
+    return $out;
+}
+
+/** Among periods whose takings were not given, those without any sale: name => 0. The others stay unread. */
+function comparisonWithoutSale(int $shop, array $periods): array
+{
+    if ($periods === []) { return []; }
+    $tickets = comparisonTickets($shop, array_values($periods)); $out = [];
+    foreach ($periods as $name => [$from, $to]) { if (array_key_exists($from . '_' . $to, $tickets) && $tickets[$from . '_' . $to] === null) { $out[$name] = 0.0; } }
+    return $out;
 }
 
 /** An answer whose takings are there but empty: a period without any sale. Another shape is not an answer. */
@@ -168,25 +255,37 @@ function comparisonTable(int $shop, array $asked): ?array
         usort($lines, static fn ($a, $b) => ($b['n']['ca'] ?? 0) <=> ($a['n']['ca'] ?? 0) ?: ($b['p']['ca'] ?? 0) <=> ($a['p']['ca'] ?? 0) ?: strcmp($a['lib'], $b['lib']));
         return ['nonLues' => $before !== null && !isset($read['p']) ? 1 : 0, 'total' => comparisonRow($now['tot'], $past['tot']), 'lignes' => $lines] + $out;
     }
+    $until = microtime(true) + COMPARISON_SECONDS;
     $key = static fn (array $p): string => $p[0] . '_' . $p[1];
-    $S = comparisonSales($shop, array_values(array_filter([$span, $before])));
-    if (!array_key_exists($key($span), $S)) { return null; }
-    $lines = comparisonLines($asked['du'], $asked['fin'], $asked['par']); $periods = []; $past = [];
+    $tickets = comparisonTickets($shop, array_values(array_filter([$span, $before])));
+    if (!array_key_exists($key($span), $tickets)) { return null; }
+    $lines = comparisonLines($asked['du'], $asked['fin'], $asked['par']); $periods = [$key($span) => $span] + ($before !== null ? [$key($before) => $before] : []); $past = [];
     foreach ($lines as $i => [, , $a, $b]) {
-        $periods[] = [$a, $b];
+        $periods[$key([$a, $b])] = [$a, $b];
         $past[$i] = $before === null ? null : yearBefore($a, $b, $asked['cmp']);
-        if ($past[$i] !== null) { $periods[] = $past[$i]; }
+        if ($past[$i] !== null) { $periods[$key($past[$i])] = $past[$i]; }
     }
-    $S += comparisonSales($shop, array_values(array_filter($periods, static fn ($p) => !array_key_exists($key($p), $S))));
-    $unread = $before !== null && !array_key_exists($key($before), $S) ? 1 : 0; $rows = [];
+    $tickets += comparisonTickets($shop, array_values(array_diff_key($periods, $tickets)));
+    $sold = array_filter($tickets, static fn (?int $n): bool => $n !== null);
+    $takings = comparisonTakings($shop, array_values(array_intersect_key($periods, $sold)), $asked['par'] === 'mois', $until);
+    if ($sold !== [] && $takings === []) { return null; }
+    // The figures of a period: null without sales; its takings are null when TF Buddy did not give them.
+    $of = static function (?array $p) use ($key, $tickets, $takings): ?array {
+        $n = $p === null ? null : $tickets[$key($p)] ?? null;
+        if ($n === null) { return null; }
+        $ca = $takings[$key($p)] ?? null;
+        return ['ca' => $ca, 'tickets' => $n, 'panier' => $ca !== null && $n > 0 ? round($ca / $n, 2) : null];
+    };
+    $unread = static fn (?array $p): bool => $p !== null && (!array_key_exists($key($p), $tickets) || ($tickets[$key($p)] !== null && !isset($takings[$key($p)])));
+    $rows = []; $count = $unread($span) || $unread($before) ? 1 : 0;
     foreach ($lines as $i => [$label, $note, $a, $b]) {
-        $missing = !array_key_exists($key([$a, $b]), $S) || ($past[$i] !== null && !array_key_exists($key($past[$i]), $S));
-        $unread += $missing ? 1 : 0;
+        $missing = $unread([$a, $b]) || $unread($past[$i]);
+        $count += $missing ? 1 : 0;
         $rows[] = ['lib' => $label, 'sous' => $note, 'du' => $a, 'au' => $b, 'nonLu' => $missing,
             'n1Jour' => $asked['par'] === 'jour' && $past[$i] !== null ? substr(weekdayName($past[$i][0]), 0, 3) . '. ' . comparisonDay($past[$i][0]) : '']
-            + comparisonRow($S[$key([$a, $b])] ?? null, $past[$i] === null ? null : $S[$key($past[$i])] ?? null);
+            + comparisonRow($of([$a, $b]), $of($past[$i]));
     }
-    return ['nonLues' => $unread, 'total' => comparisonRow($S[$key($span)], $before === null ? null : $S[$key($before)] ?? null), 'lignes' => $rows] + $out;
+    return ['nonLues' => $count, 'total' => comparisonRow($of($span), $of($before)), 'lignes' => $rows] + $out;
 }
 
 /** GET /dashboard/rapports/periode?du=&au=&cmp=dates|jours|sans&par=jour|semaine|mois|categorie */
