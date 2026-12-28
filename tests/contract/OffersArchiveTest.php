@@ -75,19 +75,15 @@ $check(SD\ep_offer_clients(3)['client'] === ['id' => 10, 'b2b' => true, 'nom' =>
 $_GET = ['id' => '11'];
 $check(isset(SD\ep_offer_clients(3)['error']) && http_response_code() === 404, 'Not a client of this shop');
 
-// 5. The photos: that of the webshop when the product carries it, else that of its recipe; safe addresses only, and none rather than an error.
-$photos = static function (string $ids): string { $_GET = ['ids' => $ids]; return json_encode(SD\ep_offer_photos(3)['photos'] ?? null, JSON_UNESCAPED_SLASHES); };
-$api->records = ['/shops/3/products/1' => ['data' => ['id' => 1, 'webshop_image' => ['url' => 'https://img.test/a.webp'], 'id_recipe' => 71]], '/shops/3/products/2' => ['id' => 2, 'id_recipe' => 72],
-    '/shops/3/products/3' => ['id' => 3, 'webshop_image' => 'https://img.test/"onerror="x', 'id_recipe' => 73], '/shops/3/products/4' => ['id' => 4], '/shops/3/products/5' => ['id' => 9, 'id_recipe' => 72],
-    '/recipes/72' => ['data' => ['id' => 72, 'main_photo_path' => '', 'photo_1_path' => 'https://atelier.tfbuddy.com/p/2.jpg']], '/recipes/73' => ['id' => 73, 'main_photo_path' => 'https://evil.test/3.jpg']];
-$check($photos('1,2,3,4,5,6,2') === '{"1":"https://img.test/a.webp","2":"https://atelier.tfbuddy.com/p/2.jpg"}', 'The photos: ' . $photos('1,2,3,4,5,6,2'));
-$check(!in_array('/recipes/71', $api->reads, true), 'No recipe is read for a product that has its photo');
-$check($photos('') === 'null' && $photos(implode(',', range(1, 31))) === 'null' && http_response_code() === 400, 'One product at least, thirty at most');
+// 5. The photo of a product is that of the webshop, at a safe address; never that of its recipe.
+$row = static fn (int $id, mixed $image): array => ['id' => $id, 'name' => 'P' . $id, 'is_active' => 1, 'portion_price_gross' => 2, 'id_recipe' => 70 + $id, 'webshop_image' => $image];
+$api->reads = [];
+$api->records = ['/shops/3/products/available?include=webshop' => [$row(1, ['url' => 'https://img.test/a.webp']), $row(2, null), $row(3, ['url' => 'https://img.test/"onerror="x']), $row(4, ['url' => 'http://img.test/b.webp']), $row(5, 'x')]];
+$check(array_column(SD\ep_offer_products(3)['produits'], 'photo', 'id') === [1 => 'https://img.test/a.webp', 2 => null, 3 => null, 4 => null, 5 => null], 'The photo of the webshop');
 
 // 5b. The photos TF Buddy keeps at Cloudflare come with a signed address; another store, or another folder there, is refused.
 $store = 'https://' . str_repeat('0a', 16) . '.r2.cloudflarestorage.com/tfbuddy-production/recipes/72/shop_photo/x.webp?X-Amz-Expires=3600&X-Amz-Signature=ab%2Fc';
-$api->records['/recipes/72'] = ['id' => 72, 'main_photo_path' => '', 'shop_photo_path' => $store];
-$check($photos('2') === json_encode([2 => $store], JSON_UNESCAPED_SLASHES), 'A signed photo: ' . $photos('2'));
+$check(SD\pdtPhotoUrl($store) === $store, 'A signed photo');
 foreach ([str_replace('tfbuddy-production', 'other', $store), str_replace('0a0a', 'evil', $store), str_replace('.com/', '.com.evil.test/', $store), str_replace('https', 'http', $store), $store . '"x'] as $bad) $check(SD\pdtPhotoUrl($bad) === null, 'Refused: ' . $bad);
 
 // 5c. The promotions and the menus: a menu holds whole products and a price; its content is read apart when the list leaves it out.
@@ -100,8 +96,23 @@ $api->records = [$list => ['items' => [$menu([]), $short, $menu(['id' => 10, 'ac
 $deals = SD\ep_offer_deals(3); $content = [['id' => 2, 'qte' => 1.0], ['id' => 3, 'qte' => 2.0]];
 $check($deals['menus'] == [['id' => 8, 'nom' => 'Menu midi', 'prix' => 6.0, 'produits' => $content], ['id' => 9, 'nom' => 'Court', 'prix' => 6.0, 'produits' => $content]], 'The menus: ' . json_encode($deals['menus']));
 $check(count($deals['promos']) === 1 && $deals['promos'][0]['c'] === [7] && $deals['promos'][0]['valeur'] === 20.0, 'The promotions');
+$check($deals['promosLues'] === true && $deals['compo'] === [], 'Read, and no dish asked for');
+// A promotion to come is read by the accounts that manage them; one by voucher, or said twice, is not added.
+$api->records['/admin/promotions/scheduled-product-discount?id_shop=3&status=ACTIVE&limit=100'] = ['items' => [['id' => 5, 'name' => 'Double', 'discount_value' => 1], ['id' => 6, 'name' => 'Janvier', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 10, 'reward_product_ids' => [2]], ['id' => 7, 'activation_mode' => 'VOUCHER_ONLY', 'discount_value' => 5]]];
+$check(array_column(SD\ep_offer_deals(3)['promos'], 'nom') === ['Matin', 'Janvier'], 'The promotions to come');
 $api->records = []; $deals = SD\ep_offer_deals(3);
+$check($deals['promosLues'] === false, 'Promotions the account may not read are not said to be absent');
 $check($deals['menus'] === [] && $deals['promos'] === [], 'Not allowed to read them: none, and no error');
+
+// 5c'. The menus of the webshop, put together by dish; as there, the first step is compulsory when none is.
+$shop = random_int(100000, 999999); $slot = static fn (string $label, array $choices, array $more = []): array => $more + ['label' => $label, 'required' => false, 'min_select' => 0, 'max_select' => 1, 'choices' => array_map(static fn (array $c): array => ['product_id' => $c[0], 'delta' => $c[1], 'product_portion_id' => $c[2] ?? null], $choices)];
+$set = static fn (float $base, array $more = []): array => $more + ['menu_id' => 5, 'menu_name' => 'Menu Lunch', 'name' => '& Boisson', 'base_total' => $base, 'base_portion_id' => null, 'slots' => [$slot('Une boisson ?', [[3, 1.9], [4, 1.9, 8]]), $slot('& Dessert ?', [[5, 1.9]])]];
+$at = static fn (int $id): string => '/webshop/shops/' . $shop . '/products/' . $id . '/menus?lang_code=fr';
+$api->records = [$at(1) => [$set(8.1)], $at(2) => ['data' => [$set(14.5)]], $at(6) => [], $at(7) => [$set(9, ['base_portion_id' => 2])], $at(8) => [$set(9, ['slots' => [$slot('Deux', [[3, 0]], ['min_select' => 2])]])]];
+$_GET = ['produits' => '1,2,6,7,8,1,x'];
+$check(array_map(static fn (array $m): array => array_diff_key($m, ['id' => 0]), SD\ep_offer_deals($shop)['compo']) == [['nom' => 'Menu Lunch', 'etapes' => [['nom' => 'Une boisson', 'requis' => true, 'choix' => [['id' => 3, 'plus' => 1.9]]], ['nom' => 'Dessert', 'requis' => false, 'choix' => [['id' => 5, 'plus' => 1.9]]]],
+    'plats' => [['id' => 1, 'prix' => 8.1], ['id' => 2, 'prix' => 14.5]]]], 'The menus of the webshop');
+$_GET = [];
 
 // 5d. The logo of the shop; none for a shop without one, which keeps that of the network.
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
