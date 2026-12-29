@@ -13,5 +13,7 @@ elif chown "$web" "$folder" 2>/dev/null; then chmod 700 "$folder"
 elif command -v setfacl >/dev/null && setfacl -m "u:$web:rwx" "$folder" 2>/dev/null; then :
 elif [ "$(stat -c %g "$folder")" = "$web" ] && chmod 770 "$folder" 2>/dev/null; then :
 elif chgrp "$web" "$folder" 2>/dev/null && chmod 770 "$folder"; then :
+# Neither root nor ACLs here: like /tmp, anyone may add, nobody may list, nor touch what is another's. Each shop's own folder is made by PHP, for itself only (0700).
+elif chmod 1733 "$folder" 2>/dev/null; then :
 else echo "::warning::The web server cannot write in the folder of the competitors' photos"; exit 0; fi
 echo "The folder of the competitors' photos is ready"
