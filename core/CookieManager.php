@@ -63,6 +63,8 @@ class CookieManager {
     {
         require_once __DIR__.'/FranchiseCsrf.php';
         FranchiseCsrf::clear();
+        require_once __DIR__.'/MailboxCookie.php';
+        MailboxCookie::clear();
         setcookie('user_refresh_token', '', [
             'expires' => time() - 3600, // Poprawiony timestamp
             'path' => '/',
