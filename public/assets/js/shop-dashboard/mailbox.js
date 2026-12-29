@@ -97,7 +97,10 @@
     if (st.q) { prm.q = st.q; }
     if (st.genre) { prm.tri = st.genre; }
     if (!discret) { st.liste = null; st.listeErr = null; vider(); rendreListe(); }
-    return net().get(API + '/messages', prm).then(d => { if (n === st.nListe) { st.liste = d; st.listeErr = null; for (const u of st.coches) { if (!ligne(u)) { st.coches.delete(u); } } rendreListe(); } })
+    return net().get(API + '/messages', prm).then(d => { if (n === st.nListe) {
+      const fin = Math.max(1, Math.ceil(d.total / d.parPage));
+      if (!d.messages.length && fin < st.page) { st.page = fin; return chargerListe(discret); }   // the last page has gone
+      st.liste = d; st.listeErr = null; for (const u of st.coches) { if (!ligne(u)) { st.coches.delete(u); } } rendreListe(); } })
       .catch(e => { if (n !== st.nListe) { return; } const t = rate(e); if (t && !discret) { st.listeErr = t; rendreListe(); } });
   }
   const triable = () => { const d = dossier(); return !!d && d.role === 'inbox'; };
@@ -157,7 +160,7 @@
     const de = st.dossier, tout = st.tout, uids = tout ? null : [...st.coches], part = !['lu', 'nonlu'].includes(action);
     occuper(true);
     net().post(API + '/geste', Object.assign({ action, dossier: de }, uids ? { uids } : { tout: { q: st.q, tri: st.genre, dernier: tout.dernier, total: tout.total } }, plus)).then(r => {
-      const chez = st.dossier === de, touche = u => uids ? uids.includes(u) : u <= tout.dernier && !!ligne(u);   // of all of them, those on screen
+      const chez = st.dossier === de, touche = u => (uids || r.pris || []).includes(u);
       if (chez && st.liste) {
         const L = st.liste.messages;
         if (part) {
@@ -169,7 +172,10 @@
       }
       dire(action, r, de); occuper(false); rendreNote(); suivre(chez);
       if (chez) { reprendreMain(); }
-    }).catch(e => { vider(); raterGeste(e); if (st.etat && st.etat.ouverte) { suivre(st.dossier === de); } });   // perhaps done all the same: nothing stays chosen, the list tells
+    }).catch(e => {
+      if (e.code === 422) { raterGeste(e); return; }   // nothing was tried: the name of a folder to correct
+      vider(); raterGeste(e); if (st.etat && st.etat.ouverte) { suivre(st.dossier === de); }   // perhaps done all the same: nothing stays chosen, the list tells
+    });
   }
   function raterGeste(e) { occuper(false); const t = rate(e); if (t) { st.note = { ok: false, texte: t }; rendreNote(); } }
   /** The cursor goes to the list, unless the shop is already writing or searching. */
@@ -194,7 +200,10 @@
       if (action === 'nonlu') { if (L[i]) { L[i].lu = false; } if (f && f.nonLus != null) { f.nonLus++; } compter(L[i], 1); } else if (i >= 0) { L.splice(i, 1); st.liste.total--; }
       const suivant = L[Math.min(Math.max(i, 0), L.length - 1)];
       if (ouvert) { Object.assign(st, { uid: null, msg: null }); }
-      if (chez && action !== 'nonlu' && st.coches.delete(m.uid) && !st.coches.size) { st.panneau = ''; }
+      if (chez && action !== 'nonlu') {
+        if (st.tout && i >= 0) { st.tout.n = Math.min(--st.tout.total, LOT_MAX); } else if (st.tout) { vider(); }   // not on this page: chosen or not, nobody can tell
+        if (st.coches.delete(m.uid) && !st.coches.size) { st.panneau = ''; }
+      }
       dire(action, r, m.dossier);
       if (ici) { st.volet = 'liste'; }
       rendreNote(); rendreDossiers(); rendreListe();

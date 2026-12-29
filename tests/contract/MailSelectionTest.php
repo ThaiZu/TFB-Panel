@@ -62,7 +62,7 @@ $check($do('effacer', ['uids' => $in('INBOX')])[0] === 409 && $box->count('effac
 
 // All of them: what the list shows, never what came in since.
 $box->folders['INBOX']['mails'] = []; foreach (range(1, 120) as $i) $box->folders['INBOX']['mails'][$i] = $i % 2 ? $mail('news@example.be', "Promo $i", [], $ad) : $mail('Marie <marie@example.be>', "Question $i");
-[, $list] = $ask('/messages', ['tri' => 'pubs']); $check($list['total'] === 60 && $list['dernier'] === 119, 'The list says its latest e-mail');
+[, $list] = $ask('/messages', ['tri' => 'pubs']); $check($list['total'] === 60 && $list['dernier'] === 120, 'The list says the latest e-mail of the folder');
 $box->folders['INBOX']['mails'][121] = $mail('news@example.be', 'Juste arrivé', [], $ad);
 [$code, $d] = $do('corbeille', ['tout' => ['tri' => 'pubs', 'q' => '', 'dernier' => 119, 'total' => 60]]);
 $check($code === 200 && $d['n'] === 60 && in_array(121, $in('INBOX'), true) && count($in('INBOX')) === 61 && count($in('INBOX.Trash')) === 60, 'All the advertising, but not the one that just came: ' . $d['n']);
@@ -75,6 +75,12 @@ $box->folders['INBOX']['mails'] = []; $box->folders['INBOX.Trash']['mails'] = []
 $same = ['tout' => ['tri' => '', 'q' => '', 'dernier' => 3500, 'total' => 3500]];
 [$code, $d] = $do('corbeille', $same); $check($code === 200 && $d['n'] === 3000 && count($in('INBOX')) === 500 && max($in('INBOX')) === 500, 'The 3000 latest');
 [$code, $d] = $do('corbeille', $same); $check($code === 409 && $d['error'] === 'La liste a changé : choisissez à nouveau.' && count($in('INBOX')) === 500, 'Pressed again: nothing more goes');
+
+// A kind is looked for in the 3000 latest: one more that comes in meanwhile must not change what was chosen.
+$box->folders['INBOX']['mails'] = []; $box->folders['INBOX.Trash']['mails'] = []; foreach (range(1, 3000) as $i) $box->folders['INBOX']['mails'][$i] = $mail($i % 2 ? 'Promo <promo@example.be>' : 'Marie <marie@example.be>', "Texte $i");
+[, $list] = $ask('/messages', ['tri' => 'pubs']); $box->folders['INBOX']['mails'][3001] = $mail('Marie <marie@example.be>', 'Nouveau');
+[$code, $d] = $do('corbeille', ['tout' => ['tri' => 'pubs', 'q' => '', 'dernier' => $list['dernier'], 'total' => $list['total']]]);
+$check($code === 200 && $d['n'] === 1500 && count($d['pris']) === 1500 && !in_array(3001, $d['pris'], true) && count($in('INBOX')) === 1501, 'A new e-mail does not stand in the way: ' . $code);
 
 echo "PASS: $checks mail selection checks\n";
 }

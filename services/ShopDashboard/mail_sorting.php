@@ -11,7 +11,7 @@ namespace App\User\Services\ShopDashboard;
 const BM_GENRES = ['personnes', 'commandes', 'factures', 'notifications', 'pubs'];
 const BM_TRI_MAX = 3000;       // the latest e-mails of the inbox; the older ones stay under « Tous »
 const BM_TRI_LOT = 500;
-const BM_TRI_REGLES = 2;       // to raise when the rules change: what was sorted before is sorted again
+const BM_TRI_REGLES = 3;       // to raise when the rules change: what was sorted before is sorted again
 const BM_TRI_ENTETES = 'FROM SUBJECT LIST-UNSUBSCRIBE LIST-ID PRECEDENCE AUTO-SUBMITTED';
 
 /** Small letters without accents. */
@@ -35,14 +35,14 @@ function bmGenre(array $e, string $me): string
     if (!$list && !$robot && preg_match('/^\s*(re|antw|aw|tr|fw|fwd)\s*:/', $subject) === 1) { return 'personnes'; }
 
     // An invoice or an order comes first: « Publicités » is the kind that is thrown away in one go.
-    if (preg_match('/\bfactures?\b|(?<!manu)factu(ur|ren)|\binvoices?\b|note de credit|creditnota|credit note|mise en demeure|openstaand|afrekening|rekeningoverzicht|\bdecompte|(paiement|betaling|payment).*(echoue|refuse|mislukt|failed|geweigerd)/', $subject) === 1) { return 'factures'; }
-    if (preg_match('/(bestel|order)bevestiging|\b(commandes?|bestelling|bestelbon|order)\b\D{0,12}\d++(?!\s*%)|\b(livraison|levering|delivery|colis|pakket)\b.*(retard|vertraagd|delayed|\bdemain\b|\bmorgen\b)/', $subject) === 1) { return 'commandes'; }
+    if (preg_match('/\bfactures?\b|(?<!manu)factu(ur|ren)|\binvoices?\b|notes? de credit|[ck]redi(e)?tnota|credit notes?\b|mise en demeure|openstaande?\s+(saldo|bedrag|rekening|betaling|post)|afrekening|rekeningoverzicht|\bdecomptes?\b|\breleve d|rappel de paiement|betalingsherinnering|aanmaning|domiciliation|domiciliering|\b(acompte|voorschot)\D{0,12}\d+\s*%|(paiement|betaling|payment).*(echoue|refuse|mislukt|failed|geweigerd)/', $subject) === 1) { return 'factures'; }
+    // The number of an order, not « commande dès 50 € ».
+    if (preg_match('/(bestel|order)bevestiging|\b(commandes?|bestelling|bestelbon|order)\b[\s:#(-]*(?:n\S{0,3}\s+|numero\s+|nummer\s+|ref\S?\s+)?#?(?:[a-z]{1,4}-?)?\d++(?!\s*(%|€|eur|[\/.,]\d))/', $subject) === 1) { return 'commandes'; }
 
     $offer = preg_match('/\d\s*%|\bpromo|reduction|korting|soldes?\b|solden|\bgratuit|\bgratis|offert|black friday|cadeau|aanbieding|profitez|derniers? jours?/', $subject) === 1;
     if (($list || $seller) && $offer) { return 'pubs'; }
-    if (preg_match('/\breleve d|rappel de paiement|betalingsherinnering|aanmaning|domiciliation|domiciliering/', $subject) === 1
-        || (!$list && preg_match('/\bpaiement|\bbetaling|\bpayment|remboursement|terugbetaling|\bacompte|voorschot/', $subject) === 1)) { return 'factures'; }
-    if (preg_match('/\bcommandes?\b|\bbestell(ing|ingen)\b|\bbestelbon|\border confirm|\byour order\b|bon de livraison|leveringsbon|leverbon/', $subject) === 1
+    if (!$list && preg_match('/\bpaiement|\bbetaling|\bpayment|remboursement|terugbetaling|\bacompte|voorschot/', $subject) === 1) { return 'factures'; }
+    if (preg_match('/\bcommandes?\b|\bbestell(ing|ingen)\b|\bbestelbon|\border confirm|\byour order\b|bon de livraison|leveringsbon|leverbon|\b(livraison|levering|delivery|colis|pakket)\b.*(retard|vertraagd|delayed|\bdemain\b|\bmorgen\b)/', $subject) === 1
         || (!$list && preg_match('/\blivraison|\blevering|\bdelivery|\bcolis\b|\bpakket\b|expedition|expedie/', $subject) === 1)) { return 'commandes'; }
     if ($seller) { return 'pubs'; }
     // A list also sends codes, alerts and applications: useful, and not advertising.

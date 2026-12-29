@@ -94,6 +94,12 @@ namespace inbox {
     auto = subscribe
   }
 }
+# After a wrong password Dovecot makes the whole address wait 2, 4, 8 s: here all the scenarios share one address.
+service anvil {
+  unix_listener anvil-auth-penalty {
+    mode = 0
+  }
+}
 service imap-login {
   chroot =
   inet_listener imap {
@@ -322,7 +328,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const { page, context } = await open(at.silent, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'i');
             await slow(page, 'message', 600); await page.click('.bal-ligne >> nth=0'); await page.click('text="Écrire"'); await page.fill('[name=a]', 'x@example.be'); await page.focus('[name=texte]'); await page.keyboard.type('Un');
             await page.waitForTimeout(900); await page.keyboard.type(' mot'); equal([await focus(page), await page.inputValue('[name=texte]')], ['texte', 'Un mot'], 'An e-mail that arrives leaves the one being written');
-            await page.unroute(() => true).catch(() => {}); await page.unrouteAll({ behavior: 'ignoreErrors' });
+            await page.unrouteAll(); await page.unrouteAll({ behavior: 'ignoreErrors' });
             await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-texte'); await slow(page, 'geste', 600); await page.click('text="Archiver"'); await page.click('text="Reprendre l’e-mail en cours"'); await page.keyboard.type('Et ');
             await note(page); await page.keyboard.type('un'); equal([await focus(page), await page.locator('.bal-ecrire').count()], ['texte', 1], 'Nor does an e-mail that is filed away'); equal(await page.locator('.bal-ligne').first().innerText().then(t => t.includes('Gâteau')), false, 'It left the list');
             await page.unrouteAll({ behavior: 'ignoreErrors' }); await slow(page, 'envoyer', 700); await page.click('text="Envoyer"'); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-lire');
@@ -426,9 +432,21 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const chosen = () => page.innerText('.bal-choisir label').then(t => t.trim()), box = path.join(dir, 'mail', 'n@example.be');
             let sent = []; await page.route(u => u.pathname.endsWith('/boite/geste'), async r => { sent.push(JSON.parse(r.request().postData())); await r.fetch(); await r.abort(); });
             await page.click('.bal-choisir input'); await page.click('.bal-choisir >> text="Choisir les 55"'); await page.click('.bal-tri [data-lot=corbeille]'); await page.waitForSelector('.bal-note.error'); await page.waitForSelector('.bal-lignes .bal-vide');
-            equal([sent.length, sent[0].tout.total], [1, 55], 'How many were shown goes with it'); check(await page.locator('.bal-choisir').isHidden(), 'The answer got lost: nothing stays chosen, and the list is read again'); await page.unroute(() => true).catch(() => {});
+            equal([sent.length, sent[0].tout.total], [1, 55], 'How many were shown goes with it'); check(await page.locator('.bal-choisir').isHidden(), 'The answer got lost: nothing stays chosen, and the list is read again'); await page.unrouteAll();
             fs.writeFileSync(path.join(box, 'new', '1800000000.M1.test'), mail('Jan <jan@example.be>', 'Commande pour samedi', 'Bonjour.')); execFileSync('chown', ['-R', execFileSync('stat', ['-c', '%u:%g', box]).toString().trim(), path.join(box, 'new')]);
             await page.clock.fastForward(181000); await page.waitForFunction(() => /^Commandes\s*1/.test(document.querySelector('.bal-tri [data-genre=commandes]').innerText)); checks++;
+            // Of all of them, one is filed alone: the others still go, and the one that is open from another page closes with them.
+            await page.click('.bal-dossiers >> text="Corbeille"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-gestes'); await page.locator('.bal-pages button').last().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length < 50);
+            const all = async () => { await page.click('.bal-choisir input'); await page.click('.bal-choisir >> text=/^Choisir les/'); };
+            await all(); equal(await chosen(), '55 choisis', 'All of the bin');
+            await page.click('.bal-tri [data-lot=deplacer]'); await page.selectOption('.bal-tri select', '+'); await page.fill('.bal-tri [name=nouveau]', 'Dupont S.A.'); await page.press('.bal-tri [name=nouveau]', 'Enter'); await page.waitForSelector('.bal-note.error'); equal([await chosen(), await page.inputValue('.bal-tri [name=nouveau]')], ['55 choisis', 'Dupont S.A.'], 'A name that is refused: only the name is to correct'); await page.keyboard.press('Escape');
+            if (await page.locator('.bal-choisir input').isChecked() === false) { await all(); }
+            await page.click('.bal-tri [data-lot=lu]'); await page.waitForFunction(() => !/\d choisi/.test(document.querySelector('.bal-choisir').innerText)); await all();
+            await page.click('.bal-ligne >> nth=1'); await page.waitForSelector('.bal-gestes >> text="Archiver"'); await page.click('.bal-gestes >> text="Archiver"'); await page.waitForFunction(() => /^54 choisis/.test(document.querySelector('.bal-choisir').innerText)); checks++;
+            await page.click('.bal-tri [data-lot=nonlu]'); await page.waitForFunction(() => !/\d choisi/.test(document.querySelector('.bal-choisir').innerText)); check(await page.locator('.bal-note.error').count() === 0, 'and the others follow');
+            await page.locator('.bal-pages button').first().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-gestes >> text="Archiver"'); await page.locator('.bal-pages button').last().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 4);
+            // The last page goes, and the answer gets lost: the page before it.
+            await page.route(u => u.pathname.endsWith('/boite/geste'), async r => { await r.fetch(); await r.abort(); }); await page.click('.bal-choisir input'); await page.click('.bal-tri [data-lot=archiver]'); await page.waitForSelector('.bal-note.error'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); checks++; await page.unrouteAll();
             // The figures asked for first come back last: the old ones do not stay.
             await page.click('.bal-dossiers >> text="Corbeille"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-dossiers >> text="Réception"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 1);
             let late = 0; await page.route(u => u.pathname.endsWith('/dashboard/boite'), async r => { const a = await r.fetch(); if (++late === 1) { await new Promise(done => setTimeout(done, 1500)); } await r.fulfill({ response: a }).catch(() => {}); });

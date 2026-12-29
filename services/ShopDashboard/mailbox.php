@@ -249,14 +249,19 @@ function bmCriteres(string $q): array
 /** @return string[] the flags in lower case */
 function bmDrapeaux(array $m): array { return array_map('strtolower', array_map('strval', (array) ($m['FLAGS'] ?? []))); }
 
-/** The e-mails of the open folder that a search and a kind leave, the latest first. */
-function bmChoisis(object $s, array $c, string $folder, string $q, string $tri): array
+/**
+ * The e-mails of the open folder that a search and a kind leave, the latest first, and the highest number of the folder then.
+ * $until: that number as the list gave it. What came later is left out before the kinds look at the latest ones.
+ */
+function bmChoisis(object $s, array $c, string $folder, string $q, string $tri, int $until = PHP_INT_MAX): array
 {
-    $uids = $s->recents(bmCriteres($q));
+    $old = static fn (array $l): array => array_values(array_filter($l, static fn ($u) => $u <= $until));
+    $uids = $old($s->recents(bmCriteres($q)));
     $kind = array_search($tri, BM_GENRES, true);
-    if ($kind === false) { return $uids; }
-    $kinds = bmTrier($s, $c, $folder, trim($q) === '' ? $uids : $s->recents(['UNDELETED']));
-    return array_values(array_filter($uids, static fn ($u) => ($kinds[$u] ?? null) === $kind));
+    if ($kind === false) { return [$uids, $uids ? max($uids) : 0]; }
+    $every = trim($q) === '' ? $uids : $old($s->recents(['UNDELETED']));
+    $kinds = bmTrier($s, $c, $folder, $every);
+    return [array_values(array_filter($uids, static fn ($u) => ($kinds[$u] ?? null) === $kind)), $every ? max($every) : 0];
 }
 
 function bmMessages(array $c): array
@@ -264,7 +269,7 @@ function bmMessages(array $c): array
     $s = bmImap($c);
     $folder = bmDossierDemande($s, bmTexteDe($_GET, 'dossier'));
     $s->ouvrirDossier($folder);
-    $uids = bmChoisis($s, $c, $folder, bmTexteDe($_GET, 'q'), bmTexteDe($_GET, 'tri'));
+    [$uids, $last] = bmChoisis($s, $c, $folder, bmTexteDe($_GET, 'q'), bmTexteDe($_GET, 'tri'));
     $page = max(1, min(100000, (int) (is_scalar($_GET['page'] ?? null) ? $_GET['page'] : 1)));
     $slice = array_slice($uids, ($page - 1) * BM_PAGE, BM_PAGE);
     $read = $s->lire($slice, 'UID FLAGS INTERNALDATE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (TO DATE ' . BM_TRI_ENTETES . ')]');
@@ -278,7 +283,7 @@ function bmMessages(array $c): array
             'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),
             'lu' => in_array('\\seen', $flags, true), 'repondu' => in_array('\\answered', $flags, true), 'pj' => bmStructurePj($m['BODYSTRUCTURE'] ?? null), 'genre' => bmGenre($e, $c['adresse'])];
     }
-    return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'dernier' => $uids ? max($uids) : 0, 'messages' => $list];
+    return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'dernier' => $last, 'messages' => $list];
 }
 
 /** Taking a heavy e-mail apart, or writing one, holds it several times in memory. */
@@ -386,7 +391,7 @@ function bmGeste(array $c, array $b): array
 
     $s->ouvrirDossier($folder);
     if ($all !== null) {
-        $uids = array_values(array_filter(bmChoisis($s, $c, $folder, bmTexteDe($all, 'q'), $kind), static fn ($u) => $u <= $last));
+        [$uids] = bmChoisis($s, $c, $folder, bmTexteDe($all, 'q'), $kind, $last);
         if (count($uids) !== $shown) { return bmErreur(409, 'La liste a changé : choisissez à nouveau.'); }
         $uids = array_slice($uids, 0, BM_GESTE_MAX);
     }
@@ -394,6 +399,6 @@ function bmGeste(array $c, array $b): array
     if ($to !== null) { $moved = $s->deplacer($uids, $to); }
     elseif ($action === 'effacer') { $s->effacer($uids); }
     else { $s->drapeaux($uids, $action === 'lu' ? '+' : '-', '\\Seen'); }
-    return ['ok' => true, 'n' => count($uids), 'vers' => $to, 'uids' => $moved,
+    return ['ok' => true, 'n' => count($uids), 'vers' => $to, 'uids' => $moved, 'pris' => $all !== null ? $uids : null,
         'cree' => $to !== null && !in_array($to, $before, true) ? ($role !== null ? BM_ROLES_CREES[$role][0] : $new) : null];
 }
