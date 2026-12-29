@@ -151,6 +151,11 @@ $box = $fresh(); $box->fails = new RuntimeException('le serveur de la boîte ne 
 foreach ([['GET', '/messages'], ['GET', '/message'], ['POST', '/geste']] as [$m, $p]) { [$code, $d] = $ask($m, $p, ['uid' => 9, 'uids' => [9], 'action' => 'lu']); $check($code === 502 && $d['error'] === 'Le serveur de la boîte ne répond plus.', "Down: $m $p " . json_encode($d)); }
 [$code, $d] = $ask('GET', '');
 $check($code === 200 && $d['ouverte'] === true && $d['erreur'] === 'Le serveur de la boîte ne répond plus.' && MailboxCookie::read(3, 7) !== null, 'Down: the mailbox stays open');
+// The words of the mail server are shown, so a refusal can be told from a closed account; never the password, even if the server repeats it.
+$refuse = static function (string $said, string $typed = SECRET) use (&$login, $ask): array { $login = new BmRefus('la boîte refuse', $said); return $ask('POST', '/ouvrir', ['adresse' => 'halle@example.be', 'motDePasse' => $typed], 3, 21); };
+$check(($r = $refuse("[AUTHENTICATIONFAILED] Authentication failed.\x07"))[0] === 401 && $r[1]['error'] === 'Adresse ou mot de passe refusé par le serveur mail.' && $r[1]['serveur'] === 'Authentication failed.', 'The words of the server: ' . json_encode($r));
+$check($refuse('Unknown ' . SECRET)[1]['serveur'] === '' && $refuse('')[1]['serveur'] === '' && mb_strlen($refuse(str_repeat('é', 900))[1]['serveur']) === 160, 'Without the password, and short');
+$check(str_ends_with($refuse('No', 'pasted ')[1]['error'], 'Il se termine ou commence par un espace.'), 'A space copied with the password is said');
 $login = new BmRefus('la boîte refuse');
 [$code, $d] = $ask('GET', '/messages');
 $check($code === 401 && $d['etat'] === 'refusee' && MailboxCookie::read(3, 7) === null, 'The password was changed elsewhere: closed, and said');

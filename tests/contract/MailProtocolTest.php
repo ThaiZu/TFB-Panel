@@ -144,6 +144,8 @@ $server = $start('imap-server.php', $log = $work . '/imap.log');
 $sent = static function () use ($log): array { $l = array_map('json_decode', file($log, FILE_IGNORE_NEW_LINES) ?: []); file_put_contents($log, ''); return $l; };
 $login = static function (string $password) use ($server): string|BmImap { try { return BmImap::ouvrir($server, 'a@b.be', $password); } catch (\Throwable $e) { return $e::class . ' ' . $e->getMessage(); } };
 $check(str_starts_with($r = (string) $login('wrong'), BmRefus::class) && !str_contains($r, 'wrong'), 'IMAP: refused password');
+try { BmImap::ouvrir($server, 'a@b.be', 'wrong'); $said = ''; } catch (BmRefus $e) { $said = $e->reponse; }
+$check($said !== '', 'With the words of the server');
 $check(str_starts_with((string) $login('down'), \RuntimeException::class), 'IMAP: a server that is down is no wrong password');
 $sent();
 $login("x\n"); $first = array_values(array_filter($sent(), static fn ($l) => str_contains($l, 'LOGIN')))[0];

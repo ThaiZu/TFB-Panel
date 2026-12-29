@@ -136,11 +136,20 @@ function bmOuvrir(int $shop, int $employee, #[SensitiveParameter] array $b): arr
     $mark = bin2hex(random_bytes(6));
     if (!bmEssai($shop, $mark)) { return bmErreur(429, 'Trop d’essais. Réessayez dans un quart d’heure.'); }
     try { bmImap(['imap' => bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH), 'adresse' => $address, 'motDePasse' => $password]); }
-    catch (BmRefus) { return bmErreur(401, 'Adresse ou mot de passe refusé par le serveur mail.'); }
+    catch (BmRefus $e) {
+        return bmErreur(401, 'Adresse ou mot de passe refusé par le serveur mail.' . ($password !== trim($password) ? ' Il se termine ou commence par un espace.' : ''), ['serveur' => bmReponse($e->reponse, $password)]);
+    }
     catch (RuntimeException $e) { bmEssai($shop, $mark, false); return bmErreur(502, bmPhrase($e)); }
     bmEssai($shop, $mark, false);
     MailboxCookie::write($shop, $employee, $address, $password);
     return ['ok' => true];
+}
+
+/** The words of the mail server, fit for the page; nothing when they repeat the password. */
+function bmReponse(string $said, #[SensitiveParameter] string $password): string
+{
+    if (str_contains($said, $password)) { return ''; }
+    return mb_substr(trim((string) preg_replace(['/^\[[^\]]*\]/', '/[\x00-\x1F\x7F]+/'], ['', ' '], mb_scrub($said, 'UTF-8'))), 0, 160);
 }
 
 /** The mailbox: open or closed; open, its folders with their unread e-mails. */
