@@ -78,6 +78,43 @@ function eqpLire(int $shop, array $quoi): array
     return $out;
 }
 
+/**
+ * La liste des employés n'est pas venue : la route simple (sans les fonctions), et sinon ce que TF Buddy a répondu.
+ *
+ * @return array{0: ?array, 1: string} [liste | null, motif]
+ */
+function eqpEmployesSecours(int $shop): array
+{
+    [$d, $r] = tfaLire('/shops/' . $shop . '/employees', 10);
+    if ($d !== null && is_array($r['corps'])) { return [$d, '']; }
+    $code = (int) $r['code'];
+    // Le code seulement : la réponse peut porter des fiches de personnes.
+    error_log('Shop dashboard: GET /shops/' . $shop . '/employees not usable, code ' . $code);
+    return [null, $d !== null ? 'HTTP ' . $code . ', réponse vide ou illisible' : ($code === 0 ? 'pas de réponse' : pclMotif($r))];
+}
+
+/**
+ * À défaut de la liste : les personnes au planning de ce magasin des quatre dernières semaines à dans une semaine, et la
+ * semaine de $date. Le nom seul : ni fonction, ni poste, ni taux.
+ */
+function eqpEquipeRecente(int $shop, ?string $date = null): array
+{
+    $jours = array_map(static fn (int $i): string => date('Y-m-d', strtotime($i . ' days')), range(-27, 7));
+    if ($date !== null) {
+        $lundi = date('Y-m-d', strtotime($date . ' -' . ((int) date('N', strtotime($date)) - 1) . ' days'));
+        foreach (range(0, 6) as $i) { $jours[] = date('Y-m-d', strtotime($lundi . ' +' . $i . ' days')); }
+    }
+    $lus = [];
+    foreach (array_unique($jours) as $j) { $lus[$j] = ['/shops/' . $shop . '/schedule?date=' . $j, $j]; }
+    $equipe = [];
+    foreach (keptReadings('planned_people', $lus, static fn (array $r, string $j): array => array_column(eqpServices($r, $shop, $j), 'nom', 'employe'), 10) as $gens) {
+        foreach ($gens as $id => $nom) {
+            if ((int) $id > 0) { $equipe[(int) $id] ??= ['id' => (int) $id, 'id_shop' => $shop, 'name' => $nom]; }
+        }
+    }
+    return array_values($equipe);
+}
+
 /** Une personne, réduite aux champs utiles (jamais les secrets de la route employés). */
 function eqpPersonne(array $r): array
 {
@@ -166,8 +203,13 @@ function ep_equipe_carte(?int $shop = null): array
     $shop ??= eqpShop();
     if ($shop <= 0) { return eqpErreur(400, 'shop manquant'); }
     $L = eqpLire($shop, ['emp', 'ws', 'prod']);
+    $motif = '';
+    if ($L['emp'] === null) { [$L['emp'], $motif] = eqpEmployesSecours($shop); }
     foreach (['emp' => 'les employés', 'ws' => 'les postes', 'prod' => 'l’assortiment'] as $k => $quoi) {
-        if ($L[$k] === null) { return eqpErreur(502, 'TF Buddy n’a pas rendu ' . $quoi . ' : la carte est masquée pour ne pas signaler de faux manques'); }
+        if ($L[$k] === null) {
+            return eqpErreur(502, 'TF Buddy n’a pas rendu ' . $quoi . ($k === 'emp' ? ' (' . $motif . ')' : '') . ' : la carte est masquée pour ne pas signaler de faux manques'
+                . ($k === 'emp' ? ' ; le planning reste utilisable' : ''));
+        }
     }
     // Sans le secteur des postes, aucune responsabilité ne se déduit (le module du panel refuse aussi).
     foreach ($L['ws'] as $w) {
@@ -372,7 +414,12 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
     $passes = array_values(array_filter($jours, static fn ($j) => $j <= $auj));
     $res = eqpGetParallele($chemins, 6);
     $caCaisse = dailyTakings($shop, $passes);
-    if (!is_array($res['emp'] ?? null)) { return eqpErreur(502, 'TF Buddy n’a pas rendu les employés'); }
+    // La liste refusée : la route simple, sinon les personnes planifiées récemment, et l'écran dit pourquoi.
+    $secours = null;
+    if (!is_array($res['emp'] ?? null)) {
+        [$res['emp'], $motif] = eqpEmployesSecours($shop);
+        if ($res['emp'] === null) { $secours = $motif; $res['emp'] = eqpEquipeRecente($shop); }
+    }
     $postes = [];
     foreach (analyseListe($res['ws'] ?? null) as $w) {
         if (is_array($w) && (int) ($w['id'] ?? 0) > 0) { $postes[(int) $w['id']] = isset($w['sector_id']) && (int) $w['sector_id'] > 0 ? (int) $w['sector_id'] : null; }
@@ -394,7 +441,9 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         unset($e['shop']);
         $equipe[$e['id']] = $e;
     }
-    $obj = resObjectifsJours($shop, $jours);
+    // Sans les taux horaires, un coût rapporté au chiffre d'affaires serait faux : ni l'un ni l'autre.
+    if ($secours !== null) { $caCaisse = []; }
+    $obj = $secours === null ? resObjectifsJours($shop, $jours) : ['jours' => [], 'source' => null, 'motif' => 'la liste des employés ne se lit pas'];
     $abs = [];
     $out = []; $muets = [];
     foreach ($jours as $j) {
@@ -405,7 +454,7 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         foreach ($sv as $s) {
             if ($s['employe'] > 0 && !isset($equipe[$s['employe']])) {
                 $equipe[$s['employe']] = ['id' => $s['employe'], 'nom' => $s['nom'] ?: 'Employé ' . $s['employe'], 'fonctions' => [], 'postes' => [],
-                    'actif' => false, 'taux' => null, 'contrat' => null, 'franchise' => false, 'secteurs' => []];
+                    'actif' => $secours !== null, 'taux' => null, 'contrat' => null, 'franchise' => false, 'secteurs' => []];
             }
         }
         [$ca, $caSrc] = eqpCaDuJour($shop, $j, $auj, $caCaisse[$j] ?? null, $obj['jours'][$j] ?? null);
@@ -417,6 +466,7 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
     foreach ($out as $j) { foreach ($j['services'] as $s) { $auPlanning[$s['employe']] = true; } }
     $equipe = array_filter($equipe, static fn ($e) => $e['actif'] || isset($auPlanning[$e['id']]));
     uasort($equipe, static fn ($a, $b) => strnatcasecmp($a['nom'], $b['nom']));
+    if ($secours !== null && $equipe === []) { return eqpErreur(502, 'TF Buddy n’a pas rendu les employés (' . $secours . ')'); }
     $opts = eqpOptions($shop);
     $rl = [];
     foreach ($equipe as &$e) { $e['lettre'] = $rl[$e['id']] ?? null; }
@@ -432,7 +482,7 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         'etp' => eqpEtp(),
         'options' => $opts,
         'taches' => null,
-        'nonLus' => $muets, 'ouvertures' => (object) eqpOuvertures($shop),
+        'nonLus' => $muets, 'equipeSecours' => $secours, 'ouvertures' => (object) eqpOuvertures($shop),
         'suites' => (object) [],
         // « Même maladie que du … au … ? » (employé → {du, au, deja}).
         'rechutes' => (object) []];
@@ -542,7 +592,7 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin): st
  * Le contrôle commun d'une écriture de service : le magasin, la date (d'un mois avant à quatre mois après), les heures
  * (HH:MM, début avant fin), le planning du jour lu au panel. Rend [erreur, contexte].
  */
-function eqpServiceCadre(array $b, bool $heures): array
+function eqpServiceCadre(array $b, bool $heures, bool $creer = false): array
 {
     $shop = eqpShop($b); $date = is_string($b['date'] ?? null) ? $b['date'] : '';
     if ($shop <= 0) { return [eqpErreur(400, 'shop manquant'), null]; }
@@ -557,7 +607,9 @@ function eqpServiceCadre(array $b, bool $heures): array
     }
     if (($x = eqpBonMagasin($shop, 'les écritures du planning')) !== null) { return [$x, null]; }
     $rep = eqpGetParallele(['sch' => '/shops/' . $shop . '/schedule?date=' . $date, 'emp' => '/shops/' . $shop . '/employees'], 2);
-    if (!is_array($rep['sch'] ?? null) || !is_array($rep['emp'] ?? null)) { return [eqpErreur(502, 'TF Buddy ne répond pas : rien n’est enregistré'), null]; }
+    if (!is_array($rep['sch'] ?? null)) { return [eqpErreur(502, 'TF Buddy ne répond pas : rien n’est enregistré'), null]; }
+    // Changer ou retirer un service ne demande que le planning du jour ; en créer un demande l'équipe, ou à défaut les personnes planifiées récemment.
+    if (!is_array($rep['emp'] ?? null)) { $rep['emp'] = $creer ? eqpEquipeRecente($shop, $date) : []; }
     $equipe = [];
     foreach (analyseListe($rep['emp']) as $r) { if (is_array($r)) { $e = eqpPersonne($r); if ($e['shop'] === $shop) { $equipe[$e['id']] = $e; } } }
     return [null, ['shop' => $shop, 'date' => $date, 'de' => $de, 'a' => $a, 'services' => eqpServices($rep['sch'], $shop, $date), 'equipe' => $equipe]];
@@ -585,7 +637,7 @@ function eqpServiceRendu(array $r, string $quoi, array $c, string $journal): arr
 function wr_equipe_service_creer(): array
 {
     $b = body();
-    [$err, $c] = eqpServiceCadre($b, true);
+    [$err, $c] = eqpServiceCadre($b, true, true);
     if ($err !== null) { return $err; }
     $emp = is_int($b['employe'] ?? null) ? $b['employe'] : 0;
     $p = $c['equipe'][$emp] ?? null;
