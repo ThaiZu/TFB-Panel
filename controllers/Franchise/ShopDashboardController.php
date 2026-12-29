@@ -17,9 +17,9 @@ use Throwable;
 final class ShopDashboardController extends Controller
 {
     private const MAX_BODY = 262144;
-    /** Up to four photos of 6 MB, in base64: complaints, a campaign picture, a file sent to the consultants, the files of an e-mail. The PDF of an offer sends small ones. */
+    /** Up to four photos of 6 MB, in base64: complaints, a campaign picture, a file sent to the consultants, the files of an e-mail, the photo of a competitor's product. The PDF of an offer sends small ones. */
     private const MAX_PHOTO_BODY = 34 * 1024 * 1024;
-    private const PHOTO_PATHS = ['reclamations', 'reclamations/photos', 'achats/hors-produit', 'campagnes/image', 'assistance/piece', 'offres-client/pdf', 'boite/envoyer'];
+    private const PHOTO_PATHS = ['reclamations', 'reclamations/photos', 'achats/hors-produit', 'campagnes/image', 'assistance/piece', 'offres-client/pdf', 'boite/envoyer', 'concurrents/photo'];
     private const WEEK = '1,2,3,4,5,6,7';
 
     public function __construct(private ApiClient $api, private OfficeDocumentService $officeDocuments) {}

@@ -468,6 +468,8 @@ function cnqRoute(string $method, string $path): ?array
             '/dashboard/concurrents/prix' => ep_concurrents_prix($shop),
             '/dashboard/concurrents/comparatif' => ep_concurrents_comparatif($shop),
             '/dashboard/concurrents/photos' => ep_concurrents_photos($shop),
+            '/dashboard/concurrents/photos-vues' => cphList($shop),
+            '/dashboard/concurrents/photo' => cphSend($shop),
             '/dashboard/concurrents/document' => ep_concurrents_document($shop),
             default => tfaErreur(404, 'route inconnue'),
         };
@@ -482,6 +484,8 @@ function cnqRoute(string $method, string $path): ?array
             '/dashboard/concurrents/supprimer' => wr_concurrents_supprimer($b, $shop),
             '/dashboard/concurrents/releve' => wr_concurrents_releve($b, $shop),
             '/dashboard/concurrents/prix-vu' => wr_concurrents_prix_vu($b, $shop),
+            '/dashboard/concurrents/photo' => cphAdd($b, $shop),
+            '/dashboard/concurrents/photo-retirer' => cphRemove($b, $shop),
             default => tfaErreur(404, 'route inconnue'),
         };
     }

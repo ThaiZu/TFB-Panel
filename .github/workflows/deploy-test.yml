@@ -132,6 +132,7 @@ jobs:
             --exclude='.github/' \
             --exclude='.idea/' \
             --exclude='logs/' \
+            --exclude='/storage/' \
             --exclude='/public/vendor/' \
             --exclude='.env*' \
             --exclude='*.key' \
@@ -166,6 +167,17 @@ jobs:
             -o StrictHostKeyChecking=yes \
             "$SSH_USER@$SSH_HOST" \
             'bash -s -- /opt/tfbuddy/apps/test-tfbuddy/panel' < scripts/mailbox-key.sh
+
+      # Outside the code: a deployment never removes nor replaces a photo.
+      - name: Make the folder of the competitors' photos
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" \
+            'bash -s -- /opt/tfbuddy/apps/test-tfbuddy/panel' < scripts/photo-folder.sh
 
       - name: Health check
         env:

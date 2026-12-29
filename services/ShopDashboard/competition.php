@@ -22,8 +22,8 @@ use stdClass;
  *   - un prix par enseigne, le dernier vu, promo comprise ; hors supermarchés ;
  *   - un prix de plus de CCR_ANS_MAX ans se montre en gris et ne compte pas ;
  *   - le prix du milieu est la médiane des enseignes ; le rang compte le magasin (1 = le moins cher).
- * Cougnou et galette des rois se comparent au kilo ou au diamètre : pas de ligne ici. TF Buddy has no field for the photo
- * of a competitor's price: only our own photos are shown.
+ * Cougnou et galette des rois se comparent au kilo ou au diamètre : pas de ligne ici. The photos of the
+ * competitors' products are in competition_photos.php: TF Buddy has no field for them.
  */
 
 const CCR_ANS_MAX = 3;

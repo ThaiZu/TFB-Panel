@@ -23,17 +23,18 @@
 
   function racine(shop, o) {
     const q = new URLSearchParams(window.location.search), g = q.get('rayon');
-    S = { shop, api: o.apiBase, tel: !!o.mobile, moi: o.nomShop || 'Nous', D: null, err: null, enCours: false, photos: {}, demandees: new Set(), groupe: GROUPES.some(x => x[0] === g) ? g : 'tous',
+    S = { shop, api: o.apiBase, tel: !!o.mobile, moi: o.nomShop || 'Nous', D: null, err: null, enCours: false, photos: {}, demandees: new Set(), vues: {}, depot: false, cible: null, envoiPhoto: false, voir: null, groupe: GROUPES.some(x => x[0] === g) ? g : 'tous',
       p: +q.get('produit') || null, q: '', msg: null, form: null, proches: false, envoi: false, haut: 0 };
     api = window.DashTfb.client(S, { okFaux: true });
     el = document.createElement('div'); el.className = 'bmc-page';
     el.addEventListener('click', clic); el.addEventListener('keydown', touche); el.addEventListener('input', saisie);
     el.addEventListener('focusout', ev => { if (ev.target.id === 'bmc-q' && !(ev.relatedTarget && ev.relatedTarget.closest('.bmc-res'))) { resultats(''); } });
     el.addEventListener('submit', ev => { ev.preventDefault(); poser(); });
+    el.addEventListener('change', ev => { if (ev.target.id === 'bmc-file') { const f = ev.target.files[0]; ev.target.value = ''; if (f) { envoyerPhoto(f); } } });
     // A photo that does not come leaves the plain square, not a broken picture.
     el.addEventListener('error', ev => { if (ev.target.tagName === 'IMG') { const s = document.createElement('i'); ev.target.replaceWith(s); } }, true);
     window.addEventListener('popstate', () => { if (S.tel) { S.p = +new URLSearchParams(window.location.search).get('produit') || null; S.form = null; rendre(); if (!S.p) { window.scrollTo(0, S.haut); } } });
-    lire(); return el;
+    lireVues(); lire(); return el;
   }
 
   function lire() {
@@ -52,10 +53,21 @@
       el.querySelectorAll('i[data-photo]').forEach(i => { const u = S.photos[i.dataset.photo]; if (u) { i.outerHTML = image(u, i.dataset.nom || ''); } });
     }).then(lirePhotos, () => {});
   }
+  /** The photos of the competitors' products, kept by the Panel: the address of each, by product and competitor. */
+  function garderVues(r) {
+    S.depot = !!r.depot; S.vues = {};
+    r.photos.forEach(p => { S.vues[p.produit + '-' + p.concurrent] = `${S.api}/dashboard/concurrents/photo?produit=${p.produit}&concurrent=${p.concurrent}&v=${p.v}`; });
+  }
+  function lireVues() { return api.get('/dashboard/concurrents/photos-vues').then(r => { garderVues(r); if (S.D && !S.form) { rendre(); } }, () => {}); }
   const image = (u, alt) => `<img src="${esc(u)}" alt="${esc(alt)}" loading="lazy" referrerpolicy="no-referrer">`;
   const photo = (id, nom) => S.photos[id] ? image(S.photos[id], nom || '') : `<i data-photo="${+id}"${nom ? ` data-nom="${esc(nom)}"` : ''}></i>`;
 
-  const duGroupe = () => S.groupe === 'tous' ? S.D.comparatif : S.D.comparatif.filter(x => x.groupe === S.groupe);
+  /** The products of the shelf, kept together by category; the categories and the products from the best seller down. */
+  function duGroupe() {
+    const L = S.groupe === 'tous' ? S.D.comparatif : S.D.comparatif.filter(x => x.groupe === S.groupe), C = new Map();
+    L.forEach(x => { const c = x.cat || 'Sans catégorie'; C.has(c) ? C.get(c).push(x) : C.set(c, [x]); });
+    return [...C.values()].flat();
+  }
   /** The open product: the one chosen; on a computer, otherwise the first of the list. One without any price opens too. */
   function choisi() {
     if (S.p) {
@@ -75,9 +87,27 @@
   }
   function table(L, x) {
     const t = S.tel;
-    return `<div class="bmc-c bmc-l"><table><thead><tr><th colspan="2">Produit</th><th class="n">Nous</th>${t ? '' : '<th class="n">Milieu</th>'}<th class="n">Écart</th><th class="n">Rang</th>${t ? '' : '<th class="pos">Position</th><th class="n">Min.</th><th class="chez">Chez</th>'}</tr></thead><tbody>${L.map(l =>
-      `<tr data-p="${l.id}"${x && x.id === l.id ? ' class="on"' : ''}><td class="i">${photo(l.id)}</td><td class="nom" title="${esc(l.nom)}"><button type="button" class="bmc-nom"${x && x.id === l.id ? ' aria-current="true"' : ''}>${esc(l.nom)}</button></td><td class="n">${eur(l.prix)}</td>${t ? '' : `<td class="n">${eur(l.milieu)}</td>`}<td class="n ${ton(l.ecart)}">${pct(l.ecart)}</td><td class="n">${l.rang == null ? '–' : `${l.rang}<small> / ${l.sur}</small>`}</td>${t ? '' : `<td class="pos">${position(l)}</td><td class="n">${eur(l.min)}</td><td class="mu chez" title="${esc(l.chez)}">${esc(l.chez || '–')}</td>`}</tr>`).join('')
+    return `<div class="bmc-c bmc-l"><table><thead><tr><th colspan="2">Catégorie / Produit</th><th class="n">Nous</th>${t ? '' : '<th class="n">Milieu</th>'}<th class="n">Écart</th><th class="n">Rang</th>${t ? '' : '<th class="pos">Position</th><th class="n">Min.</th><th class="chez">Chez</th>'}</tr></thead><tbody>${L.map((l, i) => {
+      // The category is written once, above its products.
+      const c = l.cat || 'Sans catégorie', neuf = !i || (L[i - 1].cat || 'Sans catégorie') !== c;
+      return (neuf ? `<tr class="bmc-cat"><td colspan="9">${esc(c)}</td></tr>` : '') + `<tr data-p="${l.id}"${x && x.id === l.id ? ' class="on"' : ''}><td class="i">${photo(l.id)}</td><td class="nom" title="${esc(l.nom)}"><button type="button" class="bmc-nom"${x && x.id === l.id ? ' aria-current="true"' : ''}>${esc(l.nom)}</button></td><td class="n">${eur(l.prix)}</td>${t ? '' : `<td class="n">${eur(l.milieu)}</td>`}<td class="n ${ton(l.ecart)}">${pct(l.ecart)}</td><td class="n">${l.rang == null ? '–' : `${l.rang}<small> / ${l.sur}</small>`}</td>${t ? '' : `<td class="pos">${position(l)}</td><td class="n">${eur(l.min)}</td><td class="mu chez" title="${esc(l.chez)}">${esc(l.chez || '–')}</td>`}</tr>`; }).join('')
       || `<tr><td colspan="9" class="mu">Aucun prix de concurrent dans ce rayon.</td></tr>`}</tbody></table></div>`;
+  }
+  /** The competitor's product on the line of its price: the photo, or « + » to add one. */
+  function vue(x, l) {
+    if (l.nous) { return S.photos[x.id] ? image(S.photos[x.id], '') : `<i data-photo="${+x.id}"></i>`; }
+    const u = S.vues[x.id + '-' + l.concurrentId];
+    if (u) { return `<button type="button" class="bmc-v" data-voir="${+l.concurrentId}" aria-label="Voir la photo de ${esc(l.nom)}">${image(u, '')}</button>`; }
+    return S.depot ? `<button type="button" class="bmc-v plus" data-ajout="${+l.concurrentId}" aria-label="Ajouter la photo de ${esc(l.nom)}" title="Ajouter une photo"${S.envoiPhoto ? ' disabled' : ''}>${S.envoiPhoto && S.cible === x.id + '-' + l.concurrentId ? '…' : '+'}</button>` : '<i></i>';
+  }
+  /** The two products side by side, in large. */
+  function agrandir(x) {
+    const l = x && x.prixVus.find(v => v.concurrentId === S.voir), u = l && S.vues[x.id + '-' + S.voir];
+    if (!u) { return ''; }
+    const fig = (src, nom, p, poids) => `<figure>${src ? image(src, nom) : '<i></i>'}<figcaption>${esc(nom)}<b>${eur(p)}</b><small>${esc(poids || '')}</small></figcaption></figure>`;
+    return `<dialog class="bmc-g2" aria-label="${esc(x.nom)}"><div class="bmc-t"><h2>${esc(x.nom)}</h2><button type="button" class="btn btn--ghost btn--sm" data-act="fermervue">Fermer</button></div>
+      <div class="bmc-duo">${fig(S.photos[x.id], S.moi, x.prix, x.poids)}${fig(u, l.nom, l.prix, l.poids)}</div>
+      ${S.depot ? `<div class="bmc-a"><button type="button" class="btn btn--sm" data-ajout="${+S.voir}">Remplacer</button><button type="button" class="linklike" data-act="retirer">Retirer la photo</button></div>` : ''}</dialog>`;
   }
   /** A price seen: touching it opens its correction. */
   const prix = (l, v, quoi) => `<button type="button" class="bmc-prix" data-corr="${+l.observation}:${+l.id}" aria-label="Corriger le prix ${esc(quoi)}, ${eur(v)}">${eur(v)}</button>`;
@@ -90,7 +120,7 @@
     const V = voisins(x), hors = l => l.vieux ? ' · plus de 3 ans, pas compté' : l.compte ? '' : ' · pas compté';
     return `<section class="bmc-c bmc-d" aria-label="${esc(x.nom)}"><div class="bmc-t"><span class="bmc-ph">${photo(x.id, x.nom)}</span><h2>${esc(x.nom)}</h2></div>
       <div class="bmc-r"><div><b>${eur(x.prix)}</b>notre prix</div><div><b>${eur(x.milieu)}</b>prix du milieu</div><div><b class="${ton(x.ecart)}">${pct(x.ecart)}</b>écart</div><div><b>${x.rang == null ? '–' : x.rang + ' / ' + x.sur}</b>rang</div></div>
-      ${x.prixVus.length ? `<table><thead><tr><th>Enseigne</th><th class="n">Prix</th><th class="n">Poids</th><th class="n">Vu</th></tr></thead><tbody>${L.map(l => `<tr class="${l.nous ? 'nous' : l.compte ? '' : 'hors'}"${l.nous ? '' : ` title="${esc(l.produit + (l.promo ? ' · promo' : '') + hors(l))}"`}><td class="nom">${esc(l.nom)}${l.ville ? ` <small>${esc(l.ville)}</small>` : ''}</td><td class="n">${l.nous ? eur(l.prix) : prix(l, l.prix, 'de ' + l.nom)}</td><td class="n">${l.poids ? esc(l.poids) : '<span class="mu">–</span>'}</td><td class="n mu">${l.nous ? '' : vu(l.vuLe)}</td></tr>`).join('')}</tbody></table>`
+      ${x.prixVus.length ? `<table><thead><tr><th colspan="2">Enseigne</th><th class="n">Prix</th><th class="n">Vu</th></tr></thead><tbody>${L.map(l => `<tr class="${l.nous ? 'nous' : l.compte ? '' : 'hors'}"${l.nous ? '' : ` title="${esc(l.produit + (l.promo ? ' · promo' : '') + hors(l))}"`}><td class="i">${vue(x, l)}</td><td class="nom">${esc(l.nom)}${l.ville || l.poids ? `<small>${esc([l.ville, l.poids].filter(Boolean).join(' · '))}</small>` : ''}</td><td class="n">${l.nous ? eur(l.prix) : prix(l, l.prix, 'de ' + l.nom)}</td><td class="n mu">${l.nous ? '' : vu(l.vuLe)}</td></tr>`).join('')}</tbody></table>`
         : '<p class="mu">Aucun prix de concurrent pour ce produit.</p>'}
       <div class="bmc-a"><button type="button" class="btn btn--sm" data-act="form">+ Relevé</button>${V.length ? `<button type="button" class="linklike" data-act="proches" aria-expanded="${S.proches}">${V.length} prix proche${V.length > 1 ? 's' : ''}</button>` : ''}</div>
       ${S.proches && V.length ? `<table><tbody>${V.map(r => `<tr><td class="nom" title="${esc(r.produit)}">${esc(r.produit)} <small>${esc(r.concurrent)}</small></td><td class="n">${prix(r, r.promo > 0 ? r.promo : r.prix, 'de ' + r.produit)}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
@@ -119,7 +149,8 @@
       : `<div class="bmc-o">${rayons}${cherche}<span class="sp"></span><button type="button" class="btn btn--sm" data-act="gerer">Concurrents</button><button type="button" class="btn btn--sm" data-act="pdf">PDF A4</button><button type="button" class="btn btn--sm" data-act="form">+ Relevé</button></div>`;
     const dit = S.msg || (S.err ? { ko: 1, t: S.err } : S.D.nonLus ? { ko: 1, t: `${S.D.nonLus} relevé${S.D.nonLus > 1 ? 's' : ''} pas lu${S.D.nonLus > 1 ? 's' : ''} dans TF Buddy : la comparaison est incomplète.`, relire: 1 } : null);
     el.innerHTML = tete + (dit ? `<p class="bmc-msg${dit.ko ? ' ko' : ''}" role="status">${esc(dit.t)}${dit.relire ? ' <button type="button" class="linklike" data-act="relire">Relire</button>' : ''}</p>` : '')
-      + (S.form ? formulaire(x) : '') + `<div class="bmc${S.tel ? ' tel' : ''}"${S.enCours ? ' aria-busy="true"' : ''}>${S.tel ? (x ? detail(x) : table(duGroupe(), null)) : table(duGroupe(), x) + (x ? detail(x) : '')}</div>`;
+      + (S.form ? formulaire(x) : '') + `<div class="bmc${S.tel ? ' tel' : ''}"${S.enCours ? ' aria-busy="true"' : ''}>${S.tel ? (x ? detail(x) : table(duGroupe(), null)) : table(duGroupe(), x) + (x ? detail(x) : '')}</div><input type="file" id="bmc-file" accept="image/*" hidden>${agrandir(x)}`;
+    const d = el.querySelector('.bmc-g2'); if (d) { d.addEventListener('close', () => { S.voir = null; d.remove(); }); d.showModal(); }
     if (garde) { const n = el.querySelector(`[name="${garde.n}"]`); if (n) { n.focus(); if (garde.s != null && n.setSelectionRange) { n.setSelectionRange(garde.s, garde.s); } } }
   }
   function resultats(q) {
@@ -159,17 +190,48 @@
       .finally(() => { S.envoi = false; rendre(); });
   }
 
+  /** 1200 px at most, in JPEG: the place and the camera written in the file do not leave the phone. */
+  function reduire(f) {
+    return new Promise((ok, ko) => {
+      const u = URL.createObjectURL(f), im = new Image();
+      im.onerror = () => { URL.revokeObjectURL(u); ko(new Error('Cette photo ne se lit pas.')); };
+      im.onload = () => {
+        const r = Math.min(1, 1200 / Math.max(im.width, im.height)), c = document.createElement('canvas'), g = c.getContext('2d');
+        c.width = Math.max(1, Math.round(im.width * r)); c.height = Math.max(1, Math.round(im.height * r));
+        g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82));
+      };
+      im.src = u;
+    });
+  }
+  function envoyerPhoto(f) {
+    if (!S.cible || S.envoiPhoto) { return; }
+    const [p, c] = S.cible.split('-').map(Number); S.voir = null; S.msg = null; S.envoiPhoto = true; rendre();
+    reduire(f).then(data => api.post('/dashboard/concurrents/photo', { produit: p, concurrent: c, data })).then(garderVues)
+      .catch(e => { S.msg = { ko: 1, t: e.message }; }).finally(() => { S.cible = null; S.envoiPhoto = false; rendre(); });
+  }
+  function retirerPhoto() {
+    const x = choisi(), c = S.voir, l = x.prixVus.find(v => v.concurrentId === c); S.voir = null; rendre();
+    window.DashTfb.confirmer({ titre: 'Retirer la photo ?', texte: `${x.nom}, ${l.nom}`, ok: 'Retirer', danger: true }).then(oui => oui && api.post('/dashboard/concurrents/photo-retirer', { produit: x.id, concurrent: c }).then(r => { garderVues(r); S.msg = null; }))
+      .catch(e => { S.msg = { ko: 1, t: e.message }; }).finally(rendre);
+  }
+
   function clic(ev) {
+    if (ev.target.matches('.bmc-g2')) { ev.target.close(); return; }
     const b = ev.target.closest('button'), t = ev.target.closest('tr[data-p]');
     if (b && b.dataset.g) { S.groupe = b.dataset.g; S.p = null; S.msg = null; S.form = null; S.proches = false; adresse(); rendre(); el.querySelector(`[data-g="${S.groupe}"]`).focus(); return; }
     if (b && b.dataset.trouve) { ouvrir(+b.dataset.trouve, true); return; }
     if (b && b.dataset.corr) { const [o, i] = b.dataset.corr.split(':').map(Number); window.DashConcurrents.ouvrir({ shop: S.shop, api: S.api, observation: o, element: i, apres: lire }); return; }
+    if (b && b.dataset.voir) { S.voir = +b.dataset.voir; rendre(); return; }
+    if (b && b.dataset.ajout) { S.cible = choisi().id + '-' + b.dataset.ajout; el.querySelector('#bmc-file').click(); return; }
     if (t) { ouvrir(+t.dataset.p); return; }
     switch (b && b.dataset.act) {
       case 'relire': S.msg = null; S.incertain = false; S.form = null; lire(); break;
       case 'retour': if (window.history.state && window.history.state.bmc) { window.history.back(); } else { S.p = null; S.form = null; S.msg = null; adresse(); rendre(); window.scrollTo(0, S.haut); } break;
       case 'proches': S.proches = !S.proches; rendre(); el.querySelector('[data-act="proches"]').focus(); break;
       case 'form': ouvrirForm(); break;
+      case 'fermervue': el.querySelector('.bmc-g2').close(); break;
+      case 'retirer': retirerPhoto(); break;
       case 'fermer': S.form = null; S.msg = null; rendre(); break;
       case 'gerer': window.DashConcurrents.ouvrir({ shop: S.shop, api: S.api, apres: lire }); break;
       case 'pdf': S.msg = null; window.DashDoc.ouvrir({ url: S.api + '/dashboard/concurrents/document' + (S.groupe === 'tous' ? '' : '?groupe=' + S.groupe), titre: 'Nos prix face aux concurrents',

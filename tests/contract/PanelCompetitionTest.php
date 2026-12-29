@@ -106,6 +106,30 @@ $e = $get('/photos', ['produits' => '1,2,3,x,777']);
 $verifie('from the host of TF Buddy, and never the photo of another product', (array) $e['photos'] === ['1' => 'https://api.tfbuddy.com/p/club.jpg'], json_encode($e));
 $verifie('none asked, none read', json_encode($get('/photos')) === '{"ok":true,"photos":{}}');
 
+// The photos of the competitors' products
+$store = sys_get_temp_dir() . '/competitor-photos-' . bin2hex(random_bytes(4)); putenv('PANEL_PHOTO_FOLDER=' . $store);
+$png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+$gif = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+$photo = static function (array $b, string $path = 'photo'): array { ShopDashboard::$body = $b; http_response_code(200); return cnqRoute('POST', '/dashboard/concurrents/' . $path); };
+$one = ['produit' => 1, 'concurrent' => 71, 'data' => $png];
+try {
+    $verifie('no folder on the server: said, and no « + »', $get('/photos-vues') === ['ok' => true, 'depot' => false, 'photos' => []] && $photo($one)['ok'] === false && http_response_code() === 503 && !is_dir($store));
+    mkdir($store, 0700);
+    foreach (['no picture' => ['data' => ''], 'another type' => ['data' => 'data:image/png;base64,' . $gif], 'a type said wrong' => ['data' => 'data:image/gif;base64,' . $gif], 'not base64' => ['data' => 'data:image/png;base64,***'],
+        'a path' => ['produit' => '../1'], 'no competitor' => ['concurrent' => 0], 'the competitor of another shop' => ['concurrent' => 90]] as $what => $x) {
+        $verifie("photo refused: $what", $photo($x + $one)['ok'] === false && http_response_code() >= 400 && glob("$store/*/*") === []);
+    }
+    $e = $photo($one);
+    $verifie('one photo per product and competitor', $e['depot'] === true && count($e['photos']) === 1 && $e['photos'][0]['produit'] === 1 && $e['photos'][0]['concurrent'] === 71 && glob("$store/3/*") === ["$store/3/1-71.png"], json_encode($e));
+    rename("$store/3/1-71.png", "$store/3/1-71.webp"); $photo($one);
+    $verifie('a new one takes its place', glob("$store/3/*") === ["$store/3/1-71.png"]);
+    $verifie('it is served with its type', cphFile(3, ['produit' => '1', 'concurrent' => '71']) === ["$store/3/1-71.png", 'image/png']);
+    $verifie('never to another shop, nor another file', cphFile(4, ['produit' => '1', 'concurrent' => '71']) === null && cphFile(3, ['produit' => '../3/1', 'concurrent' => '71']) === null && $get('/photo', ['produit' => '2', 'concurrent' => '71'])['ok'] === false && http_response_code() === 404);
+    $verifie('taken away', $photo($one, 'photo-retirer')['photos'] === [] && glob("$store/3/*") === []);
+    exec('PANEL_WEB_UID=' . getmyuid() . ' bash -s -- ' . escapeshellarg($store) . ' < ' . escapeshellarg($root . '/scripts/photo-folder.sh') . ' 2>&1', $said, $code);
+    $verifie('the deployment makes the folder', $code === 0 && is_dir("$store/storage/competitor-photos") && str_contains(implode($said), 'is ready'), implode("\n", $said));
+} finally { exec('rm -rf ' . escapeshellarg($store)); putenv('PANEL_PHOTO_FOLDER'); }
+
 // A price seen in a shop
 $post = static function (array $b) use ($api): array { $api->writes = []; ShopDashboard::$body = $b; http_response_code(200); return cnqRoute('POST', '/dashboard/concurrents/prix-vu'); };
 $ok = ['shop' => 3, 'concurrent' => 71, 'produit' => 1, 'nom' => 'Club', 'prix' => '5,20'];
