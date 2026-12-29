@@ -528,3 +528,93 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .of-t :is(.c-no,.c-cl){display:none}#sd .of-t :is(th,td){padding-left:8px;padding-right:8px}#sd .of-ch2,#sd .of-liv{grid-template-columns:minmax(0,1fr)}#sd .of-lignes{min-width:492px}
 #sd .of-tir{width:100vw}#sd .of-tir :is(.pcl-tir-tete,.of-form,.of-cote,.of-apercu,.pcl-tir-pied){padding-left:16px;padding-right:16px}#sd .of-pied>:is(.of-ok,.db-err){margin:12px 16px 0}#sd .of-pied .pcl-sp{display:none}}
 @media (prefers-reduced-motion:reduce){#sd .of-lot b{transition:none}}
+/* Tarifs: the categories, the products with their margin gauge, the price of the one chosen. The columns follow the room
+   left beside the menu of the Panel, not the window. */
+#sd .pdt-z{container: tarifs / inline-size;}
+@media (min-width: 1101px){#sd .cai-outils:has([data-act=recalc]){flex: 1 0 auto;}}
+#sd .pdt-g{display: grid; grid-template-columns: minmax(190px, 250px) minmax(0, 1fr) minmax(280px, 360px); gap: 16px; align-items: start; margin-top: 4px;}
+#sd .pdt-g > *{min-width: 0;}
+#sd .pdt-g-c,#sd .pdt-g-l{display: grid; gap: 12px;}
+#sd .pdt-g .cai-q{width: 100%; min-height: 42px; box-sizing: border-box; font-size: 14px;}
+#sd .pdt-cs{display: grid; gap: 2px; max-height: max(320px, calc(100dvh - 290px)); overflow-y: auto; scrollbar-width: thin;}
+#sd .pdt-c{display: grid; gap: 8px; min-height: 48px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; color: var(--ink); font: 400 13.5px/1.3 var(--fb-font); text-align: left; cursor: pointer;}
+#sd .pdt-c:hover{background: var(--total-line);}
+#sd .pdt-c.is-on{background: rgba(141, 29, 44, .08); color: var(--accent);}
+#sd .pdt-c > span:first-child{display: flex; justify-content: space-between; gap: 10px;}
+#sd .pdt-c-b{display: flex; gap: 2px; height: 5px;}
+#sd .pdt-c-b i{flex: 1 1 0; min-width: 3px; border-radius: 2px;}
+#sd .pdt-f--ko{background: var(--stop);}
+#sd .pdt-f--att{background: var(--prize);}
+#sd .pdt-f--ok{background: var(--green);}
+#sd .pdt-f--nc{background: #d9d1c5;}
+#sd .pdt-es{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;}
+#sd .pdt-es button{display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; min-width: 0; min-height: 48px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); font: 400 13px/1.3 var(--fb-font); text-align: left; cursor: pointer;}
+#sd .pdt-es button:hover{border-color: var(--muted);}
+#sd .pdt-es button.is-on{border-color: var(--ink); background: var(--table-head);}
+#sd .pdt-es b{font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums;}
+#sd :is(.pdt-c, .pdt-es button, .pdt-l-nom, .pdt-r-s):focus-visible{outline: 2px solid var(--accent); outline-offset: -2px;}
+#sd .pdt-ls{max-height: max(320px, calc(100dvh - 300px)); overflow: auto; scrollbar-width: thin;}
+#sd .pdt-ls .pdt-t{min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 13.5px; font-variant-numeric: tabular-nums;}
+#sd .pdt-ls thead th{padding-inline: 12px; white-space: nowrap; position: sticky; top: 0; z-index: 2; box-shadow: 0 1px 0 var(--line);}
+#sd .pdt-ls th:first-child{width: 34%;}
+#sd .pdt-ls th.num{width: 92px; box-sizing: border-box;}
+#sd .pdt-ls tbody td{height: 46px; padding: 4px 12px;}
+#sd .pdt-ls tr.pdt-cat td{height: 36px; font-size: 13px;}
+#sd .pdt-l-vide{font-size: 12.5px; color: var(--muted);}
+#sd .pdt-cible,#sd .pdt-r-cible{position: relative; display: block; height: 16px; font-size: 11.5px; line-height: 16px; color: var(--muted);}
+#sd :is(.pdt-cible, .pdt-r-cible) span{position: absolute; transform: translateX(-50%); white-space: nowrap;}
+#sd .pdt-l{cursor: pointer;}
+#sd .pdt-l:hover td{background: var(--table-head);}
+#sd .pdt-l.is-on td{background: rgba(141, 29, 44, .06);}
+#sd .pdt-l-nom{display: block; width: 100%; min-height: 28px; padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1.3; text-align: left; overflow-wrap: anywhere; cursor: pointer;}
+#sd .pdt-l--portion td:first-child{padding-left: 28px;}
+#sd .pdt-l-m{font-weight: 700;}
+#sd .pdt-ls td.pdt-l-c{color: var(--muted);}
+/* The gauge: the margin on 100 %, the mark is the target of the category. */
+#sd .pdt-j{position: relative; display: block; height: 10px; border-radius: 4px; background: #ece6dd;}
+#sd .pdt-j i{position: absolute; inset: 0 auto 0 0; min-width: 3px; border-radius: 4px; background: #d9d1c5;}
+#sd .pdt-j b{position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--ink);}
+#sd .pdt-j--ko i{background: var(--stop);}
+#sd .pdt-j--att i{background: var(--prize);}
+#sd .pdt-j--ok i{background: var(--green);}
+#sd .pdt-j--nc i{display: none;}
+#sd .pdt-r{display: grid; gap: 18px; padding: 18px; font-variant-numeric: tabular-nums;}
+#sd .pdt-r p,#sd .pdt-r h2,#sd .pdt-r dl,#sd .pdt-r dd{margin: 0;}
+#sd .pdt-r-cat{font-size: 12px; color: var(--muted);}
+#sd .pdt .pdt-r h2{margin: 3px 0 0; font: 700 17px/1.3 var(--fb-font); overflow-wrap: anywhere;}
+#sd .pdt-r-h{display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 13.5px;}
+#sd .pdt-r-m{font-size: 40px; line-height: 1.1; font-weight: 700;}
+#sd .pdt-r-cible{margin: 8px 0 6px;}
+#sd .pdt-r .pdt-j{height: 18px;}
+#sd .pdt-r-p{display: grid; grid-template-columns: 46px minmax(0, 1fr) 46px; gap: 8px;}
+#sd .pdt-r-p .btn{min-height: 46px; padding: 0;}
+#sd .pdt-r-p svg{width: 18px; height: 18px;}
+#sd .pdt-r-c{position: relative; display: block;}
+#sd .pdt-r-c .input{box-sizing: border-box; width: 100%; height: 46px; padding: 0 34px; font-size: 22px; font-weight: 700; text-align: center;}
+#sd .pdt-r-c > span{position: absolute; right: 14px; top: 0; line-height: 46px; font-size: 16px; color: var(--muted);}
+#sd .pdt-r-s{-webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 4px 0 0; background: none; cursor: pointer;}
+#sd .pdt-r-s::-webkit-slider-runnable-track{height: 6px; border-radius: 3px; background: #ded6ca;}
+#sd .pdt-r-s::-moz-range-track{height: 6px; border-radius: 3px; background: #ded6ca;}
+#sd .pdt-r-s::-webkit-slider-thumb{-webkit-appearance: none; width: 20px; height: 28px; margin-top: -11px; border: 0; border-radius: 6px; background: var(--accent);}
+#sd .pdt-r-s::-moz-range-thumb{width: 20px; height: 28px; border: 0; border-radius: 6px; background: var(--accent);}
+#sd .pdt-r-e{display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--muted);}
+#sd .pdt-r-a{display: grid; gap: 10px;}
+#sd .pdt-r-dit{font-size: 13px; line-height: 1.45;}
+#sd .pdt-r-b{display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;}
+#sd .pdt-r-b .btn{min-height: 44px; padding-inline: 8px;}
+#sd .pdt-r dl{display: grid; gap: 9px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px;}
+#sd .pdt-r dl div{display: flex; justify-content: space-between; gap: 12px;}
+#sd .pdt-r dt{font-weight: 400; color: var(--muted);}
+#sd .pdt-r dd{text-align: right;}
+#sd .pdt-r dd .linklike{padding: 0;}
+@container tarifs (max-width: 1240px){
+  #sd .pdt-g{grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);}
+  #sd .pdt-g-c{grid-column: 1 / -1;}
+  #sd .pdt-cs{grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); max-height: 166px;}
+  #sd .pdt-ls th.num{width: 82px;}
+  #sd .pdt-ls :is(thead th, tbody td){padding-inline: 8px;}
+}
+@container tarifs (max-width: 780px){
+  #sd .pdt-g{grid-template-columns: minmax(0, 1fr);}
+  #sd .pdt-ls{max-height: 60dvh;}
+}
