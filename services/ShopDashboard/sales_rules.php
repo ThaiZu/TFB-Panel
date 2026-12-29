@@ -51,20 +51,16 @@ function coCanal(array $c): string
     return $liv ? 'liv' : 'cc';
 }
 
-/** L'état lisible d'une commande, dans son canal. */
-function coStatut(array $c, string $canal): string
+/**
+ * L'état lisible d'une commande, dans son canal : celui de l'écran Commandes (cmdEtat), avec « en route » pour une livraison
+ * partie. Le ticket d'un paiement en ligne ne dit pas que la commande est remise. `$quand` et `$now` : « AAAA-MM-JJ HH:MM ».
+ */
+function coStatut(array $c, string $canal, string $quand, string $now): string
 {
-    if (($c['non_collection_id_reason'] ?? null) !== null) { return 'annulée'; }
-    $st = strtolower((string) ($c['order_status'] ?? ''));
-    // Remise : le panel pose `issuing_timestamp` ; mesuré à Halle, une commande encaissée en
-    // caisse (`id_transaction`) reste pourtant « new » — l'encaissement vaut remise.
-    if (($c['issuing_timestamp'] ?? null) !== null || (int) ($c['id_transaction'] ?? 0) > 0 || in_array($st, ['picked_up', 'delivered', 'completed', 'done', 'issued'], true)) {
-        return $canal === 'liv' ? 'livrée' : 'remise';
-    }
-    if (preg_match('/ship|transit|route|out_for/', $st) === 1) { return 'en route'; }
-    if (($c['completion_timestamp'] ?? null) !== null || preg_match('/ready|prepared|prete|prête/', $st) === 1) { return 'prête'; }
-    if (($c['accepting_timestamp'] ?? null) !== null || preg_match('/prepar|progress|processing/', $st) === 1) { return 'en préparation'; }
-    return 'à préparer';
+    $E = cmdEtat($c, $quand, $now, $canal === 'liv');
+    if (in_array($E['etat'], ['annulee', 'remise', 'nonretiree'], true)) { return $E['texte']; }
+    if (preg_match('/ship|transit|route|out_for/', strtolower((string) ($c['order_status'] ?? ''))) === 1) { return 'en route'; }
+    return $E['etat'] === 'production' ? 'en préparation' : $E['texte'];
 }
 
 /** Une ligne d'heure normalisée depuis hourly-distribution. */
