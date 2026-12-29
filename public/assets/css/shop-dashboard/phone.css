@@ -26,7 +26,7 @@
 #sd .mb-tabs .pt{position:absolute;top:1px;right:6px;width:9px;height:9px;border:1.5px solid #fff}
 #sd :is(.mb-ic,.mb-tabs a,.ma-t,.ma-rc a,.op-eqm,.mbp a,.ma-d button):focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* An open drawer or window owns the screen */
-body:has(#sd :is(.pcl-tir,.ml-tir,.confirm,.db-cql,.eqp-voile,.rc-direct,.doc-modale)) #sd .mb-tabs{display:none}
+body:has(#sd :is(.pcl-tir,.cnq-tir,.ml-tir,.confirm,.db-cql,.eqp-voile,.rc-direct,.doc-modale)) #sd .mb-tabs{display:none}
 body:has(#sd .pcl-tir) #sd .mb-hd{visibility:hidden}
 /* The shop, for whoever follows several */
 #sd .mb-hd details{position:relative}
