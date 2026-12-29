@@ -322,7 +322,8 @@
     if (st.Perr && !P) { return barre + `<div class="eqp-err">Impossible de lire le planning : ${esc(st.Perr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div>`; }
     if (!P || P.du !== (st.vue === 'jour' ? st.jour : st.vue === 'mois' ? st.mois : st.lundi)) { return barre + '<div class="eqp-attente">Lecture du planning…</div>'; }
     const non = (P.nonLus || []).length ? `<div class="eqp-err">TF Buddy n’a pas rendu le planning de ${P.nonLus.map(court).join(', ')} : ces jours sont vides ici, pas dans TF Buddy.</div>` : '';
-    return barre + non + (st.vue === 'jour' ? rendJour(P) : st.vue === 'mois' ? rendMois(P) : rendTableau(P));
+    const secours = P.equipeSecours ? `<div class="eqp-err" role="status">TF Buddy ne rend pas la liste des employés (${esc(P.equipeSecours)}). Le planning reste utilisable avec les personnes planifiées récemment ; les coûts affichent 0 €, le budget et les postes ne sont pas disponibles.</div>` : '';
+    return barre + secours + non + (st.vue === 'jour' ? rendJour(P) : st.vue === 'mois' ? rendMois(P) : rendTableau(P));
   }
   function rendPdf() {
     if (!st.pdf) { return ''; }
