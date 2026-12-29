@@ -23,12 +23,13 @@
     prep: 'M9 4h6v3H9zM7 5.5H5v15h14v-15h-2M8.5 12l2 2 4-4M8.5 17h7',
     plus: 'M12 5v14M5 12h14',
     imprimer: 'M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7z',
+    recu: 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6',
     g: 'M15 18l-6-6 6-6', d: 'M9 18l6-6-6-6', x: 'M18 6L6 18M6 6l12 12',
   };
   const CANAUX = { webshop: ['Webshop', 'var(--pco-web, #1B6FA8)'], comptoir: ['Comptoir', 'var(--pco-comp, #8D1D2C)'], bureau: ['Bureau', 'var(--pco-bur, #3f7a52)'] };
 
   const st = { shop: null, api: '', el: null, onCompte: null, aller: null, date: null, vue: 'liste', canal: '', mode: '', q: '',
-    periode: 'jour', D: null, P: null, err: null, lecture: false, mo: null, minuterie: null, vise: null };
+    periode: 'jour', D: null, P: null, err: null, lecture: false, mo: null, det: null, minuterie: null, vise: null };
   /* Le défilement doux, seulement si le système ne demande pas moins de mouvement. */
   const doux = () => (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   const lundiDe = s => { const d = dt(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return ymd(d); };
@@ -63,7 +64,9 @@
     const date = st.date; st.lecture = true; rendre();
     return lire('/dashboard/commandes/jour', { date }).then(D => {
       if (date !== st.date) { return; }
-      st.D = D; st.err = null; st.lecture = false;
+      st.D = D; st.err = null; st.lecture = false; st.det = null;
+      if (st.mo && !cmdDe(st.mo.id)) { st.mo = null; }
+      if (st.mo) { lireDetail(); }
       if (st.onCompte && D.date === AUJ()) { st.onCompte(D.totaux ? D.totaux.aPreparer : 0); }
       rendre();
     }).catch(e => { if (date !== st.date) { return; } st.err = e.message; st.lecture = false; rendre(); });
@@ -74,6 +77,17 @@
       const n = bornes(); if (st.periode === 'jour' || n.du + '|' + n.au !== cle) { return; }
       st.P = P; st.err = null; st.lecture = false; rendre();
     }).catch(e => { const n = bornes(); if (st.periode === 'jour' || n.du + '|' + n.au !== cle) { return; } st.err = e.message; st.lecture = false; rendre(); });
+  }
+  /** Les articles, les coordonnées et les totaux des commandes du jour affiché : la lecture de la Préparation, à la première
+   *  commande ouverte, puis gardée jusqu'à la prochaine lecture de la liste. */
+  function lireDetail() {
+    const date = st.D.date;
+    if (st.det && st.det.date === date) { return; }
+    const X = st.det = { date, par: null, err: null };
+    lire('/dashboard/preparation/jour', { date }).then(D => {
+      if (!D.ok) { throw new Error(D.texte || D.motif || 'TF Buddy ne rend pas les commandes de ce jour'); }
+      X.par = new Map(D.commandes.map(c => [c.id, c]));
+    }).catch(e => { X.err = e.message; }).finally(() => { if (st.det === X && st.mo) { rendre(); } });
   }
   const tourneeDe = id => st.D && st.D.tournees.find(t => t.id === id);
   const cmdDe = id => st.D && st.D.commandes.find(c => c.id === id);
@@ -88,7 +102,7 @@
   /** La Préparation existe ici (pas au téléphone) : l'état s'y change. */
   const prepaOuverte = () => !!window.DashPrepa && !(window.matchMedia && window.matchMedia('(max-width: 700px)').matches);
   function livraison(c) {
-    if (c.sansTournee) { return `<span class="pco-warn">${c.mode === 'hors' ? 'Hors de ses tournées' : 'Livraison sans tournée'}</span> <button type="button" class="linklike pco-acc" data-act="cmd" data-id="${c.id}">Placer</button>`; }
+    if (c.sansTournee) { return `<span class="pco-warn">${c.mode === 'hors' ? 'Hors de ses tournées' : 'Livraison sans tournée'}</span> <button type="button" class="linklike pco-acc" data-act="cmd" data-v="livraison" data-id="${c.id}">Placer</button>`; }
     if (!c.tournee) { return `<span class="pco-canal">${SVG(ICO.magasin)}Retrait au magasin</span>`; }
     const t = tourneeDe(c.tournee);
     return `<span class="pco-tchip" title="${esc(t ? t.nom : '')}">${SVG(ICO.camion)}<span class="n">${esc(t ? t.nom : 'Tournée')}</span><span class="a">· arrêt ${c.arret}</span></span>`;
@@ -165,8 +179,8 @@
     else { R.forEach(c => L.push({ attrs: `data-act="corr-cmd" data-id="${c.id}"`, titre: 'Voir la commande dans la liste', lead: `${c.heure} · ${esc(c.client.nom)}`, segs: [{ ic: 'pt', txt: retard(c) }] })); }
     // Une livraison dans aucune tournée : le bouton fait ce que fait « Placer ».
     const S = D.commandes.filter(c => c.sansTournee);
-    if (S.length > 2) { L.push({ attrs: `data-act="cmd" data-id="${S[0].id}"`, titre: 'Placer la première', lead: `${S.length} livraisons`, segs: [{ ic: 'pt', txt: 'dans aucune tournée' }, { txt: 'à placer' }] }); }
-    else { S.forEach(c => L.push({ attrs: `data-act="cmd" data-id="${c.id}"`, titre: 'Placer la commande dans une tournée', lead: `${c.heure} · ${esc(c.client.nom)}`, segs: [{ ic: 'pt', txt: c.mode === 'hors' ? 'hors de ses tournées' : 'livraison sans tournée' }, { txt: 'à placer' }] })); }
+    if (S.length > 2) { L.push({ attrs: `data-act="cmd" data-v="livraison" data-id="${S[0].id}"`, titre: 'Placer la première', lead: `${S.length} livraisons`, segs: [{ ic: 'pt', txt: 'dans aucune tournée' }, { txt: 'à placer' }] }); }
+    else { S.forEach(c => L.push({ attrs: `data-act="cmd" data-v="livraison" data-id="${c.id}"`, titre: 'Placer la commande dans une tournée', lead: `${c.heure} · ${esc(c.client.nom)}`, segs: [{ ic: 'pt', txt: c.mode === 'hors' ? 'hors de ses tournées' : 'livraison sans tournée' }, { txt: 'à placer' }] })); }
     if (D.date === AUJ() && now) {
       D.tournees.filter(t => !['terminee', 'route', 'vide'].includes(t.etat) && mn(t.depart) >= mn(now))
         .sort((a, b) => mn(a.depart) - mn(b.depart)).slice(0, 1).forEach(t => {
@@ -197,18 +211,24 @@
   const lieux = c => (((st.D && st.D.candidats) || {})[c.id] || []).map(k => k.nom)
     .concat(...((st.D && st.D.tournees) || []).map(t => (t.bureaux || []).filter(b => b.commande === c.id || (c.client.id && b.client === c.client.id)).map(b => b.nom + ' ' + (b.consigne || '')))).join(' ');
 
-  /* ── La vue Liste (A) ───────────────────────────────────────────────────────────────────────────────────── */
-  function vueListe() {
-    const D = st.D;
+  /** La commande montrée du doigt : par « À corriger », ou ouverte dans le volet. */
+  const vise = c => st.vise === c.id || (st.mo && st.mo.id === c.id) ? ' is-vise' : '';
+  /** Les commandes de la liste, filtres compris. */
+  function filtrees() {
     const q = st.q.trim().toLowerCase();
-    const L = D.commandes.filter(c => (!st.canal || c.canal === st.canal)
+    return st.D.commandes.filter(c => (!st.canal || c.canal === st.canal)
       && (!st.mode || (st.mode === 'livrer' ? (c.tournee || c.sansTournee) : !(c.tournee || c.sansTournee)))
       && (!q || (c.client.nom + ' ' + c.note + ' ' + c.id + ' ' + lieux(c)).toLowerCase().includes(q)));
+  }
+
+  /* ── La vue Liste (A) ───────────────────────────────────────────────────────────────────────────────────── */
+  function vueListe() {
+    const D = st.D, L = filtrees();
     const now = maintenant();
     let lignes = '', avant = true;
     for (const c of L) {
       if (now && avant && c.heure > now) { lignes += `<tr class="pco-now"><td colspan="6"><div>Maintenant · ${now}</div></td></tr>`; avant = false; }
-      lignes += `<tr class="pco-ligne${c.statut === 'remise' ? ' is-passe' : ''}${c.sansTournee ? ' is-alerte' : ''}${st.vise === c.id ? ' is-vise' : ''}" data-act="cmd" data-id="${c.id}">
+      lignes += `<tr class="pco-ligne${c.statut === 'remise' ? ' is-passe' : ''}${c.sansTournee ? ' is-alerte' : ''}${vise(c)}" tabindex="0" data-act="cmd" data-id="${c.id}">
         <td>${heure(c)}</td><td>${canal(c.canal)}<span class="sub">n° ${c.id}</span></td>
         <td><span class="pco-nom">${esc(c.client.nom)}</span>${c.note ? `<span class="sub pco-note" title="${esc(c.note)}">${esc(c.note)}</span>` : ''}</td>
         <td>${livraison(c)}</td><td class="num">${fE(c.montant)}<span class="sub">${esc(c.paiement.lib)}</span></td><td>${statut(c)}</td></tr>`;
@@ -274,7 +294,7 @@
     // L'ancienne alerte « Une livraison n’est dans aucune tournée » est un bouton d'« À corriger », dans le résumé.
 
     const carte = c => { const t = tourneeDe(c.tournee), b = t && (t.bureaux.find(x => x.commande === c.id) || t.bureaux.find(x => x.client && x.client === c.client.id));
-      return `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${st.vise === c.id ? ' is-vise' : ''}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
+      return `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${vise(c)}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
         <div class="pco-a1">${rond(c)}<span class="pco-anom">${esc(c.client.nom)}</span><span class="pco-ah">${heure(c)}</span></div>
         ${b && b.consigne ? `<div class="pco-alieu">${esc(b.consigne)}</div>` : ''}
         <div class="pco-a2">${canal(c.canal)}<span class="pco-am">${fE(c.montant)}</span></div>
@@ -291,17 +311,17 @@
     };
     const colRetrait = `<div class="card pco-col"><div class="pco-coltete"><div class="pco-colnom"><span>Retrait au magasin</span><span class="pco-st-neutre">${retraits.filter(c => c.statut !== 'remise').length} à venir</span></div>
       <div class="pco-colmeta">${SVG(ICO.magasin)}<span>${['comptoir', 'webshop', 'bureau'].map(k => CANAUX[k][0] + ' ' + retraits.filter(c => c.canal === k).length).join(' · ')}</span></div>${retraits.length ? progres(retraits) : ''}</div>
-      <div class="pco-colcorps">${retraits.map(c => `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${st.vise === c.id ? ' is-vise' : ''}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
+      <div class="pco-colcorps">${retraits.map(c => `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${vise(c)}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
         <div class="pco-a1">${canal(c.canal)}<span class="pco-ah">${heure(c)}</span></div><div class="pco-anom pco-anom-r">${esc(c.client.nom)}</div>
         ${c.note ? `<div class="pco-anote">${esc(c.note)}</div>` : ''}<div class="pco-a2 pco-a2-r"><span class="pco-compte">${esc(c.paiement.lib)}</span><span class="pco-am">${fE(c.montant)}</span></div>
         <div class="pco-a3 pco-a2-r">${statut(c)}</div></div>`).join('') || '<div class="pco-aide">Aucun retrait au magasin ce jour.</div>'}</div>
       <div class="pco-colpied"><span>${retraits.length} commande${retraits.length > 1 ? 's' : ''} · ${fE(somme(retraits))}</span></div></div>`;
     const colSans = !sans.length ? '' : `<div class="card pco-col"><div class="pco-coltete"><div class="pco-colnom"><span>Sans tournée</span><span class="pco-warn">${sans.length} à placer</span></div>
       <div class="pco-colmeta">${SVG(ICO.camion)}<span>Des livraisons qu’aucune tournée ne prend encore</span></div></div>
-      <div class="pco-colcorps">${sans.map(c => `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${st.vise === c.id ? ' is-vise' : ''}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
+      <div class="pco-colcorps">${sans.map(c => `<div class="pco-arret${c.statut === 'remise' ? ' is-passe' : ''}${vise(c)}" data-act="cmd" data-id="${c.id}" role="button" tabindex="0">
         <div class="pco-a1">${canal(c.canal)}<span class="pco-ah">${heure(c)}</span></div><div class="pco-anom pco-anom-r">${esc(c.client.nom)}</div>
         ${c.note ? `<div class="pco-anote">${esc(c.note)}</div>` : ''}<div class="pco-a2 pco-a2-r"><span class="pco-compte">${esc(c.paiement.lib)}</span><span class="pco-am">${fE(c.montant)}</span></div>
-        <div class="pco-a3 pco-a2-r">${statut(c)}<button type="button" class="linklike pco-acc" data-act="cmd" data-id="${c.id}">Placer</button></div></div>`).join('')}</div>
+        <div class="pco-a3 pco-a2-r">${statut(c)}<button type="button" class="linklike pco-acc" data-act="cmd" data-v="livraison" data-id="${c.id}">Placer</button></div></div>`).join('')}</div>
       <div class="pco-colpied"><span>${sans.length} commande${sans.length > 1 ? 's' : ''} · ${fE(somme(sans))}</span></div></div>`;
     const vide = !D.tournees.length && (!D.tfb || D.tfb.ok) ? `<div class="card pco-vide-t"><div class="pco-tnom">Aucune tournée ne roule le ${JOURS[dt(D.date).getDay()]}</div><p class="pco-aide">Les tournées sont celles de TF Buddy : leurs jours, leurs fermetures et leurs arrêts se règlent dans Livraison › Tournées.</p>${st.aller ? '<button type="button" class="btn btn--primary" data-act="gerer">Ouvrir les tournées</button>' : ''}</div>` : '';
     return resumeJour() + frise + vide + `<div class="pco-colonnes">${D.tournees.map(colonne).join('')}${colSans}${colRetrait}</div>`;
@@ -403,17 +423,64 @@
     return resumePeriode() + tabT + tabB;
   }
 
-  /* ── La fenêtre d'une commande ───────────────────────────────────────────────────────────────────────────── */
-  function fenetre(titre, corps, pied, large) {
-    return `<div class="confirm pco-fen" data-act="fermer-fond"><div class="confirm__box card${large ? ' pco-fen-l' : ''}" role="dialog" aria-modal="true" aria-label="${esc(titre)}">
-      <div class="pco-fen-tete"><h3>${titre}</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO.x)}</button></div>${corps}
-      ${pied ? `<div class="confirm__actions">${pied}</div>` : ''}</div></div>`;
+  /* ── Le volet d'une commande ─────────────────────────────────────────────────────────────────────────────── */
+  const euro = n => n == null ? '—' : fE(n);
+  const nb = (n, d) => (Number(n) || 0).toLocaleString('fr-BE', { maximumFractionDigits: d }).replace(/\s/g, ' ');
+  const sous = (t, cls) => t ? `<span class="sub${cls ? ' ' + cls : ''}">${t}</span>` : '';
+  /** Les commandes que les flèches parcourent : celles de la liste affichée ; la journée, si un filtre cache celle-ci. */
+  function voisines() { const L = st.vue === 'liste' ? filtrees() : st.D.commandes; return L.some(c => c.id === st.mo.id) ? L : st.D.commandes; }
+  function articles(d, c) {
+    const T = d.totaux || {}, taux = [...new Set(d.lignes.map(l => l.tva))];
+    const tva = T.tva != null ? T.tva : d.lignes.length && d.lignes.every(l => l.tvaMontant != null) ? d.lignes.reduce((a, l) => a + l.tvaMontant, 0) : null;
+    const lignes = d.lignes.map(l => `<tr><td>${l.piece ? nb(l.quantite, 0) : nb(l.quantite, 3) + ' kg'}</td>
+      <td>${esc(l.nom)}${sous(esc([l.portion, l.poids ? nb(l.poids, 0) + ' g' : ''].concat(l.options).filter(Boolean).join(' · ')))}${sous(esc(l.note), 'cai-att')}</td>
+      <td class="num">${euro(l.prix)}</td><td class="num">${euro(l.montant)}${l.remise ? sous('remise ' + fE(l.remise)) : ''}</td></tr>`).join('');
+    const pied = (k, v, cls) => `<tr${cls ? ` class="${cls}"` : ''}><td></td><td colspan="2">${k}</td><td class="num">${v}</td></tr>`;
+    return `<table class="pco-art"><thead><tr><th>Qté</th><th>Article</th><th class="num">Prix</th><th class="num">Montant</th></tr></thead>
+      <tbody>${lignes || '<tr><td colspan="4">Aucun article.</td></tr>'}</tbody>
+      <tfoot>${T.remise ? pied('Remise' + (T.remiseSource ? ` (${esc(T.remiseSource)})` : ''), '−' + fE(T.remise)) : ''}${pied('Total', fE(c.montant), 'pco-art-t')}
+        ${tva != null ? pied('dont TVA' + (taux.length === 1 && taux[0] != null ? ` ${nb(taux[0], 1)} %` : ''), fE(tva), 'pco-art-tva') : ''}</tfoot></table>`;
   }
-  function fenCommande() {
+  function coordonnees(d, c) {
+    const k = d.contact || {}, L = [
+      k.tel ? `<a href="tel:${esc(k.tel.replace(/[^\d+]/g, ''))}">${esc(k.tel)}</a>` : '', k.email ? `<a href="mailto:${esc(k.email)}">${esc(k.email)}</a>` : '',
+      k.adresse && k.adresse !== (d.livraison || {}).adresse ? esc(k.adresse) : ''].filter(Boolean);
+    return (L.length ? L : ['<span class="pco-compte">Pas de coordonnées</span>']).concat([
+      d.payeur ? `Payé par ${esc(d.payeur)}${d.tva ? sous(esc(d.tva)) : ''}` : c.client.pro ? 'Client pro' : '', d.bon ? `Bon de commande ${esc(d.bon)}` : ''].filter(Boolean)).map(x => `<div>${x}</div>`).join('');
+  }
+  function voletCommande() {
     const c = cmdDe(st.mo.id);
     if (!c) { return ''; }
+    const X = st.det, d = X && X.par ? X.par.get(c.id) : null, livrer = !!(c.livraison || c.tournee || c.sansTournee);
+    const err = X && (X.err ? 'Les articles ne se lisent pas : ' + X.err : X.par && !d ? 'TF Buddy ne donne pas les articles de cette commande.' : '');
+    const L = voisines(), i = L.findIndex(x => x.id === c.id), entre = st.mo.entre ? ' pcl-tir-entre' : '';
+    const pas = (n, id, lib, ic) => `<button type="button" id="${id}" class="btn btn--sm btn--icon" data-act="mo-pas" data-pas="${n}" aria-label="${lib}"${L[i + n] ? '' : ' disabled'}>${SVG(ic)}</button>`;
+    const tuile = (k, v) => `<div><div class="k">${k}</div><div class="v">${v}</div></div>`;
+    const etat = `<span class="pco-etat${c.ton ? ' cai-' + esc(c.ton) : ''}">${esc(c.etatTexte || c.statut)}${c.statut === 'remise' && c.fait ? ' à ' + c.fait : ''}</span>`;
+    const note = (d && d.commentaire) || c.note, v = (d && d.livraison) || {};
+    return `<div class="pcl-tir-voile pcl-tir-voile-t" data-act="fermer"></div>
+      <aside class="pcl-tir pcl-tir-t pco-tir${entre}" role="dialog" aria-modal="true" aria-label="Commande n° ${c.id}, ${esc(c.client.nom)}">
+        <div class="pcl-tir-tete"><div><div class="pcl-tir-nom">${esc(c.client.nom)}</div><div class="pcl-fmeta">n° ${c.id} · ${CANAUX[c.canal][0]}</div></div>
+          <div class="pcl-e-pas">${pas(-1, 'pco-prec', 'Commande précédente', ICO.g)}${pas(1, 'pco-suiv', 'Commande suivante', ICO.d)}<button type="button" id="pco-x" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO.x)}</button></div></div>
+        <div class="pcl-tir-corps">
+          <div class="pcl-tuiles">${tuile(livrer ? 'Livraison' : 'Retrait', heure(c))}${tuile('État', etat)}${tuile('Paiement', esc(c.paiement.lib))}${tuile('Montant', fE(c.montant))}</div>
+          ${note ? `<div class="pco-tir-note">${esc(note)}</div>` : ''}
+          ${d ? articles(d, c) : err ? `<div class="pco-tir-err"><span>${esc(err)}</span><button type="button" class="btn btn--sm" data-act="mo-relire">Relire</button></div>` : '<p class="pco-aide" role="status">Lecture des articles…</p>'}
+          <div class="pcl-tir-2 pco-tir-2"><section class="pco-coord"><h4>Client</h4>${d ? coordonnees(d, c) : `<div class="pco-compte">${err ? 'Coordonnées non lues' : 'Lecture…'}</div>`}</section>
+            <section id="pco-liv"><h4>${livrer ? 'Livraison' : 'Retrait'}</h4>${[d && d.bureau, v.adresse, v.creneau].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${choixTournee(c, livrer)}</section></div></div>
+        <div class="pcl-tir-pied"><button type="button" class="btn btn--sm" data-act="mo-fiche">${SVG(ICO.imprimer)}Fiche de préparation</button>
+          <button type="button" class="btn btn--sm" data-act="mo-recu"${d && d.ticket ? '' : ` disabled${d ? ' title="Pas encore de ticket"' : ''}`}>${SVG(ICO.recu)}${d && d.facture ? 'Facture' : 'Reçu'}</button>
+          ${prepaOuverte() ? `<button type="button" class="btn btn--sm" data-act="vers-prepa" data-id="${c.id}">${SVG(ICO.prep)}${['nouvelle', 'production', 'prete'].includes(c.statut) ? 'Changer l’état' : 'Voir en Préparation'}</button>` : ''}</div></aside>`;
+  }
+  /** Sa tournée et son site de TF Buddy, à choisir quand une tournée roule ce jour-là. */
+  function choixTournee(c, livrer) {
+    const ou = c.sansTournee ? '' : `<div>${livraison(c)}</div>`;
+    if (!st.D.tournees.length) {
+      if (!livrer) { return ou; }
+      return st.D.tfb && !st.D.tfb.ok ? '<div class="pco-warn">Les tournées ne se lisent pas</div>'
+        : `<div class="pco-warn">Aucune tournée ce jour</div>${st.aller ? '<button type="button" class="btn btn--sm" data-act="gerer">Ouvrir les tournées</button>' : ''}`;
+    }
     const val = st.mo.aff != null ? String(st.mo.aff) : String(c.tournee || 0);
-    const ligne = (k, v) => `<div class="pco-fic"><span class="k">${k}</span><span>${v}</span></div>`;
     const T = st.D.tournees.find(t => String(t.id) === val), S = [];
     if (T) { (T.bureaux || []).forEach(b => { if (!b.site) { return; } let x = S.find(y => y.id === b.site); if (!x) { x = { id: b.site, nom: b.bureau ? b.consigne : b.nom, bureaux: [] }; S.push(x); } if (b.bureau) { x.bureaux.push(b.nom); } }); }
     const site = String(st.mo.site || '0');
@@ -439,14 +506,27 @@
       <option value="0"${val === '0' ? ' selected' : ''}>Aucune tournée</option></select></label>
       ${S.length ? `<label class="pco-champ"><span>Le site où la livrer</span><select id="pco-site"><option value="0"${site === '0' ? ' selected' : ''}>Le site de son bureau (TF Buddy le choisit)</option>
       ${optSites}</select></label>${hors}` : ''}`;
-    const corps = `${ligne('Client', esc(c.client.nom) + (c.client.pro ? ' <span class="pco-compte">· client pro</span>' : ''))}${ligne('Canal', canal(c.canal))}
-      ${ligne('Montant', fE(c.montant) + ' <span class="pco-compte">· ' + esc(c.paiement.lib) + '</span>')}${ligne('État', statut(c) + (c.retard ? ' <span class="cai-ko">· l’heure du retrait est passée</span>' : ''))}${c.note ? ligne('Note', esc(c.note)) : ''}
-      ${ligne('Livraison', c.sansTournee ? `<span class="pco-warn">${c.mode === 'hors' ? 'Hors de ses tournées : à placer' : 'Livraison sans tournée : à placer'}</span>` : livraison(c))}
-      ${st.D.tournees.length ? choix : `<p class="pco-aide">Aucune tournée de TF Buddy ne roule ce jour${st.aller ? ' : elles se règlent dans Livraison › Tournées' : ''}.</p>`}
-      ${prepaOuverte() ? `<p class="pco-aide">L’état se change dans la Préparation, avec l’état lu dans TF Buddy. <button type="button" class="linklike" data-act="vers-prepa" data-id="${c.id}">${['nouvelle', 'production', 'prete'].includes(c.statut) ? 'Changer l’état dans la Préparation' : 'Voir la commande dans la Préparation'}</button></p>` : ''}
-      ${st.mo.err ? `<p class="error">${esc(st.mo.err)}</p>` : ''}`;
-    return fenetre(`Commande n° ${c.id} · ${c.heure}`, corps, `<button type="button" class="btn btn--ghost" data-act="fermer">Annuler</button>${st.D.tournees.length ? `<button type="button" class="btn btn--primary${st.mo.busy ? ' is-busy' : ''}" data-act="aff-ok"${st.mo.busy ? ' disabled aria-busy="true"' : ''}>${st.mo.busy ? 'Enregistrement…' : 'Enregistrer'}</button>` : ''}`);
+    return `${ou}${c.sansTournee ? `<div class="pco-warn">${c.mode === 'hors' ? 'Hors de ses tournées : à placer' : 'À placer dans une tournée'}</div>` : ''}${choix}
+      ${st.mo.err ? `<p class="error">${esc(st.mo.err)}</p>` : ''}
+      <button type="button" class="btn btn--sm btn--primary${st.mo.busy ? ' is-busy' : ''}" data-act="aff-ok"${st.mo.busy ? ' disabled aria-busy="true"' : ''}>${st.mo.busy ? 'Enregistrement…' : 'Enregistrer la tournée'}</button>`;
   }
+  /** Le volet redessiné garde son défilement et le focus ; à l'ouverture, le focus y entre (« Placer » : sur la livraison). */
+  function repere() {
+    const t = st.mo && st.el.querySelector('.pco-tir'), a = document.activeElement;
+    return t ? { haut: t.querySelector('.pcl-tir-corps').scrollTop, focus: !t.contains(a) ? null : a.id ? '#' + a.id : a.dataset.act ? `[data-act="${a.dataset.act}"]${a.dataset.v ? `[data-v="${a.dataset.v}"]` : ''}` : null } : null;
+  }
+  function replacer(R) {
+    const t = st.mo && st.el.querySelector('.pco-tir');
+    if (!t) { return; }
+    const liv = st.mo.livraison && t.querySelector('#pco-liv');
+    let f = R && R.focus;
+    if (st.mo.entre) { f = liv ? '#pco-liv :is(#pco-aff,button)' : '#pco-x'; }
+    st.mo.entre = false;
+    if (f) { (t.querySelector(f + ':not(:disabled)') || t.querySelector('#pco-x')).focus({ preventScroll: true }); }
+    if (liv) { liv.scrollIntoView({ block: 'nearest' }); } else if (R) { t.querySelector('.pcl-tir-corps').scrollTop = R.haut; }
+  }
+  const sienne = id => st.el.querySelector(`.pco-ligne[data-id="${id}"], .pco-arret[data-id="${id}"]`);
+  function fermer() { const id = st.mo.id; st.mo = null; rendre(); const l = sienne(id); if (l) { l.focus({ preventScroll: true }); } }
   /* ── Le rendu et les gestes ─────────────────────────────────────────────────────────────────────────────── */
   function rendre() {
     if (!st.el) { return; }
@@ -473,8 +553,9 @@
       st.el.appendChild(window.DashPrepa.racine(st.shop, { apiBase: st.api, date: st.date, onCompte: st.onCompte }));
       return;
     }
-    const mo = !st.mo || !(J ? st.D : st.P) ? '' : st.mo.type === 'cmd' ? fenCommande() : '';
+    const mo = !st.mo || !(J ? st.D : st.P) ? '' : J ? voletCommande() : '', R = repere();
     st.el.innerHTML = barre() + corps + mo;
+    replacer(R);
     if (garde != null) { const i = st.el.querySelector('#pco-q'); if (i) { i.focus(); i.setSelectionRange(garde, garde); } }
   }
   function geste(ev) {
@@ -483,10 +564,17 @@
     // Ce qui se passe dans la préparation est à preparation.js (son élément écoute lui-même).
     if (prepa() && a.closest('.prp-module')) { return; }
     const act = a.dataset.act, id = a.dataset.id ? +a.dataset.id : null;
-    if (act === 'fermer-fond') { if (ev.target === a) { st.mo = null; rendre(); } return; }
     ev.preventDefault();
     if (act !== 'corr-cmd') { st.vise = null; }
-    if (act === 'fermer') { st.mo = null; rendre(); }
+    if (st.mo) { st.mo.livraison = false; }
+    if (act === 'fermer') { fermer(); }
+    else if (act === 'mo-pas') {
+      const L = voisines(), c = L[L.findIndex(x => x.id === st.mo.id) + +a.dataset.pas];
+      if (c) { st.mo = { id: c.id }; rendre(); st.el.querySelector('.pco-tir .pcl-tir-corps').scrollTop = 0; const l = sienne(c.id); if (l) { l.scrollIntoView({ block: 'nearest' }); } }
+    }
+    else if (act === 'mo-relire') { st.det = null; lireDetail(); rendre(); }
+    else if (act === 'mo-fiche') { piece('/dashboard/preparation/document', { date: st.D.date, type: 'fiche', id: st.mo.id }, 'Fiche de préparation n° ' + st.mo.id); }
+    else if (act === 'mo-recu') { piece('/dashboard/caisse/document', { type: 'recu', id: st.det.par.get(st.mo.id).ticket }, 'Ticket de la commande'); }
     else if (act === 'pas') { const n = +a.dataset.pas; st.date = st.periode === 'jour' ? plus(st.date, n) : st.periode === 'semaine' ? plus(st.date, 7 * n) : moisPlus(st.date, n); st.D = null; charger(); }
     else if (act === 'auj') { st.date = AUJ(); st.D = null; charger(); }
     else if (act === 'per') { st.periode = a.dataset.v; try { localStorage.setItem('pco-per:' + st.shop, st.periode); } catch (e) { /* sans mémoire */ } charger(); }
@@ -511,7 +599,7 @@
     }
     else if (act === 'corr-tournee') { vue('tournees'); rendre(); const c = st.el.querySelector('#pco-col-' + id); if (c) { c.scrollIntoView({ behavior: doux(), block: 'start' }); } }
     else if (act === 'corr-demain') { vue('liste'); rendre(); const c = st.el.querySelector('.pco-demain'); if (c) { c.scrollIntoView({ behavior: doux(), block: 'center' }); } }
-    else if (act === 'cmd') { st.mo = { type: 'cmd', id }; rendre(); }
+    else if (act === 'cmd') { st.mo = { id, entre: true, livraison: a.dataset.v === 'livraison' }; lireDetail(); rendre(); }
     else if (act === 'aff-site' && st.mo) { const [t, s] = String(a.dataset.v).split('|'); st.mo.aff = t; st.mo.site = s; rendre(); }
     else if (act === 'aff-ok') {
       if (!st.mo || st.mo.busy) { return; }
@@ -524,6 +612,8 @@
     else if (act === 't-modifier') { versLivraison(id); }
     else if (act === 'tfb-connecter') { window.DashTfb.ouvrir(st.shop, st.api, () => charger()); }
   }
+  const piece = (p, prm, titre) => window.DashDoc.ouvrir({ url: st.api + p + '?' + new URLSearchParams(Object.assign({ shop: st.shop }, prm)).toString(), entetes: tfb, titre,
+    err: m => { if (st.mo) { st.mo.err = m; rendre(); } } });
   function vue(v) { st.vue = v; try { localStorage.setItem('pco-vue:' + st.shop, st.vue); } catch (e) { /* sans mémoire */ } }
   function saisie(ev) {
     const t = ev.target;
@@ -534,18 +624,23 @@
     if (t.id === 'pco-sq' && st.mo) { st.mo.sq = t.value; const p = t.selectionStart; rendre(); const i = st.el.querySelector('#pco-sq'); if (i) { i.focus(); i.setSelectionRange(p, p); } }
   }
   function clavier(ev) {
-    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.pco-arret[data-act]')) { geste(ev); }
+    if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('.pco-arret[data-act], .pco-ligne[tabindex]')) { geste(ev); }
   }
-  // Échap ferme la fenêtre ouverte, où que soit le focus (écouté une fois, sur le document).
+  // Échap ferme le volet, où que soit le focus, et Tab y tourne (écouté une fois, sur le document). Un document ouvert par-dessus a les siens.
   document.addEventListener('keydown', ev => {
-    if (ev.key === 'Escape' && st.mo && st.el && document.body.contains(st.el)) { st.mo = null; rendre(); }
+    if (!st.mo || !st.el || !document.body.contains(st.el) || document.getElementById('db-doc')) { return; }
+    if (ev.key === 'Escape') { fermer(); return; }
+    const t = ev.key === 'Tab' && st.el.querySelector('.pco-tir');
+    if (!t) { return; }
+    const L = [...t.querySelectorAll('button:not(:disabled),a[href],input,select')].filter(x => x.offsetParent), a = L[0], z = L[L.length - 1], ici = document.activeElement;
+    if (!t.contains(ici) || (!ev.shiftKey && ici === z)) { ev.preventDefault(); a.focus(); } else if (ev.shiftKey && ici === a) { ev.preventDefault(); z.focus(); }
   });
 
   window.DashCommandes = {
     racine(shop, o) {
       o = o || {};
       if (!st.el || st.shop !== String(shop)) {
-        Object.assign(st, { shop: String(shop), D: null, err: null, mo: null, canal: '', mode: '', q: '', date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : AUJ() });
+        Object.assign(st, { shop: String(shop), D: null, err: null, mo: null, det: null, canal: '', mode: '', q: '', date: /^\d{4}-\d{2}-\d{2}$/.test(o.date || '') ? o.date : AUJ() });
         try { const v = localStorage.getItem('pco-vue:' + st.shop); st.vue = v === 'tournees' || (v === 'preparation' && window.DashPrepa && !(window.matchMedia && window.matchMedia('(max-width: 700px)').matches)) ? v : 'liste'; } catch (e) { st.vue = 'liste'; }
         try { const p = localStorage.getItem('pco-per:' + st.shop); st.periode = p === 'semaine' || p === 'mois' ? p : 'jour'; } catch (e) { st.periode = 'jour'; }
         if (st.vue === 'preparation') { st.periode = 'jour'; }
