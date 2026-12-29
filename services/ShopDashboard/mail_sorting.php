@@ -72,7 +72,7 @@ function bmTri(array $c): array
     $s = bmImap($c);
     $folder = bmDossierDemande($s, bmTexteDe($_GET, 'dossier'));
     $s->ouvrirDossier($folder);
-    $uids = array_reverse($s->chercher(['UNDELETED']));
+    $uids = $s->recents(['UNDELETED']);
     $kinds = bmTrier($s, $c, $folder, $uids);
     $unread = array_fill_keys(BM_GENRES, 0);
     foreach ($s->chercher(['UNDELETED UNSEEN']) as $uid) { if (isset($kinds[$uid])) { $unread[BM_GENRES[$kinds[$uid]]]++; } }

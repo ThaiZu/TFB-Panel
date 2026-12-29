@@ -66,6 +66,8 @@ final class BmImap
     public ?string $dossier = null;
     /** The separator of the folder names, from the last LIST. */
     public string $separateur = '.';
+    /** E-mails handled by one command: a long list of numbers would not fit on the line of every server. */
+    private const LOT = 500;
     /** The numbers of the e-mails of the open folder only hold while this one stays the same. */
     public int $validite = 0;
 
@@ -337,11 +339,24 @@ final class BmImap
     {
         $utf8 = false;
         foreach ($criteria as $c) { if (is_array($c) && preg_match('/[^\x00-\x7F]/', (string) ($c['ch'] ?? $c['lit'] ?? ''))) { $utf8 = true; } }
-        [$st, , $answers] = $this->cmdParts(['UID SEARCH ' . ($utf8 ? 'CHARSET UTF-8 ' : ''), ...$criteria]);
+        $uids = $this->trouver(['UID SEARCH ' . ($utf8 ? 'CHARSET UTF-8 ' : ''), ...$criteria]);
+        sort($uids);
+        return $uids;
+    }
+
+    /** The same, the latest first by the time it came: an e-mail moved back has a new number, and takes its place again. */
+    public function recents(array $criteria): array
+    {
+        if (!in_array('SORT', $this->caps, true)) { return array_reverse($this->chercher($criteria)); }
+        return $this->trouver(['UID SORT (REVERSE ARRIVAL REVERSE DATE) UTF-8 ', ...$criteria]);
+    }
+
+    private function trouver(array $command): array
+    {
+        [$st, , $answers] = $this->cmdParts($command);
         if ($st !== 'OK') { throw new RuntimeException('la recherche dans la boîte a échoué'); }
         $uids = [];
-        foreach ($answers as [$t]) { if (preg_match('/^SEARCH(.*)$/i', $t, $m)) { foreach (preg_split('/\s+/', trim($m[1])) as $x) { if (ctype_digit($x)) { $uids[] = (int) $x; } } } }
-        sort($uids);
+        foreach ($answers as [$t]) { if (preg_match('/^(?:SEARCH|SORT)\b(.*)$/i', $t, $m)) { foreach (preg_split('/\s+/', trim($m[1])) as $x) { if (ctype_digit($x)) { $uids[] = (int) $x; } } } }
         return $uids;
     }
 
@@ -367,23 +382,47 @@ final class BmImap
 
     public function drapeaux(array $uids, string $op, string $flags): void
     {
-        [$st] = $this->cmd('UID STORE ' . self::ensemble($uids) . ' ' . $op . 'FLAGS.SILENT (' . $flags . ')');
-        if ($st !== 'OK') { throw new RuntimeException('la boîte refuse le changement'); }
+        foreach (array_chunk($uids, self::LOT) as $some) {
+            [$st] = $this->cmd('UID STORE ' . self::ensemble($some) . ' ' . $op . 'FLAGS.SILENT (' . $flags . ')');
+            if ($st !== 'OK') { throw new RuntimeException('la boîte refuse le changement'); }
+        }
     }
 
     /**
      * Moves to another folder: MOVE when the server has it, else a copy, then the original is taken away. Without UIDPLUS
      * the original only stays marked « deleted » (the lists leave it out): EXPUNGE would also erase what another program marked.
+     * Returns the numbers of the e-mails in their new folder, or null when the server does not tell them.
      */
-    public function deplacer(array $uids, string $to): void
+    public function deplacer(array $uids, string $to): ?array
     {
-        $set = self::ensemble($uids);
         $move = in_array('MOVE', $this->caps, true);
-        [$st] = $this->cmdParts([($move ? 'UID MOVE ' : 'UID COPY ') . $set . ' ', ['ch' => $to]]);
-        if ($st !== 'OK') { throw new RuntimeException('le déplacement a échoué'); }
-        if ($move) { return; }
-        $this->drapeaux($uids, '+', '\\Deleted');
-        if (in_array('UIDPLUS', $this->caps, true)) { $this->cmd('UID EXPUNGE ' . $set); }
+        $new = [];
+        foreach (array_chunk($uids, self::LOT) as $some) {
+            $set = self::ensemble($some);
+            [$st, $text, $answers] = $this->cmdParts([($move ? 'UID MOVE ' : 'UID COPY ') . $set . ' ', ['ch' => $to]]);
+            if ($st !== 'OK') { throw new RuntimeException('le déplacement a échoué'); }
+            $said = implode("\n", [$text, ...array_column($answers, 0)]);
+            $new = $new !== null && preg_match('/\[COPYUID \d+ \S+ ([\d,:]+)\]/i', $said, $m) ? [...$new, ...self::numeros($m[1])] : null;
+            if (!$move) { $this->effacer($some); }
+        }
+        return $new;
+    }
+
+    /** Erases e-mails of the open folder for good. Without UIDPLUS they are only marked: EXPUNGE would also erase what another program marked. */
+    public function effacer(array $uids): void
+    {
+        foreach (array_chunk($uids, self::LOT) as $some) {
+            $this->drapeaux($some, '+', '\\Deleted');
+            if (in_array('UIDPLUS', $this->caps, true)) { $this->cmd('UID EXPUNGE ' . self::ensemble($some)); }
+        }
+    }
+
+    /** « 1:3,7 » → [1, 2, 3, 7]. */
+    private static function numeros(string $set): array
+    {
+        $out = [];
+        foreach (explode(',', $set) as $x) { [$a, $b] = array_map('intval', explode(':', $x) + [1 => $x]); if (abs($b - $a) <= self::LOT) { array_push($out, ...range(min($a, $b), max($a, $b))); } }
+        return $out;
     }
 
     /** Puts an e-mail in a folder (the copy of what leaves, in « Envoyés »). */

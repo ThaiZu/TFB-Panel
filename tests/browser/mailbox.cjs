@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting,selection runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -50,11 +50,14 @@ async function servers() {
     await new Promise(done => spy.listen(0, '127.0.0.1', done)); running.push({ kill: () => spy.close(), log: '' });
     const web = await free(), nobody = +execFileSync('id', ['-u', 'nobody']), group = +execFileSync('id', ['-g', 'nobody']);
     const boxes = path.join(dir, 'mail');
-    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map(name => path.join(boxes, name + '@example.be'))) {
+    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm'].map(name => path.join(boxes, name + '@example.be'))) {
     const mails = path.basename(box)[0] === 'e' ? HOSTILE.map(m => m.replace(/SPY/g, spy.address().port).replace(/PANEL/g, web)) : INBOX;
     for (const d of ['', 'cur', 'new', 'tmp', '.Sent', '.Sent/cur', '.Sent/new', '.Sent/tmp', '.Trash', '.Trash/cur', '.Trash/new', '.Trash/tmp', ...({ c: ['.Drafts', '.Archive', '.Junk'], d: ['.Fournisseurs'] }[path.basename(box)[0]] || []).flatMap(f => ['', '/cur', '/new', '/tmp'].map(x => f + x))]) { fs.mkdirSync(path.join(box, d), { recursive: true }); }
     // The newest one is delivered last; the fifty old ones were read.
-    mails.slice().reverse().forEach((raw, i) => { fs.writeFileSync(path.join(box, i < 50 ? 'cur' : 'new', String(1700000000 + i) + '.M' + i + '.test' + (i < 50 ? ':2,S' : '')), raw); });
+    mails.slice().reverse().forEach((raw, i) => {
+        const file = path.join(box, i < 50 ? 'cur' : 'new', String(1700000000 + i) + '.M' + i + '.test' + (i < 50 ? ':2,S' : '')), came = new Date(raw.match(/^Date: (.+)$/m)[1]);
+        fs.writeFileSync(file, raw); fs.utimesSync(file, came, came);
+    });
     fs.writeFileSync(path.join(box, '.Sent/maildirfolder'), ''); fs.writeFileSync(path.join(box, '.Trash/maildirfolder'), '');
     }
     execFileSync('chown', ['-R', `${nobody}:${group}`, boxes]);
@@ -166,7 +169,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
         const lines = () => page.locator('.bal-ligne').count();
         equal(await page.locator('.bal-dossiers button').evaluateAll(L => L.map(b => b.querySelector('span').textContent)), ['Réception', 'Envoyés', 'Corbeille'], 'The folders');
         check((await page.innerText('.bal-dossiers .is-on')).startsWith('Réception') && (await page.innerText('.bal-dossiers .is-on')).includes('5'), 'Five unread');
-        equal(await lines(), 50, 'Fifty e-mails on a page'); equal(await left(page, '.bal-ligne'), await left(page, '.bal-lignes'), 'The lines start at the edge of the list');
+        equal(await lines(), 50, 'Fifty e-mails on a page'); equal(await left(page, '.bal-lignes li'), await left(page, '.bal-lignes'), 'The lines start at the edge of the list');
         check(await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('.bal-tete .btn--primary'), b = box('.bal-dossiers'); return Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 2 && b.left > a.right && document.querySelectorAll('.bal-dossiers button>svg').length === 3; }), 'The folders are a menu beside « Écrire », each with its picture');
         equal(await page.locator('.bal-dossiers .is-on').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(242, 201, 160)', 'The same menu as the one of the orders');
         check((await page.innerText('.bal-ligne >> nth=0')).includes('Gâteau pour 20 personnes samedi'), 'The latest first');
@@ -372,7 +375,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.click('.bal-tri >> [data-genre=pubs]'); await count(50); check((await subjects()).every(t => t.startsWith('Nouvelles')), 'The advertising alone, the read ones too');
             await page.fill('[name=q]', 'Nouvelles 7'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length < 20 && document.querySelectorAll('.bal-ligne').length); check((await subjects()).every(t => t.startsWith('Nouvelles 7')), 'A search stays in the kind'); await page.fill('[name=q]', ''); await count(50);
             await page.click('.bal-tri >> [data-genre=commandes]'); await page.waitForSelector('.bal-lignes .bal-vide >> text="Aucun e-mail ici."'); checks++;
-            await page.click('.bal-dossiers >> text="Envoyés"'); equal(await page.locator('.bal-tri button').count(), 0, 'Only above the inbox'); await page.click('.bal-dossiers >> text="Réception"'); await count(50); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Tous', 'Back on all');
+            await page.click('.bal-dossiers >> text="Envoyés"'); equal(await page.locator('.bal-tri [data-genre]').count(), 0, 'Only above the inbox'); await page.click('.bal-dossiers >> text="Réception"'); await count(50); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Tous', 'Back on all');
             for (const [w, h] of [[1920, 1080], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); equal(await flat(page), 0, 'No sideways scroll at ' + w); equal(await page.locator('.bal-tri button').evaluateAll(L => L.filter(b => b.scrollWidth > b.clientWidth).length), 0, 'Nothing cut at ' + w); }
             await shot('tri-390');
             // The figures come late, in the middle of a click: the click is not lost.
@@ -383,8 +386,35 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             }
             equal(errors, [], 'No error in the sorting'); await context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting };
-        if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.message).slice(0, 700))); } } else
+        // 15. Several e-mails at once.
+        const selection = async () => {
+            const { page, context, errors, shot } = await open(at.url, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'm');
+            const count = n => page.waitForFunction(k => document.querySelectorAll('.bal-ligne').length === k, n), chosen = () => page.innerText('.bal-choisir label').then(t => t.trim()), tile = a => page.locator(`.bal-tri [data-lot=${a}]`), kinds = () => page.locator('.bal-tri [data-genre]').count(), box = n => page.locator('.bal-lignes [data-coche]').nth(n), told = t => page.waitForFunction(x => document.querySelector('.bal-note').textContent === x, t), folder = async (name, n) => { await page.click(`.bal-dossiers >> text="${name}"`); await count(n); };
+            const top = () => page.locator('.bal-ligne').first().evaluate(e => Math.round(e.getBoundingClientRect().top)), before = await top();
+            await box(0).click(); await box(3).click({ modifiers: ['Shift'] }); equal(await chosen(), '4 choisis', 'From one to the other with Shift'); equal(await top(), before, 'The list does not move under the hand'); await shot('choix');
+            equal(await page.locator('.bal-tri [data-lot]').allInnerTexts(), ['Archiver', 'Corbeille', 'Spam', 'Lu', 'Non lu', 'Déplacer'], 'What can be done with them'); equal(await page.locator('.bal-lire').count(), 0, 'Choosing opens nothing');
+            await box(1).click(); equal(await chosen(), '3 choisis', 'One less'); await page.keyboard.press('Escape'); equal([await chosen(), await kinds()], ['Tout choisir', 6], 'Escape: none, and the sorting is back');
+            // Spam, then taken back.
+            const first = await page.innerText('.bal-ligne >> nth=0 >> .bal-objet'); await box(0).click(); await box(1).click(); await tile('spam').click(); await told('2 e-mails mis dans les indésirables.'); check(await page.innerText('.bal-ligne >> nth=0 >> .bal-objet') !== first, 'They left the list'); await shot('annuler');
+            await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await page.waitForFunction(t => document.querySelector('.bal-ligne .bal-objet').textContent === t, first); checks++;
+            await box(0).click(); await tile('spam').click(); await told('Mis dans les indésirables.'); await folder('Indésirables', 1); equal(await tile('reception').innerText(), 'Pas un spam', 'In the unwanted ones'); check(await tile('reception').isDisabled(), 'Nothing chosen, nothing to press'); await box(0).click(); await tile('reception').click(); await told('Remis en réception.'); await folder('Réception', 50);
+            // An old one comes back to its place, not on top.
+            await page.click('text="Suivants ›"'); await count(5); await page.click('.bal-choisir input'); await tile('spam').click(); await told('5 e-mails mis dans les indésirables.'); await count(50); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await page.waitForSelector('text="Suivants ›"'); equal(await page.innerText('.bal-ligne >> nth=2 >> .bal-objet'), 'Votre facture de décembre', 'The old ones are not on top');
+            // To a new folder, from the keyboard.
+            await box(0).click(); await tile('deplacer').click(); await page.selectOption('.bal-tri [name=vers]', '+'); await page.fill('.bal-tri [name=nouveau]', 'Clients'); await shot('deplacer'); await page.keyboard.press('Enter'); await told('Déplacé, dans un nouveau dossier.'); await page.waitForSelector('.bal-dossiers select[name=dossier] >> text=Clients', { state: 'attached' }); checks++;
+            // All of a kind, beyond the page.
+            await page.click('.bal-tri [data-genre=""]'); await page.click('.bal-choisir input'); equal(await chosen(), '50 choisis', 'The page'); await page.click('.bal-choisir >> text="Choisir les 54"'); equal(await chosen(), '54 choisis', 'All of them'); await tile('lu').click(); await page.waitForFunction(() => !document.querySelector('.bal-ligne.is-neuf')); await page.waitForFunction(() => /^Tous\s*0/.test(document.querySelector('.bal-tri [data-genre=""]').innerText)); checks++;
+            await page.click('.bal-tri [data-genre=pubs]'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50 && [...document.querySelectorAll('.bal-objet')].every(e => e.textContent.startsWith('Nouvelles')));
+            await page.click('.bal-choisir input'); await tile('corbeille').click(); await told('50 e-mails mis à la corbeille.'); await page.waitForSelector('.bal-lignes .bal-vide >> text="Aucun e-mail ici."'); checks++;
+            await folder('Corbeille', 50); await box(0).click(); await tile('effacer').click(); await shot('effacer'); equal(await page.innerText('.bal-tri p'), 'Effacer cet e-mail pour de bon ?', 'Asked before'); await page.click('.bal-tri >> text="Retour"'); equal(await page.locator('.bal-ligne').count(), 50, 'Not erased'); await tile('effacer').click(); await page.click('.bal-tri >> text="Effacer"'); await told('Effacé.'); await count(49); equal(await page.locator('.bal-avis button').count(), 0, 'and that has no way back');
+            // One that is open.
+            await folder('Réception', 4); await page.click('.bal-ligne >> nth=0'); await page.click('.bal-gestes >> text="Spam"'); await told('Mis dans les indésirables.'); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await count(4);
+            for (const [w, h] of [[1920, 1080], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); equal(await flat(page), 0, 'No sideways scroll at ' + w); }
+            await box(0).click(); equal(await page.locator('.bal-tri button').evaluateAll(L => L.filter(b => b.scrollWidth > b.clientWidth).length), 0, 'Nothing cut on a phone'); await shot('choix-390');
+            equal(errors, [], 'No error in the selection'); await context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting, selection };
+        if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.stack).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);
     } finally { await browser.close(); }

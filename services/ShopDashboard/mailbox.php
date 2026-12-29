@@ -20,11 +20,11 @@ const BM_SMTP_OVH = 'ssl0.ovh.net:465:ssl';
 const BM_PAGE = 50;
 const BM_ESSAIS = 8;             // refused passwords in BM_ESSAIS_DUREE seconds
 const BM_ESSAIS_DUREE = 900;
-const BM_GESTE_MAX = 200;
+const BM_GESTE_MAX = 3000;
 const BM_TAILLE_MAX = 25000000;  // above it, only the headers of an e-mail are read
 const BM_IMAGES_MAX = 30000000;  // all the pictures shown in one e-mail, each time they are
 /** The folders the Panel creates when the mailbox lacks them: [name, announced use], the names of the OVH webmail. */
-const BM_ROLES_CREES = ['archive' => ['Archive', '\\Archive'], 'trash' => ['Trash', '\\Trash'], 'sent' => ['Sent', '\\Sent']];
+const BM_ROLES_CREES = ['archive' => ['Archive', '\\Archive'], 'trash' => ['Trash', '\\Trash'], 'sent' => ['Sent', '\\Sent'], 'junk' => ['Junk', '\\Junk']];
 
 function bmErreur(int $code, string $message, array $more = []): array
 {
@@ -249,17 +249,22 @@ function bmCriteres(string $q): array
 /** @return string[] the flags in lower case */
 function bmDrapeaux(array $m): array { return array_map('strtolower', array_map('strval', (array) ($m['FLAGS'] ?? []))); }
 
+/** The e-mails of the open folder that a search and a kind leave, the latest first. */
+function bmChoisis(object $s, array $c, string $folder, string $q, string $tri): array
+{
+    $uids = $s->recents(bmCriteres($q));
+    $kind = array_search($tri, BM_GENRES, true);
+    if ($kind === false) { return $uids; }
+    $kinds = bmTrier($s, $c, $folder, trim($q) === '' ? $uids : $s->recents(['UNDELETED']));
+    return array_values(array_filter($uids, static fn ($u) => ($kinds[$u] ?? null) === $kind));
+}
+
 function bmMessages(array $c): array
 {
     $s = bmImap($c);
     $folder = bmDossierDemande($s, bmTexteDe($_GET, 'dossier'));
     $s->ouvrirDossier($folder);
-    $uids = array_reverse($s->chercher(bmCriteres(bmTexteDe($_GET, 'q'))));
-    $kind = array_search(bmTexteDe($_GET, 'tri'), BM_GENRES, true);
-    if ($kind !== false) {
-        $kinds = bmTrier($s, $c, $folder, bmTexteDe($_GET, 'q') === '' ? $uids : array_reverse($s->chercher(['UNDELETED'])));
-        $uids = array_values(array_filter($uids, static fn ($u) => ($kinds[$u] ?? null) === $kind));
-    }
+    $uids = bmChoisis($s, $c, $folder, bmTexteDe($_GET, 'q'), bmTexteDe($_GET, 'tri'));
     $page = max(1, min(100000, (int) (is_scalar($_GET['page'] ?? null) ? $_GET['page'] : 1)));
     $slice = array_slice($uids, ($page - 1) * BM_PAGE, BM_PAGE);
     $read = $s->lire($slice, 'UID FLAGS INTERNALDATE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (TO DATE ' . BM_TRI_ENTETES . ')]');
@@ -273,7 +278,7 @@ function bmMessages(array $c): array
             'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),
             'lu' => in_array('\\seen', $flags, true), 'repondu' => in_array('\\answered', $flags, true), 'pj' => bmStructurePj($m['BODYSTRUCTURE'] ?? null), 'genre' => bmGenre($e, $c['adresse'])];
     }
-    return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'messages' => $list];
+    return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'dernier' => $uids ? max($uids) : 0, 'messages' => $list];
 }
 
 /** Taking a heavy e-mail apart, or writing one, holds it several times in memory. */
@@ -352,25 +357,41 @@ function bmPiece(array $c): array
 
 /* Filing away */
 
+/**
+ * A gesture on e-mails of one folder: `uids`, or `tout` {q, tri, dernier}: all those the list shows, up to its latest one
+ * (what came in since then was not seen, so it stays). What was moved comes back with its new folder and numbers, to undo it.
+ */
 function bmGeste(array $c, array $b): array
 {
     $action = bmTexteDe($b, 'action');
-    if (!in_array($action, ['lu', 'nonlu', 'archiver', 'corbeille'], true)) { return bmErreur(422, 'geste inconnu'); }
+    if (!in_array($action, ['lu', 'nonlu', 'archiver', 'corbeille', 'spam', 'reception', 'deplacer', 'effacer'], true)) { return bmErreur(422, 'geste inconnu'); }
     $uids = array_values(array_unique(array_filter(array_map(static fn ($u) => is_scalar($u) ? (int) $u : 0, is_array($b['uids'] ?? null) ? $b['uids'] : []), static fn ($u) => $u > 0)));
-    if (!$uids || count($uids) > BM_GESTE_MAX) { return bmErreur(422, 'Choisissez de 1 à ' . BM_GESTE_MAX . ' e-mails.'); }
+    $all = is_array($b['tout'] ?? null) ? $b['tout'] : null;
+    $last = is_int($all['dernier'] ?? null) ? $all['dernier'] : 0; $kind = bmTexteDe($all ?? [], 'tri');
+    if ($all === null ? !$uids || count($uids) > BM_GESTE_MAX : $last < 1 || ($kind !== '' && !in_array($kind, BM_GENRES, true))) { return bmErreur(422, 'Choisissez de 1 à ' . BM_GESTE_MAX . ' e-mails.'); }
+    $new = trim(bmTexteDe($b, 'nouveau')); $to = bmTexteDe($b, 'vers');
+    if ($action === 'deplacer' && $new === '' && $to === '') { return bmErreur(422, 'Choisissez un dossier.'); }
+    if ($action === 'deplacer' && $new !== '' && !preg_match('/^[\p{L}\p{N} _&\'’()-]{1,40}$/uD', $new)) { return bmErreur(422, 'Le nom d’un dossier : 40 lettres et chiffres au plus, sans point ni barre.'); }
+
+    @set_time_limit(120);
     $s = bmImap($c);
     $folder = bmDossierDemande($s, bmTexteDe($b, 'dossier'));
-    $created = null;
-    if ($action === 'lu' || $action === 'nonlu') {
-        $s->ouvrirDossier($folder);
-        $s->drapeaux($uids, $action === 'lu' ? '+' : '-', '\\Seen');
-    } else {
-        $role = $action === 'archiver' ? 'archive' : 'trash';
-        [$to, $new] = bmDossierRole($s, $role);
-        if ($to === $folder) { return bmErreur(409, 'Ces e-mails y sont déjà.'); }
-        $s->ouvrirDossier($folder);
-        $s->deplacer($uids, $to);
-        $created = $new ? BM_ROLES_CREES[$role][0] : null;
+    $folders = $s->dossiers(); $before = array_column($folders, 'brut');
+    if ($action === 'effacer' && !in_array(array_column($folders, 'role', 'brut')[$folder] ?? null, ['trash', 'junk'], true)) { return bmErreur(409, 'On n’efface que depuis la corbeille ou les indésirables.'); }
+    $role = ['archiver' => 'archive', 'corbeille' => 'trash', 'spam' => 'junk'][$action] ?? null;
+    if ($action === 'reception') { $to = 'INBOX'; } elseif ($role !== null) { [$to] = bmDossierRole($s, $role); }
+    elseif ($action === 'deplacer') { $to = $new !== '' ? $s->creerDossier($new) : bmDossierDemande($s, $to); } else { $to = null; }
+    if ($to === $folder) { return bmErreur(409, 'Ces e-mails y sont déjà.'); }
+
+    $s->ouvrirDossier($folder);
+    if ($all !== null) {
+        $uids = array_slice(array_values(array_filter(bmChoisis($s, $c, $folder, bmTexteDe($all, 'q'), $kind), static fn ($u) => $u <= $last)), 0, BM_GESTE_MAX);
+        if (!$uids) { return bmErreur(409, 'Ces e-mails ne sont plus là.'); }
     }
-    return ['ok' => true, 'n' => count($uids), 'cree' => $created];
+    $moved = null;
+    if ($to !== null) { $moved = $s->deplacer($uids, $to); }
+    elseif ($action === 'effacer') { $s->effacer($uids); }
+    else { $s->drapeaux($uids, $action === 'lu' ? '+' : '-', '\\Seen'); }
+    return ['ok' => true, 'n' => count($uids), 'vers' => $to, 'uids' => $moved,
+        'cree' => $to !== null && !in_array($to, $before, true) ? ($role !== null ? BM_ROLES_CREES[$role][0] : $new) : null];
 }

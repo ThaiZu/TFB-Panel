@@ -65,7 +65,7 @@ ShopDashboard::$mailbox = static fn () => $box;
 putenv('PANEL_MAILBOX_KEY=' . base64_encode(str_repeat('k', 32)));
 $ask = static function (string $path, array $input = [], string $method = 'GET') use ($client): array {
     http_response_code(200); $_GET = $method === 'GET' ? $input : []; ShopDashboard::open($client, 3, 7, $method === 'GET' ? [] : $input);
-    return [http_response_code() , ShopDashboard::handle($method, '/dashboard/boite' . $path)];
+    $data = ShopDashboard::handle($method, '/dashboard/boite' . $path); return [http_response_code(), $data];
 };
 $check(!empty($ask('/ouvrir', ['adresse' => 'shop@example.be', 'motDePasse' => 'x'], 'POST')[1]['ok']), 'Open');
 $zero = ['personnes' => 0, 'commandes' => 0, 'factures' => 0, 'notifications' => 0, 'pubs' => 0];

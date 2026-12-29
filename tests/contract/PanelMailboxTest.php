@@ -136,12 +136,12 @@ $ask('GET', '/messages'); ShopDashboard::$mailbox = $kept; ini_set('display_erro
 $check($during === '0', 'Warnings go to the log, not into the answer');
 
 // 4. Filing away.
-foreach (['effacer', 'deplacer', 'suivi', '', 'DELETE'] as $action) { $box->calls = []; $check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => $action])[0] === 422 && $box->count('drapeaux') + $box->count('deplacer') === 0, "Not a gesture of the Panel: $action"); }
-$check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [], 'action' => 'lu'])[0] === 422 && $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => range(1, 201), 'action' => 'lu'])[0] === 422, 'None, or too many');
+foreach (['suivi', '', 'DELETE'] as $action) { $box->calls = []; $check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => $action])[0] === 422 && $box->count('drapeaux') + $box->count('deplacer') === 0, "Not a gesture of the Panel: $action"); }
+$check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [], 'action' => 'lu'])[0] === 422 && $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => range(1, 3001), 'action' => 'lu'])[0] === 422, 'None, or too many');
 $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => 'nonlu']); $check($box->folders['INBOX']['mails'][9]['flags'] === [], 'Unread again');
 $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => ['9'], 'action' => 'lu']); $check($box->folders['INBOX']['mails'][9]['flags'] === ['\Seen'], 'Read');
 [$code, $d] = $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => 'archiver']);
-$check($code === 200 && $d === ['ok' => true, 'n' => 1, 'cree' => 'Archive'] && count($box->folders['INBOX.Archive']['mails']) === 1, 'Archived, in a folder created next to « Sent »: ' . json_encode($d));
+$check($code === 200 && $d === ['ok' => true, 'n' => 1, 'vers' => 'INBOX.Archive', 'uids' => [1], 'cree' => 'Archive'] && count($box->folders['INBOX.Archive']['mails']) === 1, 'Archived, in a folder created next to « Sent »: ' . json_encode($d));
 [$code, $d] = $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [5], 'action' => 'archiver']);
 $check($d['cree'] === null && $box->count('creerDossier') === 1 && $box->folders['INBOX']['mails'] === [], 'The folder is created once');
 $check($ask('POST', '/geste', ['dossier' => 'INBOX.Archive', 'uids' => [1, 2], 'action' => 'archiver'])[0] === 409, 'Already there');

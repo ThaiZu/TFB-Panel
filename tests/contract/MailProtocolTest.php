@@ -159,6 +159,16 @@ $mail = $imap->lire([7], 'UID FLAGS BODY.PEEK[]')[7];
 $check(str_ends_with($mail['BODY[]'], "A7 OK not the end\r\n") && $mail['FLAGS'] === ['\Seen'], 'An e-mail comes back byte for byte');
 $sent(); $imap->deplacer([7], 'INBOX.Trash'); $commands = implode('', $sent());
 $check(str_contains($commands, 'UID COPY 7 INBOX.Trash') && str_contains($commands, '\Deleted') && !str_contains($commands, 'EXPUNGE'), 'Without UIDPLUS nothing is erased for good');
+$sent(); $imap->effacer([7]); $commands = implode('', $sent()); $check(str_contains($commands, '\Deleted') && !str_contains($commands, 'EXPUNGE'), 'nor by us: the others marked by another program would go too');
+$check($imap->deplacer([7], 'INBOX.Trash') === null, 'Without the new numbers, no way back');
+$check($imap->recents(['UNDELETED']) === [7], 'A server that does not sort: by number');
+unset($imap);
+$imap = BmImap::ouvrir($start('imap-server.php', $work . '/sort.log', 'sort'), 'a@b.be', 'good'); $imap->ouvrirDossier('INBOX');
+$check($imap->recents(['UNDELETED']) === [9, 12, 7] && str_contains((string) file_get_contents($work . '/sort.log'), 'UID SORT (REVERSE ARRIVAL REVERSE DATE) UTF-8 UNDELETED'), 'The latest first, by the time it came'); unset($imap);
+foreach (['uidplus' => 'COPY', 'move' => 'MOVE'] as $mode => $verb) {
+    $imap = BmImap::ouvrir($start('imap-server.php', $work . "/$mode.log", $mode), 'a@b.be', 'good'); $imap->ouvrirDossier('INBOX');
+    $check($imap->deplacer([7, 9, 10], 'INBOX.Trash') === [41, 42, 45], "The new numbers of what was moved ($verb)");
+}
 unset($imap);
 $named = BmImap::ouvrir($start('imap-server.php', $work . '/roles.log', 'roles'), 'a@b.be', 'good')->dossiers();
 $check(array_column($named, 'role', 'nom') === ['Sent 2019' => null, 'Archives 2020' => null, 'Archives' => 'archive', 'Sent' => null, 'Verzonden' => 'sent'], 'The announced role, then the plainest name: ' . json_encode($named));
