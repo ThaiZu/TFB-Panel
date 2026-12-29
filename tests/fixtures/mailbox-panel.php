@@ -34,6 +34,7 @@ final class ExampleApi extends App\User\Core\ApiClient
         $invoice = ['id' => 12, 'id_shop' => 3, 'invoice_number' => 'HA-2026-12', 'invoice_value' => 48, 'consignee_name' => 'Voisin SRL', 'consignee_tax_number' => 'BE0123456789', 'is_b2b_client' => 1, 'invoiced_date' => date('Y') . '-01-02'];
         $answer = match (true) {
             $endpoint === '/shops/3' => ['id' => 3, 'name' => 'Atelier by Max - Halle', 'email' => 'halle@example.be'],
+            $endpoint === '/panel/shops/3/webshop-mail-settings' => ['enabled' => 1, 'configured' => true, 'from_email' => 'halle@example.be', 'updated_at' => '2026-12-01'],
             str_starts_with($endpoint, '/shops/3/offers?') => array_values($offers),
             preg_match('~^/offers/(\d+)\?~', $endpoint, $m) === 1 => $offers[(int) $m[1]] ?? null,
             str_starts_with($endpoint, '/invoices/12?') => $invoice,

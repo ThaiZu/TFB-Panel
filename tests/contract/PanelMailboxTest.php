@@ -59,7 +59,7 @@ $routes = [['GET', '/messages'], ['GET', '/message'], ['GET', '/piece'], ['POST'
 $listen = static function (): array { $s = stream_socket_server('tcp://127.0.0.1:0'); return [$s, '127.0.0.1:' . substr(strrchr(stream_socket_get_name($s, false), ':'), 1)]; };
 [$up, $upName] = $listen(); [$down, $downName] = $listen(); fclose($down);
 putenv("PANEL_MAILBOX_IMAP=$upName:aucune"); putenv("PANEL_MAILBOX_SMTP=$downName:aucune");
-$key(null); $check($ask('GET', '/service') === [200, ['lecture' => ['serveur' => $upName, 'ok' => true], 'envoi' => ['serveur' => $downName, 'ok' => false], 'cle' => false]], 'What answers, what does not, no key');
+$key(null); $check($ask('GET', '/service') === [200, ['lecture' => ['serveur' => $upName, 'ok' => true], 'envoi' => ['serveur' => $downName, 'ok' => false], 'cle' => false, 'confirmations' => ['ok' => null, 'adresse' => '']]], 'What answers, what does not, no key');
 $key(base64_encode(str_repeat('k', 32))); $check($ask('GET', '/service')[1]['cle'] === true, 'The key is there, never shown');
 $check($ask('GET', '/service', [], 3, null)[0] === 403 && $ask('POST', '/service')[0] !== 200, 'For an account of the shop, to read only');
 fclose($up); putenv('PANEL_MAILBOX_IMAP'); putenv('PANEL_MAILBOX_SMTP');
@@ -136,12 +136,12 @@ $ask('GET', '/messages'); ShopDashboard::$mailbox = $kept; ini_set('display_erro
 $check($during === '0', 'Warnings go to the log, not into the answer');
 
 // 4. Filing away.
-foreach (['effacer', 'deplacer', 'suivi', '', 'DELETE'] as $action) { $box->calls = []; $check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => $action])[0] === 422 && $box->count('drapeaux') + $box->count('deplacer') === 0, "Not a gesture of the Panel: $action"); }
-$check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [], 'action' => 'lu'])[0] === 422 && $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => range(1, 201), 'action' => 'lu'])[0] === 422, 'None, or too many');
+foreach (['suivi', '', 'DELETE'] as $action) { $box->calls = []; $check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => $action])[0] === 422 && $box->count('drapeaux') + $box->count('deplacer') === 0, "Not a gesture of the Panel: $action"); }
+$check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [], 'action' => 'lu'])[0] === 422 && $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => range(1, 3001), 'action' => 'lu'])[0] === 422, 'None, or too many');
 $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => 'nonlu']); $check($box->folders['INBOX']['mails'][9]['flags'] === [], 'Unread again');
 $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => ['9'], 'action' => 'lu']); $check($box->folders['INBOX']['mails'][9]['flags'] === ['\Seen'], 'Read');
 [$code, $d] = $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => 'archiver']);
-$check($code === 200 && $d === ['ok' => true, 'n' => 1, 'cree' => 'Archive'] && count($box->folders['INBOX.Archive']['mails']) === 1, 'Archived, in a folder created next to « Sent »: ' . json_encode($d));
+$check($code === 200 && $d === ['ok' => true, 'n' => 1, 'vers' => 'INBOX.Archive', 'uids' => [1], 'cree' => 'Archive'] && count($box->folders['INBOX.Archive']['mails']) === 1, 'Archived, in a folder created next to « Sent »: ' . json_encode($d));
 [$code, $d] = $ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [5], 'action' => 'archiver']);
 $check($d['cree'] === null && $box->count('creerDossier') === 1 && $box->folders['INBOX']['mails'] === [], 'The folder is created once');
 $check($ask('POST', '/geste', ['dossier' => 'INBOX.Archive', 'uids' => [1, 2], 'action' => 'archiver'])[0] === 409, 'Already there');

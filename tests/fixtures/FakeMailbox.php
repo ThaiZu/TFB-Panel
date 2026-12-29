@@ -3,6 +3,9 @@
 final class FakeMailbox
 {
     public string $separateur = '.';
+    public int $validite = 1;
+    /** E-mails about which every reading adds a line of flags alone, as a server may. */
+    public array $aside = [];
     public array $calls = [];
     public ?Throwable $fails = null;
     /** Name of a method that fails with $fails; empty: all of them. */
@@ -31,7 +34,13 @@ final class FakeMailbox
         return ['total' => count($mails), 'nonLus' => count(array_filter($mails, static fn ($m) => !in_array('\Seen', $m['flags'], true)))];
     }
     public function ouvrirDossier(string $raw): void { $this->called('ouvrirDossier', $raw); $this->open = $raw; }
-    public function chercher(array $criteria): array { $this->called('chercher', $criteria); return array_keys($this->folders[$this->open]['mails']); }
+    public function chercher(array $criteria): array 
+    {
+        $this->called('chercher', $criteria);
+        $mails = $this->folders[$this->open]['mails'];
+        return array_keys(str_contains($criteria[0], 'UNSEEN') ? array_filter($mails, static fn ($m) => !in_array('\Seen', $m['flags'], true)) : $mails);
+    }
+    public function recents(array $criteria): array { return array_reverse($this->chercher($criteria)); }
     public function lire(array $uids, string $items): array
     {
         $this->called('lire', $uids, $items);
@@ -43,6 +52,7 @@ final class FakeMailbox
                 'BODYSTRUCTURE' => $m['structure'] ?? ['TEXT', 'PLAIN'], 'BODY[HEADER]' => explode("\r\n\r\n", $m['raw'], 2)[0] . "\r\n\r\n"];
             if (str_contains($items, 'BODY.PEEK[]')) $out[$uid]['BODY[]'] = $m['raw'];
         }
+        foreach ($this->aside as $uid) $out[$uid] ??= ['UID' => (string) $uid, 'FLAGS' => ['\Seen']];
         return $out;
     }
     public function drapeaux(array $uids, string $op, string $flags): void
@@ -55,10 +65,21 @@ final class FakeMailbox
             unset($kept);
         }
     }
-    public function deplacer(array $uids, string $to): void
+    public function deplacer(array $uids, string $to): ?array
     {
         $this->called('deplacer', $uids, $to);
-        foreach ($uids as $uid) { $this->folders[$to]['mails'][] = $this->folders[$this->open]['mails'][$uid]; unset($this->folders[$this->open]['mails'][$uid]); }
+        $new = [];
+        foreach ($uids as $uid) {
+            if (!isset($this->folders[$this->open]['mails'][$uid])) continue;
+            $new[] = $n = max([0, ...array_keys($this->folders[$to]['mails'])]) + 1;
+            $this->folders[$to]['mails'][$n] = $this->folders[$this->open]['mails'][$uid]; unset($this->folders[$this->open]['mails'][$uid]);
+        }
+        return $new;
+    }
+    public function effacer(array $uids): void
+    {
+        $this->called('effacer', $uids);
+        foreach ($uids as $uid) unset($this->folders[$this->open]['mails'][$uid]);
     }
     public function creerDossier(string $name, ?string $use = null, ?string $parent = null): string
     {

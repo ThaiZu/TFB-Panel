@@ -27,7 +27,7 @@ while ($line = @stream_socket_accept($server, -1)) {
         if (str_starts_with($rest, 'LOGIN')) {
             if (str_ends_with($rest, 'wrong')) { $say("$tag NO [AUTHENTICATIONFAILED] no wrong"); continue; }
             if (str_ends_with($rest, 'down')) { $say("$tag NO [UNAVAILABLE] later"); continue; }
-            $say("$tag OK [CAPABILITY IMAP4rev1] in");
+            $say("$tag OK [CAPABILITY IMAP4rev1" . (['uidplus' => ' UIDPLUS', 'move' => ' UIDPLUS MOVE', 'sort' => ' SORT'][$mode] ?? '') . "] in");
             // Closed with a command still unread: the other side sees a reset.
             if ($mode === 'reset') { $read = [$line]; $none = null; stream_select($read, $none, $none, 5); break; }
         } elseif (str_starts_with($rest, 'LIST') && $mode === 'roles') {
@@ -36,10 +36,16 @@ while ($line = @stream_socket_accept($server, -1)) {
             $say("* LIST (\\HasNoChildren) \".\" INBOX\r\n* LIST () \".\" \"INBOX.Envoy&AOk-s\"\r\n* LIST () \".\" INBOX.Trash\r\n* LIST (\\Noselect) \".\" INBOX.x\r\n$tag OK");
         } elseif (str_starts_with($rest, 'SELECT')) {
             $say("* 1 EXISTS\r\n* OK [UIDVALIDITY 5] ok\r\n$tag OK [READ-WRITE] ok");
+        } elseif (str_starts_with($rest, 'UID SORT')) {
+            $say("* SORT 9 12 7\r\n$tag OK");
+        } elseif (str_starts_with($rest, 'UID COPY') && $mode === 'uidplus') {
+            $say("$tag OK [COPYUID 5 7,9:10 41:42,45] done");
+        } elseif (str_starts_with($rest, 'UID MOVE')) {
+            $say("* OK [COPYUID 5 7,9:10 41:42,45] moved\r\n* 1 EXPUNGE\r\n$tag OK done");
         } elseif (str_starts_with($rest, 'UID SEARCH')) {
             $say("* SEARCH 7\r\n$tag OK");
         } elseif (str_starts_with($rest, 'UID FETCH')) {
-            $say('* 1 FETCH (UID 7 FLAGS (\Seen) BODY[] {' . strlen($mail) . "}\r\n" . $mail . ")\r\n$tag OK");
+            $say('* 1 FETCH (UID 7 FLAGS (\Seen) BODY[] {' . strlen($mail) . "}\r\n" . $mail . ")\r\n" . ($mode === 'aside' ? "* 1 FETCH (UID 7 FLAGS ())\r\n" : '') . "$tag OK");
         } else {
             $say("$tag OK");
         }

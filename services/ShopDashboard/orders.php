@@ -54,6 +54,22 @@ function pcoClientNom(array $cl): string
     return trim($p . ' ' . $ini) ?: 'Client';
 }
 
+/** Pourquoi une confirmation n'est pas partie : les codes de TF Buddy, en clair. Tout autre texte reste dehors (il peut porter un accès). */
+const PCO_CONF_RAISONS = ['recipient_refused' => 'l’adresse du client est refusée', 'mailbox_refused' => 'le mot de passe de la boîte du webshop est refusé',
+    'mailbox_off' => 'la boîte du webshop n’est pas réglée', 'server_unreachable' => 'le serveur mail ne répond pas'];
+
+/** L'e-mail de confirmation d'une commande du webshop (docs/integrations/order-confirmation-email-api.md) ; null tant que TF Buddy ne le dit pas. */
+function pcoConfirmation(mixed $c): ?array
+{
+    if (!is_array($c)) { return null; }
+    $etat = ['sent' => 'envoyee', 'pending' => 'attente', 'failed' => 'echec', 'none' => 'aucune'][pclTexte($c['status'] ?? '')] ?? null;
+    if ($etat === null) { return null; }
+    $le = pclTexte($c['sent_at'] ?? '');
+    $t = preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/D', $le) ? strtotime($le) : false;
+    return ['etat' => $etat, 'a' => pclTexte($c['to'] ?? '') ?: null, 'le' => $t === false ? null : (new \DateTimeImmutable('@' . $t))->setTimezone(new \DateTimeZone('Europe/Brussels'))->format('Y-m-d H:i'),
+        'raison' => $etat === 'echec' ? PCO_CONF_RAISONS[pclTexte($c['last_error'] ?? '')] ?? null : null, 'renvoyer' => ($c['can_resend'] ?? null) === true];
+}
+
 /** Une commande du panel, pour l'écran ; null si elle n'a pas d'heure ou est annulée. `$now` : « AAAA-MM-JJ HH:MM ». */
 function pcoNormaliser(array $c, string $now): ?array
 {
@@ -76,7 +92,7 @@ function pcoNormaliser(array $c, string $now): ?array
         // l'encaissement, des heures après la livraison, ne dit pas quand elle est partie (Gosselies, 13/11 : 07:30 → 11:41).
         'fait' => $statut === 'remise' && preg_match('/^\d{2}:\d{2}$/', substr($fait, 11, 5)) && substr($fait, 0, 10) === $jour
             && abs(pcoMin(substr($fait, 11, 5)) - pcoMin($heure)) <= 90 ? substr($fait, 11, 5) : null,
-        'paiement' => pcoPaiement($c)];
+        'paiement' => pcoPaiement($c), 'confirmation' => !empty($c['is_webshop']) ? pcoConfirmation($c['confirmation_email'] ?? null) : null];
 }
 
 /** La tournée roule-t-elle ce jour-là ? (`jours` : les jours ISO, « 12345 » du lundi au vendredi) */
@@ -400,6 +416,21 @@ function wr_commandes_affecter(): array
     return $r;
 }
 
+/** POST /dashboard/commandes/confirmation {commande} — renvoie au client l'e-mail de confirmation de sa commande du webshop. */
+function wr_commandes_confirmation(): array
+{
+    $b = body(); $shop = pcoShop($b); $cmd = (int) ($b['commande'] ?? 0);
+    if ($cmd <= 0) { return pcoErreur(422, 'commande manquante'); }
+    [$ok, $r] = tfaEcrireMagasin('POST', '/panel/shops/' . $shop . '/franchise/orders/' . $cmd . '/confirmation-email', []);
+    $c = is_array($r['corps'] ?? null) ? $r['corps'] : [];
+    if (!$ok) {
+        if ((int) $r['code'] !== 429) { return tfaEchecMagasin($r, 'l’envoi de la confirmation'); }
+        $n = (int) (is_numeric($c['retry_after'] ?? null) ? $c['retry_after'] : 0);
+        return pcoErreur(429, 'La confirmation vient de partir : attendez ' . ($n > 0 ? $n . ' secondes' : 'un moment') . ' avant de la renvoyer.');
+    }
+    return ['ok' => true, 'confirmation' => pcoConfirmation($c['confirmation_email'] ?? null)];
+}
+
 /** Les routes de la page Commandes : la journée, la semaine et le mois, la tournée de TF Buddy d'une commande. */
 function pcoRoute(string $method, string $path): ?array
 {
@@ -407,6 +438,7 @@ function pcoRoute(string $method, string $path): ?array
     if ($method === 'GET' && $path === '/dashboard/commandes/jour') { return ep_commandes_jour(); }
     if ($method === 'GET' && $path === '/dashboard/commandes/periode') { return ep_commandes_periode(); }
     if ($method === 'POST' && $path === '/dashboard/commandes/affecter') { return wr_commandes_affecter(); }
+    if ($method === 'POST' && $path === '/dashboard/commandes/confirmation') { return wr_commandes_confirmation(); }
     http_response_code(404);
     return ['error' => 'route inconnue'];
 }

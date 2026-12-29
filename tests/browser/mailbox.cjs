@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting,selection,mishaps runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -50,11 +50,14 @@ async function servers() {
     await new Promise(done => spy.listen(0, '127.0.0.1', done)); running.push({ kill: () => spy.close(), log: '' });
     const web = await free(), nobody = +execFileSync('id', ['-u', 'nobody']), group = +execFileSync('id', ['-g', 'nobody']);
     const boxes = path.join(dir, 'mail');
-    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].map(name => path.join(boxes, name + '@example.be'))) {
+    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o'].map(name => path.join(boxes, name + '@example.be'))) {
     const mails = path.basename(box)[0] === 'e' ? HOSTILE.map(m => m.replace(/SPY/g, spy.address().port).replace(/PANEL/g, web)) : INBOX;
     for (const d of ['', 'cur', 'new', 'tmp', '.Sent', '.Sent/cur', '.Sent/new', '.Sent/tmp', '.Trash', '.Trash/cur', '.Trash/new', '.Trash/tmp', ...({ c: ['.Drafts', '.Archive', '.Junk'], d: ['.Fournisseurs'] }[path.basename(box)[0]] || []).flatMap(f => ['', '/cur', '/new', '/tmp'].map(x => f + x))]) { fs.mkdirSync(path.join(box, d), { recursive: true }); }
     // The newest one is delivered last; the fifty old ones were read.
-    mails.slice().reverse().forEach((raw, i) => { fs.writeFileSync(path.join(box, i < 50 ? 'cur' : 'new', String(1700000000 + i) + '.M' + i + '.test' + (i < 50 ? ':2,S' : '')), raw); });
+    mails.slice().reverse().forEach((raw, i) => {
+        const file = path.join(box, i < 50 ? 'cur' : 'new', String(1700000000 + i) + '.M' + i + '.test' + (i < 50 ? ':2,S' : '')), came = new Date(raw.match(/^Date: (.+)$/m)[1]);
+        fs.writeFileSync(file, raw); fs.utimesSync(file, came, came);
+    });
     fs.writeFileSync(path.join(box, '.Sent/maildirfolder'), ''); fs.writeFileSync(path.join(box, '.Trash/maildirfolder'), '');
     }
     execFileSync('chown', ['-R', `${nobody}:${group}`, boxes]);
@@ -89,6 +92,12 @@ namespace inbox {
   mailbox Trash {
     special_use = \\Trash
     auto = subscribe
+  }
+}
+# After a wrong password Dovecot makes the whole address wait 2, 4, 8 s: here all the scenarios share one address.
+service anvil {
+  unix_listener anvil-auth-penalty {
+    mode = 0
   }
 }
 service imap-login {
@@ -166,7 +175,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
         const lines = () => page.locator('.bal-ligne').count();
         equal(await page.locator('.bal-dossiers button').evaluateAll(L => L.map(b => b.querySelector('span').textContent)), ['Réception', 'Envoyés', 'Corbeille'], 'The folders');
         check((await page.innerText('.bal-dossiers .is-on')).startsWith('Réception') && (await page.innerText('.bal-dossiers .is-on')).includes('5'), 'Five unread');
-        equal(await lines(), 50, 'Fifty e-mails on a page'); equal(await left(page, '.bal-ligne'), await left(page, '.bal-lignes'), 'The lines start at the edge of the list');
+        equal(await lines(), 50, 'Fifty e-mails on a page'); equal(await left(page, '.bal-lignes li'), await left(page, '.bal-lignes'), 'The lines start at the edge of the list');
         check(await page.evaluate(() => { const box = s => document.querySelector(s).getBoundingClientRect(), a = box('.bal-tete .btn--primary'), b = box('.bal-dossiers'); return Math.abs((a.top + a.bottom - b.top - b.bottom) / 2) < 2 && b.left > a.right && document.querySelectorAll('.bal-dossiers button>svg').length === 3; }), 'The folders are a menu beside « Écrire », each with its picture');
         equal(await page.locator('.bal-dossiers .is-on').evaluate(e => getComputedStyle(e).backgroundColor), 'rgb(242, 201, 160)', 'The same menu as the one of the orders');
         check((await page.innerText('.bal-ligne >> nth=0')).includes('Gâteau pour 20 personnes samedi'), 'The latest first');
@@ -319,7 +328,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const { page, context } = await open(at.silent, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'i');
             await slow(page, 'message', 600); await page.click('.bal-ligne >> nth=0'); await page.click('text="Écrire"'); await page.fill('[name=a]', 'x@example.be'); await page.focus('[name=texte]'); await page.keyboard.type('Un');
             await page.waitForTimeout(900); await page.keyboard.type(' mot'); equal([await focus(page), await page.inputValue('[name=texte]')], ['texte', 'Un mot'], 'An e-mail that arrives leaves the one being written');
-            await page.unroute(() => true).catch(() => {}); await page.unrouteAll({ behavior: 'ignoreErrors' });
+            await page.unrouteAll(); await page.unrouteAll({ behavior: 'ignoreErrors' });
             await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-texte'); await slow(page, 'geste', 600); await page.click('text="Archiver"'); await page.click('text="Reprendre l’e-mail en cours"'); await page.keyboard.type('Et ');
             await note(page); await page.keyboard.type('un'); equal([await focus(page), await page.locator('.bal-ecrire').count()], ['texte', 1], 'Nor does an e-mail that is filed away'); equal(await page.locator('.bal-ligne').first().innerText().then(t => t.includes('Gâteau')), false, 'It left the list');
             await page.unrouteAll({ behavior: 'ignoreErrors' }); await slow(page, 'envoyer', 700); await page.click('text="Envoyer"'); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-lire');
@@ -347,20 +356,109 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
         const service = async () => {
             const { page, context, errors, shot } = await open(at.preview.replace('/mailbox', '/settings/mailbox'), 1440, 900); await page.waitForSelector('.bal-etapes');
             await page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
-            equal(await steps(page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Ne répond pas', 'Clé du serveur : Manque', 'Boîte du magasin : À ouvrir'], 'Each step with its real state');
+            equal(await steps(page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Ne répond pas', 'Clé du serveur : Manque', 'Boîte du magasin : À ouvrir', 'Confirmations du webshop : Actives'], 'Each step with its real state');
             equal(await page.locator('[name=motDePasse]').count(), 0, 'No password is asked before the key'); check((await page.innerText('.bal-service')).includes('127.0.0.1:1'), 'The address to open is named'); await shot('service-sans-cle');
             equal(errors, [], 'No error without the key'); await context.close();
             const b = await open(at.own.replace('/mailbox', '/settings/mailbox'), 1440, 900); await b.page.waitForSelector('[name=motDePasse]'); equal(await focus(b.page), 'motDePasse', 'The steps do not take the focus');
             await b.page.fill('[name=adresse]', 'k@example.be'); await b.page.fill('[name=motDePasse]', PASSWORD); await b.page.keyboard.press('Enter'); await b.page.waitForSelector('text="Lire les e-mails"');
             await b.page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
-            equal(await steps(b.page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Joignable', 'Clé du serveur : Posée', 'Boîte du magasin : Ouverte'], 'All in service'); await b.shot('service-ouverte');
+            equal(await steps(b.page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Joignable', 'Clé du serveur : Posée', 'Boîte du magasin : Ouverte', 'Confirmations du webshop : Actives'], 'All in service'); check((await b.page.getAttribute('.bal-etapes a', 'href')).endsWith('/webshop/settings#ws-mail'), 'Where the webshop has its own mailbox'); await b.shot('service-ouverte');
             await b.page.click('text="M’envoyer un e-mail d’essai"'); await b.page.waitForFunction(() => /Envoyé à/.test(document.querySelector('.bal-service [role=status]').textContent));
             equal(await b.page.innerText('.bal-service [role=status]'), 'Envoyé à k@example.be. Il arrive dans « Lire les e-mails ».', 'It says where it went');
             const sent = fs.readdirSync(path.join(dir, 'own')).map(f => fs.readFileSync(path.join(dir, 'own', f), 'utf8')); check(sent.length === 1 && /To:.*k@example\.be/.test(sent[0]), 'One e-mail, to oneself');
             equal(b.errors, [], 'No error in service'); await b.context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service };
-        if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.message).slice(0, 700))); } } else
+        // 14. The sorting: one tile for each kind, above the inbox only.
+        const sorting = async () => {
+            const { page, context, errors, shot } = await open(at.url, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'l');
+            const tiles = () => page.locator('.bal-tri button').evaluateAll(L => L.map(b => b.innerText.replace(/\s+/g, ' ').replace(' non lus', '').trim())), subjects = () => page.locator('.bal-ligne .bal-objet').allInnerTexts(), count = n => page.waitForFunction(k => document.querySelectorAll('.bal-ligne').length === k, n);
+            const counted = t => page.waitForFunction(x => [...document.querySelectorAll('.bal-tri button')].some(b => b.innerText.replace(/\s+/g, ' ').replace(' non lus', '').trim() === x), t);
+            await counted('Factures 2'); equal(await tiles(), ['Tous 5', 'Personnes 3', 'Commandes 0', 'Factures 2', 'Notifications 0', 'Publicités 0'], 'The unread of each kind');
+            const sizes = await page.locator('.bal-tri button').evaluateAll(L => L.map(b => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height), b.scrollWidth > b.clientWidth])); check(sizes.every(x => Math.abs(x[0] - sizes[0][0]) <= 1 && x[1] === sizes[0][1] && !x[2]), 'Equal tiles, nothing cut: ' + JSON.stringify(sizes)); await shot('tri-tous');
+            await page.click('.bal-tri >> [data-genre=factures]'); await count(2); equal(await subjects(), ['Votre facture de décembre', LONG], 'The invoices alone'); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Factures', 'The tile says so'); equal(await page.evaluate(() => document.activeElement.dataset.genre), 'factures', 'The focus stays on it');
+            await page.click('.bal-ligne'); await page.waitForSelector('.bal-lire h2'); await counted('Factures 1'); equal((await tiles())[0], 'Tous 4', 'Read: one less, there and in all'); await shot('tri-factures');
+            await page.click('text="Marquer non lu"'); await counted('Factures 2');
+            await page.click('.bal-tri >> [data-genre=pubs]'); await count(50); check((await subjects()).every(t => t.startsWith('Nouvelles')), 'The advertising alone, the read ones too');
+            await page.fill('[name=q]', 'Nouvelles 7'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length < 20 && document.querySelectorAll('.bal-ligne').length); check((await subjects()).every(t => t.startsWith('Nouvelles 7')), 'A search stays in the kind'); await page.fill('[name=q]', ''); await count(50);
+            await page.click('.bal-tri >> [data-genre=commandes]'); await page.waitForSelector('.bal-lignes .bal-vide >> text="Aucun e-mail ici."'); checks++;
+            await page.click('.bal-dossiers >> text="Envoyés"'); equal(await page.locator('.bal-tri [data-genre]').count(), 0, 'Only above the inbox'); await page.click('.bal-dossiers >> text="Réception"'); await count(50); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Tous', 'Back on all');
+            for (const [w, h] of [[1920, 1080], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); equal(await flat(page), 0, 'No sideways scroll at ' + w); equal(await page.locator('.bal-tri button').evaluateAll(L => L.filter(b => b.scrollWidth > b.clientWidth).length), 0, 'Nothing cut at ' + w); }
+            await shot('tri-390');
+            // The figures come late, in the middle of a click: the click is not lost.
+            await page.setViewportSize({ width: 1440, height: 900 }); await slow(page, 'tri', 1500);
+            for (const [what, sel, done] of [['an e-mail', '.bal-ligne >> nth=3', '.bal-lire h2'], ['a tile', '.bal-tri [data-genre=factures]', '.bal-tri [data-genre=factures][aria-pressed=true]']]) {
+                const answer = page.waitForResponse(r => r.url().includes('/boite/tri')); await page.reload(); await page.waitForSelector('.bal-ligne'); await page.hover(sel); await page.mouse.down(); await answer; await page.waitForTimeout(150); await page.mouse.up();
+                check(await page.waitForSelector(done, { timeout: 2000 }).then(() => true, () => false), 'The click on ' + what + ' is not lost');
+            }
+            equal(errors, [], 'No error in the sorting'); await context.close();
+        };
+        // 15. Several e-mails at once.
+        const selection = async () => {
+            const { page, context, errors, shot } = await open(at.url, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'm');
+            const count = n => page.waitForFunction(k => document.querySelectorAll('.bal-ligne').length === k, n), chosen = () => page.innerText('.bal-choisir label').then(t => t.trim()), tile = a => page.locator(`.bal-tri [data-lot=${a}]`), kinds = () => page.locator('.bal-tri [data-genre]').count(), box = n => page.locator('.bal-lignes [data-coche]').nth(n), told = t => page.waitForFunction(x => document.querySelector('.bal-note').textContent === x, t), folder = async (name, n) => { await page.click(`.bal-dossiers >> text="${name}"`); await count(n); };
+            const top = () => page.locator('.bal-ligne').first().evaluate(e => Math.round(e.getBoundingClientRect().top)), before = await top();
+            await box(0).click(); await box(3).click({ modifiers: ['Shift'] }); equal(await chosen(), '4 choisis', 'From one to the other with Shift'); equal(await top(), before, 'The list does not move under the hand'); await shot('choix');
+            equal(await page.locator('.bal-tri [data-lot]').allInnerTexts(), ['Archiver', 'Corbeille', 'Spam', 'Lu', 'Non lu', 'Déplacer'], 'What can be done with them'); equal(await page.locator('.bal-lire').count(), 0, 'Choosing opens nothing');
+            await box(1).click(); equal(await chosen(), '3 choisis', 'One less'); await page.keyboard.press('Escape'); equal([await chosen(), await kinds()], ['Tout choisir', 6], 'Escape: none, and the sorting is back');
+            // Spam, then taken back.
+            const first = await page.innerText('.bal-ligne >> nth=0 >> .bal-objet'); await box(0).click(); await box(1).click(); await tile('spam').click(); await told('2 e-mails mis dans les indésirables.'); check(await page.innerText('.bal-ligne >> nth=0 >> .bal-objet') !== first, 'They left the list'); await shot('annuler');
+            await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await page.waitForFunction(t => document.querySelector('.bal-ligne .bal-objet').textContent === t, first); checks++;
+            await box(0).click(); await tile('spam').click(); await told('Mis dans les indésirables.'); await folder('Indésirables', 1); equal(await tile('reception').innerText(), 'Pas un spam', 'In the unwanted ones'); check(await tile('reception').isDisabled(), 'Nothing chosen, nothing to press'); await box(0).click(); await tile('reception').click(); await told('Remis en réception.'); await folder('Réception', 50);
+            // An old one comes back to its place, not on top.
+            await page.click('text="Suivants ›"'); await count(5); await page.click('.bal-choisir input'); await tile('spam').click(); await told('5 e-mails mis dans les indésirables.'); await count(50); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await page.waitForSelector('text="Suivants ›"'); equal(await page.innerText('.bal-ligne >> nth=2 >> .bal-objet'), 'Votre facture de décembre', 'The old ones are not on top');
+            // To a new folder, from the keyboard.
+            await box(0).click(); await tile('deplacer').click(); await page.selectOption('.bal-tri [name=vers]', '+'); await page.fill('.bal-tri [name=nouveau]', 'Clients'); await shot('deplacer'); await page.keyboard.press('Enter'); await told('Déplacé, dans un nouveau dossier.'); await page.waitForSelector('.bal-dossiers select[name=dossier] >> text=Clients', { state: 'attached' }); checks++;
+            // All of a kind, beyond the page.
+            await page.click('.bal-tri [data-genre=""]'); await page.click('.bal-choisir input'); equal(await chosen(), '50 choisis', 'The page'); await page.click('.bal-choisir >> text="Choisir les 54"'); equal(await chosen(), '54 choisis', 'All of them'); await tile('lu').click(); await page.waitForFunction(() => !document.querySelector('.bal-ligne.is-neuf')); await page.waitForFunction(() => /^Tous\s*0/.test(document.querySelector('.bal-tri [data-genre=""]').innerText)); checks++;
+            await page.click('.bal-tri [data-genre=pubs]'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50 && [...document.querySelectorAll('.bal-objet')].every(e => e.textContent.startsWith('Nouvelles')));
+            await page.click('.bal-choisir input'); await tile('corbeille').click(); await told('50 e-mails mis à la corbeille.'); await page.waitForSelector('.bal-lignes .bal-vide >> text="Aucun e-mail ici."'); checks++;
+            await folder('Corbeille', 50); await box(0).click(); await tile('effacer').click(); await shot('effacer'); equal(await page.innerText('.bal-tri p'), 'Effacer cet e-mail pour de bon ?', 'Asked before'); await page.click('.bal-tri >> text="Retour"'); equal(await page.locator('.bal-ligne').count(), 50, 'Not erased'); await tile('effacer').click(); await page.click('.bal-tri >> text="Effacer"'); await told('Effacé.'); await count(49); equal(await page.locator('.bal-avis button').count(), 0, 'and that has no way back');
+            // One that is open.
+            await folder('Réception', 4); await page.click('.bal-ligne >> nth=0'); await page.click('.bal-gestes >> text="Spam"'); await told('Mis dans les indésirables.'); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await count(4);
+            // One that is chosen and open, filed with its own button: it is no longer chosen.
+            await box(0).click(); await page.click('.bal-ligne >> nth=0'); await page.click('.bal-gestes >> text="Archiver"'); await page.waitForFunction(() => /^Archivé/.test(document.querySelector('.bal-note').textContent)); equal(await chosen(), 'Tout choisir', 'Filed: no longer chosen'); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await count(4);
+            // While a gesture is on its way, the shop writes: the cursor stays in the text.
+            await slow(page, 'geste', 900); await box(0).click(); await tile('nonlu').click(); await page.click('text="Écrire"'); await page.fill('[name=a]', 'marie@example.be'); await page.click('[name=texte]'); await page.keyboard.type('Bon'); await page.waitForFunction(() => document.querySelector('.bal-ligne').classList.contains('is-neuf')); await page.keyboard.type('jour a vous'); equal(await page.inputValue('[name=texte]').then(t => t.includes('Bonjour a vous')), true, 'The cursor stays in the text'); await page.fill('[name=texte]', ''); await page.fill('[name=a]', ''); await page.keyboard.press('Escape');
+            // On a phone, an e-mail opened while it is on its way out: back to the list, not an empty page.
+            await page.setViewportSize({ width: 390, height: 844 }); await box(0).click(); await tile('archiver').click(); await page.click('.bal-ligne >> nth=0'); await count(3); check(await page.locator('.bal-ligne').first().isVisible(), 'Back to the list'); await page.click('.bal-avis >> text="Annuler"'); await told('Annulé.'); await count(4);
+            await page.unroute(u => u.pathname.endsWith('/boite/geste')).catch(() => {});
+            for (const [w, h] of [[1920, 1080], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); equal(await flat(page), 0, 'No sideways scroll at ' + w); }
+            await box(0).click(); equal(await page.locator('.bal-tri button').evaluateAll(L => L.filter(b => b.scrollWidth > b.clientWidth).length), 0, 'Nothing cut on a phone'); await shot('choix-390');
+            equal(errors, [], 'No error in the selection'); await context.close();
+        };
+        // 16. What goes wrong with several e-mails, and the figures that follow by themselves.
+        const mishaps = async () => {
+            const { page, context, errors } = await open(at.url, 1440, 900); await page.clock.install(); await page.reload(); await page.waitForSelector('.bal-porte'); await enter(page, 'n');
+            const chosen = () => page.innerText('.bal-choisir label').then(t => t.trim()), box = path.join(dir, 'mail', 'n@example.be');
+            let sent = []; await page.route(u => u.pathname.endsWith('/boite/geste'), async r => { sent.push(JSON.parse(r.request().postData())); await r.fetch(); await r.abort(); });
+            await page.click('.bal-choisir input'); await page.click('.bal-choisir >> text="Choisir les 55"'); await page.click('.bal-tri [data-lot=corbeille]'); await page.waitForSelector('.bal-note.error'); await page.waitForSelector('.bal-lignes .bal-vide');
+            equal([sent.length, sent[0].tout.total], [1, 55], 'How many were shown goes with it'); check(await page.locator('.bal-choisir').isHidden(), 'The answer got lost: nothing stays chosen, and the list is read again'); await page.unrouteAll();
+            fs.writeFileSync(path.join(box, 'new', '1800000000.M1.test'), mail('Jan <jan@example.be>', 'Commande pour samedi', 'Bonjour.')); execFileSync('chown', ['-R', execFileSync('stat', ['-c', '%u:%g', box]).toString().trim(), path.join(box, 'new')]);
+            await page.clock.fastForward(181000); await page.waitForFunction(() => /^Commandes\s*1/.test(document.querySelector('.bal-tri [data-genre=commandes]').innerText)); checks++;
+            // Of all of them, one is filed alone: the others still go, and the one that is open from another page closes with them.
+            await page.click('.bal-dossiers >> text="Corbeille"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-gestes'); await page.locator('.bal-pages button').last().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length < 50);
+            const all = async () => { await page.click('.bal-choisir input'); await page.click('.bal-choisir >> text=/^Choisir les/'); };
+            await all(); equal(await chosen(), '55 choisis', 'All of the bin');
+            await page.click('.bal-tri [data-lot=deplacer]'); await page.selectOption('.bal-tri select', '+'); await page.fill('.bal-tri [name=nouveau]', 'Dupont S.A.'); await page.press('.bal-tri [name=nouveau]', 'Enter'); await page.waitForSelector('.bal-note.error'); equal([await chosen(), await page.inputValue('.bal-tri [name=nouveau]')], ['55 choisis', 'Dupont S.A.'], 'A name that is refused: only the name is to correct'); await page.keyboard.press('Escape');
+            if (await page.locator('.bal-choisir input').isChecked() === false) { await all(); }
+            await page.click('.bal-tri [data-lot=lu]'); await page.waitForFunction(() => !/\d choisi/.test(document.querySelector('.bal-choisir').innerText)); await all();
+            await page.click('.bal-ligne >> nth=1'); await page.waitForSelector('.bal-gestes >> text="Archiver"'); await page.click('.bal-gestes >> text="Archiver"'); await page.waitForFunction(() => /^54 choisis/.test(document.querySelector('.bal-choisir').innerText)); checks++;
+            await page.click('.bal-tri [data-lot=nonlu]'); await page.waitForFunction(() => !/\d choisi/.test(document.querySelector('.bal-choisir').innerText)); check(await page.locator('.bal-note.error').count() === 0, 'and the others follow');
+            await page.locator('.bal-pages button').first().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-ligne >> nth=0'); await page.waitForSelector('.bal-gestes >> text="Archiver"'); await page.locator('.bal-pages button').last().click(); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 4);
+            // The last page goes, and the answer gets lost: the page before it.
+            await page.route(u => u.pathname.endsWith('/boite/geste'), async r => { await r.fetch(); await r.abort(); }); await page.click('.bal-choisir input'); await page.click('.bal-tri [data-lot=archiver]'); await page.waitForSelector('.bal-note.error'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); checks++; await page.unrouteAll();
+            // The figures asked for first come back last: the old ones do not stay.
+            await page.click('.bal-dossiers >> text="Corbeille"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 50); await page.click('.bal-dossiers >> text="Réception"'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length === 1);
+            let late = 0; await page.route(u => u.pathname.endsWith('/dashboard/boite'), async r => { const a = await r.fetch(); if (++late === 1) { await new Promise(done => setTimeout(done, 1500)); } await r.fulfill({ response: a }).catch(() => {}); });
+            const act = async a => { await page.locator('[data-coche]').first().click(); await page.click(`.bal-tri [data-lot=${a}]`); await page.waitForSelector('.bal-tri [data-genre]'); };
+            await act('nonlu'); await page.waitForTimeout(400); await act('lu'); await page.waitForTimeout(2200); check(/^Tous\s*0/.test(await page.innerText('.bal-tri [data-genre=""]')), 'The latest figures win: ' + await page.innerText('.bal-tri [data-genre=""]'));
+            await context.close();
+            // A mailbox with nowhere to go yet: the name of the first folder is asked at once.
+            const p = await open(at.url, 1440, 900); await p.context.route(u => u.pathname.endsWith('/dashboard/boite'), async r => { const a = await r.fetch(), d = await a.json(); if (d.dossiers) { d.dossiers = d.dossiers.filter(x => ['inbox', 'sent'].includes(x.role)); } await r.fulfill({ response: a, json: d }); });
+            await p.page.waitForSelector('.bal-porte'); await enter(p.page, 'o'); await p.page.locator('[data-coche]').first().click(); await p.page.click('.bal-tri [data-lot=deplacer]'); check(await p.page.locator('.bal-tri [name=nouveau]').isVisible(), 'The name of the first folder'); await p.context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting, selection, mishaps };
+        if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.stack).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);
     } finally { await browser.close(); }

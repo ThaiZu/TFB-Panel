@@ -44,6 +44,7 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 #sd .pco-tir .pcl-tir-corps{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;overscroll-behavior:contain}
 #sd .pco-tir .pcl-tuiles>*{padding:12px 14px}
 #sd .pco-tir .pcl-tuiles .v{font-size:15px}
+#sd .pco-table .sub.cai-ko{color:var(--stop)}
 #sd .pco-tir-note{white-space:pre-line;color:var(--prize-ink)}
 #sd .pco-tir-err{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;color:var(--stop)}
 #sd .pco-art{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}

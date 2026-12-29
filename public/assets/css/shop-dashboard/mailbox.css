@@ -13,7 +13,8 @@
 #sd .bal-etapes .muted:empty{display:none}
 #sd .bal-fait{color:var(--danger);text-align:right}
 #sd .bal-fait.is-ok{color:var(--green)}
-#sd .bal-etapes li:last-child .bal-fait:not(.is-ok){color:var(--muted)}
+#sd .bal-etapes li:nth-child(n+4) .bal-fait:not(.is-ok){color:var(--muted)}
+#sd .bal-fait a{color:inherit;text-decoration:underline}
 #sd .bal-actions{display:flex;flex-wrap:wrap;gap:8px}
 #sd .bal-porte .input{width:100%;min-height:40px}
 #sd .bal-voir{justify-self:end;margin-top:-8px}
@@ -25,8 +26,8 @@
 #sd .bal-tete{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
 #sd .bal-reprise{flex:1}
 #sd .bal-adresse{overflow-wrap:anywhere}
-#sd .bal-note{margin:0 0 12px;color:var(--green)}
-#sd .bal-note.error{margin:0 0 12px;color:var(--danger)}
+#sd .bal-note{margin:0;color:var(--green)}
+#sd .bal-note.error{margin:0;color:var(--danger)}
 #sd .bal-note:empty{display:none}
 #sd .bal-dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #sd .bal{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:12px;height:max(520px,calc(100vh - 210px))}
@@ -40,9 +41,28 @@
 #sd .bal-q{display:flex;gap:8px;padding:12px}
 #sd .bal-q .input[type=search]{flex:1;min-width:0}
 #sd .bal-liste .bal-q{border-bottom:1px solid var(--line)}
+#sd .bal-tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:12px;border-bottom:1px solid var(--line)}
+#sd .bal-tri>button{display:grid;align-content:center;min-height:48px;gap:1px;margin:0;padding:6px 2px;border:1px solid var(--line);border-radius:8px;background:var(--surface,#fff);color:var(--ink);font:400 12px/1.3 var(--fb-font);text-align:center;cursor:pointer}
+#sd .bal-tri em{position:relative;color:var(--muted);font-style:normal;font-variant-numeric:tabular-nums}
+#sd .bal-tri>button:disabled{opacity:.45;cursor:default}
+#sd .bal-tri>button:not(:disabled):hover{background:var(--table-head)}
+#sd .bal-tri>button[aria-pressed=true]{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+#sd .bal-tri>button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#sd .bal-vers{grid-column:1/-1;display:grid;align-content:center;gap:8px;min-height:102px;margin:0}
+#sd .bal-vers p{margin:0;font-weight:700}
+#sd .bal-vers span{display:flex;gap:8px}
+#sd .bal-choisir{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px;padding:0 14px 0 0;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted-2)}
+#sd .bal-choisir[hidden]{display:none}
+#sd .bal-choisir label{display:flex;align-items:center;gap:12px;margin:0;padding:10px 0 10px 14px;font:inherit;color:inherit;cursor:pointer}
+#sd :is(.bal-coche,.bal-choisir) input{flex:none;width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+#sd .bal-lignes li{display:grid;grid-template-columns:auto minmax(0,1fr);border-bottom:1px solid var(--row-line)}
+#sd .bal-lignes li.is-pris{background:var(--accent-soft-2)}
+#sd .bal-coche{display:grid;align-items:center;margin:0;padding:0 0 0 14px;cursor:pointer}
+#sd .bal-avis{display:flex;align-items:center;gap:10px;margin:0 0 12px}
+#sd .bal-avis:has(.bal-note:empty){display:none}
 #sd .bal-lignes{flex:1;min-height:0;overflow-y:auto}
 #sd .bal-racine .bal ul{margin:0;padding:0;list-style:none;font-size:inherit;line-height:inherit}
-#sd .bal-ligne{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;width:100%;margin:0;padding:11px 14px;border:0;border-bottom:1px solid var(--row-line);border-radius:0;background:none;color:var(--muted-2);font:400 13px/1.35 var(--fb-font);text-align:left;cursor:pointer}
+#sd .bal-ligne{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;width:100%;margin:0;padding:11px 14px 11px 12px;border:0;border-radius:0;background:none;color:var(--muted-2);font:400 13px/1.35 var(--fb-font);text-align:left;cursor:pointer}
 #sd .bal-ligne:hover{background:var(--table-head)}
 #sd .bal-ligne.is-on{background:var(--accent-soft-2)}
 #sd .bal-ligne:focus-visible{outline-offset:-2px}
