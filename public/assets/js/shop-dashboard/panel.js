@@ -222,6 +222,7 @@
       'action-plan': () => window.DashPlanAction.racine(),
       loyalty: () => window.DashFidelite.racine(config.shop, Object.assign(o, { onglet: config.page, tabs: config.tabs, nomShop: host.dataset.shopName })),
       promotions: () => window.DashPromotions.racine(config.shop, o),
+      mailbox: () => window.DashBoite.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName })),
       previews: () => window.DashApercus.racine(config.page, config.urls),
       phone: () => window.DashTelephone.racine(config.shop, Object.assign(o, { onglet: config.page, nomShop: host.dataset.shopName })),
       briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),

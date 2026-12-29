@@ -6,6 +6,7 @@ require $root . '/public/vendor/autoload.php';
 require_once $root . '/core/PanelDashboard.php';
 require_once $root . '/core/GlobalRegistry.php';
 require_once $root . '/core/FranchiseCsrf.php';
+require_once $root . '/core/MailboxCookie.php';
 require_once $root . '/core/functions.php';
 require_once $root . '/services/ShopDashboard/ShopDashboardScreen.php';
 use App\User\Services\ShopDashboard\ShopDashboardScreen as Screen;
@@ -64,7 +65,7 @@ GlobalRegistry::set('lang_code', 'fr'); GlobalRegistry::set('appMode', 'panel');
 $check(Screen::data('orders', 'pdb_orders')['phone'] === false, 'The computer keeps its layout');
 
 // 3. The styles stay inside the screen.
-$css = preg_replace('~/\*.*?\*/~s', '', file_get_contents($root . '/public/assets/css/shop-dashboard/dashboard.css') . file_get_contents($root . '/public/assets/css/shop-dashboard/phone.css'));
+$css = preg_replace('~/\*.*?\*/~s', '', file_get_contents($root . '/public/assets/css/shop-dashboard/dashboard.css') . file_get_contents($root . '/public/assets/css/shop-dashboard/phone.css') . file_get_contents($root . '/public/assets/css/shop-dashboard/mailbox.css'));
 $css = preg_replace('~@keyframes[^{]+\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}~', '', $css);
 preg_match_all('~(?:^|[{}])\s*([^{}@]+)\{~', preg_replace('~@(?:media|supports|container)[^{]+\{~', '}', $css), $rules);
 foreach ($rules[1] as $selectors) {
@@ -128,6 +129,18 @@ foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statist
     '/marketing/order-form', '/marketing/business-cards', '/marketing/social', '/marketing/catalogue', '/mailbox', '/settings/messages', '/training'] as $path) {
     $check($dispatcher->dispatch('GET', $path)[0] === FastRoute\Dispatcher::FOUND, "Page $path");
 }
+// The mailbox: a preview until the server has its key, then the screen, which keeps nothing in the browser.
+$mailbox = static fn (): array => Screen::data(...Screen::mailbox());
+putenv('PANEL_MAILBOX_KEY'); unset($_ENV['PANEL_MAILBOX_KEY']); $shown = $mailbox();
+$check([$shown['screenConfig']['screen'], $shown['screenConfig']['page']] === ['previews', 'boite'], 'Without a key the mailbox stays a preview');
+putenv('PANEL_MAILBOX_KEY=' . base64_encode(str_repeat('k', 32))); $shown = $mailbox();
+$check(str_contains(file_get_contents($root . '/controllers/Franchise/ShopFiguresController.php'), 'ShopDashboardScreen::mailbox()'), 'The page of the menu asks which one');
+$check($shown['screenConfig']['screen'] === 'mailbox' && $shown['screenClassic'] === null, 'With a key the mailbox opens');
+$check(!str_contains(json_encode($shown), base64_encode(str_repeat('k', 32))), 'The key stays on the server');
+foreach ([...$shown['screenStyles'], ...$shown['screenScripts']] as $file) $check(is_file($root . '/public/assets/' . strtok($file, '?')), "Asset $file");
+$check((bool) preg_grep('~css/shop-dashboard/mailbox\.css~', $shown['screenStyles']) && !preg_grep('~mailbox~', Screen::data('till', 'pdb_till')['screenStyles']), 'Its styles are loaded with it only');
+$check(!preg_match('~(local|session)Storage~', file_get_contents($root . '/public/assets/js/shop-dashboard/mailbox.js')), 'No e-mail is kept in the browser');
+putenv('PANEL_MAILBOX_KEY');
 $menu = file_get_contents($root . '/views/page_components/dashboard_navigation.twig');
 $check(preg_match('~panel/api|api/cockpit~', $menu) === 0, 'No menu entry leaves the Panel');
 $check(is_file($root . '/public/assets/vendors/qrcode/LICENSE'), 'The QR code library keeps its licence');

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 use App\User\Core\FranchiseCsrf;
+use App\User\Core\MailboxCookie;
 use App\User\Core\PanelDashboard;
 use GlobalRegistry;
 
@@ -44,6 +45,7 @@ final class ShopDashboardScreen
         'promotions' => ['promotions'],
         'order-form' => ['order-form'],
         'cards' => ['cards'],
+        'mailbox' => ['mailbox'],
         'previews' => ['previews'],
         'phone' => ['figures', 'tasks', 'previews'],
     ];
@@ -53,7 +55,7 @@ final class ShopDashboardScreen
     public const PHONE_PAGES = ['ops', 'exp', 'ctrl', 'tach', 'sem', 'prim'];
     /** Pages without a previous version in the Panel; the day keeps its own. */
     private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement', 'besoins'];
-    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'previews'];
+    private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'mailbox', 'previews'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
         'till' => ['tickets' => '/transactions', 'corrections' => '/sales-corrections', 'controle' => '/sales-anomalies'],
@@ -105,7 +107,7 @@ final class ShopDashboardScreen
         return [
             'screenTitle' => $title,
             'phone' => $phone,
-            'screenStyles' => $assets([...self::ASSETS, ...($phone ? ['css/shop-dashboard/phone.css'] : [])]),
+            'screenStyles' => $assets([...self::ASSETS, ...($screen === 'mailbox' ? ['css/shop-dashboard/mailbox.css'] : []), ...($phone ? ['css/shop-dashboard/phone.css'] : [])]),
             'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js', 'js/webshop-products.js'] : []),
                 ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen], ...($phone ? ['phone'] : [])])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
@@ -130,6 +132,12 @@ final class ShopDashboardScreen
                     ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
             ],
         ];
+    }
+
+    /** The mailbox of the shop, or its preview while this server has no key for it: [screen, title, page]. */
+    public static function mailbox(): array
+    {
+        return MailboxCookie::available() ? ['mailbox', 'pdb_mailbox', ''] : ['previews', 'pdb_mailbox', 'boite'];
     }
 
     /** The logo of the shop, « by … » included: public/assets/images/shop-logos/{shop}.png; null for a shop without one, which keeps that of the network. */
