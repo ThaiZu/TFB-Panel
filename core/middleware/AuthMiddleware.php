@@ -39,7 +39,7 @@ class AuthMiddleware
             return;
         }
 
-        $this->authService->logout();
+        $this->authService->logout(true);
 
         $appMode = \GlobalRegistry::get('appMode');
         if ($appMode === 'pwa') {

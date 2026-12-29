@@ -212,7 +212,7 @@
       support: () => window.DashAssistance.racine(config.shop, Object.assign(o, tabs, config.page === 'nouvelle' && { intention: { onglet: 'demandes', nouvelle: true } })),
       settings: () => {
         const q = tabs.intention;
-        return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
+        return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, lienBoite: config.tabs.boite && config.urls.boite, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
       },
       figures: () => figures(o, config.page),
       growth: () => croissance(o),
@@ -222,6 +222,7 @@
       'action-plan': () => window.DashPlanAction.racine(),
       loyalty: () => window.DashFidelite.racine(config.shop, Object.assign(o, { onglet: config.page, tabs: config.tabs, nomShop: host.dataset.shopName })),
       promotions: () => window.DashPromotions.racine(config.shop, o),
+      mailbox: () => window.DashBoite.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName })),
       previews: () => window.DashApercus.racine(config.page, config.urls),
       phone: () => window.DashTelephone.racine(config.shop, Object.assign(o, { onglet: config.page, nomShop: host.dataset.shopName })),
       briefing: () => window.DashBriefing.racine(config.shop, Object.assign(o, { nomShop: host.dataset.shopName, logo: config.logo })),

@@ -14,14 +14,32 @@ namespace App\User\Services\ShopDashboard;
 
 function fileError(int $code, string $text): array { http_response_code($code); return ['error' => $text]; }
 
-/** Sends a PDF of TF Buddy under a readable name. */
-function sendOriginalPdf(string $path, string $name): array
+/** A PDF of TF Buddy: [bytes or null, HTTP code, error]. */
+function originalPdf(string $path): array
 {
     [$code, $bytes] = tfaBinaire($path, 90);
     $pdf = dmPdfDe($code, $bytes);
+    if ($pdf !== null) { return [$pdf, 200, '']; }
+    return [null, $code === 404 ? 404 : ($code === 0 ? 504 : 502), $code === 0
+        ? 'TF Buddy met trop de temps à rendre ce document : réessayez.' : 'TF Buddy ne rend pas ce document (HTTP ' . $code . ').'];
+}
+
+/** Sends a PDF of TF Buddy under a readable name. */
+function sendOriginalPdf(string $path, string $name): array
+{
+    [$pdf, $code, $error] = originalPdf($path);
     if ($pdf !== null) { sendFile($pdf, 'application/pdf', $name . '.pdf'); }
-    return fileError($code === 404 ? 404 : ($code === 0 ? 504 : 502), $code === 0
-        ? 'TF Buddy met trop de temps à rendre ce document : réessayez.' : 'TF Buddy ne rend pas ce document (HTTP ' . $code . ').');
+    return fileError($code, $error);
+}
+
+/** The PDF of an invoice of this shop: [bytes or null, name, HTTP code, error]. */
+function invoicePdf(int $shop, int $id, string $lang): array
+{
+    [$raw, $r] = facFactureBrute($shop, $id, '?include=products&with_corrections=1');
+    if ($raw === null) { return [null, '', empty($r['refus']) && empty($r['autre']) ? 404 : 403, 'Ce document n’est pas celui du magasin.']; }
+    $name = dmFichier('Facture', (string) (facFacture($raw)['numero'] ?? '') ?: (string) $id) . '.pdf';
+    [$pdf, $code, $error] = originalPdf('/invoices/' . $id . '/document?lang=' . facLangue($lang));
+    return [$pdf, $name, $code, $error];
 }
 
 function tillDocument(int $shop): array
@@ -62,14 +80,18 @@ function invoiceDocument(int $shop): array
         return sendOriginalPdf('/shops/' . $shop . '/invoices/summary?period=' . $month, dmFichier('Factures', $month));
     }
     if (!in_array($type, ['facture', 'correction'], true) || $id <= 0) { return fileError(404, 'Document inconnu.'); }
+    if ($type === 'facture') {
+        [$pdf, $name, $code, $error] = invoicePdf($shop, $id, facLangue($_GET['lang'] ?? ''));
+        if ($pdf !== null) { sendFile($pdf, 'application/pdf', $name); }
+        return fileError($code, $error);
+    }
     // A credit note is checked through its invoice, which must be the shop's.
-    [$raw, $r] = facFactureBrute($shop, $type === 'facture' ? $id : (int) ($_GET['facture'] ?? 0), '?include=products&with_corrections=1');
+    [$raw, $r] = facFactureBrute($shop, (int) ($_GET['facture'] ?? 0), '?include=products&with_corrections=1');
     if ($raw === null) { return fileError(empty($r['refus']) && empty($r['autre']) ? 404 : 403, 'Ce document n’est pas celui du magasin.'); }
-    $invoice = facFacture($raw);
-    $document = $type === 'facture' ? $invoice : (array_values(array_filter($invoice['corrections'], static fn (array $c): bool => $c['id'] === $id))[0] ?? null);
+    $document = array_values(array_filter(facFacture($raw)['corrections'], static fn (array $c): bool => $c['id'] === $id))[0] ?? null;
     if ($document === null) { return fileError(404, 'Cette note de crédit n’est pas de cette facture.'); }
-    return sendOriginalPdf(($type === 'facture' ? '/invoices/' : '/corrections/') . $id . '/document?lang=' . facLangue($_GET['lang'] ?? ''),
-        dmFichier($type === 'facture' ? 'Facture' : 'Note-de-credit', (string) ($document['numero'] ?? '') ?: (string) $id));
+    return sendOriginalPdf('/corrections/' . $id . '/document?lang=' . facLangue($_GET['lang'] ?? ''),
+        dmFichier('Note-de-credit', (string) ($document['numero'] ?? '') ?: (string) $id));
 }
 
 /** The invoice of the franchisor, as TF Buddy issued it. */
