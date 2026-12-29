@@ -64,11 +64,17 @@ $check($do('effacer', ['uids' => $in('INBOX')])[0] === 409 && $box->count('effac
 $box->folders['INBOX']['mails'] = []; foreach (range(1, 120) as $i) $box->folders['INBOX']['mails'][$i] = $i % 2 ? $mail('news@example.be', "Promo $i", [], $ad) : $mail('Marie <marie@example.be>', "Question $i");
 [, $list] = $ask('/messages', ['tri' => 'pubs']); $check($list['total'] === 60 && $list['dernier'] === 119, 'The list says its latest e-mail');
 $box->folders['INBOX']['mails'][121] = $mail('news@example.be', 'Juste arrivé', [], $ad);
-[$code, $d] = $do('corbeille', ['tout' => ['tri' => 'pubs', 'q' => '', 'dernier' => 119]]);
+[$code, $d] = $do('corbeille', ['tout' => ['tri' => 'pubs', 'q' => '', 'dernier' => 119, 'total' => 60]]);
 $check($code === 200 && $d['n'] === 60 && in_array(121, $in('INBOX'), true) && count($in('INBOX')) === 61 && count($in('INBOX.Trash')) === 60, 'All the advertising, but not the one that just came: ' . $d['n']);
 [$code, $d] = $do('deplacer', ['uids' => $d['uids'], 'vers' => 'INBOX'], 'INBOX.Trash'); $check($code === 200 && count($in('INBOX')) === 121, 'and all of it taken back');
-foreach ([[], ['dernier' => 0], ['tri' => 'pubs'], ['tri' => 'inconnu', 'dernier' => 119], 'x'] as $bad) $check($do('corbeille', ['tout' => $bad])[0] === 422 && $box->count('deplacer') === 0, 'All of what? ' . json_encode($bad));
-[$code, $d] = $do('lu', ['tout' => ['tri' => '', 'q' => '', 'dernier' => 500]]); $check($code === 200 && $d['n'] === 121 && !array_filter($box->folders['INBOX']['mails'], static fn ($m) => $m['flags'] === []), 'All read');
+foreach ([[], ['dernier' => 0], ['tri' => 'pubs'], ['tri' => 'inconnu', 'dernier' => 119, 'total' => 60], ['tri' => 'pubs', 'dernier' => 119], 'x'] as $bad) $check($do('corbeille', ['tout' => $bad])[0] === 422 && $box->count('deplacer') === 0, 'All of what? ' . json_encode($bad));
+[$code, $d] = $do('lu', ['tout' => ['tri' => '', 'q' => '', 'dernier' => 500, 'total' => 121]]); $check($code === 200 && $d['n'] === 121 && !array_filter($box->folders['INBOX']['mails'], static fn ($m) => $m['flags'] === []), 'All read');
+
+// The answer got lost and the shop presses again, or another device filed some away: other e-mails must not go in their place.
+$box->folders['INBOX']['mails'] = []; $box->folders['INBOX.Trash']['mails'] = []; foreach (range(1, 3500) as $i) $box->folders['INBOX']['mails'][$i] = $mail('Marie <marie@example.be>', "Question $i");
+$same = ['tout' => ['tri' => '', 'q' => '', 'dernier' => 3500, 'total' => 3500]];
+[$code, $d] = $do('corbeille', $same); $check($code === 200 && $d['n'] === 3000 && count($in('INBOX')) === 500 && max($in('INBOX')) === 500, 'The 3000 latest');
+[$code, $d] = $do('corbeille', $same); $check($code === 409 && $d['error'] === 'La liste a changé : choisissez à nouveau.' && count($in('INBOX')) === 500, 'Pressed again: nothing more goes');
 
 echo "PASS: $checks mail selection checks\n";
 }

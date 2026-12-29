@@ -4,6 +4,8 @@ final class FakeMailbox
 {
     public string $separateur = '.';
     public int $validite = 1;
+    /** E-mails about which every reading adds a line of flags alone, as a server may. */
+    public array $aside = [];
     public array $calls = [];
     public ?Throwable $fails = null;
     /** Name of a method that fails with $fails; empty: all of them. */
@@ -50,6 +52,7 @@ final class FakeMailbox
                 'BODYSTRUCTURE' => $m['structure'] ?? ['TEXT', 'PLAIN'], 'BODY[HEADER]' => explode("\r\n\r\n", $m['raw'], 2)[0] . "\r\n\r\n"];
             if (str_contains($items, 'BODY.PEEK[]')) $out[$uid]['BODY[]'] = $m['raw'];
         }
+        foreach ($this->aside as $uid) $out[$uid] ??= ['UID' => (string) $uid, 'FLAGS' => ['\Seen']];
         return $out;
     }
     public function drapeaux(array $uids, string $op, string $flags): void

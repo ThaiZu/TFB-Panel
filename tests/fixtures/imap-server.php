@@ -45,7 +45,7 @@ while ($line = @stream_socket_accept($server, -1)) {
         } elseif (str_starts_with($rest, 'UID SEARCH')) {
             $say("* SEARCH 7\r\n$tag OK");
         } elseif (str_starts_with($rest, 'UID FETCH')) {
-            $say('* 1 FETCH (UID 7 FLAGS (\Seen) BODY[] {' . strlen($mail) . "}\r\n" . $mail . ")\r\n$tag OK");
+            $say('* 1 FETCH (UID 7 FLAGS (\Seen) BODY[] {' . strlen($mail) . "}\r\n" . $mail . ")\r\n" . ($mode === 'aside' ? "* 1 FETCH (UID 7 FLAGS ())\r\n" : '') . "$tag OK");
         } else {
             $say("$tag OK");
         }

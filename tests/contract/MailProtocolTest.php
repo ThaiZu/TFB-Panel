@@ -163,6 +163,8 @@ $sent(); $imap->effacer([7]); $commands = implode('', $sent()); $check(str_conta
 $check($imap->deplacer([7], 'INBOX.Trash') === null, 'Without the new numbers, no way back');
 $check($imap->recents(['UNDELETED']) === [7], 'A server that does not sort: by number');
 unset($imap);
+$imap = BmImap::ouvrir($start('imap-server.php', $work . '/aside.log', 'aside'), 'a@b.be', 'good'); $imap->ouvrirDossier('INBOX');
+$m = $imap->lire([7], 'UID FLAGS BODY.PEEK[]')[7]; $check(isset($m['BODY[]']) && $m['FLAGS'] === [], 'A later line about the flags alone does not take the e-mail away'); unset($imap);
 $imap = BmImap::ouvrir($start('imap-server.php', $work . '/sort.log', 'sort'), 'a@b.be', 'good'); $imap->ouvrirDossier('INBOX');
 $check($imap->recents(['UNDELETED']) === [9, 12, 7] && str_contains((string) file_get_contents($work . '/sort.log'), 'UID SORT (REVERSE ARRIVAL REVERSE DATE) UTF-8 UNDELETED'), 'The latest first, by the time it came'); unset($imap);
 foreach (['uidplus' => 'COPY', 'move' => 'MOVE'] as $mode => $verb) {

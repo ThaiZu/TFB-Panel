@@ -11,7 +11,7 @@ namespace App\User\Services\ShopDashboard;
 const BM_GENRES = ['personnes', 'commandes', 'factures', 'notifications', 'pubs'];
 const BM_TRI_MAX = 3000;       // the latest e-mails of the inbox; the older ones stay under « Tous »
 const BM_TRI_LOT = 500;
-const BM_TRI_REGLES = 1;       // to raise when the rules change: what was sorted before is sorted again
+const BM_TRI_REGLES = 2;       // to raise when the rules change: what was sorted before is sorted again
 const BM_TRI_ENTETES = 'FROM SUBJECT LIST-UNSUBSCRIBE LIST-ID PRECEDENCE AUTO-SUBMITTED';
 
 /** Small letters without accents. */
@@ -32,17 +32,21 @@ function bmGenre(array $e, string $me): string
         || preg_match('/(no|not|do-?not|ne-?pas|niet)[-_.]?(reply|repondre|beantwoorden)|^(mailer-daemon|postmaster|bounces?|notifications?|notify|alerts?|automail|system)\b/', $local) === 1;
     if (isset($e['auto-submitted']) && $robot && !$list && preg_match('/factu|invoice|commande|bestel/', $subject) !== 1) { return 'notifications'; }
     // A person who answers is a person, whatever the subject was.
-    if (!$list && !$robot && !$seller && preg_match('/^\s*(re|antw|aw|tr|fw|fwd)\s*:/', $subject) === 1) { return 'personnes'; }
+    if (!$list && !$robot && preg_match('/^\s*(re|antw|aw|tr|fw|fwd)\s*:/', $subject) === 1) { return 'personnes'; }
+
+    // An invoice or an order comes first: « Publicités » is the kind that is thrown away in one go.
+    if (preg_match('/\bfactures?\b|(?<!manu)factu(ur|ren)|\binvoices?\b|note de credit|creditnota|credit note|mise en demeure|openstaand|afrekening|rekeningoverzicht|\bdecompte|(paiement|betaling|payment).*(echoue|refuse|mislukt|failed|geweigerd)/', $subject) === 1) { return 'factures'; }
+    if (preg_match('/(bestel|order)bevestiging|\b(commandes?|bestelling|bestelbon|order)\b\D{0,12}\d++(?!\s*%)|\b(livraison|levering|delivery|colis|pakket)\b.*(retard|vertraagd|delayed|\bdemain\b|\bmorgen\b)/', $subject) === 1) { return 'commandes'; }
 
     $offer = preg_match('/\d\s*%|\bpromo|reduction|korting|soldes?\b|solden|\bgratuit|\bgratis|offert|black friday|cadeau|aanbieding|profitez|derniers? jours?/', $subject) === 1;
     if (($list || $seller) && $offer) { return 'pubs'; }
-    if (preg_match('/\bfactu(re|res|ur|ren)\b|\binvoices?\b|note de credit|creditnota|credit note|\breleve d|rappel de paiement|betalingsherinnering|aanmaning|domiciliation|domiciliering/', $subject) === 1
-        || (!$list && preg_match('/\bpaiement|\bbetaling|\bpayment|remboursement|terugbetaling|\bacompte|\bvoorschot/', $subject) === 1)) { return 'factures'; }
-    if (preg_match('/\bcommandes?\b|\bbestell(ing|ingen)\b|\bbestelbon|\border (confirm|n|#|\d)|\byour order\b|bon de livraison|leveringsbon|leverbon/', $subject) === 1
+    if (preg_match('/\breleve d|rappel de paiement|betalingsherinnering|aanmaning|domiciliation|domiciliering/', $subject) === 1
+        || (!$list && preg_match('/\bpaiement|\bbetaling|\bpayment|remboursement|terugbetaling|\bacompte|voorschot/', $subject) === 1)) { return 'factures'; }
+    if (preg_match('/\bcommandes?\b|\bbestell(ing|ingen)\b|\bbestelbon|\border confirm|\byour order\b|bon de livraison|leveringsbon|leverbon/', $subject) === 1
         || (!$list && preg_match('/\blivraison|\blevering|\bdelivery|\bcolis\b|\bpakket\b|expedition|expedie/', $subject) === 1)) { return 'commandes'; }
     if ($seller) { return 'pubs'; }
-    // A list also sends codes and alerts: useful, and not advertising.
-    if ($list) { return preg_match('/\bcodes?\b|connexion|connectez|mot de passe|wachtwoord|password|securite|security|verif|confirmez|aanmeld/', $subject) === 1 ? 'notifications' : 'pubs'; }
+    // A list also sends codes, alerts and applications: useful, and not advertising.
+    if ($list) { return preg_match('/candidature|sollicitatie|fiches? de paie|loonbrief|\bcodes?\b|connexion|connectez|mot de passe|wachtwoord|password|securite|security|verif|confirmez|aanmeld/', $subject) === 1 ? 'notifications' : 'pubs'; }
     return $robot ? 'notifications' : 'personnes';
 }
 
@@ -58,7 +62,8 @@ function bmTrier(object $s, array $c, string $folder, array $uids): array
         foreach (array_chunk($new, BM_TRI_LOT) as $some) {
             @set_time_limit(60);
             foreach ($s->lire($some, 'UID BODY.PEEK[HEADER.FIELDS (' . BM_TRI_ENTETES . ')]') as $uid => $m) {
-                $known[$uid] = array_search(bmGenre(bmMimeCouper((string) ($m['BODY[HEADER]'] ?? ''))[0], $c['adresse']), BM_GENRES, true);
+                if (!isset($m['BODY[HEADER]'])) { continue; }   // only a word about its flags
+                $known[$uid] = array_search(bmGenre(bmMimeCouper((string) $m['BODY[HEADER]'])[0], $c['adresse']), BM_GENRES, true);
             }
             ReadingStore::put($key, $known);
         }

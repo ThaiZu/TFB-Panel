@@ -53,6 +53,15 @@ foreach ([
     ['Marvin <marvin@example.be>', 'Pourquoi j’ai failli pleurer pendant un audit', $list, 'pubs'],
     ['Lilou <lilou@example.be>', 'Cap sur 2027 : une belle année', ['precedence' => 'bulk'], 'pubs'],
     ['', 'Sans expéditeur', [], 'notifications'],
+    // An invoice or an order stays one, whatever else the subject says and whoever sends it.
+    ['x@example.be', 'Facture INV/2026/0044 - acompte 30%', $list, 'factures'], ['x@example.be', 'Votre facture (TVA 6%)', $list, 'factures'], ['x@example.be', 'Factuur 2026-044 bij offerte 118', $list, 'factures'],
+    ['x@example.be', 'Rappel : votre facture 2026-22 est échue, dernier jour pour payer', $list, 'factures'], ['x@example.be', 'Votre commande 22 - carte cadeau', $list, 'commandes'], ['x@example.be', 'Commande 20% moins chère', $list, 'pubs'],
+    ['x@example.be', 'Factuurnummer 2026-0144 van Molens', $list, 'factures'], ['x@example.be', 'Uw energiefactuur van december', $list, 'factures'], ['x@example.be', 'Creditfactuur 2026-12', $list, 'factures'], ['x@example.be', 'Bestelbevestiging 55221', $list, 'commandes'], ['x@example.be', 'Orderbevestiging 55221', $list, 'commandes'],
+    ['x@example.be', 'Manufacture de chocolat : nos nouveautés', $list, 'pubs'], ['x@example.be', 'Livraison offerte dès 50 €', $list, 'pubs'],
+    ['x@example.be', 'Votre paiement a échoué', $list, 'factures'], ['x@example.be', 'Betaling mislukt', $list, 'factures'], ['x@example.be', 'Mise en demeure', $list, 'factures'], ['x@example.be', 'Laatste herinnering: openstaand saldo', $list, 'factures'], ['x@example.be', 'Uw eindafrekening staat klaar', $list, 'factures'],
+    ['x@example.be', 'Votre livraison de demain est retardée', $list, 'commandes'], ['x@example.be', 'Uw levering van morgen is vertraagd', $list, 'commandes'],
+    ['x@example.be', 'Nouvelle candidature : Marie D., vendeuse', $list, 'notifications'], ['x@example.be', 'Fiches de paie décembre disponibles', $list, 'notifications'],
+    ['promo@example.be', 'RE: devis petit-déjeuner 40 personnes', [], 'personnes'], ['news@example.be', 'Antw: offerte ontbijt', [], 'personnes'],
 ] as [$from, $subject, $more, $kind]) $check(($got = SD\bmGenre(['from' => $from, 'subject' => $subject] + $more, 'shop@example.be')) === $kind, "« $subject » de « $from » : $got, attendu $kind");
 $check(SD\bmGenre(['from' => 'x@example.be', 'subject' => '=?UTF-8?Q?Votre_facture_n=C2=B0_3?='], 'shop@example.be') === 'factures', 'An encoded subject is read');
 
@@ -84,6 +93,9 @@ $box->calls = []; $box->folders['INBOX']['mails'][5] = $mail('Jan <jan@example.b
 foreach (['autre', ['pubs']] as $odd) $check($ask('/messages', ['tri' => $odd])[1]['total'] === 5, 'An unknown kind sorts nothing');
 $box->calls = []; $box->validite = 2; $ask('/tri'); $check(count($read()) === 5, 'A mailbox made anew has other numbers: sorted again');
 $check($box->count('drapeaux') === 0 && $box->count('deplacer') === 0, 'Sorting moves nothing and marks nothing');
+// The server may add a line about the flags of an e-mail: it is no e-mail without headers.
+$box->folders['INBOX']['mails'][6] = $mail('Piet <piet@example.be>', 'Hallo'); $box->aside = [1, 5]; $ask('/tri'); $box->aside = [];
+$check(array_column($ask('/messages', ['tri' => 'personnes'])[1]['messages'], 'uid') === [6, 5, 1], 'A word about the flags changes no kind');
 $files = ''; foreach (glob(sys_get_temp_dir() . '/tfb-panel-shop-readings/*') as $f) if (filemtime($f) > time() - 60 && is_file($f)) $files .= (string) @gzuncompress((string) file_get_contents($f));
 $check(!str_contains($files, 'marie@example.be') && !str_contains($files, 'Question'), 'No name and no subject is kept on the server');
 

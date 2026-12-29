@@ -358,8 +358,9 @@ function bmPiece(array $c): array
 /* Filing away */
 
 /**
- * A gesture on e-mails of one folder: `uids`, or `tout` {q, tri, dernier}: all those the list shows, up to its latest one
- * (what came in since then was not seen, so it stays). What was moved comes back with its new folder and numbers, to undo it.
+ * A gesture on e-mails of one folder: `uids`, or `tout` {q, tri, dernier, total}: all those the list shows, up to its latest
+ * one (what came in since then was not seen, so it stays), and only while there are as many as it showed: pressed again after
+ * a lost answer, older ones must not go in their place. What was moved comes back with its new folder and numbers, to undo it.
  */
 function bmGeste(array $c, array $b): array
 {
@@ -367,8 +368,8 @@ function bmGeste(array $c, array $b): array
     if (!in_array($action, ['lu', 'nonlu', 'archiver', 'corbeille', 'spam', 'reception', 'deplacer', 'effacer'], true)) { return bmErreur(422, 'geste inconnu'); }
     $uids = array_values(array_unique(array_filter(array_map(static fn ($u) => is_scalar($u) ? (int) $u : 0, is_array($b['uids'] ?? null) ? $b['uids'] : []), static fn ($u) => $u > 0)));
     $all = is_array($b['tout'] ?? null) ? $b['tout'] : null;
-    $last = is_int($all['dernier'] ?? null) ? $all['dernier'] : 0; $kind = bmTexteDe($all ?? [], 'tri');
-    if ($all === null ? !$uids || count($uids) > BM_GESTE_MAX : $last < 1 || ($kind !== '' && !in_array($kind, BM_GENRES, true))) { return bmErreur(422, 'Choisissez de 1 à ' . BM_GESTE_MAX . ' e-mails.'); }
+    $last = is_int($all['dernier'] ?? null) ? $all['dernier'] : 0; $shown = is_int($all['total'] ?? null) ? $all['total'] : 0; $kind = bmTexteDe($all ?? [], 'tri');
+    if ($all === null ? !$uids || count($uids) > BM_GESTE_MAX : $last < 1 || $shown < 1 || ($kind !== '' && !in_array($kind, BM_GENRES, true))) { return bmErreur(422, 'Choisissez de 1 à ' . BM_GESTE_MAX . ' e-mails.'); }
     $new = trim(bmTexteDe($b, 'nouveau')); $to = bmTexteDe($b, 'vers');
     if ($action === 'deplacer' && $new === '' && $to === '') { return bmErreur(422, 'Choisissez un dossier.'); }
     if ($action === 'deplacer' && $new !== '' && !preg_match('/^[\p{L}\p{N} _&\'’()-]{1,40}$/uD', $new)) { return bmErreur(422, 'Le nom d’un dossier : 40 lettres et chiffres au plus, sans point ni barre.'); }
@@ -385,8 +386,9 @@ function bmGeste(array $c, array $b): array
 
     $s->ouvrirDossier($folder);
     if ($all !== null) {
-        $uids = array_slice(array_values(array_filter(bmChoisis($s, $c, $folder, bmTexteDe($all, 'q'), $kind), static fn ($u) => $u <= $last)), 0, BM_GESTE_MAX);
-        if (!$uids) { return bmErreur(409, 'Ces e-mails ne sont plus là.'); }
+        $uids = array_values(array_filter(bmChoisis($s, $c, $folder, bmTexteDe($all, 'q'), $kind), static fn ($u) => $u <= $last));
+        if (count($uids) !== $shown) { return bmErreur(409, 'La liste a changé : choisissez à nouveau.'); }
+        $uids = array_slice($uids, 0, BM_GESTE_MAX);
     }
     $moved = null;
     if ($to !== null) { $moved = $s->deplacer($uids, $to); }

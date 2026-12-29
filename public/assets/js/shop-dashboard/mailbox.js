@@ -38,9 +38,9 @@
 
   const st = {
     shop: null, api: '', nomShop: '', el: null, etat: null, erreur: null, saisie: '',
-    dossier: 'INBOX', q: '', page: 1, liste: null, listeErr: null, nListe: 0,
+    dossier: 'INBOX', q: '', page: 1, liste: null, listeErr: null, nListe: 0, nEtat: 0, nTri: 0,
     genre: '', tri: null,  // the kind on screen, and the unread e-mails of each
-    coches: new Set(), tout: null, rang: null, maj: false, panneau: '',  // the e-mails that are chosen, or all of them {dernier, n}; what is asked about them
+    coches: new Set(), tout: null, rang: null, maj: false, panneau: '',  // the e-mails that are chosen, or all of them {dernier, total, n}; what is asked about them
     uid: null, msg: null, msgErr: null, nMsg: 0, images: false, occupe: false,
     volet: 'liste',        // on a narrow screen: « liste » or « lire »
     ecrit: null,           // the e-mail being written; it survives a look at another e-mail or a closed mailbox
@@ -74,7 +74,9 @@
 
   /* Reading */
   function chargerEtat(discret) {
+    const n = ++st.nEtat;
     return net().get(API).then(d => {
+      if (discret && n !== st.nEtat) { return; }   // an older answer that comes last would bring old figures back
       if (!d.ouverte) { if (!discret || (st.etat && st.etat.ouverte)) { st.etat = d; fermee(d.erreur); } return; }
       const autre = st.boite !== '' && st.boite !== d.adresse, avant = st.etat && st.etat.ouverte && !autre;
       if (discret && d.erreur) { return; }
@@ -102,8 +104,8 @@
   /** The figures of the tiles. The first time, the server reads the headers of the inbox: the list does not wait for it. */
   function chargerTri() {
     if (!triable()) { return; }
-    const b = st.boite;
-    net().get(API + '/tri', { dossier: st.dossier }).then(d => { if (b === st.boite) { st.tri = d; rendreTri(); } }).catch(rate);
+    const b = st.boite, n = ++st.nTri;
+    net().get(API + '/tri', { dossier: st.dossier }).then(d => { if (b === st.boite && n === st.nTri) { st.tri = d; rendreTri(); } }).catch(rate);
   }
   /** One e-mail read, or unread again: its tile follows. */
   function compter(l, n) { if (st.tri && l && triable() && l.genre in st.tri.nonLus) { st.tri.nonLus[l.genre] = Math.max(0, st.tri.nonLus[l.genre] + n); } rendreTri(); }
@@ -152,30 +154,32 @@
   }
   function lot(action, plus) {
     if (st.occupe || !combien()) { return; }
-    const de = st.dossier, uids = st.tout ? null : [...st.coches], part = !['lu', 'nonlu'].includes(action);
+    const de = st.dossier, tout = st.tout, uids = tout ? null : [...st.coches], part = !['lu', 'nonlu'].includes(action);
     occuper(true);
-    net().post(API + '/geste', Object.assign({ action, dossier: de }, uids ? { uids } : { tout: { q: st.q, tri: st.genre, dernier: st.tout.dernier } }, plus)).then(r => {
-      const chez = st.dossier === de, touche = u => uids ? uids.includes(u) : coche(u);
+    net().post(API + '/geste', Object.assign({ action, dossier: de }, uids ? { uids } : { tout: { q: st.q, tri: st.genre, dernier: tout.dernier, total: tout.total } }, plus)).then(r => {
+      const chez = st.dossier === de, touche = u => uids ? uids.includes(u) : u <= tout.dernier && !!ligne(u);   // of all of them, those on screen
       if (chez && st.liste) {
         const L = st.liste.messages;
         if (part) {
-          if (st.msg && touche(st.uid)) { Object.assign(st, { uid: null, msg: null }); if (!st.surEcrit) { rendreDroite(); } }
+          if (st.uid && touche(st.uid)) { st.nMsg++; Object.assign(st, { uid: null, msg: null, msgErr: null }); if (!st.surEcrit) { st.volet = 'liste'; rendreDroite(); } }
           st.liste.messages = L.filter(m => !touche(m.uid)); st.liste.total = Math.max(0, st.liste.total - r.n);
           if (!st.liste.messages.length) { st.page = uids && st.page > 1 ? st.page - 1 : 1; }
         } else { L.filter(m => touche(m.uid)).forEach(m => { m.lu = action === 'lu'; }); }
         vider();
       }
       dire(action, r, de); occuper(false); rendreNote(); suivre(chez);
-      if (chez) { viser(); }
-    }).catch(raterGeste);
+      if (chez) { reprendreMain(); }
+    }).catch(e => { vider(); raterGeste(e); if (st.etat && st.etat.ouverte) { suivre(st.dossier === de); } });   // perhaps done all the same: nothing stays chosen, the list tells
   }
   function raterGeste(e) { occuper(false); const t = rate(e); if (t) { st.note = { ok: false, texte: t }; rendreNote(); } }
+  /** The cursor goes to the list, unless the shop is already writing or searching. */
+  function reprendreMain() { const f = document.activeElement; if (!f || f === document.body) { viser(); } }
   /** After a gesture: the list at once, then the figures of the server. */
   function suivre(chez) { if (chez) { rendreListe(); chargerListe(true); } chargerEtat(true).then(chargerTri); }
   function defaire() {
     const n = st.note && st.note.retour; if (!n || st.occupe) { return; }
     occuper(true);
-    net().post(API + '/geste', n).then(() => { st.note = { ok: true, texte: 'Annulé.' }; occuper(false); rendreNote(); suivre([n.vers, n.dossier].includes(st.dossier)); viser(); }).catch(raterGeste);
+    net().post(API + '/geste', n).then(() => { st.note = { ok: true, texte: 'Annulé.' }; occuper(false); rendreNote(); suivre([n.vers, n.dossier].includes(st.dossier)); reprendreMain(); }).catch(raterGeste);
   }
 
   /** Read, unread, archive, bin: one e-mail, the one that is open. */
@@ -190,7 +194,8 @@
       if (action === 'nonlu') { if (L[i]) { L[i].lu = false; } if (f && f.nonLus != null) { f.nonLus++; } compter(L[i], 1); } else if (i >= 0) { L.splice(i, 1); st.liste.total--; }
       const suivant = L[Math.min(Math.max(i, 0), L.length - 1)];
       if (ouvert) { Object.assign(st, { uid: null, msg: null }); }
-dire(action, r, m.dossier);
+      if (chez && action !== 'nonlu' && st.coches.delete(m.uid) && !st.coches.size) { st.panneau = ''; }
+      dire(action, r, m.dossier);
       if (ici) { st.volet = 'liste'; }
       rendreNote(); rendreDossiers(); rendreListe();
       if (ici) { rendreDroite(); viser(action === 'nonlu' ? m.uid : suivant && suivant.uid); }
@@ -198,7 +203,7 @@ dire(action, r, m.dossier);
       if (chez && action !== 'nonlu' && st.liste && (!L.length || st.liste.total > L.length)) { if (!L.length && st.page > 1) { st.page--; } chargerListe(true); }
     }).catch(raterGeste);
   }
-  function occuper(oui) { st.occupe = oui; st.el.querySelectorAll('.bal-gestes button, .bal-avis button, .bal-choisir :is(input,button)').forEach(b => { b.disabled = oui; }); rendreTri(); }
+  function occuper(oui) { st.occupe = oui; st.el.querySelectorAll('.bal-gestes button, .bal-avis button, .bal-choisir :is(input,button), [data-coche]').forEach(b => { b.disabled = oui; }); rendreTri(); }
   function viser(uid) { const b = (uid && $(`[data-uid="${uid}"]`)) || $('[data-uid]') || $('[data-bal="ecrire"]'); if (b) { b.focus(); } }
 
   /* Writing */
@@ -447,7 +452,7 @@ dire(action, r, m.dossier);
       if (neuf) {
         const D = st.etat.dossiers.filter(x => x.brut !== st.dossier && !['sent', 'drafts'].includes(x.role)), propre = D.find(x => !x.role);
         z.innerHTML = `<form class="bal-vers" data-bal-form="deplacer"><select class="input" name="vers" aria-label="Déplacer vers">${D.map(x => `<option value="${esc(x.brut)}"${x === propre ? ' selected' : ''}>${esc(nomDossier(x))}</option>`).join('')}<option value="+">Nouveau dossier…</option></select>
-          <input class="input" type="text" name="nouveau" aria-label="Nom du nouveau dossier" placeholder="Nom du dossier" maxlength="40" autocomplete="off" hidden><span><button type="submit" class="btn btn--primary">Déplacer</button><button type="button" class="btn" data-bal="retour">Retour</button></span></form>`;
+          <input class="input" type="text" name="nouveau" aria-label="Nom du nouveau dossier" placeholder="Nom du dossier" maxlength="40" autocomplete="off"${D.length ? ' hidden' : ''}><span><button type="submit" class="btn btn--primary">Déplacer</button><button type="button" class="btn" data-bal="retour">Retour</button></span></form>`;
       }
       z.querySelectorAll('button').forEach(b => { b.disabled = st.occupe; });
     } else if (etat === 'effacer') {
@@ -460,12 +465,13 @@ dire(action, r, m.dossier);
   /** The boxes of the list, in place, and the line above it. */
   function rendreChoisis() {
     const z = $('.bal-choisir'), L = st.liste ? st.liste.messages : [], n = combien(), pris = L.filter(m => coche(m.uid)).length; if (!z) { return; }
-    st.el.querySelectorAll('[data-coche]').forEach(c => { c.checked = coche(+c.dataset.coche); c.closest('li').classList.toggle('is-pris', c.checked); });
+    st.el.querySelectorAll('[data-coche]').forEach(c => { c.checked = coche(+c.dataset.coche); c.disabled = st.occupe; c.closest('li').classList.toggle('is-pris', c.checked); });
     if (!z.firstChild) { z.innerHTML = '<label><input type="checkbox" name="tous"> <span></span></label><button type="button" class="linklike" data-bal="tout"></button>'; }
     z.hidden = !L.length;
     const c = z.querySelector('input'), b = z.querySelector('button'), T = st.liste ? Math.min(st.liste.total, LOT_MAX) : 0;
     c.checked = pris > 0 && pris === L.length; c.indeterminate = pris > 0 && !c.checked; z.querySelector('span').textContent = n ? n + ' choisi' + (n > 1 ? 's' : '') : 'Tout choisir';
-    b.hidden = !!st.tout || !c.checked || T <= L.length; b.textContent = 'Choisir les ' + T;
+    const trop = !!st.liste && st.liste.total > LOT_MAX;
+    b.hidden = !!st.tout || !c.checked || T <= L.length || (trop && st.liste.page * st.liste.parPage > LOT_MAX); b.textContent = 'Choisir les ' + T + (trop ? ' plus récents' : '');
     rendreTri();
   }
   function rendreVolet() {
@@ -600,7 +606,7 @@ dire(action, r, m.dossier);
   const ACTES = {
     ecrire: () => ecrire('neuf'), repondre: () => ecrire('repondre'), tous: () => ecrire('tous'), transferer: () => ecrire('transferer'),
     archiver: () => geste('archiver'), corbeille: () => geste('corbeille'), nonlu: () => geste('nonlu'), spam: () => geste('spam'), reception: () => geste('reception'), defaire, retour: () => panneau(''), effacer: () => lot('effacer'),
-    tout: () => { st.tout = { dernier: st.liste.dernier, n: Math.min(st.liste.total, LOT_MAX) }; rendreChoisis(); $('.bal-choisir input').focus(); }, fermer, verifier: chargerService, essayer, voir,
+    tout: () => { st.tout = { dernier: st.liste.dernier, total: st.liste.total, n: Math.min(st.liste.total, LOT_MAX) }; rendreChoisis(); $('.bal-choisir input').focus(); }, fermer, verifier: chargerService, essayer, voir,
     images: () => { st.images = true; rendreDroite(); }, annuler: quitterEcrit,
     liste: () => { st.volet = 'liste'; rendreVolet(); viser(st.uid); },
     reprendre: () => { st.surEcrit = true; st.volet = 'lire'; rendreListe(); rendreDroite(); $('[name="texte"]').focus(); },
@@ -661,7 +667,7 @@ dire(action, r, m.dossier);
     window.addEventListener('message', ditLeCadre);
     window.addEventListener('beforeunload', ev => { if (entamee(st.ecrit)) { ev.preventDefault(); ev.returnValue = ''; } });
     // New e-mails come in by themselves; nothing moves while the page is hidden or something is on its way.
-    setInterval(() => { if (!document.hidden && !st.lien && st.etat && st.etat.ouverte && !st.erreur && !st.occupe && !(st.ecrit && st.ecrit.envoi)) { chargerEtat(true).then(() => { if (st.liste && st.page === 1 && !st.q) { chargerListe(true); } }); } }, 180000);
+    setInterval(() => { if (!document.hidden && !st.lien && st.etat && st.etat.ouverte && !st.erreur && !st.occupe && !(st.ecrit && st.ecrit.envoi)) { chargerEtat(true).then(() => { if (st.liste && st.page === 1 && !st.q) { return chargerListe(true); } }).then(chargerTri); } }, 180000);
   }
 
   window.DashBoite = {

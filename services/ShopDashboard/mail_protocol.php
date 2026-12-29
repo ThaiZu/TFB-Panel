@@ -375,7 +375,7 @@ final class BmImap
                 // BODY[HEADER.FIELDS (…)] → BODY[HEADER]; BODY.PEEK comes back as BODY.
                 $m[preg_replace('/^BODY\[HEADER\.FIELDS[^\]]*\]$/', 'BODY[HEADER]', strtoupper((string) $l[$i]))] = $l[$i + 1];
             }
-            if (isset($m['UID'])) { $out[(int) $m['UID']] = $m; }
+            if (isset($m['UID'])) { $out[(int) $m['UID']] = $m + ($out[(int) $m['UID']] ?? []); }
         }
         return $out;
     }
