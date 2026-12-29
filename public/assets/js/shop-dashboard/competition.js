@@ -24,7 +24,7 @@
   function racine(shop, o) {
     const q = new URLSearchParams(window.location.search), g = q.get('rayon');
     S = { shop, api: o.apiBase, tel: !!o.mobile, moi: o.nomShop || 'Nous', D: null, err: null, enCours: false, photos: {}, demandees: new Set(), vues: {}, depot: false, cible: null, envoiPhoto: false, voir: null, groupe: GROUPES.some(x => x[0] === g) ? g : 'tous',
-      p: +q.get('produit') || null, q: '', msg: null, form: null, proches: false, envoi: false, haut: 0 };
+      p: +q.get('produit') || null, q: '', msg: null, form: null, proches: false, face: 'tous', envoi: false, haut: 0 };
     api = window.DashTfb.client(S, { okFaux: true });
     el = document.createElement('div'); el.className = 'bmc-page';
     el.addEventListener('click', clic); el.addEventListener('keydown', touche); el.addEventListener('input', saisie);
@@ -125,6 +125,30 @@
       <div class="bmc-a"><button type="button" class="btn btn--sm" data-act="form">+ Relevé</button>${V.length ? `<button type="button" class="linklike" data-act="proches" aria-expanded="${S.proches}">${V.length} prix proche${V.length > 1 ? 's' : ''}</button>` : ''}</div>
       ${S.proches && V.length ? `<table><tbody>${V.map(r => `<tr><td class="nom" title="${esc(r.produit)}">${esc(r.produit)} <small>${esc(r.concurrent)}</small></td><td class="n">${prix(r, r.promo > 0 ? r.promo : r.prix, 'de ' + r.produit)}</td></tr>`).join('')}</tbody></table>` : ''}</section>`;
   }
+  /** Our gap with each competitor, in %, over the products of the shelf both sell; under three products it says little: last, in grey. */
+  function enseignes() {
+    const M = new Map();
+    duGroupe().forEach(x => x.prixVus.forEach(l => {
+      if (!l.compte || !(x.prix > 0) || !(l.prix > 0)) { return; }
+      const k = l.concurrentId || l.nom, e = M.get(k) || { nom: l.nom, V: [] };
+      e.V.push((x.prix - l.prix) / l.prix * 100); M.set(k, e);
+    }));
+    return [...M.values()].map(e => ({ nom: e.nom, n: e.V.length, e: Math.round(e.V.reduce((s, v) => s + v, 0) / e.V.length), peu: e.V.length < 3 }))
+      .sort((a, b) => a.peu - b.peu || b.e - a.e || a.nom.localeCompare(b.nom, 'fr'));
+  }
+  /** Where our prices stand: against each competitor, or for the open product alone. Gold: we are dearer; green: cheaper (ton). */
+  function face(x) {
+    const p = S.face === 'produit', signe = v => (v > 0 ? '+ ' : v < 0 ? '− ' : '');
+    const L = p ? (x.prix == null ? [] : x.prixVus.filter(l => l.compte).map(l => ({ nom: l.nom, e: Math.round((l.prix - x.prix) * 100) / 100, t: ton((x.prix - l.prix) / l.prix * 100) })))
+      : enseignes();
+    L.forEach(l => { if (!p) { l.t = l.peu ? '' : ton(l.e); } });
+    const max = Math.max(...L.filter(l => !l.peu).map(l => Math.abs(l.e)), 0) || Math.max(...L.map(l => Math.abs(l.e)), 0);
+    if (p && L.length) { L.push({ nom: S.moi, e: 0, nous: 1 }); L.sort((a, b) => a.e - b.e || (a.nous ? -1 : b.nous ? 1 : 0)); }
+    const barre = l => `<span class="bmc-b" aria-hidden="true">${l.e ? `<i class="${l.e < 0 ? 'g ' : ''}${l.t}" style="width:${Math.max(2, Math.min(1, Math.abs(l.e) / max) * 48).toFixed(1)}%"></i>` : ''}</span>`;
+    return `<section class="bmc-c bmc-d bmc-e" aria-label="La position de nos prix"><div class="seg" role="group" aria-label="Comparer">${[['tous', 'Toutes les enseignes'], ['produit', 'Ce produit']].map(o => `<button type="button" data-face="${o[0]}" aria-pressed="${S.face === o[0]}" class="${S.face === o[0] ? 'is-on' : ''}">${o[1]}</button>`).join('')}</div>
+      ${L.length ? `<table><thead><tr><th>${p ? 'Leur prix face au nôtre' : 'Notre prix face à'}</th>${p ? '' : '<th class="n">Prod.</th>'}<th class="b"><span><span>− cher</span><span>+ cher</span></span></th><th class="n">Écart</th></tr></thead><tbody>${L.map(l => `<tr class="${l.nous ? 'nous' : l.peu ? 'hors' : ''}"${l.peu ? ' title="Moins de trois produits en commun"' : ''}><td class="nom" title="${esc(l.nom)}">${esc(l.nom)}</td>${p ? '' : `<td class="n mu">${l.n}</td>`}<td class="b">${barre(l)}</td><td class="n${l.t ? ' ' + l.t : ''}">${l.nous ? eur(x.prix) : p ? signe(l.e) + eur(Math.abs(l.e)) : signe(l.e) + Math.abs(l.e) + ' %'}</td></tr>`).join('')}</tbody></table>`
+        : `<p class="mu">Aucun prix à comparer${p ? ' pour ce produit' : ' dans ce rayon'}.</p>`}</section>`;
+  }
   function formulaire(x) {
     const F = S.form, opt = (L, v) => L.map(o => `<option value="${esc(o[0])}"${String(v) === String(o[0]) ? ' selected' : ''}>${esc(o[1])}</option>`).join('');
     const C = S.D.concurrents.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map(c => [c.id, c.nom + (c.ville ? ' · ' + c.ville : '')]);
@@ -149,7 +173,7 @@
       : `<div class="bmc-o">${rayons}${cherche}<span class="sp"></span><button type="button" class="btn btn--sm" data-act="gerer">Concurrents</button><button type="button" class="btn btn--sm" data-act="pdf">PDF A4</button><button type="button" class="btn btn--sm" data-act="form">+ Relevé</button></div>`;
     const dit = S.msg || (S.err ? { ko: 1, t: S.err } : S.D.nonLus ? { ko: 1, t: `${S.D.nonLus} relevé${S.D.nonLus > 1 ? 's' : ''} pas lu${S.D.nonLus > 1 ? 's' : ''} dans TF Buddy : la comparaison est incomplète.`, relire: 1 } : null);
     el.innerHTML = tete + (dit ? `<p class="bmc-msg${dit.ko ? ' ko' : ''}" role="status">${esc(dit.t)}${dit.relire ? ' <button type="button" class="linklike" data-act="relire">Relire</button>' : ''}</p>` : '')
-      + (S.form ? formulaire(x) : '') + `<div class="bmc${S.tel ? ' tel' : ''}"${S.enCours ? ' aria-busy="true"' : ''}>${S.tel ? (x ? detail(x) : table(duGroupe(), null)) : table(duGroupe(), x) + (x ? detail(x) : '')}</div><input type="file" id="bmc-file" accept="image/*" hidden>${agrandir(x)}`;
+      + (S.form ? formulaire(x) : '') + `<div class="bmc${S.tel ? ' tel' : ''}"${S.enCours ? ' aria-busy="true"' : ''}>${S.tel && x ? '' : table(duGroupe(), x)}${x ? `<div class="bmc-s">${detail(x)}${face(x)}</div>` : ''}</div><input type="file" id="bmc-file" accept="image/*" hidden>${agrandir(x)}`;
     const d = el.querySelector('.bmc-g2'); if (d) { d.addEventListener('close', () => { S.voir = null; d.remove(); }); d.showModal(); }
     if (garde) { const n = el.querySelector(`[name="${garde.n}"]`); if (n) { n.focus(); if (garde.s != null && n.setSelectionRange) { n.setSelectionRange(garde.s, garde.s); } } }
   }
@@ -220,6 +244,7 @@
     if (ev.target.matches('.bmc-g2')) { ev.target.close(); return; }
     const b = ev.target.closest('button'), t = ev.target.closest('tr[data-p]');
     if (b && b.dataset.g) { S.groupe = b.dataset.g; S.p = null; S.msg = null; S.form = null; S.proches = false; adresse(); rendre(); el.querySelector(`[data-g="${S.groupe}"]`).focus(); return; }
+    if (b && b.dataset.face) { S.face = b.dataset.face; rendre(); el.querySelector(`[data-face="${S.face}"]`).focus({ preventScroll: true }); return; }
     if (b && b.dataset.trouve) { ouvrir(+b.dataset.trouve, true); return; }
     if (b && b.dataset.corr) { const [o, i] = b.dataset.corr.split(':').map(Number); window.DashConcurrents.ouvrir({ shop: S.shop, api: S.api, observation: o, element: i, apres: lire }); return; }
     if (b && b.dataset.voir) { S.voir = +b.dataset.voir; rendre(); return; }

@@ -802,13 +802,27 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc-d td.nom{width:60%}
 #sd .bmc-a{margin-top:12px}
 #sd .bmc-a .linklike{margin-left:auto}
+#sd .bmc-s{display:grid;gap:12px;min-width:0}
+#sd .bmc-e td{height:32px}
+#sd .bmc-e td.nom{width:44%}
+#sd .bmc-e table{margin-top:6px}
+#sd .bmc-e .b{width:134px}
+#sd .bmc-e th.b>span{display:flex;justify-content:space-between;gap:6px;font-size:11.5px}
+#sd .bmc-b{position:relative;display:block;height:32px}
+#sd .bmc-b::before{content:'';position:absolute;top:0;bottom:0;left:50%;width:1px;background:var(--faint)}
+#sd .bmc-b i{position:absolute;top:11px;left:calc(50% + 1px);height:10px;border-radius:0 4px 4px 0;background:var(--faint)}
+#sd .bmc-b i.g{right:50%;left:auto;border-radius:4px 0 0 4px}
+#sd .bmc-b i.wa{background:var(--prize-ink)}
+#sd .bmc-b i.ok{background:var(--green)}
+#sd .bmc-e tr.nous .bmc-b::before{width:3px;margin-left:-1px;background:var(--accent)}
 #sd .bmc-f{margin:0 0 12px;padding:14px 16px}
 #sd .bmc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
 #sd .bmc-g label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
 #sd .bmc-g .input{width:100%;min-width:0;min-height:36px}
 #sd .bmc-lie{display:flex;align-items:center;gap:7px;width:fit-content;margin-top:10px}
 /* A narrow list gives up the drawing, then the name of the cheapest shop, never the product */
-#sd .bmc-l{container-type:inline-size}
+#sd :is(.bmc-l,.bmc-e){container-type:inline-size}
+@container (max-width:400px){#sd .bmc-e td.nom{width:52%}#sd .bmc-e .b{width:88px}}
 @container (max-width:800px){#sd .bmc-l .pos{display:none}}
 @container (max-width:680px){#sd .bmc-l .chez{display:none}}
 @media (max-width:1500px){#sd .bmc{grid-template-columns:minmax(0,1fr) 380px}}
@@ -824,6 +838,11 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc.tel td.i{width:44px;padding-left:8px}
 #sd .bmc.tel .bmc-l td.i :is(img,i){width:36px;height:27px}
 #sd .bmc.tel .bmc-d td{height:50px}
+#sd .bmc.tel .bmc-e td{height:36px}
+#sd .bmc.tel .bmc-b{height:36px}
+#sd .bmc.tel .bmc-b i{top:13px}
+#sd .bmc.tel .bmc-e :is(td,th):last-child{padding-right:4px}
+#sd .bmc.tel .bmc-e .seg button{padding:9px 12px}
 #sd .bmc.tel .bmc-d td.i{width:62px;padding-left:0}
 #sd .bmc.tel .bmc-d :is(.bmc-v,td.i img,td.i i){width:56px;height:42px}
 #sd .bmc.tel :is(.bmc-prix,.bmc-a .btn,.bmc-a .linklike){min-height:42px}
