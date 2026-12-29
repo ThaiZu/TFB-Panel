@@ -6,6 +6,8 @@
   const { esc, host } = window.DashTfb;
   const API = '/dashboard/boite';
   const ROLES = { inbox: 'Réception', drafts: 'Brouillons', sent: 'Envoyés', archive: 'Archives', junk: 'Indésirables', trash: 'Corbeille' };
+  /** The kinds the server sorts the inbox into (services/ShopDashboard/mail_sorting.php). */
+  const GENRES = [['', 'Tous'], ['personnes', 'Personnes'], ['commandes', 'Commandes'], ['factures', 'Factures'], ['notifications', 'Notifications'], ['pubs', 'Publicités']];
   const FILES_MAX = 15e6;
   const DESSINS = { inbox: 'M3 13h5l1.5 3h5L16 13h5M3 13l3-8h12l3 8v6H3z', drafts: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', sent: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', junk: 'M12 3l9 16H3zM12 10v4M12 16.500v.010', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
   const dessin = role => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DESSINS[role]}"/></svg>`;
@@ -31,6 +33,7 @@
   const st = {
     shop: null, api: '', nomShop: '', el: null, etat: null, erreur: null, saisie: '',
     dossier: 'INBOX', q: '', page: 1, liste: null, listeErr: null, nListe: 0,
+    genre: '', tri: null,  // the kind on screen, and the unread e-mails of each
     uid: null, msg: null, msgErr: null, nMsg: 0, images: false, occupe: false,
     volet: 'liste',        // on a narrow screen: « liste » or « lire »
     ecrit: null,           // the e-mail being written; it survives a look at another e-mail or a closed mailbox
@@ -70,29 +73,40 @@
       if (discret && d.erreur) { return; }
       st.etat = d; st.erreur = d.erreur || null; st.boite = d.adresse;
       if (autre) { changer(); }
-      if (!avant) { rendre(); if (st.lien) { if (document.activeElement === document.body) { const a = $('a'); if (a) { a.focus(); } } } else if (!d.erreur) { chargerListe().then(() => { if (document.activeElement === document.body) { viser(); } }); } } else { rendreDossiers(); }
+      if (!avant) { rendre(); if (st.lien) { if (document.activeElement === document.body) { const a = $('a'); if (a) { a.focus(); } } } else if (!d.erreur) { chargerListe().then(() => { if (document.activeElement === document.body) { viser(); } }).then(chargerTri); } } else { rendreDossiers(); }
     }).catch(e => { if (discret) { return; } st.erreur = rate(e); if (st.erreur) { rendre(); } });
   }
   /** Another mailbox than before: its numbers of e-mails mean nothing here, only the words of the draft stay. */
   function changer() {
     const w = st.ecrit;
-    Object.assign(st, { dossier: 'INBOX', q: '', page: 1, liste: null, listeErr: null, uid: null, msg: null, msgErr: null, volet: 'liste', surEcrit: false, note: { ok: false, texte: 'La boîte ouverte est maintenant ' + st.boite + '.' } });
+    Object.assign(st, { dossier: 'INBOX', q: '', page: 1, genre: '', tri: null, liste: null, listeErr: null, uid: null, msg: null, msgErr: null, volet: 'liste', surEcrit: false, note: { ok: false, texte: 'La boîte ouverte est maintenant ' + st.boite + '.' } });
     st.nListe++; st.nMsg++;
     if (w) { w.note = { ok: false, texte: 'Cet e-mail partira de ' + st.boite + (w.transfert ? ', sans l’e-mail d’origine.' : '.') }; w.reponse = w.transfert = null; }
   }
   function chargerListe(discret) {
     const n = ++st.nListe, prm = { dossier: st.dossier, page: st.page };
     if (st.q) { prm.q = st.q; }
+    if (st.genre) { prm.tri = st.genre; }
     if (!discret) { st.liste = null; st.listeErr = null; rendreListe(); }
     return net().get(API + '/messages', prm).then(d => { if (n === st.nListe) { st.liste = d; st.listeErr = null; rendreListe(); } })
       .catch(e => { if (n !== st.nListe) { return; } const t = rate(e); if (t && !discret) { st.listeErr = t; rendreListe(); } });
   }
+  const triable = () => { const d = dossier(); return !!d && d.role === 'inbox'; };
+  /** The figures of the tiles. The first time, the server reads the headers of the inbox: the list does not wait for it. */
+  function chargerTri() {
+    if (!triable()) { return; }
+    const b = st.boite;
+    net().get(API + '/tri', { dossier: st.dossier }).then(d => { if (b === st.boite) { st.tri = d; rendreTri(); } }).catch(rate);
+  }
+  /** One e-mail read, or unread again: its tile follows. */
+  function compter(l, n) { if (st.tri && l && triable() && l.genre in st.tri.nonLus) { st.tri.nonLus[l.genre] = Math.max(0, st.tri.nonLus[l.genre] + n); } rendreTri(); }
+  function trier(genre) { st.genre = genre; st.page = 1; rendreTri(); chargerListe(); }
   function ouvrirDossier(brut) {
-    Object.assign(st, { dossier: brut, q: '', page: 1, uid: null, msg: null, msgErr: null, volet: 'liste', note: null });
+    Object.assign(st, { dossier: brut, q: '', page: 1, genre: '', uid: null, msg: null, msgErr: null, volet: 'liste', note: null });
     st.nMsg++; rendreNote();
     if (!st.ecrit) { st.surEcrit = false; }
     $('[name="q"]').value = '';
-    rendreDossiers(); rendreDroite(); chargerListe();
+    rendreDossiers(); rendreTri(); rendreDroite(); chargerListe(); chargerTri();
   }
   function ouvrirMessage(uid) {
     const n = ++st.nMsg;
@@ -102,7 +116,7 @@
       if (n !== st.nMsg) { return; }
       st.msg = d;
       const l = ligne(uid), f = dossier();
-      if (l && !l.lu) { l.lu = true; if (f && f.nonLus > 0) { f.nonLus--; } rendreListe(); rendreDossiers(); }
+      if (l && !l.lu) { l.lu = true; if (f && f.nonLus > 0) { f.nonLus--; } compter(l, -1); rendreListe(); rendreDossiers(); }
       if (st.surEcrit) { return; }   // meanwhile an e-mail is being written: it keeps the screen
       rendreDroite();
       const h = $('.bal-lire h2'); if (h) { h.focus(); }
@@ -119,7 +133,7 @@
       // The shop may have moved on: another folder, another e-mail, a draft. Then only the list and the figures follow.
       const chez = st.dossier === m.dossier, ouvert = chez && st.uid === m.uid, ici = ouvert && !st.surEcrit;
       const L = chez && st.liste ? st.liste.messages : [], i = L.findIndex(x => x.uid === m.uid), f = st.etat.dossiers.find(d => d.brut === m.dossier);
-      if (action === 'nonlu') { if (L[i]) { L[i].lu = false; } if (f && f.nonLus != null) { f.nonLus++; } } else if (i >= 0) { L.splice(i, 1); st.liste.total--; }
+      if (action === 'nonlu') { if (L[i]) { L[i].lu = false; } if (f && f.nonLus != null) { f.nonLus++; } compter(L[i], 1); } else if (i >= 0) { L.splice(i, 1); st.liste.total--; }
       const suivant = L[Math.min(Math.max(i, 0), L.length - 1)];
       if (ouvert) { Object.assign(st, { uid: null, msg: null }); }
       st.note = action === 'nonlu' ? null : { ok: true, texte: (action === 'archiver' ? 'Archivé' : 'Mis à la corbeille') + (r.cree ? ', dans un nouveau dossier.' : '.') };
@@ -308,9 +322,15 @@
     const etape = (nom, detail, ok, oui, non) => `<li><b>${nom}</b><span class="muted">${esc(detail)}</span><span class="bal-fait${ok ? ' is-ok' : ''}">${ok === null ? '…' : ok ? oui : non}</span></li>`;
     const fermes = S ? [S.lecture, S.envoi].filter(x => !x.ok).map(x => x.serveur) : [];
     const suite = fermes.length ? 'À autoriser par TF Buddy sur le serveur du Panel : ' + fermes.join(' et ') + '.' : S && !S.cle ? 'La clé se crée toute seule à la prochaine mise en ligne du Panel.' : '';
-    st.elService.innerHTML = `<h2>Mise en service</h2><ul class="bal-etapes">${etape('Lecture des e-mails', S ? S.lecture.serveur : '', S ? S.lecture.ok : null, 'Joignable', 'Ne répond pas')}${etape('Envoi des e-mails', S ? S.envoi.serveur : '', S ? S.envoi.ok : null, 'Joignable', 'Ne répond pas')}${etape('Clé du serveur', '', S ? S.cle : null, 'Posée', 'Manque')}${etape('Boîte du magasin', ouverte ? st.etat.adresse : '', S || ouverte ? ouverte : null, 'Ouverte', 'À ouvrir')}</ul>
+    st.elService.innerHTML = `<h2>Mise en service</h2><ul class="bal-etapes">${etape('Lecture des e-mails', S ? S.lecture.serveur : '', S ? S.lecture.ok : null, 'Joignable', 'Ne répond pas')}${etape('Envoi des e-mails', S ? S.envoi.serveur : '', S ? S.envoi.ok : null, 'Joignable', 'Ne répond pas')}${etape('Clé du serveur', '', S ? S.cle : null, 'Posée', 'Manque')}${etape('Boîte du magasin', ouverte ? st.etat.adresse : '', S || ouverte ? ouverte : null, 'Ouverte', 'À ouvrir')}${confirmations(S && S.confirmations)}</ul>
       ${suite ? `<p class="muted">${esc(suite)}</p>` : ''}<p class="${st.essai && st.essai.ok ? '' : 'error'}" role="status">${esc(st.serviceErr || (st.essai ? st.essai.texte : ''))}</p>
       <div class="bal-actions"><button type="button" class="btn${lu ? ' is-busy' : ''}" data-bal="verifier"${lu ? ' disabled' : ''}>Vérifier</button>${ouverte ? `<button type="button" class="btn${st.essaiEnvoi ? ' is-busy' : ''}" data-bal="essayer"${st.essaiEnvoi ? ' disabled' : ''}>M’envoyer un e-mail d’essai</button>` : ''}</div>`;
+  }
+  /* The confirmations of the webshop leave from their own setting, in the webshop screen: said here, changed there. */
+  function confirmations(C) {
+    if (!C) { return ''; }
+    const lien = st.lienWebshop && C.ok !== null ? `<a href="${esc(st.lienWebshop)}">${C.ok ? 'Actives' : 'À régler'}</a>` : C.ok === null ? 'Pas lues' : C.ok ? 'Actives' : 'À régler';
+    return `<li><b>Confirmations du webshop</b><span class="muted">${esc(C.adresse)}</span><span class="bal-fait${C.ok ? ' is-ok' : ''}">${lien}</span></li>`;
   }
   function essayer() {
     const a = st.etat.adresse; st.essai = null; st.essaiEnvoi = true; rendreService();
@@ -343,9 +363,9 @@
         <span class="muted bal-adresse">${esc(st.etat.adresse)}</span><button type="button" class="btn" data-bal="fermer">Fermer la boîte</button></div>
       <p class="bal-note" role="status"></p>
       <div class="bal">
-        <section class="card bal-liste" aria-label="E-mails"><form class="bal-q" role="search" data-bal-form="chercher"><input class="input" type="search" name="q" aria-label="Chercher dans ce dossier" placeholder="Chercher…" maxlength="120" value="${esc(st.q)}"><button type="submit" class="btn">Chercher</button></form><div class="bal-lignes"></div></section>
+        <section class="card bal-liste" aria-label="E-mails"><form class="bal-q" role="search" data-bal-form="chercher"><input class="input" type="search" name="q" aria-label="Chercher dans ce dossier" placeholder="Chercher…" maxlength="120" value="${esc(st.q)}"><button type="submit" class="btn">Chercher</button></form><div class="bal-tri" role="group" aria-label="Trier"></div><div class="bal-lignes"></div></section>
         <section class="card bal-droite" aria-label="E-mail ouvert"></section></div>`;
-    rendreNote(); rendreDossiers(); rendreListe(); rendreDroite();
+    rendreNote(); rendreDossiers(); rendreTri(); rendreListe(); rendreDroite();
   }
   function rendreNote() { const p = $('.bal-note'); if (p) { p.textContent = st.note ? st.note.texte : ''; p.classList.toggle('error', !!st.note && !st.note.ok); } }
   function rendreDossiers() {
@@ -354,6 +374,16 @@
     n.innerHTML = D.filter(d => d.role).map(d => `<button type="button" class="${ici(d) ? 'is-on' : ''}" data-dossier="${esc(d.brut)}"${ici(d) ? ' aria-current="true"' : ''}>${dessin(d.role)}<span>${esc(nomDossier(d))}</span>${d.nonLus ? `<em>${d.nonLus}<span class="bal-dit"> non lus</span></em>` : ''}</button>`).join('')
       + (autres.length ? `<select name="dossier" class="${autres.some(ici) ? 'is-on' : ''}" aria-label="Autres dossiers"><option value="">Autres dossiers</option>${autres.map(d => `<option value="${esc(d.brut)}"${ici(d) ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select>` : '');
     if (garde) { (n.querySelector('.is-on') || n.querySelector('button')).focus(); }
+  }
+  /** The buttons stay in place, only their figures change: a click is never lost when the figures arrive. */
+  function rendreTri() {
+    const z = $('.bal-tri'); if (!z) { return; }
+    if (!triable()) { z.innerHTML = ''; return; }
+    if (!z.firstChild) { z.innerHTML = GENRES.map(([g, nom]) => `<button type="button" data-genre="${g}">${nom} <em><span></span><span class="bal-dit"> non lus</span></em></button>`).join(''); }
+    for (const b of z.children) {
+      const g = b.dataset.genre, n = g ? st.tri && st.tri.nonLus[g] : dossier().nonLus;
+      b.setAttribute('aria-pressed', String(g === st.genre)); b.querySelector('em span').textContent = n == null ? '…' : n;
+    }
   }
   function rendreVolet() {
     const b = $('.bal'); if (!b) { return; }
@@ -372,6 +402,7 @@
           <span class="bal-qui">${m.lu ? '' : '<span class="bal-dit">Non lu. </span>'}${esc(envoi ? 'À ' + (m.a.map(nomDe).join(', ') || '—') : nomDe(m.de) || '(sans expéditeur)')}</span><time>${esc(quand(m.date))}</time>
           <span class="bal-objet">${esc(m.objet || '(sans objet)')}</span><span class="bal-signes">${m.repondu ? 'Répondu' : ''}${m.pj ? CLIP : ''}</span></button></li>`).join('')}</ul>
         ${total > parPage ? `<div class="bal-pages"><button type="button" class="btn btn--sm" data-page="${page - 1}"${page > 1 ? '' : ' disabled'}>‹ Précédents</button><span class="muted">${debut + 1} à ${Math.min(debut + parPage, total)} sur ${total}</span><button type="button" class="btn btn--sm" data-page="${page + 1}"${debut + parPage < total ? '' : ' disabled'}>Suivants ›</button></div>` : ''}`;
+    if (st.genre && st.tri && st.tri.sur > st.tri.tries) { z.insertAdjacentHTML('beforeend', `<p class="muted bal-vide">Tri des ${st.tri.tries} e-mails les plus récents.</p>`); }
     z.scrollTop = haut;
     if (vise) { const b = z.querySelector(`[data-uid="${vise}"]`); if (b) { b.focus({ preventScroll: true }); } }
   }
@@ -466,7 +497,7 @@
     const b = form.querySelector('[type="submit"]'), e = form.querySelector('.error'), mdp = form.elements.motDePasse;
     st.saisie = form.elements.adresse.value; b.disabled = true; b.textContent = 'Ouverture…'; e.textContent = form.querySelector('.bal-serveur').textContent = '';
     net().post(API + '/ouvrir', { adresse: st.saisie, motDePasse: mdp.value }).then(() => {
-      Object.assign(st, { etat: null, erreur: null, saisie: '', dossier: 'INBOX', q: '', page: 1 }); rendre(); return chargerEtat();
+      Object.assign(st, { etat: null, erreur: null, saisie: '', dossier: 'INBOX', q: '', page: 1, genre: '', tri: null }); rendre(); return chargerEtat();
     }).catch(x => { if (!form.isConnected) { return; } b.disabled = false; b.textContent = 'Ouvrir'; e.textContent = x.message; form.querySelector('.bal-serveur').textContent = x.corps && x.corps.serveur ? 'Réponse du serveur : « ' + x.corps.serveur + ' »' : ''; mdp.value = ''; mdp.focus(); });
   }
   /** Shows or hides what is typed in the password. */
@@ -477,7 +508,7 @@
   function fermer() {
     abandonner().then(oui => {
       if (!oui) { return; }
-      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; Object.assign(st, { boite: '', dossier: 'INBOX', q: '', page: 1 }); fermee(null); })
+      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; Object.assign(st, { boite: '', dossier: 'INBOX', q: '', page: 1, genre: '', tri: null }); fermee(null); })
         .catch(e => { st.note = { ok: false, texte: 'La boîte est restée ouverte : ' + e.message }; if ($('.bal-note')) { rendreNote(); } else { st.erreur = st.note.texte; rendre(); } });
     });
   }
@@ -506,7 +537,7 @@
     el.addEventListener('click', ev => {
       const b = ev.target.closest('button'); if (!b || b.disabled || !el.contains(b)) { return; }
       const d = b.dataset;
-      if (d.bal) { ACTES[d.bal](b); } else if (d.dossier) { ouvrirDossier(d.dossier); } else if (d.uid) { ouvrirMessage(+d.uid); }
+      if (d.bal) { ACTES[d.bal](b); } else if (d.dossier) { ouvrirDossier(d.dossier); } else if (d.genre != null) { trier(d.genre); } else if (d.uid) { ouvrirMessage(+d.uid); }
       else if (d.page) { st.page = +d.page; chargerListe().then(() => viser()); } else if (d.choix) { choisir(d.choix); if (!st.ecrit.choix) { $(`.bal-outils [data-choix="${d.choix}"]`).focus(); } } else if (d.joindre) { joindre(+d.joindre); }
     });
     el.addEventListener('submit', ev => {
@@ -549,7 +580,7 @@
     /** The form alone, for the settings, with what the server still needs (o.cle: it has its key); asked again, it reads both again. */
     reglage(shop, o) {
       if (!st.el) {
-        st.lien = o.lien; st.cle = o.cle; st.elService = document.createElement('section'); st.elService.className = 'card bal-service';
+        st.lien = o.lien; st.lienWebshop = o.lienWebshop; st.cle = o.cle; st.elService = document.createElement('section'); st.elService.className = 'card bal-service';
         this.racine(shop, o);
       } else { Object.assign(st, { etat: null, erreur: null, essai: null }); rendre(); if (st.cle) { chargerEtat(); } }
       chargerService();

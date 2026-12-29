@@ -153,6 +153,7 @@ $check($first === "A1 LOGIN a@b.be {2}\r\nx\n\r\n", 'A line break never ends a c
 $imap = $login('good');
 $check(array_column($imap->dossiers(), 'role', 'nom') === ['INBOX' => 'inbox', 'INBOX.Envoyés' => 'sent', 'INBOX.Trash' => 'trash'], 'Folders and roles');
 $imap->ouvrirDossier('INBOX');
+$check($imap->validite === 5, 'The folder says which numbering its e-mails have');
 $check($imap->chercher(['TEXT ', ['ch' => 'gâteau']]) === [7], 'Search with an accent');
 $mail = $imap->lire([7], 'UID FLAGS BODY.PEEK[]')[7];
 $check(str_ends_with($mail['BODY[]'], "A7 OK not the end\r\n") && $mail['FLAGS'] === ['\Seen'], 'An e-mail comes back byte for byte');

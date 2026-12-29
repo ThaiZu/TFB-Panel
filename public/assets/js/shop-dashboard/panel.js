@@ -212,7 +212,7 @@
       support: () => window.DashAssistance.racine(config.shop, Object.assign(o, tabs, config.page === 'nouvelle' && { intention: { onglet: 'demandes', nouvelle: true } })),
       settings: () => {
         const q = tabs.intention;
-        return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, lienBoite: config.urls.boite, cleBoite: config.mailbox, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
+        return window.DashReglages.racine(config.shop, Object.assign(o, tabs, { modele: config.model, lienBoite: config.urls.boite, lienWebshop: config.urls.boutique ? config.urls.boutique + '#ws-mail' : null, cleBoite: config.mailbox, retour: q.abo === 'retour' ? { session: q.session_id } : null }));
       },
       figures: () => figures(o, config.page),
       growth: () => croissance(o),

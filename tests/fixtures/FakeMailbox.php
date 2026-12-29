@@ -3,6 +3,7 @@
 final class FakeMailbox
 {
     public string $separateur = '.';
+    public int $validite = 1;
     public array $calls = [];
     public ?Throwable $fails = null;
     /** Name of a method that fails with $fails; empty: all of them. */
@@ -31,7 +32,12 @@ final class FakeMailbox
         return ['total' => count($mails), 'nonLus' => count(array_filter($mails, static fn ($m) => !in_array('\Seen', $m['flags'], true)))];
     }
     public function ouvrirDossier(string $raw): void { $this->called('ouvrirDossier', $raw); $this->open = $raw; }
-    public function chercher(array $criteria): array { $this->called('chercher', $criteria); return array_keys($this->folders[$this->open]['mails']); }
+    public function chercher(array $criteria): array 
+    {
+        $this->called('chercher', $criteria);
+        $mails = $this->folders[$this->open]['mails'];
+        return array_keys(str_contains($criteria[0], 'UNSEEN') ? array_filter($mails, static fn ($m) => !in_array('\Seen', $m['flags'], true)) : $mails);
+    }
     public function lire(array $uids, string $items): array
     {
         $this->called('lire', $uids, $items);

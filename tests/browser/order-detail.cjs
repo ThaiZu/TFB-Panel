@@ -50,6 +50,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 if (p.startsWith('/api/')) {
                     calls.push(p.slice(4) + u.search);
                     if (p.endsWith('/affecter')) { posts.push(route.request().postDataJSON()); return route.fulfill({ json: { ok: true } }); }
+                    if (p.endsWith('/commandes/confirmation')) { (state.sent ??= []).push(route.request().postDataJSON()); if (state.wait) { await state.wait; } return route.fulfill(state.answer); }
                     if (p.endsWith('/commandes/jour')) { return route.fulfill({ json: state.day }); }
                     if (state.wait) { await state.wait; }
                     return state.details ? route.fulfill({ json: state.details }) : route.fulfill({ status: 502, json: { error: 'TF Buddy ne répond pas' } });
@@ -144,6 +145,28 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(posts, [{ shop: '3', commande: 2, date: DATE, tournee: 7, site: 71 }], 'What is saved'); equal(calls.filter(c => c.startsWith('/dashboard/commandes/jour')).length, 2, 'The day is read again');
             await page.click('[data-act=vue][data-v=tournees]'); await page.locator('.pco-arret[data-id="1"]').focus(); await page.keyboard.press('Enter'); await drawer.locator('.pco-art').waitFor(); equal(calls.filter(c => c.startsWith('/dashboard/preparation')).length, 2, 'The details are read again with the day');
             await page.keyboard.press('Escape'); equal(await focus(), 'cmd:1', 'Back on the card'); equal(errors, [], 'No script error'); await context.close();
+        }
+        // The confirmation e-mail of a webshop order: its state in the list and in the drawer, the failures alone, and sending it again.
+        for (const [width, height] of [[1920, 1080], [390, 844]]) {
+            const conf = (etat, more) => ({ etat, a: 'lea@exemple.be', le: null, raison: null, renvoyer: true, ...more }), C = DAY.commandes;
+            const day = { ...DAY, commandes: [{ ...C[0], confirmation: conf('envoyee', { le: '2026-12-27 14:02' }) }, { ...C[1], confirmation: conf('echec', { raison: 'l’adresse du client est <refusée>' }) }, { ...C[2], confirmation: null }] };
+            const { context, page, errors, state, drawer, row, shot, focus } = await open(width, height, { day });
+            const said = id => row(id).locator('td').last().locator('.sub').allInnerTexts();
+            equal([await said(1), await said(2), await said(3)], [['confirmation envoyée'], ['confirmation en échec'], []], 'Its state under the state of the order');
+            check(await row(2).locator('td').last().locator('.sub').evaluate(e => getComputedStyle(e).color) !== await row(1).locator('td').last().locator('.sub').evaluate(e => getComputedStyle(e).color), 'A failure stands out');
+            await shot('confirmations'); await page.click('[data-act=mode][data-v=mail]'); equal(await page.locator('.pco-ligne').count(), 1, 'The failures alone');
+            await row(2).locator('td').first().click(); await drawer.locator('.pco-art').waitFor();
+            const block = drawer.locator('#pco-conf'); equal((await block.innerText()).replace(/\s+/g, ' ').trim(), 'E-mail de confirmation En échec : l’adresse du client est <refusée> à lea@exemple.be Renvoyer', 'What happened, to whom'); await shot('confirmation-echec');
+            state.answer = { status: 429, json: { error: 'La confirmation vient de partir : attendez 42 secondes avant de la renvoyer.' } };
+            await block.locator('button').click(); await block.locator('.error').waitFor(); check((await block.innerText()).includes('attendez 42 secondes'), 'The refusal, there');
+            equal(await focus(), 'conf:', 'The focus stays on the button');
+            let go; state.wait = new Promise(r => { go = r; }); state.answer = { json: { ok: true, confirmation: conf('envoyee', { le: '2026-12-28 09:15', renvoyer: false }) } };
+            await block.locator('button').click(); await block.locator('button').click({ force: true }); go(); state.wait = null;
+            await page.waitForFunction(() => /Envoyée/.test(document.querySelector('#pco-conf').innerText)); equal((await block.innerText()).replace(/\s+/g, ' ').trim(), 'E-mail de confirmation Envoyée le 28/12 à 09:15 à lea@exemple.be', 'Gone, without another « Renvoyer »'); equal(await block.locator('.error').count(), 0, 'The refusal is over');
+            equal(state.sent, [{ shop: '3', commande: 2 }, { shop: '3', commande: 2 }], 'One order each time'); await shot('confirmation-envoyee');
+            await page.click('#pco-x'); equal(await page.locator('.pco-ligne').count(), 3, 'No failure left: the whole day'); equal(await page.locator('[data-act=mode][data-v=mail]').count(), 0, 'Nor its filter'); equal(await page.locator('[data-act=mode].is-on').innerText(), 'Tout', 'The filter says so');
+            equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'No sideways scroll');
+            await row(3).locator('td').first().click(); equal(await drawer.locator('#pco-conf').count(), 0, 'None for the counter'); equal(errors, [], 'No script error'); await context.close();
         }
         console.log(`PASS: ${checks} order detail checks`);
     } finally { await browser.close(); }

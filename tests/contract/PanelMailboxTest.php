@@ -59,7 +59,7 @@ $routes = [['GET', '/messages'], ['GET', '/message'], ['GET', '/piece'], ['POST'
 $listen = static function (): array { $s = stream_socket_server('tcp://127.0.0.1:0'); return [$s, '127.0.0.1:' . substr(strrchr(stream_socket_get_name($s, false), ':'), 1)]; };
 [$up, $upName] = $listen(); [$down, $downName] = $listen(); fclose($down);
 putenv("PANEL_MAILBOX_IMAP=$upName:aucune"); putenv("PANEL_MAILBOX_SMTP=$downName:aucune");
-$key(null); $check($ask('GET', '/service') === [200, ['lecture' => ['serveur' => $upName, 'ok' => true], 'envoi' => ['serveur' => $downName, 'ok' => false], 'cle' => false]], 'What answers, what does not, no key');
+$key(null); $check($ask('GET', '/service') === [200, ['lecture' => ['serveur' => $upName, 'ok' => true], 'envoi' => ['serveur' => $downName, 'ok' => false], 'cle' => false, 'confirmations' => ['ok' => null, 'adresse' => '']]], 'What answers, what does not, no key');
 $key(base64_encode(str_repeat('k', 32))); $check($ask('GET', '/service')[1]['cle'] === true, 'The key is there, never shown');
 $check($ask('GET', '/service', [], 3, null)[0] === 403 && $ask('POST', '/service')[0] !== 200, 'For an account of the shop, to read only');
 fclose($up); putenv('PANEL_MAILBOX_IMAP'); putenv('PANEL_MAILBOX_SMTP');

@@ -66,6 +66,8 @@ final class BmImap
     public ?string $dossier = null;
     /** The separator of the folder names, from the last LIST. */
     public string $separateur = '.';
+    /** The numbers of the e-mails of the open folder only hold while this one stays the same. */
+    public int $validite = 0;
 
     public static function ouvrir(array $server, string $user, #[SensitiveParameter] string $password): self
     {
@@ -323,8 +325,10 @@ final class BmImap
     public function ouvrirDossier(string $raw): void
     {
         if ($this->dossier === $raw) { return; }
-        [$st] = $this->cmdParts(['SELECT ', ['ch' => $raw]]);
+        [$st, , $answers] = $this->cmdParts(['SELECT ', ['ch' => $raw]]);
         if ($st !== 'OK') { $this->dossier = null; throw new RuntimeException('ce dossier de la boîte ne s’ouvre pas'); }
+        $this->validite = 0;
+        foreach ($answers as [$t]) { if (preg_match('/^OK \[UIDVALIDITY (\d+)\]/i', $t, $m)) { $this->validite = (int) $m[1]; } }
         $this->dossier = $raw;
     }
 

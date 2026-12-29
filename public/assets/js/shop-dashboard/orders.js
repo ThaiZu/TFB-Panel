@@ -97,6 +97,12 @@
   const canal = k => `<span class="pco-canal"><i class="pco-pt" style="background:${CANAUX[k][1]}"></i>${CANAUX[k][0]}</span>`;
   /** L'état, en texte coloré : les mots et la couleur de la Préparation (la règle commune du serveur). */
   const statut = c => `<span class="pco-etat${c.ton ? ' cai-' + esc(c.ton) : ''}">${esc(c.etatTexte || c.statut)}${c.statut === 'remise' && c.fait ? ' ' + c.fait : ''}</span>`;
+  /** L'e-mail de confirmation d'une commande du webshop : rien tant que TF Buddy ne dit pas son état. */
+  const CONF = { envoyee: 'confirmation envoyée', attente: 'confirmation en attente', echec: 'confirmation en échec', aucune: 'pas de confirmation' };
+  const confirmee = c => c.confirmation ? `<span class="sub${c.confirmation.etat === 'echec' ? ' cai-ko' : ''}">${CONF[c.confirmation.etat]}</span>` : '';
+  const enEchec = c => !!c.confirmation && c.confirmation.etat === 'echec';
+  /** Le filtre des échecs s'éteint avec le dernier. */
+  const mode = () => st.mode === 'mail' && !st.D.commandes.some(enEchec) ? '' : st.mode;
   /** L'heure : en rouge quand l'heure du retrait est passée et la commande pas encore prête (comme dans la Préparation). */
   const heure = c => c.retard ? `<span class="cai-ko" title="l’heure du retrait est passée">${c.heure}</span>` : c.heure;
   /** La Préparation existe ici (pas au téléphone) : l'état s'y change. */
@@ -215,9 +221,9 @@
   const vise = c => st.vise === c.id || (st.mo && st.mo.id === c.id) ? ' is-vise' : '';
   /** Les commandes de la liste, filtres compris. */
   function filtrees() {
-    const q = st.q.trim().toLowerCase();
+    const q = st.q.trim().toLowerCase(), m = mode();
     return st.D.commandes.filter(c => (!st.canal || c.canal === st.canal)
-      && (!st.mode || (st.mode === 'livrer' ? (c.tournee || c.sansTournee) : !(c.tournee || c.sansTournee)))
+      && (!m || (m === 'mail' ? enEchec(c) : m === 'livrer' ? (c.tournee || c.sansTournee) : !(c.tournee || c.sansTournee)))
       && (!q || (c.client.nom + ' ' + c.note + ' ' + c.id + ' ' + lieux(c)).toLowerCase().includes(q)));
   }
 
@@ -231,16 +237,16 @@
       lignes += `<tr class="pco-ligne${c.statut === 'remise' ? ' is-passe' : ''}${c.sansTournee ? ' is-alerte' : ''}${vise(c)}" tabindex="0" data-act="cmd" data-id="${c.id}">
         <td>${heure(c)}</td><td>${canal(c.canal)}<span class="sub">n° ${c.id}</span></td>
         <td><span class="pco-nom">${esc(c.client.nom)}</span>${c.note ? `<span class="sub pco-note" title="${esc(c.note)}">${esc(c.note)}</span>` : ''}</td>
-        <td>${livraison(c)}</td><td class="num">${fE(c.montant)}<span class="sub">${esc(c.paiement.lib)}</span></td><td>${statut(c)}</td></tr>`;
+        <td>${livraison(c)}</td><td class="num">${fE(c.montant)}<span class="sub">${esc(c.paiement.lib)}</span></td><td>${statut(c)}${confirmee(c)}</td></tr>`;
     }
     if (!L.length) { lignes = `<tr><td colspan="6" class="pco-vide">${D.commandes.length ? 'Aucune commande ne correspond à ces filtres.' : 'Aucune commande au panel pour ce jour.'}</td></tr>`; }
     // La ligne de total : seulement quand la liste est filtrée (sinon elle redit le chiffre clé du résumé).
     else if (L.length !== D.commandes.length) { lignes += `<tr class="pco-total"><td></td><td colspan="3">${L.length} ${pl(L.length, 'commande')}</td><td class="num">${fE(somme(L))}</td><td></td></tr>`; }
     // Les filtres sans compteur : les nombres par canal, à livrer et à retirer sont dans le résumé.
-    const seg = (act, v, lib, coul) => `<button type="button" class="${(act === 'canal' ? st.canal : st.mode) === v ? 'is-on' : ''}" data-act="${act}" data-v="${v}">${coul ? `<i class="pco-pt" style="background:${coul}"></i>` : ''}${lib}</button>`;
+    const seg = (act, v, lib, coul) => `<button type="button" class="${(act === 'canal' ? st.canal : mode()) === v ? 'is-on' : ''}" data-act="${act}" data-v="${v}">${coul ? `<i class="pco-pt" style="background:${coul}"></i>` : ''}${lib}</button>`;
     const table = `<section class="card pco-tab"><div class="toolbar pco-outils">
         <span class="seg">${seg('canal', '', 'Toutes')}${K3.map(k => seg('canal', k, CANAUX[k][0], CANAUX[k][1])).join('')}</span>
-        <span class="seg">${seg('mode', '', 'Tout')}${seg('mode', 'livrer', 'À livrer')}${seg('mode', 'retirer', 'À retirer')}</span>
+        <span class="seg">${seg('mode', '', 'Tout')}${seg('mode', 'livrer', 'À livrer')}${seg('mode', 'retirer', 'À retirer')}${D.commandes.some(enEchec) ? seg('mode', 'mail', 'Confirmation en échec') : ''}</span>
         <input type="search" id="pco-q" placeholder="Chercher un client, un bureau, un n°" value="${esc(st.q)}">${imprimer()}</div>
       <div class="pco-scroll"><table class="pco-table"><thead><tr><th>Heure</th><th>Canal</th><th>Client ou bureau</th><th>Livraison</th><th class="num">Montant</th><th>Statut</th></tr></thead><tbody>${lignes}</tbody></table></div></section>`;
     return resumeJour() + `<div class="pco-grille">${table}<aside class="pco-volet">${voletTournees()}${carteDemain()}</aside></div>`;
@@ -448,6 +454,23 @@
     return (L.length ? L : ['<span class="pco-compte">Pas de coordonnées</span>']).concat([
       d.payeur ? `Payé par ${esc(d.payeur)}${d.tva ? sous(esc(d.tva)) : ''}` : c.client.pro ? 'Client pro' : '', d.bon ? `Bon de commande ${esc(d.bon)}` : ''].filter(Boolean)).map(x => `<div>${x}</div>`).join('');
   }
+  /** Ce qu'est devenu l'e-mail de confirmation, et le renvoyer quand TF Buddy l'accepte. */
+  function confirmation(c) {
+    const k = c.confirmation;
+    if (!k) { return ''; }
+    const le = k.le ? ` le ${k.le.slice(8, 10)}/${k.le.slice(5, 7)} à ${k.le.slice(11)}` : '', B = st.mo.confBusy;
+    const mots = { envoyee: 'Envoyée' + le, attente: 'En attente d’envoi', echec: 'En échec' + (k.raison ? ' : ' + k.raison : ''), aucune: 'Pas envoyée' }[k.etat];
+    return `<section id="pco-conf"><h4>E-mail de confirmation</h4><div${k.etat === 'echec' ? ' class="cai-ko"' : ''} role="status">${esc(mots)}</div>${k.a ? `<div class="pco-compte">à ${esc(k.a)}</div>` : ''}
+      ${st.mo.confErr ? `<p class="error" role="alert">${esc(st.mo.confErr)}</p>` : ''}${k.renvoyer ? `<button type="button" class="btn btn--sm${B ? ' is-busy' : ''}" data-act="conf"${B ? ' aria-disabled="true" aria-busy="true"' : ''}>${B ? 'Envoi…' : 'Renvoyer'}</button>` : ''}</section>`;
+  }
+  function renvoyer() {
+    const mo = st.mo, D = st.D, c = cmdDe(mo.id);
+    if (mo.confBusy) { return; }
+    mo.confBusy = true; mo.confErr = null; rendre();
+    envoyer('POST', '/dashboard/commandes/confirmation', { commande: c.id })
+      .then(r => { if (r.confirmation) { c.confirmation = r.confirmation; } else if (st.D === D) { return charger(); } })
+      .catch(e => { mo.confErr = e.message; }).finally(() => { mo.confBusy = false; rendre(); });
+  }
   function voletCommande() {
     const c = cmdDe(st.mo.id);
     if (!c) { return ''; }
@@ -467,7 +490,7 @@
           ${note ? `<div class="pco-tir-note">${esc(note)}</div>` : ''}
           ${d ? articles(d, c) : err ? `<div class="pco-tir-err"><span>${esc(err)}</span><button type="button" class="btn btn--sm" data-act="mo-relire">Relire</button></div>` : '<p class="pco-aide" role="status">Lecture des articles…</p>'}
           <div class="pcl-tir-2 pco-tir-2"><section class="pco-coord"><h4>Client</h4>${d ? coordonnees(d, c) : `<div class="pco-compte">${err ? 'Coordonnées non lues' : 'Lecture…'}</div>`}</section>
-            <section id="pco-liv"><h4>${livrer ? 'Livraison' : 'Retrait'}</h4>${[d && d.bureau, v.adresse, v.creneau].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${choixTournee(c, livrer)}</section></div></div>
+            <section id="pco-liv"><h4>${livrer ? 'Livraison' : 'Retrait'}</h4>${[d && d.bureau, v.adresse, v.creneau].filter(Boolean).map(x => `<div>${esc(x)}</div>`).join('')}${choixTournee(c, livrer)}</section>${confirmation(c)}</div></div>
         <div class="pcl-tir-pied"><button type="button" class="btn btn--sm" data-act="mo-fiche">${SVG(ICO.imprimer)}Fiche de préparation</button>
           <button type="button" class="btn btn--sm" data-act="mo-recu"${d && d.ticket ? '' : ` disabled${d ? ' title="Pas encore de ticket"' : ''}`}>${SVG(ICO.recu)}${d && d.facture ? 'Facture' : 'Reçu'}</button>
           ${prepaOuverte() ? `<button type="button" class="btn btn--sm" data-act="vers-prepa" data-id="${c.id}">${SVG(ICO.prep)}${['nouvelle', 'production', 'prete'].includes(c.statut) ? 'Changer l’état' : 'Voir en Préparation'}</button>` : ''}</div></aside>`;
@@ -573,6 +596,7 @@
       if (c) { st.mo = { id: c.id }; rendre(); st.el.querySelector('.pco-tir .pcl-tir-corps').scrollTop = 0; const l = sienne(c.id); if (l) { l.scrollIntoView({ block: 'nearest' }); } }
     }
     else if (act === 'mo-relire') { st.det = null; lireDetail(); rendre(); }
+    else if (act === 'conf') { renvoyer(); }
     else if (act === 'mo-fiche') { piece('/dashboard/preparation/document', { date: st.D.date, type: 'fiche', id: st.mo.id }, 'Fiche de préparation n° ' + st.mo.id); }
     else if (act === 'mo-recu') { piece('/dashboard/caisse/document', { type: 'recu', id: st.det.par.get(st.mo.id).ticket }, 'Ticket de la commande'); }
     else if (act === 'pas') { const n = +a.dataset.pas; st.date = st.periode === 'jour' ? plus(st.date, n) : st.periode === 'semaine' ? plus(st.date, 7 * n) : moisPlus(st.date, n); st.D = null; charger(); }

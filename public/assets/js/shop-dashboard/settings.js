@@ -21,7 +21,7 @@
     modeles: '/dashboard/reglages/modeles', profil: '/dashboard/reglages/profil', abonnement: '/dashboard/reglages/abonnement' };
   function charger(force) {
     const o = st.onglet;
-    if (o === 'boite') { st.boite = window.DashBoite.reglage(st.shop, { apiBase: st.api, lien: st.lienBoite, cle: st.cleBoite }); rendre(); return; }
+    if (o === 'boite') { st.boite = window.DashBoite.reglage(st.shop, { apiBase: st.api, lien: st.lienBoite, lienWebshop: st.lienWebshop, cle: st.cleBoite }); rendre(); return; }
     if (!force && (st.D[o] || st.lit[o])) { return; }
     st.lit[o] = true; st.err[o] = null; rendre();
     get(ROUTE[o], o === 'modeles' ? { type: st.modele.type, langue: st.modele.langue } : null).then(d => { recevoir(o, d); })
@@ -415,7 +415,7 @@
   window.DashReglages = {
     racine(shop, o) {
       o = o || {};
-      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || null; st.lienBoite = o.lienBoite || null; st.cleBoite = !!o.cleBoite;
+      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || null; st.lienBoite = o.lienBoite || null; st.lienWebshop = o.lienWebshop || null; st.cleBoite = !!o.cleBoite;
       if (!st.el || st.shop !== String(shop)) {
         Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, occ: null, f: {}, modele: { type: 'invoice', langue: 'fr' }, compQ: '', aboOuvert: false });
         st.el = document.createElement('div'); st.el.className = 'rgl-module';

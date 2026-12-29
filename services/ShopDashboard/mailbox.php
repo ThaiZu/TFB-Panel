@@ -42,7 +42,7 @@ function mailRoute(string $method, string $path): ?array
     @ini_set('display_errors', '0');   // a warning (a line cut by the mail server) goes to the log: printed, it would spoil the answer
     // The mail server can be slow: the other calls of the page do not wait for this one.
     if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
-    if ($route === 'GET /service') { return bmService(); }
+    if ($route === 'GET /service') { return bmService($shop); }
     $b = ShopDashboard::$body;
     if ($route === 'POST /ouvrir') { return bmOuvrir($shop, $employee, $b); }
     if ($route === 'POST /fermer') { MailboxCookie::clear(); return ['ok' => true]; }
@@ -56,6 +56,7 @@ function mailRoute(string $method, string $path): ?array
     try {
         return match ($route) {
             'GET /messages' => bmMessages($c),
+            'GET /tri' => bmTri($c),
             'GET /message' => bmMessage($c),
             'GET /piece' => bmPiece($c),
             'POST /geste' => bmGeste($c, $b),
@@ -86,13 +87,22 @@ function bmServeurDe(string $name, string $default): array
 }
 
 /** What this server has to open mailboxes: the two mail servers, called now, and its key. */
-function bmService(): array
+function bmService(int $shop): array
 {
     $calls = static function (array $server): array {
         try { fclose(bmConnecter($server, 5)); $ok = true; } catch (RuntimeException) { $ok = false; }
         return ['serveur' => $server['hote'] . ':' . $server['port'], 'ok' => $ok];
     };
-    return ['lecture' => $calls(bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH)), 'envoi' => $calls(bmServeurDe('PANEL_MAILBOX_SMTP', BM_SMTP_OVH)), 'cle' => MailboxCookie::available()];
+    return ['lecture' => $calls(bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH)), 'envoi' => $calls(bmServeurDe('PANEL_MAILBOX_SMTP', BM_SMTP_OVH)), 'cle' => MailboxCookie::available(), 'confirmations' => bmConfirmations($shop)];
+}
+
+/** Does the shop send the messages of its webshop from its own mailbox? null when TF Buddy does not say. */
+function bmConfirmations(int $shop): array
+{
+    $r = btqMagasin('GET', btqChemin($shop, 'webshop-mail-settings'), null, 8);
+    if (!btqOk($r)) { return ['ok' => null, 'adresse' => '']; }
+    $m = btqMailDe($r['corps']);
+    return ['ok' => $m['configuree'] && $m['enregistree'] && $m['active'], 'adresse' => $m['expediteur']];
 }
 
 /** The mailbox open on this device for this account and this shop; null when it is closed. */
@@ -245,9 +255,14 @@ function bmMessages(array $c): array
     $folder = bmDossierDemande($s, bmTexteDe($_GET, 'dossier'));
     $s->ouvrirDossier($folder);
     $uids = array_reverse($s->chercher(bmCriteres(bmTexteDe($_GET, 'q'))));
+    $kind = array_search(bmTexteDe($_GET, 'tri'), BM_GENRES, true);
+    if ($kind !== false) {
+        $kinds = bmTrier($s, $c, $folder, bmTexteDe($_GET, 'q') === '' ? $uids : array_reverse($s->chercher(['UNDELETED'])));
+        $uids = array_values(array_filter($uids, static fn ($u) => ($kinds[$u] ?? null) === $kind));
+    }
     $page = max(1, min(100000, (int) (is_scalar($_GET['page'] ?? null) ? $_GET['page'] : 1)));
     $slice = array_slice($uids, ($page - 1) * BM_PAGE, BM_PAGE);
-    $read = $s->lire($slice, 'UID FLAGS INTERNALDATE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE)]');
+    $read = $s->lire($slice, 'UID FLAGS INTERNALDATE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (TO DATE ' . BM_TRI_ENTETES . ')]');
     $list = [];
     foreach ($slice as $uid) {
         $m = $read[$uid] ?? null;
@@ -256,7 +271,7 @@ function bmMessages(array $c): array
         $flags = bmDrapeaux($m);
         $list[] = ['uid' => $uid, 'de' => bmAdresses($e['from'] ?? '')[0] ?? null, 'a' => bmAdresses($e['to'] ?? ''), 'objet' => bmEntete($e['subject'] ?? ''),
             'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),
-            'lu' => in_array('\\seen', $flags, true), 'repondu' => in_array('\\answered', $flags, true), 'pj' => bmStructurePj($m['BODYSTRUCTURE'] ?? null)];
+            'lu' => in_array('\\seen', $flags, true), 'repondu' => in_array('\\answered', $flags, true), 'pj' => bmStructurePj($m['BODYSTRUCTURE'] ?? null), 'genre' => bmGenre($e, $c['adresse'])];
     }
     return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'messages' => $list];
 }

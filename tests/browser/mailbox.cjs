@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -50,7 +50,7 @@ async function servers() {
     await new Promise(done => spy.listen(0, '127.0.0.1', done)); running.push({ kill: () => spy.close(), log: '' });
     const web = await free(), nobody = +execFileSync('id', ['-u', 'nobody']), group = +execFileSync('id', ['-g', 'nobody']);
     const boxes = path.join(dir, 'mail');
-    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].map(name => path.join(boxes, name + '@example.be'))) {
+    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'].map(name => path.join(boxes, name + '@example.be'))) {
     const mails = path.basename(box)[0] === 'e' ? HOSTILE.map(m => m.replace(/SPY/g, spy.address().port).replace(/PANEL/g, web)) : INBOX;
     for (const d of ['', 'cur', 'new', 'tmp', '.Sent', '.Sent/cur', '.Sent/new', '.Sent/tmp', '.Trash', '.Trash/cur', '.Trash/new', '.Trash/tmp', ...({ c: ['.Drafts', '.Archive', '.Junk'], d: ['.Fournisseurs'] }[path.basename(box)[0]] || []).flatMap(f => ['', '/cur', '/new', '/tmp'].map(x => f + x))]) { fs.mkdirSync(path.join(box, d), { recursive: true }); }
     // The newest one is delivered last; the fifty old ones were read.
@@ -347,19 +347,43 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
         const service = async () => {
             const { page, context, errors, shot } = await open(at.preview.replace('/mailbox', '/settings/mailbox'), 1440, 900); await page.waitForSelector('.bal-etapes');
             await page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
-            equal(await steps(page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Ne répond pas', 'Clé du serveur : Manque', 'Boîte du magasin : À ouvrir'], 'Each step with its real state');
+            equal(await steps(page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Ne répond pas', 'Clé du serveur : Manque', 'Boîte du magasin : À ouvrir', 'Confirmations du webshop : Actives'], 'Each step with its real state');
             equal(await page.locator('[name=motDePasse]').count(), 0, 'No password is asked before the key'); check((await page.innerText('.bal-service')).includes('127.0.0.1:1'), 'The address to open is named'); await shot('service-sans-cle');
             equal(errors, [], 'No error without the key'); await context.close();
             const b = await open(at.own.replace('/mailbox', '/settings/mailbox'), 1440, 900); await b.page.waitForSelector('[name=motDePasse]'); equal(await focus(b.page), 'motDePasse', 'The steps do not take the focus');
             await b.page.fill('[name=adresse]', 'k@example.be'); await b.page.fill('[name=motDePasse]', PASSWORD); await b.page.keyboard.press('Enter'); await b.page.waitForSelector('text="Lire les e-mails"');
             await b.page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
-            equal(await steps(b.page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Joignable', 'Clé du serveur : Posée', 'Boîte du magasin : Ouverte'], 'All in service'); await b.shot('service-ouverte');
+            equal(await steps(b.page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Joignable', 'Clé du serveur : Posée', 'Boîte du magasin : Ouverte', 'Confirmations du webshop : Actives'], 'All in service'); check((await b.page.getAttribute('.bal-etapes a', 'href')).endsWith('/webshop/settings#ws-mail'), 'Where the webshop has its own mailbox'); await b.shot('service-ouverte');
             await b.page.click('text="M’envoyer un e-mail d’essai"'); await b.page.waitForFunction(() => /Envoyé à/.test(document.querySelector('.bal-service [role=status]').textContent));
             equal(await b.page.innerText('.bal-service [role=status]'), 'Envoyé à k@example.be. Il arrive dans « Lire les e-mails ».', 'It says where it went');
             const sent = fs.readdirSync(path.join(dir, 'own')).map(f => fs.readFileSync(path.join(dir, 'own', f), 'utf8')); check(sent.length === 1 && /To:.*k@example\.be/.test(sent[0]), 'One e-mail, to oneself');
             equal(b.errors, [], 'No error in service'); await b.context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service };
+        // 14. The sorting: one tile for each kind, above the inbox only.
+        const sorting = async () => {
+            const { page, context, errors, shot } = await open(at.url, 1440, 900); await page.waitForSelector('.bal-porte'); await enter(page, 'l');
+            const tiles = () => page.locator('.bal-tri button').evaluateAll(L => L.map(b => b.innerText.replace(/\s+/g, ' ').replace(' non lus', '').trim())), subjects = () => page.locator('.bal-ligne .bal-objet').allInnerTexts(), count = n => page.waitForFunction(k => document.querySelectorAll('.bal-ligne').length === k, n);
+            const counted = t => page.waitForFunction(x => [...document.querySelectorAll('.bal-tri button')].some(b => b.innerText.replace(/\s+/g, ' ').replace(' non lus', '').trim() === x), t);
+            await counted('Factures 2'); equal(await tiles(), ['Tous 5', 'Personnes 3', 'Commandes 0', 'Factures 2', 'Notifications 0', 'Publicités 0'], 'The unread of each kind');
+            const sizes = await page.locator('.bal-tri button').evaluateAll(L => L.map(b => [Math.round(b.getBoundingClientRect().width), Math.round(b.getBoundingClientRect().height), b.scrollWidth > b.clientWidth])); check(sizes.every(x => Math.abs(x[0] - sizes[0][0]) <= 1 && x[1] === sizes[0][1] && !x[2]), 'Equal tiles, nothing cut: ' + JSON.stringify(sizes)); await shot('tri-tous');
+            await page.click('.bal-tri >> [data-genre=factures]'); await count(2); equal(await subjects(), ['Votre facture de décembre', LONG], 'The invoices alone'); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Factures', 'The tile says so'); equal(await page.evaluate(() => document.activeElement.dataset.genre), 'factures', 'The focus stays on it');
+            await page.click('.bal-ligne'); await page.waitForSelector('.bal-lire h2'); await counted('Factures 1'); equal((await tiles())[0], 'Tous 4', 'Read: one less, there and in all'); await shot('tri-factures');
+            await page.click('text="Marquer non lu"'); await counted('Factures 2');
+            await page.click('.bal-tri >> [data-genre=pubs]'); await count(50); check((await subjects()).every(t => t.startsWith('Nouvelles')), 'The advertising alone, the read ones too');
+            await page.fill('[name=q]', 'Nouvelles 7'); await page.keyboard.press('Enter'); await page.waitForFunction(() => document.querySelectorAll('.bal-ligne').length < 20 && document.querySelectorAll('.bal-ligne').length); check((await subjects()).every(t => t.startsWith('Nouvelles 7')), 'A search stays in the kind'); await page.fill('[name=q]', ''); await count(50);
+            await page.click('.bal-tri >> [data-genre=commandes]'); await page.waitForSelector('.bal-lignes .bal-vide >> text="Aucun e-mail ici."'); checks++;
+            await page.click('.bal-dossiers >> text="Envoyés"'); equal(await page.locator('.bal-tri button').count(), 0, 'Only above the inbox'); await page.click('.bal-dossiers >> text="Réception"'); await count(50); equal(await page.locator('.bal-tri [aria-pressed=true]').innerText().then(t => t.split(/\s/)[0]), 'Tous', 'Back on all');
+            for (const [w, h] of [[1920, 1080], [820, 1100], [390, 844]]) { await page.setViewportSize({ width: w, height: h }); equal(await flat(page), 0, 'No sideways scroll at ' + w); equal(await page.locator('.bal-tri button').evaluateAll(L => L.filter(b => b.scrollWidth > b.clientWidth).length), 0, 'Nothing cut at ' + w); }
+            await shot('tri-390');
+            // The figures come late, in the middle of a click: the click is not lost.
+            await page.setViewportSize({ width: 1440, height: 900 }); await slow(page, 'tri', 1500);
+            for (const [what, sel, done] of [['an e-mail', '.bal-ligne >> nth=3', '.bal-lire h2'], ['a tile', '.bal-tri [data-genre=factures]', '.bal-tri [data-genre=factures][aria-pressed=true]']]) {
+                const answer = page.waitForResponse(r => r.url().includes('/boite/tri')); await page.reload(); await page.waitForSelector('.bal-ligne'); await page.hover(sel); await page.mouse.down(); await answer; await page.waitForTimeout(150); await page.mouse.up();
+                check(await page.waitForSelector(done, { timeout: 2000 }).then(() => true, () => false), 'The click on ' + what + ' is not lost');
+            }
+            equal(errors, [], 'No error in the sorting'); await context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting };
         if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.message).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);
