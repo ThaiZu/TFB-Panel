@@ -290,7 +290,8 @@
     return `<form class="card bal-porte" data-bal-form="ouvrir"><h2>Ouvrir la boîte mail</h2>
       <label><span class="field-label">Adresse</span><input class="input" type="email" name="adresse" required autocomplete="username" value="${esc(st.saisie || st.etat.adresse || '')}"></label>
       <label><span class="field-label">Mot de passe de la boîte</span><input class="input" type="password" name="motDePasse" required autocomplete="off"></label>
-      <p class="error" role="alert">${esc(st.erreur || '')}</p>
+      <button type="button" class="linklike bal-voir" data-bal="voir">Voir</button>
+      <p class="error" role="alert">${esc(st.erreur || '')}</p><p class="muted bal-serveur"></p>
       <button type="submit" class="btn btn--primary">Ouvrir</button>
       <p class="muted">Il reste chiffré sur cet appareil pendant 30 jours.${st.ecrit ? ' Votre e-mail en cours vous attend.' : ''}</p></form>`;
   }
@@ -463,10 +464,15 @@
   /* Clicks and keys */
   function ouvrir(form) {
     const b = form.querySelector('[type="submit"]'), e = form.querySelector('.error'), mdp = form.elements.motDePasse;
-    st.saisie = form.elements.adresse.value; b.disabled = true; b.textContent = 'Ouverture…'; e.textContent = '';
+    st.saisie = form.elements.adresse.value; b.disabled = true; b.textContent = 'Ouverture…'; e.textContent = form.querySelector('.bal-serveur').textContent = '';
     net().post(API + '/ouvrir', { adresse: st.saisie, motDePasse: mdp.value }).then(() => {
       Object.assign(st, { etat: null, erreur: null, saisie: '', dossier: 'INBOX', q: '', page: 1 }); rendre(); return chargerEtat();
-    }).catch(x => { if (!form.isConnected) { return; } b.disabled = false; b.textContent = 'Ouvrir'; e.textContent = x.message; mdp.value = ''; mdp.focus(); });
+    }).catch(x => { if (!form.isConnected) { return; } b.disabled = false; b.textContent = 'Ouvrir'; e.textContent = x.message; form.querySelector('.bal-serveur').textContent = x.corps && x.corps.serveur ? 'Réponse du serveur : « ' + x.corps.serveur + ' »' : ''; mdp.value = ''; mdp.focus(); });
+  }
+  /** Shows or hides what is typed in the password. */
+  function voir() {
+    const i = $('[name="motDePasse"]'), b = $('.bal-voir'), cache = i.type === 'password';
+    i.type = cache ? 'text' : 'password'; b.textContent = cache ? 'Masquer' : 'Voir'; i.focus();
   }
   function fermer() {
     abandonner().then(oui => {
@@ -477,7 +483,7 @@
   }
   const ACTES = {
     ecrire: () => ecrire('neuf'), repondre: () => ecrire('repondre'), tous: () => ecrire('tous'), transferer: () => ecrire('transferer'),
-    archiver: () => geste('archiver'), corbeille: () => geste('corbeille'), nonlu: () => geste('nonlu'), fermer, verifier: chargerService, essayer,
+    archiver: () => geste('archiver'), corbeille: () => geste('corbeille'), nonlu: () => geste('nonlu'), fermer, verifier: chargerService, essayer, voir,
     images: () => { st.images = true; rendreDroite(); }, annuler: quitterEcrit,
     liste: () => { st.volet = 'liste'; rendreVolet(); viser(st.uid); },
     reprendre: () => { st.surEcrit = true; st.volet = 'lire'; rendreListe(); rendreDroite(); $('[name="texte"]').focus(); },

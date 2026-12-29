@@ -16,6 +16,9 @@
 #sd .bal-etapes li:last-child .bal-fait:not(.is-ok){color:var(--muted)}
 #sd .bal-actions{display:flex;flex-wrap:wrap;gap:8px}
 #sd .bal-porte .input{width:100%;min-height:40px}
+#sd .bal-voir{justify-self:end;margin-top:-8px}
+#sd .bal-serveur{margin:0}
+#sd .bal-serveur:empty{display:none}
 #sd .bal-racine .error{margin:0}
 #sd .bal-racine .error:empty{display:none}
 #sd .bal-racine .muted{font-size:12.5px}

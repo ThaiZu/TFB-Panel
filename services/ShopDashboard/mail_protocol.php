@@ -21,7 +21,11 @@ use SensitiveParameter;
  */
 
 /** The address or the password is refused; a server that is down is a plain RuntimeException. */
-final class BmRefus extends RuntimeException {}
+final class BmRefus extends RuntimeException
+{
+    /** $reponse: the words of the server, as they came. */
+    public function __construct(string $message, public readonly string $reponse = '') { parent::__construct($message); }
+}
 /** Sent, but not to everybody. */
 final class BmPartiel extends RuntimeException {}
 /** The message was handed over and the server did not answer: it may have left. Never send it again on your own. */
@@ -75,7 +79,7 @@ final class BmImap
         [$st, $text] = $s->cmdParts(['LOGIN ', ['ch' => $user], ' ', ['ch' => $password]]);
         // RFC 5530: these answers speak of the server, not of the password.
         if ($st !== 'OK' && preg_match('/^\[(UNAVAILABLE|LIMIT|INUSE|SERVERBUG|CONTACTADMIN)/i', $text)) { throw new RuntimeException('la boîte n’est pas disponible pour le moment'); }
-        if ($st !== 'OK') { throw new BmRefus('la boîte refuse l’adresse ou le mot de passe'); }
+        if ($st !== 'OK') { throw new BmRefus('la boîte refuse l’adresse ou le mot de passe', $text); }
         $s->lireCapacites($text);
         if (!$s->caps) { foreach ($s->cmd('CAPABILITY')[2] as [$t]) { $s->lireCapacites('[' . $t . ']'); } }
         return $s;
