@@ -741,21 +741,23 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc-res :is(small,p){margin:0;padding:0;color:var(--muted);font-size:12px}
 #sd .bmc-res small{flex:none}
 #sd .bmc-res p{padding:7px 9px}
-#sd .bmc{display:grid;grid-template-columns:minmax(0,1fr) 366px;gap:12px;align-items:start}
+#sd .bmc{display:grid;grid-template-columns:minmax(0,1fr) 420px;gap:12px;align-items:start}
 #sd .bmc[aria-busy]{opacity:.6}
 #sd .bmc-c{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}
 #sd .bmc table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
-#sd .bmc th{padding:7px 8px;font-size:11px;text-align:left;white-space:nowrap;color:var(--muted)}
-#sd .bmc td{height:25px;padding:0 8px;border-top:1px solid var(--row-line);font-size:13px;line-height:1.15;vertical-align:middle;white-space:nowrap}
+#sd .bmc th{padding:9px 9px;font-size:12px;text-align:left;white-space:nowrap;color:var(--muted)}
+#sd .bmc td{height:34px;padding:0 9px;border-top:1px solid var(--row-line);font-size:15px;line-height:1.15;vertical-align:middle;white-space:nowrap}
 #sd .bmc .n{text-align:right}
 #sd .bmc :is(.mu,small),#sd .bmc tr.hors :is(td,button){color:var(--muted)}
-#sd .bmc small{font-size:11.5px}
+#sd .bmc small{font-size:12.5px}
 #sd .bmc .wa{color:var(--prize-ink)}
 #sd .bmc .ok{color:var(--green)}
 #sd .bmc td.nom{width:40%;max-width:0;overflow:hidden;text-overflow:ellipsis}
 #sd .bmc td.chez{max-width:140px;overflow:hidden;text-overflow:ellipsis}
-#sd .bmc td.i{width:36px;padding:0 0 0 10px}
-#sd .bmc-c :is(td.i,.bmc-ph) :is(img,i){display:block;width:28px;height:21px;border-radius:3px;object-fit:cover;background:var(--chip)}
+#sd .bmc-l th:first-child{max-width:0}
+#sd .bmc tr.bmc-cat td{height:30px;padding:8px 10px 0;font-size:14px;color:var(--muted-2)}
+#sd .bmc td.i{width:46px;padding:0 0 0 10px}
+#sd .bmc-c :is(td.i,.bmc-ph) :is(img,i){display:block;width:38px;height:28px;border-radius:4px;object-fit:cover;background:var(--chip)}
 #sd .bmc-nom{display:block;max-width:100%;padding:0;border:0;background:none;overflow:hidden;font-size:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;color:inherit;cursor:pointer}
 #sd .bmc-nom:focus-visible{outline:0}
 #sd .bmc tr[data-p]{cursor:pointer}
@@ -781,8 +783,22 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc-r b.wa{color:var(--prize-ink)}
 #sd .bmc-r b.ok{color:var(--green)}
 #sd .bmc-d :is(td,th){padding-left:4px;padding-right:4px}
-#sd .bmc-d td{height:27px}
-#sd .bmc-d td.nom{width:52%}
+#sd .bmc-d td{height:42px}
+#sd .bmc-d td.i{width:52px;padding-left:0}
+#sd .bmc-d td.i+.nom small{display:block;overflow:hidden;margin-top:2px;text-overflow:ellipsis}
+#sd .bmc-d td.i :is(img,i),#sd .bmc-v{width:48px;height:36px;border-radius:5px}
+#sd .bmc-v{display:block;padding:0;border:0;background:none;cursor:pointer}
+#sd .bmc-v.plus{border:1px dashed var(--faint);font-size:16px;line-height:1;color:var(--muted)}
+#sd .bmc-v.plus:hover{border-color:var(--accent);color:var(--accent)}
+#sd .bmc-g2{width:min(860px,94vw);max-height:92vh;margin:auto;padding:16px 18px;overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+#sd .bmc-g2::backdrop{background:var(--veil,rgba(40,25,20,.4))}
+#sd .bmc-g2 .bmc-t{justify-content:space-between}
+#sd .bmc-duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+#sd .bmc-duo figure{margin:0}
+#sd .bmc-duo :is(img,i){display:block;width:100%;aspect-ratio:4/3;border-radius:8px;object-fit:contain;background:var(--chip)}
+#sd .bmc-duo figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin-top:8px;font-size:15px}
+#sd .bmc-duo small{font-size:13px;color:var(--muted)}
+#sd .bmc-d td.nom{width:60%}
 #sd .bmc-a{margin-top:12px}
 #sd .bmc-a .linklike{margin-left:auto}
 #sd .bmc-f{margin:0 0 12px;padding:14px 16px}
@@ -792,18 +808,23 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc-lie{display:flex;align-items:center;gap:7px;width:fit-content;margin-top:10px}
 /* A narrow list gives up the drawing, then the name of the cheapest shop, never the product */
 #sd .bmc-l{container-type:inline-size}
-@container (max-width:740px){#sd .bmc-l .pos{display:none}}
-@container (max-width:530px){#sd .bmc-l .chez{display:none}}
+@container (max-width:800px){#sd .bmc-l .pos{display:none}}
+@container (max-width:680px){#sd .bmc-l .chez{display:none}}
+@media (max-width:1500px){#sd .bmc{grid-template-columns:minmax(0,1fr) 380px}}
 @media (max-width:1100px){#sd .bmc{grid-template-columns:minmax(0,1fr)}}
 #sd .bmc.tel{display:block}
 #sd .bmc-m{margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
 #sd .bmc-m .seg button{flex:none;padding:9px 12px;white-space:nowrap}
 #sd :is(.bmc-o:has(+.bmc-m) .bmc-q){width:100%}
-#sd .bmc.tel td{height:42px;padding:0 5px}
+#sd .bmc.tel tr[data-p] td,#sd .bmc.tel .bmc-d td{height:44px}
+#sd .bmc.tel td{padding:0 5px}
 #sd .bmc.tel th{padding:7px 5px}
 #sd .bmc.tel :is(td,th):last-child{padding-right:10px}
 #sd .bmc.tel td.i{width:44px;padding-left:8px}
-#sd .bmc.tel td.i :is(img,i){width:34px;height:26px}
+#sd .bmc.tel .bmc-l td.i :is(img,i){width:36px;height:27px}
+#sd .bmc.tel .bmc-d td{height:50px}
+#sd .bmc.tel .bmc-d td.i{width:62px;padding-left:0}
+#sd .bmc.tel .bmc-d :is(.bmc-v,td.i img,td.i i){width:56px;height:42px}
 #sd .bmc.tel :is(.bmc-prix,.bmc-a .btn,.bmc-a .linklike){min-height:42px}
 #sd .bmc.tel .bmc-prix{padding:0 0 0 14px}
 @media (max-width:700px){#sd :is(.bmc-f,.bmc-q) .input{font-size:16px;min-height:42px}#sd .bmc-g{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .bmc-g label:has([name=cid]){grid-column:1/-1}}

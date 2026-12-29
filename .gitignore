@@ -44,5 +44,8 @@ node_modules/
 /config/new-dashboard.enabled
 /config/auto-replenishment.enabled
 
+# Photos of the competitors' products, kept on each server (scripts/photo-folder.sh)
+/storage/
+
 # Key of the shop mailbox, made on each server by scripts/mailbox-key.sh
 /config/mailbox-key.php
