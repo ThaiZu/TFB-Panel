@@ -19,7 +19,12 @@
 .pdb .pdb-search-shop:hover{background:var(--fb-bg)}
 .pdb .pdb-search-shop b,.pdb .pdb-search-shop small{display:block}
 .pdb .pdb-search-shop small{color:var(--fb-muted);font-size:11.5px}
-.pdb.fb-shell #sidebar .sidebar-menu{padding-top:8px}
+.pdb.fb-shell #sidebar .sidebar-menu{padding-top:8px;scrollbar-width:auto}
+/* The ruby line of the screens (dashboard.css); scrollbar-width:thin would hide it. */
+.pdb .sidebar-menu::-webkit-scrollbar{width:3px}
+.pdb .sidebar-menu::-webkit-scrollbar-thumb{background:var(--fb-primary);border-radius:3px}
+.pdb .sidebar-menu::-webkit-scrollbar-track{background:transparent}
+@supports not selector(::-webkit-scrollbar){.pdb.fb-shell #sidebar .sidebar-menu{scrollbar-width:thin;scrollbar-color:var(--fb-primary) transparent}}
 .pdb.fb-shell #sidebar .menu .sidebar-item>.sidebar-link{padding:9px 10px}
 .pdb.fb-shell #sidebar .menu .sidebar-item .sidebar-link svg{fill:none;color:inherit}
 .pdb.fb-shell #sidebar .menu .sidebar-link>span{flex:1;min-width:0;margin-left:0}

@@ -38,7 +38,7 @@ const check = (ok, text) => { assert.ok(ok, text); checks++; };
 const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
 
 (async () => {
-    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
+    const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'], ignoreDefaultArgs: ['--hide-scrollbars'] });
     try {
         for (const [width, height, menu = 0] of [[1660, 900], [1366, 768, 262], [1040, 720], [760, 900]]) {
             const page = await browser.newPage({ viewport: { width, height } }), errors = [];
@@ -110,6 +110,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.evaluate(() => { window.account = false; }); await save.click(); await page.waitForSelector('.pdt-r [data-act=tfb-connecter]'); check(await page.locator('[data-act=prix-confirmer]').count() === 0, 'Without the account of the shop, nothing to confirm');
 
             // The list keeps its place.
+            for (const part of ['.pdt-cs', '.pdt-ls']) {
+                equal(await page.locator(part).evaluate(n => { n.style.maxHeight = '40px'; const w = [n.offsetWidth - n.clientWidth - 2 * n.clientLeft, getComputedStyle(n, '::-webkit-scrollbar-thumb').backgroundColor]; n.style.maxHeight = ''; return w; }), [3, 'rgb(141, 29, 44)'], 'A ruby line of 3 px scrolls ' + part);
+            }
             const list = page.locator('.pdt-ls'); await page.addStyleTag({ content: '#sd .pdt-ls{max-height:200px!important}' });
             const row = page.locator('.pdt-l').nth(5); await row.scrollIntoViewIfNeeded(); const place = await list.evaluate(n => n.scrollTop); check(place > 0, 'Scrolled'); await row.click(); equal(await list.evaluate(n => n.scrollTop), place, 'Choosing a product does not move the list');
             await category('Biscuiterie'); equal(await list.evaluate(n => n.scrollTop), 0, 'A category starts at its top');
