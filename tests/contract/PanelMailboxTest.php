@@ -8,6 +8,7 @@ namespace {
 $root = dirname(__DIR__, 2);
 require $root . '/public/vendor/autoload.php';
 require_once $root . '/core/MailboxCookie.php';
+require_once $root . '/core/GlobalRegistry.php';
 require_once $root . '/services/ShopDashboard/ShopDashboard.php';
 require_once $root . '/tests/fixtures/FakeMailbox.php';
 use App\User\Core\{ApiClient, MailboxCookie};
@@ -100,13 +101,30 @@ $check($ask('GET', '/piece', ['dossier' => 'INBOX', 'uid' => 5, 'partie' => '4']
 $inline = "Content-Type: multipart/related; boundary=R\r\n\r\n--R\r\nContent-Type: text/html\r\n\r\n<img src=\"cid:logo\">\r\n--R\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\n\r\nPNG\r\n--R\r\nContent-Type: text/html; name=\"page \xC3\xA9.html\"\r\nContent-Disposition: attachment\r\n\r\n<script>\r\n--R--\r\n";
 $box->folders['INBOX']['mails'][11] = ['raw' => "Subject: i\r\n" . $inline, 'flags' => []];
 [, $d] = $ask('GET', '/message', ['dossier' => 'INBOX', 'uid' => 11]);
-$check(str_contains($d['html'], 'src="/panel/ajax/shop-dashboard/dashboard/boite/piece?dossier=INBOX&amp;uid=11&amp;partie=1.2"') && $d['de'] === null, 'An embedded picture has its address: ' . $d['html']);
+$check(str_contains($d['html'], 'src="data:image/png;base64,' . base64_encode('PNG') . '"') && $d['de'] === null, 'An embedded picture comes with the e-mail: its frame cannot ask the Panel for anything: ' . $d['html']);
+$box->folders['INBOX']['mails'][12] = ['raw' => "Subject: i\r\nContent-Type: multipart/related; boundary=R\r\n\r\n--R\r\nContent-Type: text/html\r\n\r\n" . str_repeat('<img src="cid:logo">', 400) . "\r\n--R\r\nContent-Type: image/png\r\nContent-ID: <logo>\r\n\r\n" . str_repeat('P', 200000) . "\r\n--R--", 'flags' => []];
+$check(strlen($ask('GET', '/message', ['dossier' => 'INBOX', 'uid' => 12])[1]['html']) < 45000000, 'The same picture four hundred times does not fill the memory');
+unset($box->folders['INBOX']['mails'][12]);
 $file = \App\User\Services\ShopDashboard\bmFichier(['id' => '1', 'type' => 'text/html', 'nom' => "page é\r\nX: y.html", 'octets' => '<script>'], false);
 $check($file['Content-Type'] === 'application/octet-stream' && str_starts_with($file['Content-Disposition'], 'attachment;') && !preg_match('/[\r\n]/', implode('', $file)) && $file['X-Content-Type-Options'] === 'nosniff' && str_contains($file['Content-Security-Policy'], 'sandbox'), 'A page is never shown as a page of the Panel: ' . json_encode($file));
 $check(!isset(\App\User\Services\ShopDashboard\bmFichier(['id' => '1', 'type' => 'application/pdf', 'nom' => '', 'octets' => ''], false)['Content-Security-Policy']), 'The PDF reader of the browser can open a PDF');
 $pdf = ['id' => '1', 'type' => 'application/pdf', 'nom' => 'a.pdf', 'octets' => '%PDF'];
 $check(str_starts_with(\App\User\Services\ShopDashboard\bmFichier($pdf, false)['Content-Disposition'], 'inline') && str_starts_with(\App\User\Services\ShopDashboard\bmFichier($pdf, true)['Content-Disposition'], 'attachment') && \App\User\Services\ShopDashboard\bmFichier(['type' => 'image/svg+xml'] + $pdf, false)['Content-Type'] === 'application/octet-stream', 'A PDF opens, an SVG does not');
 unset($box->folders['INBOX']['mails'][11]);
+
+// The mailbox this page believes open is not the one of the device any more: another tab opened it.
+foreach ([...$routes, ['POST', '/envoyer']] as [$m, $p]) {
+    $box->calls = [];
+    [$code, $d] = $ask($m, $p, ['boite' => 'other@example.be', 'dossier' => 'INBOX', 'uid' => 9, 'uids' => [9], 'action' => 'corbeille', 'a' => 'x@example.be', 'texte' => 'x']);
+    $check($code === 409 && $d['etat'] === 'autre' && $box->calls === [], "Another mailbox: $m $p " . $code);
+}
+$check($ask('GET', '/messages', ['boite' => 'halle@example.be'])[0] === 200, 'The same mailbox');
+
+// A PHP warning never comes before the answer.
+$shown = ini_get('display_errors'); ini_set('display_errors', '1'); $during = null; $kept = ShopDashboard::$mailbox;
+ShopDashboard::$mailbox = static function () use (&$during, &$box): object { $during = ini_get('display_errors'); return $box; };
+$ask('GET', '/messages'); ShopDashboard::$mailbox = $kept; ini_set('display_errors', (string) $shown);
+$check($during === '0', 'Warnings go to the log, not into the answer');
 
 // 4. Filing away.
 foreach (['effacer', 'deplacer', 'suivi', '', 'DELETE'] as $action) { $box->calls = []; $check($ask('POST', '/geste', ['dossier' => 'INBOX', 'uids' => [9], 'action' => $action])[0] === 422 && $box->count('drapeaux') + $box->count('deplacer') === 0, "Not a gesture of the Panel: $action"); }
@@ -138,6 +156,8 @@ for ($i = 0; $i < 8; $i++) $codes[] = $ask('POST', '/ouvrir', ['adresse' => 'hal
 $check($codes === array_fill(0, 8, 401) && count($opened) === $tries + 8, 'Eight refused attempts: ' . json_encode($codes));
 $login = null;
 $check($ask('POST', '/ouvrir', ['adresse' => 'halle@example.be', 'motDePasse' => SECRET])[0] === 429 && count($opened) === $tries + 8 && MailboxCookie::read(3, 7) === null, 'The ninth one does not reach the server');
+foreach (['nl', 'en'] as $language) { GlobalRegistry::set('lang_code', $language); $check($ask('POST', '/ouvrir', ['adresse' => 'halle@example.be', 'motDePasse' => SECRET])[0] === 429, 'Nor in another language'); }
+GlobalRegistry::set('lang_code', null);
 $check($ask('POST', '/ouvrir', ['adresse' => 'halle@example.be', 'motDePasse' => SECRET], 3, 12)[0] === 200, 'A colleague is not blocked');
 $login = new RuntimeException('le serveur ne répond pas'); $codes = [];
 for ($i = 0; $i < 9; $i++) $codes[] = $ask('POST', '/ouvrir', ['adresse' => 'halle@example.be', 'motDePasse' => SECRET], 3, 13)[0];

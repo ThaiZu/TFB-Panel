@@ -44,5 +44,5 @@ class Auth extends Controller
         if (!$mobile && is_string($next) && preg_match('~^/(?!/)[^\\x00-\\x20\\\\]*$~D',$next) && !str_contains($next,'://')) return $next;
         return $mobile?'pwa':'statistics/sales';
     }
-    public function logout() { $this->authService->logout();redirect(\GlobalRegistry::get('appMode')==='pwa'?'pwa/login':'Auth'); }
+    public function logout() { $this->authService->logout(($_GET['expired'] ?? '') === '1');redirect(\GlobalRegistry::get('appMode')==='pwa'?'pwa/login':'Auth'); }
 }

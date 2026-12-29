@@ -1,14 +1,14 @@
 /* The mailbox of the shop: folders, list, e-mail, writing with an offer or an invoice (/mailbox).
    Ported from the shop dashboard (consultant_BO: panel/public/dashboard/boite.js). The password is sent once and never kept
-   here, nor any e-mail; the HTML of an e-mail is cleaned by the server and shown in a frame without scripts. */
+   here, nor any e-mail; the HTML of an e-mail is cleaned by the server and shown in a frame that is a stranger to the Panel. */
 (function () {
   'use strict';
   const { esc, host } = window.DashTfb;
   const API = '/dashboard/boite';
   const ROLES = { inbox: 'Réception', drafts: 'Brouillons', sent: 'Envoyés', archive: 'Archives', junk: 'Indésirables', trash: 'Corbeille' };
   const FILES_MAX = 15e6;
-  /** Where the quoted e-mail starts, under what the shop types. */
-  const CITE = /\n\n(Le .{3,300} a écrit :|-{5,} E-mail transféré -{5,})\n/;
+  const DESSINS = { inbox: 'M3 13h5l1.5 3h5L16 13h5M3 13l3-8h12l3 8v6H3z', drafts: 'M4 20l1-4L16 5l3 3L8 19zM14 7l3 3', sent: 'M21 3L10 14M21 3l-7 18-4-7-7-4z', archive: 'M3 4h18v4H3zM5 8v12h14V8M10 12h4', junk: 'M12 3l9 16H3zM12 10v4M12 16.500v.010', trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5' };
+  const dessin = role => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${DESSINS[role]}"/></svg>`;
   const CLIP = '<svg viewBox="0 0 24 24" role="img" aria-label="avec pièce jointe"><path d="m21 11-9 9a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.700 5.700l-9 9a2 2 0 0 1-2.900-2.900l8.300-8.200"/></svg>';
 
   const two = n => String(n).padStart(2, '0');
@@ -36,8 +36,13 @@
     ecrit: null,           // the e-mail being written; it survives a look at another e-mail or a closed mailbox
     surEcrit: false,       // is it the one on the right?
     modeles: null, note: null,
+    boite: '',             // the address this page works on; the server refuses to act on another one
+    cadre: null,           // the frame of the e-mail that is open, and its word of recognition
   };
-  const net = () => window.DashTfb.client(st);
+  const net = () => {
+    const c = window.DashTfb.client(st), avec = x => Object.assign({ boite: st.boite }, x);
+    return { get: (p, prm) => c.get(p, p.startsWith(API + '/') ? avec(prm) : prm), post: (p, corps) => c.post(p, avec(corps)) };
+  };
   const $ = s => st.el.querySelector(s);
   const dossier = () => (st.etat && st.etat.dossiers.find(d => d.brut === st.dossier)) || null;
   const nomDossier = d => d ? ROLES[d.role] || d.nom : ROLES.inbox;
@@ -46,6 +51,7 @@
   /** An error of the server: a mailbox that is closed goes back to its password, anything else is said where it happened. */
   function rate(e) {
     if (e.code === 401 && e.corps && e.corps.etat) { fermee(e.corps.etat === 'refusee' ? e.message : 'La boîte s’est refermée : tapez son mot de passe.'); return null; }
+    if (e.code === 409 && e.corps && e.corps.etat === 'autre') { st.etat = null; rendre(); chargerEtat(); return null; }
     return e.message || 'Pas de réponse : vérifiez la connexion.';
   }
   function fermee(message) {
@@ -59,11 +65,19 @@
   function chargerEtat(discret) {
     return net().get(API).then(d => {
       if (!d.ouverte) { if (!discret || (st.etat && st.etat.ouverte)) { st.etat = d; fermee(d.erreur); } return; }
-      const avant = st.etat && st.etat.ouverte;
+      const autre = st.boite !== '' && st.boite !== d.adresse, avant = st.etat && st.etat.ouverte && !autre;
       if (discret && d.erreur) { return; }
-      st.etat = d; st.erreur = d.erreur || null;
-      if (!avant) { rendre(); if (!d.erreur) { chargerListe(); } } else { rendreDossiers(); }
+      st.etat = d; st.erreur = d.erreur || null; st.boite = d.adresse;
+      if (autre) { changer(); }
+      if (!avant) { rendre(); if (!d.erreur) { chargerListe().then(() => { if (document.activeElement === document.body) { viser(); } }); } } else { rendreDossiers(); }
     }).catch(e => { if (discret) { return; } st.erreur = rate(e); if (st.erreur) { rendre(); } });
+  }
+  /** Another mailbox than before: its numbers of e-mails mean nothing here, only the words of the draft stay. */
+  function changer() {
+    const w = st.ecrit;
+    Object.assign(st, { dossier: 'INBOX', q: '', page: 1, liste: null, listeErr: null, uid: null, msg: null, msgErr: null, volet: 'liste', surEcrit: false, note: { ok: false, texte: 'La boîte ouverte est maintenant ' + st.boite + '.' } });
+    st.nListe++; st.nMsg++;
+    if (w) { w.note = { ok: false, texte: 'Cet e-mail partira de ' + st.boite + (w.transfert ? ', sans l’e-mail d’origine.' : '.') }; w.reponse = w.transfert = null; }
   }
   function chargerListe(discret) {
     const n = ++st.nListe, prm = { dossier: st.dossier, page: st.page };
@@ -73,8 +87,8 @@
       .catch(e => { if (n !== st.nListe) { return; } const t = rate(e); if (t && !discret) { st.listeErr = t; rendreListe(); } });
   }
   function ouvrirDossier(brut) {
-    Object.assign(st, { dossier: brut, q: '', page: 1, uid: null, msg: null, msgErr: null, volet: 'liste' });
-    st.nMsg++;
+    Object.assign(st, { dossier: brut, q: '', page: 1, uid: null, msg: null, msgErr: null, volet: 'liste', note: null });
+    st.nMsg++; rendreNote();
     if (!st.ecrit) { st.surEcrit = false; }
     $('[name="q"]').value = '';
     rendreDossiers(); rendreDroite(); chargerListe();
@@ -82,35 +96,40 @@
   function ouvrirMessage(uid) {
     const n = ++st.nMsg;
     Object.assign(st, { uid, msg: null, msgErr: null, images: false, surEcrit: false, volet: 'lire', note: null });
-    rendreListe(); rendreDroite();
+    rendreNote(); rendreListe(); rendreDroite();
     net().get(API + '/message', { dossier: st.dossier, uid }).then(d => {
       if (n !== st.nMsg) { return; }
       st.msg = d;
       const l = ligne(uid), f = dossier();
       if (l && !l.lu) { l.lu = true; if (f && f.nonLus > 0) { f.nonLus--; } rendreListe(); rendreDossiers(); }
+      if (st.surEcrit) { return; }   // meanwhile an e-mail is being written: it keeps the screen
       rendreDroite();
       const h = $('.bal-lire h2'); if (h) { h.focus(); }
-    }).catch(e => { if (n !== st.nMsg) { return; } const t = rate(e); if (t) { st.msgErr = t; rendreDroite(); } });
+    }).catch(e => { if (n !== st.nMsg) { return; } const t = rate(e); if (t) { st.msgErr = t; if (!st.surEcrit) { rendreDroite(); } } });
   }
   const ligne = uid => st.liste && st.liste.messages.find(m => m.uid === uid);
 
   /** Read, unread, archive, bin: one e-mail, the one that is open. */
   function geste(action) {
     const m = st.msg; if (!m || st.occupe) { return; }
-    st.occupe = true; rendreDroite();
+    occuper(true);
     net().post(API + '/geste', { action, dossier: m.dossier, uids: [m.uid] }).then(r => {
-      st.occupe = false;
-      const L = st.liste ? st.liste.messages : [], i = L.findIndex(x => x.uid === m.uid), f = dossier();
+      occuper(false);
+      // The shop may have moved on: another folder, another e-mail, a draft. Then only the list and the figures follow.
+      const chez = st.dossier === m.dossier, ouvert = chez && st.uid === m.uid, ici = ouvert && !st.surEcrit;
+      const L = chez && st.liste ? st.liste.messages : [], i = L.findIndex(x => x.uid === m.uid), f = st.etat.dossiers.find(d => d.brut === m.dossier);
       if (action === 'nonlu') { if (L[i]) { L[i].lu = false; } if (f && f.nonLus != null) { f.nonLus++; } } else if (i >= 0) { L.splice(i, 1); st.liste.total--; }
       const suivant = L[Math.min(Math.max(i, 0), L.length - 1)];
-      Object.assign(st, { uid: null, msg: null, volet: 'liste' });
+      if (ouvert) { Object.assign(st, { uid: null, msg: null }); }
       st.note = action === 'nonlu' ? null : { ok: true, texte: (action === 'archiver' ? 'Archivé' : 'Mis à la corbeille') + (r.cree ? ', dans un nouveau dossier.' : '.') };
-      rendreNote(); rendreDossiers(); rendreListe(); rendreDroite();
-      viser(action === 'nonlu' ? m.uid : suivant && suivant.uid);
+      if (ici) { st.volet = 'liste'; }
+      rendreNote(); rendreDossiers(); rendreListe();
+      if (ici) { rendreDroite(); viser(action === 'nonlu' ? m.uid : suivant && suivant.uid); }
       if (r.cree) { chargerEtat(true); }
-      if (action !== 'nonlu' && st.liste && (!L.length || st.liste.total > L.length)) { if (!L.length && st.page > 1) { st.page--; } chargerListe(true); }
-    }).catch(e => { st.occupe = false; const t = rate(e); if (t) { st.note = { ok: false, texte: t }; rendreNote(); rendreDroite(); } });
+      if (chez && action !== 'nonlu' && st.liste && (!L.length || st.liste.total > L.length)) { if (!L.length && st.page > 1) { st.page--; } chargerListe(true); }
+    }).catch(e => { occuper(false); const t = rate(e); if (t) { st.note = { ok: false, texte: t }; rendreNote(); } });
   }
+  function occuper(oui) { st.occupe = oui; st.el.querySelectorAll('.bal-gestes button').forEach(b => { b.disabled = oui; }); }
   function viser(uid) { const b = (uid && $(`[data-uid="${uid}"]`)) || $('[data-uid]') || $('[data-bal="ecrire"]'); if (b) { b.focus(); } }
 
   /* Writing */
@@ -119,15 +138,17 @@
     if (t.length > 20000) { t = t.slice(0, 20000) + '\n[…]'; }
     return '\n\n' + entete + '\n' + t.split('\n').map(l => '> ' + l).join('\n');
   }
-  const propre = w => w.texte.replace(CITE, '\u0000').split('\u0000')[0];
-  const entamee = w => !!w && (propre(w).trim() !== '' || w.pieces.length > 0 || !!w.offre || !!w.facture || (!w.reponse && !w.transfert && (w.a.trim() !== '' || w.objet.trim() !== '')));
-  const abandonner = () => !entamee(st.ecrit) ? Promise.resolve(true)
+  /** What the shop typed itself: all that stands above the first line of the quotation. */
+  const propre = w => { const i = w.cite ? w.texte.indexOf(w.cite) : -1; return i < 0 ? w.texte : w.texte.slice(0, i).replace(/\n{1,2}$/, ''); };
+  const mots = w => [w.a, w.cc, w.objet, w.texte].join('\u0000');
+  const entamee = w => !!w && (mots(w) !== w.debut || w.pieces.length > 0 || !!w.offre || !!w.facture);
+  const abandonner = () => st.ecrit && st.ecrit.envoi ? (st.note = { ok: false, texte: 'Un e-mail est en train de partir : patientez.' }, rendreNote(), Promise.resolve(false)) : !entamee(st.ecrit) ? Promise.resolve(true)
     : window.DashTfb.confirmer({ titre: 'Abandonner l’e-mail en cours ?', texte: 'Ce que vous avez écrit sera perdu.', ok: 'Abandonner', danger: true });
   function ecrire(quoi) {
     const m = st.msg;
     abandonner().then(oui => {
       if (!oui) { return; }
-      const w = { a: '', cc: '', objet: '', texte: '', pieces: [], offre: null, facture: null, reponse: null, transfert: null, nom: '', origine: '', ccOuvert: false, choix: null, modele: null, objetModele: '', envoi: false, note: null };
+      const w = { a: '', cc: '', objet: '', texte: '', pieces: [], offre: null, facture: null, reponse: null, transfert: null, nom: '', origine: '', cite: '', debut: '', ccOuvert: false, choix: null, modele: null, objetModele: '', deOffre: {}, envoi: false, note: null };
       if (quoi !== 'neuf' && m) {
         const qui = m.repondreA || m.de, ref = { dossier: m.dossier, uid: m.uid };
         w.origine = sansPrefixe(m.objet);
@@ -138,10 +159,12 @@
           // An answer to one's own e-mail goes to the people it was sent to.
           const aMoi = qui && qui.adresse === m.moi && m.a.length > 0;
           Object.assign(w, { a: aMoi ? m.a.map(adr).join(', ') : adr(qui), cc: quoi === 'tous' && !aMoi ? autres.map(adr).join(', ') : quoi === 'tous' ? m.cc.map(adr).join(', ') : '', objet: 'Re: ' + w.origine,
-            reponse: ref, nom: (aMoi ? m.a[0].nom : qui && qui.nom) || '', texte: citation(m, (m.date ? 'Le ' + quandLong(m.date) + ', ' : 'Le message de ') + nomDe(m.de).replace(/\n/g, ' ').slice(0, 200) + ' a écrit :') });
+            reponse: ref, nom: (aMoi ? m.a[0].nom : qui && qui.nom) || '', texte: citation(m, (m.date ? 'Le ' + quandLong(m.date) + ', ' : 'Le message de ') + nomDe(m.de).replace(/\s+/g, ' ').slice(0, 200) + ' a écrit :') });
           w.ccOuvert = w.cc !== '';
         }
+        w.cite = w.texte.slice(2).split('\n')[0];
       }
+      w.debut = mots(w);
       Object.assign(st, { ecrit: w, surEcrit: true, volet: 'lire', note: null });
       rendreNote(); rendreListe(); rendreDroite();
       if (!st.modeles) { net().get(API + '/modeles').then(d => { st.modeles = d.modeles; if (st.ecrit && st.surEcrit) { $('[name="modele"]').innerHTML = optionsModeles(); } }).catch(rate); }
@@ -159,12 +182,30 @@
     const p = n.split(/\s+/)[0] || '';
     return p.length > 1 && !/\d|@|^(sa|sprl|srl|bv|nv|asbl|vzw|the|le|la|les|de|du)$/i.test(p) ? p : '';
   }
-  /** A template with what is known. A number, a total or a day that is not known stays between braces, for the shop to type. */
+  /** A template with what is known. A number, a total or a day that is not known stays between braces, for the shop to type.
+      What comes from the offer is noted in w.deOffre: another offer, or none, takes it back out. */
   function remplir(t, w) {
-    const o = w.offre || {}, saisi = (String(w.a).match(/^\s*"?([^"<,;]+(?:,[^"<]+)?)"?\s*</) || [])[1];
+    const o = w.offre || {}, saisi = (String(w.a).match(/^\s*"?([^"<,;]+(?:,[^"<]+)?)"?\s*</) || [])[1], sien = !w.nom && !!o.id && (!saisi || w.a === w.deOffre.a);
     const v = { prenom: prenomDe(w.nom || saisi || (o.client && !o.client.b2b ? o.client.nom : (o.client || {}).contact)), nom: w.nom || saisi || '', objet: w.origine, magasin: (st.etat && st.etat.nom) || st.nomShop,
       offre: o.id ? String(o.id) : '', total: o.id ? eur(o.total) : '', jour: jour(o.jour) };
-    return t.replace(/\{(prenom|nom|objet|magasin|offre|total|jour)\}/g, (x, k) => v[k] || (k === 'prenom' || k === 'nom' ? '' : x)).replace(/Bonjour ,/g, 'Bonjour,');
+    return t.replace(/\{(prenom|nom|objet|magasin|offre|total|jour)\}/g, (x, k) => {
+      if (v[k] && (['offre', 'total', 'jour'].includes(k) || (k === 'prenom' && sien))) { w.deOffre[k] = v[k]; }
+      return v[k] || (k === 'prenom' || k === 'nom' ? '' : x);
+    }).replace(/Bonjour ,/g, 'Bonjour,');
+  }
+  /** The texts of the draft, changed the same way: the subject and what the shop typed, never the quotation. */
+  function refaire(w, f) {
+    const avant = propre(w), apres = f(avant), garde = w.objet === w.objetModele;
+    if (w.modele === avant.trim()) { w.modele = apres.trim(); }
+    w.texte = apres + w.texte.slice(avant.length); w.objet = f(w.objet); if (garde) { w.objetModele = w.objet; }
+    $('[name="texte"]').value = w.texte; $('[name="objet"]').value = w.objet; $('[name="a"]').value = w.a;
+  }
+  /** The offer leaves the draft with what it had filled in; a word that was changed since stays. */
+  function oterOffre(w) {
+    const { a, ...v } = w.deOffre, seul = x => new RegExp('(?<![\\p{L}\\d])' + x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}\\d])', 'gu');
+    if (a && w.a === a) { w.a = ''; }
+    w.offre = null; w.deOffre = {};
+    refaire(w, t => Object.keys(v).reduce((r, k) => k === 'prenom' ? r.replace('Bonjour ' + v[k] + ',', 'Bonjour {prenom},') : r.replace(seul(v[k]), '{' + k + '}'), t));
   }
   function appliquerModele(id) {
     const w = st.ecrit, m = (st.modeles || []).find(x => x.id === id); if (!m) { return; }
@@ -194,13 +235,11 @@
   }
   function joindre(id) {
     const w = st.ecrit, c = w.choix, d = c.L.find(x => x.id === id); if (!d) { return; }
+    if (c.quoi === 'offre' && w.offre) { oterOffre(w); }
     w[c.quoi] = d; w.choix = null;
     if (c.quoi === 'offre') {
-      if (!w.a.trim() && d.client.email) { w.a = adr({ nom: d.client.contact || d.client.nom, adresse: d.client.email }); $('[name="a"]').value = w.a; }
-      const avant = propre(w), apres = remplir(avant, w);   // the words the template was waiting for
-      if (w.modele === avant.trim()) { w.modele = apres.trim(); }
-      w.texte = apres + w.texte.slice(avant.length); $('[name="texte"]').value = w.texte;
-      const garde = w.objet === w.objetModele; w.objet = remplir(w.objet, w); if (garde) { w.objetModele = w.objet; } $('[name="objet"]').value = w.objet;
+      if (!w.a.trim() && d.client.email) { w.a = w.deOffre.a = adr({ nom: d.client.contact || d.client.nom, adresse: d.client.email }); }
+      refaire(w, t => remplir(t, w));   // the words the template was waiting for
     }
     rendreJoindre();
     const r = $(`[data-bal="retirer"][data-id="${c.quoi}"]`); if (r) { r.focus(); }
@@ -224,17 +263,20 @@
     net().post(API + '/envoyer', { a: w.a, cc: w.cc, objet: w.objet, texte: w.texte, reponse: w.reponse, transfert: w.transfert, offre: w.offre && w.offre.id, facture: w.facture && w.facture.id,
       langue: (w.offre && w.offre.client.langue) || 'fr', pieces: w.pieces.map(p => ({ nom: p.nom, type: p.type, base64: p.base64 })) }).then(r => {
       const l = w.reponse && w.reponse.dossier === st.dossier && ligne(w.reponse.uid); if (l) { l.repondu = true; }
-      if (st.ecrit === w) { Object.assign(st, { ecrit: null, surEcrit: false, volet: st.uid ? 'lire' : 'liste' }); }
+      const ici = st.ecrit === w && st.surEcrit;
+      if (st.ecrit === w) { st.ecrit = null; st.surEcrit = false; }
+      if (ici) { st.volet = st.uid ? 'lire' : 'liste'; }
       st.note = { ok: !r.avertissement, texte: r.avertissement || 'E-mail envoyé.' };
-      rendreNote(); rendreListe(); rendreDroite(); viser(st.uid);
+      rendreNote(); rendreListe();
+      if (ici) { rendreDroite(); viser(st.uid); }
       const d = dossier(); if (d && d.role === 'sent') { chargerListe(true); } else if (!parRole('sent')) { chargerEtat(true); }
     }).catch(e => {
       w.envoi = false;
-      if (e.code === 401 && e.corps && e.corps.etat) { rate(e); return; }
+      if (e.corps && ['fermee', 'refusee', 'autre'].includes(e.corps.etat)) { rate(e); return; }
       // No answer, or an answer that is not the mailbox's: the e-mail may have left.
-      const doute = e.corps && e.code !== 500 ? !!e.corps.incertain : !e.code || e.code >= 500;
-      w.note = { ok: false, doute, texte: doute ? 'L’e-mail est peut-être parti : regardez dans Envoyés avant de le renvoyer.' : e.code === 413 && !e.corps ? 'Les pièces jointes sont trop lourdes.' : e.message };
-      if (st.ecrit === w && st.surEcrit) { rendreEnvoi(); }
+      const doute = e.corps && e.code !== 500 ? !!e.corps.incertain : !e.code || e.code < 400 || e.code >= 500;
+      w.note = { ok: false, doute, texte: e.corps && e.corps.incertain ? e.message : doute ? 'L’e-mail est peut-être parti : regardez dans Envoyés avant de le renvoyer.' : e.code === 413 && !e.corps ? 'Les pièces jointes sont trop lourdes.' : e.message };
+      if (st.ecrit === w && st.surEcrit) { rendreEnvoi(); } else { st.note = { ok: false, texte: w.note.texte }; rendreNote(); }
     });
   }
   function quitterEcrit() {
@@ -259,10 +301,10 @@
       return;
     }
     if (st.erreur) { st.el.innerHTML = `<div class="card">${refus(st.erreur, 'relire-etat')}<button type="button" class="linklike" data-bal="fermer">Fermer la boîte</button></div>`; return; }
-    st.el.innerHTML = `<div class="bal-tete"><button type="button" class="btn btn--primary" data-bal="ecrire">Écrire</button><span class="bal-reprise"></span>
+    st.el.innerHTML = `<div class="bal-tete"><button type="button" class="btn btn--primary" data-bal="ecrire">Écrire</button><nav class="pco-bascule bal-dossiers" aria-label="Dossiers"></nav><span class="bal-reprise"></span>
         <span class="muted bal-adresse">${esc(st.etat.adresse)}</span><button type="button" class="btn" data-bal="fermer">Fermer la boîte</button></div>
       <p class="bal-note" role="status"></p>
-      <div class="bal"><nav class="bal-dossiers" aria-label="Dossiers"></nav>
+      <div class="bal">
         <section class="card bal-liste" aria-label="E-mails"><form class="bal-q" role="search" data-bal-form="chercher"><input class="input" type="search" name="q" aria-label="Chercher dans ce dossier" placeholder="Chercher…" maxlength="120" value="${esc(st.q)}"><button type="submit" class="btn">Chercher</button></form><div class="bal-lignes"></div></section>
         <section class="card bal-droite" aria-label="E-mail ouvert"></section></div>`;
     rendreNote(); rendreDossiers(); rendreListe(); rendreDroite();
@@ -270,13 +312,14 @@
   function rendreNote() { const p = $('.bal-note'); if (p) { p.textContent = st.note ? st.note.texte : ''; p.classList.toggle('error', !!st.note && !st.note.ok); } }
   function rendreDossiers() {
     const n = $('.bal-dossiers'); if (!n) { return; }
-    const garde = n.contains(document.activeElement);
-    n.innerHTML = st.etat.dossiers.map(d => `<button type="button" class="filter${d.brut === st.dossier ? ' is-on' : ''}" data-dossier="${esc(d.brut)}"${d.brut === st.dossier ? ' aria-current="true"' : ''}><span>${esc(nomDossier(d))}</span>${d.nonLus ? `<span>${d.nonLus}<span class="bal-dit"> non lus</span></span>` : ''}</button>`).join('');
-    if (garde) { n.querySelector('.is-on').focus(); }
+    const garde = n.contains(document.activeElement), D = st.etat.dossiers, autres = D.filter(d => !d.role), ici = d => d.brut === st.dossier;
+    n.innerHTML = D.filter(d => d.role).map(d => `<button type="button" class="${ici(d) ? 'is-on' : ''}" data-dossier="${esc(d.brut)}"${ici(d) ? ' aria-current="true"' : ''}>${dessin(d.role)}<span>${esc(nomDossier(d))}</span>${d.nonLus ? `<em>${d.nonLus}<span class="bal-dit"> non lus</span></em>` : ''}</button>`).join('')
+      + (autres.length ? `<select name="dossier" class="${autres.some(ici) ? 'is-on' : ''}" aria-label="Autres dossiers"><option value="">Autres dossiers</option>${autres.map(d => `<option value="${esc(d.brut)}"${ici(d) ? ' selected' : ''}>${esc(d.nom)}</option>`).join('')}</select>` : '');
+    if (garde) { (n.querySelector('.is-on') || n.querySelector('button')).focus(); }
   }
   function rendreVolet() {
     const b = $('.bal'); if (!b) { return; }
-    b.classList.toggle('is-lire', st.volet === 'lire');
+    st.el.classList.toggle('is-lire', st.volet === 'lire');
     $('.bal-reprise').innerHTML = st.ecrit && (!st.surEcrit || st.volet === 'liste') ? '<button type="button" class="btn" data-bal="reprendre">Reprendre l’e-mail en cours</button>' : '';
   }
   function rendreListe() {
@@ -316,19 +359,23 @@
     if (m.html) { $('.bal-cadre').append(cadre(m)); }
     z.scrollTop = 0;
   }
-  /** The e-mail in its own frame: no script runs there, and nothing is fetched outside before the click. */
+  /** The e-mail in its own frame, with an origin of its own: what it fetches never carries the session of the Panel, whatever the
+      address and wherever it is sent on. Nothing is fetched before the click. The only script allowed is this one, which tells the height. */
   function cadre(m) {
-    const f = document.createElement('iframe'), csp = `default-src 'none'; style-src 'unsafe-inline'; font-src data:; img-src 'self' data:${st.images ? ' https: http:' : ''}`;
+    const f = document.createElement('iframe'), mot = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const csp = `default-src 'none'; script-src 'nonce-${mot}'; style-src 'unsafe-inline'; font-src data:; img-src data:${st.images ? ' https: http:' : ''}`;
     f.title = 'Contenu de l’e-mail';
-    f.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+    f.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
     f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="referrer" content="no-referrer"><base target="_blank">
-      <style>html{overflow-y:hidden}body{margin:0;padding:4px 2px;font:14px/1.55 Helvetica,Arial,sans-serif;color:#1c1a17;overflow-wrap:anywhere}img{max-width:100%;height:auto}blockquote{margin:8px 0;padding-left:14px;color:#5c5852}</style></head><body>${m.html}</body></html>`;
-    f.addEventListener('load', () => {
-      const doc = f.contentDocument, tenir = () => { if (f.isConnected && doc.body) { f.style.height = Math.min(Math.ceil(Math.max(doc.body.scrollHeight, doc.body.getBoundingClientRect().height)) + 24, 30000) + 'px'; } };
-      tenir(); new ResizeObserver(tenir).observe(doc.body);
-      doc.addEventListener('keydown', ev => { if (ev.key === 'Escape') { echapper(); } });
-    });
+      <style>html{overflow-y:hidden}:root:root,:root:root>body{height:auto!important;min-height:0!important;max-height:none!important}body{margin:0;padding:4px 2px;font:14px/1.55 Helvetica,Arial,sans-serif;color:#1c1a17;overflow-wrap:anywhere}img{max-width:100%;height:auto}blockquote{margin:8px 0;padding-left:14px;color:#5c5852}</style>
+      <script nonce="${mot}">addEventListener('DOMContentLoaded', () => { const b = document.body, dire = x => parent.postMessage(Object.assign({ mot: '${mot}' }, x), '*'), haut = () => dire({ haut: Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height)) }); haut(); new ResizeObserver(haut).observe(b); addEventListener('load', haut); addEventListener('keydown', e => { if (e.key === 'Escape') { dire({ echap: true }); } }); });</${'script'}></head><body>${m.html}</body></html>`;
+    st.cadre = { f, mot, fois: 0 };
     return f;
+  }
+  function ditLeCadre(ev) {
+    const c = st.cadre, d = ev.data; if (!c || ev.source !== c.f.contentWindow || !d || d.mot !== c.mot) { return; }
+    // Two hundred changes are more than any e-mail needs: past them it would be growing by itself.
+    if (d.haut > 0 && c.fois++ < 200) { c.f.style.height = Math.min(d.haut, 1e6) + 24 + 'px'; } else if (d.echap) { echapper(); }
   }
 
   const champ = (nom, libelle, valeur, plus) => `<label class="bal-champ"><span>${libelle}</span><input class="input" type="text" name="${nom}" autocomplete="off" value="${esc(valeur)}"${plus || ''}></label>`;
@@ -342,7 +389,7 @@
       <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>
         <div class="bal-joindre"><span class="muted">Joindre</span><button type="button" class="btn" data-choix="offre">Offre</button><button type="button" class="btn" data-choix="facture">Facture</button><button type="button" class="btn" data-bal="fichier">Fichier</button><input type="file" name="fichiers" multiple hidden></div></div>
       <div class="bal-choix" hidden></div>
-      <textarea class="input" name="texte" aria-label="Texte de l’e-mail">${esc(w.texte)}</textarea>
+      <textarea class="input" name="texte" aria-label="Texte de l’e-mail">\n${esc(w.texte)}</textarea>
       <ul class="bal-pieces" aria-label="Pièces jointes"></ul></fieldset>
       <div class="bal-envoi"></div></form>`;
   }
@@ -363,7 +410,7 @@
     const c = $('.bal-choix'); c.hidden = !w.choix;
     if (!w.choix) { c.innerHTML = ''; return; }
     const an = new Date().getFullYear();
-    c.innerHTML = `<div class="bal-q"><input class="input" type="search" name="choix-q" aria-label="Numéro ou client" placeholder="Numéro ou client…">${w.choix.quoi === 'facture' ? `<select class="input" name="choix-an" aria-label="Année">${[an, an - 1].map(a => `<option>${a}</option>`).join('')}</select>` : ''}<button type="button" class="btn" data-choix="${w.choix.quoi}">Fermer</button></div><div class="bal-choix-l"></div>`;
+    c.innerHTML = `<div class="bal-q"><input class="input" type="search" name="choix-q" aria-label="Numéro ou client" placeholder="Numéro ou client…" value="${esc(w.choix.q)}">${w.choix.quoi === 'facture' ? `<select class="input" name="choix-an" aria-label="Année">${[an, an - 1].map(a => `<option${a === w.choix.an ? ' selected' : ''}>${a}</option>`).join('')}</select>` : ''}<button type="button" class="btn" data-choix="${w.choix.quoi}">Fermer</button></div><div class="bal-choix-l"></div>`;
     rendreChoix(); c.querySelector('input').focus();
   }
   function rendreChoix() {
@@ -387,7 +434,7 @@
   function fermer() {
     abandonner().then(oui => {
       if (!oui) { return; }
-      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; Object.assign(st, { dossier: 'INBOX', q: '', page: 1 }); fermee(null); })
+      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; Object.assign(st, { boite: '', dossier: 'INBOX', q: '', page: 1 }); fermee(null); })
         .catch(e => { st.note = { ok: false, texte: 'La boîte est restée ouverte : ' + e.message }; if ($('.bal-note')) { rendreNote(); } else { st.erreur = st.note.texte; rendre(); } });
     });
   }
@@ -399,7 +446,7 @@
     reprendre: () => { st.surEcrit = true; st.volet = 'lire'; rendreListe(); rendreDroite(); $('[name="texte"]').focus(); },
     cc: () => { st.ecrit.ccOuvert = true; rendreDroite(); $('[name="cc"]').focus(); },
     fichier: () => $('[name="fichiers"]').click(),
-    retirer: b => { const w = st.ecrit, i = b.dataset.id; if (i === 'offre' || i === 'facture') { w[i] = null; } else { w.pieces.splice(+i, 1); } rendreJoindre(); $('[data-choix="offre"]').focus(); },
+    retirer: b => { const w = st.ecrit, i = b.dataset.id; if (i === 'offre') { oterOffre(w); refaire(w, t => remplir(t, w)); } else if (i === 'facture') { w.facture = null; } else { w.pieces.splice(+i, 1); } rendreJoindre(); $('[data-choix="offre"]').focus(); },
     envoyes: () => { const d = parRole('sent'); if (d) { ouvrirDossier(d.brut); } else { chargerEtat(true).then(() => { const x = parRole('sent'); if (x) { ouvrirDossier(x.brut); } }); } },
     'relire-etat': () => { st.etat = null; st.erreur = null; rendre(); chargerEtat(); }, 'relire-liste': () => chargerListe(), 'relire-message': () => ouvrirMessage(st.uid), 'relire-choix': lireChoix,
   };
@@ -431,7 +478,8 @@
     });
     el.addEventListener('change', ev => {
       const t = ev.target;
-      if (t.name === 'modele') { const id = t.value; t.value = ''; appliquerModele(id); } else if (t.name === 'fichiers') { lireFichiers(t.files); t.value = ''; }
+      if (t.name === 'dossier') { if (t.value) { ouvrirDossier(t.value); } else { rendreDossiers(); } }
+      else if (t.name === 'modele') { const id = t.value; t.value = ''; appliquerModele(id); } else if (t.name === 'fichiers') { lireFichiers(t.files); t.value = ''; }
       else if (t.name === 'choix-an') { st.ecrit.choix.an = +t.value; lireChoix(); }
     });
     el.addEventListener('keydown', ev => {
@@ -442,6 +490,7 @@
       }
     });
     document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && !ev.defaultPrevented) { echapper(); } });
+    window.addEventListener('message', ditLeCadre);
     window.addEventListener('beforeunload', ev => { if (entamee(st.ecrit)) { ev.preventDefault(); ev.returnValue = ''; } });
     // New e-mails come in by themselves; nothing moves while the page is hidden or something is on its way.
     setInterval(() => { if (!document.hidden && st.etat && st.etat.ouverte && !st.erreur && !st.occupe && !(st.ecrit && st.ecrit.envoi)) { chargerEtat(true).then(() => { if (st.liste && st.page === 1 && !st.q) { chargerListe(true); } }); } }, 180000);

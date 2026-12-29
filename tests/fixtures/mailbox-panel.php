@@ -12,7 +12,7 @@ if (str_starts_with($path, '/panel/assets/')) {
     header('Content-Type: ' . (['css' => 'text/css', 'js' => 'text/javascript', 'svg' => 'image/svg+xml', 'png' => 'image/png', 'woff2' => 'font/woff2'][pathinfo($file, PATHINFO_EXTENSION)] ?? 'application/octet-stream'));
     readfile($file); exit;
 }
-ini_set('display_errors', '0');
+ini_set('display_errors', '1');   // as in the Panel (core/config.php, DEBUG)
 chdir($root . '/public');
 require $root . '/public/vendor/autoload.php';
 require_once $root . '/core/GlobalRegistry.php';

@@ -63,6 +63,9 @@ $m = $read();
 $check(bmEntete($m['entetes']['from']) === 'L’Atelier By Halle <halle@example.be>' && !isset($m['entetes']['in-reply-to']) && trim(bmMimeContenu($m)['texte']) === 'Un texte', 'Its sender and its text');
 $check(count($box->folders['INBOX.Sent']['mails']) === 1 && $box->folders['INBOX.Sent']['mails'][0]['raw'] === $sent[0][4], 'One copy in « Envoyés »');
 
+$check($send(['a' => 'marie@example.be paul@example.be'])[0] === 200 && $sent[0][3] === ['marie@example.be', 'paul@example.be'], 'Two addresses without a comma: both');
+[$code, $d] = $send(['a' => 'paul@example.be Marie <marie@example.be>']); $check($code === 422 && $sent === [] && str_contains($d['error'], 'paul@example.be'), 'One lost in a name is said: ' . json_encode($d));
+
 // 2. An answer, a forward.
 [$code, $d] = $send(['reponse' => ['dossier' => 'INBOX', 'uid' => 9]]); $m = $read();
 $check($m['entetes']['in-reply-to'] === '<m2@example.be>' && $m['entetes']['references'] === '<m1@example.be> <m2@example.be>' && $box->folders['INBOX']['mails'][9]['flags'] === ['\Seen', '\Answered'] && count($box->folders['INBOX.Sent']['mails']) === 1, 'An answer follows its thread and marks the e-mail answered');
@@ -100,7 +103,11 @@ $check($code === 200 && end($read()['feuilles'])['nom'] === 'Été X: y.pdf', 'F
 
 // 5. The server answers badly.
 $smtp = new BmIncertain('x'); [$code, $d] = $send(['reponse' => ['dossier' => 'INBOX', 'uid' => 9]]);
-$check($code === 504 && $d['incertain'] === true && $d['error'] === 'L’e-mail est peut-être parti : regardez dans Envoyés avant de le renvoyer.' && count($sent) === 1 && $box->count('deposer') === 0 && $box->folders['INBOX']['mails'][9]['flags'] === ['\Seen'], 'No answer: said, and never sent again');
+$check($code === 504 && $d['incertain'] === true && $d['error'] === 'L’e-mail est peut-être parti ; sa copie est dans Envoyés. Demandez au client avant de le renvoyer.' && count($sent) === 1
+    && $box->count('deposer') === 1 && $box->folders['INBOX']['mails'][9]['flags'] === ['\Seen'], 'No answer: said, never sent again, and a copy is kept: ' . json_encode($d, JSON_UNESCAPED_UNICODE));
+$box = $fresh(); $box->fails = new RuntimeException('x'); $box->failsOn = 'deposer'; [$code, $d] = $send([]);
+$check($code === 504 && $d['error'] === 'L’e-mail est peut-être parti. Demandez au client avant de le renvoyer.', 'No answer and no copy: ' . json_encode($d, JSON_UNESCAPED_UNICODE));
+$box = $fresh();
 $smtp = new BmPartiel('parti, sauf pour : paul@example.be'); [$code, $d] = $send(['a' => 'marie@example.be, paul@example.be']);
 $check($code === 200 && $d['ok'] === true && str_contains($d['avertissement'], 'paul@example.be') && $box->count('deposer') === 1, 'Refused for one address: ' . json_encode($d));
 $smtp = new RuntimeException('le message n’est pas parti'); [$code, $d] = $send([]);

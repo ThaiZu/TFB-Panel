@@ -16,6 +16,7 @@ namespace {
     $good = base64_encode(str_repeat('k', 32));
     $GLOBALS['now'] = 1800000000; $GLOBALS['cookies'] = []; $_COOKIE = [];
     $name = '__Secure-panel_mailbox';
+    $log = tempnam(sys_get_temp_dir(), 'key'); ini_set('error_log', $log);
 
     foreach ([null, '', 'short', base64_encode(str_repeat('k', 31)), base64_encode(str_repeat('k', 33)), str_repeat('*', 44)] as $bad) {
         $key($bad); $check(!MailboxCookie::available() && MailboxCookie::read(3, 7) === null, 'No usable key: ' . $bad);
@@ -48,6 +49,16 @@ namespace {
     $GLOBALS['now'] = 1800000000;
     $key(base64_encode(str_repeat('z', 32))); $check(MailboxCookie::read(3, 7) === null, 'Another key closes every mailbox');
     $key($good); $check(MailboxCookie::read(3, 7) !== null, 'The first key opens it again');
+
+    // The session of the Panel ends every twelve hours: the mailbox waits for the same account, thirty days.
+    $before = count($GLOBALS['cookies']);
+    (new CookieManager())->unsetCookies(true);
+    $check(MailboxCookie::read(3, 7) !== null && !in_array($name, array_column(array_slice($GLOBALS['cookies'], $before), 'name'), true) && count($GLOBALS['cookies']) > $before, 'An ended session keeps the mailbox');
+
+    // A key that is badly written is said once in the log, without its value.
+    $key(str_repeat('*', 44)); MailboxCookie::available(); $key($good);
+    $written = (string) file_get_contents($log); unlink($log); ini_set('error_log', '');
+    $check(substr_count($written, 'PANEL_MAILBOX_KEY') === 1 && !str_contains($written, '***'), 'A badly written key: ' . $written);
 
     (new CookieManager())->unsetCookies();
     $cleared = array_values(array_filter($GLOBALS['cookies'], static fn ($c) => $c['name'] === $name && $c['value'] === ''));

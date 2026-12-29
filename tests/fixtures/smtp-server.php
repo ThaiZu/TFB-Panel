@@ -6,6 +6,7 @@
  * drop     closes the line after the final dot, without an answer
  * cut      closes the line in the middle of the answer after the final dot
  * early    closes the line while the message is still being written
+ * leave    closes the line before the recipients
  * refuse   answers 550 to the final dot
  * partial  refuses the second recipient
  * busy     answers 454 to the password (nothing wrong with the password itself)
@@ -30,7 +31,7 @@ while ($line = @stream_socket_accept($server, -1)) {
             // A careless server that repeats what it received: it must not reach a message of the Panel.
             $say($mode === 'busy' ? '454 later ' . $password : ($password === 'wrong' ? '535 refused ' . $password : '235 ok'));
         }
-        elseif ($verb === 'MAIL') { $say('250 ok'); }
+        elseif ($verb === 'MAIL') { $say('250 ok'); if ($mode === 'leave') { break; } }
         elseif ($verb === 'RCPT') { $say(++$recipients === 2 && $mode === 'partial' ? '550 unknown' : '250 ok'); }
         elseif ($verb === 'DATA') {
             $say('354 go');

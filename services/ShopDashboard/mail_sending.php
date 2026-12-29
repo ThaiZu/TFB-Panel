@@ -127,7 +127,11 @@ function bmEnvoyer(int $shop, array $c, array $b): array
     $notes = [];
     try { (ShopDashboard::$smtp ?? BmSmtp::envoyer(...))($c['smtp'], $c['adresse'], $c['motDePasse'], $c['adresse'], [...array_keys($to), ...array_keys($cc)], $message); }
     catch (BmPartiel $e) { $notes[] = bmPhrase($e); }
-    catch (BmIncertain) { return bmErreur(504, 'L’e-mail est peut-être parti : regardez dans Envoyés avant de le renvoyer.', ['incertain' => true]); }
+    catch (BmIncertain) {
+        // Without a copy, « Envoyés » would say that nothing left, and the client would receive it twice.
+        try { $s ??= bmImap($c); $copy = $s->deposer(bmDossierRole($s, 'sent')[0], $message); } catch (RuntimeException) { $copy = false; }
+        return bmErreur(504, 'L’e-mail est peut-être parti' . ($copy ? ' ; sa copie est dans Envoyés' : '') . '. Demandez au client avant de le renvoyer.', ['incertain' => true]);
+    }
     catch (BmRefus) {
         bmImap($c);   // refused here too: the password was changed, mailRoute() closes the mailbox
         throw new RuntimeException('le serveur d’envoi refuse cette boîte : l’e-mail n’est pas parti');

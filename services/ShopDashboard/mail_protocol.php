@@ -5,6 +5,7 @@ namespace App\User\Services\ShopDashboard;
 
 use DOMDocument;
 use DOMElement;
+use DOMNode;
 use RuntimeException;
 use SensitiveParameter;
 
@@ -42,7 +43,10 @@ function bmConnecter(array $server, int $timeout = 12)
 {
     $context = stream_context_create(['ssl' => ['verify_peer' => true, 'verify_peer_name' => true, 'peer_name' => $server['hote'], 'SNI_enabled' => true]]);
     $line = @stream_socket_client(($server['securite'] === 'ssl' ? 'ssl://' : 'tcp://') . $server['hote'] . ':' . $server['port'], $errno, $error, $timeout, STREAM_CLIENT_CONNECT, $context);
-    if ($line === false) { throw new RuntimeException('le serveur ' . $server['hote'] . ' ne répond pas (' . trim($error ?: (string) $errno) . ')'); }
+    if ($line === false) {
+        error_log('Mailbox: ' . $server['hote'] . ':' . $server['port'] . ' cannot be reached: ' . trim($error ?: (string) $errno));
+        throw new RuntimeException('le serveur mail ne répond pas. Réessayez dans un moment');
+    }
     stream_set_timeout($line, 30);
     return $line;
 }
@@ -92,7 +96,7 @@ final class BmImap
     {
         $l = '';
         do {
-            $b = fgets($this->fp, 1 << 16);
+            $b = @fgets($this->fp, 1 << 16);
             if ($b === false) { throw new RuntimeException('le serveur de la boîte ne répond plus'); }
             $l .= $b;
         } while (!str_ends_with($l, "\n"));
@@ -150,7 +154,7 @@ final class BmImap
                 $text .= substr($l, 0, -strlen($m[0])) . "\x01" . count($literals) . "\x02";
                 $bytes = '';
                 while (strlen($bytes) < (int) $m[1]) {
-                    $b = fread($this->fp, min(1 << 16, (int) $m[1] - strlen($bytes)));
+                    $b = @fread($this->fp, min(1 << 16, (int) $m[1] - strlen($bytes)));
                     if ($b === false || $b === '') { throw new RuntimeException('le serveur de la boîte a coupé la lecture'); }
                     $bytes .= $b;
                 }
@@ -229,7 +233,7 @@ final class BmImap
     {
         [$st, , $answers] = $this->cmd('LIST "" "*"');
         if ($st !== 'OK') { throw new RuntimeException('les dossiers de la boîte ne se lisent pas'); }
-        $out = []; $seen = [];
+        $out = []; $seen = []; $named = [];
         foreach ($answers as [$t, $literals]) {
             if (!preg_match('/^LIST /i', $t)) { continue; }
             $j = self::jetons(substr($t, 5), $literals);
@@ -238,12 +242,15 @@ final class BmImap
             $raw = (string) ($j[2] ?? '');
             if ($raw === '' || in_array('\\noselect', $flags, true) || in_array('\\nonexistent', $flags, true)) { continue; }
             $name = @mb_convert_encoding($raw, 'UTF-8', 'UTF7-IMAP') ?: $raw;
+            // One folder per role: two « Corbeille » would be two identical lines. The one that announces it, else the plainest
+            // name (« Archives » before « Archives 2020 »).
             $role = self::roleDe($raw, $name, $flags);
-            // One folder per role, the first one: two « Corbeille » would be two identical lines.
+            if ($role !== null && $role !== self::roleDe($raw, '', $flags)) { $named[$role][count($out)] = mb_strlen(self::nomCourt($name)); $role = null; }
             if ($role !== null && isset($seen[$role])) { $role = null; }
             if ($role !== null) { $seen[$role] = true; }
             $out[] = ['nom' => $name, 'brut' => $raw, 'role' => $role];
         }
+        foreach (array_diff_key($named, $seen) as $role => $lengths) { $out[array_search(min($lengths), $lengths, true)]['role'] = $role; }
         return $out;
     }
 
@@ -384,7 +391,11 @@ final class BmImap
 function bmUtf8(string $s, string $charset = ''): string
 {
     $cs = strtolower(trim($charset, " \"'"));
-    if (in_array($cs, ['', 'us-ascii', 'utf-8', 'utf8'], true)) { return mb_check_encoding($s, 'UTF-8') ? $s : (string) mb_convert_encoding($s, 'UTF-8', 'Windows-1252'); }
+    if (in_array($cs, ['', 'us-ascii', 'utf-8', 'utf8'], true)) {
+        if (mb_check_encoding($s, 'UTF-8')) { return $s; }
+        // Some letters are UTF-8 all the same: only the broken ones are replaced. None is: the text is Latin.
+        return preg_match('/[\xC3-\xDF][\x80-\xBF]|[\xE0-\xEF][\x80-\xBF]{2}/', $s) ? mb_scrub($s, 'UTF-8') : (string) mb_convert_encoding($s, 'UTF-8', 'Windows-1252');
+    }
     if (in_array($cs, ['iso-8859-1', 'latin1', 'latin-1'], true)) { $cs = 'Windows-1252'; }   // the usual case, and it has € and ’
     try { $r = @mb_convert_encoding($s, 'UTF-8', $cs); } catch (\ValueError) { $r = @iconv($cs, 'UTF-8//IGNORE', $s); }
     return is_string($r) && ($r !== '' || $s === '') ? $r : bmUtf8($s);
@@ -434,7 +445,10 @@ function bmParams(string $v): array
     return $out;
 }
 
-/** The addresses of a header: [['nom' => …, 'adresse' => …]]. A comma inside quotes, or inside an encoded name, does not cut. */
+/**
+ * The addresses of a header or of a field: [['nom' => …, 'adresse' => …]]. A comma inside quotes, or inside an encoded name, does
+ * not cut. $wrong: what is no address, or hides a second one (« c@d.be Marie <a@b.be> »).
+ */
 function bmAdresses(?string $v, ?array &$wrong = null): array
 {
     $wrong = [];
@@ -451,10 +465,13 @@ function bmAdresses(?string $v, ?array &$wrong = null): array
         $x = trim($current); $current = '';
         if ($x === '') { continue; }
         $before = count($out);
-        if (preg_match('/^(.*)<([^>]+)>\s*$/s', $x, $m)) { $out[] = ['nom' => trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', bmEntete(trim($m[1], " \t\"'"))), " \t\"'"), 'adresse' => strtolower(trim($m[2]))]; }
-        elseif (preg_match('/[^\s<>"]+@[^\s<>"]+/', $x, $m)) { $out[] = ['nom' => '', 'adresse' => strtolower($m[0])]; }
-        if (count($out) > $before && filter_var($out[$before]['adresse'], FILTER_VALIDATE_EMAIL) === false) { array_pop($out); }
-        if (count($out) === $before) { $wrong[] = $x; }
+        if (preg_match('/^([^<]*)<([^>]+)>\s*$/s', $x, $m)) {
+            if (!str_contains($m[1], '"') && preg_match('/[^\s<>]+@[^\s<>]+/', $m[1], $other) && strcasecmp($other[0], trim($m[2])) !== 0) { $wrong[] = $x; }
+            $out[] = ['nom' => trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', bmEntete(trim($m[1], " \t\"'"))), " \t\"'"), 'adresse' => strtolower(trim($m[2]))]; }
+        else { preg_match_all('/[^\s<>"]+@[^\s<>"]*/', $x, $m); foreach ($m[0] as $a) { $out[] = ['nom' => '', 'adresse' => strtolower($a)]; } }
+        $good = array_filter(array_slice($out, $before), static fn (array $a): bool => filter_var($a['adresse'], FILTER_VALIDATE_EMAIL) !== false);
+        if (!$good || count($good) < count($out) - $before) { $wrong[] = $x; }
+        array_splice($out, $before, null, $good);
     }
     return $out;
 }
@@ -517,8 +534,8 @@ function bmMimeContenu(array $read): array
     foreach ($read['feuilles'] as $n => $f) {
         $attached = $f['disposition'] === 'attachment' || ($f['nom'] !== '' && $f['disposition'] !== 'inline' && !str_starts_with($f['type'], 'text/'));
         if (!$attached && in_array($f['type'], ['text/plain', 'text/html'], true)) { $texts[$n] = bmUtf8($f['octets'], (string) ($f['params']['charset'] ?? '')); continue; }
-        if (!$attached && $f['cid'] !== '' && str_starts_with($f['type'], 'image/')) { $cids[$f['cid']] = $f['id']; continue; }
-        $pieces[] = ['id' => $f['id'], 'nom' => $f['nom'] !== '' ? $f['nom'] : ($f['type'] === 'message/rfc822' ? 'e-mail-joint.eml' : ($f['type'] === 'text/calendar' ? 'invitation.ics' : 'piece-' . $f['id'])),
+        if ($f['cid'] !== '' && str_starts_with($f['type'], 'image/')) { $cids[$f['cid']] = $f['id']; }
+        $pieces[$attached ? '' . $f['id'] : 'in ' . $f['id']] = ['id' => $f['id'], 'nom' => $f['nom'] !== '' ? $f['nom'] : ($f['type'] === 'message/rfc822' ? 'e-mail-joint.eml' : ($f['type'] === 'text/calendar' ? 'invitation.ics' : 'piece-' . $f['id'])),
             'type' => $f['type'], 'taille' => strlen($f['octets'])];
     }
     // « alternative »: the same content in several forms. Everywhere else the parts follow each other (text, attachment, text).
@@ -536,6 +553,11 @@ function bmMimeContenu(array $read): array
             $rich ? implode("\n", array_map(static fn ($c) => $c[1] ?? '<div>' . nl2br(htmlspecialchars((string) $c[0], ENT_QUOTES, 'UTF-8')) . '</div>', $children)) : null];
     };
     [$text, $html] = $join($read['arbre']);
+    // A picture the text shows is no attachment; one it does not show (the photo of a phone) would otherwise be seen nowhere.
+    preg_match_all('/cid:([^"\'\s>)]+)/i', (string) $html, $m);
+    $cids = array_intersect_key($cids, array_flip(array_map(static fn (string $c): string => rawurldecode(html_entity_decode($c, ENT_QUOTES | ENT_HTML5, 'UTF-8')), $m[1])));
+    foreach ($cids as $id) { unset($pieces['in ' . $id]); }
+    $pieces = array_values($pieces);
     return ['texte' => $text ?? ($html !== null ? bmHtmlTexte($html) : ''), 'html' => $html, 'pieces' => $pieces, 'cids' => $cids];
 }
 
@@ -551,15 +573,19 @@ function bmHtmlTexte(string $h): string
 
 /**
  * The HTML of an e-mail, cleaned for the screen, which also shows it in a frame without scripts: no active element, no
- * « on… » attribute, only web, mail and phone links. The embedded pictures (cid:) go to $pieceUrl.
+ * « on… » attribute, only web, mail and phone links. $pieceUrl gives the address of an embedded picture (cid:).
  */
 function bmHtmlPropre(string $h, array $cids, callable $pieceUrl): string
 {
     $doc = new DOMDocument();
-    $h = str_replace("\0", '', $h);
+    // The marks of Outlook around its variants; then only ASCII, so that no charset announced inside can spoil the letters.
+    $h = (string) preg_replace('/<!\[(?:if|endif)[^>]*>/i', '', str_replace("\0", '', $h));
+    $h = mb_encode_numericentity(mb_scrub($h, 'UTF-8'), [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');
     if (trim($h) === '' || !@$doc->loadHTML('<?xml encoding="UTF-8">' . $h, LIBXML_NONET | LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_PARSEHUGE)) { return ''; }
+    $doc->encoding = 'UTF-8';
     $address = static function (string $cid) use ($cids, $pieceUrl): string { $c = rawurldecode($cid); return isset($cids[$c]) ? (string) $pieceUrl($cids[$c]) : ''; };
-    $css = static fn (string $v): string => (string) preg_replace_callback('/cid:([^"\'\s>)]+)/i', static fn ($m) => $address($m[1]), $v);
+    // The frame takes the height of the text: a height taken from the window would make both grow without end.
+    $css = static fn (string $v): string => (string) preg_replace_callback('/cid:([^"\'\s>)]+)/i', static fn ($m) => $address($m[1]), (string) preg_replace('/(?<![\w#.-])[\d.]+[sld]?(?:vh|vmin|vmax|vb)\b/i', 'auto', $v));
     $gone = ['script', 'iframe', 'frame', 'frameset', 'object', 'embed', 'applet', 'meta', 'link', 'base', 'svg', 'math', 'template', 'noscript', 'audio', 'video', 'title', 'input', 'button', 'select', 'textarea'];
     foreach (iterator_to_array($doc->getElementsByTagName('*')) as $node) {
         /** @var DOMElement $node */
@@ -571,7 +597,7 @@ function bmHtmlPropre(string $h, array $cids, callable $pieceUrl): string
             $node->parentNode->removeChild($node);
             continue;
         }
-        if ($name === 'style') { $node->nodeValue = str_replace('<', '', $css($node->textContent)); continue; }
+        if ($name === 'style') { $node->nodeValue = str_replace('<', '', $css(mb_decode_numericentity($node->textContent, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8'))); continue; }
         foreach (iterator_to_array($node->attributes) as $attribute) {
             $key = strtolower($attribute->nodeName);
             $value = (string) preg_replace('/[\x00-\x20]+/', '', $attribute->nodeValue);
@@ -585,14 +611,22 @@ function bmHtmlPropre(string $h, array $cids, callable $pieceUrl): string
     }
     $head = '';
     foreach (iterator_to_array($doc->getElementsByTagName('style')) as $style) { $head .= $doc->saveHTML($style); $style->parentNode->removeChild($style); }
-    $body = $doc->getElementsByTagName('body')->item(0);
-    if ($body === null) { return ''; }
-    $out = '';
-    foreach ($body->childNodes as $child) { if ($child->nodeType !== XML_COMMENT_NODE && $child->nodeType !== XML_PI_NODE) { $out .= $doc->saveHTML($child); } }
-    // The colour and the background of the page are often on <body>: they stay, on a block.
-    $attributes = '';
-    foreach (['style', 'bgcolor', 'class', 'dir'] as $k) { if ($body->hasAttribute($k)) { $attributes .= ' ' . $k . '="' . htmlspecialchars($body->getAttribute($k), ENT_QUOTES, 'UTF-8') . '"'; } }
-    return $head . ($attributes !== '' ? '<div' . $attributes . '>' . $out . '</div>' : $out);
+    // What follows « </html> » (a second page, a footer added on the way) becomes a page of its own here: all of them are kept.
+    $kept = static function (DOMNode $in) use (&$kept, $doc): string {
+        $out = '';
+        foreach ($in->childNodes as $child) {
+            $name = strtolower($child->nodeName);
+            if (in_array($child->nodeType, [XML_COMMENT_NODE, XML_PI_NODE, XML_DOCUMENT_TYPE_NODE, XML_HTML_DOCUMENT_NODE], true) || $name === 'head') { continue; }
+            if ($name === 'html') { $out .= $kept($child); continue; }
+            if ($name !== 'body') { $out .= $doc->saveHTML($child); continue; }
+            // The colour and the background of the page are often on <body>: they stay, on a block.
+            $attributes = '';
+            foreach (['style', 'bgcolor', 'class', 'dir'] as $k) { if ($child->hasAttribute($k)) { $attributes .= ' ' . $k . '="' . htmlspecialchars($child->getAttribute($k), ENT_QUOTES, 'UTF-8') . '"'; } }
+            $out .= $attributes !== '' ? '<div' . $attributes . '>' . $kept($child) . '</div>' : $kept($child);
+        }
+        return $out;
+    };
+    return $head . $kept($doc);
 }
 
 /* Writing an e-mail */
@@ -631,7 +665,12 @@ function bmTexteHtml(string $t, int $depth = 0): string
     foreach (preg_split("/\r?\n/", $t) as $l) {
         if ($depth < 10 && preg_match('/^>\s?(.*)$/', $l, $m)) { $quoted[] = $m[1]; continue; }
         $close();
-        $html .= preg_replace('#(https?://[^\s<]+)#', '<a href="$1">$1</a>', htmlspecialchars($l, ENT_QUOTES, 'UTF-8')) . "<br>\n";
+        // Links, without the punctuation around them; a bracket belongs to one only with its other half.
+        foreach (preg_split('#(https?://(?:\([^\s<>"()]*\)|[^\s<>"()])*(?:\([^\s<>"()]*\)|[^\s<>"().,;:!?»’\']))#u', $l, -1, PREG_SPLIT_DELIM_CAPTURE) ?: [$l] as $i => $piece) {
+            $piece = htmlspecialchars($piece, ENT_QUOTES, 'UTF-8');
+            $html .= $i % 2 ? '<a href="' . $piece . '">' . $piece . '</a>' : $piece;
+        }
+        $html .= "<br>\n";
     }
     $close();
     return $html;
@@ -670,6 +709,8 @@ function bmComposer(array $from, array $to, array $cc, string $subject, string $
     foreach ($pieces as $p) {
         $name = bmUneLigne((string) ($p['nom'] ?? '')) ?: 'piece-jointe';
         $type = (string) ($p['type'] ?? '');
+        // Base64 is forbidden for these two (RFC 2046 §5.2.1): an e-mail that is attached travels as a file.
+        if (preg_match('#^(message|multipart)/#i', $type)) { $type = 'application/octet-stream'; }
         $body .= '--' . $mix . "\r\n"
             . 'Content-Type: ' . (preg_match('#^[\w.+-]+/[\w.+-]+$#D', $type) ? $type : 'application/octet-stream') . "\r\n"
             . "Content-Transfer-Encoding: base64\r\n"
@@ -689,7 +730,7 @@ final class BmSmtp
         $fp = bmConnecter($server, 15);
         $read = static function () use ($fp): string {
             $out = '';
-            while (($l = fgets($fp, 4096)) !== false) { $out .= $l; if (strlen($l) < 4 || $l[3] !== '-') { break; } }
+            while (($l = @fgets($fp, 4096)) !== false) { $out .= $l; if (strlen($l) < 4 || $l[3] !== '-') { break; } }
             return $out;
         };
         /** Returns the code of the answer when it is the expected one. $quiet: the answer is not repeated (it could hold what was sent). */
@@ -715,7 +756,7 @@ final class BmSmtp
             $say('MAIL FROM:<' . $from . '>', 250, 'l’expéditeur est refusé');
             $accepted = 0; $refused = [];
             foreach (array_unique($rcpts) as $r) {
-                fwrite($fp, 'RCPT TO:<' . $r . ">\r\n");
+                @fwrite($fp, 'RCPT TO:<' . $r . ">\r\n");
                 if (in_array((int) substr($read(), 0, 3), [250, 251], true)) { $accepted++; } else { $refused[] = $r; }
             }
             if ($accepted === 0) { throw new RuntimeException('aucun destinataire accepté (' . implode(', ', $refused) . ')'); }

@@ -81,5 +81,13 @@ namespace {
  $check($service->switchShop(99,2)===403&&GlobalRegistry::get('panel_shop_context')===$context,'Denied switch preserves active shop');
  $repo->answer=['status'=>409];
  $check($service->switchShop(17,1)===409&&GlobalRegistry::get('panel_shop_context')===$context,'Conflicting switch is not retried');
+ // The mailbox of the shop outlives an ended session (deadline of the page, middleware), never a sign-out.
+ foreach([['1',false],['',true],['0',true]] as [$expired,$cleared]){
+  $GLOBALS['cookieWrites']=[];$_GET=$expired===''?[]:['expired'=>$expired];$_COOKIE=['user_refresh_token'=>str_repeat('a',64)];
+  $screen->logout();
+  $check(isset($GLOBALS['cookieWrites']['__Secure-panel_mailbox'])===$cleared && ($GLOBALS['cookieWrites']['user_refresh_token']['value'] ?? null)==='','Logout, expired='.$expired);
+ }
+ $_GET=[];
+ $check(str_contains((string)file_get_contents($root.'/views/login/session_deadline.twig'),'/Auth/logout?expired=1') && str_contains((string)file_get_contents($root.'/core/middleware/AuthMiddleware.php'),'logout(true)'),'Both ends of a session say it is one');
  echo "PASS: $checks persistent-cookie and desktop/PWA session resume checks\n";
 }

@@ -4,9 +4,10 @@
  *
  * One folder « INBOX » with one e-mail (uid 7), « INBOX.Envoy&AOk-s » and « INBOX.Trash ». It knows neither MOVE nor
  * UIDPLUS, sends the e-mail as a literal, and writes every command it receives to the log file.
+ * A third argument changes it: « roles », folders of which one announces what it is for; « reset », the line is cut after the password.
  * The password « wrong » is refused; « down » answers that the service is not available.
  */
-[, $port, $log] = $argv;
+[, $port, $log] = $argv; $mode = $argv[3] ?? '';
 $server = stream_socket_server('tcp://127.0.0.1:' . (int) $port, $errno, $error);
 if (!$server) { fwrite(STDERR, $error); exit(1); }
 echo substr(strrchr(stream_socket_get_name($server, false), ':'), 1), "\n";
@@ -27,6 +28,10 @@ while ($line = @stream_socket_accept($server, -1)) {
             if (str_ends_with($rest, 'wrong')) { $say("$tag NO [AUTHENTICATIONFAILED] no wrong"); continue; }
             if (str_ends_with($rest, 'down')) { $say("$tag NO [UNAVAILABLE] later"); continue; }
             $say("$tag OK [CAPABILITY IMAP4rev1] in");
+            // Closed with a command still unread: the other side sees a reset.
+            if ($mode === 'reset') { $read = [$line]; $none = null; stream_select($read, $none, $none, 5); break; }
+        } elseif (str_starts_with($rest, 'LIST') && $mode === 'roles') {
+            $say("* LIST () \".\" \"Sent 2019\"\r\n* LIST () \".\" \"Archives 2020\"\r\n* LIST () \".\" Archives\r\n* LIST () \".\" Sent\r\n* LIST (\\Sent) \".\" Verzonden\r\n$tag OK");
         } elseif (str_starts_with($rest, 'LIST')) {
             $say("* LIST (\\HasNoChildren) \".\" INBOX\r\n* LIST () \".\" \"INBOX.Envoy&AOk-s\"\r\n* LIST () \".\" INBOX.Trash\r\n* LIST (\\Noselect) \".\" INBOX.x\r\n$tag OK");
         } elseif (str_starts_with($rest, 'SELECT')) {

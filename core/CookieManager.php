@@ -59,12 +59,13 @@ class CookieManager {
         return true;
     }
 
-    public function unsetCookies()
+    /** @param bool $keepMailbox the session only ended: the mailbox of the shop stays sealed on the device for the same account */
+    public function unsetCookies(bool $keepMailbox = false)
     {
         require_once __DIR__.'/FranchiseCsrf.php';
         FranchiseCsrf::clear();
         require_once __DIR__.'/MailboxCookie.php';
-        MailboxCookie::clear();
+        if (!$keepMailbox) MailboxCookie::clear();
         setcookie('user_refresh_token', '', [
             'expires' => time() - 3600, // Poprawiony timestamp
             'path' => '/',

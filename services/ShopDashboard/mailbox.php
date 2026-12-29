@@ -22,6 +22,7 @@ const BM_ESSAIS = 8;             // refused passwords in BM_ESSAIS_DUREE seconds
 const BM_ESSAIS_DUREE = 900;
 const BM_GESTE_MAX = 200;
 const BM_TAILLE_MAX = 25000000;  // above it, only the headers of an e-mail are read
+const BM_IMAGES_MAX = 30000000;  // all the pictures shown in one e-mail, each time they are
 /** The folders the Panel creates when the mailbox lacks them: [name, announced use], the names of the OVH webmail. */
 const BM_ROLES_CREES = ['archive' => ['Archive', '\\Archive'], 'trash' => ['Trash', '\\Trash'], 'sent' => ['Sent', '\\Sent']];
 
@@ -37,6 +38,7 @@ function mailRoute(string $method, string $path): ?array
     if (!MailboxCookie::available()) { return null; }   // no key on this server: the mailbox does not exist here
     $shop = ShopDashboard::shop(); $employee = ShopDashboard::employee();
     if ($shop <= 0 || $employee === null) { return bmErreur(403, 'Votre compte n’ouvre pas la boîte du magasin.'); }
+    @ini_set('display_errors', '0');   // a warning (a line cut by the mail server) goes to the log: printed, it would spoil the answer
     // The mail server can be slow: the other calls of the page do not wait for this one.
     if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
     $route = $method . ' ' . substr($path, strlen(BM_PREFIXE));
@@ -47,6 +49,9 @@ function mailRoute(string $method, string $path): ?array
 
     $c = bmCompte($shop, $employee);
     if ($c === null) { return bmErreur(401, 'Ouvrez la boîte avec son mot de passe.', ['etat' => 'fermee']); }
+    // The numbers of e-mails only mean something in their own mailbox: a page left on another one acts on nothing.
+    $believed = bmTexteDe($method === 'GET' ? $_GET : $b, 'boite', $c['adresse']);
+    if ($believed !== $c['adresse']) { return bmErreur(409, 'Une autre boîte est ouverte sur cet appareil : ' . $c['adresse'] . '.', ['etat' => 'autre']); }
     try {
         return match ($route) {
             'GET /messages' => bmMessages($c),
@@ -268,8 +273,14 @@ function bmMessage(array $c): array
     $content = $heavy ? ['texte' => '', 'html' => null, 'pieces' => [], 'cids' => []] : bmMimeContenu($read);
     $flags = bmDrapeaux($m);
     if (!in_array('\\seen', $flags, true)) { $s->drapeaux([$uid], '+', '\\Seen'); }
-    $base = rtrim((string) parse_url((string) ROOT, PHP_URL_PATH), '/') . '/ajax/shop-dashboard' . BM_PREFIXE . '/piece?dossier=' . rawurlencode($folder) . '&uid=' . $uid . '&partie=';
-    $html = $content['html'] !== null ? bmHtmlPropre($content['html'], $content['cids'], static fn (string $id): string => $base . rawurlencode($id)) : '';
+    // The embedded pictures travel inside the HTML: its frame has no access to the Panel, not even to ask for them.
+    if ($content['cids']) { bmMemoire(); }
+    $parts = array_column($read['feuilles'], null, 'id'); $left = BM_IMAGES_MAX;
+    $picture = static function (string $id) use ($parts, &$left): string {
+        $f = $parts[$id]; $left -= strlen($f['octets']);
+        return $left < 0 || !preg_match('#^image/[\w.+-]+$#D', $f['type']) ? '' : 'data:' . $f['type'] . ';base64,' . base64_encode($f['octets']);
+    };
+    $html = $content['html'] !== null ? bmHtmlPropre($content['html'], $content['cids'], $picture) : '';
     $from = bmAdresses($e['from'] ?? '')[0] ?? null;
     return ['uid' => $uid, 'dossier' => $folder, 'objet' => bmEntete($e['subject'] ?? ''), 'de' => $from, 'repondreA' => bmAdresses($e['reply-to'] ?? '')[0] ?? $from,
         'a' => bmAdresses($e['to'] ?? ''), 'cc' => bmAdresses($e['cc'] ?? ''), 'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),

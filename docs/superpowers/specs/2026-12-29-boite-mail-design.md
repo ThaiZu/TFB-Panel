@@ -10,24 +10,27 @@
 ## L'écran
 
 ```
-[Écrire]                    Boîte mail · magasin@atelierby.be   [Fermer la boîte]
-Réception 3  | [Rechercher…]        | Gâteau pour 20 personnes
-Brouillons   | Sophie L.      07:42 | Sophie L. · 29 déc. 07:42
-Envoyés      | Gâteau pour 20…      | [Répondre] [Transférer] [Archiver] [Corbeille]
-Archives     | Un voisin      08:15 |
-Corbeille    | Petits-déjeuners…    | Bonjour, je voudrais…
+[Écrire] [ Réception 3 | Brouillons | Envoyés | Archives | Corbeille ]   magasin@atelierby.be [Fermer la boîte]
+[Rechercher…]        | Gâteau pour 20 personnes
+Sophie L.      07:42 | Sophie L. · 29 déc. 07:42
+Gâteau pour 20…      | [Répondre] [Transférer] [Archiver] [Corbeille]
+Un voisin      08:15 |
+Petits-déjeuners…    | Bonjour, je voudrais…
 ```
+
+Les dossiers sont dans le même menu que « Liste, Tournées, Préparation » des commandes. Ceux que le magasin a créés lui-même sont derrière « Autres dossiers », au bout du menu.
 
 Sur un écran étroit, la liste puis l'e-mail prennent toute la largeur, avec un retour à la liste.
 
 ## Les règles
 
-- **Ouvrir.** L'adresse et le mot de passe sont essayés auprès du serveur mail avant d'être acceptés. Après 8 échecs en un quart d'heure, il faut attendre. « Fermer la boîte », la déconnexion du Panel et un mot de passe changé la referment.
+- **Ouvrir.** L'adresse et le mot de passe sont essayés auprès du serveur mail avant d'être acceptés. Après 8 échecs en un quart d'heure, il faut attendre. « Fermer la boîte », la déconnexion du Panel et un mot de passe changé la referment. La fin de session du Panel, toutes les douze heures, ne la referme pas : elle attend le même compte.
+- **Une boîte à la fois par appareil.** Si un autre onglet en ouvre une autre, la page restée sur la première n'agit plus sur rien : elle le dit et montre la boîte ouverte. Le texte en cours reste.
 - **À qui elle s'ouvre.** L'ouverture vaut pour un appareil, un compte et un magasin. Sur un ordinateur partagé, le collègue qui se connecte ensuite retape le mot de passe. *(choix de Claude)*
 - **Lire.** Les dossiers et leurs non-lus, 50 e-mails par page, la recherche dans le dossier, l'e-mail et ses pièces jointes. L'ouvrir le marque lu ; « Marquer non lu » le remet. Les images distantes restent bloquées jusqu'à un clic. Un e-mail de plus de 25 Mo ne montre que son en-tête.
 - **Ranger.** Archiver et corbeille ; le dossier est créé s'il manque. Rien n'est effacé pour de bon depuis le Panel.
-- **Écrire.** Répondre, répondre à tous, transférer, nouvel e-mail. 30 destinataires et 15 Mo de pièces au plus. Une copie va dans « Envoyés » ; si elle ne s'y range pas, l'écran dit que l'e-mail est parti quand même. Un envoi sans réponse claire du serveur n'est jamais relancé tout seul : l'écran demande de vérifier « Envoyés ».
-- **Offres et factures.** On choisit dans la liste du magasin, le PDF de TF Buddy est joint. Le serveur vérifie que le document est bien celui du magasin.
+- **Écrire.** Répondre, répondre à tous, transférer, nouvel e-mail. 30 destinataires et 15 Mo de pièces au plus. Une copie va dans « Envoyés » ; si elle ne s'y range pas, l'écran dit que l'e-mail est parti quand même. Un envoi sans réponse claire du serveur n'est jamais relancé tout seul : une copie est gardée dans « Envoyés » et l'écran demande de voir avec le client avant de le renvoyer.
+- **Offres et factures.** On choisit dans la liste du magasin, le PDF de TF Buddy est joint. Changer ou retirer l'offre retire aussi ce qu'elle avait rempli : l'adresse, le prénom, le numéro, le total et le jour. Le serveur vérifie que le document est bien celui du magasin.
 - **Modèles.** Les six de l'ancien tableau de bord, en lecture seule. Sans prénom connu, « Bonjour, » suffit. Un numéro d'offre, un total ou un jour inconnu reste visible entre accolades, et l'envoi est refusé tant qu'il en reste.
 - **Une erreur se dit** à sa place, avec « Relire ». Une liste vide et une liste illisible ne se ressemblent pas.
 
@@ -36,7 +39,7 @@ Sur un écran étroit, la liste puis l'e-mail prennent toute la largeur, avec un
 - Le mot de passe n'est ni enregistré sur le serveur, ni écrit dans un journal, ni renvoyé à l'écran. Il est dans un cookie chiffré (AES-256-GCM), invisible du JavaScript, envoyé seulement aux adresses de la boîte, et lié au compte et au magasin.
 - La clé de chiffrement est `PANEL_MAILBOX_KEY`, sur le serveur. **Sans elle, la page garde son aperçu actuel** : la mise en ligne ne change rien avant qu'elle soit posée.
 - Les serveurs mail sont fixés par le serveur, jamais par l'écran : OVH par défaut (`ssl0.ovh.net`, 993 et 465), où sont les boîtes `@atelierby.be`.
-- Le HTML d'un e-mail est nettoyé puis affiché dans un cadre sans script.
+- Le HTML d'un e-mail est nettoyé puis affiché dans un cadre étranger au Panel : ce que l'e-mail va chercher ne porte jamais la session, même si une image renvoie vers une adresse du Panel. Le seul script admis est celui qui donne la hauteur du cadre.
 
 ## Hors périmètre
 

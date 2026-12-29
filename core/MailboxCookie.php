@@ -10,6 +10,7 @@ use SensitiveParameter;
  * The address and the password of the shop mailbox, sealed in a cookie of this device for 30 days. The server keeps neither.
  *
  * Bound to one account and one shop: a colleague who signs in on the same computer types the password again.
+ * It outlives the session of the Panel, which ends every twelve hours; signing out clears it.
  * The key is PANEL_MAILBOX_KEY (32 random bytes in base64); without it the mailbox does not exist in the Panel.
  */
 final class MailboxCookie
@@ -18,6 +19,8 @@ final class MailboxCookie
     private const CONTEXT = 'panel.mailbox.v1';
     private const LIFETIME = 30 * 24 * 60 * 60;
     private const CIPHER = 'aes-256-gcm';
+
+    private static bool $said = false;
 
     public static function available(): bool { return self::key() !== null; }
 
@@ -57,7 +60,9 @@ final class MailboxCookie
         $value = getenv('PANEL_MAILBOX_KEY');
         if ($value === false) $value = $_ENV['PANEL_MAILBOX_KEY'] ?? '';
         $key = base64_decode(trim((string)$value), true);
-        return is_string($key) && strlen($key) === 32 ? $key : null;
+        if (is_string($key) && strlen($key) === 32) return $key;
+        if (trim((string)$value) !== '' && !self::$said) { self::$said = true; error_log('PANEL_MAILBOX_KEY is not 32 bytes in base64: the shop mailbox stays closed'); }
+        return null;
     }
 
     private static function owner(int $shop, int $employee): string { return self::CONTEXT . '|' . $shop . '|' . $employee; }

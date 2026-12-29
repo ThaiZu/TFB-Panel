@@ -1,4 +1,4 @@
-/* The mailbox of the shop: folders, list, e-mail. One pane at a time under 900 px. */
+/* The mailbox of the shop: the folders in the menu of the orders (.pco-bascule), then list and e-mail. One pane at a time under 900 px. */
 #sd .bal-porte{display:grid;gap:14px;width:min(420px,100%);margin:32px auto;padding:24px}
 #sd :is(.bal-porte,.bal-lire,.bal-ecrire) h2{margin:0;font:400 20px/1.3 var(--fb-font);overflow-wrap:anywhere}
 #sd .bal-lire h2:focus{outline:none}
@@ -13,10 +13,13 @@
 #sd .bal-note.error{margin:0 0 12px;color:var(--danger)}
 #sd .bal-note:empty{display:none}
 #sd .bal-dit{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-#sd .bal{display:grid;grid-template-columns:170px minmax(300px,400px) minmax(0,1fr);gap:12px;height:max(520px,calc(100vh - 210px))}
-#sd .bal-dossiers{display:grid;gap:6px;align-content:start;overflow-y:auto;margin:-3px;padding:3px}
-#sd .bal-dossiers .filter{position:relative;display:flex;justify-content:space-between;gap:10px;min-height:36px;align-items:center;text-align:left}
-#sd .bal-dossiers .filter>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sd .bal{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:12px;height:max(520px,calc(100vh - 210px))}
+#sd .bal-dossiers button{min-height:32px;white-space:nowrap}
+#sd .bal-dossiers button.is-on{font-weight:700}
+#sd .bal-dossiers em{position:relative}
+#sd .bal-dossiers select{max-width:180px;min-height:32px;margin:0;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#7A3E12;font:400 13px var(--fb-font);cursor:pointer}
+#sd .bal-dossiers select.is-on{background:#F2C9A0;color:var(--accent);font-weight:700}
+#sd .bal-dossiers select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 #sd .bal-liste{display:flex;flex-direction:column;min-height:0;padding:0;overflow:hidden}
 #sd .bal-q{display:flex;gap:8px;padding:12px}
 #sd .bal-q .input[type=search]{flex:1;min-width:0}
@@ -66,18 +69,21 @@
 #sd .bal-envoi{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px}
 #sd .bal-envoi .error{flex:1 1 240px}
 @media (max-width:1399px){
-#sd .bal{grid-template-columns:minmax(260px,340px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-#sd .bal-dossiers{display:flex;flex-wrap:wrap;grid-column:1/-1}
+#sd .bal{grid-template-columns:minmax(260px,340px) minmax(0,1fr)}
+#sd .bal-dossiers{order:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));width:100%}
+#sd .bal-dossiers :is(button,select){justify-content:center;width:100%;max-width:none;text-align-last:center}
 }
 @media (max-width:899px){
-#sd .bal{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
+#sd .bal{grid-template-columns:minmax(0,1fr);height:auto}
 #sd .bal-droite{display:none;padding:16px;overflow:visible}
 #sd .bal-lignes{overflow:visible}
-#sd .bal.is-lire .bal-droite{display:block}
-#sd .bal.is-lire :is(.bal-liste,.bal-dossiers){display:none}
+#sd .is-lire .bal-droite{display:block}
+#sd .is-lire :is(.bal-liste,.bal-dossiers){display:none}
 #sd .bal-retour{display:block}
 #sd .bal-ligne{padding:13px 14px}
 }
 @media (max-width:560px){
+#sd .bal-dossiers{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sd .bal-dossiers button{gap:5px;padding:7px 4px}
 #sd .bal-choix-l li button{grid-template-columns:minmax(0,1fr) auto}
 }

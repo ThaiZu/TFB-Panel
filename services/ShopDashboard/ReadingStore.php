@@ -69,7 +69,8 @@ final class ReadingStore
     /** One account never sees what another one read; the test server and production never share a reading. */
     private static function file(string $key): string
     {
-        $language = class_exists(\GlobalRegistry::class) ? \GlobalRegistry::get('lang_code') : '';
+        // The attempts at a password are counted whatever the language of the page.
+        $language = class_exists(\GlobalRegistry::class) && !str_starts_with($key, 'mailbox-attempts:') ? \GlobalRegistry::get('lang_code') : '';
         return self::directory() . '/' . hash('sha256', API_BASE_URL . '|' . ShopDashboard::employee() . '|' . $language . '|' . $key);
     }
 }

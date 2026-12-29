@@ -88,11 +88,12 @@ class AuthService
         if (($result['status'] ?? 0)===200 && !$this->save($result)) return ['status'=>503,'error'=>'PANEL_AUTH_UNAVAILABLE'];
         return $result;
     }
-    public function logout(): void
+    /** @param bool $expired the session came to its end by itself, nobody signed out */
+    public function logout(bool $expired = false): void
     {
         $refresh=$this->cookieManager->getRefreshToken();
         try { if ($refresh) $this->loginRepository->request('logout',['refresh_token'=>$refresh]); }
-        finally { $this->cookieManager->unsetCookies();$this->cookie('panel_session_deadline','',time()-3600);$this->cancelChallenge();\GlobalRegistry::set('user',null); }
+        finally { $this->cookieManager->unsetCookies($expired);$this->cookie('panel_session_deadline','',time()-3600);$this->cancelChallenge();\GlobalRegistry::set('user',null); }
     }
     public function refreshTokens($refreshToken): bool { return $this->accept($this->loginRepository->refresh($refreshToken)); }
     public function isAuthenticated(): bool { return $this->ensureValidSession(); }

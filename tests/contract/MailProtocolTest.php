@@ -8,6 +8,8 @@ $root = dirname(__DIR__, 2);
 require $root . '/services/ShopDashboard/mail_protocol.php';
 ini_set('display_errors', 'stderr');
 $checks = 0;
+// A warning would be printed before the answer of the Panel: none may come out of this code.
+set_error_handler(static function (int $level, string $text): bool { if (error_reporting() & $level) throw new \ErrorException($text); return false; });
 $check = static function (bool $ok, string $what) use (&$checks): void { if (!$ok) throw new \LogicException('FAIL: ' . $what); $checks++; };
 
 // 1. Headers and addresses.
@@ -17,6 +19,8 @@ $check(bmEntete('=?UTF-8?Q?Caf=C3=A9?= =?UTF-8?Q?_et_croissants?=') === 'Café e
 $check(bmEntete('=?UTF-8?B?' . base64_encode("Caf\xC3") . '?= =?UTF-8?B?' . base64_encode("\xA9 noir") . '?=') === 'Café noir', 'A letter cut between two words');
 $check(bmEntete("Cr\xE8me br\xFBl\xE9e") === 'Crème brûlée', 'Bytes without an announced charset');
 $check(bmUtf8('abc', 'no-such-charset') === 'abc', 'An unknown charset is no error');
+$check(bmUtf8("Un cr\xC3\xA8me br\xC3\xBBl\xC3\xA9e coup\xC3", 'utf-8') === 'Un crème brûlée coup?', 'One broken letter does not spoil the others');
+$check(bmUtf8("Cr\xE8me", 'utf-8') === 'Crème', 'Latin letters announced as UTF-8');
 $p = bmParams("attachment; filename*0*=UTF-8''Devis%20n%C2%B0; filename*1*=%20412.pdf");
 $check(($p['filename'] ?? '') === 'Devis n° 412.pdf', 'File name in two pieces');
 $p = bmParams('text/plain; charset="iso-8859-1"; format=flowed; name="a\\"new\\".txt"');
@@ -24,6 +28,10 @@ $check($p === ['charset' => 'iso-8859-1', 'format' => 'flowed', 'name' => 'a"new
 $a = bmAdresses('"Dupont, Marie" <Marie.Dupont@Exemple.be>, contact@societe.example, =?UTF-8?Q?L=C3=A9a?= <lea@exemple.be>, broken@');
 $check(count($a) === 3 && $a[0] === ['nom' => 'Dupont, Marie', 'adresse' => 'marie.dupont@exemple.be'] && $a[2]['nom'] === 'Léa', 'Addresses');
 $check(count(bmAdresses('=?UTF-8?Q?Dupont,_Marie?= <m@exemple.be>')) === 1 && bmAdresses('=?UTF-8?Q?Dupont,_Marie?= <m@exemple.be>')[0]['nom'] === 'Dupont, Marie', 'An encoded comma does not cut an address');
+
+foreach (['a@b.be c@d.be', 'Marie <a@b.be> c@d.be'] as $two) $check(array_column(bmAdresses($two), 'adresse') === ['a@b.be', 'c@d.be'], 'Two addresses without a comma: ' . $two);
+bmAdresses('c@d.be Marie <a@b.be>', $wrong); $check(count($wrong) === 1, 'An address lost in a name is said');
+bmAdresses('"c@d.be" <a@b.be>, a@b.be <a@b.be>', $wrong); $check($wrong === [], 'A name that is an address, between quotes or the same one');
 
 // 2. A complete e-mail.
 $b64 = static fn (string $v): string => chunk_split(base64_encode($v), 76, "\r\n");
@@ -48,6 +56,16 @@ $c = bmMimeContenu(bmMimeLire("Content-Type: multipart/mixed; boundary=B\r\n\r\n
 $check(trim($c['texte']) === 'Sans en-tête' && count($c['pieces']) === 1, 'A part without headers; an invitation is an attachment');
 $check(bmMimeContenu(bmMimeLire("Subject: x\r\n\r\n"))['texte'] === '' && bmMimeLire('')['feuilles'] !== [], 'An empty e-mail');
 
+// Embedded pictures: only the ones the text shows are hidden from the attachments.
+$picture = static fn (string $cid, string $disposition, string $name): string => "--R\r\nContent-Type: image/png; name=$name\r\nContent-ID: <$cid>\r\nContent-Disposition: $disposition\r\n\r\nPNG\r\n";
+$related = static fn (string $html, string ...$parts): array => bmMimeContenu(bmMimeLire("Content-Type: multipart/related; boundary=R\r\n\r\n--R\r\nContent-Type: text/html\r\n\r\n$html\r\n" . implode('', $parts) . "--R--\r\n"));
+$c = $related('<p>La photo :</p><img src="cid:a%40x">', $picture('a@x', 'inline', 'a.png'), $picture('b@x', 'inline', 'b.png'));
+$check(array_keys($c['cids']) === ['a@x'] && array_column($c['pieces'], 'nom') === ['b.png'], 'A picture the text does not show is an attachment: ' . json_encode($c));
+$c = $related('<img src="cid:a@x">', $picture('a@x', 'attachment', 'a.png'));
+$check(array_keys($c['cids']) === ['a@x'], 'A picture announced as attached is shown where the text wants it');
+$c = bmMimeContenu(bmMimeLire("Content-Type: multipart/mixed; boundary=R\r\n\r\n--R\r\nContent-Type: text/plain\r\n\r\nPhoto\r\n" . $picture('a@x', 'inline', 'a.png') . "--R--\r\n"));
+$check(array_column($c['pieces'], 'nom') === ['a.png'], 'The photo of a phone, in an e-mail without HTML');
+
 // 3. HTML for the screen: nothing active is left.
 $html = bmHtmlPropre('<form action="x"><input></form><svg onload="a()"></svg><a href=" javascript:a()">l</a><script>a()</script>', [], fn ($id) => $id);
 $check(!preg_match('/<form|onload|javascript:|<script|<svg|<input/i', $html) && str_contains($html, '>l</a>'), 'Nothing active is left: ' . $html);
@@ -56,6 +74,16 @@ $check(!preg_match('/script:|onerror|<script|data:text|<iframe|<meta http-equiv=
 $html = bmHtmlPropre('<style>p{color:red}</style><p style="background:url(cid:a@b)">Crème</p><img src="cid:logo%40x"><img src="cid:unknown"><img src="https://z.example/p.gif"><a href="https://z.example/?a=1&amp;b=2" target="_top">ok</a><a href="mailto:a@b.be">m</a>', ['logo@x' => '1.2', 'a@b' => '1.3'], fn ($id) => '/piece?a=1&partie=' . $id);
 $check(str_contains($html, 'src="/piece?a=1&amp;partie=1.2"') && str_contains($html, 'partie=1.3') && str_contains($html, 'Crème') && str_contains($html, 'color:red') && !str_contains($html, 'cid:'), 'Embedded pictures and styles: ' . $html);
 $check(str_contains($html, 'href="https://z.example/?a=1&amp;b=2"') && str_contains($html, 'href="mailto:a@b.be"') && !str_contains($html, '_top') && str_contains($html, 'https://z.example/p.gif'), 'Ordinary links stay');
+foreach (['iso-8859-1', 'us-ascii', 'windows-1252', 'utf-16'] as $charset) {
+    $html = bmHtmlPropre('<html><head><meta http-equiv="Content-Type" content="text/html; charset=' . $charset . '"><style>p{font-family:"Café"}</style></head><body><p>Crème brûlée à 5 € 🍓</p><p>fin</p></body></html>', [], fn ($id) => $id);
+    $check(str_contains(html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'Crème brûlée à 5 € 🍓') && str_contains($html, 'fin') && str_contains($html, '"Café"'), "Announced as $charset inside: $html");
+}
+$html = bmHtmlPropre("<html><body style=\"color:red\"><p>un</p></body></html>\n<div>deux</div>\n<html><head><title>t</title></head><body bgcolor=\"#eee\"><p>trois</p></body></html><p onclick=\"a()\">quatre</p><script>a()</script>", [], fn ($id) => $id);
+$check(preg_match('/un.*deux.*trois.*quatre/s', $html) === 1 && str_contains($html, 'color:red') && !preg_match('/onclick|script|<title/', $html), 'What follows the end of a page is kept: ' . $html);
+$html = bmHtmlPropre('<p>a</p><![if !mso]><p>b</p><![endif]><!--[if mso]><p>c</p><![endif]-->', [], fn ($id) => $id);
+$check(!str_contains($html, 'if') && str_contains($html, 'b') && !str_contains($html, 'c'), 'The marks of Outlook do not show: ' . $html);
+$html = bmHtmlPropre('<style>div{height:100vh;width:50vw}</style><div style="min-height:100vh;color:red">a</div>', [], fn ($id) => $id);
+$check(!str_contains($html, 'vh') && str_contains($html, '50vw') && str_contains($html, 'color:red'), 'No height taken from the window, which follows the text: ' . $html);
 $check(bmHtmlTexte('<head><title>t</title></head><p>Un</p><p>Deux &amp; trois<br>quatre</p><style>x</style>') === "Un\nDeux & trois\nquatre", 'HTML as text');
 
 // 4. Writing an e-mail, then reading it again.
@@ -71,6 +99,10 @@ $check(max(array_map('strlen', explode("\r\n", $raw))) <= 998 && !preg_match('/=
 $check($read['entetes']['in-reply-to'] === '<abc123@societe.example>' && $read['entetes']['references'] === '<first@societe.example> <abc123@societe.example>' && str_ends_with($mid, '@example.be>'), 'The thread of an answer');
 $check(str_replace("\r\n", "\n", trim($c['texte'])) === $body && str_contains((string) $c['html'], '<blockquote') && str_contains((string) $c['html'], '&lt;b&gt;') && str_contains((string) $c['html'], 'href="https://example.be/a?b=1&amp;c=2"'), 'Text and HTML of an answer');
 $check(count($c['pieces']) === 1 && $c['pieces'][0]['nom'] === 'Offre n° 412.pdf', 'The attachment read again');
+$html = bmTexteHtml('Voir https://a.be/x?b=1&c=2, (https://b.be/y) ou https://c.be/T_(plat). "https://d.be"');
+$check(preg_match_all('/href="([^"]*)"/', $html, $m) === 4 && $m[1] === ['https://a.be/x?b=1&amp;c=2', 'https://b.be/y', 'https://c.be/T_(plat)', 'https://d.be'], 'The punctuation stays out of a link: ' . $html);
+[$raw] = bmComposer(['nom' => '', 'adresse' => 'a@b.be'], [['nom' => '', 'adresse' => 'c@d.be']], [], 'x', 'y', [['nom' => 'a.eml', 'type' => 'message/rfc822', 'contenu' => 'z'], ['nom' => 'b', 'type' => 'multipart/mixed', 'contenu' => 'z']]);
+$check(!preg_match('#^Content-Type: (message/|multipart/mixed\r)#m', $raw) && substr_count($raw, 'Content-Type: application/octet-stream') === 2, 'An e-mail attached is a file: base64 is forbidden for message/rfc822 (RFC 2046)');
 $check(substr_count(bmTexteHtml(str_repeat('>', 5000) . ' x'), '<blockquote') <= 12, 'A quotation of a quotation ends somewhere');
 
 // 5. Folders.
@@ -102,6 +134,7 @@ $thrown = static function (string $mode, string $password = 'good', string $text
 $received = static fn (): int => count(glob($work . '/*.eml') ?: []);
 foreach (['drop' => BmIncertain::class, 'cut' => BmIncertain::class, 'refuse' => \RuntimeException::class, 'partial' => BmPartiel::class, 'busy' => \RuntimeException::class] as $mode => $class) $check(($t = $thrown($mode, 'S3cretWord')) === $class && !str_contains((string) $message, 'S3cretWord'), "SMTP $mode: " . $t . ' ' . $message);
 $check($thrown('partial') === BmPartiel::class && str_contains($message, 'e@f.be') && $received() === 1, 'Refused address named, the other one served');
+$check($thrown('leave') === \RuntimeException::class, 'A line cut before the recipients: not sent, and no warning: ' . $message);
 $check($thrown('ok') === null && $received() === 1, 'One message handed over');
 $check(file_get_contents($work . '/1.eml') === "Subject: x\r\n\r\n..\r\n..point\r\n\r\n" || file_get_contents($work . '/1.eml') === "Subject: x\r\n\r\n..\r\n..point\r\n", 'Dots doubled');
 $check($thrown('ok', 'wrong') === BmRefus::class && !str_contains($message, 'wrong') && $received() === 0, 'A refused password');
@@ -113,7 +146,7 @@ $login = static function (string $password) use ($server): string|BmImap { try {
 $check(str_starts_with($r = (string) $login('wrong'), BmRefus::class) && !str_contains($r, 'wrong'), 'IMAP: refused password');
 $check(str_starts_with((string) $login('down'), \RuntimeException::class), 'IMAP: a server that is down is no wrong password');
 $sent();
-$login("x\n"); $first = $sent()[0];
+$login("x\n"); $first = array_values(array_filter($sent(), static fn ($l) => str_contains($l, 'LOGIN')))[0];
 $check($first === "A1 LOGIN a@b.be {2}\r\nx\n\r\n", 'A line break never ends a command: ' . json_encode($first));
 $imap = $login('good');
 $check(array_column($imap->dossiers(), 'role', 'nom') === ['INBOX' => 'inbox', 'INBOX.Envoyés' => 'sent', 'INBOX.Trash' => 'trash'], 'Folders and roles');
@@ -124,4 +157,13 @@ $check(str_ends_with($mail['BODY[]'], "A7 OK not the end\r\n") && $mail['FLAGS']
 $sent(); $imap->deplacer([7], 'INBOX.Trash'); $commands = implode('', $sent());
 $check(str_contains($commands, 'UID COPY 7 INBOX.Trash') && str_contains($commands, '\Deleted') && !str_contains($commands, 'EXPUNGE'), 'Without UIDPLUS nothing is erased for good');
 unset($imap);
+$named = BmImap::ouvrir($start('imap-server.php', $work . '/roles.log', 'roles'), 'a@b.be', 'good')->dossiers();
+$check(array_column($named, 'role', 'nom') === ['Sent 2019' => null, 'Archives 2020' => null, 'Archives' => 'archive', 'Sent' => null, 'Verzonden' => 'sent'], 'The announced role, then the plainest name: ' . json_encode($named));
+$imap = BmImap::ouvrir($start('imap-server.php', $work . '/reset.log', 'reset'), 'a@b.be', 'good'); $said = '';
+try { $imap->dossiers(); } catch (\Throwable $e) { $said = $e::class . ' ' . $e->getMessage(); }
+$check(str_starts_with($said, \RuntimeException::class . ' le serveur'), 'A line cut under our feet is said, without a warning: ' . $said);
+unset($imap);
+ini_set('error_log', $work . '/php.log'); $said = '';
+try { bmConnecter(['hote' => '127.0.0.1', 'port' => 1, 'securite' => 'aucune']); } catch (\RuntimeException $e) { $said = $e->getMessage(); }
+$check($said === 'le serveur mail ne répond pas. Réessayez dans un moment' && str_contains((string) @file_get_contents($work . '/php.log'), '127.0.0.1:1'), 'A server out of reach: plain words for the shop, the details in the log: ' . $said);
 echo "Mail protocols: OK ($checks checks)\n";
