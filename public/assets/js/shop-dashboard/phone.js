@@ -19,6 +19,7 @@
     tournees: '<path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4M17 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4"/>',
     bureaux: '<path d="M5 21V4h9v17M14 9h5v12M3 21h18M8 8h3M8 12h3M8 16h3"/>',
     produits: '<path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/>',
+    concurrence: '<path d="M12 4v16M7 20h10M4 7h16M4 7l-2.5 6h5zM20 7l-2.5 6h5z"/>',
     boutique: '<path d="M4 9h16v11H4zM3 9l2-5h14l2 5M10 20v-6h4v6"/>',
     redevances: '<path d="M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h.5"/>',
     aide: '<path d="M3 5h18v14H3zM3 6l9 7 9-7"/>',
@@ -32,7 +33,7 @@
   };
   const ONGLETS = [['ops', 'Opérationnel'], ['exp', 'Exploitation'], ['ctrl', 'Contrôle'], ['tach', 'Tâches'], ['sem', 'Semaine'], ['prim', 'Primes']];
   const PLUS = [['La journée', [['commandes', 'Commandes'], ['tournees', 'Tournées'], ['bureaux', 'Bureaux']]],
-    ['Vendre', [['produits', 'Produits'], ['boutique', 'Boutique en ligne']]],
+    ['Vendre', [['produits', 'Produits'], ['concurrence', 'Concurrence'], ['boutique', 'Boutique en ligne']]],
     ['L’équipe', [['horaires', 'Planning'], ['employes', 'Employés']]],
     ['Le magasin', [['redevances', 'Redevances'], ['reseau', 'Comparaison du réseau'], ['aide', 'Demande au bureau']]],
     ['Mon compte', [['notifications', 'Notifications'], ['profil', 'Profil'], ['ordinateur', 'Version ordinateur'], ['sortie', 'Se déconnecter']]]];

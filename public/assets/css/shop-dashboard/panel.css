@@ -16,7 +16,7 @@ body:has(#sd[data-tabs]) .fb-page-tabs{display:none}
 /* The camera viewfinder covers the page: the page behind it stays still */
 html.rc-direct-ouvert{overflow:hidden}
 /* The shell draws every svg as an icon: a chart is not one */
-#sd :is(.rpt-g-svg,.eqp-fp-gr svg,.fd-radar,.pcl-donut){stroke:none}
+#sd :is(.rpt-g-svg,.eqp-fp-gr svg,.fd-radar,.pcl-donut,.bmc-pos){stroke:none}
 #sd .fd-radar{stroke-width:1}
 /* Costs: the message stands clear of the card below it, and the month total has nothing to correct under it */
 #sd .fx>.frl-msg{margin:0 0 12px}
@@ -727,3 +727,83 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
   #sd .ptg-corps .eqp-pbar .seg{order: 0;}
   #sd .ptg-corps .seg button{flex: 1;}
 }
+/* Competition: the list on the left, the open product on the right; on a phone, one then the other */
+#sd :is(.bmc-o,.bmc-a){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+#sd .bmc-o{margin:0 0 10px}
+#sd .bmc-o .sp{flex:1}
+#sd .bmc-msg{margin:0 0 10px;color:var(--green)}
+#sd .bmc-msg.ko{color:var(--stop)}
+#sd .bmc-q{position:relative;width:190px}
+#sd .bmc-q .input{width:100%;min-height:36px}
+#sd .bmc-res:not(:empty){position:absolute;top:calc(100% + 4px);left:0;z-index:5;width:max(100%,320px);max-width:88vw;padding:4px;border:1px solid var(--line);border-radius:10px;background:#fff}
+#sd .bmc-res button{display:flex;justify-content:space-between;gap:12px;width:100%;padding:7px 9px;border:0;border-radius:7px;background:none;font-size:13px;text-align:left;color:var(--ink);cursor:pointer}
+#sd .bmc-res button:is(:hover,:focus-visible){background:var(--chip)}
+#sd .bmc-res :is(small,p){margin:0;padding:0;color:var(--muted);font-size:12px}
+#sd .bmc-res small{flex:none}
+#sd .bmc-res p{padding:7px 9px}
+#sd .bmc{display:grid;grid-template-columns:minmax(0,1fr) 366px;gap:12px;align-items:start}
+#sd .bmc[aria-busy]{opacity:.6}
+#sd .bmc-c{overflow:hidden;border:1px solid var(--line);border-radius:12px;background:#fff}
+#sd .bmc table{width:100%;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+#sd .bmc th{padding:7px 8px;font-size:11px;text-align:left;white-space:nowrap;color:var(--muted)}
+#sd .bmc td{height:25px;padding:0 8px;border-top:1px solid var(--row-line);font-size:13px;line-height:1.15;vertical-align:middle;white-space:nowrap}
+#sd .bmc .n{text-align:right}
+#sd .bmc :is(.mu,small),#sd .bmc tr.hors :is(td,button){color:var(--muted)}
+#sd .bmc small{font-size:11.5px}
+#sd .bmc .wa{color:var(--prize-ink)}
+#sd .bmc .ok{color:var(--green)}
+#sd .bmc td.nom{width:40%;max-width:0;overflow:hidden;text-overflow:ellipsis}
+#sd .bmc td.chez{max-width:140px;overflow:hidden;text-overflow:ellipsis}
+#sd .bmc td.i{width:36px;padding:0 0 0 10px}
+#sd .bmc-c :is(td.i,.bmc-ph) :is(img,i){display:block;width:28px;height:21px;border-radius:3px;object-fit:cover;background:var(--chip)}
+#sd .bmc-nom{display:block;max-width:100%;padding:0;border:0;background:none;overflow:hidden;font-size:inherit;text-align:left;text-overflow:ellipsis;white-space:nowrap;color:inherit;cursor:pointer}
+#sd .bmc-nom:focus-visible{outline:0}
+#sd .bmc tr[data-p]{cursor:pointer}
+#sd .bmc tr[data-p]:hover td{background:var(--paper)}
+#sd .bmc tr[data-p]:has(:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+#sd .bmc :is(tr.on,tr.nous) td{background:var(--chip)}
+#sd .bmc tr.nous td{color:var(--accent)}
+#sd .bmc-pos{display:block}
+#sd .bmc-pos circle{fill:var(--faint)}
+#sd .bmc-pos .r{fill:var(--line)}
+#sd .bmc-pos .n{fill:var(--accent)}
+#sd .bmc-prix{padding:0;border:0;background:none;font-size:inherit;color:inherit;text-decoration:underline dotted var(--muted);text-underline-offset:3px;cursor:pointer}
+#sd .bmc-prix:hover{color:var(--accent)}
+#sd .bmc-d{padding:14px 16px}
+#sd .bmc-d p{margin:0}
+#sd .bmc-t{display:flex;align-items:center;gap:12px}
+#sd .bmc-t h2{min-width:0;margin:0;font-size:17px;overflow-wrap:anywhere}
+#sd .bmc-ph{flex:none}
+#sd .bmc-c .bmc-t .bmc-ph :is(img,i){width:72px;height:54px;border-radius:6px}
+#sd .bmc-r{display:grid;grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px;margin:12px 0 10px}
+#sd .bmc-r div{font-size:11.5px;color:var(--muted)}
+#sd .bmc-r b{display:block;margin-bottom:1px;font-size:17px;white-space:nowrap;color:var(--ink)}
+#sd .bmc-r b.wa{color:var(--prize-ink)}
+#sd .bmc-r b.ok{color:var(--green)}
+#sd .bmc-d :is(td,th){padding-left:4px;padding-right:4px}
+#sd .bmc-d td{height:27px}
+#sd .bmc-d td.nom{width:52%}
+#sd .bmc-a{margin-top:12px}
+#sd .bmc-a .linklike{margin-left:auto}
+#sd .bmc-f{margin:0 0 12px;padding:14px 16px}
+#sd .bmc-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 12px}
+#sd .bmc-g label{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+#sd .bmc-g .input{width:100%;min-width:0;min-height:36px}
+#sd .bmc-lie{display:flex;align-items:center;gap:7px;width:fit-content;margin-top:10px}
+/* A narrow list gives up the drawing, then the name of the cheapest shop, never the product */
+#sd .bmc-l{container-type:inline-size}
+@container (max-width:740px){#sd .bmc-l .pos{display:none}}
+@container (max-width:530px){#sd .bmc-l .chez{display:none}}
+@media (max-width:1100px){#sd .bmc{grid-template-columns:minmax(0,1fr)}}
+#sd .bmc.tel{display:block}
+#sd .bmc-m{margin:0 0 10px;overflow-x:auto;scrollbar-width:none}
+#sd .bmc-m .seg button{flex:none;padding:9px 12px;white-space:nowrap}
+#sd :is(.bmc-o:has(+.bmc-m) .bmc-q){width:100%}
+#sd .bmc.tel td{height:42px;padding:0 5px}
+#sd .bmc.tel th{padding:7px 5px}
+#sd .bmc.tel :is(td,th):last-child{padding-right:10px}
+#sd .bmc.tel td.i{width:44px;padding-left:8px}
+#sd .bmc.tel td.i :is(img,i){width:34px;height:26px}
+#sd .bmc.tel :is(.bmc-prix,.bmc-a .btn,.bmc-a .linklike){min-height:42px}
+#sd .bmc.tel .bmc-prix{padding:0 0 0 14px}
+@media (max-width:700px){#sd :is(.bmc-f,.bmc-q) .input{font-size:16px;min-height:42px}#sd .bmc-g{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .bmc-g label:has([name=cid]){grid-column:1/-1}}

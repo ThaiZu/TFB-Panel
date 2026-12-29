@@ -29,6 +29,7 @@ final class ShopDashboardScreen
         'clients' => ['document', 'radar', 'offices'],
         'offers' => ['document', 'offers'],
         'competitors' => ['competitors'],
+        'competition' => ['document', 'competitors', 'competition'],
         'team' => ['document', 'staff', 'attendance', 'team'],
         'marketing' => ['calendar', 'campaigns'],
         'webshop' => ['webshop'],
@@ -50,7 +51,7 @@ final class ShopDashboardScreen
         'phone' => ['figures', 'tasks', 'previews'],
     ];
     /** The screens the phone opens besides its own six tabs; the others keep their previous page there. */
-    private const ON_PHONE = ['phone', 'orders', 'deliveries', 'clients', 'products', 'analysis', 'till', 'webshop', 'royalties', 'support', 'complaints', 'stock'];
+    private const ON_PHONE = ['phone', 'orders', 'deliveries', 'clients', 'products', 'analysis', 'till', 'webshop', 'royalties', 'support', 'complaints', 'stock', 'competition'];
     /** The six tabs of the phone. */
     public const PHONE_PAGES = ['ops', 'exp', 'ctrl', 'tach', 'sem', 'prim'];
     /** Pages without a previous version in the Panel; the day keeps its own. */
@@ -163,7 +164,7 @@ final class ShopDashboardScreen
     private static function phoneUrls(): array
     {
         return array_map(static fn(string $url): string => ROOT . $url, ['telephone' => '/pwa', 'taches' => '/pwa?onglet=tach', 'primes' => '/pwa?onglet=prim',
-            'produits' => '/products/price-list', 'bureaux' => '/client-orders/delivery-routes?tab=offices', 'redevances' => '/royalties', 'demandes' => '/cases/requests',
+            'produits' => '/products/price-list', 'concurrence' => '/benchmarks/competitors', 'bureaux' => '/client-orders/delivery-routes?tab=offices', 'redevances' => '/royalties', 'demandes' => '/cases/requests',
             'horaires' => '/pwa/schedule', 'employes' => '/pwa/employees', 'notifications' => '/pwa/notifications', 'reseau' => '/pwa/insight', 'profil' => '/pwa/me',
             'sortie' => '/Auth/logout', 'ordinateur' => '/statistics/sales']);
     }

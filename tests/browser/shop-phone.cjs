@@ -38,7 +38,7 @@ const answers = {
     '/pwa/tasks/photos': { photos: [{ taskId: '1', photo: 'https://panel.test/photo.svg', reperes: [] }, { taskId: '2', photo: 'https://panel.test/photo.svg', reperes: [] }], checklists: {}, api: { erreur: null } },
     '/dashboard/taches/retard': { taches: [] },
 };
-const URLS = Object.fromEntries(Object.entries({ telephone: '/pwa', taches: '/pwa?onglet=tach', primes: '/pwa?onglet=prim', bureaux: '/client-orders/delivery-routes?tab=offices', redevances: '/royalties', horaires: '/pwa/schedule', employes: '/pwa/employees', notifications: '/pwa/notifications',
+const URLS = Object.fromEntries(Object.entries({ telephone: '/pwa', taches: '/pwa?onglet=tach', primes: '/pwa?onglet=prim', concurrence: '/benchmarks/competitors', bureaux: '/client-orders/delivery-routes?tab=offices', redevances: '/royalties', horaires: '/pwa/schedule', employes: '/pwa/employees', notifications: '/pwa/notifications',
     reseau: '/pwa/insight', profil: '/pwa/me', sortie: '/Auth/logout', ordinateur: '/statistics/sales', commandes: '/client-orders', tournees: '/client-orders/delivery-routes?tab=tournees', tickets: '/transactions', boutique: '/webshop/settings', produits: '/products/price-list',
     reclamation: '/material-complaints', inventaire: '/stocktakings/manual', stock: '/materials/inventory', pertes: '/products/waste', analyse: '/analysis/products', aide: '/cases/new', roulements: '/team/rotations' }).map(([k, v]) => [k, '/panel' + v]));
 const css = ['css/bootstrap.css', 'css/franchise-ui/tokens.css', 'css/franchise-ui/ui.css', 'css/shop-dashboard/dashboard.css', 'css/shop-dashboard/panel.css', 'css/shop-dashboard/phone.css'];
@@ -122,7 +122,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await tab('ctrl', '.db-cqc, .db-card'); check(calls.some(c => c.startsWith('/pwa/tasks?') && c.includes('2026-11-11')), 'The tasks follow too');
             await tab('prim', '.sd-soon-card'); check(await page.locator('.ma-d').isHidden(), 'No date on a page still to come'); await shot('prim');
 
-            await page.click('[data-tel=plus]'); equal(await page.locator('.mbp a[data-plus]').count(), 14, 'The other pages');
+            await page.click('[data-tel=plus]'); equal(await page.locator('.mbp a[data-plus]').count(), 15, 'The other pages');
             equal(await page.locator('.mbp a[data-plus]').evaluateAll(L => L.filter(a => !a.getAttribute('href').startsWith('/panel/')).length), 0, 'Each one has its address');
             await shot('plus'); await page.keyboard.press('Escape'); check(await page.locator('.mbp').isHidden(), 'Escape closes the sheet');
             // Rounded rectangles only: no pill, no round button.

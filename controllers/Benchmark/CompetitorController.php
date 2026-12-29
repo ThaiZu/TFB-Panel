@@ -20,6 +20,10 @@ class CompetitorController extends Controller
     #[Route('GET', '/benchmarks/competitors')]
     public function overview()
     {
+        if ($screen = ShopDashboardScreen::data('competition', 'pdb_competition')) {
+            $this->view('shop-dashboard/index', $screen);
+            return;
+        }
         $competitors = $this->competitorService->getByShop(['observations']);
         $data['competitors'] = $this->competitorService->fillCompetitorData($competitors);
         $data['drawer'] = ShopDashboardScreen::data('competitors', 'pdb_competition', 'liste');

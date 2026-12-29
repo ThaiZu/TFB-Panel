@@ -201,6 +201,7 @@
       clients: () => clients(o, tabs),
       offers: () => offres(o),
       competitors: concurrents,
+      competition: () => window.DashConcurrence.racine(config.shop, Object.assign(o, { mobile: config.phone, nomShop: host.dataset.shopName })),
       team: () => window.DashEquipe.racine(config.shop, Object.assign(o, { onOnglet, onglet: { schedule: 'planning', attendance: 'pointages' }[config.page] || 'resp', date: config.date, liste: config.page === 'employees' })),
       marketing: () => {
         const suite = window.DashCampagnes.racine(config.shop, Object.assign({}, o, { mode: config.page }));
