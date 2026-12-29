@@ -399,6 +399,6 @@ function bmGeste(array $c, array $b): array
     if ($to !== null) { $moved = $s->deplacer($uids, $to); }
     elseif ($action === 'effacer') { $s->effacer($uids); }
     else { $s->drapeaux($uids, $action === 'lu' ? '+' : '-', '\\Seen'); }
-    return ['ok' => true, 'n' => count($uids), 'vers' => $to, 'uids' => $moved, 'pris' => $all !== null ? $uids : null,
-        'cree' => $to !== null && !in_array($to, $before, true) ? ($role !== null ? BM_ROLES_CREES[$role][0] : $new) : null];
+    return ['ok' => true, 'n' => count($uids), 'vers' => $to, 'uids' => $moved,
+        'cree' => $to !== null && !in_array($to, $before, true) ? ($role !== null ? BM_ROLES_CREES[$role][0] : $new) : null] + ($all !== null ? ['pris' => $uids] : []);
 }
