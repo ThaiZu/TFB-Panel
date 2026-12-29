@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -50,7 +50,7 @@ async function servers() {
     await new Promise(done => spy.listen(0, '127.0.0.1', done)); running.push({ kill: () => spy.close(), log: '' });
     const web = await free(), nobody = +execFileSync('id', ['-u', 'nobody']), group = +execFileSync('id', ['-g', 'nobody']);
     const boxes = path.join(dir, 'mail');
-    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i'].map(name => path.join(boxes, name + '@example.be'))) {
+    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(name => path.join(boxes, name + '@example.be'))) {
     const mails = path.basename(box)[0] === 'e' ? HOSTILE.map(m => m.replace(/SPY/g, spy.address().port).replace(/PANEL/g, web)) : INBOX;
     for (const d of ['', 'cur', 'new', 'tmp', '.Sent', '.Sent/cur', '.Sent/new', '.Sent/tmp', '.Trash', '.Trash/cur', '.Trash/new', '.Trash/tmp', ...({ c: ['.Drafts', '.Archive', '.Junk'], d: ['.Fournisseurs'] }[path.basename(box)[0]] || []).flatMap(f => ['', '/cur', '/new', '/tmp'].map(x => f + x))]) { fs.mkdirSync(path.join(box, d), { recursive: true }); }
     // The newest one is delivered last; the fifty old ones were read.
@@ -326,7 +326,20 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.click('text="Reprendre l’e-mail en cours"'); await page.click('text="Envoyer"'); await page.waitForFunction(() => document.querySelector('.bal-envoi .error').textContent !== '' && !document.querySelector('.bal-envoi .is-busy'));
             equal(await page.innerText('.bal-envoi .error'), 'L’e-mail est peut-être parti : regardez dans Envoyés avant de le renvoyer.', 'An answer that cannot be read is a doubt'); await context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late };
+        // 12. The same form in the settings: the mailbox opens there, the page of the mailbox finds it open, and the other way round.
+        const settings = async () => {
+            const { page, context, errors, shot } = await open(at.url.replace('/mailbox', '/settings/mailbox'), 1440, 900); await page.waitForSelector('.bal-porte');
+            equal([await page.innerText('.page-tabs__tab.is-on'), await page.inputValue('[name=adresse]'), await focus(page)], ['Boîte mail', 'halle@example.be', 'motDePasse'], 'A tab of the settings, the address of the shop, ready to type');
+            await shot('reglages'); await page.fill('[name=adresse]', 'j@example.be'); await page.fill('[name=motDePasse]', 'wrong'); await page.keyboard.press('Enter');
+            await page.waitForFunction(() => document.querySelector('.bal-porte .error').textContent !== ''); equal(await page.innerText('.bal-porte .error'), 'Adresse ou mot de passe refusé par le serveur mail.', 'A refusal is said under the field');
+            await page.fill('[name=motDePasse]', PASSWORD); await page.keyboard.press('Enter'); await page.waitForSelector('text="Lire les e-mails"');
+            check((await page.innerText('.bal-porte')).includes('j@example.be') && await page.locator('.bal, [name=motDePasse]').count() === 0, 'Open: its address, neither the e-mails nor a password'); equal(await page.evaluate(() => document.activeElement.textContent), 'Lire les e-mails', 'The next step is ready'); await shot('reglages-ouverte');
+            await page.click('.page-tabs >> text="Mon profil"'); equal(await page.locator('.bal-porte').count(), 0, 'Another tab'); await page.click('.page-tabs >> text="Boîte mail"'); await page.waitForSelector('text="Lire les e-mails"'); check(page.url().endsWith('/settings/mailbox'), 'And back, with its address');
+            await page.click('text="Lire les e-mails"'); await page.waitForSelector('.bal-ligne'); check(page.url().endsWith('/panel/mailbox'), 'The mailbox is open there too');
+            await page.goBack(); await page.waitForSelector('text="Fermer la boîte"'); await page.click('text="Fermer la boîte"'); await page.waitForSelector('[name=motDePasse]'); await page.goto(at.url); await page.waitForSelector('[name=motDePasse]');
+            equal(await page.locator('.bal').count(), 0, 'Closed in the settings, closed everywhere'); equal(errors.filter(e => !/40[14]/.test(e)), [], 'No error in the page'); await context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings };
         if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.message).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);

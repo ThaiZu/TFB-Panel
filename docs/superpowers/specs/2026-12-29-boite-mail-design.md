@@ -26,6 +26,7 @@ Sur un écran étroit, la liste puis l'e-mail prennent toute la largeur, avec un
 
 - **Ouvrir.** L'adresse et le mot de passe sont essayés auprès du serveur mail avant d'être acceptés. Après 8 échecs en un quart d'heure, il faut attendre. « Fermer la boîte », la déconnexion du Panel et un mot de passe changé la referment. La fin de session du Panel, toutes les douze heures, ne la referme pas : elle attend le même compte.
 - **Une boîte à la fois par appareil.** Si un autre onglet en ouvre une autre, la page restée sur la première n'agit plus sur rien : elle le dit et montre la boîte ouverte. Le texte en cours reste.
+- **Dans les paramètres aussi.** « Paramètres › Boîte mail » (`/settings/mailbox`, dans la roue) porte le même formulaire. La boîte ouverte à un endroit l'est à l'autre. Une fois ouverte, on y voit son adresse, « Lire les e-mails » et « Fermer la boîte ».
 - **À qui elle s'ouvre.** L'ouverture vaut pour un appareil, un compte et un magasin. Sur un ordinateur partagé, le collègue qui se connecte ensuite retape le mot de passe. *(choix de Claude)*
 - **Lire.** Les dossiers et leurs non-lus, 50 e-mails par page, la recherche dans le dossier, l'e-mail et ses pièces jointes. L'ouvrir le marque lu ; « Marquer non lu » le remet. Les images distantes restent bloquées jusqu'à un clic. Un e-mail de plus de 25 Mo ne montre que son en-tête.
 - **Ranger.** Archiver et corbeille ; le dossier est créé s'il manque. Rien n'est effacé pour de bon depuis le Panel.

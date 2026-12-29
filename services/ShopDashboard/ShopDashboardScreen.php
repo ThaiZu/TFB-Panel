@@ -33,7 +33,7 @@ final class ShopDashboardScreen
         'marketing' => ['calendar', 'campaigns'],
         'webshop' => ['webshop'],
         'support' => ['support'],
-        'settings' => ['settings'],
+        'settings' => ['mailbox', 'settings'],
         'figures' => ['figures'],
         'growth' => ['document', 'products', 'figures'],
         'analysis' => ['document', 'analysis'],
@@ -75,7 +75,7 @@ final class ShopDashboardScreen
         'webshop' => ['reglages' => '/webshop/settings', 'produits' => '/webshop/settings?tab=produits', 'paiements' => '/webshop/payments'],
         'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
         'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
-            'modeles' => '/email-templates/invoice', 'profil' => '/me', 'abonnement' => '/billing'],
+            'modeles' => '/email-templates/invoice', 'boite' => '/settings/mailbox', 'profil' => '/me', 'abonnement' => '/billing'],
         'loyalty' => ['p' => '/clients/loyalty', 'c' => '/clients/cards'],
     ];
     /** Names of the delivery tabs in the Panel links → pages of the screen. */
@@ -107,11 +107,11 @@ final class ShopDashboardScreen
         return [
             'screenTitle' => $title,
             'phone' => $phone,
-            'screenStyles' => $assets([...self::ASSETS, ...($screen === 'mailbox' ? ['css/shop-dashboard/mailbox.css'] : []), ...($phone ? ['css/shop-dashboard/phone.css'] : [])]),
+            'screenStyles' => $assets([...self::ASSETS, ...(in_array($screen, ['mailbox', 'settings'], true) ? ['css/shop-dashboard/mailbox.css'] : []), ...($phone ? ['css/shop-dashboard/phone.css'] : [])]),
             'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js', 'js/webshop-products.js'] : []),
                 ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen], ...($phone ? ['phone'] : [])])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
-            'screenClassic' => in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
+            'screenClassic' => $screen . $page === 'settingsboite' || in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
             'screenConfig' => [
                 'screen' => $screen, 'page' => $page, 'phone' => $phone, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
                 'date' => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : null,
@@ -124,12 +124,12 @@ final class ShopDashboardScreen
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
                     'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
-                    'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences',
+                    'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences', 'boite' => ROOT . '/mailbox',
                     'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus', 'aide' => ROOT . '/cases/new'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png', 'shopLogo' => self::shopLogo($shop),
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,
-                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
+                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + array_diff_key(self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [], MailboxCookie::available() ? [] : ['boite' => ''])),
             ],
         ];
     }
@@ -138,6 +138,12 @@ final class ShopDashboardScreen
     public static function mailbox(): array
     {
         return MailboxCookie::available() ? ['mailbox', 'pdb_mailbox', ''] : ['previews', 'pdb_mailbox', 'boite'];
+    }
+
+    /** Settings › Boîte mail: the same form as the page of the mailbox, or the same preview. */
+    public static function mailboxSettings(): array
+    {
+        return MailboxCookie::available() ? ['settings', 'pdb_settings', 'boite'] : self::mailbox();
     }
 
     /** The logo of the shop, « by … » included: public/assets/images/shop-logos/{shop}.png; null for a shop without one, which keeps that of the network. */

@@ -37,6 +37,7 @@ final class ShopFiguresController extends Controller
     public function social(): void { $this->show('previews', 'pdb_social', 'reseaux'); }
     public function catalogue(): void { $this->show('previews', 'pdb_catalogue', 'catalogue'); }
     public function mailbox(): void { $this->show(...ShopDashboardScreen::mailbox()); }
+    public function mailboxSettings(): void { $this->show(...ShopDashboardScreen::mailboxSettings()); }
     public function messages(): void { $this->show('previews', 'pdb_z_auto', 'messages'); }
     public function training(): void { $this->show('previews', 'pdb_f_training', 'formations'); }
 

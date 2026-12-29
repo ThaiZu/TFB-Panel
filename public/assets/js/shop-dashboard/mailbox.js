@@ -37,6 +37,7 @@
     surEcrit: false,       // is it the one on the right?
     modeles: null, note: null,
     boite: '',             // the address this page works on; the server refuses to act on another one
+    lien: '',              // in the settings: the page of the mailbox; there, only opening and closing
     cadre: null,           // the frame of the e-mail that is open, and its word of recognition
   };
   const net = () => {
@@ -69,7 +70,7 @@
       if (discret && d.erreur) { return; }
       st.etat = d; st.erreur = d.erreur || null; st.boite = d.adresse;
       if (autre) { changer(); }
-      if (!avant) { rendre(); if (!d.erreur) { chargerListe().then(() => { if (document.activeElement === document.body) { viser(); } }); } } else { rendreDossiers(); }
+      if (!avant) { rendre(); if (st.lien) { if (document.activeElement === document.body) { const a = $('a'); if (a) { a.focus(); } } } else if (!d.erreur) { chargerListe().then(() => { if (document.activeElement === document.body) { viser(); } }); } } else { rendreDossiers(); }
     }).catch(e => { if (discret) { return; } st.erreur = rate(e); if (st.erreur) { rendre(); } });
   }
   /** Another mailbox than before: its numbers of e-mails mean nothing here, only the words of the draft stay. */
@@ -301,6 +302,11 @@
       return;
     }
     if (st.erreur) { st.el.innerHTML = `<div class="card">${refus(st.erreur, 'relire-etat')}<button type="button" class="linklike" data-bal="fermer">Fermer la boîte</button></div>`; return; }
+    if (st.lien) {
+      st.el.innerHTML = `<section class="card bal-porte"><h2>${esc(st.etat.adresse)}</h2><p class="muted">Ouverte sur cet appareil, avec votre compte.</p>
+        <a class="btn btn--primary" href="${esc(st.lien)}">Lire les e-mails</a><button type="button" class="btn" data-bal="fermer">Fermer la boîte</button></section>`;
+      return;
+    }
     st.el.innerHTML = `<div class="bal-tete"><button type="button" class="btn btn--primary" data-bal="ecrire">Écrire</button><nav class="pco-bascule bal-dossiers" aria-label="Dossiers"></nav><span class="bal-reprise"></span>
         <span class="muted bal-adresse">${esc(st.etat.adresse)}</span><button type="button" class="btn" data-bal="fermer">Fermer la boîte</button></div>
       <p class="bal-note" role="status"></p>
@@ -493,7 +499,7 @@
     window.addEventListener('message', ditLeCadre);
     window.addEventListener('beforeunload', ev => { if (entamee(st.ecrit)) { ev.preventDefault(); ev.returnValue = ''; } });
     // New e-mails come in by themselves; nothing moves while the page is hidden or something is on its way.
-    setInterval(() => { if (!document.hidden && st.etat && st.etat.ouverte && !st.erreur && !st.occupe && !(st.ecrit && st.ecrit.envoi)) { chargerEtat(true).then(() => { if (st.liste && st.page === 1 && !st.q) { chargerListe(true); } }); } }, 180000);
+    setInterval(() => { if (!document.hidden && !st.lien && st.etat && st.etat.ouverte && !st.erreur && !st.occupe && !(st.ecrit && st.ecrit.envoi)) { chargerEtat(true).then(() => { if (st.liste && st.page === 1 && !st.q) { chargerListe(true); } }); } }, 180000);
   }
 
   window.DashBoite = {
@@ -501,6 +507,12 @@
       st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || '';
       st.el = document.createElement('div'); st.el.className = 'bal-racine';
       brancher(st.el); rendre(); chargerEtat();
+      return st.el;
+    },
+    /** The form alone, for the settings; asked again, it reads the state of the mailbox again. */
+    reglage(shop, o) {
+      if (!st.el) { st.lien = o.lien; return this.racine(shop, o); }
+      Object.assign(st, { etat: null, erreur: null }); rendre(); chargerEtat();
       return st.el;
     },
   };
