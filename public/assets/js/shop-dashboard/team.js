@@ -79,7 +79,7 @@
       .then(r => { if (quoi === 'jour') { st.PJ = r; } else if (quoi === 'mois') { st.PM = r; } else { st.PS = r; } rouvrirSi(); })
       .catch(e => { st.Perr = e.message; }).finally(rendre);
   }
-  function relireTout() { lireCarte(); lireDesactives(); lireListe(); lirePlanning('semaine'); if (st.onglet === 'planning' && (st.vue === 'jour' || st.vue === 'mois')) { lirePlanning(st.vue); } }
+  function relireTout() { st.lu = true; lireCarte(); lireDesactives(); lireListe(); lirePlanning('semaine'); if (st.onglet === 'planning' && (st.vue === 'jour' || st.vue === 'mois')) { lirePlanning(st.vue); } }
   /** Le planning affiché : le jour, le mois, sinon la semaine. */
   const planVue = () => st.vue === 'jour' ? st.PJ : st.vue === 'mois' ? st.PM : st.PS;
 
@@ -159,12 +159,15 @@
   /* ── Le cadre ────────────────────────────────────────────────────────────────────────────────────────────────── */
   function rendre() {
     if (!st.el) { return; }
+    // Les pointages tiennent leur propre écran : une lecture du reste de l'équipe qui arrive ne le redessine pas.
+    if (st.onglet === 'pointages' && st.ptg && st.el.contains(st.ptg)) { const f = st.el.querySelector(':scope > .eqp-flash'); if (f && !st.flash) { f.remove(); } return; }
     const garde = st.el.querySelector('.eqp-pg-defil'), x = garde ? garde.scrollLeft : 0, gAb = st.el.querySelector('.eqp-ab-fo'), yAb = gAb ? gAb.scrollTop : 0;
-    const tabs = [['resp', 'Responsabilités'], ['planning', 'Planning']].map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-eqp-onglet="${k}">${l}</button>`).join('') + `<a class="page-tabs__tab sd-soon" href="${esc(window.DashTfb.adresses.primes)}">Primes <small>en construction</small></a>`;
+    const tabs = [['resp', 'Responsabilités'], ['planning', 'Planning'], ['pointages', 'Pointages']].map(([k, l]) => `<button type="button" class="page-tabs__tab${st.onglet === k ? ' is-on' : ''}" data-eqp-onglet="${k}">${l}</button>`).join('') + `<a class="page-tabs__tab sd-soon" href="${esc(window.DashTfb.adresses.primes)}">Primes <small>en construction</small></a>`;
     st.el.innerHTML = `<nav class="page-tabs eqp-tabs" aria-label="Mon équipe">${tabs}</nav>${st.flash ? `<div class="eqp-flash ${st.flash[0]}" role="status">${esc(st.flash[1])}</div>` : ''}`
-      + (st.onglet === 'resp' ? rendResp() : rendPlanning()) + rendModale() + rendAssistant() + rendEditeurModal() + rendFichePersonne();
+      + (st.onglet === 'pointages' ? '<div data-eqp-ptg></div>' : st.onglet === 'resp' ? rendResp() : rendPlanning()) + rendModale() + rendAssistant() + rendEditeurModal() + rendFichePersonne();
     const g2 = st.el.querySelector('.eqp-pg-defil'); if (g2) { g2.scrollLeft = x; }
     const gAb2 = st.el.querySelector('.eqp-ab-fo'); if (gAb2) { gAb2.scrollTop = yAb; }
+    const ptg = st.el.querySelector('[data-eqp-ptg]'); if (ptg) { st.ptg = window.DashPointages.racine(st.shop, { apiBase: st.api, envoyer: envoyerMagasin, date: st.date }); ptg.replaceWith(st.ptg); }
     brancher();
   }
   function flash(type, msg) { st.flash = [type, msg]; rendre(); setTimeout(() => { if (st.flash && st.flash[1] === msg) { st.flash = null; rendre(); } }, 5000); }
@@ -1598,7 +1601,7 @@
   function brancher() {
     const el = st.el, on = (sel, ev, f) => el.querySelectorAll(sel).forEach(n => n.addEventListener(ev, f));
     fpBrancher(el, on);
-    on('[data-eqp-onglet]', 'click', e => { const k = e.currentTarget.dataset.eqpOnglet; st.onglet = k; if (st.onOnglet) { st.onOnglet(k); } st.edit = null; if (st.onglet === 'planning') { chargerVue(); } rendre(); });
+    on('[data-eqp-onglet]', 'click', e => { const k = e.currentTarget.dataset.eqpOnglet; st.onglet = k; if (st.onOnglet) { st.onOnglet(k); } st.edit = null; if (k !== 'pointages' && !st.lu) { relireTout(); } if (st.onglet === 'planning') { chargerVue(); } rendre(); });
     on('[data-eqp-relire]', 'click', () => relireTout());
     on('[data-eqp-sel]', 'click', e => { st.sel = +e.currentTarget.dataset.eqpSel; st.tousProduits = false; rendre(); });
     on('[data-eqp-q]', 'input', e => { st.q = e.target.value; const p = e.target.selectionStart; rendre(); const n = el.querySelector('[data-eqp-q]'); if (n) { n.focus(); n.setSelectionRange(p, p); } });
@@ -1760,13 +1763,13 @@
         Object.assign(st, { shop: String(shop), R: null, PJ: null, PS: null, edit: null, mod: null, as: null, sel: null });
         st.el = document.createElement('div'); st.el.className = 'eqp';
         st.api = o.apiBase || st.api; st.aller = o.aller || null; st.bureau = o.bureau || null; st.onOnglet = o.onOnglet || null;
-        st.onglet = o.onglet === 'planning' ? 'planning' : 'resp'; if (o.liste) { st.rv = 'liste'; lireListe(); }
+        st.date = o.date || null; st.onglet = o.onglet === 'planning' || o.onglet === 'pointages' ? o.onglet : 'resp'; if (o.liste) { st.rv = 'liste'; lireListe(); }
         if (st.onglet === 'planning') { chargerVue(); }
-        rendre(); relireTout();
+        rendre(); if (st.onglet !== 'pointages') { relireTout(); }
       } else { st.bureau = o.bureau || st.bureau; rendre(); }
       return st.el;
     },
-    relire() { if (st.el) { st.PJ = null; st.PS = null; relireTout(); if (st.onglet === 'planning') { chargerVue(); } } },
-    onglet(k) { if (k !== 'resp' && k !== 'planning') { return; } st.onglet = k; st.edit = null; if (st.el && k === 'planning') { chargerVue(); } },
+    relire() { if (st.onglet === 'pointages' && st.ptg) { window.DashPointages.relire(); return; } if (st.el) { st.PJ = null; st.PS = null; relireTout(); if (st.onglet === 'planning') { chargerVue(); } } },
+    onglet(k) { if (!['resp', 'planning', 'pointages'].includes(k)) { return; } st.onglet = k; st.edit = null; if (st.el && k === 'planning') { chargerVue(); } },
   };
 })();
