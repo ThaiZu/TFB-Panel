@@ -250,20 +250,38 @@ function ep_offer_clients(int $shop): array
 }
 
 /** GET /exploitation/offres-client/pdf: the page just written by wr_offer_pdf (`cle`), otherwise the offer as TF Buddy prints it. */
+/** The name of the PDF of an offer of this shop: [name, 200, ''], or [null, HTTP code, why it has none]. */
+function offerPdfName(int $shop, int $id): array
+{
+    [$offer, $code, $error] = ocMienne($shop, $id);
+    if ($offer === null) { return [null, $code, (string) $error]; }
+    if (!$offer['client'] || !$offer['lignes']) { return [null, 422, 'Le PDF demande un client et au moins un produit sur l’offre.']; }
+    return [dmFichier('Offre', (string) $id, (string) $offer['client']['nom']) . '.pdf', 200, ''];
+}
+
+/** The PDF of an offer of this shop, with its logo: [bytes or null, name, HTTP code, error]. $name: already checked. */
+function offerPdf(int $shop, int $id, string $lang, ?string $name = null): array
+{
+    if ($name === null) {
+        [$name, $code, $error] = offerPdfName($shop, $id);
+        if ($name === null) { return [null, '', $code, $error]; }
+    }
+    [$code, $bytes] = tfaBinaire('/offers/' . $id . '/document?lang=' . $lang, 60);
+    if ($code !== 200 || !is_string($bytes) || !str_starts_with($bytes, '%PDF')) { return [null, $name, 502, 'TF Buddy ne rend pas le PDF de l’offre (HTTP ' . $code . ').']; }
+    return [offerPdfWithLogo($bytes, offerLogo($shop)), $name, 200, ''];
+}
+
 function ep_offres_client_pdf(): array
 {
     $lang = in_array($_GET['lang'] ?? 'fr', ['fr', 'nl', 'en', 'it', 'pl'], true) ? (string) ($_GET['lang'] ?? 'fr') : 'fr';
     $id = (int) ($_GET['id'] ?? 0);
-    [$offer, $code, $error] = ocMienne(ShopDashboard::shop(), $id);
-    if ($offer === null) { return fileError($code, (string) $error); }
-    if (!$offer['client'] || !$offer['lignes']) { return fileError(422, 'Le PDF demande un client et au moins un produit sur l’offre.'); }
-    $name = dmFichier('Offre', (string) $id, (string) $offer['client']['nom']) . '.pdf';
+    [$name, $code, $error] = offerPdfName(ShopDashboard::shop(), $id);
+    if ($name === null) { return fileError($code, $error); }
     $key = is_string($_GET['cle'] ?? null) && preg_match('/^[0-9a-f]{32}$/D', $_GET['cle']) ? $_GET['cle'] : '';
     $bytes = $key !== '' ? @file_get_contents(offerPdfFile(ShopDashboard::shop(), $id, $key)) : false;
     if (is_string($bytes) && str_starts_with($bytes, '%PDF')) { sendFile($bytes, 'application/pdf', $name, true); }
-    [$code, $bytes] = tfaBinaire('/offers/' . $id . '/document?lang=' . $lang, 60);
-    if ($code !== 200 || !is_string($bytes) || !str_starts_with($bytes, '%PDF')) { return fileError(502, 'TF Buddy ne rend pas le PDF de l’offre (HTTP ' . $code . ').'); }
-    $bytes = offerPdfWithLogo($bytes, offerLogo(ShopDashboard::shop()));
+    [$bytes, , $code, $error] = offerPdf(ShopDashboard::shop(), $id, $lang, $name);
+    if ($bytes === null) { return fileError($code, $error); }
     sendFile($bytes, 'application/pdf', $name, empty($_GET['telecharger']));
 }
 

@@ -53,6 +53,8 @@ function mailRoute(string $method, string $path): ?array
             'GET /message' => bmMessage($c),
             'GET /piece' => bmPiece($c),
             'POST /geste' => bmGeste($c, $b),
+            'GET /modeles' => ['modeles' => BM_MODELES],
+            'POST /envoyer' => bmEnvoyer($shop, $c, $b),
             default => bmErreur(404, 'route inconnue'),
         };
     } catch (BmRefus) {
@@ -234,6 +236,13 @@ function bmMessages(array $c): array
     return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'messages' => $list];
 }
 
+/** Taking a heavy e-mail apart, or writing one, holds it several times in memory. */
+function bmMemoire(): void
+{
+    $memory = ini_parse_quantity((string) ini_get('memory_limit'));
+    if ($memory > 0 && $memory < 384 * 1024 * 1024) { @ini_set('memory_limit', '384M'); }
+}
+
 /** The e-mail asked for: [session, folder, uid, what the server says of it (null: gone), too heavy to be read whole?]. */
 function bmDemande(array $c, array $from): array
 {
@@ -242,9 +251,8 @@ function bmDemande(array $c, array $from): array
     $uid = (int) (is_scalar($from['uid'] ?? null) ? $from['uid'] : 0);
     $s->ouvrirDossier($folder);
     $m = $uid > 0 ? ($s->lire([$uid], 'UID FLAGS INTERNALDATE RFC822.SIZE')[$uid] ?? null) : null;
-    // Taking an e-mail of 25 MB apart holds it several times in memory.
-    $size = (int) ($m['RFC822.SIZE'] ?? 0); $memory = ini_parse_quantity((string) ini_get('memory_limit'));
-    if ($size > 5000000 && $size <= BM_TAILLE_MAX && $memory > 0 && $memory < 384 * 1024 * 1024) { @ini_set('memory_limit', '384M'); }
+    $size = (int) ($m['RFC822.SIZE'] ?? 0);
+    if ($size > 5000000 && $size <= BM_TAILLE_MAX) { bmMemoire(); }
     return [$s, $folder, $uid, $m, $size > BM_TAILLE_MAX];
 }
 

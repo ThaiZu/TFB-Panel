@@ -435,8 +435,9 @@ function bmParams(string $v): array
 }
 
 /** The addresses of a header: [['nom' => …, 'adresse' => …]]. A comma inside quotes, or inside an encoded name, does not cut. */
-function bmAdresses(?string $v): array
+function bmAdresses(?string $v, ?array &$wrong = null): array
 {
+    $wrong = [];
     $v = bmUtf8(trim((string) $v));
     $out = []; $current = ''; $quoted = false; $angle = false;
     for ($i = 0, $n = strlen($v); $i <= $n; $i++) {
@@ -448,10 +449,14 @@ function bmAdresses(?string $v): array
         if (!$quoted && $c === '>') { $angle = false; }
         if (!in_array($c, [',', ';'], true) || $quoted || $angle) { $current .= $c; continue; }
         $x = trim($current); $current = '';
+        if ($x === '') { continue; }
+        $before = count($out);
         if (preg_match('/^(.*)<([^>]+)>\s*$/s', $x, $m)) { $out[] = ['nom' => trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', bmEntete(trim($m[1], " \t\"'"))), " \t\"'"), 'adresse' => strtolower(trim($m[2]))]; }
         elseif (preg_match('/[^\s<>"]+@[^\s<>"]+/', $x, $m)) { $out[] = ['nom' => '', 'adresse' => strtolower($m[0])]; }
+        if (count($out) > $before && filter_var($out[$before]['adresse'], FILTER_VALIDATE_EMAIL) === false) { array_pop($out); }
+        if (count($out) === $before) { $wrong[] = $x; }
     }
-    return array_values(array_filter($out, static fn ($a) => filter_var($a['adresse'], FILTER_VALIDATE_EMAIL) !== false));
+    return $out;
 }
 
 /**

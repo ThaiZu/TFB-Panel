@@ -24,6 +24,8 @@ final class ShopDashboard
     public static ?BelgianCompanyRegister $companies = null;
     /** Opens a session at the mail server: (server, address, password) → BmImap; a test puts its own here. @var callable|null */
     public static mixed $mailbox = null;
+    /** Hands one e-mail over: (server, address, password, from, recipients, message); a test puts its own here. @var callable|null */
+    public static mixed $smtp = null;
 
     public static function open(ApiClient $api, int $shop, ?int $employee, array $body = []): void
     {
@@ -31,7 +33,7 @@ final class ShopDashboard
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
             'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
-            'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol', 'mailbox'] as $module) {
+            'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol', 'mailbox', 'mail_sending'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
