@@ -135,7 +135,8 @@ foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statist
 $mailbox = static fn (): array => Screen::data(...Screen::mailbox());
 putenv('PANEL_MAILBOX_KEY'); unset($_ENV['PANEL_MAILBOX_KEY']); $shown = $mailbox();
 $check([$shown['screenConfig']['screen'], $shown['screenConfig']['page']] === ['previews', 'boite'], 'Without a key the mailbox stays a preview');
-$check(Screen::mailboxSettings() === Screen::mailbox() && !isset(Screen::data('settings', 'pdb_settings', 'profil')['screenConfig']['tabs']['boite']), 'And its settings with it: no tab for it');
+$settings = Screen::data(...Screen::mailboxSettings());
+$check([$settings['screenConfig']['screen'], $settings['screenConfig']['page'], $settings['screenConfig']['mailbox']] === ['settings', 'boite', false], 'Its settings say what is missing to open it');
 putenv('PANEL_MAILBOX_KEY=' . base64_encode(str_repeat('k', 32))); $shown = $mailbox();
 $check(str_contains(file_get_contents($root . '/controllers/Franchise/ShopFiguresController.php'), 'ShopDashboardScreen::mailbox()'), 'The page of the menu asks which one');
 $check($shown['screenConfig']['screen'] === 'mailbox' && $shown['screenClassic'] === null, 'With a key the mailbox opens');
@@ -145,6 +146,7 @@ $check((bool) preg_grep('~css/shop-dashboard/mailbox\.css~', $shown['screenStyle
 $check(!preg_match('~(local|session)Storage~', file_get_contents($root . '/public/assets/js/shop-dashboard/mailbox.js')), 'No e-mail is kept in the browser');
 $settings = Screen::data(...Screen::mailboxSettings());
 $check([$settings['screenConfig']['screen'], $settings['screenConfig']['page'], $settings['screenConfig']['tabs']['boite'] ?? null] === ['settings', 'boite', ROOT . '/settings/mailbox'], 'The settings open on the mailbox');
+$check($settings['screenConfig']['mailbox'] === true, 'And that the key is there');
 $check((bool) preg_grep('~js/shop-dashboard/mailbox\.js~', $settings['screenScripts']) && (bool) preg_grep('~css/shop-dashboard/mailbox\.css~', $settings['screenStyles']) && $settings['screenClassic'] === null, 'With its form, and no previous page to go back to');
 $check(str_contains(file_get_contents($root . '/views/page_components/dashboard_sidebar.twig'), "fr: '/settings/mailbox'"), 'The wheel leads there');
 putenv('PANEL_MAILBOX_KEY');

@@ -6,12 +6,12 @@
   const maj = window.DashTfb.maj;
   const MOIS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
   const JOURS = [[1, 'lundi'], [2, 'mardi'], [3, 'mercredi'], [4, 'jeudi'], [5, 'vendredi'], [6, 'samedi'], [7, 'dimanche']];
-  let ONGLETS = [['appareils', 'Appareils'], ['etiquettes', 'Imprimante d’étiquettes'], ['vente', 'Paramètres de vente'], ['modeles', 'Modèles de messages'], ['boite', 'Boîte mail'], ['profil', 'Mon profil'], ['abonnement', 'Abonnement']];
+  const ONGLETS = [['appareils', 'Appareils'], ['etiquettes', 'Imprimante d’étiquettes'], ['vente', 'Paramètres de vente'], ['modeles', 'Modèles de messages'], ['boite', 'Boîte mail'], ['profil', 'Mon profil'], ['abonnement', 'Abonnement']];
   const C_LICENCE = { active: 'cai-ok', trialing: 'cai-bleu', past_due: 'cai-ko' };
   const C_FACTURE = { paid: 'cai-ok', open: 'cai-att', void: 'cai-faible', uncollectible: 'cai-ko', draft: 'cai-faible' };
 
   const st = { shop: null, api: '', el: null, onglet: 'appareils', onOnglet: null, D: {}, err: {}, lit: {}, msg: null, occ: null,
-    f: {}, modele: { type: 'invoice', langue: 'fr' }, compQ: '', aboOuvert: false, boite: null, lienBoite: null };
+    f: {}, modele: { type: 'invoice', langue: 'fr' }, compQ: '', aboOuvert: false, boite: null, lienBoite: null, cleBoite: false };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────── */
   const C = window.DashTfb.client(st, { shopNombre: true, expire: 'post' });
@@ -21,7 +21,7 @@
     modeles: '/dashboard/reglages/modeles', profil: '/dashboard/reglages/profil', abonnement: '/dashboard/reglages/abonnement' };
   function charger(force) {
     const o = st.onglet;
-    if (o === 'boite') { st.boite = window.DashBoite.reglage(st.shop, { apiBase: st.api, lien: st.lienBoite }); rendre(); return; }
+    if (o === 'boite') { st.boite = window.DashBoite.reglage(st.shop, { apiBase: st.api, lien: st.lienBoite, cle: st.cleBoite }); rendre(); return; }
     if (!force && (st.D[o] || st.lit[o])) { return; }
     st.lit[o] = true; st.err[o] = null; rendre();
     get(ROUTE[o], o === 'modeles' ? { type: st.modele.type, langue: st.modele.langue } : null).then(d => { recevoir(o, d); })
@@ -415,8 +415,7 @@
   window.DashReglages = {
     racine(shop, o) {
       o = o || {};
-      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || null; st.lienBoite = o.lienBoite || null;
-      if (!st.lienBoite) { ONGLETS = ONGLETS.filter(x => x[0] !== 'boite'); }   // a server without the key of the mailbox
+      st.api = o.apiBase || st.api; st.onOnglet = o.onOnglet || null; st.lienBoite = o.lienBoite || null; st.cleBoite = !!o.cleBoite;
       if (!st.el || st.shop !== String(shop)) {
         Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, occ: null, f: {}, modele: { type: 'invoice', langue: 'fr' }, compQ: '', aboOuvert: false });
         st.el = document.createElement('div'); st.el.className = 'rgl-module';

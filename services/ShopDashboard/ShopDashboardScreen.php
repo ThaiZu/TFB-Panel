@@ -129,8 +129,8 @@ final class ShopDashboardScreen
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png', 'shopLogo' => self::shopLogo($shop),
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',
                 'tabs' => array_map(static fn(string $url): string => ROOT . $url,
-                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + array_diff_key(self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [], MailboxCookie::available() ? [] : ['boite' => ''])),
-            ],
+                    ($page === 'scanner' ? ['inventaire' => '/stocktakings/scanner'] : []) + (self::TABS[$screen === 'growth' ? 'products' : $screen] ?? [])),
+            ] + ($screen === 'settings' ? ['mailbox' => MailboxCookie::available()] : []),
         ];
     }
 
@@ -140,10 +140,10 @@ final class ShopDashboardScreen
         return MailboxCookie::available() ? ['mailbox', 'pdb_mailbox', ''] : ['previews', 'pdb_mailbox', 'boite'];
     }
 
-    /** Settings › Boîte mail: the same form as the page of the mailbox, or the same preview. */
+    /** Settings › Boîte mail: the same form as the page of the mailbox, and what this server still needs to open it. */
     public static function mailboxSettings(): array
     {
-        return MailboxCookie::available() ? ['settings', 'pdb_settings', 'boite'] : self::mailbox();
+        return ['settings', 'pdb_settings', 'boite'];
     }
 
     /** The logo of the shop, « by … » included: public/assets/images/shop-logos/{shop}.png; null for a shop without one, which keeps that of the network. */

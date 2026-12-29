@@ -11,7 +11,8 @@ use SensitiveParameter;
  *
  * Bound to one account and one shop: a colleague who signs in on the same computer types the password again.
  * It outlives the session of the Panel, which ends every twelve hours; signing out clears it.
- * The key is PANEL_MAILBOX_KEY (32 random bytes in base64); without it the mailbox does not exist in the Panel.
+ * The key (32 random bytes in base64) is PANEL_MAILBOX_KEY, else the file the deployment makes on the server
+ * (scripts/mailbox-key.sh); without it the mailbox does not open.
  */
 final class MailboxCookie
 {
@@ -20,6 +21,8 @@ final class MailboxCookie
     private const LIFETIME = 30 * 24 * 60 * 60;
     private const CIPHER = 'aes-256-gcm';
 
+    /** Returns the key; never in the repository. */
+    public static string $file = __DIR__ . '/../config/mailbox-key.php';
     private static bool $said = false;
 
     public static function available(): bool { return self::key() !== null; }
@@ -59,6 +62,8 @@ final class MailboxCookie
     {
         $value = getenv('PANEL_MAILBOX_KEY');
         if ($value === false) $value = $_ENV['PANEL_MAILBOX_KEY'] ?? '';
+        if (trim((string)$value) === '' && is_readable(self::$file)) $value = include self::$file;
+        if (!is_scalar($value)) return null;
         $key = base64_decode(trim((string)$value), true);
         if (is_string($key) && strlen($key) === 32) return $key;
         if (trim((string)$value) !== '' && !self::$said) { self::$said = true; error_log('PANEL_MAILBOX_KEY is not 32 bytes in base64: the shop mailbox stays closed'); }

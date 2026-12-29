@@ -156,6 +156,17 @@ jobs:
             public/vendor/ \
             "$SSH_USER@$SSH_HOST:/opt/tfbuddy/apps/test-tfbuddy/panel/public/vendor/"
 
+      # The key stays on the server. A mail server that cannot be reached is a warning, never a failed deployment.
+      - name: Make the key of the shop mailbox
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+        run: |
+          ssh -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes \
+            "$SSH_USER@$SSH_HOST" \
+            'bash -s -- /opt/tfbuddy/apps/test-tfbuddy/panel' < scripts/mailbox-key.sh
+
       - name: Health check
         env:
           HEALTH_URL: ${{ vars.PANEL_HEALTH_URL }}
