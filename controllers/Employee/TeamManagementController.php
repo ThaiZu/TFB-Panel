@@ -20,8 +20,10 @@ class TeamManagementController extends Controller
     {
         header('Cache-Control: private, no-store');
         $tab=$_GET['tab'] ?? 'responsibility';
-        if (!is_string($tab) || !in_array($tab,['employees','responsibility','schedule'],true)) { http_response_code(404); return; }
+        if (!is_string($tab) || !in_array($tab,['employees','responsibility','schedule','attendance'],true)) { http_response_code(404); return; }
         if ($screen = ShopDashboardScreen::data('team', 'pdb_team', $tab)) { $this->view('shop-dashboard/index', $screen); return; }
+        // The clockings have no previous page: the planning takes over.
+        if ($tab === 'attendance') { header('Location: '.ROOT.'/team/manage?tab=schedule', true, 302); return; }
         $language=(string)GlobalRegistry::get('lang_code');
         $data=['team_tab'=>$tab,'team_copy'=>loadTranslations('page',$language,'team'),
             'team_loaded'=>false,'team_map'=>null,'team_csrf'=>'','employees'=>[], 'workstations'=>[],

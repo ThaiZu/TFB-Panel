@@ -118,6 +118,8 @@ foreach (['clients', 'competitors', 'team', 'marketing', 'support'] as $screen) 
     $check($found, "A page opens $screen");
 }
 $check(str_contains(file_get_contents($root . '/controllers/Me/ProfileController.php'), "\$_SERVER['REQUEST_METHOD'] === 'GET' && \$screen"), 'The profile form keeps its own answer');
+$team = Screen::data('team', 'pdb_team', 'attendance');
+$check($team['screenClassic'] === null && $team['screenConfig']['tabs']['pointages'] === '/panel/team/manage?tab=attendance' && str_contains(implode(' ', $team['screenScripts']), 'attendance.js'), 'The clockings are a tab of the team, without a previous page');
 $check(isset(Screen::data('webshop', 'pdb_webshop', 'reglages')['specialDays']), 'The online shop receives the special days');
 
 // 8. Sales figures, idle times, growth, analysis and QR codes: pages of the new shell only, without a previous page.

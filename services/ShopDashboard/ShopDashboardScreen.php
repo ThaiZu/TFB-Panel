@@ -29,7 +29,7 @@ final class ShopDashboardScreen
         'clients' => ['document', 'radar', 'offices'],
         'offers' => ['document', 'offers'],
         'competitors' => ['competitors'],
-        'team' => ['document', 'staff', 'team'],
+        'team' => ['document', 'staff', 'attendance', 'team'],
         'marketing' => ['calendar', 'campaigns'],
         'webshop' => ['webshop'],
         'support' => ['support'],
@@ -54,7 +54,7 @@ final class ShopDashboardScreen
     /** The six tabs of the phone. */
     public const PHONE_PAGES = ['ops', 'exp', 'ctrl', 'tach', 'sem', 'prim'];
     /** Pages without a previous version in the Panel; the day keeps its own. */
-    private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement', 'besoins'];
+    private const NEW_PAGES = ['semaine', 'mois', 'annee', 'morts', 'developpement', 'besoins', 'attendance'];
     private const NEW_SCREENS = ['analysis', 'qr', 'tasks', 'action-plan', 'briefing', 'loyalty', 'promotions', 'order-form', 'cards', 'mailbox', 'previews'];
     /** Tabs drawn by a screen → the Panel address of each one, kept in the address bar. */
     private const TABS = [
@@ -71,7 +71,7 @@ final class ShopDashboardScreen
         'stock' => ['stock' => '/materials/inventory', 'inventaire' => '/stocktakings/manual', 'historique' => '/stocktakings/history'],
         'complaints' => ['produits' => '/material-complaints', 'hors' => '/material-complaints/non-product'],
         'clients' => ['b2c' => '/clients/b2c', 'b2b' => '/b2b/clients', 'an' => '/analysis/b2b'],
-        'team' => ['resp' => '/team/manage?tab=responsibility', 'planning' => '/team/manage?tab=schedule'],
+        'team' => ['resp' => '/team/manage?tab=responsibility', 'planning' => '/team/manage?tab=schedule', 'pointages' => '/team/manage?tab=attendance'],
         'webshop' => ['reglages' => '/webshop/settings', 'produits' => '/webshop/settings?tab=produits', 'paiements' => '/webshop/payments'],
         'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
         'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
