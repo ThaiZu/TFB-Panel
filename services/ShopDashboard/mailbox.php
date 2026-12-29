@@ -35,13 +35,14 @@ function bmErreur(int $code, string $message, array $more = []): array
 function mailRoute(string $method, string $path): ?array
 {
     if ($path !== BM_PREFIXE && !str_starts_with($path, BM_PREFIXE . '/')) { return null; }
-    if (!MailboxCookie::available()) { return null; }   // no key on this server: the mailbox does not exist here
+    $route = $method . ' ' . substr($path, strlen(BM_PREFIXE));
+    if (!MailboxCookie::available() && $route !== 'GET /service') { return null; }   // no key on this server: the mailbox does not exist here
     $shop = ShopDashboard::shop(); $employee = ShopDashboard::employee();
     if ($shop <= 0 || $employee === null) { return bmErreur(403, 'Votre compte n’ouvre pas la boîte du magasin.'); }
     @ini_set('display_errors', '0');   // a warning (a line cut by the mail server) goes to the log: printed, it would spoil the answer
     // The mail server can be slow: the other calls of the page do not wait for this one.
     if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
-    $route = $method . ' ' . substr($path, strlen(BM_PREFIXE));
+    if ($route === 'GET /service') { return bmService(); }
     $b = ShopDashboard::$body;
     if ($route === 'POST /ouvrir') { return bmOuvrir($shop, $employee, $b); }
     if ($route === 'POST /fermer') { MailboxCookie::clear(); return ['ok' => true]; }
@@ -82,6 +83,16 @@ function bmServeurDe(string $name, string $default): array
 {
     $value = getenv($name);
     return bmServeur($value === false ? (string) ($_ENV[$name] ?? '') : $value, $default);
+}
+
+/** What this server has to open mailboxes: the two mail servers, called now, and its key. */
+function bmService(): array
+{
+    $calls = static function (array $server): array {
+        try { fclose(bmConnecter($server, 5)); $ok = true; } catch (RuntimeException) { $ok = false; }
+        return ['serveur' => $server['hote'] . ':' . $server['port'], 'ok' => $ok];
+    };
+    return ['lecture' => $calls(bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH)), 'envoi' => $calls(bmServeurDe('PANEL_MAILBOX_SMTP', BM_SMTP_OVH)), 'cle' => MailboxCookie::available()];
 }
 
 /** The mailbox open on this device for this account and this shop; null when it is closed. */

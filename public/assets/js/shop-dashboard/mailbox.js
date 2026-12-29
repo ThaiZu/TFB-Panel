@@ -294,7 +294,38 @@
       <button type="submit" class="btn btn--primary">Ouvrir</button>
       <p class="muted">Il reste chiffré sur cet appareil pendant 30 jours.${st.ecrit ? ' Votre e-mail en cours vous attend.' : ''}</p></form>`;
   }
+  /* In the settings: what this server still needs, step by step, then an e-mail to oneself. */
+  function chargerService() {
+    st.service = null; st.serviceErr = null; rendreService();
+    return net().get(API + '/service').then(d => {
+      st.service = d;
+      if (d.cle && !st.cle) { st.cle = true; rendre(); chargerEtat(); } else { rendreService(); }
+    }).catch(e => { st.serviceErr = e.message || 'Pas de réponse : vérifiez la connexion.'; rendreService(); });
+  }
+  function rendreService() {
+    const S = st.service, ouverte = !!(st.etat && st.etat.ouverte && !st.erreur), lu = !S && !st.serviceErr;
+    const etape = (nom, detail, ok, oui, non) => `<li><b>${nom}</b><span class="muted">${esc(detail)}</span><span class="bal-fait${ok ? ' is-ok' : ''}">${ok === null ? '…' : ok ? oui : non}</span></li>`;
+    const fermes = S ? [S.lecture, S.envoi].filter(x => !x.ok).map(x => x.serveur) : [];
+    const suite = fermes.length ? 'À autoriser par TF Buddy sur le serveur du Panel : ' + fermes.join(' et ') + '.' : S && !S.cle ? 'La clé se crée toute seule à la prochaine mise en ligne du Panel.' : '';
+    st.elService.innerHTML = `<h2>Mise en service</h2><ul class="bal-etapes">${etape('Lecture des e-mails', S ? S.lecture.serveur : '', S ? S.lecture.ok : null, 'Joignable', 'Ne répond pas')}${etape('Envoi des e-mails', S ? S.envoi.serveur : '', S ? S.envoi.ok : null, 'Joignable', 'Ne répond pas')}${etape('Clé du serveur', '', S ? S.cle : null, 'Posée', 'Manque')}${etape('Boîte du magasin', ouverte ? st.etat.adresse : '', S || ouverte ? ouverte : null, 'Ouverte', 'À ouvrir')}</ul>
+      ${suite ? `<p class="muted">${esc(suite)}</p>` : ''}<p class="${st.essai && st.essai.ok ? '' : 'error'}" role="status">${esc(st.serviceErr || (st.essai ? st.essai.texte : ''))}</p>
+      <div class="bal-actions"><button type="button" class="btn${lu ? ' is-busy' : ''}" data-bal="verifier"${lu ? ' disabled' : ''}>Vérifier</button>${ouverte ? `<button type="button" class="btn${st.essaiEnvoi ? ' is-busy' : ''}" data-bal="essayer"${st.essaiEnvoi ? ' disabled' : ''}>M’envoyer un e-mail d’essai</button>` : ''}</div>`;
+  }
+  function essayer() {
+    const a = st.etat.adresse; st.essai = null; st.essaiEnvoi = true; rendreService();
+    net().post(API + '/envoyer', { a, objet: 'Essai de la boîte mail', texte: 'Cet e-mail d’essai part des paramètres du Panel. S’il arrive, l’envoi et la lecture fonctionnent.' })
+      .then(r => { st.essai = { ok: !r.avertissement, texte: r.avertissement || 'Envoyé à ' + a + '. Il arrive dans « Lire les e-mails ».' }; })
+      .catch(e => { const t = rate(e); if (t) { st.essai = { ok: false, texte: t }; } })
+      .finally(() => { st.essaiEnvoi = false; rendreService(); });
+  }
+
   function rendre() {
+    if (!st.lien) { dessiner(); return; }
+    if (st.cle) { dessiner(); } else { st.el.innerHTML = ''; }
+    if (!(st.etat && st.etat.ouverte)) { st.essai = null; }
+    st.el.append(st.elService); rendreService();
+  }
+  function dessiner() {
     if (!st.etat) { st.el.innerHTML = st.erreur ? `<div class="card">${refus(st.erreur, 'relire-etat')}</div>` : '<div class="cai-vide card">Lecture de la boîte…</div>'; return; }
     if (!st.etat.ouverte) {
       st.el.innerHTML = vueOuvrir();
@@ -446,7 +477,7 @@
   }
   const ACTES = {
     ecrire: () => ecrire('neuf'), repondre: () => ecrire('repondre'), tous: () => ecrire('tous'), transferer: () => ecrire('transferer'),
-    archiver: () => geste('archiver'), corbeille: () => geste('corbeille'), nonlu: () => geste('nonlu'), fermer,
+    archiver: () => geste('archiver'), corbeille: () => geste('corbeille'), nonlu: () => geste('nonlu'), fermer, verifier: chargerService, essayer,
     images: () => { st.images = true; rendreDroite(); }, annuler: quitterEcrit,
     liste: () => { st.volet = 'liste'; rendreVolet(); viser(st.uid); },
     reprendre: () => { st.surEcrit = true; st.volet = 'lire'; rendreListe(); rendreDroite(); $('[name="texte"]').focus(); },
@@ -506,13 +537,16 @@
     racine(shop, o) {
       st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || '';
       st.el = document.createElement('div'); st.el.className = 'bal-racine';
-      brancher(st.el); rendre(); chargerEtat();
+      brancher(st.el); rendre(); if (!st.lien || st.cle) { chargerEtat(); }
       return st.el;
     },
-    /** The form alone, for the settings; asked again, it reads the state of the mailbox again. */
+    /** The form alone, for the settings, with what the server still needs (o.cle: it has its key); asked again, it reads both again. */
     reglage(shop, o) {
-      if (!st.el) { st.lien = o.lien; return this.racine(shop, o); }
-      Object.assign(st, { etat: null, erreur: null }); rendre(); chargerEtat();
+      if (!st.el) {
+        st.lien = o.lien; st.cle = o.cle; st.elService = document.createElement('section'); st.elService.className = 'card bal-service';
+        this.racine(shop, o);
+      } else { Object.assign(st, { etat: null, erreur: null, essai: null }); rendre(); if (st.cle) { chargerEtat(); } }
+      chargerService();
       return st.el;
     },
   };

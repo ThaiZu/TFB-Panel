@@ -22,6 +22,10 @@ try {
         }
     }
 
+    // Whether the shop mailbox has its key on this server.
+    require_once __DIR__ . '/../core/MailboxCookie.php';
+    header('X-Panel-Mailbox: ' . (App\User\Core\MailboxCookie::available() ? 'on' : 'off'));
+
     http_response_code(204);
 } catch (Throwable $e) {
     http_response_code(503);

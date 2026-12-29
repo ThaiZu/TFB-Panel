@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -50,7 +50,7 @@ async function servers() {
     await new Promise(done => spy.listen(0, '127.0.0.1', done)); running.push({ kill: () => spy.close(), log: '' });
     const web = await free(), nobody = +execFileSync('id', ['-u', 'nobody']), group = +execFileSync('id', ['-g', 'nobody']);
     const boxes = path.join(dir, 'mail');
-    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j'].map(name => path.join(boxes, name + '@example.be'))) {
+    for (const box of ['halle', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k'].map(name => path.join(boxes, name + '@example.be'))) {
     const mails = path.basename(box)[0] === 'e' ? HOSTILE.map(m => m.replace(/SPY/g, spy.address().port).replace(/PANEL/g, web)) : INBOX;
     for (const d of ['', 'cur', 'new', 'tmp', '.Sent', '.Sent/cur', '.Sent/new', '.Sent/tmp', '.Trash', '.Trash/cur', '.Trash/new', '.Trash/tmp', ...({ c: ['.Drafts', '.Archive', '.Junk'], d: ['.Fournisseurs'] }[path.basename(box)[0]] || []).flatMap(f => ['', '/cur', '/new', '/tmp'].map(x => f + x))]) { fs.mkdirSync(path.join(box, d), { recursive: true }); }
     // The newest one is delivered last; the fifty old ones were read.
@@ -103,14 +103,14 @@ service imap-login {
 `);
     await ready(imap, start('dovecot', ['-F', '-c', path.join(dir, 'dovecot.conf')]));
     const smtp = async (mode, to = 'sent') => { const p = start('php', ['tests/fixtures/smtp-server.php', '0', mode, path.join(dir, to)]); while (!/^\d+\n/.test(p.log)) { await new Promise(r => setTimeout(r, 20)); } return +p.log.split('\n')[0]; };
-    for (const d of ['sent', 'other']) { fs.mkdirSync(path.join(dir, d)); }
-    const [good, silent, other] = [await smtp('ok'), await smtp('drop'), await smtp('ok', 'other')];
+    for (const d of ['sent', 'other', 'own']) { fs.mkdirSync(path.join(dir, d)); }
+    const [good, silent, other, own] = [await smtp('ok'), await smtp('drop'), await smtp('ok', 'other'), await smtp('ok', 'own')];
     const key = require('node:crypto').randomBytes(32).toString('base64');
     const panel = async (port, env) => { await ready(port, start('php', ['-S', '127.0.0.1:' + port, '-t', 'public', 'tests/fixtures/mailbox-panel.php'],
         { env: Object.assign({}, process.env, { PHP_CLI_SERVER_WORKERS: '6', PANEL_NEW_DASHBOARD: '1', MAILBOX_RUN: path.basename(dir), PANEL_MAILBOX_IMAP: `127.0.0.1:${imap}:aucune` }, env) })); return `http://localhost:${port}/panel/mailbox`; };
-    return { asked, other: await panel(await free(), { PANEL_MAILBOX_KEY: key, PANEL_MAILBOX_SMTP: `127.0.0.1:${other}:aucune` }),
+    return { asked, own: await panel(await free(), { PANEL_MAILBOX_KEY: key, PANEL_MAILBOX_SMTP: `127.0.0.1:${own}:aucune` }), other: await panel(await free(), { PANEL_MAILBOX_KEY: key, PANEL_MAILBOX_SMTP: `127.0.0.1:${other}:aucune` }),
         url: await panel(web, { PANEL_MAILBOX_KEY: key, PANEL_MAILBOX_SMTP: `127.0.0.1:${good}:aucune` }), silent: await panel(await free(), { PANEL_MAILBOX_KEY: key, PANEL_MAILBOX_SMTP: `127.0.0.1:${silent}:aucune` }),
-        preview: await panel(await free(), { PANEL_MAILBOX_KEY: '' }) };
+        preview: await panel(await free(), { PANEL_MAILBOX_KEY: '', PANEL_MAILBOX_SMTP: '127.0.0.1:1:aucune' }) };
 }
 
 let checks = 0;
@@ -339,7 +339,24 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.goBack(); await page.waitForSelector('text="Fermer la boîte"'); await page.click('text="Fermer la boîte"'); await page.waitForSelector('[name=motDePasse]'); await page.goto(at.url); await page.waitForSelector('[name=motDePasse]');
             equal(await page.locator('.bal').count(), 0, 'Closed in the settings, closed everywhere'); equal(errors.filter(e => !/40[14]/.test(e)), [], 'No error in the page'); await context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings };
+        // 13. What the server still needs, step by step, in the settings; then an e-mail to oneself.
+        const steps = page => page.$$eval('.bal-etapes li', L => L.map(l => l.querySelector('b').textContent + ' : ' + l.querySelector('.bal-fait').textContent));
+        const service = async () => {
+            const { page, context, errors, shot } = await open(at.preview.replace('/mailbox', '/settings/mailbox'), 1440, 900); await page.waitForSelector('.bal-etapes');
+            await page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
+            equal(await steps(page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Ne répond pas', 'Clé du serveur : Manque', 'Boîte du magasin : À ouvrir'], 'Each step with its real state');
+            equal(await page.locator('[name=motDePasse]').count(), 0, 'No password is asked before the key'); check((await page.innerText('.bal-service')).includes('127.0.0.1:1'), 'The address to open is named'); await shot('service-sans-cle');
+            equal(errors, [], 'No error without the key'); await context.close();
+            const b = await open(at.own.replace('/mailbox', '/settings/mailbox'), 1440, 900); await b.page.waitForSelector('[name=motDePasse]'); equal(await focus(b.page), 'motDePasse', 'The steps do not take the focus');
+            await b.page.fill('[name=adresse]', 'k@example.be'); await b.page.fill('[name=motDePasse]', PASSWORD); await b.page.keyboard.press('Enter'); await b.page.waitForSelector('text="Lire les e-mails"');
+            await b.page.waitForFunction(() => !document.querySelector('.bal-service .is-busy'));
+            equal(await steps(b.page), ['Lecture des e-mails : Joignable', 'Envoi des e-mails : Joignable', 'Clé du serveur : Posée', 'Boîte du magasin : Ouverte'], 'All in service'); await b.shot('service-ouverte');
+            await b.page.click('text="M’envoyer un e-mail d’essai"'); await b.page.waitForFunction(() => /Envoyé à/.test(document.querySelector('.bal-service [role=status]').textContent));
+            equal(await b.page.innerText('.bal-service [role=status]'), 'Envoyé à k@example.be. Il arrive dans « Lire les e-mails ».', 'It says where it went');
+            const sent = fs.readdirSync(path.join(dir, 'own')).map(f => fs.readFileSync(path.join(dir, 'own', f), 'utf8')); check(sent.length === 1 && /To:.*k@example\.be/.test(sent[0]), 'One e-mail, to oneself');
+            equal(b.errors, [], 'No error in service'); await b.context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service };
         if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.message).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);

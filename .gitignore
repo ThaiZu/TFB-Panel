@@ -43,3 +43,6 @@ node_modules/
 # Switch of the new Panel shell, created by the TEST deployment only
 /config/new-dashboard.enabled
 /config/auto-replenishment.enabled
+
+# Key of the shop mailbox, made on each server by scripts/mailbox-key.sh
+/config/mailbox-key.php

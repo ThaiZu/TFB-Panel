@@ -55,6 +55,15 @@ $ask = static function (string $method, string $path, array $input = [], int $sh
 $key = static function (?string $v): void { $v === null ? putenv('PANEL_MAILBOX_KEY') : putenv('PANEL_MAILBOX_KEY=' . $v); };
 $routes = [['GET', '/messages'], ['GET', '/message'], ['GET', '/piece'], ['POST', '/geste']];
 
+// 0. How far this server is: each mail server is really called, with or without the key.
+$listen = static function (): array { $s = stream_socket_server('tcp://127.0.0.1:0'); return [$s, '127.0.0.1:' . substr(strrchr(stream_socket_get_name($s, false), ':'), 1)]; };
+[$up, $upName] = $listen(); [$down, $downName] = $listen(); fclose($down);
+putenv("PANEL_MAILBOX_IMAP=$upName:aucune"); putenv("PANEL_MAILBOX_SMTP=$downName:aucune");
+$key(null); $check($ask('GET', '/service') === [200, ['lecture' => ['serveur' => $upName, 'ok' => true], 'envoi' => ['serveur' => $downName, 'ok' => false], 'cle' => false]], 'What answers, what does not, no key');
+$key(base64_encode(str_repeat('k', 32))); $check($ask('GET', '/service')[1]['cle'] === true, 'The key is there, never shown');
+$check($ask('GET', '/service', [], 3, null)[0] === 403 && $ask('POST', '/service')[0] !== 200, 'For an account of the shop, to read only');
+fclose($up); putenv('PANEL_MAILBOX_IMAP'); putenv('PANEL_MAILBOX_SMTP');
+
 // 1. Without the key the mailbox does not exist.
 $key(null); $_COOKIE = [];
 foreach ([['GET', ''], ['POST', '/ouvrir'], ['POST', '/fermer'], ...$routes] as [$m, $p]) $check($ask($m, $p, ['adresse' => 'a@b.be', 'motDePasse' => SECRET])[0] === 404, "No key: $m $p");

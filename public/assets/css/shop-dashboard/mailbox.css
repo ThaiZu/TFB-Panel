@@ -2,6 +2,19 @@
 #sd .bal-porte{display:grid;gap:14px;width:min(420px,100%);margin:32px auto;padding:24px}
 #sd :is(.bal-porte,.bal-lire,.bal-ecrire) h2{margin:0;font:400 20px/1.3 var(--fb-font);overflow-wrap:anywhere}
 #sd .bal-lire h2:focus{outline:none}
+#sd .bal-service{display:grid;gap:14px;width:min(420px,100%);margin:0 auto 32px;padding:24px}
+#sd .bal-service h2{margin:0;font:400 20px/1.3 var(--fb-font)}
+#sd .bal-service p{margin:0}
+#sd .bal-service p:empty{display:none}
+#sd .bal-racine .bal-etapes{margin:0;padding:0;list-style:none}
+#sd .bal-etapes li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--row-line);font-size:13px}
+#sd .bal-etapes li:last-child{border-bottom:0}
+#sd .bal-etapes .muted{grid-row:2;overflow-wrap:anywhere}
+#sd .bal-etapes .muted:empty{display:none}
+#sd .bal-fait{color:var(--danger);text-align:right}
+#sd .bal-fait.is-ok{color:var(--green)}
+#sd .bal-etapes li:last-child .bal-fait:not(.is-ok){color:var(--muted)}
+#sd .bal-actions{display:flex;flex-wrap:wrap;gap:8px}
 #sd .bal-porte .input{width:100%;min-height:40px}
 #sd .bal-racine .error{margin:0}
 #sd .bal-racine .error:empty{display:none}

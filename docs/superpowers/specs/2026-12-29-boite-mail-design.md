@@ -38,7 +38,7 @@ Sur un écran étroit, la liste puis l'e-mail prennent toute la largeur, avec un
 ## La sécurité
 
 - Le mot de passe n'est ni enregistré sur le serveur, ni écrit dans un journal, ni renvoyé à l'écran. Il est dans un cookie chiffré (AES-256-GCM), invisible du JavaScript, envoyé seulement aux adresses de la boîte, et lié au compte et au magasin.
-- La clé de chiffrement est `PANEL_MAILBOX_KEY`, sur le serveur. **Sans elle, la page garde son aperçu actuel** : la mise en ligne ne change rien avant qu'elle soit posée.
+- La clé de chiffrement reste sur le serveur : `PANEL_MAILBOX_KEY`, sinon `config/mailbox-key.php`, que la mise en ligne crée elle-même (`scripts/mailbox-key.sh`) quand le serveur joint OVH. **Sans elle, la page garde son aperçu actuel** : la mise en ligne ne change rien avant qu'elle soit posée.
 - Les serveurs mail sont fixés par le serveur, jamais par l'écran : OVH par défaut (`ssl0.ovh.net`, 993 et 465), où sont les boîtes `@atelierby.be`.
 - Le HTML d'un e-mail est nettoyé puis affiché dans un cadre étranger au Panel : ce que l'e-mail va chercher ne porte jamais la session, même si une image renvoie vers une adresse du Panel. Le seul script admis est celui qui donne la hauteur du cadre.
 
@@ -49,6 +49,6 @@ Messages automatiques, tri et réponses par l'IA, modèles propres au magasin, c
 ## À vérifier avec Szymon
 
 1. Le serveur du Panel peut joindre `ssl0.ovh.net` sur les ports 993 et 465.
-2. `PANEL_MAILBOX_KEY` (32 octets au hasard, en base64) est posée en test, puis en production, avec deux valeurs différentes.
+2. La mise en ligne crée la clé sur chaque serveur : celle de test et celle de production sont différentes. « Paramètres › Boîte mail » montre où on en est : lecture, envoi, clé, boîte ouverte. Un bouton y envoie un e-mail d’essai à la boîte elle-même.
 
 **À vérifier en TEST.** Une vraie boîte : ouvrir, lire, répondre, joindre une facture, archiver.
