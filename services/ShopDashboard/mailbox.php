@@ -1,0 +1,322 @@
+<?php
+declare(strict_types=1);
+
+namespace App\User\Services\ShopDashboard;
+
+use App\User\Core\MailboxCookie;
+use RuntimeException;
+use SensitiveParameter;
+
+/*
+ * The mailbox of the shop, read and written from the Panel.
+ *
+ * Ported from the shop dashboard. There the server kept the password; here it only lives in a sealed cookie of the
+ * device (MailboxCookie), and each request opens its own session at the mail server. Nothing is ever erased for good.
+ */
+
+const BM_PREFIXE = '/dashboard/boite';
+const BM_IMAP_OVH = 'ssl0.ovh.net:993:ssl';
+const BM_SMTP_OVH = 'ssl0.ovh.net:465:ssl';
+const BM_PAGE = 50;
+const BM_ESSAIS = 8;             // refused passwords in BM_ESSAIS_DUREE seconds
+const BM_ESSAIS_DUREE = 900;
+const BM_GESTE_MAX = 200;
+const BM_TAILLE_MAX = 25000000;  // above it, only the headers of an e-mail are read
+/** The folders the Panel creates when the mailbox lacks them: [name, announced use], the names of the OVH webmail. */
+const BM_ROLES_CREES = ['archive' => ['Archive', '\\Archive'], 'trash' => ['Trash', '\\Trash'], 'sent' => ['Sent', '\\Sent']];
+
+function bmErreur(int $code, string $message, array $more = []): array
+{
+    http_response_code($code);
+    return ['error' => $message] + $more;
+}
+
+function mailRoute(string $method, string $path): ?array
+{
+    if ($path !== BM_PREFIXE && !str_starts_with($path, BM_PREFIXE . '/')) { return null; }
+    if (!MailboxCookie::available()) { return null; }   // no key on this server: the mailbox does not exist here
+    $shop = ShopDashboard::shop(); $employee = ShopDashboard::employee();
+    if ($shop <= 0 || $employee === null) { return bmErreur(403, 'Votre compte n’ouvre pas la boîte du magasin.'); }
+    // The mail server can be slow: the other calls of the page do not wait for this one.
+    if (session_status() === PHP_SESSION_ACTIVE) { session_write_close(); }
+    $route = $method . ' ' . substr($path, strlen(BM_PREFIXE));
+    $b = ShopDashboard::$body;
+    if ($route === 'POST /ouvrir') { return bmOuvrir($shop, $employee, $b); }
+    if ($route === 'POST /fermer') { MailboxCookie::clear(); return ['ok' => true]; }
+    if ($route === 'GET ') { return bmEtat($shop, $employee); }
+
+    $c = bmCompte($shop, $employee);
+    if ($c === null) { return bmErreur(401, 'Ouvrez la boîte avec son mot de passe.', ['etat' => 'fermee']); }
+    try {
+        return match ($route) {
+            'GET /messages' => bmMessages($c),
+            'GET /message' => bmMessage($c),
+            'GET /piece' => bmPiece($c),
+            'POST /geste' => bmGeste($c, $b),
+            default => bmErreur(404, 'route inconnue'),
+        };
+    } catch (BmRefus) {
+        MailboxCookie::clear();
+        return bmErreur(401, BM_REFUSEE, ['etat' => 'refusee']);
+    } catch (RuntimeException $e) {
+        return bmErreur(502, bmPhrase($e));
+    }
+}
+
+const BM_REFUSEE = 'Le serveur mail refuse le mot de passe gardé sur cet appareil : il a sans doute changé. Tapez le nouveau.';
+
+/** « le serveur ne répond plus » → « Le serveur ne répond plus. » */
+function bmPhrase(\Throwable $e): string { $t = $e->getMessage(); return mb_strtoupper(mb_substr($t, 0, 1)) . mb_substr($t, 1) . '.'; }
+
+/* The account */
+
+/** A server set by the environment of the Panel (tests), else OVH. Never one of the request. */
+function bmServeurDe(string $name, string $default): array
+{
+    $value = getenv($name);
+    return bmServeur($value === false ? (string) ($_ENV[$name] ?? '') : $value, $default);
+}
+
+/** The mailbox open on this device for this account and this shop; null when it is closed. */
+function bmCompte(int $shop, int $employee): ?array
+{
+    $kept = MailboxCookie::read($shop, $employee);
+    return $kept === null ? null : ['adresse' => $kept['address'], 'motDePasse' => $kept['password'],
+        'imap' => bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH), 'smtp' => bmServeurDe('PANEL_MAILBOX_SMTP', BM_SMTP_OVH)];
+}
+
+/** The name on the e-mails of the shop. */
+function bmNomMagasin(?array $printed): string { return ($printed['name'] ?? '') === '' ? '' : 'L’Atelier By ' . $printed['name']; }
+
+/** One session at the mail server. */
+function bmImap(#[SensitiveParameter] array $c): object
+{
+    return (ShopDashboard::$mailbox ?? BmImap::ouvrir(...))($c['imap'], $c['adresse'], $c['motDePasse']);
+}
+
+/** Counts one attempt before it is made; false when there were too many. $mark tells it apart, to take it back. */
+function bmEssai(int $shop, string $mark, bool $keep = true): bool
+{
+    $key = 'mailbox-attempts:' . $shop;
+    [$allowed] = ReadingStore::sharedRead($key, static function () use ($key, $mark, $keep): array {
+        $tries = array_filter((array) (ReadingStore::get($key, BM_ESSAIS_DUREE) ?? []), static fn ($t, $m) => $t > time() - BM_ESSAIS_DUREE && $m !== $mark, ARRAY_FILTER_USE_BOTH);
+        if ($keep && count($tries) >= BM_ESSAIS) { return [false]; }
+        ReadingStore::put($key, $keep ? $tries + [$mark => time()] : $tries);
+        return [true];
+    });
+    return $allowed;
+}
+
+/** Opens the mailbox on this device: the address and the password are tried at the mail server first. */
+function bmOuvrir(int $shop, int $employee, #[SensitiveParameter] array $b): array
+{
+    $address = is_string($b['adresse'] ?? null) ? strtolower(trim($b['adresse'])) : '';
+    $password = is_string($b['motDePasse'] ?? null) ? $b['motDePasse'] : '';
+    if (!filter_var($address, FILTER_VALIDATE_EMAIL) || $password === '' || strlen($password) > 256 || preg_match('/[\x00-\x1F\x7F]/', $password)) {
+        return bmErreur(422, 'Tapez l’adresse e-mail et le mot de passe de la boîte.');
+    }
+    $mark = bin2hex(random_bytes(6));
+    if (!bmEssai($shop, $mark)) { return bmErreur(429, 'Trop d’essais. Réessayez dans un quart d’heure.'); }
+    try { bmImap(['imap' => bmServeurDe('PANEL_MAILBOX_IMAP', BM_IMAP_OVH), 'adresse' => $address, 'motDePasse' => $password]); }
+    catch (BmRefus) { return bmErreur(401, 'Adresse ou mot de passe refusé par le serveur mail.'); }
+    catch (RuntimeException $e) { bmEssai($shop, $mark, false); return bmErreur(502, bmPhrase($e)); }
+    bmEssai($shop, $mark, false);
+    MailboxCookie::write($shop, $employee, $address, $password);
+    return ['ok' => true];
+}
+
+/** The mailbox: open or closed; open, its folders with their unread e-mails. */
+function bmEtat(int $shop, int $employee): array
+{
+    $printed = printedShop($shop);
+    $c = bmCompte($shop, $employee);
+    $out = ['ouverte' => $c !== null, 'adresse' => $c['adresse'] ?? ($printed['email'] ?? ''), 'nom' => bmNomMagasin($printed), 'dossiers' => []];
+    if ($c === null) { return $out; }
+    try {
+        $s = bmImap($c);
+        $order = ['inbox' => 0, 'drafts' => 1, 'sent' => 2, 'archive' => 3, 'junk' => 4, 'trash' => 5];
+        $folders = $s->dossiers();
+        usort($folders, static fn ($a, $b) => [$order[$a['role']] ?? 9, $a['nom']] <=> [$order[$b['role']] ?? 9, $b['nom']]);
+        foreach ($folders as $f) {
+            $out['dossiers'][] = ['brut' => $f['brut'], 'nom' => BmImap::nomCourt($f['nom']), 'role' => $f['role'],
+                'nonLus' => in_array($f['role'], ['inbox', 'junk'], true) ? $s->etat($f['brut'])['nonLus'] : null];
+        }
+    } catch (BmRefus) {
+        MailboxCookie::clear();
+        $out['ouverte'] = false; $out['erreur'] = BM_REFUSEE;
+    } catch (RuntimeException $e) {
+        $out['erreur'] = bmPhrase($e);
+    }
+    return $out;
+}
+
+/* Reading */
+
+/** A text of the address (« ?dossier=… »), never an array. */
+function bmTexteDe(array $from, string $key, string $default = ''): string { return is_string($from[$key] ?? null) ? $from[$key] : $default; }
+
+/** The folder asked for, only when the mailbox has it. */
+function bmDossierDemande(object $s, string $raw): string
+{
+    $raw = $raw === '' ? 'INBOX' : $raw;
+    foreach ($s->dossiers() as $f) { if ($f['brut'] === $raw) { return $raw; } }
+    throw new RuntimeException('ce dossier n’est plus dans la boîte');
+}
+
+/**
+ * The folder that holds a role: [raw name, created now?]. A new OVH mailbox often has only its inbox: the folder is then
+ * created under the name of the OVH webmail, next to the ones that are there, so that phones and the webmail use the same.
+ */
+function bmDossierRole(object $s, string $role): array
+{
+    $folders = $s->dossiers();
+    foreach ($folders as $f) { if ($f['role'] === $role) { return [$f['brut'], false]; } }
+    $parent = null;
+    foreach ($folders as $f) {
+        if ($f['role'] === null || $f['role'] === 'inbox') { continue; }
+        $i = strrpos($f['brut'], $s->separateur);
+        $parent = $i === false ? '' : substr($f['brut'], 0, $i + 1);
+        break;
+    }
+    return [$s->creerDossier(BM_ROLES_CREES[$role][0], BM_ROLES_CREES[$role][1], $parent), true];
+}
+
+/** An attachment in the IMAP structure: a file name, or a part announced as attached. */
+function bmStructurePj(mixed $structure): bool
+{
+    if (!is_array($structure)) { return false; }
+    foreach ($structure as $i => $x) {
+        if (is_string($x) && in_array(strtoupper($x), ['ATTACHMENT', 'FILENAME', 'NAME'], true) && $i % 2 === 0) { return true; }
+        if (is_array($x) && bmStructurePj($x)) { return true; }
+    }
+    return false;
+}
+
+/** The date of an e-mail in ISO: its header, else its arrival in the mailbox. */
+function bmDate(?string $header, ?string $arrival): ?string
+{
+    foreach ([$header, $arrival] as $v) {
+        $t = $v ? strtotime((string) preg_replace('/\s*\([^)]*\)\s*$/', '', $v)) : false;
+        if ($t !== false) { return date('c', $t); }
+    }
+    return null;
+}
+
+/** What UID SEARCH receives; e-mails that another program marked « deleted » are left out. */
+function bmCriteres(string $q): array
+{
+    $q = trim((string) preg_replace('/[\x00-\x1F\x7F]+/', ' ', mb_substr($q, 0, 120)));
+    return $q === '' ? ['UNDELETED'] : ['UNDELETED', ' TEXT ', ['ch' => $q]];
+}
+
+/** @return string[] the flags in lower case */
+function bmDrapeaux(array $m): array { return array_map('strtolower', array_map('strval', (array) ($m['FLAGS'] ?? []))); }
+
+function bmMessages(array $c): array
+{
+    $s = bmImap($c);
+    $folder = bmDossierDemande($s, bmTexteDe($_GET, 'dossier'));
+    $s->ouvrirDossier($folder);
+    $uids = array_reverse($s->chercher(bmCriteres(bmTexteDe($_GET, 'q'))));
+    $page = max(1, min(100000, (int) (is_scalar($_GET['page'] ?? null) ? $_GET['page'] : 1)));
+    $slice = array_slice($uids, ($page - 1) * BM_PAGE, BM_PAGE);
+    $read = $s->lire($slice, 'UID FLAGS INTERNALDATE BODYSTRUCTURE BODY.PEEK[HEADER.FIELDS (FROM TO SUBJECT DATE)]');
+    $list = [];
+    foreach ($slice as $uid) {
+        $m = $read[$uid] ?? null;
+        if ($m === null) { continue; }
+        [$e] = bmMimeCouper((string) ($m['BODY[HEADER]'] ?? ''));
+        $flags = bmDrapeaux($m);
+        $list[] = ['uid' => $uid, 'de' => bmAdresses($e['from'] ?? '')[0] ?? null, 'a' => bmAdresses($e['to'] ?? ''), 'objet' => bmEntete($e['subject'] ?? ''),
+            'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),
+            'lu' => in_array('\\seen', $flags, true), 'repondu' => in_array('\\answered', $flags, true), 'pj' => bmStructurePj($m['BODYSTRUCTURE'] ?? null)];
+    }
+    return ['dossier' => $folder, 'page' => $page, 'parPage' => BM_PAGE, 'total' => count($uids), 'messages' => $list];
+}
+
+/** The e-mail asked for: [session, folder, uid, what the server says of it (null: gone), too heavy to be read whole?]. */
+function bmDemande(array $c, array $from): array
+{
+    $s = bmImap($c);
+    $folder = bmDossierDemande($s, bmTexteDe($from, 'dossier'));
+    $uid = (int) (is_scalar($from['uid'] ?? null) ? $from['uid'] : 0);
+    $s->ouvrirDossier($folder);
+    $m = $uid > 0 ? ($s->lire([$uid], 'UID FLAGS INTERNALDATE RFC822.SIZE')[$uid] ?? null) : null;
+    // Taking an e-mail of 25 MB apart holds it several times in memory.
+    $size = (int) ($m['RFC822.SIZE'] ?? 0); $memory = ini_parse_quantity((string) ini_get('memory_limit'));
+    if ($size > 5000000 && $size <= BM_TAILLE_MAX && $memory > 0 && $memory < 384 * 1024 * 1024) { @ini_set('memory_limit', '384M'); }
+    return [$s, $folder, $uid, $m, $size > BM_TAILLE_MAX];
+}
+
+const BM_PARTI = 'Cet e-mail n’est plus dans ce dossier.';
+
+/** One e-mail, marked as read; its HTML is cleaned. */
+function bmMessage(array $c): array
+{
+    [$s, $folder, $uid, $m, $heavy] = bmDemande($c, $_GET);
+    if ($m === null) { return bmErreur(404, BM_PARTI); }
+    $raw = (string) ($s->lire([$uid], $heavy ? 'UID BODY.PEEK[HEADER]' : 'UID BODY.PEEK[]')[$uid][$heavy ? 'BODY[HEADER]' : 'BODY[]'] ?? '');
+    $read = bmMimeLire($raw); $e = $read['entetes'];
+    $content = $heavy ? ['texte' => '', 'html' => null, 'pieces' => [], 'cids' => []] : bmMimeContenu($read);
+    $flags = bmDrapeaux($m);
+    if (!in_array('\\seen', $flags, true)) { $s->drapeaux([$uid], '+', '\\Seen'); }
+    $base = rtrim((string) parse_url((string) ROOT, PHP_URL_PATH), '/') . '/ajax/shop-dashboard' . BM_PREFIXE . '/piece?dossier=' . rawurlencode($folder) . '&uid=' . $uid . '&partie=';
+    $html = $content['html'] !== null ? bmHtmlPropre($content['html'], $content['cids'], static fn (string $id): string => $base . rawurlencode($id)) : '';
+    $from = bmAdresses($e['from'] ?? '')[0] ?? null;
+    return ['uid' => $uid, 'dossier' => $folder, 'objet' => bmEntete($e['subject'] ?? ''), 'de' => $from, 'repondreA' => bmAdresses($e['reply-to'] ?? '')[0] ?? $from,
+        'a' => bmAdresses($e['to'] ?? ''), 'cc' => bmAdresses($e['cc'] ?? ''), 'date' => bmDate($e['date'] ?? null, isset($m['INTERNALDATE']) ? (string) $m['INTERNALDATE'] : null),
+        'texte' => $content['texte'], 'html' => $html !== '' ? $html : null, 'lourd' => $heavy, 'pieces' => $content['pieces'],
+        'repondu' => in_array('\\answered', $flags, true), 'moi' => $c['adresse']];
+}
+
+/** The headers of a file of an e-mail: pictures and PDF can be shown, everything else is only downloaded. */
+function bmFichier(array $f, bool $download): array
+{
+    $type = strtolower($f['type']);
+    $shown = $type === 'application/pdf' || preg_match('#^image/(png|jpe?g|gif|webp)$#D', $type) === 1;
+    $name = bmUneLigne($f['nom']) !== '' ? bmUneLigne($f['nom']) : ($type === 'message/rfc822' ? 'e-mail.eml' : 'piece-' . $f['id']);
+    return ['Content-Type' => $shown ? $type : 'application/octet-stream', 'Content-Length' => (string) strlen($f['octets']), 'X-Content-Type-Options' => 'nosniff',
+        'Content-Disposition' => ($shown && !$download ? 'inline' : 'attachment') . '; filename="' . preg_replace('/[^\w.\-]/', '_', $name) . '"; filename*=UTF-8\'\'' . rawurlencode($name)]
+        + ($type === 'application/pdf' ? [] : ['Content-Security-Policy' => "default-src 'none'; sandbox"]);   // the PDF reader of the browser does not open in a sandbox
+}
+
+/** Sends one file of an e-mail and ends the request, or answers with the error. */
+function bmPiece(array $c): array
+{
+    [$s, , $uid, $m, $heavy] = bmDemande($c, $_GET);
+    if ($m === null) { return bmErreur(404, BM_PARTI); }
+    if ($heavy) { return bmErreur(413, 'Cet e-mail est trop lourd pour le Panel : ouvrez-le dans votre messagerie.'); }
+    $part = bmTexteDe($_GET, 'partie');
+    foreach (bmMimeLire((string) ($s->lire([$uid], 'UID BODY.PEEK[]')[$uid]['BODY[]'] ?? ''))['feuilles'] as $f) {
+        if ($f['id'] !== $part) { continue; }
+        foreach (bmFichier($f, !empty($_GET['telecharger'])) as $name => $value) { header($name . ': ' . $value); }
+        echo $f['octets'];
+        exit;
+    }
+    return bmErreur(404, 'Cette pièce jointe n’est plus dans l’e-mail.');
+}
+
+/* Filing away */
+
+function bmGeste(array $c, array $b): array
+{
+    $action = bmTexteDe($b, 'action');
+    if (!in_array($action, ['lu', 'nonlu', 'archiver', 'corbeille'], true)) { return bmErreur(422, 'geste inconnu'); }
+    $uids = array_values(array_unique(array_filter(array_map(static fn ($u) => is_scalar($u) ? (int) $u : 0, is_array($b['uids'] ?? null) ? $b['uids'] : []), static fn ($u) => $u > 0)));
+    if (!$uids || count($uids) > BM_GESTE_MAX) { return bmErreur(422, 'Choisissez de 1 à ' . BM_GESTE_MAX . ' e-mails.'); }
+    $s = bmImap($c);
+    $folder = bmDossierDemande($s, bmTexteDe($b, 'dossier'));
+    $created = null;
+    if ($action === 'lu' || $action === 'nonlu') {
+        $s->ouvrirDossier($folder);
+        $s->drapeaux($uids, $action === 'lu' ? '+' : '-', '\\Seen');
+    } else {
+        $role = $action === 'archiver' ? 'archive' : 'trash';
+        [$to, $new] = bmDossierRole($s, $role);
+        if ($to === $folder) { return bmErreur(409, 'Ces e-mails y sont déjà.'); }
+        $s->ouvrirDossier($folder);
+        $s->deplacer($uids, $to);
+        $created = $new ? BM_ROLES_CREES[$role][0] : null;
+    }
+    return ['ok' => true, 'n' => count($uids), 'cree' => $created];
+}

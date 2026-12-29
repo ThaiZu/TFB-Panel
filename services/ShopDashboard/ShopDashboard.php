@@ -8,7 +8,7 @@ use App\User\Services\B2B\BelgianCompanyRegister;
 use LogicException;
 
 /**
- * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings, sales figures, tasks of the day, Monday briefing, loyalty, promotions).
+ * The shop dashboard screens of the Panel (orders, preparation, delivery routes, offices, production, till, invoices, costs, royalties, reports, products, purchases, complaints, clients, offers, competitors, team, marketing, webshop, support, settings, sales figures, tasks of the day, Monday briefing, loyalty, promotions, mailbox of the shop).
  *
  * The modules next to this file are ported from the shop dashboard with their rules unchanged; gateway.php replaces
  * its connection to TF Buddy with the Panel session. One request, one shop: the shop of the signed-in user.
@@ -22,6 +22,8 @@ final class ShopDashboard
     public static array $body = [];
     /** The official record of Belgian companies; a test puts its own here. */
     public static ?BelgianCompanyRegister $companies = null;
+    /** Opens a session at the mail server: (server, address, password) → BmImap; a test puts its own here. @var callable|null */
+    public static mixed $mailbox = null;
 
     public static function open(ApiClient $api, int $shop, ?int $employee, array $body = []): void
     {
@@ -29,7 +31,7 @@ final class ShopDashboard
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'campaigns', 'webshop', 'support', 'settings',
             'staff', 'team', 'team_record', 'team_data', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
-            'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol'] as $module) {
+            'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol', 'mailbox'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
         self::$api = $api;
@@ -53,7 +55,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...), mailRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
