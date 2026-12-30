@@ -8,8 +8,14 @@
   const fP = x => x.toFixed(1).replace('.', ',') + ' %';
   const fEh = x => x.toFixed(2).replace('.', ',') + ' €/h';
   const mn = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? 60 * +m[1] + +m[2] : null; };
-  const hh = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
-  const hc = x => Math.floor(x / 60) + 'h' + (x % 60 ? String(x % 60).padStart(2, '0') : '');
+  /** La nuit la plus longue qu'un service peut couvrir (la borne du serveur, common.php). */
+  const NUIT_MAX = 720;
+  /** Des minutes depuis le début du jour → l'heure d'horloge : 1800 → 06:00, −120 → 22:00 ; 1440 reste minuit du soir. */
+  const hor = x => x > 1440 ? x - 1440 : x < 0 ? x + 1440 : x;
+  const hh = x => { const m = hor(x); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const hc = x => { const m = hor(x); return Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); };
+  /** L'heure de fin d'un service lu : une nuit finit de l'autre côté de minuit. */
+  const svFin = s => s.fin != null ? s.fin : mn(s.a) + (s.lendemain ? 1440 : 0);
   const dm = m => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
   const deNom = n => (/^[aeiouhàâäéèêëîïôöùûüœæ]/i.test(String(n || '')) ? 'd’' : 'de ') + n;
   const ini = n => String(n || '?').split(/\s+/).filter(Boolean).map(x => x[0]).slice(0, 2).join('').toUpperCase();
@@ -103,8 +109,8 @@
    *  pas (elle n'est pas là) ; son remplaçant y est, marqué ; un extérieur y entre aux heures de l'absence. */
   function servicesDe(J, edit) {
     const A = absJour(J);
-    let L = (J.services || []).filter(s => !A.parSv.has(s.id)).map(s => ({ id: s.id, employe: s.employe, de: mn(s.de), a: mn(s.a), remplace: A.remp.get(s.id) || null }));
-    A.ext.forEach(a => { const s = (J.services || []).find(x => x.id === a.service); L.push({ id: 'x' + a.id, employe: -a.id, de: mn(s ? s.de : a.de), a: mn(s ? s.a : a.a), ext: a, remplace: a }); });
+    let L = (J.services || []).filter(s => !A.parSv.has(s.id)).map(s => ({ id: s.id, employe: s.employe, de: mn(s.de), a: svFin(s), remplace: A.remp.get(s.id) || null }));
+    A.ext.forEach(a => { const s = (J.services || []).find(x => x.id === a.service); L.push({ id: 'x' + a.id, employe: -a.id, de: mn(s ? s.de : a.de), a: s ? svFin(s) : mn(a.a), ext: a, remplace: a }); });
     if (edit && edit.date === J.date && edit.lignes) {
       const par = new Map(edit.lignes.filter(l => l.id).map(l => [l.id, l])), ret = new Set(edit.retires || []);
       L = L.filter(s => !ret.has(s.id)).map(s => par.has(s.id) ? Object.assign({}, s, { de: par.get(s.id).de, a: par.get(s.id).a, edite: true }) : s);
@@ -132,8 +138,8 @@
     // Les absences : payée, son coût reste (sans présence) ; non payée, rien. Avec son remplaçant, s'il y en a un.
     const abs = [];
     const rpDe = a => a.remplacantService && A.ids.has(a.remplacantService) ? { nom: (eq.get(a.remplacant) || {}).nom || 'Employé ' + a.remplacant, service: a.remplacantService } : a.externe ? { nom: a.externe.nom, externe: true } : null;
-    (J.services || []).forEach(s => { const a = A.parSv.get(s.id); if (!a) { return; } const e = eq.get(s.employe) || {}, d = (mn(s.a) - mn(s.de)) / 60, part = a.payee ? absPart(e.statut, a.motif, a.jour) : 0;
-      abs.push({ id: s.id, employe: s.employe, de: mn(s.de), a: mn(s.a), abs: a, h: d, part, cout: d * (e.taux || 0) * part, rp: rpDe(a) }); });
+    (J.services || []).forEach(s => { const a = A.parSv.get(s.id); if (!a) { return; } const e = eq.get(s.employe) || {}, d = (svFin(s) - mn(s.de)) / 60, part = a.payee ? absPart(e.statut, a.motif, a.jour) : 0;
+      abs.push({ id: s.id, employe: s.employe, de: mn(s.de), a: svFin(s), abs: a, h: d, part, cout: d * (e.taux || 0) * part, rp: rpDe(a) }); });
     A.sans.forEach(a => abs.push({ id: 0, employe: a.employe, de: mn(a.de), a: mn(a.a), abs: a, h: (mn(a.a) - mn(a.de)) / 60, part: 0, cout: 0, rp: rpDe(a) }));
     const coutAbs = abs.reduce((x, y) => x + y.cout, 0), hAbs = abs.reduce((x, y) => x + (y.part > 0 ? y.h : 0), 0);
     cout += coutAbs;
@@ -144,7 +150,9 @@
         trous: l.comptoir && ouv && cv.length ? trous(cv, ouv[0], ouv[1]) : [], vide: !cv.length });
     });
     const base = J.ca > 0 ? J.ca : J.objectif;
-    return { sv, eq, h, cout, sansTaux, ouv, lin, objectif: base, prevu: J.objectif, caSource: J.ca > 0 ? J.caSource : (J.objectif ? 'prevu' : null), pct: base ? cout / base * 100 : null,
+    // Les nuits de la veille qui débordent sur ce jour : montrées, jamais comptées.
+    const reports = (J.reports || []).map(r => ({ employe: r.employe, de: r.de, a: r.fin, source: r.source }));
+    return { sv, eq, h, cout, sansTaux, ouv, lin, reports, objectif: base, prevu: J.objectif, caSource: J.ca > 0 ? J.caSource : (J.objectif ? 'prevu' : null), pct: base ? cout / base * 100 : null,
       presents: new Set(sv.map(s => s.employe)).size, abs, coutAbs, hAbs, hP, nAbs: new Set(abs.map(x => x.employe)).size, pctSans: base && coutAbs ? (cout - coutAbs) / base * 100 : null };
   }
   const niveau = (P, x) => { const b = P.budget || { cible: 17, rouge: 20, noir: 22 }; x = Math.round(x * 10) / 10; return x <= b.cible ? 'ok' : x <= b.rouge ? 'orange' : x <= b.noir ? 'rouge' : 'noir'; };
@@ -425,11 +433,12 @@
   }
 
   /* — Vue Jour : le planogramme — */
-  function bornes(P, sv) {
+  function bornes(P, sv, reports) {
     let a = 4 * 60, b = 20 * 60;
     sv.forEach(s => { a = Math.min(a, Math.floor(s.de / 60) * 60); b = Math.max(b, Math.ceil(s.a / 60) * 60); });
+    (reports || []).forEach(r => { a = Math.min(a, Math.floor(r.de / 60) * 60); b = Math.max(b, Math.ceil(r.a / 60) * 60); });
     const o = (P.ouvertures || {})[wd(st.jour)]; if (o) { a = Math.min(a, Math.floor(o[0] / 60) * 60); b = Math.max(b, Math.ceil(o[1] / 60) * 60); }
-    return [a, Math.min(24 * 60, b)];
+    return [Math.max(-NUIT_MAX, a), Math.min(24 * 60 + NUIT_MAX, b)];
   }
   function groupes(P, eq, nomDe) {
     const g = new Map(), sect = new Map((P.secteurs || []).map(s => [s.id, s.nom]));
@@ -443,7 +452,7 @@
   }
   function rendJour(P) {
     const J = P.jours[0], edJ = st.edit && st.edit.date === J.date ? st.edit : null, C = calculJour(P, J, edJ), C0 = edJ ? calculJour(P, J, null) : C;
-    const [H0, H1] = bornes(P, C.sv), X = m => ((m - H0) / (H1 - H0) * 100).toFixed(3) + '%', W = (a, b) => ((b - a) / (H1 - H0) * 100).toFixed(3) + '%';
+    const [H0, H1] = bornes(P, C.sv, C.reports), X = m => ((m - H0) / (H1 - H0) * 100).toFixed(3) + '%', W = (a, b) => ((b - a) / (H1 - H0) * 100).toFixed(3) + '%';
     const TM = P.tempsMorts || {}, creux = (TM.habitude && TM.habitude.creux) || [], tk = (TM.habitude && TM.habitude.ticketsHeure) || {};
     const maintenant = J.date === P.aujourdhui ? mn(P.maintenant) : null;
     const q = []; for (let t = H0; t < H1; t += 15) { q.push([t, C.sv.filter(s => s.de <= t && s.a > t).length]); }
@@ -456,7 +465,8 @@
     for (let t = H0 + 60; t < H1; t += 60) { fond += `<span class="eqp-g${t % 240 === 0 ? ' f' : ''}" style="left:${X(t)}"></span>`; }
     fond += creux.map(([a, b]) => `<span class="eqp-tmz" style="left:${X(a)};width:${W(a, b)}"></span>`).join('');
     if (maintenant !== null && maintenant > H0 && maintenant < H1) { fond += `<span class="eqp-now" style="left:${X(maintenant)}"></span>`; }
-    let axe = ''; for (let t = H0; t <= H1; t += 60) { axe += `<span class="eqp-t" style="left:${X(t)}">${String(t / 60).padStart(2, '0')}</span>`; }
+    // Les heures d'horloge : sur une journée qui passe minuit, l'axe repasse par 00.
+    let axe = ''; for (let t = H0; t <= H1; t += 60) { axe += `<span class="eqp-t" style="left:${X(t)}">${String(Math.floor(hor(t) % 1440 / 60)).padStart(2, '0')}</span>`; }
     if (maintenant !== null && maintenant > H0 && maintenant < H1) { axe += `<span class="eqp-nowax" style="left:${X(maintenant)}">${hh(maintenant)}</span>`; }
     axe += creux.map(([a, b]) => `<span class="eqp-tmax" style="left:${X(a)};width:${W(a, b)}" title="Temps mort habituel ${hh(a)}–${hh(b)}"></span>`).join('');
     const ed = edJ;
@@ -467,8 +477,11 @@
         return `<span class="eqp-bar${en ? ' en' : ''}${sel ? ' sel' : ''}${s.remplace ? ' rp' : ''} mobile" style="left:${X(s.de)};width:${W(s.de, s.a)}" data-eqp-bar="${s.id}" data-emp="${e.id}" title="${hh(s.de)}–${hh(s.a)}"><span class="eqp-poi g" data-bord="g"></span><b>${hh(s.de)}–${hh(s.a)}</b><i>${fH((s.a - s.de) / 60)}${en ? ' · en poste' : ''}${s.remplace ? ' · remplace ' + esc(prenomDe(C.eq, s.remplace.employe)) : ''}</i><span class="eqp-poi d" data-bord="d"></span></span>`;
       }).join('') + C.abs.filter(x => x.employe === e.id).map(x => `<span class="eqp-absbar${x.abs.payee ? '' : ' np'}" style="left:${X(x.de)};width:${W(x.de, x.a)}" data-eqp-abs="${x.abs.id}" title="${esc(absLibelle(x.abs, x.part))} · ${hh(x.de)}–${hh(x.a)}"><b>${hh(x.de)}–${hh(x.a)}</b><i>${esc(absLibelle(x.abs, x.part))}${x.rp ? ' · ' + esc(x.rp.nom.split(' ')[0]) + ' remplace' : ' · à remplacer'}</i></span>`).join('');
       const fant = orig && ed && ed.id && orig ? `<span class="eqp-fant" style="left:${X(orig.de)};width:${W(orig.de, orig.a)}"></span>` : '';
-      const vide = !L.length && !C.abs.some(x => x.employe === e.id) ? `<span class="eqp-repos">${e.actif === false ? 'plus dans l’équipe' : 'repos'}${e.actif !== false ? ' · <u>tirez une ligne sur les heures voulues pour ajouter un service</u>' : ''}</span>` : '';
-      return `<div class="eqp-l${L.length ? '' : ' repos'}"><div class="eqp-n"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b>${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}${e.taux == null && !e.franchise ? ' · <span class="eqp-vide">taux inconnu</span>' : ''}</span></span></div><div class="eqp-tl" data-eqp-tl="${e.id}">${fant}${barres}${vide}</div></div>`;
+      // La nuit de la veille qui déborde sur ce jour : montrée à sa place, sans compter dans les heures du jour.
+      const R = (C.reports || []).filter(r => r.employe === e.id);
+      const reps = R.map(r => `<span class="eqp-bar rep" style="left:${X(r.de)};width:${W(r.de, r.a)}" title="${hh(r.de)}–${hh(r.a)} · la veille"><b>${hh(r.de)}–${hh(r.a)}</b><i>la veille</i></span>`).join('');
+      const vide = !L.length && !R.length && !C.abs.some(x => x.employe === e.id) ? `<span class="eqp-repos">${e.actif === false ? 'plus dans l’équipe' : 'repos'}${e.actif !== false ? ' · <u>tirez une ligne sur les heures voulues pour ajouter un service</u>' : ''}</span>` : '';
+      return `<div class="eqp-l${L.length ? '' : ' repos'}"><div class="eqp-n"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b>${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}${e.taux == null && !e.franchise ? ' · <span class="eqp-vide">taux inconnu</span>' : ''}</span></span></div><div class="eqp-tl" data-eqp-tl="${e.id}">${fant}${reps}${barres}${vide}</div></div>`;
     };
     const extJ = C.sv.filter(s => s.ext);
     const corps = groupes(P, C.eq).map(([g, L]) => `<div class="eqp-gr"><div class="eqp-n">${esc(g)} · ${L.filter(e => C.sv.some(s => s.employe === e.id)).length}/${L.length}</div><div></div></div>${L.map(ligne).join('')}`).join('')
@@ -676,7 +689,7 @@
    *  ligne déjà plus près de sa voisine au planning garde sa place. */
   const lignesBornes = (L, l, q, H0, H1) => { const A = L.filter(x => x !== l), d = l ? l.de : q, f = l ? l.a : q, lo = Math.max(H0, ...A.filter(x => x.a <= d).map(x => x.a + 15)), hi = Math.min(H1, ...A.filter(x => x.de >= f).map(x => x.de - 15)); return l ? [Math.min(lo, l.de), Math.max(hi, l.a)] : [lo, hi]; };
   const lignesH = L => L.reduce((x, l) => x + l.a - l.de, 0) / 60;
-  const lignesTxt = L => lignesTri(L).map(l => hh(l.de) + '–' + hh(l.a)).join(' + ');
+  const lignesTxt = L => lignesTri(L).map(l => hh(l.de) + '–' + hh(l.a) + (l.a > 24 * 60 ? ' (lendemain)' : '')).join(' + ');
   /** Ce qui change par rapport au planning lu (`sv` : les services du jour). `prop` : compter aussi le créneau proposé. */
   const edChange = (ed, sv, prop) => ed.retires.length > 0 || ed.lignes.some(l => { if (l.prop && !prop) { return false; } const o = l.id ? sv.find(s => s.id === l.id) : null; return !o || o.de !== l.de || o.a !== l.a; });
   /**
@@ -747,8 +760,9 @@
   function echelleEd(C, ed) {
     let a = 4 * 60, b = 20 * 60;
     [...C.sv, ...(ed.lignes || [ed])].forEach(s => { a = Math.min(a, Math.floor(s.de / 60) * 60); b = Math.max(b, Math.ceil(s.a / 60) * 60); });
+    (C.reports || []).forEach(r => { a = Math.min(a, Math.floor(r.de / 60) * 60); b = Math.max(b, Math.ceil(r.a / 60) * 60); });
     if (C.ouv) { a = Math.min(a, Math.floor(C.ouv[0] / 60) * 60); b = Math.max(b, Math.ceil(C.ouv[1] / 60) * 60); }
-    return [Math.max(0, a), Math.min(24 * 60, b)];
+    return [Math.max(-NUIT_MAX, a), Math.min(24 * 60 + NUIT_MAX, b)];
   }
   /** Ce qu'un horaire fait au comptoir : { ok, txt } ou null (rien ne change, ou pas de comptoir). */
   function effetComptoir(C0, C) {
@@ -858,7 +872,7 @@
       return `${coup}<span class="eqp-fo-trait${r}" data-l="${i}" style="left:${X(l.de)};width:${W(l.de, l.a)}"></span>
       <span class="eqp-fo-poi${r}" style="left:${X(l.de)}" role="slider" tabindex="0" aria-label="Début${qui}" aria-valuetext="${hh(l.de)}" data-eqp-poignee="de" data-l="${i}"></span>
       <span class="eqp-fo-poi${r}" style="left:${X(l.a)}" role="slider" tabindex="0" aria-label="Fin${qui}" aria-valuetext="${hh(l.a)}" data-eqp-poignee="a" data-l="${i}"></span>
-      <span class="eqp-fo-bul de${r}${p && trou < 60 ? ' dr' : ''}" style="left:${X(l.de)}">${hh(l.de)}</span><span class="eqp-fo-bul a${r}${s && s.de - l.a < 60 ? ' ga' : ''}" style="left:${X(l.a)}">${hh(l.a)}</span>
+      <span class="eqp-fo-bul de${r}${p && trou < 60 ? ' dr' : ''}" style="left:${X(l.de)}">${hh(l.de)}</span><span class="eqp-fo-bul a${r}${s && s.de - l.a < 60 ? ' ga' : ''}" style="left:${X(l.a)}">${hh(l.a)}${l.a > 24 * 60 ? '<small>+1</small>' : ''}</span>
       ${n > 1 && l.a - l.de < 105 ? '' : `<span class="eqp-fo-dur${r}" style="left:${X((l.de + l.a) / 2)}">${esc(fH((l.a - l.de) / 60) + (h && n === 1 ? ' · ' + motifDuree(P, h) : ''))}</span>`}${n > 1 ? `<button type="button" class="eqp-fo-ret" style="left:${X((l.de + l.a) / 2)}" data-eqp-ligne-retirer="${i}" aria-label="Retirer le bloc ${hh(l.de)}–${hh(l.a)}">retirer</button>` : ''}`;
     }).join('');
   }
@@ -1695,7 +1709,7 @@
     on('[data-eqp-poignee]', 'keydown', e => {
       const k = e.key, ed = st.edit, b = e.currentTarget.dataset.eqpPoignee, i = +e.currentTarget.dataset.l, l = ed && ed.lignes[i], pas = e.shiftKey ? 60 : 15;
       if (!l || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(k)) { return; }
-      e.preventDefault(); const s2 = k === 'ArrowLeft' || k === 'ArrowDown' ? -pas : pas, [lo, hi] = lignesBornes(ed.lignes, l, null, 0, 24 * 60);
+      e.preventDefault(); const s2 = k === 'ArrowLeft' || k === 'ArrowDown' ? -pas : pas, [lo, hi] = lignesBornes(ed.lignes, l, null, 0, 24 * 60 + NUIT_MAX);
       if (b === 'de') { l.de = Math.max(lo, Math.min(l.a - 15, l.de + s2)); } else { l.a = Math.min(hi, Math.max(l.de + 15, l.a + s2)); }
       delete l.prop; ed.act = i; ed.toucheHeures = true; rendre(); const n = st.el.querySelector(`[data-eqp-poignee="${b}"][data-l="${i}"]`); if (n) { n.focus(); }
     });
