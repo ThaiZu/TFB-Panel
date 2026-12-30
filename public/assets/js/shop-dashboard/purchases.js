@@ -71,7 +71,7 @@
     motifs: f => lire('motifs', '/dashboard/reclamations/refs', null, f),
     photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f).then(suitePhotos) : Promise.resolve(),   // celles du webshop
     // Le besoin, et à côté les 6 dernières semaines du fournisseur (lues une fois : elles ne changent pas avec les dates).
-    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return Promise.all([R.conso(f), lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, ventes: n.ventes }, n.date ? { livraison: n.date } : {}, n.tenir ? { tenir: n.tenir } : {}, n.demande ? { demande: n.demande } : {}), f)]); },
+    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } nvOublie(); return Promise.all([R.conso(f), lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, ventes: n.ventes }, n.date ? { livraison: n.date } : {}, n.tenir ? { tenir: n.tenir } : {}, n.demande ? { demande: n.demande } : {}), f)]); },
     conso: f => lire(cleConso(), '/dashboard/achats/consommation', { fournisseur: st.nv.f }, f),
   };
   /** Les photos trouvées par l'ingrédient principal des recettes : un lot après l'autre, tant que l'écran les montre. */
@@ -535,14 +535,15 @@
     return `<nav class="ach-nv-etapes" aria-label="Étapes">${NV_ETAPES.map((t, i) => `<button type="button" class="${i + 1 === e ? 'is-on' : i + 1 < e ? 'is-fait' : ''}" data-act="nv-etape" data-id="${i + 1}"${i + 1 === e ? ' aria-current="step"' : ''}${i + 1 > e || st.busy ? ' disabled' : ''}><span>${i + 1}. ${t}${i + 1 < e ? SVG(ICO.ok) : ''}</span><small>${sous[i] || '&nbsp;'}</small></button>`).join('')}</nav>`;
   }
   /** Le bas de chaque étape : revenir, ce que compte la commande, ce qui bloque, avancer. */
-  function nvPied(V, attend) {
+  function nvPied(V, lit, rate) {
+    const attend = lit || rate;
     const e = st.nv.etape, c = V && V.colis;
     const bloc = attend || !V ? '' : !c ? 'Aucun colis choisi' : e > 2 && V.manque ? 'Minimum de commande non atteint : il manque ' + fE(V.manque) : '';
-    const suite = e < 4 ? `<button type="button" class="btn btn--primary" data-act="nv-etape" data-id="${e + 1}"${c && !attend ? '' : ' disabled'}>${NV_ETAPES[e]}${SVG(ICO.va)}</button>`
+    const suite = e < 4 ? `<button type="button" class="btn btn--primary${lit ? ' is-busy' : ''}" data-act="nv-etape" data-id="${e + 1}"${c && !attend ? '' : ' disabled'}>${NV_ETAPES[e]}${SVG(ICO.va)}</button>`
       : `<button type="button" class="btn" data-act="nv-demande"${c && !attend && !st.busy ? '' : ' disabled'}>Enregistrer comme demande d’achat</button>
         <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="nv-commander"${c && !attend && !st.busy && !V.manque ? '' : ' disabled'}>Passer la commande · ${V ? fE(V.total) : ''}</button>`;
     return `<div class="ach-nv-pied">${e > 1 ? `<button type="button" class="btn" data-act="nv-etape" data-id="${e - 1}"${st.busy ? ' disabled' : ''}>${SVG(ICO.retour)}${NV_ETAPES[e - 2]}</button>` : ''}
-      <p class="ach-nv-somme" aria-live="polite">${attend ? '<span class="ach-faible">Calcul des quantités…</span>' : V ? `<span>${c} colis</span>${c ? `<span>${nvQuantites(V.L)}</span>` : ''}<span>${fE(V.tot)} HT</span>` : ''}${bloc ? `<span class="ach-ko">${bloc}</span>` : ''}</p><div class="ach-nv-suite">${suite}</div></div>`;
+      <p class="ach-nv-somme" aria-live="polite">${rate ? '<span class="ach-ko">Quantités non calculées</span>' : lit ? '<span class="ach-faible">Calcul des quantités…</span>' : V ? `<span>${c} colis</span>${c ? `<span>${nvQuantites(V.L)}</span>` : ''}<span>${fE(V.tot)} HT</span>` : ''}${bloc ? `<span class="ach-ko">${bloc}</span>` : ''}</p><div class="ach-nv-suite">${suite}</div></div>`;
   }
   /** Une période est-elle en cours ? `chaque` : elle revient tous les ans, seuls le jour et le mois comptent. */
   function enCoursLe(p, auj) {
@@ -589,19 +590,20 @@
     if (!M || !M.ok) { const [, x] = pret('matieres', 'des fournisseurs'); return tete('') + x; }
     let [D, x] = n.f ? pret(cleBesoin(), 'du besoin') : [null, attente('Choisissez un fournisseur.')];
     // Une autre date choisie au calendrier : il reste à l'écran pendant que le besoin se relit.
-    const attend = !D && n.etape === 2 && n.vu && n.vu.f === n.f && !st.err[cleBesoin()];
-    if (attend) { D = n.vu.D; }
+    // TF Buddy n'a pas répondu, ou refuse : le calendrier reste aussi, avec la raison ; on relit, ou on choisit un autre jour.
+    const reste = !D && n.etape === 2 && n.vu && n.vu.f === n.f, rate = reste && nvRate(), attend = reste && !rate;
+    if (reste) { D = n.vu.D; }
     // La réserve vient des 6 dernières semaines : sans elles (illisibles), elle vient des ventes prévues.
     if (D && st.lit[cleConso()]) { D = null; x = attente('Lecture des 6 dernières semaines dans TF Buddy…'); }
     const dem = n.demande ? `<div class="ach-msg ach-att">Depuis la demande d’achat n° ${n.demande} : ses quantités pour ce fournisseur. <button type="button" class="linklike" data-act="nv-sans-demande">repartir du besoin</button></div>` : '';
     const haut = tete(n.etape === 1 ? choixVue() : '');
     if (!D) { return haut + nvEtapes(null, null) + (n.etape === 1 ? nvBarre(M.fournisseurs, null) + dem : '') + x + (n.etape > 1 ? nvPied(null, false) : ''); }
     nvCalculer(D);
-    if (!attend) { n.vu = { f: n.f, D }; }
+    if (!reste) { n.vu = { f: n.f, D, date: n.date, tenir: n.tenir }; }
     const V = nvCompte(D);
     return haut + nvEtapes(D, V)
-      + (n.etape === 1 ? nvBarre(M.fournisseurs, D) + dem + nvBesoin(D) : n.etape === 2 ? nvLivraison(D, V, attend) : n.etape === 3 ? nvCommande(D, V) : nvValider(D, V))
-      + (n.etape === 4 ? sansMagasin('commander') : '') + nvPied(V, attend);
+      + (n.etape === 1 ? nvBarre(M.fournisseurs, D) + dem + nvBesoin(D) : n.etape === 2 ? nvLivraison(D, V, reste) + (rate ? x : '') : n.etape === 3 ? nvCommande(D, V) : nvValider(D, V))
+      + (n.etape === 4 ? sansMagasin('commander') : '') + nvPied(V, attend, rate);
   }
   /** Étape 1, ce qui décide du calcul : le fournisseur, ses livraisons, la réserve, les ventes. */
   function nvBarre(four, D) {
@@ -694,8 +696,14 @@
       + carte(`<table><thead><tr><th>Matière</th><th>SKU</th><th class="num">Pièces</th><th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Total HT</th></tr></thead><tbody>${parCat(V.L).map(([k, M]) => `<tr class="ach-nv-cat"><td colspan="6">${esc(k)}</td></tr>` + M.map(ligne).join('')).join('')}</tbody></table>`, 'ach-nv-bon')
       + nvTotaux(D, V);
   }
+  /** Le besoin demandé n'a pas pu être lu : TF Buddy ne répond pas, ou refuse. */
+  const nvRate = () => { const k = cleBesoin(), D = st.D[k]; return !st.lit[k] && !!(st.err[k] || (D && !D.ok)); };
+  /** Une lecture manquée ne se garde pas : elle se redemande. */
+  const nvOublie = () => { if (nvRate()) { delete st.D[cleBesoin()]; delete st.err[cleBesoin()]; } };
   /** Change d'étape : la page reprend en haut, le focus sur le titre de l'étape. */
   function nvAller(e) {
+    // Un jour que TF Buddy n'a pas pu calculer ne suit pas : on revient à la dernière livraison lue.
+    if (nvRate() && st.nv.vu && st.nv.vu.f === st.nv.f) { Object.assign(st.nv, { date: st.nv.vu.date, tenir: st.nv.vu.tenir }); }
     Object.assign(st.nv, { etape: Math.min(4, Math.max(1, e)), ajout: false, cherche: '' });
     st.msg = null; rendre(); window.scrollTo(0, 0);
     const b = st.el.querySelector('.ach-nv-etapes .is-on'); if (b) { b.focus({ preventScroll: true }); }
@@ -1200,7 +1208,8 @@
     ev.preventDefault();
     switch (act) {
       case 'fermer': if (!(m && m.busy)) { st.mo = null; rendre(); } break;
-      case 'relire': st.D = {}; st.err = {}; rendre(); charger(true); break;
+      case 'relire': if (st.onglet === 'nouvelle' && st.nv && st.nv.etape === 2 && st.nv.vu) { nvOublie(); rendre(); R.besoin(); break; }
+        st.D = {}; st.err = {}; rendre(); charger(true); break;
       case 'tfb-connecter': C.connecter(() => { st.D = {}; st.err = {}; st.msg = null; rendre(); charger(true); }); break;
       case 'onglet': allerOnglet(v); break;
       case 'cat': { const k = st.onglet + '|' + v, ouv = a.classList.contains('ferme'); st.ouv[k] = ouv; rendre(); break; }
@@ -1283,7 +1292,7 @@
       case 'nv-vue': st.nvVue = v; try { localStorage.setItem(CLE_VUE, v); } catch (e) { /* stockage refusé */ } rendreEnPlace(); R.photos(); break;
       case 'nv-etape': nvAller(+id); break;
       // Une autre livraison : le besoin se relit ; ce qui a été changé à la main reste.
-      case 'nv-jour': { const D = st.D[cleBesoin()]; if (D && D.parametres.livraison === v) { break; } Object.assign(st.nv, { date: v, tenir: '' }); rendre(); R.besoin(); break; }
+      case 'nv-jour': { const D = st.D[cleBesoin()]; if (D && D.ok && D.parametres.livraison === v) { break; } Object.assign(st.nv, { date: v, tenir: '' }); nvOublie(); rendre(); R.besoin(); break; }
       case 'nv-ajout': st.nv.ajout = !st.nv.ajout; st.nv.cherche = ''; rendre(); { const c = st.el.querySelector(st.nv.ajout ? '#ach-nv-q' : '#ach-nv-plus'); if (c) { c.focus(); } } break;
       case 'nv-ajouter': {
         const D = st.D[cleBesoin()], l = D && D.lignes.find(x => x.id === +id); if (!l) { break; }

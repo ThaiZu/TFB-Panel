@@ -1147,37 +1147,35 @@ function achParametres(array $q): array
     return ['jours' => max(1, min(ACH_JOURS_MAX, $j ?: 7)), 'debut' => achDate($q['debut'] ?? '') ?? date('Y-m-d'), 'ventes' => max(ACH_VENTES[0], min(ACH_VENTES[1], $v ?: 100))];
 }
 
-/** `stock-minimum-items` d'un fournisseur pour une période : [données | null, réponse]. */
-function achMinimumItems(int $shop, int $fournisseur, array $p): array
+/** L'adresse de `stock-minimum-items` d'un fournisseur pour une période. */
+function achCheminBesoin(int $shop, int $fournisseur, array $p): string
 {
-    return achLire('/shops/' . $shop . '/material-suppliers/' . $fournisseur . '/stock-minimum-items?' . http_build_query([
-        'requisition_period_days' => $p['jours'], 'beginning_of_period' => $p['debut'], 'sales_forecast' => $p['ventes']]), 40);
+    return '/shops/' . $shop . '/material-suppliers/' . $fournisseur . '/stock-minimum-items?' . http_build_query([
+        'requisition_period_days' => $p['jours'], 'beginning_of_period' => $p['debut'], 'sales_forecast' => $p['ventes']]);
 }
 
 /** Le minimum par jour de chaque matière du magasin. */
-function achMinisJour(int $shop): array
+function achMinisJour(array $inv): array
 {
-    [$inv] = achInventaireBrut($shop);
     $minis = [];
-    foreach ($inv ?? [] as $i) { if ((int) ($i['id_material'] ?? 0) > 0) { $minis[(int) $i['id_material']] = (float) ($i['minimum_quantity_per_day'] ?? 0); } }
+    foreach ($inv as $i) { if ((int) ($i['id_material'] ?? 0) > 0) { $minis[(int) $i['id_material']] = (float) ($i['minimum_quantity_per_day'] ?? 0); } }
     return $minis;
 }
 
-/** Le besoin d'un fournisseur, relu dans TF Buddy, et quand le stock de chaque ligne a changé : [lignes | null, réponse]. */
-function achBesoinLu(int $shop, int $fournisseur, array $p): array
+/** Le besoin d'un fournisseur, relu dans TF Buddy, et quand le stock de chaque ligne a changé : [lignes | null, réponse, commandes]. Tout se lit de front ; `$route` : aussi les commandes du magasin. */
+function achBesoinLu(int $shop, int $fournisseur, array $p, bool $route = false): array
 {
-    [$d, $r] = achMinimumItems($shop, $fournisseur, $p);
-    if ($d === null) { return [null, $r]; }
-    [$inv] = achInventaireBrut($shop);
-    $S = array_column(array_map(achStockLigne(...), $inv ?? []), null, 'id');
+    $R = tfaLectures(['besoin' => achCheminBesoin($shop, $fournisseur, $p), 'stock' => '/shops/' . $shop . '/material-inventory'] + ($route ? ['commandes' => '/shops/' . $shop . '/orders?status=NEW,IN_TRANSIT'] : []), 40);
+    [$d, $r] = $R['besoin'];
+    if ($d === null) { return [null, $r, null]; }
+    $S = array_column(array_map(achStockLigne(...), achListe($R['stock'][0] ?? [])), null, 'id');
     $L = achBesoin(achListe($d), array_column($S, 'mini', 'id'), $p['jours']);
-    return [array_map(static fn ($l) => $l + ['modif' => $S[$l['id']]['modif'] ?? ''], $L), $r];
+    return [array_map(static fn ($l) => $l + ['modif' => $S[$l['id']]['modif'] ?? ''], $L), $r, $R['commandes'][0] ?? null];
 }
 
-/** Les commandes en route d'un fournisseur, avec leurs lignes ; null si TF Buddy ne les rend pas toutes. */
-function achEnRouteLu(int $shop, int $fournisseur, string $aujourdhui, string $tenir): ?array
+/** Les commandes en route d'un fournisseur parmi celles du magasin, avec leurs lignes ; null si TF Buddy ne les rend pas toutes. */
+function achEnRouteLu(?array $d, int $shop, int $fournisseur, string $aujourdhui, string $tenir): ?array
 {
-    [$d] = achLire('/shops/' . $shop . '/orders?status=NEW,IN_TRANSIT');
     if ($d === null) { return null; }
     $depuis = date('Y-m-d', strtotime($aujourdhui . ' -' . ACH_ROUTE_RETARD . ' days'));
     $O = array_filter(array_map(achCommande(...), achListe($d)), static fn ($o) => $o['id'] > 0 && $o['idFournisseur'] === $fournisseur
@@ -1215,9 +1213,9 @@ function ep_achats_besoin(int $shop): array
             foreach (achListe($o['materials'] ?? []) as $m) { if ((int) ($m['id_material'] ?? 0) > 0) { $prerempli[(int) $m['id_material']] = (float) ($m['qty_to_order'] ?? 0); } }
         }
     }
-    [$L, $r] = achBesoinLu($shop, $f, $p);
+    [$L, $r, $commandes] = achBesoinLu($shop, $f, $p, true);
     if ($L === null) { return achIllisible($r, 'le besoin de ce fournisseur'); }
-    $route = achEnRouteLu($shop, $f, $periode['debut'], $periode['tenir']);
+    $route = achEnRouteLu($commandes, $shop, $f, $periode['debut'], $periode['tenir']);
     foreach ($L as &$l) {
         $l['enRoute'] = $route[$l['id']] ?? 0;
         if ($prerempli !== null) { $l['propose'] = isset($prerempli[$l['id']]) && $prerempli[$l['id']] > 0 ? (int) ceil(round($prerempli[$l['id']] / $l['colis'], 6)) : 0; }
@@ -1235,9 +1233,10 @@ function ep_achats_consommation(int $shop): array
     $f = (int) ($_GET['fournisseur'] ?? 0);
     if ($f <= 0) { http_response_code(400); return ['error' => 'fournisseur manquant']; }
     @set_time_limit(60);
-    [$d, $r] = achMinimumItems($shop, $f, ['jours' => ACH_SEMAINES_JOURS, 'debut' => date('Y-m-d'), 'ventes' => 100]);
+    $R = tfaLectures(['besoin' => achCheminBesoin($shop, $f, ['jours' => ACH_SEMAINES_JOURS, 'debut' => date('Y-m-d'), 'ventes' => 100]), 'stock' => '/shops/' . $shop . '/material-inventory'], 40);
+    [$d, $r] = $R['besoin'];
     if ($d === null) { return achIllisible($r, 'la consommation des 6 dernières semaines'); }
-    return ['ok' => true, 'jours' => ACH_SEMAINES_JOURS, 'lignes' => achMinimums(achListe($d), achMinisJour($shop)), 'magasin' => tfaAvecMagasin()];
+    return ['ok' => true, 'jours' => ACH_SEMAINES_JOURS, 'lignes' => achMinimums(achListe($d), achMinisJour(achListe($R['stock'][0] ?? []))), 'magasin' => tfaAvecMagasin()];
 }
 
 /** Les mots d'un nom qui disent le produit : sans accents, tailles, poids ni conditionnement ; au singulier. */

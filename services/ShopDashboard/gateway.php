@@ -95,6 +95,18 @@ function tfaParallele(array $chemins, int $timeout = 25): array
     return array_map(static fn ($r) => $r['success'] ? $r['data'] : null, ShopDashboard::api()->getMany($chemins, $timeout, $parallel));
 }
 
+/** Several reads at once, each with what its code means: [key => [data | null, answer]], as tfaLire. */
+function tfaLectures(array $chemins, int $timeout = 25): array
+{
+    return array_map(static function (array $r): array {
+        $a = ['code' => (int) $r['code'], 'corps' => $r['data'], 'erreur' => null, 'compte' => 'magasin'];
+        $a += ['refus' => $a['code'] !== 0 && ($a['code'] < 200 || $a['code'] >= 300) && pclRefus($a['code'], $a['corps']), 'magasinExpire' => $a['code'] === 401];
+        // An answer cut on the way counts as no answer.
+        if (!$r['success'] && $a['code'] >= 200 && $a['code'] < 300) { $a['code'] = 0; }
+        return [$r['success'] ? $r['data'] : null, $a];
+    }, ShopDashboard::api()->getMany($chemins, $timeout));
+}
+
 /** The orders between two collection days: [list, read?, reason]. TF Buddy answers 404 NO_ORDERS… on a day without any. */
 function pcoLireCommandes(int $shop, string $du, string $au, int $timeout): array
 {
