@@ -42,9 +42,17 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await category.locator('option').allInnerTexts(), ['Toutes les catégories', 'Cookies', 'Entremets <b> & "190"', 'Fond à garnir', 'Granola'], 'Every category once, in the order of the list');
             equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'What TF Buddy proposes');
             const all = await amount();
+            const heads = () => page.locator('tr.ach-gr').allInnerTexts();
+            equal((await heads()).map(t => t.trim()), ['▾ Cookies 2', '▾ Entremets <b> & "190" 1', '▾ Fond à garnir 1'], 'A heading for each category');
+            await page.locator('tr.ach-gr').first().click();
+            equal([await rows(), await amount()], [[[4, 1], [5, 1]], all], 'A folded category hides its lines, the order stays whole');
+            await page.locator('tr.ach-gr').first().click();
+            await page.click('[data-act=nv-tout]');
+            equal(await rows(), [[1, 2], [2, 1], [3, 0], [4, 1], [5, 1], [6, 0]], 'A line added is in its own category');
+            await page.click('[data-act=nv-tout]');
 
             await category.selectOption('Entremets <b> & "190"');
-            equal(await rows(), [[4, 1]], 'One category');
+            equal([await rows(), await heads()], [[[4, 1]], []], 'One category, no heading to repeat it');
             equal(await amount(), all, 'The order stays whole');
             check((await page.locator('.ach-tot').first().innerText()).includes('4 lignes, toutes catégories'), 'The total says what it counts');
             await category.selectOption('Granola');
