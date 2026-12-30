@@ -26,11 +26,11 @@ function eqpRecopieCalcul(array $source, array $cible, array $equipe): array
     foreach ($source as $d => $L) {
         $t = date('Y-m-d', strtotime($d . ' +7 days'));
         foreach ($L as $s) {
-            $x = ['source' => $s['id'], 'employe' => $s['employe'], 'date' => $t, 'de' => $s['de'], 'a' => $s['a']];
+            $x = ['source' => $s['id'], 'employe' => $s['employe'], 'date' => $t, 'de' => $s['de'], 'a' => $s['a'], 'lendemain' => !empty($s['lendemain'])];
             $p = $equipe[$s['employe']] ?? null;
             if ($p === null) { $ecart[] = $x + ['motif' => 'plus dans l’équipe']; continue; }
             if (empty($p['actif'])) { $ecart[] = $x + ['motif' => 'désactivé']; continue; }
-            $de = eqpMinutes($s['de']); $a = eqpMinutes($s['a']); $motif = null;
+            $de = eqpMinutes($s['de']); $a = (int) ($s['fin'] ?? eqpMinutes($s['a'])); $motif = null;
             foreach ($pris[$t][$s['employe']] ?? [] as [$x0, $x1, $h0, $h1]) {
                 if ($x0 === $de && $x1 === $a) { $motif = 'déjà au planning'; break; }
                 if ($de < $x1 && $a > $x0) { $motif = 'chevauche ' . $h0 . '–' . $h1; break; }
@@ -146,10 +146,13 @@ function wr_equipe_semaine_creer(): array
         if (!is_string($d) || !in_array($d, $jours, true)) { return eqpErreur(422, $n . ' : le jour n’est pas dans la semaine du ' . $du); }
         if (!is_string($de) || !is_string($fin) || !preg_match($hh, $de) || !preg_match($hh, $fin)) { return eqpErreur(422, $n . ' : des heures HH:MM'); }
         $m0 = eqpMinutes($de); $m1 = eqpMinutes($fin);
-        if ($m1 <= $m0 || $m1 - $m0 > 16 * 60) { return eqpErreur(422, $n . ' : la fin vient après le début, 16 h au plus'); }
-        $ch = eqpChevauche($C[$d], $emp, $m0, $m1);
+        // Une fin avant son début passe minuit : le service appartient au jour où il commence.
+        $f1 = $m1 > $m0 ? $m1 : $m1 + 24 * 60;
+        if ($m1 === $m0 || $f1 - $m0 > 16 * 60) { return eqpErreur(422, $n . ' : la fin vient après le début, 16 h au plus'); }
+        if ($f1 > 24 * 60 && $f1 - $m0 > EQP_NUIT_MAX) { return eqpErreur(422, $n . ' : un service de nuit ne peut pas dépasser 12 h'); }
+        $ch = eqpChevauche($C[$d], $emp, $m0, $f1);
         if ($ch !== null) { return eqpErreur(409, $n . ' : ' . $equipe[$emp]['nom'] . ' est déjà au planning le ' . $d . ' de ' . $ch['de'] . ' à ' . $ch['a'], ['motif' => 'chevauche']); }
-        $C[$d][] = ['id' => 0, 'employe' => $emp, 'de' => $de, 'a' => $fin, 'nom' => $equipe[$emp]['nom']];
+        $C[$d][] = ['id' => 0, 'employe' => $emp, 'de' => $de, 'a' => $fin, 'fin' => $f1, 'nom' => $equipe[$emp]['nom']];
         $a[] = ['employe' => $emp, 'date' => $d, 'de' => $de, 'a' => $fin, 'nom' => $equipe[$emp]['nom']];
     }
     return eqpCreerServices($shop, $a, $du);

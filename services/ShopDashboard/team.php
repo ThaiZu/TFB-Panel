@@ -269,6 +269,19 @@ function eqpHeurePanel(int|string $h): string
     return $m >= 24 * 60 ? '23:59:59' : sprintf('%02d:%02d:00', intdiv($m, 60), $m % 60);
 }
 
+/** « du 29/12 » quand un service chevauché est d'un autre jour que celui qu'on écrit, rien sinon. */
+function eqpQuandService(array $s): string
+{
+    return isset($s['jour']) ? 'du ' . date('d/m', (int) strtotime((string) $s['jour'])) . ' ' : '';
+}
+
+/** Quand un service finit vraiment, « AAAA-MM-JJ HH:MM » : une nuit finit le lendemain. */
+function eqpFinQuand(string $date, array $s): string
+{
+    $fin = (int) ($s['fin'] ?? eqpMinutes($s['a']));
+    return ($fin > 24 * 60 ? date('Y-m-d', strtotime($date . ' +1 day')) : $date) . ' ' . eqpHeureHorloge($fin);
+}
+
 /** Des minutes depuis le début du jour → l'heure d'horloge « HH:MM » : 1800 → « 06:00 », 1440 → « 24:00 » (minuit du soir). */
 function eqpHeureHorloge(int $m): string
 {
@@ -298,7 +311,8 @@ function eqpServices(mixed $rep, int $shop, string $date): array
         $de = eqpMinutes((string) ($r['start_hour'] ?? '')); $a = eqpMinutes((string) ($r['end_hour'] ?? ''));
         if ($de === null || $a === null || $a === $de || $de >= 24 * 60) { continue; }   // ni service vide, ni début après minuit
         $fin = $a > $de ? $a : $a + 24 * 60;
-        if ($fin - $de > EQP_NUIT_MAX) { continue; }                  // plus long qu'une nuit : la fin est fautive
+        // Le plafond ne vise que les nuits : une longue journée qui ne passe pas minuit n'a jamais été bornée.
+        if ($fin > 24 * 60 && $fin - $de > EQP_NUIT_MAX) { continue; }
         $out[] = ['id' => (int) ($r['id_schedule'] ?? $r['id'] ?? 0), 'employe' => (int) ($r['id_employee'] ?? 0),
             'de' => eqpHeureHorloge($de), 'a' => eqpHeureHorloge($fin), 'lendemain' => $fin > 24 * 60, 'fin' => $fin,
             'nom' => trim((string) ($r['display_name'] ?? '')) ?: trim((string) ($r['name'] ?? '') . ' ' . (string) ($r['surname'] ?? ''))];
@@ -471,11 +485,11 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         $reports = [];
         foreach ($svPrec ?? [] as $s) {
             if ($s['fin'] <= 24 * 60) { continue; }
-            $reports[] = ['employe' => $s['employe'], 'de' => eqpMinutes($s['de']) - 24 * 60, 'a' => $s['a'], 'fin' => $s['fin'] - 24 * 60, 'source' => $datePrec];
+            $reports[] = ['employe' => $s['employe'], 'de' => eqpMinutes($s['de']) - 24 * 60, 'a' => $s['a'], 'fin' => $s['fin'] - 24 * 60, 'source' => $datePrec, 'nom' => $s['nom']];
         }
         $svPrec = is_array($rep) ? $sv : null; $datePrec = $j;
         // Une personne au planning que la liste ne connaît pas (désactivée depuis) garde son nom.
-        foreach ($sv as $s) {
+        foreach (array_merge($sv, $reports) as $s) {
             if ($s['employe'] > 0 && !isset($equipe[$s['employe']])) {
                 $equipe[$s['employe']] = ['id' => $s['employe'], 'nom' => $s['nom'] ?: 'Employé ' . $s['employe'], 'fonctions' => [], 'postes' => [],
                     'actif' => $secours !== null, 'taux' => null, 'contrat' => null, 'franchise' => false, 'secteurs' => []];
@@ -483,11 +497,12 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         }
         [$ca, $caSrc] = eqpCaDuJour($shop, $j, $auj, $caCaisse[$j] ?? null, $obj['jours'][$j] ?? null);
         $out[] = ['date' => $j, 'objectif' => $obj['jours'][$j] ?? null, 'ca' => $ca, 'caSource' => $caSrc, 'caEnCours' => $j === $auj ? ($caCaisse[$j] ?? null) : null,
-            'lu' => is_array($rep), 'services' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1]), $sv), 'reports' => $reports, 'absences' => $abs[$j] ?? []];
+            'lu' => is_array($rep), 'services' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1]), $sv),
+            'reports' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1]), $reports), 'absences' => $abs[$j] ?? []];
     }
     // Les inactifs ne restent que s'ils ont un service sur l'étendue.
     $auPlanning = [];
-    foreach ($out as $j) { foreach ($j['services'] as $s) { $auPlanning[$s['employe']] = true; } }
+    foreach ($out as $j) { foreach (array_merge($j['services'], $j['reports']) as $s) { $auPlanning[$s['employe']] = true; } }
     $equipe = array_filter($equipe, static fn ($e) => $e['actif'] || isset($auPlanning[$e['id']]));
     uasort($equipe, static fn ($a, $b) => strnatcasecmp($a['nom'], $b['nom']));
     if ($secours !== null && $equipe === []) { return eqpErreur(502, 'TF Buddy n’a pas rendu les employés (' . $secours . ')'); }
@@ -649,7 +664,7 @@ function eqpServiceCadre(array $b, bool $heures, bool $creer = false): array
         if ($de === null || $a === null || $a === $de || $de >= 24 * 60 || $a > 24 * 60) { return [eqpErreur(422, 'heures : de et a en HH:MM, le début avant minuit, la fin différente du début'), null]; }
         // Une fin avant son début passe minuit : le service appartient au jour où il commence.
         $fin = $a > $de ? $a : $a + 24 * 60;
-        if ($fin - $de > EQP_NUIT_MAX) { return [eqpErreur(422, 'heures : un service ne peut pas dépasser 12 h', ['motif' => 'duree']), null]; }
+        if ($fin > 24 * 60 && $fin - $de > EQP_NUIT_MAX) { return [eqpErreur(422, 'heures : un service de nuit ne peut pas dépasser 12 h', ['motif' => 'duree']), null]; }
         if ($de % 5 || $a % 5) { return [eqpErreur(422, 'heures : par pas de 5 minutes'), null]; }
     }
     if (($x = eqpBonMagasin($shop, 'les écritures du planning')) !== null) { return [$x, null]; }
@@ -714,7 +729,7 @@ function wr_equipe_service_creer(): array
     $p = $c['equipe'][$emp] ?? null;
     if ($p === null) { return eqpErreur(404, 'cette personne n’est pas de l’équipe du magasin'); }
     if (!$p['actif']) { return eqpErreur(422, 'cette personne est désactivée'); }
-    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $emp, $c['de'], $c['fin'])) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
+    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $emp, $c['de'], $c['fin'])) !== null) { return eqpErreur(422, 'chevauche son service ' . eqpQuandService($x) . 'de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
     $h = static fn (int $m) => eqpHeurePanel($m);
     $r = eqpEcrire('POST', '/schedule', ['id_employee' => $emp, 'work_date' => $c['date'], 'start_hour' => $h($c['de']), 'end_hour' => $h($c['a'])]);
     return eqpServiceRendu($r, 'le service', $c, 'Service ajouté : ' . $p['nom'] . ', ' . $c['date'] . ' ' . substr($h($c['de']), 0, 5) . '–' . substr($h($c['a']), 0, 5));
@@ -730,7 +745,7 @@ function wr_equipe_service_modifier(): array
     $s = null;
     foreach ($c['services'] as $x) { if ($x['id'] === $id && $id > 0) { $s = $x; break; } }
     if ($s === null) { return eqpErreur(404, 'ce service n’est pas au planning du magasin ce jour-là', ['motif' => 'service_inconnu']); }
-    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $s['employe'], $c['de'], $c['fin'], $id)) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
+    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $s['employe'], $c['de'], $c['fin'], $id)) !== null) { return eqpErreur(422, 'chevauche son service ' . eqpQuandService($x) . 'de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
     $h = static fn (int $m) => eqpHeurePanel($m);
     $r = eqpEcrire('PATCH', '/schedule/' . $id, ['start_hour' => $h($c['de']), 'end_hour' => $h($c['a'])]);
     $nom = ($c['equipe'][$s['employe']]['nom'] ?? null) ?: 'Employé ' . $s['employe'];

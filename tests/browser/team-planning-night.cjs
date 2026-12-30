@@ -17,7 +17,7 @@ const planning = du => ({ shop: 3, du, au: du, aujourdhui: JOUR, maintenant: '10
         // Nina commence à 22:00 et finit à 06:00 : huit heures sur ce jour-ci.
         services: [{ id: 1, employe: 7, de: '22:00', a: '06:00', lendemain: true, fin: 1800 }, { id: 2, employe: 8, de: '09:00', a: '17:00', lendemain: false, fin: 1020 }],
         // La veille, quelqu'un d'autre a fait la nuit : elle déborde sur ce jour sans lui appartenir.
-        reports: [{ employe: 8, de: -120, a: '05:00', fin: 300, source: VEILLE }] }] });
+        reports: [{ employe: 8, de: -120, a: '07:00', fin: 420, source: VEILLE }] }] });
 const css = ['css/bootstrap.css', 'css/franchise-ui/tokens.css', 'css/franchise-ui/ui.css', 'css/franchise-ui/dashboard-shell.css', 'css/shop-dashboard/dashboard.css', 'css/shop-dashboard/panel.css'];
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css.map(f => `<link rel="stylesheet" href="/panel/assets/${f}">`).join('')}
 <style>body{margin:0;padding:24px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><main><div id="sd"></div></main>
@@ -63,7 +63,13 @@ const plain = s => s.replace(/[\s\u202f\u00a0]+/g, ' ').trim();
             const rep = page.locator('.eqp-bar.rep');
             equal(await rep.count(), 1, 'Un report, celui de la veille');
             check((await rep.getAttribute('title')).includes('la veille'), 'Le report dit d’où il vient : ' + await rep.getAttribute('title'));
+            check((await rep.getAttribute('title')).startsWith('22:00–07:00'), 'Le report garde ses heures d’horloge');
             equal(await rep.getAttribute('data-eqp-bar'), null, 'Le report ne s’ouvre pas');
+
+            // Quelqu'un au comptoir par le report : le comptoir n'est pas dit vide à cette heure-là.
+            const alertes = plain(await page.locator('#sd').innerText());
+            check(!/Comptoir vide de 6 h/.test(alertes), 'Le comptoir n’est pas dit vide quand le report de la veille le tient');
+            check(/Comptoir vide de 7 h à 9 h/.test(alertes), 'Il est dit vide à partir de la fin du report : ' + (/Comptoir vide[^·\n]*/.exec(alertes) || [''])[0]);
 
             // L'axe va de 22 h à 06 h, sans heure impossible.
             const axe = await page.locator('.eqp-axe .eqp-t').allInnerTexts();

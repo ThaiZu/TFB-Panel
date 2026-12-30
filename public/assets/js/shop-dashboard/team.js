@@ -144,14 +144,15 @@
     const coutAbs = abs.reduce((x, y) => x + y.cout, 0), hAbs = abs.reduce((x, y) => x + (y.part > 0 ? y.h : 0), 0);
     cout += coutAbs;
     const ouv = (P.ouvertures || {})[wd(J.date)] || null;
+    // Les nuits de la veille qui débordent sur ce jour : montrées et présentes sur les linéaires, jamais comptées en heures.
+    const reports = (J.reports || []).map(r => ({ employe: r.employe, de: r.de, a: r.fin, source: r.source }));
     const lin = lineaires(P).map(l => {
-      const cv = sv.filter(s => l.f(persSv(eq, s))).map(s => [s.de, s.a]);
-      return Object.assign({}, l, { cv: fusion(cv), n: new Set(sv.filter(s => l.f(persSv(eq, s))).map(s => s.employe)).size,
+      const sL = sv.filter(s => l.f(persSv(eq, s))), rL = reports.filter(r => l.f(eq.get(r.employe) || {}));
+      const cv = sL.map(s => [s.de, s.a]).concat(rL.map(r => [r.de, r.a]));
+      return Object.assign({}, l, { cv: fusion(cv), n: new Set([...sL.map(s => s.employe), ...rL.map(r => r.employe)]).size,
         trous: l.comptoir && ouv && cv.length ? trous(cv, ouv[0], ouv[1]) : [], vide: !cv.length });
     });
     const base = J.ca > 0 ? J.ca : J.objectif;
-    // Les nuits de la veille qui débordent sur ce jour : montrées, jamais comptées.
-    const reports = (J.reports || []).map(r => ({ employe: r.employe, de: r.de, a: r.fin, source: r.source }));
     return { sv, eq, h, cout, sansTaux, ouv, lin, reports, objectif: base, prevu: J.objectif, caSource: J.ca > 0 ? J.caSource : (J.objectif ? 'prevu' : null), pct: base ? cout / base * 100 : null,
       presents: new Set(sv.map(s => s.employe)).size, abs, coutAbs, hAbs, hP, nAbs: new Set(abs.map(x => x.employe)).size, pctSans: base && coutAbs ? (cout - coutAbs) / base * 100 : null };
   }
@@ -217,7 +218,7 @@
     const e = R.employes.find(x => x.id === st.sel);
     if (!e) { return '<aside class="card eqp-fiche"><p class="eqp-note">Choisissez une personne dans le tableau.</p></aside>'; }
     const prods = e.secteurs.flatMap(id => (sec.get(id) || { produits: [] }).produits);
-    const semaine = st.PS && st.PS.du === lundiDe(AUJ) ? st.PS.jours.reduce((a, j) => { j.services.filter(s => s.employe === e.id).forEach(s => { a.h += (mn(s.a) - mn(s.de)) / 60; a.n++; }); return a; }, { h: 0, n: 0 }) : null;
+    const semaine = st.PS && st.PS.du === lundiDe(AUJ) ? st.PS.jours.reduce((a, j) => { j.services.filter(s => s.employe === e.id).forEach(s => { a.h += (svFin(s) - mn(s.de)) / 60; a.n++; }); return a; }, { h: 0, n: 0 }) : null;
     return `<aside class="card eqp-fiche" aria-label="Responsabilités ${esc(deNom(e.nom))}">
       <div class="eqp-fiche-tete"><span class="eqp-av">${esc(ini(e.nom))}</span><div><div class="nm">${esc(e.nom)}</div><span class="sub">${esc((e.fonctions || []).join(', ') || '—')}</span></div></div>
       <h3>Son périmètre</h3>
@@ -687,7 +688,8 @@
   /** L'espace d'une ligne entre ses voisines (ou d'un point `q` entre les lignes), dans [H0, H1] : un quart d'heure reste
    *  entre deux lignes (deux lignes qui se touchent ont leurs bords l'un sur l'autre, et ne font pas une coupure) ; une
    *  ligne déjà plus près de sa voisine au planning garde sa place. */
-  const lignesBornes = (L, l, q, H0, H1) => { const A = L.filter(x => x !== l), d = l ? l.de : q, f = l ? l.a : q, lo = Math.max(H0, ...A.filter(x => x.a <= d).map(x => x.a + 15)), hi = Math.min(H1, ...A.filter(x => x.de >= f).map(x => x.de - 15)); return l ? [Math.min(lo, l.de), Math.max(hi, l.a)] : [lo, hi]; };
+  // La fin d'une ligne ne va jamais au-delà de douze heures après son début : le serveur refuserait le service.
+  const lignesBornes = (L, l, q, H0, H1) => { const A = L.filter(x => x !== l), d = l ? l.de : q, f = l ? l.a : q, lo = Math.max(H0, ...A.filter(x => x.a <= d).map(x => x.a + 15)), hi = Math.min(H1, (l ? l.de : q) + NUIT_MAX, ...A.filter(x => x.de >= f).map(x => x.de - 15)); return l ? [Math.min(lo, l.de), Math.max(hi, l.a)] : [lo, hi]; };
   const lignesH = L => L.reduce((x, l) => x + l.a - l.de, 0) / 60;
   const lignesTxt = L => lignesTri(L).map(l => hh(l.de) + '–' + hh(l.a) + (l.a > 24 * 60 ? ' (lendemain)' : '')).join(' + ');
   /** Ce qui change par rapport au planning lu (`sv` : les services du jour). `prop` : compter aussi le créneau proposé. */
@@ -1399,7 +1401,7 @@
   }
   /** Les services que la base propose : {k, employe, date, de, a} (minutes). */
   function asBase(A) {
-    if (A.base === 'recopie' && A.R) { return A.R.propositions.map(p => ({ k: 'r' + p.source, employe: p.employe, date: p.date, de: mn(p.de), a: mn(p.a) })); }
+    if (A.base === 'recopie' && A.R) { return A.R.propositions.map(p => ({ k: 'r' + p.source, employe: p.employe, date: p.date, de: mn(p.de), a: mn(p.a) + (p.lendemain ? 1440 : 0) })); }
     return [];
   }
   /** Ce que l'assistant ajuste après « qui adapter » : la base sans les absents ni les « à revoir ». */
@@ -1413,7 +1415,7 @@
     }).filter(p => p.a > p.de), L);
   }
   /** Un jour du planning lu, avec les services de l'assistant en plus. */
-  const asJour = (J, L) => Object.assign({}, J, { _abs: null, services: [...(J.services || []), ...L.filter(p => p.date === J.date).map(p => ({ id: 'as' + p.k, employe: p.employe, de: hh(p.de), a: hh(p.a) }))] });
+  const asJour = (J, L) => Object.assign({}, J, { _abs: null, services: [...(J.services || []), ...L.filter(p => p.date === J.date).map(p => ({ id: 'as' + p.k, employe: p.employe, de: hh(p.de), a: hh(p.a), lendemain: p.a > 24 * 60, fin: p.a }))] });
   /** Le bilan de la semaine : heures, coût, CA (la base des % de chaque jour), budget à la cible, heures de trop. */
   function asBilan(P, L) {
     const CJ = P.jours.map(J => calculJour(P, asJour(J, L), null)), S = f => CJ.reduce((x, c) => x + f(c), 0);
