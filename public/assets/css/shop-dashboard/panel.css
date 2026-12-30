@@ -1030,3 +1030,4 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-b{display: flex; gap: 16px; margin: 0 0 6px;}
 #sd .pdt-ix-c > td{background: var(--table-head); font-weight: 600; border-top: 1px solid var(--line);}
 #sd .pdt-ix-c .sub{display: inline; margin-left: 8px; font-weight: 400; color: var(--muted);}
+#sd .pdt-ix-avis{margin: 0 0 8px; border-color: var(--stop); background: var(--stop-soft);}
