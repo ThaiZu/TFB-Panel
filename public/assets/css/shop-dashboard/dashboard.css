@@ -3097,8 +3097,6 @@
 #sd .ach-tel .ach-saisie{width: 64px; padding: 5px 7px;}
 #sd .ach-tel .ach-fin .ach-aide{flex-basis: 100%;}
 @media (max-width: 900px){#sd .ach-2col{grid-template-columns: 1fr;}#sd .ach-q{width: 100%;}#sd .ach-outils{width: 100%;}}
-#sd .ach-suivi p{margin: 0 0 6px; font-size: 12.5px;}
-#sd .ach-suivi table.ach-mini{margin: 6px 0 8px;}
 #sd .ach-codes{display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0;}
 #sd .ach-code{display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px 2px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums;}
 #sd .ach-code button{display: inline-flex; width: 18px; height: 18px; padding: 2px; border: 0; background: none; color: var(--muted); cursor: pointer;}
@@ -3132,6 +3130,74 @@
 #sd .ach-ao-date{max-width: 180px;}
 #sd .ach-ao-lu{max-width: 760px; margin: 6px 0 16px; padding: 14px 16px; white-space: pre-wrap; font: inherit; font-size: 13px; line-height: 1.5; color: var(--muted-2); border: 1px solid var(--line); border-radius: 8px;}
 #sd .ach-clic{cursor: pointer;}
+/* Supplier orders: the list, and the followed order beside it (under it when there is no room for both) */
+#sd .ach-duo{container-type: inline-size;}
+#sd .ach-duo-g{display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start;}
+#sd .ach-duo-l{display: grid; gap: 14px; min-width: 0;}
+#sd .ach-grp{display: grid; gap: 8px; min-width: 0;}
+#sd .ach-grp h2{margin: 4px 0 0; font-size: 13px; line-height: 1.4;}
+#sd .ach-cmds{table-layout: fixed;}
+#sd .ach-cmds td.num{white-space: nowrap;}
+#sd .ach-cmds :is(.ach-c-le,.ach-c-date){width: 15%;}
+#sd .ach-cmds .ach-c-suivi{width: 24%;}
+#sd .ach-cmds .ach-c-n{width: 9%;}
+#sd .ach-cmds .ach-c-val{width: 15%;}
+#sd .ach-duo-g.is-ouvert .ach-cmds :is(.ach-c-date,.ach-c-val){width: 21%;}
+#sd .ach-duo-g.is-ouvert .ach-cmds .ach-c-suivi{width: 28%;}
+#sd .ach-cmds .ach-clic:hover td{background: var(--table-head);}
+#sd .ach-cmds .ach-clic.is-on td{background: rgba(141, 29, 44, 0.07);}
+#sd .ach-go{padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;}
+#sd .ach td.ach-va,#sd .ach th.ach-va{width: 30px; padding-left: 0; color: var(--muted);}
+#sd .ach-va svg{display: block; width: 14px; height: 14px;}
+#sd .ach-pan{display: grid; min-width: 0; margin-top: 4px; padding: 0; scroll-margin-top: 12px; outline: none;}
+#sd .ach-pan .sub{display: block; margin-top: 2px; font-size: 11px; color: var(--muted);}
+#sd .ach-pan h2{margin: 0; font-size: 17px; line-height: 1.3;}
+#sd .ach-pan h3{display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 24px; margin: 0 0 4px; font-size: 13px;}
+#sd .ach-pan-t{display: flex; align-items: flex-start; gap: 12px; padding: 16px 16px 0 18px;}
+#sd .ach-pan-t > div:first-child{flex: 1; min-width: 0; overflow-wrap: anywhere;}
+#sd .ach-pan-t svg{width: 14px; height: 14px;}
+#sd .ach-pan-v{font-size: 17px; line-height: 1.3; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums;}
+#sd .ach-etapes{display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 18px; list-style: none; font-size: 11.5px;}
+#sd .ach-etapes li{color: var(--muted);}
+#sd .ach-etapes li::before{content: ""; display: block; height: 6px; margin-bottom: 8px; border-radius: 2px; background: var(--line);}
+#sd .ach-etapes .ach-fait,#sd .ach-etapes .ach-la{color: var(--ink);}
+#sd .ach-etapes .ach-fait::before{background: var(--green);}
+#sd .ach-etapes .ach-la::before{background: var(--ink);}
+#sd .ach-etapes .ach-tard{color: var(--stop);}
+#sd .ach-etapes .ach-tard::before{background: var(--stop);}
+#sd .ach-pan-c{min-height: 0;}
+#sd .ach-pan-c > p{margin: 0; padding: 0 18px 14px;}
+#sd .ach-bloc{padding: 12px 18px 8px; border-top: 1px solid var(--line);}
+#sd .ach-art{display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 6px 0; border-top: 1px solid var(--row-line); font-variant-numeric: tabular-nums;}
+#sd h3 + .ach-art,#sd .ach-rcl > :first-child{border-top: 0;}
+#sd .ach-art > span:first-of-type{flex: 1; min-width: 0; overflow-wrap: anywhere;}
+#sd label.ach-art{cursor: pointer;}
+#sd .ach-art input[type="checkbox"]{width: 16px; height: 16px; margin: 0; accent-color: var(--accent);}
+#sd .ach-art .ach-ec{width: 42px; text-align: right;}
+#sd .ach-art .sub{display: block; margin-top: 2px; font-size: 11px; color: var(--muted);}
+#sd .ach-art .sub.ach-ko{color: var(--stop);}
+#sd .ach-gris{color: var(--muted);}
+#sd .ach-docs{display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px;}
+#sd .ach-pan-a{display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; padding: 14px 18px; border-top: 1px solid var(--line);}
+#sd .ach-pan-a .btn{padding-inline: 8px;}
+#sd .ach-msg:has(.btn){display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; padding: 7px 8px 7px 12px;}
+#sd .ach-rcl{max-height: 34vh; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;}
+#sd .ach-fen .ach-f{margin: 0;}
+@container (min-width: 980px){
+#sd .ach-duo-g.is-ouvert{grid-template-columns: minmax(0, 1.4fr) minmax(420px, 1fr);}
+#sd .ach-pan{position: sticky; top: 12px; grid-template-rows: auto auto minmax(0, 1fr) auto; max-height: max(420px, calc(100vh - 200px));}
+#sd .ach-pan-c{overflow: auto; overscroll-behavior: contain;}
+}
+@container (max-width: 560px){
+#sd .ach-cmds :is(th,td){padding-inline: 8px !important;}
+#sd .ach-pan-a{grid-auto-flow: row;}
+#sd .ach-etapes{gap: 4px; padding-inline: 12px; font-size: 10px; letter-spacing: -0.02em;}
+#sd .ach-etapes .sub{font-size: 10px;}
+#sd .ach-cmds :is(.ach-va,.ach-c-le,.ach-c-n){display: none;}
+#sd .ach-cmds .ach-c-date{width: 19% !important;}
+#sd .ach-cmds .ach-c-suivi{width: 26% !important;}
+#sd .ach-cmds .ach-c-val{width: 27% !important;}
+}
 /* panel/public/dashboard/production-tfb.css */
 #sd .ptf-module{display: block;}
 #sd .ptf-barre{display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 10px;}
