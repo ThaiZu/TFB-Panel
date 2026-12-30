@@ -35,7 +35,7 @@
     R: null, Rerr: null, sel: null, q: '', secteur: '', tousProduits: false, mod: null,
     PJ: null, PS: null, PM: null, Perr: null, vue: 'tableau', ouvrir: null, jour: AUJ, lundi: lundiDe(AUJ), mois: moisDe(AUJ), edit: null, edSection: null, glisse: null,
     pdf: null, flash: null, occupe: false, fp: null, as: null, des: null, desOuv: false,
-    L: null, Lerr: null, rv: 'carte', lStatut: 'actives', lTri: 'nom', lSens: 1 };
+    L: null, Lerr: null, rv: 'carte', semTri: 'section', lStatut: 'actives', lTri: 'nom', lSens: 1 };
 
   /* ── L'API ──────────────────────────────────────────────────────────────────────────────────────────────────── */
   const json = r => r.json().catch(() => ({})).then(j => (r.ok ? j : Promise.reject(Object.assign(new Error((j && j.error) || ('HTTP ' + r.status)), { j, code: r.status }))));
@@ -325,7 +325,7 @@
     if (st.Perr && !P) { return barre + `<div class="eqp-err">Impossible de lire le planning : ${esc(st.Perr)}. <button type="button" class="linklike" data-eqp-relire="1">Réessayer</button></div>`; }
     if (!P || P.du !== (st.vue === 'jour' ? st.jour : st.vue === 'mois' ? st.mois : st.lundi)) { return barre + '<div class="eqp-attente">Lecture du planning…</div>'; }
     const non = (P.nonLus || []).length ? `<div class="eqp-err">TF Buddy n’a pas rendu le planning de ${P.nonLus.map(court).join(', ')} : ces jours sont vides ici, pas dans TF Buddy.</div>` : '';
-    const secours = P.equipeSecours ? `<div class="eqp-err" role="status">TF Buddy ne rend pas la liste des employés (${esc(P.equipeSecours)}). Le planning reste utilisable avec les personnes planifiées récemment ; les coûts affichent 0 €, le budget et les postes ne sont pas disponibles.</div>` : '';
+    const secours = P.equipeSecours ? `<div class="eqp-err" role="status">TF Buddy ne rend pas la liste des employés (${esc(P.equipeSecours)}). Le planning reste utilisable avec les personnes planifiées récemment ; les coûts, le budget et les postes ne sont pas disponibles.</div>` : '';
     return barre + secours + non + (st.vue === 'jour' ? rendJour(P) : st.vue === 'mois' ? rendMois(P) : rendTableau(P));
   }
   function rendPdf() {
@@ -432,11 +432,11 @@
     const o = (P.ouvertures || {})[wd(st.jour)]; if (o) { a = Math.min(a, Math.floor(o[0] / 60) * 60); b = Math.max(b, Math.ceil(o[1] / 60) * 60); }
     return [a, Math.min(24 * 60, b)];
   }
-  function groupes(P, eq) {
+  function groupes(P, eq, nomDe) {
     const g = new Map(), sect = new Map((P.secteurs || []).map(s => [s.id, s.nom]));
     const ordre = [...(P.secteurs || []).map(s => s.nom), 'Comptoir'];
     (P.employes || []).forEach(e => {
-      const nom = (e.secteurs || []).length ? (sect.get(e.secteurs[0]) || 'Secteur ' + e.secteurs[0]) : comptoir(e) ? 'Comptoir' : (e.postes || []).length ? e.postes[0].nom : 'Sans poste';
+      const nom = nomDe ? nomDe(e) : (e.secteurs || []).length ? (sect.get(e.secteurs[0]) || 'Secteur ' + e.secteurs[0]) : comptoir(e) ? 'Comptoir' : (e.postes || []).length ? e.postes[0].nom : 'Sans poste';
       if (!g.has(nom)) { g.set(nom, []); }
       g.get(nom).push(e);
     });
@@ -528,6 +528,18 @@
   }
 
   /* — Vue Semaine — */
+  /** Un coût : rien pour le franchisé (il ne coûte pas d'heures), un tiret quand le taux manque (ce n'est pas zéro). */
+  const coutTxt = (c, sansTaux) => c || !sansTaux ? fE(c) : '—';
+  const coutSv = (e, h) => e.franchise && !(e.taux > 0) ? '' : `<span class="eqp-sv-e"${e.taux == null ? ' title="taux horaire inconnu"' : ''}>${coutTxt(h * (e.taux || 0), e.taux == null)}</span>`;
+  /** Ce qu'une personne pèse un jour : ses services et ses absences payées (heures, coût, heures sans taux). */
+  const poidsJour = (C, e) => {
+    const r = { h: 0, c: 0, sans: 0 }, t = e.taux == null && !e.franchise;
+    C.sv.forEach(s => { if (s.employe === e.id) { const d = (s.a - s.de) / 60; r.h += d; r.c += d * (e.taux || 0); if (t) { r.sans += d; } } });
+    // Une absence payée : ses heures et son coût restent sur sa ligne (elle est payée), pas dans la présence du jour.
+    C.abs.forEach(x => { if (x.employe === e.id && x.abs.payee) { r.h += x.h; r.c += x.cout; if (t && x.part > 0) { r.sans += x.h; } } });
+    return r;
+  };
+  const poidsSomme = L => L.reduce((a, x) => ({ h: a.h + x.h, c: a.c + x.c, sans: a.sans + x.sans }), { h: 0, c: 0, sans: 0 });
   function rendTableau(P) {
     const eq = equipeDe(P), CJ = P.jours.map(J => calculJour(P, J, null));
     const h = CJ.reduce((a, c) => a + c.h, 0), cout = CJ.reduce((a, c) => a + c.cout, 0), ca = CJ.reduce((a, c) => a + (c.objectif || 0), 0);
@@ -538,19 +550,25 @@
     const X = m => ((Math.min(H1, Math.max(H0, m)) - H0) / (H1 - H0) * 100).toFixed(2) + '%', W = (a, b) => ((Math.min(H1, b) - Math.max(H0, a)) / (H1 - H0) * 100).toFixed(2) + '%';
     const ouv = i => { const o = CJ[i].ouv; return o ? `<span class="eqp-ouv" style="left:${X(o[0])};width:${W(o[0], o[1])}"></span>` : ''; };
     const zone = e => (e.secteurs || []).length ? secteurNom(P, e.secteurs[0]) : ((e.postes || [])[0] || {}).nom || 'sans poste';
-    const lignes = (P.employes || []).filter(e => e.actif !== false || CJ.some(c => c.sv.some(s => s.employe === e.id) || c.abs.some(x => x.employe === e.id))).map(e => {
-      let hp = 0, cp = 0;
+    const visible = e => e.actif !== false || CJ.some(c => c.sv.some(s => s.employe === e.id) || c.abs.some(x => x.employe === e.id));
+    const ligne = e => {
+      const T = poidsSomme(CJ.map(C => poidsJour(C, e)));
       const cells = CJ.map((C, i) => {
         const L = C.sv.filter(s => s.employe === e.id), Ab = C.abs.filter(x => x.employe === e.id), d = P.jours[i].date;
-        L.forEach(s => { hp += (s.a - s.de) / 60; cp += (s.a - s.de) / 60 * (e.taux || 0); });
-        // Une absence payée : ses heures et son coût restent sur sa ligne (elle est payée), pas dans la présence du jour.
-        Ab.forEach(x => { if (x.abs.payee) { hp += x.h; cp += x.cout; } });
         const ouvert = st.edit && st.edit.mode === 'modal' && st.edit.date === d && (st.edit.employe === e.id);
-        const html = Ab.map(x => absBouton(P, x, d, ouv(i), X, W)).join('') + L.map(s => `<button type="button" class="eqp-sv${s.remplace ? ' rp' : ''}${st.edit && st.edit.id === s.id ? ' on' : ''}" data-eqp-svc="${s.id}" title="Ouvrir le service">${hh(s.de)}–${hh(s.a)}<small>${esc(zone(e))}</small>${s.remplace ? `<span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.remplace.employe))}</span>` : ''}<span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`).join('');
+        const html = Ab.map(x => absBouton(P, x, d, ouv(i), X, W, e)).join('') + L.map(s => `<button type="button" class="eqp-sv${s.remplace ? ' rp' : ''}${st.edit && st.edit.id === s.id ? ' on' : ''}" data-eqp-svc="${s.id}" title="Ouvrir le service"><span class="eqp-sv-h"><span>${hh(s.de)}–${hh(s.a)}</span>${coutSv(e, (s.a - s.de) / 60)}</span><small>${esc(zone(e))}</small>${s.remplace ? `<span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.remplace.employe))}</span>` : ''}<span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`).join('');
         return `<td class="eqp-c${d === P.aujourdhui ? ' auj' : ''}${ouvert ? ' on' : ''}${e.actif === false ? '' : ' cliquable'}" data-eqp-cell="${d}" data-emp="${e.id}">${html || `<span class="eqp-tiret">—</span>${e.actif === false ? '' : '<span class="eqp-plus">+ Ajouter</span>'}`}</td>`;
       }).join('');
-      return `<tr><td><div class="eqp-pers"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b class="eqp-fp-lien" data-eqp-fiche="${e.id}" role="button" tabindex="0" title="Ouvrir la fiche">${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}</span>${absSousLigne(P, CJ, e.id)}</span></div></td>${cells}<td class="num">${hp ? fH(hp) : '—'}</td><td class="num">${hp ? fE(cp) : '—'}</td></tr>`;
-    }).join('') + ligneExterieurs(P, CJ, X, W, ouv) || `<tr><td colspan="10" class="eqp-vide-l">Aucun employé actif.</td></tr>`;
+      return `<tr><td><div class="eqp-pers"><span class="eqp-av">${esc(ini(e.nom))}</span><span><b class="eqp-fp-lien" data-eqp-fiche="${e.id}" role="button" tabindex="0" title="Ouvrir la fiche">${esc(e.nom)}</b><span class="sub">${esc((e.postes || []).map(p => p.nom).join(', ') || 'aucun poste')}</span>${absSousLigne(P, CJ, e.id)}</span></div></td>${cells}<td class="num">${T.h ? fH(T.h) : '—'}</td><td class="num">${T.h ? coutTxt(T.c, T.sans) : '—'}</td></tr>`;
+    };
+    // Par section : son titre porte le sous-total de chaque jour et de la semaine. La section est celle écrite sur les services.
+    const ligneSec = (g, L) => {
+      const J = CJ.map(C => poidsSomme(L.map(e => poidsJour(C, e)))), T = poidsSomme(J), sans = x => x.sans ? ` title="dont ${fH(x.sans)} sans taux horaire"` : '';
+      return `<tr class="eqp-msec"><td><b>${esc(g)}</b></td>${J.map((x, i) => `<td class="${P.jours[i].date === P.aujourdhui ? 'auj' : ''}"${sans(x)}>${x.h ? `<b>${coutTxt(x.c, x.sans)}</b> <span>${fH(x.h)}</span>` : '<span class="eqp-tiret">—</span>'}</td>`).join('')}<td class="num">${T.h ? fH(T.h) : '—'}</td><td class="num"${sans(T)}>${T.h ? coutTxt(T.c, T.sans) : '—'}</td></tr>`;
+    };
+    const vus = (P.employes || []).filter(visible), parSec = st.semTri === 'section';
+    const corps = parSec ? groupes(Object.assign({}, P, { employes: vus }), eq, e => (e.secteurs || []).length || (e.postes || []).length ? zone(e) : 'Sans poste').map(([g, L]) => ligneSec(g, L) + L.map(ligne).join('')).join('') : vus.map(ligne).join('');
+    const lignes = corps + ligneExterieurs(P, CJ, X, W, ouv) || `<tr><td colspan="10" class="eqp-vide-l">Aucun employé actif.</td></tr>`;
     // Le résumé : le budget de la semaine, puis les jours d'aujourd'hui et à venir qui ont un souci.
     const cAbs = CJ.reduce((a, c) => a + (c.objectif ? c.coutAbs : 0), 0), hAbs = CJ.reduce((a, c) => a + c.hAbs, 0), hPCa = CJ.reduce((a, c) => a + (c.objectif ? c.hP : 0), 0), bS = heuresBudget(P, ca, cAbs, coutCa, hCa, hPCa);
     const meta = `${hAbs ? fHq(h + hAbs) + ' payées, dont ' + fHq(hAbs) + ' d’absence : ' + fH(h) + ' au magasin' : fH(h) + ' planifiées'}${bS != null ? ' pour un budget de ' + fH(bS) : ''}, soit ${fN1(h / heuresEtp(P, 'semaine'))} ETP`;
@@ -558,7 +576,7 @@
     // La tête : les jours ; le ruban des paliers (une couleur par palier, toujours avec son mot), les personnes et les
     // heures ; puis les linéaires (qui tient chaque section, les trous). Elle reste en haut quand on descend.
     const auj = J => J.date === P.aujourdhui ? ' auj' : '';
-    const tete = `<tr><th>Employé</th>${P.jours.map(J => `<th class="${auj(J).trim()}"><button type="button" class="eqp-jb" data-eqp-jour="${J.date}" title="Ouvrir le planogramme du jour">${esc(court(J.date))}</button>${J.date === P.aujourdhui ? '<span class="sub">aujourd’hui</span>' : ''}</th>`).join('')}<th class="num">Heures</th><th class="num">Coût</th></tr>`;
+    const tete = `<tr><th><span class="seg eqp-semtri" role="group" aria-label="Trier l’équipe">${[['section', 'Section'], ['personnel', 'Personnel']].map(([k, l]) => `<button type="button" class="${st.semTri === k ? 'is-on' : ''}" data-eqp-semtri="${k}" aria-pressed="${st.semTri === k}">${l}</button>`).join('')}</span></th>${P.jours.map(J => `<th class="${auj(J).trim()}"><button type="button" class="eqp-jb" data-eqp-jour="${J.date}" title="Ouvrir le planogramme du jour">${esc(court(J.date))}</button>${J.date === P.aujourdhui ? '<span class="sub">aujourd’hui</span>' : ''}</th>`).join('')}<th class="num">Heures</th><th class="num">Coût</th></tr>`;
     const pal = `<tr class="eqp-pal"><th class="eqp-pal-t">Budget du jour<span>personnes et heures</span></th>${CJ.map((C, i) => { const n = C.pct != null && C.h > 0 ? niveau(P, C.pct) : null;
       return `<th class="eqp-pd${auj(P.jours[i])}"><i class="eqp-rib ${n || 'vide'}" aria-hidden="true"></i><span class="eqp-pd-in">${n ? `<span class="v">${fP(C.pct)}</span><span class="w${n === 'ok' ? '' : ' hors'}">${motPalier(P, n)}</span>${C.coutAbs && C.objectif ? `<span class="a">dont ${fPt(C.coutAbs / C.objectif * 100)} d’absence</span>` : ''}` : '<span class="v">—</span>'}<span class="s">${C.presents} pers.${C.nAbs ? ` (+${C.nAbs} abs.)` : ''}, ${fH(C.h)}</span></span></th>`; }).join('')}<th class="num eqp-pd-tot">${fH(h)}</th><th class="num eqp-pd-tot">${fE(cout)}</th></tr>`;
     const lin = nSv && CJ[0] ? CJ[0].lin : [];
@@ -1272,8 +1290,8 @@
   const periodeDe = a => a.du === a.au ? court(a.du).toLowerCase() : 'du ' + court(a.du).toLowerCase() + ' au ' + court(a.au).toLowerCase();
 
   /** La case d'un service absent : hachurée, le motif, qui la remplace ou « À remplacer ». */
-  function absBouton(P, x, d, ouvH, X, W) {
-    return `<button type="button" class="eqp-sv eqp-abs${x.abs.payee ? '' : ' np'}" data-eqp-abs="${x.abs.id}" title="${esc(ABS_MOTIFS[x.abs.motif].nom + (x.abs.payee ? ' : ses heures restent payées' : ' : non payée'))} — ouvrir l’absence">${hh(x.de)}–${hh(x.a)}<small>${esc(absLibelle(x.abs, x.part))}</small>${x.rp ? `<span class="eqp-abs-par">→ ${esc(x.rp.nom.split(' ')[0])} remplace</span>` : d >= P.aujourdhui ? '<span class="eqp-abs-ar">à remplacer</span>' : ''}<span class="eqp-mini" aria-hidden="true">${ouvH}<i style="left:${X(x.de)};width:${W(x.de, x.a)}"></i></span></button>`;
+  function absBouton(P, x, d, ouvH, X, W, e) {
+    return `<button type="button" class="eqp-sv eqp-abs${x.abs.payee ? '' : ' np'}" data-eqp-abs="${x.abs.id}" title="${esc(ABS_MOTIFS[x.abs.motif].nom + (x.abs.payee ? ' : ses heures restent payées' : ' : non payée'))} — ouvrir l’absence"><span class="eqp-sv-h"><span>${hh(x.de)}–${hh(x.a)}</span>${x.cout ? `<span class="eqp-sv-e">${fE(x.cout)}</span>` : x.abs.payee && x.part > 0 ? coutSv(e, x.h) : ''}</span><small>${esc(absLibelle(x.abs, x.part))}</small>${x.rp ? `<span class="eqp-abs-par">→ ${esc(x.rp.nom.split(' ')[0])} remplace</span>` : d >= P.aujourdhui ? '<span class="eqp-abs-ar">à remplacer</span>' : ''}<span class="eqp-mini" aria-hidden="true">${ouvH}<i style="left:${X(x.de)};width:${W(x.de, x.a)}"></i></span></button>`;
   }
   /** Sous le nom d'une personne : ses absences de la période (le motif, quand, ce qui reste payé). */
   function absSousLigne(P, CJ, id) {
@@ -1288,7 +1306,7 @@
     const cells = CJ.map((C, i) => {
       const d = P.jours[i].date;
       const html = C.sv.filter(s => s.ext).map(s => { const dh = (s.a - s.de) / 60; h += dh; c += dh * s.ext.externe.taux;
-        return `<button type="button" class="eqp-sv rp ext" data-eqp-abs="${s.ext.id}" title="${esc(s.ext.externe.nom)} · ${fEh(s.ext.externe.taux)} — ouvrir l’absence">${hh(s.de)}–${hh(s.a)}<small>${esc(s.ext.externe.nom)}</small><span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.ext.employe))}</span><span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`; }).join('');
+        return `<button type="button" class="eqp-sv rp ext" data-eqp-abs="${s.ext.id}" title="${esc(s.ext.externe.nom)} · ${fEh(s.ext.externe.taux)} — ouvrir l’absence"><span class="eqp-sv-h"><span>${hh(s.de)}–${hh(s.a)}</span><span class="eqp-sv-e">${fE(dh * s.ext.externe.taux)}</span></span><small>${esc(s.ext.externe.nom)}</small><span class="eqp-rp-t">remplace ${esc(prenomDe(C.eq, s.ext.employe))}</span><span class="eqp-mini" aria-hidden="true">${ouv(i)}<i style="left:${X(s.de)};width:${W(s.de, s.a)}"></i></span></button>`; }).join('');
       return `<td class="eqp-c${d === P.aujourdhui ? ' auj' : ''}">${html || '<span class="eqp-tiret">—</span>'}</td>`;
     }).join('');
     return `<tr class="eqp-ext-l"><td><div class="eqp-pers"><span class="eqp-av">+</span><span><b>Extérieurs</b><span class="sub">intérim, extra</span></span></div></td>${cells}<td class="num">${fHq(h)}</td><td class="num">${fE(c)}</td></tr>`;
@@ -1628,6 +1646,7 @@
       if (st.vue === 'tableau') { st.lundi = lundiDe(ref); } else if (st.vue === 'mois') { st.mois = moisDe(ref); } else { st.jour = ref; }
       chargerVue(); rendre();
     });
+    on('[data-eqp-semtri]', 'click', e => { st.semTri = e.currentTarget.dataset.eqpSemtri; rendre(); const n = el.querySelector(`[data-eqp-semtri="${st.semTri}"]`); if (n) { n.focus({ preventScroll: true }); } });
     on('[data-eqp-pas]', 'click', e => { const n = +e.currentTarget.dataset.eqpPas; st.edit = null; if (st.vue === 'jour') { st.jour = plus(st.jour, n); } else if (st.vue === 'mois') { st.mois = moisPlus(st.mois, n); } else { st.lundi = plus(st.lundi, n); } chargerVue(); rendre(); });
     on('[data-eqp-auj]', 'click', () => { st.edit = null; st.jour = AUJ; st.lundi = lundiDe(AUJ); st.mois = moisDe(AUJ); chargerVue(); rendre(); });
     on('[data-eqp-semaine]', 'click', e => { st.lundi = e.currentTarget.dataset.eqpSemaine; st.vue = 'tableau'; st.edit = null; chargerVue(); rendre(); });

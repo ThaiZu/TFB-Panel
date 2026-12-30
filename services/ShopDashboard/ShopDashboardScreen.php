@@ -34,7 +34,7 @@ final class ShopDashboardScreen
         'marketing' => ['calendar', 'campaigns'],
         'webshop' => ['webshop'],
         'support' => ['support'],
-        'settings' => ['mailbox', 'settings'],
+        'settings' => ['mailbox', 'email-footer', 'settings'],
         'figures' => ['figures'],
         'growth' => ['document', 'products', 'figures'],
         'analysis' => ['document', 'analysis'],
@@ -76,7 +76,7 @@ final class ShopDashboardScreen
         'webshop' => ['reglages' => '/webshop/settings', 'produits' => '/webshop/settings?tab=produits', 'paiements' => '/webshop/payments'],
         'support' => ['demandes' => '/cases/requests', 'reseau' => '/cases/requests?tab=reseau', 'consultants' => '/cases/team', 'reunions' => '/meetings/schedule'],
         'settings' => ['appareils' => '/shops/devices', 'etiquettes' => '/shops/product-label-printer', 'vente' => '/sales/settings',
-            'modeles' => '/email-templates/invoice', 'boite' => '/settings/mailbox', 'profil' => '/me', 'abonnement' => '/billing'],
+            'modeles' => '/email-templates/invoice', 'pied' => '/settings/email-footer', 'boite' => '/settings/mailbox', 'profil' => '/me', 'abonnement' => '/billing'],
         'loyalty' => ['p' => '/clients/loyalty', 'c' => '/clients/cards'],
     ];
     /** Names of the delivery tabs in the Panel links → pages of the screen. */
@@ -112,7 +112,7 @@ final class ShopDashboardScreen
             'screenScripts' => $assets([...($screen === 'webshop' ? ['js/webshop-special-days.js', 'js/webshop-products.js'] : []),
                 ...array_map(static fn(string $name): string => 'js/shop-dashboard/' . $name . '.js', ['panel', ...self::SCRIPTS[$screen], ...($phone ? ['phone'] : [])])]),
             'specialDays' => $screen === 'webshop' ? loadTranslations('page', 'fr', 'webshop-settings') : null,
-            'screenClassic' => $screen . $page === 'settingsboite' || in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
+            'screenClassic' => in_array($screen . $page, ['settingsboite', 'settingspied'], true) || in_array($page, self::NEW_PAGES, true) || in_array($screen, self::NEW_SCREENS, true) ? null : http_build_query(['classic' => 1] + array_intersect_key($_GET, ['tab' => 1])),
             'screenConfig' => [
                 'screen' => $screen, 'page' => $page, 'phone' => $phone, 'shop' => $shop, 'csrf' => FranchiseCsrf::token(),
                 'date' => is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}$/D', $date) ? $date : null,

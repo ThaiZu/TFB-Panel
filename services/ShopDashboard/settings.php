@@ -553,6 +553,9 @@ function rglRoute(string $method, string $path): ?array
             '/dashboard/reglages/vente' => ep_reglages_vente($shop),
             '/dashboard/reglages/modeles' => ep_reglages_modeles($shop),
             '/dashboard/reglages/profil' => ep_reglages_profil($shop),
+            '/dashboard/reglages/pied' => ep_reglages_pied($shop),
+            '/dashboard/reglages/pied/produits' => pdeProducts($shop),
+            '/dashboard/reglages/pied/image' => pdeSend($shop),
             '/dashboard/reglages/abonnement' => ep_reglages_abonnement($shop),
             default => $inconnue(),
         };
@@ -567,6 +570,8 @@ function rglRoute(string $method, string $path): ?array
             '/dashboard/reglages/vente/menus' => wr_reglages_vente_menus($b, $shop),
             '/dashboard/reglages/vente/composes' => wr_reglages_vente_composes($b, $shop),
             '/dashboard/reglages/modeles' => wr_reglages_modeles($b, $shop),
+            '/dashboard/reglages/pied' => wr_reglages_pied($b, $shop),
+            '/dashboard/reglages/pied/apercu' => pdePreview($b),
             '/dashboard/reglages/profil/langue' => wr_reglages_profil_langue($b, $shop),
             '/dashboard/reglages/abonnement/stripe' => wr_reglages_abonnement_stripe($b, $shop),
             '/dashboard/reglages/abonnement/verifier' => wr_reglages_abonnement_verifier($b, $shop),
