@@ -453,9 +453,10 @@
   "price_index_saving": "Salvataggio {done} / {total}…",
   "price_index_saved": "{count} prezzi aggiornati.",
   "price_index_partial": "{count} prezzi aggiornati, {failed} non riusciti.",
-  "price_index_col_coefficient": "Coefficiente",
-  "price_index_avg_coefficient": "Coefficiente medio",
   "price_index_target": "obiettivo",
   "price_index_col_cost": "Costo",
-  "price_index_col_current_price": "Prezzo attuale"
+  "price_index_col_current_price": "Prezzo attuale",
+  "price_index_col_margin": "Margine",
+  "price_index_col_coefficient": "Coefficiente",
+  "price_index_avg_coefficient": "Coefficiente medio"
 }

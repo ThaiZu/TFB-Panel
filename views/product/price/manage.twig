@@ -251,7 +251,7 @@
     }
 
     /* === Indeksacja cen === */
-    #priceIndexationModal .modal-dialog { max-width: 1240px; }
+    #priceIndexationModal .modal-dialog { max-width: 1320px; }
     #priceIndexationModal .modal-body { padding: 0; }
     .pidx-cfg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 18px 20px; background: var(--fb-soft); border-bottom: 1px solid var(--fb-border); }
     .pidx-fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
@@ -909,6 +909,7 @@
                 <div class="pidx-sum">
                     <div><em>{{ translations.price_index_count }}</em><b id="pidxCount">0</b></div>
                     <div><em>{{ translations.price_index_avg_increase }}</em><b id="pidxAverage">&mdash;</b></div>
+                    <div><em>{{ translations.price_index_avg_margin }}</em><b id="pidxMargin">&mdash;</b></div>
                     <div><em>{{ translations.price_index_avg_coefficient }}</em><b id="pidxCoefficient">&mdash;</b></div>
                     <div><em>{{ translations.price_index_above_market }}</em><b id="pidxAbove">0</b></div>
                 </div>
@@ -917,12 +918,13 @@
                         <thead>
                         <tr>
                             <th style="width:44px"><span class="visually-hidden">{{ translations.select_category|default('Wybierz') }}</span></th>
-                            <th style="width:230px">{{ translations.product }}</th>
-                            <th class="num" style="width:96px">{{ translations.price_index_col_cost }}</th>
-                            <th class="num" style="width:118px">{{ translations.price_index_col_current_price }}</th>
-                            <th class="num" style="width:140px">{{ translations.price_index_col_new_price }}</th>
-                            <th class="num" style="width:104px">{{ translations.price_index_col_coefficient }}</th>
-                            <th style="width:240px">{{ translations.price_index_col_market }}</th>
+                            <th style="width:210px">{{ translations.product }}</th>
+                            <th class="num" style="width:92px">{{ translations.price_index_col_cost }}</th>
+                            <th class="num" style="width:112px">{{ translations.price_index_col_current_price }}</th>
+                            <th class="num" style="width:136px">{{ translations.price_index_col_new_price }}</th>
+                            <th class="num" style="width:92px">{{ translations.price_index_col_margin }}</th>
+                            <th class="num" style="width:96px">{{ translations.price_index_col_coefficient }}</th>
+                            <th style="width:230px">{{ translations.price_index_col_market }}</th>
                             <th>{{ translations.price_index_col_position }}</th>
                         </tr>
                         </thead>
@@ -1616,6 +1618,19 @@ function pidxFloat(value) {
     const parsed = Number(raw.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : null;
 }
+/* Marża wiersza tak, jak pokazuje ją cennik (wartość z API). */
+function pidxRowMargin(row) {
+    const cell = row.querySelector('.marge-real');
+    if (!cell) return null;
+    return pidxFloat(cell.textContent.replace('%', '').replace(/\s/g, ''));
+}
+
+/* Marża po zmianie ceny: baza kosztu zostaje, zmienia się tylko cena. */
+function pidxNextMargin(item) {
+    if (item.margin === null || item.price <= 0 || item.next <= 0) return null;
+    return 100 - (100 - item.margin) * (item.price / item.next);
+}
+
 function pidxRound(value, mode) {
     if (mode === 'none') return Math.round(value * 100) / 100;
     const parts = mode.split(':');
@@ -1649,6 +1664,7 @@ function pidxCollect() {
             categoryName: row.dataset.categoryName || '',
             coefficient: pidxFloat(row.dataset.categoryCoefficient) || 0,
             cost:        pidxFloat(row.dataset.costGross) || 0,
+            margin:      pidxRowMargin(row),
             price:       price,
             maxPrice:    pidxFloat(editor.dataset.maxPrice) || 0,
             marketMin:   pidxFloat(row.dataset.compMin),
@@ -1730,7 +1746,8 @@ function pidxRender() {
 
     let html = '';
     let lastCategory = null;
-    let selected = 0, sumOld = 0, sumNew = 0, above = 0, coefficientOld = 0, coefficientNew = 0, coefficientCount = 0;
+    let selected = 0, sumOld = 0, sumNew = 0, above = 0, coefficientOld = 0, coefficientNew = 0, coefficientCount = 0,
+        marginOld = 0, marginNew = 0, marginCount = 0;
 
     items.forEach(function (item) {
         pidxComputeItem(item, rate, rounding, cap);
@@ -1738,11 +1755,16 @@ function pidxRender() {
         if (item.categoryId !== lastCategory) {
             lastCategory = item.categoryId;
             const coefficient = item.coefficient > 0 ? ' · ' + PIDX_TEXT.target + ' × ' + pidxNumber(item.coefficient) : '';
-            html += '<tr class="pidx-cat"><td colspan="8">' + item.categoryName + coefficient + '</td></tr>';
+            html += '<tr class="pidx-cat"><td colspan="9">' + item.categoryName + coefficient + '</td></tr>';
         }
         const coefficientCell = item.cost > 0
             ? '&times; ' + pidxNumber(item.next / item.cost)
             : '<span class="pidx-flat">&mdash;</span>';
+        const nextMargin = pidxNextMargin(item);
+        const marginCell = nextMargin === null
+            ? '<span class="pidx-flat">&mdash;</span>'
+            : '<span class="' + (nextMargin > item.margin + 0.05 ? 'pidx-up' : nextMargin < item.margin - 0.05 ? 'pidx-down' : 'pidx-flat') + '">'
+              + pidxNumber(nextMargin, 1) + ' %</span>';
         html += '<tr data-pidx-key="' + item.key + '"' + (item.selected ? '' : ' class="pidx-off"') + '>'
             + '<td class="pidx-check"><input class="form-check-input" type="checkbox" data-pidx-toggle="' + item.key + '"'
             + (item.selected ? ' checked' : '') + ' aria-label="' + item.name.replace(/"/g, '&quot;') + '"></td>'
@@ -1751,6 +1773,7 @@ function pidxRender() {
             + '<td class="num"><span class="pidx-old">' + pidxMoney(item.price) + '</span></td>'
             + '<td class="num"><input type="number" step="0.01" min="0" class="form-control form-control-sm pidx-new" '
             + 'data-pidx-price="' + item.key + '" value="' + item.next.toFixed(2) + '"></td>'
+            + '<td class="num">' + marginCell + '</td>'
             + '<td class="num">' + coefficientCell + '</td>'
             + '<td>' + pidxGauge(item, position) + '</td>'
             + '<td><span class="' + position.css + '">' + position.label + '</span>'
@@ -1767,6 +1790,11 @@ function pidxRender() {
             coefficientNew += item.next / item.cost;
             coefficientCount += 1;
         }
+        if (nextMargin !== null) {
+            marginOld += item.margin;
+            marginNew += nextMargin;
+            marginCount += 1;
+        }
     });
 
     body.innerHTML = html;
@@ -1776,6 +1804,9 @@ function pidxRender() {
     document.getElementById('pidxAverage').textContent = sumOld > 0
         ? (sumNew >= sumOld ? '+ ' : '− ') + pidxNumber(Math.abs((sumNew / sumOld - 1) * 100), 1) + ' %'
         : '—';
+    document.getElementById('pidxMargin').innerHTML = marginCount > 0
+        ? pidxNumber(marginOld / marginCount, 1) + ' % → ' + pidxNumber(marginNew / marginCount, 1) + ' %'
+        : '&mdash;';
     document.getElementById('pidxCoefficient').innerHTML = coefficientCount > 0
         ? '× ' + pidxNumber(coefficientOld / coefficientCount) + ' → × ' + pidxNumber(coefficientNew / coefficientCount)
         : '&mdash;';
@@ -1822,6 +1853,7 @@ async function pidxSaveItem(item) {
     if (display) display.textContent = pidxNumber(Number(value));
     calcMarge(item.row, response);
     updateCurrentPriceCoefficient(item.row);
+    item.margin = pidxRowMargin(item.row);
     const page = item.row.closest('[data-price-diagnostics]');
     if (page) page.dispatchEvent(new CustomEvent('price:saved', {detail: item.productId}));
     return true;

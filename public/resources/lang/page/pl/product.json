@@ -456,9 +456,10 @@
   "price_index_saving": "Zapisywanie {done} / {total}…",
   "price_index_saved": "Zaktualizowano {count} cen.",
   "price_index_partial": "Zaktualizowano {count} cen, {failed} nieudanych.",
-  "price_index_col_coefficient": "Współczynnik",
-  "price_index_avg_coefficient": "Średni współczynnik",
   "price_index_target": "cel",
   "price_index_col_cost": "Koszt",
-  "price_index_col_current_price": "Cena obecna"
+  "price_index_col_current_price": "Cena obecna",
+  "price_index_col_margin": "Marża",
+  "price_index_col_coefficient": "Współczynnik",
+  "price_index_avg_coefficient": "Średni współczynnik"
 }

@@ -456,9 +456,10 @@
   "price_index_saving": "Opslaan {done} / {total}…",
   "price_index_saved": "{count} prijzen bijgewerkt.",
   "price_index_partial": "{count} prijzen bijgewerkt, {failed} mislukt.",
-  "price_index_col_coefficient": "Coëfficiënt",
-  "price_index_avg_coefficient": "Gemiddelde coëfficiënt",
   "price_index_target": "doel",
   "price_index_col_cost": "Kostprijs",
-  "price_index_col_current_price": "Huidige prijs"
+  "price_index_col_current_price": "Huidige prijs",
+  "price_index_col_margin": "Marge",
+  "price_index_col_coefficient": "Coëfficiënt",
+  "price_index_avg_coefficient": "Gemiddelde coëfficiënt"
 }
