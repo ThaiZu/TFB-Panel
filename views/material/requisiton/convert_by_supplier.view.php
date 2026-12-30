@@ -227,7 +227,9 @@
                             onclick="setSplitMode(1)">
                         🚚 <?= $translations['split_single'] ?>
                     </button>
-                    <button type="button" id="split-btn-two"
+                    <!-- Druga dostawa pozostaje nieaktywna do potwierdzenia na wspolnym TEST, tak jak w kreatorze
+                         nowego zamowienia (views/order/new_by_supplier.twig). Obsluga trybu zostaje nietknieta. -->
+                    <button type="button" id="split-btn-two" style="display: none"
                             class="btn btn-outline-primary"
                             onclick="setSplitMode(2)">
                         🚚🚚 <?= $translations['split_two'] ?>

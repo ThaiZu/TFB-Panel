@@ -69,4 +69,22 @@ for (const lang of ['fr', 'en', 'pl', 'nl', 'it']) {
     count++;
 }
 
+// The two-delivery choice stays closed on both screens until the shared TEST says the field is served. The wizard
+// closed it; the conversion screen had left it open, so the same order could be split from one screen and not the
+// other. Both are held here, because the day it opens it must open on purpose.
+const closed = [
+    ['views/order/new_by_supplier.twig', 'modeBtn2'],
+    ['views/material/requisiton/convert_by_supplier.view.php', 'split-btn-two'],
+];
+for (const [file, id] of closed) {
+    const text = fs.readFileSync(path.resolve(__dirname, '../..', file), 'utf8');
+    const at = text.indexOf('id="' + id + '"');
+    assert.ok(at > 0, id + ' is no longer in ' + file + ': the guard has to be pointed at its new home.');
+    const tag = text.slice(text.lastIndexOf('<button', at), text.indexOf('>', at) + 1);
+    assert.ok(/style\s*=\s*"[^"]*display:\s*none/.test(tag),
+        'The two-delivery choice is open again in ' + file + '. It stays closed until the shared TEST confirms '
+        + 'max_deliveries_per_order; open it on purpose, on both screens at once.');
+    count++;
+}
+
 console.log('PASS: supplier order freight and minimum, ' + count + ' checks.');
