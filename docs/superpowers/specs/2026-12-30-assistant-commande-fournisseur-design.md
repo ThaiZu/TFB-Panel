@@ -6,6 +6,7 @@
 
 **Règles.**
 - **1. Besoin.** Tout ce que l'écran a reçu le 30/12 reste : livraison, « tenir jusqu'à », réserve, ventes prévues, calcul ou stock minimum, minimums sur 6 semaines, liste ou photos. Filtres : catégorie, période de vente, disponibilité chez le fournisseur ; un filtre sans choix possible ne s'affiche pas. Chaque ligne ajoute le SKU, les colis proposés, la quantité commandée et le prix à l'unité. « Reprendre la proposition » et « Tout mettre à 0 » portent sur ce que les filtres montrent ; les totaux, sur toute la commande.
+  Le mode « Automatique » est visible et grisé : stock minimum + commandes clients, réparti sur le nombre de livraisons prévues (2 par défaut). Il ne s'ouvrira que pour un magasin équipé du RFID et du paiement Stripe automatique.
 - **2. Livraison.** Cinq semaines de calendrier, seuls les jours possibles se choisissent. C'est la même date qu'à l'étape 1 : en changer recalcule le besoin, mais garde les quantités changées à la main. Jours, délai et minimum du fournisseur, paliers de frais de port avec celui de la commande. « 2 livraisons » est visible et grisé : il attend le réglage par fournisseur demandé à TF Buddy.
 - **3. Commande.** Les lignes choisies ; changer, retirer, ajouter une matière.
 - **4. Valider.** Récapitulatif et bon de commande, puis « Passer la commande » ou « Enregistrer comme demande d'achat ». C'est la seule étape qui envoie.

@@ -119,6 +119,12 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal([await rows(), await table(2, 3, 4, 5, 7), await reserve.count()], [[[5, 2]], [['10', '0', '10', '0 pcs', '10']], 0], 'Only what is under its minimum'); await shot('minimum');
             await page.getByRole('button', { name: 'Calcul', exact: true }).click(); equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'Back to the calculation');
 
+            // The automatic mode: seen with its deliveries and what it needs, not open.
+            const auto = page.locator('[data-act=nv-mode][data-v=auto]'), deliveries = page.getByLabel('Livraisons prévues');
+            equal([await auto.textContent(), await auto.isDisabled(), await deliveries.inputValue(), await deliveries.isDisabled()], ['Automatique en construction', true, '2', true], 'Automatic: grey, two deliveries');
+            equal(await page.locator('.ach-auto').innerText().then(t => t.replace(/\s+/g, ' ').trim()), 'Livraisons prévues RFID et paiement Stripe automatique', 'What it needs');
+            check(await page.locator('.ach-choix > *').evaluateAll(L => L.map(n => n.getBoundingClientRect()).every(r => r.left >= 0 && r.right <= innerWidth)), 'The three ways to order fit at ' + width);
+
             // The minimums from the last 6 weeks: the old one beside the new one.
             await page.getByRole('button', { name: 'Calculer les minimums' }).click(); await page.waitForSelector('.ach-min');
             const ticked = () => page.locator('[data-champ=minPris]').evaluateAll(L => L.filter(n => n.checked).map(n => +n.dataset.id));
