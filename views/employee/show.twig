@@ -228,6 +228,9 @@
                 <h4 class="card-title mb-0">{{ translations.quick_actions ?? 'Szybkie akcje' }}</h4>
             </div>
             <div class="card-body d-grid gap-2">
+                <a class="btn btn-outline-primary" href="{{ root }}/employees/{{ employee.getId() }}/report">
+                    <i class="bi bi-file-earmark-bar-graph"></i> {{ translations.report ?? 'Raport' }}
+                </a>
                 <a class="btn btn-outline-primary" href="{{ root }}/employees/{{ employee.getId() }}/competencies">
                     <i class="bi bi-patch-check"></i> {{ translations.competencies_card ?? 'Kompetencje' }}
                 </a>
