@@ -85,6 +85,13 @@
     const corps = st.err ? `<div class="eqp-err" role="alert">Impossible de lire les pointages : ${esc(st.err)}. ${REESSAYER}</div>`
       : !V ? '<div class="eqp-attente">Lecture des pointages…</div>' : dits + (J ? rendJour(J) : rendSemaine(V));
     st.el.innerHTML = `<div class="ptg-corps"><div class="eqp-pbar">${nav}<span class="eqp-sp"></span>${seg}${valide}${acte}</div>${corps}</div>${rendTiroir()}`;
+    const jour = st.el.querySelector('.ptg-sem thead [aria-current="date"]');
+    if (jour) {
+      const carte = jour.closest('.ptg-carte');
+      const noms = carte.querySelector('th').offsetWidth;
+      const colonne = jour.closest('th').getBoundingClientRect();
+      carte.scrollLeft = colonne.left - carte.getBoundingClientRect().left + (colonne.width - carte.clientWidth - noms) / 2;
+    }
     if (foyer) { viser(foyer); }
   }
   /** Le bouton qui a le foyer, pour le lui rendre après un nouveau dessin. */
@@ -95,27 +102,41 @@
   }
   const REESSAYER = '<button type="button" class="linklike" data-ptg="relire">Réessayer</button>';
 
+  const fin = s => s.a ? mn(s.a) + (s.lendemain ? 1440 : 0) : null;
+  // A split shift is a suggestion, never a reason to invent hours for validation.
+  function serviceLibre(l) {
+    return l.services.find(p => !l.pointages.some(s => mn(s.de) < fin(p) && (fin(s) == null || fin(s) > mn(p.de))));
+  }
+
   function rendJour(J) {
     const lu = st.V.lu, nb = (v, f) => v == null ? '–' : f ? f(v) : v;
     const tuiles = [['Prévu', nb(J.prevu, du), ''], ['Pointé', nb(J.pointe, du), ''], ['Retards', nb(J.retards), J.retards ? 'att' : ''], ['À corriger', nb(J.aCorriger), J.aCorriger ? 'ko' : '']]
       .map(([t, v, c]) => `<div class="card"><div class="ptg-t">${t}</div><div class="ptg-v ${c ? 'ptg-' + c : ''}">${v}</div></div>`).join('');
-    // L'échelle : de 5 h à 20 h, élargie aux heures du jour ; une nuit s'arrête au bord.
-    const bornes = J.lignes.flatMap(l => l.services.concat(l.pointages).flatMap(s => [mn(s.de), s.lendemain ? 1440 : mn(s.a)])).filter(x => x != null);
-    const H0 = Math.min(300, ...bornes.map(x => Math.floor(x / 60) * 60)), H1 = Math.min(1440, Math.max(1200, ...bornes.map(x => Math.ceil(x / 60) * 60)));
+    // L'échelle : de 5 h à 20 h, élargie aux heures du jour ; les heures après minuit continuent à droite.
+    const bornes = J.lignes.flatMap(l => l.services.concat(l.pointages).flatMap(s => [mn(s.de), fin(s)])).filter(x => x != null);
+    const H0 = Math.min(300, ...bornes.map(x => Math.floor(x / 60) * 60)), H1 = Math.max(1200, ...bornes.map(x => Math.ceil(x / 60) * 60));
     const x = m => ((m - H0) / (H1 - H0) * 100).toFixed(2) + '%';
-    const barre = (s, c) => { const a = mn(s.de), b = s.lendemain ? H1 : mn(s.a); return `<i class="${c}" style="left:${x(a)};width:${b == null ? '9px' : x(H0 + b - a)}"></i>`; };
-    const heures = []; for (let h = Math.ceil(H0 / 180) * 180; h < H1; h += 180) { if (h > H0) { heures.push(`<span style="left:${x(h)}">${h / 60} h</span>`); } }
+    const barre = (s, c) => { const a = mn(s.de), b = fin(s); return `<i class="${c}" style="left:${x(a)};width:${b == null ? '9px' : x(H0 + b - a)}"></i>`; };
+    const pas = H1 - H0 > 1200 ? 360 : 180;
+    const heures = []; for (let h = Math.ceil(H0 / pas) * pas; h < H1; h += pas) { if (h > H0) { heures.push(`<span style="left:${x(h)}">${h / 60 % 24} h${h >= 1440 ? ' +1' : ''}</span>`); } }
     const peut = corrigeable(J);
     const lignes = J.lignes.map(l => {
-      const [mot, c] = etat(l), d = l.complet && l.services.length ? l.minutes - l.prevu : l.complet ? l.minutes : null;
+      const verifier = peut && l.complet && !l.reste && l.services.length > 1 && serviceLibre(l);
+      const [mot, c] = verifier ? ['À vérifier', 'att'] : etat(l), d = l.complet && l.services.length ? l.minutes - l.prevu : l.complet ? l.minutes : null;
       const pointe = l.pointages.map(s => { const t = s.de + '–' + (s.a || '?') + (s.lendemain ? ' (lendemain)' : '');
         return peut && (s.a || s.oublie) ? `<button type="button" class="ptg-h" data-ptg="ouvrir" data-emp="${l.employe}" data-id="${s.id}" aria-label="Corriger ${t} de ${esc(l.nom)}">${t}</button>` : t; }).join('<br>') || '–';
+      const ecart = d == null ? '–' : (d < 0 ? '−' : '+') + du(Math.abs(d));
+      const detail = J.planLu ? `<span class="ptg-detail">Prévu ${plage(l.services) || '–'}${d == null ? '' : '<br>Écart ' + ecart}</span>` : '';
+      const precisions = [];
+      if (l.etat !== 'retard' && l.retard > 0) { precisions.push('Retard ' + l.retard + ' min'); }
+      if (l.etat === 'corrige' && l.horsPlanning) { precisions.push('Hors planning'); }
+      const indication = precisions.map(t => `<br><span class="ptg-att">${t}</span>`).join('');
       const mots = peut && l.etat === 'absence' ? `<button type="button" class="ptg-h" data-ptg="ouvrir" data-emp="${l.employe}" aria-label="Corriger l’absence de ${esc(l.nom)}">${mot}</button>` : mot;
       return `<tr><th scope="row"><span class="ptg-qui"><span class="eqp-av" aria-hidden="true">${esc(ini(l.nom))}</span><span>${esc(l.nom)}</span></span></th>
         <td class="ptg-l"><div class="ptg-b" aria-hidden="true">${l.services.map(s => barre(s, 'p')).join('')}${l.pointages.map(s => barre(s, s.oublie ? 'c ko' : 'c')).join('')}</div></td>
-        <td class="ptg-g ptg-gris">${plage(l.services) || '–'}</td><td>${pointe}</td><td class="num ptg-g">${l.minutes == null ? '–' : du(l.minutes)}</td>
-        <td class="num ptg-g ptg-gris">${d == null ? '–' : (d < 0 ? '−' : '+') + du(Math.abs(d))}</td>
-        <td><div class="ptg-e"><span class="ptg-${c}">${mots}</span>${peut && c === 'ko' ? `<button type="button" class="btn btn--sm ptg-corriger" data-ptg="ouvrir" data-emp="${l.employe}" aria-label="Corriger le pointage de ${esc(l.nom)}">Corriger</button>` : ''}</div></td></tr>`;
+        <td class="ptg-g ptg-gris">${plage(l.services) || '–'}</td><td>${pointe}${detail}</td><td class="num ptg-g">${l.minutes == null ? '–' : du(l.minutes)}</td>
+        <td class="num ptg-g ptg-gris">${ecart}</td>
+        <td><div class="ptg-e"><span class="ptg-${c}">${mots}${indication}</span>${verifier ? `<button type="button" class="btn btn--sm ptg-corriger" data-ptg="ouvrir" data-emp="${l.employe}" aria-label="Ajouter un pointage de ${esc(l.nom)}">Ajouter</button>` : peut && c === 'ko' ? `<button type="button" class="btn btn--sm ptg-corriger" data-ptg="ouvrir" data-emp="${l.employe}" aria-label="Corriger le pointage de ${esc(l.nom)}">Corriger</button>` : ''}</div></td></tr>`;
     }).join('') || `<tr><td colspan="7" class="ptg-vide">${!J.planLu ? 'Planning non lu.' : lu ? 'Personne ce jour.' : 'Personne au planning ce jour.'}</td></tr>`;
     const ajout = peut && J.date <= st.V.aujourdhui && st.V.equipe?.length
       ? `<div class="ptg-ajout"><label for="ptg-personne">Pointage supplémentaire</label>
@@ -136,7 +157,7 @@
       const [t, c] = !J.lignes.length || J.date > V.aujourdhui || !J.statut ? ['–', 'nt'] : J.statut === 'valide' ? ['Validé', 'ok'] : J.aCorriger ? [J.aCorriger + ' à corriger', 'ko'] : J.enCours ? ['En cours', 'nt'] : J.planLu ? ['À valider', 'att'] : ['–', 'nt'];
       return `<td class="num">${t === '–' ? '<span class="ptg-nt">–</span>' : `<button type="button" class="ptg-h ptg-${c}" data-ptg="jour" data-d="${J.date}" aria-label="${long(J.date)} : ${t}">${t}</button>`}</td>`; }).join('');
     const somme = k => V.jours.reduce((a, J) => a + (J[k] || 0), 0);
-    return `<section class="card ptg-carte"><table class="ptg-tab ptg-sem"><thead><tr><th scope="col">Personne</th>${V.jours.map(J => `<th scope="col" class="num"><button type="button" class="eqp-jb" data-ptg="jour" data-d="${J.date}">${court(J.date)}</button></th>`).join('')}<th scope="col" class="num">Prévu</th><th scope="col" class="num">Pointé</th></tr></thead><tbody>${lignes}</tbody><tfoot><tr><th scope="row" aria-label="État des jours et totaux"></th>${pied}<td class="num ptg-gris">${du(somme('prevu'))}</td><td class="num">${V.lu ? du(somme('pointe')) : '–'}</td></tr></tfoot></table></section>`;
+    return `<p class="ptg-defiler">Faites défiler le tableau pour voir les autres jours et les totaux.</p><section class="card ptg-carte"><table class="ptg-tab ptg-sem"><thead><tr><th scope="col">Personne</th>${V.jours.map(J => `<th scope="col" class="num"><button type="button" class="eqp-jb"${J.date === st.jour ? ' aria-current="date"' : ''} data-ptg="jour" data-d="${J.date}">${court(J.date)}</button></th>`).join('')}<th scope="col" class="num">Prévu</th><th scope="col" class="num">Pointé</th></tr></thead><tbody>${lignes}</tbody><tfoot><tr><th scope="row" aria-label="État des jours et totaux"></th>${pied}<td class="num ptg-gris">${du(somme('prevu'))}</td><td class="num">${V.lu ? du(somme('pointe')) : '–'}</td></tr></tfoot></table></section>`;
   }
 
   /* ── Le tiroir d'une correction ────────────────────────────────────────────────────────────────────────────── */
@@ -165,13 +186,13 @@
 
   function ouvrir(emp, id, ajout = false) {
     const J = jourVu(), personne = st.V.equipe?.find(x => x.employe === emp);
-    const l = ajout && personne ? { nom: personne.nom, pointages: [], services: [] } : J && J.lignes.find(x => x.employe === emp);
+    const l = J?.lignes.find(x => x.employe === emp) || (ajout && personne && { nom: personne.nom, pointages: [], services: [] });
     if (!l) { return; }
-    const s = l.pointages.find(x => x.id === id) || l.pointages.find(x => x.oublie) || null, P = l.services;
+    const s = ajout ? null : l.pointages.find(x => x.id === id) || l.pointages.find(x => x.oublie) || null, P = l.services;
     st.dit = null;
     const heuresSeules = ajout || !!s || l.pointages.length > 0;
-    const manque = P[l.pointages.length];
-    st.f = { emp, ajout, heuresSeules, offsets: J.offsets, entree: s?.entree, sortie: s?.sortie, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: heuresSeules ? 'heures' : l.etat === 'absence' ? 'absence' : '',
+    const manque = serviceLibre(l);
+    st.f = { emp, ajout, retour: id, heuresSeules, offsets: J.offsets, entree: s?.entree, sortie: s?.sortie, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: heuresSeules ? 'heures' : l.etat === 'absence' ? 'absence' : '',
       de: s ? s.de : manque?.de || '', a: s ? s.a || '' : manque?.a || '', motif: '', err: null, occupe: false };
     rendre(); viser(!heuresSeules ? '[data-ptg="mode"]' : !s || s.a ? '#ptg-de' : '#ptg-a');
   }
@@ -190,7 +211,7 @@
   function viser(sel) { const n = st.el.querySelector(sel); if (n && !n.disabled) { n.focus(); if (n.select) { n.select(); } } }
   function fermer() {
     const f = st.f; if (!f || f.occupe) { return; }
-    st.f = null; rendre(); viser(f.ajout ? '#ptg-personne' : `[data-ptg="ouvrir"][data-emp="${f.emp}"]`);
+    st.f = null; rendre(); viser(f.ajout ? '#ptg-personne' : `[data-ptg="ouvrir"][data-emp="${f.emp}"]${f.retour ? `[data-id="${f.retour}"]` : ':not([data-id])'}`);
   }
   function enregistrer() {
     const f = st.f; if (!f || !pret(f)) { return; }

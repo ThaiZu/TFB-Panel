@@ -161,6 +161,57 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.evaluate(() => { window.DashTfb.fetch = () => Promise.reject(Object.assign(new Error('Votre session a expiré : rechargez la page.'), { code: 401 })); });
             await page.locator('[data-ptg="motif"]').first().click(); await page.locator('.ptg-enr').click(); await page.getByText('rechargez la page').waitFor(); checks++; await context.close();
         }
+        // A person worked only the afternoon. Offer the free morning without altering that session.
+        for (const [width, height] of [[1920, 1080], [390, 844]]) {
+            const l = base()[0];
+            l.services = [{ de: '09:00', a: '13:00' }, { de: '14:00', a: '18:00' }];
+            Object.assign(l, { etat: 'a_l_heure', prevu: 480, retard: 0 });
+            Object.assign(l.pointages[0], { de: '14:00', a: '18:00', minutes: 240 });
+            const { context, page, button, writes, shot } = await open(width, height, { lines: [l] });
+            check(await button('Valider le jour').isEnabled(), 'Partial day is allowed');
+            const add = button('Ajouter un pointage de Noé Lambert');
+            await add.click();
+            equal(await page.locator('.ptg-heures input').evaluateAll(fields => fields.map(e => e.value)), ['09:00', '13:00'], 'Offer only the unrecorded shift');
+            await page.keyboard.press('Escape');
+            check(await add.evaluate(e => e === document.activeElement), 'Return to the exact action');
+            equal(writes, [], 'No write on Escape');
+            await shot('split');
+            await button('Semaine').click();
+            await page.waitForSelector('.ptg-sem');
+            check(await page.locator('.ptg-sem thead [aria-current="date"]').evaluate(e => {
+                const bounds = e.getBoundingClientRect();
+                return bounds.left >= e.closest('tr').querySelector('th').getBoundingClientRect().right && bounds.right <= innerWidth;
+            }), 'The selected day is in view');
+            check(await page.locator('.ptg-carte').evaluate(e => {
+                e.scrollLeft = e.scrollWidth;
+                return Math.abs(e.querySelector('tbody th').getBoundingClientRect().left - e.getBoundingClientRect().left) < 3;
+            }), 'The name stays next to weekly totals');
+            await context.close();
+        }
+        {
+            const l = base()[0];
+            l.pointages.push({ ...l.pointages[0], id: 777, de: '22:00', a: '06:00', lendemain: true, minutes: 480 });
+            const { context, page, button, shot } = await open(1920, 1080, { lines: [l] });
+            const night = button('Corriger 22:00–06:00 (lendemain) de Noé Lambert');
+            await night.click();
+            await page.keyboard.press('Escape');
+            check(await night.evaluate(e => e === document.activeElement), 'Return to the second session');
+            check(await page.locator('.ptg-ech').innerText().then(s => s.includes('+1')), 'The timeline continues after midnight');
+            await shot('night');
+            await context.close();
+        }
+
+        {
+            const lines = base().slice(0, 2);
+            Object.assign(lines[0], { etat: 'corrige', retard: 17 });
+            Object.assign(lines[1], { etat: 'corrige', services: [], horsPlanning: true });
+            const { context, page } = await open(390, 844, { lines });
+            const states = await page.locator('.ptg-e').allInnerTexts();
+            check(states[0].includes('Corrigé') && states[0].includes('Retard 17 min'), 'A correction keeps the lateness visible');
+            check(states[1].includes('Corrigé') && states[1].includes('Hors planning'), 'Show corrected off-plan work');
+            await context.close();
+        }
+
         // Keyboard: Escape gives the focus back, Tab stays in the drawer.
         {
             const { context, page, focus } = await open(1280, 900);

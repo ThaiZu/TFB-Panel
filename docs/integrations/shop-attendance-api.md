@@ -109,6 +109,7 @@ Panel odczytuje ze sklepu strefę zwróconą przez API. Oblicza rzeczywisty czas
 - Zatwierdzenie dnia przyszłego: `422 invalid_date`.
 - Zatwierdzenie jest odrzucane kodem `409 day_incomplete`, gdy istnieje odbicie bez wyjścia (`open` lub `missed_exit`) albo osoba zaplanowana w tym sklepie bez odbicia w tym sklepie i bez nieobecności. Spóźnienie i praca poza grafikiem nie blokują.
 - „Zaplanowana” znaczy: ma w grafiku zmianę, która zaczyna się tego dnia, także nocną (koniec wcześniejszy niż początek to następny dzień). Zmianę o równym początku i końcu pomiń. Jeśli dzisiejsza zmiana jeszcze się nie zaczęła, dnia też nie można zatwierdzić.
+- Przy kilku zmianach tej samej osoby wystarczy jedno zamknięte odbicie na dzień, jeśli nie ma otwartych odbić i wszystkie zmiany już się rozpoczęły. Panel sygnalizuje możliwy brak godzin. Kierownik może zatwierdzić faktycznie przepracowaną część dnia.
 - Zatwierdzony dzień blokuje trasy 2, 3 i 4: `409 day_validated`. Najpierw trzeba go otworzyć.
 - Kto i kiedy zatwierdził lub otworzył, zostaje w historii.
 - Prawdziwe odbicie pracownika w zatwierdzonym dniu nie może przepaść: zapisz je i otwórz dzień z powrotem (`open`, nowa `version`).

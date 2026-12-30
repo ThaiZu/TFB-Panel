@@ -176,7 +176,6 @@ function ptgLigne(int $id, string $nom, ?array $services, array $sessions, bool 
         $sessions === [] => $jour > $auj || ($jour === $auj && $plan !== [] && $maintenant < $plan[0]['debut']) ? 'a_venir' : 'pas_pointe',
         $a('oublie') => 'depart_oublie',
         count($finies) < count($sessions) => 'en_cours',
-        !$reste && $jour <= $auj && count($finies) < count($plan) => 'pas_pointe',
         $a('corrige') => 'corrige',
         $retard > 0 => 'retard',
         $services === [] || $a('horsPlanning') => 'hors_planning',
@@ -186,7 +185,7 @@ function ptgLigne(int $id, string $nom, ?array $services, array $sessions, bool 
         'services' => array_map(static fn ($s) => ['de' => $s['de'], 'a' => $s['a'], 'lendemain' => $s['lendemain']], $plan),
         'pointages' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1, 'employe' => 1, 'date' => 1, 'horsPlanning' => 1]), $sessions),
         'prevu' => array_sum(array_map(static fn ($s) => $s['fin'] - $s['debut'], $plan)), 'reste' => $reste, 'minutes' => $finies === [] ? null : array_sum(array_column($finies, 'minutes')), 'complet' => $sessions !== [] && count($finies) === count($sessions),
-        'retard' => $retard, 'etat' => $etat];
+        'retard' => $retard, 'horsPlanning' => $services === [] || $a('horsPlanning'), 'etat' => $etat];
 }
 
 function ptgDate(mixed $d): bool
@@ -299,7 +298,10 @@ function ptgEcrire(string $method, string $path, array $body, string $quoi): arr
         'day_incomplete' => ['Il reste un pointage à corriger.', true], 'attendance_not_found' => ['Ce pointage n’existe plus.', true],
         'attendance_exists' => ['Cette personne a pointé entre-temps.', true], 'absence_exists' => ['Cette absence est déjà notée.', true],
         'attendance_overlap' => ['Ces heures chevauchent un autre pointage de cette personne.', false], 'invalid_hours' => ['TF Buddy refuse ces heures.', false],
-        'employee_not_in_shop' => ['Cette personne n’est pas de ce magasin.', false], 'operation_conflict' => ['Cette opération a déjà servi. Recommencez.', true],
+        'employee_not_in_shop' => str_ends_with($path, '/absences')
+            ? ['Cette personne n’est pas prévue dans ce magasin ce jour-là. Vérifiez le planning.', true]
+            : ['Cette personne n’est pas de ce magasin.', false],
+        'operation_conflict' => ['Cette opération a déjà servi. Recommencez.', true],
     ][$dit] ?? null;
     if ($connu !== null && $r['code'] >= 400 && $r['code'] < 500) { return eqpErreur($r['code'], $connu[0], ['motif' => $dit, 'relire' => $connu[1]]); }
     if ($r['code'] === 404 && !is_array($r['data'])) { return eqpErreur(503, 'TF Buddy ne permet pas encore ' . $quoi . ' depuis le Panel.', ['motif' => 'absent']); }

@@ -112,7 +112,7 @@ $check(is_string(ptgHeures(['date' => '2026-03-29', 'de' => '02:30', 'a' => '06:
 $check(is_string(ptgHeures(['date' => '2026-10-24', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Seventeen actual hours');
 $check(is_array(ptgHeures(['date' => '2026-03-28', 'de' => '13:00', 'a' => '06:00'], $zone)), 'Sixteen real hours in spring');
 $after = $view(['2026-12-18'], $answer(['2026-12-18'], [$session(1, 1, '2026-12-18T05:00:59Z', '2026-12-18T09:00:00Z')]), ['2026-12-18' => [$plan(1, '06:00', '10:00'), $plan(1, '16:00', '20:00')]], '2026-12-19T12:00:00Z')['jours'][0];
-$check(!$after['validable'] && $after['aCorriger'] === 1 && $after['pointe'] === 239, 'Missing second shift and actual whole minutes');
+$check($after['validable'] && $after['aCorriger'] === 0 && $after['pointe'] === 239, 'One person worked only the first shift, with actual whole minutes');
 foreach ([['13:59', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");
 $check(is_string(ptgHeures(['date' => date('Y-m-d', strtotime('+2 days')), 'de' => '08:00', 'a' => '09:00'], $zone)), 'Not an hour to come');
 
@@ -139,6 +139,8 @@ $no = $write('PATCH', '', $fix, [409, ['error' => 'attendance_overlap']]); $chec
 $no = $write('PATCH', '', $fix, [0, null]); $check(($no['incertain'] ?? false) === true, 'No answer: uncertain');
 foreach ([500, 502, 504] as $code) $check(($write('PATCH', '', $fix, [$code, null])['incertain'] ?? false) === true, "Cut on the way ($code): uncertain");
 $no = $write('PATCH', '', $fix, [503, ['error' => 'migration_missing']]); $check(empty($no['incertain']), 'A refusal with words is a refusal');
+$no = $write('POST', '/absence', ['employe' => 5, 'date' => $D, 'operation' => $op], [422, ['error' => 'employee_not_in_shop']]);
+$check($no['relire'] && str_contains($no['error'], 'planning'), 'A changed schedule needs a fresh read');
 $no = $write('POST', '/absence', ['employe' => 5, 'date' => $D, 'operation' => $op], [404, null]); $check(($no['motif'] ?? '') === 'absent', 'The route is not there yet');
 $no = $write('PATCH', '', $fix, [401, ['error' => 'unauthorized']]); $check(($no['magasinExpire'] ?? false) === true, 'Session expired');
 $api->attendance = [502, null]; $check(($write('PATCH', '', $fix)['incertain'] ?? false) === true && $api->writes === [], 'A retry that cannot read first keeps its number');

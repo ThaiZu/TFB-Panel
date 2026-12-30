@@ -734,7 +734,14 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ptg-e{display: flex; align-items: center; justify-content: space-between; gap: 10px;}
 #sd .btn.ptg-corriger{min-height: 34px; border-color: var(--accent); color: var(--accent);}
 #sd .ptg :is(.ptg-h, .eqp-jb, .linklike):focus-visible{outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;}
+#sd .ptg-detail, #sd .ptg-defiler{display: none;}
+#sd .ptg-sem .eqp-jb[aria-current]{color: var(--accent);}
+@container pointages (max-width: 860px){
+  #sd .ptg-defiler{display: block; margin: 0 0 8px; color: var(--muted-2); font-size: 12px;}
+}
 #sd .ptg-sem{min-width: 860px;}
+#sd .ptg-sem tr > th:first-child{position: sticky; left: 0; z-index: 1; background: var(--table-head); border-right: 1px solid var(--line);}
+#sd .ptg-sem tbody th:first-child{background: #fff;}
 #sd .eqp-voile.ptg-voile{align-items: stretch; justify-content: flex-end; padding: 0;}
 #sd .ptg-tiroir{box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; width: 420px; max-width: 100%; padding: 26px 24px; overflow-y: auto; background: #fff;}
 #sd .ptg-tiroir header{display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
@@ -756,6 +763,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 }
 @container pointages (max-width: 720px){
   #sd .ptg-tab .ptg-g{display: none;}
+  #sd .ptg-detail{display: block; margin-top: 4px; color: var(--muted-2); font-size: 12px;}
+  #sd .ptg-sem tr > th:first-child{width: 108px; max-width: 108px; overflow-wrap: anywhere;}
+  #sd .ptg-carte{scroll-padding-left: 110px;}
   #sd .ptg-tuiles{grid-template-columns: repeat(2, minmax(0, 1fr));}
   #sd .ptg-qui .eqp-av{display: none;}
   #sd .ptg-e{flex-direction: column; align-items: flex-start; gap: 4px;}
