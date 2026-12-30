@@ -8,16 +8,16 @@ const html=fs.readFileSync('/tmp/panel-webshop-dashboard-fixture.html','utf8').r
 assert.ok(html.includes('<div id="main-content"><div id="sd"')&&html.includes('</div><script type="application/json" id="sd-config"'));
 // A TF Buddy that remembers. wait: ms before the settings are given again; unread: they are not; noList: without the restrictions.
 function tfBuddy(){
- const settings={timezone:'Europe/Brussels'},s={settings,exceptions:[],slots:{collect:Array.from({length:10},(_,i)=>[hour(7+i),hour(8+i)]),delivery:[]},guest:false,rules:[{id:7,type:'product',typeNom:'Produit',cible:3,nom:'Éclair café',heure:'12:00',creneau:1,creneauNom:'07:00–08:00'}],writes:[],wait:0,unread:false,noList:false};
+ const settings={timezone:'Europe/Brussels'},s={settings,exceptions:[],slots:{collect:Array.from({length:10},(_,i)=>[hour(7+i),hour(8+i)]),delivery:[]},guest:false,rules:[{id:7,type:'product',typeNom:'Produit',cible:3,nom:'Éclair café',heure:'12:00',creneau:1,creneauNom:'07:00–08:00'}],writes:[],wait:0,unread:false,noList:false,mail:null,mailWrites:[]};
  for(const m of ['collect','delivery'])Object.assign(settings,{[m+'_enabled']:m==='collect'?1:0,[m+'_open_days']:[1,2,3,4,5,6,7],[m+'_hours_start']:'07:00:00',[m+'_hours_end']:'17:00:00',[m+'_cutoff_hour']:null,[m+'_cutoff_minute']:null,[m+'_capacity_per_slot']:10,[m+'_slot_duration_min']:60,[m+'_lead_hours']:0});
  s.panel=()=>({settings,exceptions:s.exceptions,slots:Object.entries(s.slots).flatMap(([mode,L])=>L.map(([a,b])=>({mode,label:a+'–'+b})))});
  const mode=m=>({actif:settings[m+'_enabled']===1,jours:settings[m+'_open_days'],debut:'07:00',fin:'17:00',limite:'',delai:0,capacite:settings[m+'_capacity_per_slot'],duree:60,creneaux:[...s.slots[m]].sort().map(([debut,fin])=>({debut,fin}))});
- s.dashboard=()=>({ok:true,magasin:true,configure:true,fuseau:'Europe/Brussels',fuseauLu:true,fuseaux:['Europe/Brussels'],exceptions:[],remises:null,mail:null,chiffrements:[],retrait:{...mode('collect'),sansCompte:s.guest},livraison:mode('delivery'),
+ s.dashboard=()=>({ok:true,magasin:true,configure:true,fuseau:'Europe/Brussels',fuseauLu:true,fuseaux:['Europe/Brussels'],exceptions:[],remises:null,mail:s.mail,chiffrements:[{cle:'smtps',nom:'SSL/TLS (port 465)'}],retrait:{...mode('collect'),sansCompte:s.guest},livraison:mode('delivery'),
   restrictions:s.noList?null:{liste:s.rules,produits:[{id:3,nom:'Éclair café'},{id:4,nom:'Tarte au riz'}],categories:[],groupes:[],creneaux:[{id:1,nom:'07:00–08:00'}]}});
  return s;
 }
-async function open(browser){
- const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[],tfb=tfBuddy();page.setDefaultTimeout(6000);page.on('pageerror',e=>errors.push(e.message));
+async function open(browser,start={}){
+ const page=await browser.newPage({viewport:{width:1280,height:1000}}),errors=[],tfb=Object.assign(tfBuddy(),start);page.setDefaultTimeout(6000);page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://panel.test/**',async route=>{
   const request=route.request(),p=new URL(request.url()).pathname,body=request.method()==='POST'?request.postDataJSON():null;
   if(p==='/panel/webshop/settings')return route.fulfill({contentType:'text/html',body:html});
@@ -27,6 +27,10 @@ async function open(browser){
   }
   if(p.endsWith('/dashboard/boutique/reglages')){const data=tfb.dashboard();if(tfb.wait)await new Promise(r=>setTimeout(r,tfb.wait));return tfb.unread?route.fulfill({status:502,json:{ok:false,error:'TF Buddy ne répond pas.'}}):route.fulfill({json:data});}
   if(p.endsWith('/dashboard/boutique/mode')){tfb.writes.push(body);tfb.slots[body.mode]=body.creneaux.map(c=>[c.debut,c.fin]);tfb.settings[body.mode+'_capacity_per_slot']=+body.capacite;if('sansCompte' in body)tfb.guest=body.sansCompte;return route.fulfill({json:{ok:true,texte:'Enregistré dans TF Buddy : le retrait.'}});}
+  if(p.endsWith('/dashboard/boutique/mail')){
+   tfb.mailWrites.push(body);if(!body.serveur||!body.motdepasse)return route.fulfill({status:400,json:{ok:false,error:'Il manque un champ.'}});
+   const {motdepasse,...mail}=body;tfb.mail={...mail,configuree:true};return route.fulfill({json:{ok:true,texte:'La boîte est enregistrée.',mail:tfb.mail}});
+  }
   if(p.endsWith('/dashboard/boutique/restriction')){tfb.rules=[...tfb.rules,{id:8,type:'product',typeNom:'Produit',cible:4,nom:'Tarte au riz',heure:body.heure,creneau:1,creneauNom:'07:00–08:00'}];return route.fulfill({json:{ok:true,texte:'Restriction de retrait enregistrée.',restrictions:null}});}
   if(p.includes('/ajax/'))return route.fulfill({status:404,json:{success:false}});
   const file=path.join(base,'public',p.slice('/panel'.length));
@@ -77,6 +81,17 @@ const scenarios={
    tfb[missed]=false;await save('collect','Enregistré');assert.match(await page.locator('.btq-bloc[data-bloc=restrictions] tbody').textContent(),/Tarte au riz/);
    assert.deepEqual(errors,[]);await page.close();
   }
+ },
+ // A refused save keeps the password typed, so that the next one sends it. Once saved, it leaves the page.
+ async 'password of the mailbox'(browser){
+  const mail={configuree:false,active:true,serveur:'',port:465,chiffrement:'smtps',utilisateur:'shop@example.test',expediteur:'shop@example.test',nom:'',reponse:''};
+  const {page,tfb,errors,save}=await open(browser,{mail}),password=page.locator('[data-mdp]');
+  await password.fill('s3cret "é"');await save('mail','Il manque');assert.equal(await password.inputValue(),'s3cret "é"','A refused save keeps the password');
+  await page.locator('[data-b="collect.actif"]').first().click();assert.equal(await password.inputValue(),'s3cret "é"','A change in another block keeps it');
+  assert.ok(!(await page.content()).includes('s3cret'),'The password is never written in the page');
+  await page.locator('[data-b="mail.serveur"]').fill('smtp.example.test');await save('mail','enregistrée');
+  assert.equal(tfb.mailWrites.at(-1).motdepasse,'s3cret "é"');assert.equal(await password.inputValue(),'','A saved password leaves the page');
+  assert.deepEqual(errors,[]);await page.close();
  },
 };
 (async()=>{

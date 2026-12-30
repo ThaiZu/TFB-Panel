@@ -120,4 +120,15 @@ $check($answer['ok'] === true && json_encode($client->calls) === '[["\\/panel\\/
 $check($answer['ok'] === true, 'Dashboard: a save confirmed without the settings is a save');
 [$answer] = $dashboard(403, ['success' => false, 'description' => 'FORBIDDEN']);
 $check(($answer['refus'] ?? false) === true, 'Dashboard: a refused shop is said as such');
+// The mailbox of the shop: only the fields left empty are named, and nothing is written.
+$mailbox = ['active' => true, 'serveur' => 'smtp.example.test', 'port' => 465, 'chiffrement' => 'smtps', 'utilisateur' => 'shop@example.test', 'expediteur' => 'shop@example.test'];
+foreach ([[[], 'Il faut le mot de passe SMTP.'], [['serveur' => ''], 'Il faut le serveur SMTP et le mot de passe SMTP.'], [['motdepasse' => 'secret', 'serveur' => ''], 'Il faut le serveur SMTP.'],
+    [['serveur' => '', 'utilisateur' => '', 'expediteur' => ''], 'Il faut le serveur SMTP, le nom d’utilisateur, le mot de passe SMTP et l’adresse d’expédition.']] as [$change, $said]) {
+    $client->calls = [];
+    [$answer] = $dashboard(200, ['success' => true, 'data' => []], 'mail', $change + $mailbox);
+    $check($answer['ok'] === false && $answer['error'] === $said && count($client->calls) === 1, 'Dashboard: the empty fields of the mailbox are named, got ' . json_encode($answer, JSON_UNESCAPED_UNICODE));
+}
+$client->calls = [];
+[$answer] = $dashboard(200, ['success' => true, 'data' => ['configured' => true]], 'mail', $mailbox);
+$check($answer['ok'] === true && count($client->calls) === 2, 'Dashboard: a mailbox that has its password is saved without it, got ' . json_encode($answer));
 echo "PASS: webshop settings refusals: slot in use, refused value, server error, shop, form proof, save, shop dashboard\n";

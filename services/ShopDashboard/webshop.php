@@ -282,8 +282,11 @@ function btqCorpsMail(array $b, bool $configuree): array
     if ($hote !== '' && !preg_match('/^[A-Za-z0-9.-]+$/', $hote)) { return [null, 'un serveur SMTP valable (ex. smtp.exemple.be)']; }
     if ($de !== '' && filter_var($de, FILTER_VALIDATE_EMAIL) === false) { return [null, 'une adresse d’expédition valable']; }
     if ($rep !== '' && filter_var($rep, FILTER_VALIDATE_EMAIL) === false) { return [null, 'une adresse de réponse valable, ou rien']; }
-    if ($actif && ($hote === '' || $user === '' || $de === '' || ($mdp === '' && !$configuree))) {
-        return [null, 'le serveur, le nom d’utilisateur, ' . (!$configuree ? 'le mot de passe ' : '') . 'et l’adresse d’expédition'];
+    if ($actif) {
+        // Seuls les champs vides sont nommés : les autres sont bons.
+        $vides = array_keys(array_filter(['le serveur SMTP' => $hote === '', 'le nom d’utilisateur' => $user === '',
+            'le mot de passe SMTP' => $mdp === '' && !$configuree, 'l’adresse d’expédition' => $de === '']));
+        if ($vides) { $fin = array_pop($vides); return [null, $vides ? implode(', ', $vides) . ' et ' . $fin : $fin]; }
     }
     return [['enabled' => $actif ? 1 : 0, 'host' => $hote, 'port' => $port, 'encryption' => $ch, 'username' => $user, 'password' => $mdp,
         'from_email' => $de, 'from_name' => $nom, 'reply_to_email' => $rep], null];
