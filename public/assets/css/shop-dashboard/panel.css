@@ -997,11 +997,11 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-t .btn{padding: 6px 8px;}
 #sd .pdt-ix-t svg{width: 14px; height: 14px;}
 #sd .pdt-ix-s{max-height: min(66vh, 760px); overflow: auto;}
-#sd .pdt-ix{table-layout: fixed; width: 100%; min-width: 1000px;}
+#sd .pdt-ix{table-layout: fixed; width: 100%; min-width: 1160px;}
 #sd .pdt-ix th,#sd .pdt-ix td{vertical-align: middle;}
 #sd .pdt-ix th:nth-child(1){width: 34px;} #sd .pdt-ix th:nth-child(3),#sd .pdt-ix th:nth-child(4){width: 84px;}
-#sd .pdt-ix th:nth-child(5){width: 116px;} #sd .pdt-ix th:nth-child(6){width: 74px;}
-#sd .pdt-ix th:nth-child(7){width: 230px;} #sd .pdt-ix th:nth-child(8){width: 200px;}
+#sd .pdt-ix th:nth-child(5){width: 116px;} #sd .pdt-ix th:nth-child(6){width: 118px;} #sd .pdt-ix th:nth-child(7){width: 108px;}
+#sd .pdt-ix th:nth-child(8){width: 230px;} #sd .pdt-ix th:nth-child(9){width: 200px;}
 #sd .pdt-ix input[type="checkbox"]{width: 16px; height: 16px; margin: 0; accent-color: var(--accent);}
 #sd .pdt-ix td:nth-child(2){overflow-wrap: anywhere;}
 #sd .pdt-ix .sub{display: block; font-size: 11px; color: var(--muted);}
@@ -1031,3 +1031,5 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-c > td{background: var(--table-head); font-weight: 600; border-top: 1px solid var(--line);}
 #sd .pdt-ix-c .sub{display: inline; margin-left: 8px; font-weight: 400; color: var(--muted);}
 #sd .pdt-ix-avis{margin: 0 0 8px; border-color: var(--stop); background: var(--stop-soft);}
+#sd .pdt-ix-dv s{color: var(--muted); text-decoration-color: var(--faint); margin-right: 4px;}
+#sd .pdt-ix-dv b{font-weight: 600;}
