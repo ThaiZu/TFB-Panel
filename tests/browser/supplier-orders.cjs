@@ -19,6 +19,9 @@ const LISTS = () => ({ ok: true, compte: null, matiere: null, matieres: [{ id: 1
 const TRACK = { ok: true, execution: { statut: 'IN_PREPARATION', logistique: '', motif: '', livraison: '2026-12-31', acceptee: '2026-12-29T14:10', finalisee: '', refusee: '', annulee: '',
     changements: [{ nom: 'Beurre doux 82 %', sku: 'S1', final: 4, ecart: -2, raison: 'Rupture partielle' }, { nom: 'Framboises', sku: 'S2', final: 0, ecart: -3, raison: 'Rupture' }, { nom: 'Sel', sku: 'S3', final: 5, ecart: 0, raison: '' }],
     totaux: { commande: 1284.6, final: 1221.4, ecart: -63.2 }, transport: { transporteur: 'Trans Test', chauffeur: '', plaque: '', enlevement: '2026-12-31', livraison: '', consignes: '' }, documents: [{ id: 7, type: 'DELIVERY_NOTE', numero: '', nom: 'Bon de livraison', le: '' }], cmr: null } };
+// The supplier has not answered yet: TF Buddy already lists every line, without a final quantity (one with a difference all the same).
+const WAITING = { ok: true, execution: { ...TRACK.execution, statut: 'NEW', acceptee: '', transport: null, documents: [], totaux: { commande: 99, final: null, ecart: null },
+    changements: [{ nom: 'Beurre doux 82 %', sku: 'S1', final: null, ecart: null, raison: '' }, { nom: '', sku: '', final: null, ecart: -3, raison: '' }] } };
 const LINES = (o) => ({ ok: true, commande: o, preparation: null, lignes: ['Beurre doux 82 %', 'Framboises', 'Sel'].map((nom, i) => ({ cle: 'l' + i, id: 50 + i, nom, sku: 'S' + i, unite: 'kg', idUnite: 2, colis: 5, prixColis: 20, commande: [6, 3, 5][i], enRoute: [4, 0, 5][i], palette: '', prixGere: null, prixModifiable: false })) });
 const got = (id, nom, commande, livre, colis = 1) => ({ id, nom, sku: 'S' + id, idUnite: 2, unite: 'kg', colis, commande, livre, ecart: livre - commande, prixColis: 10, valeur: livre * 10 });
 const GOODS = { ok: true, valeur: 440, lignes: [got(50, 'Beurre doux 82 %', 6, 5, 2.5), got(51, 'Framboises', 3, 0), got(52, 'Œufs plein air', 9, 2), got(53, 'Sel', 5, 6), got(54, 'Farine T65', 20, 20), got(55, 'Sucre', 4, 3)] };
@@ -67,7 +70,7 @@ const flat = s => s.replace(/\s+/g, ' ').trim();
                     return json({ ok: true, annexes: { ok: !state.noPhotos } });
                 }
                 if (what === 'achats/commandes') { return json(state.lists); }
-                if (what === 'achats/execution') { return json(id === 10 ? TRACK : { ok: true, execution: null }); }
+                if (what === 'achats/execution') { return json(id === 10 ? TRACK : id === 12 ? WAITING : { ok: true, execution: null }); }
                 if (what === 'achats/commande') { return json(LINES(state.lists.enCours.find(x => x.id === id))); }
                 if (what === 'achats/livree') { return json(state.goods); }
                 if (what === 'reclamations') { return json({ lignes: state.claimed }); }
@@ -117,6 +120,9 @@ const flat = s => s.replace(/\s+/g, ' ').trim();
             equal(await pan.locator('.ach-etapes li').evaluateAll(L => L.map(e => e.innerText.replace(/\s+/g, ' ').trim())), ['Commandée 06/07', 'Livraison en retard mar. 07/07 · 176 jours'], 'Two steps');
             equal(await pan.locator('.ach-pan-a .btn').allInnerTexts(), ['PDF', 'Archiver'], 'It is not received here'); await shot('complement');
             await row('k1').click(); check((await text(pan)).includes('SKU S9'), 'An article without a name shows its reference, never an empty line');
+            await row('o12').click(); await pan.getByText('3 articles').waitFor(); const w = await text(pan);
+            check(!w.includes('Modifié par le fournisseur') && !w.includes('Article sans nom'), 'Without an answer of the supplier, nothing is said to be modified: ' + w);
+            check(w.includes('Beurre doux 82 % × 6'), 'The ordered articles are there'); await shot('sans-reponse');
             await row('o11').click(); equal(await pan.locator('.ach-pan-a .btn').allInnerTexts(), ['PDF', 'Envoyer l’e-mail'], 'A supplier to warn first');
             check(!calls.includes('achats/execution|11'), 'No follow-up asked for a supplier who has none');
             await row('o11').click(); equal(await pan.count(), 0, 'The same row closes');

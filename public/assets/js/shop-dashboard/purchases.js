@@ -26,7 +26,7 @@
     hors: [['hors', 'Hors produit']],
   };
   const PAGES = Object.keys(ONGLETS);
-  const JOURS_MAX = 90, VENTES = [50, 300];
+  const VENTES = [50, 300], RESERVE_MAX = 14, MINI_FAUX = 500, MINI_LOT = 10;
   const PAS = 40;
   const PREP = { NEW: 'Nouvelle', ACCEPTED: 'Acceptée', CONFIRMED: 'Confirmée', IN_PREPARATION: 'En préparation', PREPARING: 'En préparation', PREPARED: 'Prête', SHIPPED: 'Expédiée', FINALIZED: 'Finalisée', REJECTED: 'Refusée', CANCELLED: 'Annulée', PENDING: 'Pas encore vue' };
   const ZX = window.DashTfb.lecteur;
@@ -68,7 +68,9 @@
     rc: f => lire('rc', '/dashboard/reclamations', null, f),
     motifs: f => lire('motifs', '/dashboard/reclamations/refs', null, f),
     photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f).then(suitePhotos) : Promise.resolve(),   // celles du webshop
-    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, jours: n.jours, debut: n.debut, ventes: n.ventes }, n.demande ? { demande: n.demande } : {}), f); },
+    // Le besoin, et à côté les 6 dernières semaines du fournisseur (lues une fois : elles ne changent pas avec les dates).
+    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return Promise.all([R.conso(f), lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, ventes: n.ventes }, n.date ? { livraison: n.date } : {}, n.tenir ? { tenir: n.tenir } : {}, n.demande ? { demande: n.demande } : {}), f)]); },
+    conso: f => lire(cleConso(), '/dashboard/achats/consommation', { fournisseur: st.nv.f }, f),
   };
   /** Les photos trouvées par l'ingrédient principal des recettes : un lot après l'autre, tant que l'écran les montre. */
   async function suitePhotos() {
@@ -84,7 +86,8 @@
     } catch (e) { /* les photos déjà trouvées restent */ }
     if (st.suitePhotos === D) { st.suitePhotos = null; }
   }
-  const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.jours, n.debut, n.ventes, n.demande || 0].join('|'); };
+  const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.date, n.tenir, n.ventes, n.demande || 0].join('|'); };
+  const cleConso = () => 'conso|' + st.nv.f;
 
   /** Ce que l'onglet ouvert doit lire. */
   function charger(force) {
@@ -302,8 +305,8 @@
     return !D || !D.ok ? [] : D.enCours.map(x => ({ ref: 'o' + x.id, x, j: retard(x.attendue), n: x.lignes }))
       .concat((D.complements || []).map(x => ({ ref: 'k' + x.id, k: true, x, j: retard(x.attendue), n: x.lignes.length })));
   }
-  /** Les lignes que le fournisseur a changées, une fois son suivi lu. */
-  const changements = E => E ? E.changements.filter(c => c.ecart !== 0 || c.raison) : [];
+  /** Les lignes que le fournisseur a changées, une fois son suivi lu. Sans quantité finale, il n'a pas encore répondu : rien n'est changé. */
+  const changements = E => E ? E.changements.filter(c => (c.final != null && c.ecart) || c.raison) : [];
   /** La colonne « Suivi » : ce qui demande une action d'abord, sinon où en est la commande. */
   function etatCours(o) {
     if (o.k) { return [delai(o.j), o.j > 0 ? 'ach-ko' : '']; }
@@ -451,11 +454,33 @@
   }
 
   /* Nouvelle commande, sur une page (décision 1) : les réglages en haut, le besoin modifiable, le total et les boutons. */
-  function nvInit() { if (!st.nv) { st.nv = { f: 0, jours: 7, debut: AUJ(), ventes: 100, date: '', colis: {}, tout: false, saufCat: new Set(), demande: 0, cat: '' }; } }
+  function nvInit() { if (!st.nv) { st.nv = { f: 0, ventes: 100, date: '', tenir: '', mode: 'calcul', reserve: 1, colis: {}, tout: false, saufCat: new Set(), demande: 0, cat: '' }; } }
   function nvFournisseurParDefaut() {
     const n = st.nv, M = st.D.matieres;
     if (n.f || !M || !M.ok) { return; }
     choisirTarF(); n.f = st.tarF || 0;
+  }
+  /** Les pièces se comptent entières ; le reste (kg, l) au centième. */
+  const enPieces = u => /^(pcs?|pi[eè]ces?|szt|st)\.?$/i.test(String(u || '').trim());
+  const r2 = x => Math.round(x * 100) / 100, r1 = x => Math.round(x * 10) / 10;
+  /**
+   * Le calcul de chaque ligne, dans l'ordre des colonnes : ce qu'il faut (les ventes prévues et une réserve, ou le minimum
+   * fixé dans Stock), les commandes clients, moins le stock et ce qui est en route. Chaque terme est arrondi avant la somme :
+   * ce qui se lit s'additionne. Un stock négatif compte pour 0. Les quantités d'une demande d'achat restent les siennes.
+   */
+  function nvCalculer(D) {
+    const n = st.nv, S = st.D[cleConso()], six = {};
+    if (S && S.ok) { S.lignes.forEach(x => { six[x.id] = x; }); }
+    D.lignes.forEach(l => {
+      const p = enPieces(l.unite), min = n.mode === 'minimum', s = six[l.id];
+      const parJour = s ? s.vendu / S.jours : (l.conso || 0) / D.parametres.jours, res = parJour * n.reserve;
+      l.ecarte = min && l.faux;
+      l.base = min ? (l.ecarte ? 0 : p ? r1(l.mini) : r2(l.mini)) : p ? r1(l.conso || 0) : r2(l.conso || 0);
+      l.reserve = min ? 0 : p ? Math.ceil(res - 1e-6) : r2(res);
+      l.total = r2(l.base + r2(l.clients) + l.reserve);
+      l.manque = l.ecarte ? 0 : r2(Math.max(0, l.total - Math.max(0, r2(l.stock)) - r2(l.enRoute || 0)));
+      if (!D.demande) { const k = Math.ceil(Math.round(l.manque / l.colis * 1e6) / 1e6); l.propose = l.plafond != null ? Math.min(l.plafond, k) : k; }
+    });
   }
   /** Les colis d'une ligne : ce qu'on a choisi, sinon ce que TF Buddy propose. */
   const nvColis = l => st.nv.colis[l.id] != null ? st.nv.colis[l.id] : l.propose;
@@ -479,26 +504,32 @@
   function tuile(l) {
     const k = nvColis(l), u = l.unite ? ' ' + esc(l.unite) : '', ph = photoDe(l);
     return `<article class="ach-tuile${k ? '' : ' ach-tuile--zero'}" data-id="${l.id}"><div class="ach-tuile__photo">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ICO.image)}</div>
-      <div class="ach-tuile__txt"><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span> · ${l.faux ? '<span class="ach-ko">minimum à corriger</span>' : `${l.mini > 0 ? `Min. ${fQ(l.mini)} · ` : ''}Besoin ${fQ(l.aCommander)}`}</p>
-        ${!l.faux && l.clients > 0 ? `<p>Commandes clients ${fQ(l.clients)}${u}</p>` : ''}<p>${l.sansColis ? 'à l’unité' : 'par ' + fQ(l.colis)} · ${fE(l.prixColis)}</p>${l.plafond != null ? `<p>${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</p>` : ''}${l.actif === false ? '<p class="ach-att">le fournisseur ne le propose plus</p>' : ''}</div>
+      <div class="ach-tuile__txt"><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span>${l.enRoute > 0 ? ` · en route ${fQ(l.enRoute)}` : ''} · ${l.ecarte ? '<span class="ach-ko">minimum à corriger</span>' : `Besoin ${fQ(l.total)}`}</p>
+        ${l.clients > 0 ? `<p>Commandes clients ${fQ(l.clients)}${u}</p>` : ''}<p>${l.sansColis ? 'à l’unité' : 'par ' + fQ(l.colis)} · ${fE(l.prixColis)}</p>${l.plafond != null ? `<p>${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</p>` : ''}${l.actif === false ? '<p class="ach-att">le fournisseur ne le propose plus</p>' : ''}</div>
       <div class="ach-tuile__pied">${stepper('colis', l.id, k, l.plafond)}<span class="${k ? '' : 'ach-faible'}">${k ? fE(k * (l.prixColis || 0)) : '—'}</span></div></article>`;
   }
+  /** Un titre de colonne avec son signe : le tableau se lit comme une addition. */
+  const signe = (s, t, fort) => `<th class="num${fort ? ' ach-res-col' : ''}"><i>${s}</i>${t}</th>`;
   function pageNouvelle() {
     nvInit();
     const n = st.nv, M = st.D.matieres;
     const four = M && M.ok ? M.fournisseurs : [];
     if (!M || !M.ok) { const [, x] = pret('matieres', 'des fournisseurs'); return tete('') + x; }
     const [D, x] = n.f ? pret(cleBesoin(), 'du besoin') : [null, attente('Choisissez un fournisseur.')];
-    const c = D ? D.conditions : null;
-    if (D && (!n.date || !D.dates.includes(n.date))) { n.date = D.dates[0] || ''; }
+    const c = D ? D.conditions : null, P = D ? D.parametres : null, min = n.mode === 'minimum';
+    const dates = (L, v) => L.map(d => `<option value="${d}"${d === v ? ' selected' : ''}>${court(d)}</option>`).join('');
+    // Rien que les jours où le fournisseur livre ; les jours à couvrir s'en déduisent (d'aujourd'hui à la veille de la livraison suivante).
     const barre = `<div class="ach-barre"><label class="field">Fournisseur ${selFour(four, 'nvF', n.f, four.length ? '' : 'Aucun fournisseur')}</label>
-      <label class="field">Livrée le <select class="input ach-sel" data-champ="nvDate"${D && D.dates.length ? '' : ' disabled'}>${D ? D.dates.map(d => `<option value="${d}"${d === n.date ? ' selected' : ''}>${court(d)}</option>`).join('') : ''}</select></label>
-      <label class="field">Pour <input type="number" min="1" max="${JOURS_MAX}" value="${n.jours}" data-champ="nvJours" class="ach-court"> jours</label>
-      <label class="field">dès le <input type="date" value="${esc(n.debut)}" data-champ="nvDebut"></label>
-      <label class="field">Ventes prévues <input type="number" min="${VENTES[0]}" max="${VENTES[1]}" step="5" value="${n.ventes}" data-champ="nvVentes" class="ach-court"> %</label>
+      <label class="field">Livraison <select class="input ach-sel" data-champ="nvDate"${D ? '' : ' disabled'}>${D ? dates(D.dates, P.livraison) : ''}</select></label>
+      ${D && D.demande ? `<span class="ach-aide">pour ${P.jours} ${pl(P.jours, 'jour', 'jours')} dès le ${fD(P.debut)}</span>` : `<label class="field">Tenir jusqu’à celle du <select class="input ach-sel" data-champ="nvTenir"${D ? '' : ' disabled'}>${D ? dates(D.suites, P.tenir) : ''}</select></label>${D ? `<span class="ach-aide ach-jours">${P.jours} ${pl(P.jours, 'jour', 'jours')}</span>` : ''}`}
+      ${min ? '' : `<label class="field">Réserve <input type="number" min="0" max="${RESERVE_MAX}" value="${n.reserve}" data-champ="nvReserve" class="ach-court"> ${pl(n.reserve, 'jour', 'jours')}</label>
+      <label class="field">Ventes prévues <input type="number" min="${VENTES[0]}" max="${VENTES[1]}" step="5" value="${n.ventes}" data-champ="nvVentes" class="ach-court"> %</label>`}
       ${c ? `<span class="ach-aide">${esc(nomFour(n.f))} livre ${esc(joursTxt(c.jours))}${c.delai ? ', commande ' + c.delai + ' h avant' : ''}${c.minimum ? ' · minimum ' + fE(c.minimum, 0) : ''}${c.paliers.length ? ' · frais ' + esc(fraisTxt(c)) : ''}</span>` : ''}</div>`;
     const dem = n.demande ? `<div class="ach-msg ach-att">Depuis la demande d’achat n° ${n.demande} : ses quantités pour ce fournisseur. <button type="button" class="linklike" data-act="nv-sans-demande">repartir du besoin</button></div>` : '';
     if (!D) { return tete(choixVue()) + barre + dem + x; }
+    // La réserve vient des 6 dernières semaines : sans elles (illisibles), elle vient des ventes prévues.
+    if (st.lit[cleConso()]) { return tete(choixVue()) + barre + dem + attente('Lecture des 6 dernières semaines dans TF Buddy…'); }
+    nvCalculer(D);
     // Le total et la commande portent sur toutes les lignes, même celles que la catégorie choisie cache.
     const L = D.lignes, choisies = L.filter(l => nvColis(l) > 0), tot = choisies.reduce((t, l) => t + nvColis(l) * (l.prixColis || 0), 0);
     const cats = [...new Set(L.map(l => l.cat))];
@@ -507,14 +538,22 @@
     const vues = nvVues(L), gardee = l => nvColis(l) > 0 || l.propose > 0 || n.colis[l.id] != null, cachables = vues.filter(l => !gardee(l)).length;
     const aZero = !vues.some(l => nvColis(l) > 0), remettre = aZero && vues.some(l => l.propose > 0);
     const toutVu = n.cat ? nvTout(n.cat) : n.tout;
+    const S6 = st.D[cleConso()], avis = [D.enRouteLu ? '' : '<span class="ach-att">Les commandes en route n’ont pas pu être lues : elles ne sont pas déduites.</span>',
+      min || (S6 && S6.ok) ? '' : '<span class="ach-att">Les 6 dernières semaines n’ont pas pu être lues : la réserve vient des ventes prévues.</span>',
+      min && D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : ''].filter(Boolean);
+    const choix = `<div class="ach-outils ach-choix"><span class="ach-aide">Commander selon</span><div class="seg ach-vues" role="group" aria-label="Commander selon">${[['calcul', 'Calcul'], ['minimum', 'Stock minimum']].map(([k, l]) => `<button type="button" class="${n.mode === k ? 'is-on' : ''}" data-act="nv-mode" data-v="${k}" aria-pressed="${n.mode === k}">${l}</button>`).join('')}</div>
+      <button type="button" class="btn btn--sm" data-act="minimums"${L.length ? '' : ' disabled'}>Calculer les minimums</button></div>`;
     const outils = L.length ? `<div class="ach-outils"><button type="button" class="pcl-sw" role="switch" aria-checked="${toutVu}" data-act="nv-tout"${cachables || toutVu ? '' : ' disabled'}><i aria-hidden="true"></i>Tout montrer</button>${cats.length > 1 ? `<select class="input ach-sel" data-champ="nvCat" aria-label="Catégorie"><option value="">Toutes les catégories</option>${cats.map(k => `<option value="${esc(k)}"${k === n.cat ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}
       <button type="button" class="btn btn--sm" data-act="${remettre ? 'nv-propose' : 'nv-zero'}"${aZero && !remettre ? ' disabled' : ''}>${remettre ? 'Remettre les quantités proposées' : n.cat ? 'Mettre la catégorie à 0' : 'Tout mettre à 0'}</button></div>` : '';
+    const route = L.some(l => l.enRoute > 0), cols = 9 + (min ? 0 : 1) + (route ? 1 : 0);
+    const q = x => x ? fQ(x) : '<span class="ach-faible">0</span>';
     const ligne = l => {
       const k = nvColis(l), v = k * (l.prixColis || 0);
       // Le fournisseur au stock limité : pas plus de colis qu'il n'en a ; un produit qu'il ne propose plus : en ocre (comme le panel, averti).
-      return `<tr${l.faux ? ' class="ach-faux"' : ''}><td>${esc(l.nom)}${l.plafond != null ? `<span class="sub">${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</span>` : ''}${l.actif === false ? '<span class="sub ach-att">le fournisseur ne le propose plus</span>' : ''}</td><td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td>
-        <td class="num">${l.faux ? '<span class="ach-ko">à corriger</span>' : fQ(l.mini)}</td><td class="num">${l.clients > 0 ? fQ(l.clients) : '<span class="ach-faible">0</span>'}</td><td class="num">${l.faux ? '<span class="ach-faible">écarté</span>' : fQ(l.aCommander)}</td><td class="num">${l.sansColis ? '<span class="ach-faible">à l’unité</span>' : 'par ' + fQ(l.colis)}</td>
-        <td class="num">${stepper('colis', l.id, k, l.plafond)}</td><td class="num">${fE(l.prixColis)}</td><td class="num">${k ? fE(v) : '<span class="ach-faible">—</span>'}</td></tr>`;
+      return `<tr${l.ecarte ? ' class="ach-faux"' : ''}><td>${esc(l.nom)}${l.plafond != null ? `<span class="sub">${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</span>` : ''}${l.actif === false ? '<span class="sub ach-att">le fournisseur ne le propose plus</span>' : ''}</td>
+        <td class="num">${l.ecarte ? '<span class="ach-ko">à corriger</span>' : q(l.base)}</td><td class="num">${q(l.clients)}</td>${min ? '' : `<td class="num">${q(l.reserve)}</td>`}<td class="num ach-res-col">${q(l.total)}</td>
+        <td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td>${route ? `<td class="num">${q(l.enRoute)}</td>` : ''}<td class="num ach-res-col">${l.ecarte ? '<span class="ach-faible">écarté</span>' : q(l.manque)}</td>
+        <td class="num"><span class="ach-colis">${stepper('colis', l.id, k, l.plafond)}<span class="ach-u">${l.sansColis ? 'à l’unité' : 'de ' + fQ(l.colis)}</span></span></td><td class="num">${fE(l.prixColis)}</td><td class="num">${k ? fE(v) : '<span class="ach-faible">—</span>'}</td></tr>`;
     };
     // La liste et les photos : une catégorie, puis ses matières (L est rangé par catégorie, puis par nom).
     const groupes = cats.map(k => [k, vues.filter(l => l.cat === k && (nvTout(k) || gardee(l)))]).filter(g => g[1].length);
@@ -525,21 +564,20 @@
     };
     // Dans la liste, une catégorie se plie, comme dans Stock ; choisie dans le menu, elle n'a pas besoin de son titre.
     const pliee = k => !n.cat && Object.prototype.hasOwnProperty.call(st.ouv, st.onglet + '|' + k) && !st.ouv[st.onglet + '|' + k];
-    const corps = groupes.map(([k, M]) => (n.cat ? '' : `<tr class="ach-gr${pliee(k) ? ' ferme' : ''}" data-act="cat" data-v="${esc(k)}"><td colspan="9">${pliee(k) ? '▸' : '▾'} ${esc(k)} ${compte(k, M)}</td></tr>`) + (pliee(k) ? '' : M.map(ligne).join(''))).join('');
+    const corps = groupes.map(([k, M]) => (n.cat ? '' : `<tr class="ach-gr${pliee(k) ? ' ferme' : ''}" data-act="cat" data-v="${esc(k)}"><td colspan="${cols}">${pliee(k) ? '▸' : '▾'} ${esc(k)} ${compte(k, M)}</td></tr>`) + (pliee(k) ? '' : M.map(ligne).join(''))).join('');
     const port = fraisPort(c, tot), total = tot + (port || 0), sousMin = c && c.minimum && tot > 0 && tot < c.minimum;
-    const faux = D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : '';
-    const totaux = `<tr class="ach-tot"><td colspan="8">Sous-total · ${choisies.length} ${pl(choisies.length, 'ligne', 'lignes')}${n.cat ? ', toutes catégories' : ''}</td><td class="num">${fE(tot)}</td></tr>${port != null ? `<tr class="ach-tot"><td colspan="8">Frais de port</td><td class="num">${port ? fE(port) : 'offerts'}</td></tr>` : ''}<tr class="ach-tot"><td colspan="8"><b>Total HT</b></td><td class="num"><b>${fE(total)}</b></td></tr>`;
+    const totaux = `<tr class="ach-tot"><td colspan="${cols - 1}">Sous-total · ${choisies.length} ${pl(choisies.length, 'ligne', 'lignes')}${n.cat ? ', toutes catégories' : ''}</td><td class="num">${fE(tot)}</td></tr>${port != null ? `<tr class="ach-tot"><td colspan="${cols - 1}">Frais de port</td><td class="num">${port ? fE(port) : 'offerts'}</td></tr>` : ''}<tr class="ach-tot"><td colspan="${cols - 1}"><b>Total HT</b></td><td class="num"><b>${fE(total)}</b></td></tr>`;
     const section = ([k, M]) => `<section class="ach-rayon" data-id="${esc(k)}"><h2>${esc(k)} ${compte(k, M)}</h2><div class="ach-tuiles">${M.map(tuile).join('')}</div></section>`;
     const tuiles = () => groupes.map(section).join('') + carte(`<table><tbody>${totaux}</tbody></table>`);
     return tete(choixVue()) + barre + dem
-      + `<div class="ach-nv-tete">` + resume(`Ce que TF Buddy calcule pour ${n.jours} ${pl(n.jours, 'jour', 'jours')} dès le ${fD(n.debut)}, à ${n.ventes} % des ventes : la consommation prévue, les commandes clients et le minimum, moins le stock, arrondi au colis. Les quantités se changent ligne par ligne.${n.debut < AUJ() ? ' <span class="ach-att">Le début est passé : le calcul compte aussi des jours déjà écoulés.</span>' : ''}${faux}`) + outils + '</div>'
-      + (groupes.length ? nvVue() === 'cards' ? tuiles() : carte(`<table><thead><tr><th>Matière</th><th class="num">Stock</th><th class="num">Minimum</th><th class="num">Commandes clients</th><th class="num">Besoin ${n.jours} j</th><th class="num">Emballage</th><th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${corps}${totaux}</tbody></table>`)
-        : attente(n.cat ? 'Rien de proposé dans cette catégorie.' : 'TF Buddy ne propose rien à commander chez ce fournisseur pour cette période.'))
+      + `<div class="ach-nv-tete">${choix}${outils}</div>` + (avis.length ? resume(avis.join(' ')) : '')
+      + (groupes.length ? nvVue() === 'cards' ? tuiles() : carte(`<table><thead><tr><th>Matière</th><th class="num">${min ? 'Stock minimum' : 'Ventes prévues'}</th>${signe('+', 'Commandes clients')}${min ? '' : signe('+', 'Stock min. calculé')}${signe('=', 'Besoin total', 1)}${signe('−', 'En stock')}${route ? signe('−', 'En route') : ''}${signe('=', 'À commander', 1)}<th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${corps}${totaux}</tbody></table>`)
+        : attente(n.cat ? 'Rien de proposé dans cette catégorie.' : min ? 'Rien à commander : aucun stock sous son minimum. Un minimum se fixe avec « Calculer les minimums ».' : 'Rien à commander chez ce fournisseur pour cette période.'))
       + (sousMin ? `<div class="ach-msg ach-ko">Sous le minimum de commande de ${esc(nomFour(n.f))} (${fE(c.minimum, 0)}) : il manque ${fE(c.minimum - tot)}. Complétez la commande, ou gardez-la en demande d’achat.</div>` : '')
       + sansMagasin('commander')
       + `<div class="ach-fin"><span class="ach-sp"></span>
         <button type="button" class="btn btn--ghost" data-act="nv-demande"${choisies.length && !st.busy ? '' : ' disabled'}>Enregistrer comme demande d’achat</button>
-        <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="nv-commander"${choisies.length && n.date && !st.busy && !sousMin ? '' : ' disabled'}>Passer la commande · ${fE(total)}</button></div>`;
+        <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="nv-commander"${choisies.length && P.livraison && !st.busy && !sousMin ? '' : ' disabled'}>Passer la commande · ${fE(total)}</button></div>`;
   }
   function nomFour(id) {
     const M = st.D.matieres, f = M && M.ok ? M.fournisseurs.find(x => String(x.id) === String(id)) : null;
@@ -726,6 +764,7 @@
         <p class="ach-aide">0 : pas de minimum. « Nouvelle commande » le multiplie par la période.${l.etat === 'faux' ? ' <span class="ach-ko">' + fQ(l.mini) + ' par jour est un chiffre de remplissage : donnez le vrai minimum.</span>' : ''}</p>`,
         pied('Enregistrer', 'minimum-ok').replace('data-act="minimum-ok"', `data-act="minimum-ok"${String(m.v).trim() === '' && !m.busy ? ' disabled' : ''}`));   // vide : pas d'enregistrement (B11, 05/12/2026)
     }
+    if (m.type === 'minimums') { return fenMinimums(m); }
     if (m.type === 'email') {
       const F = st.D.fournisseurs, o = (st.D.commandes.enCours || []).find(x => x.id === m.id) || {};
       const f = F && F.ok ? F.fournisseurs.find(x => x.id === o.idFournisseur) : null;
@@ -739,6 +778,53 @@
     if (m.type === 'libre') { return fenLibre(m); }
     if (m.type === 'contacts') { return fenContacts(m); }
     return '';
+  }
+  /* Les minimums par jour d'après les 6 dernières semaines : l'ancien à côté du nouveau, à valider par ligne, par catégorie ou d'un coup. */
+  const GROS = 50, MOYEN = 20;   // l'écart, en %, qui passe en rouge, puis en ocre
+  /** Une ligne de la fenêtre : le nouveau minimum (corrigé à la main ou calculé), son écart, et si elle est cochée. */
+  function minLigne(m, l) {
+    const v = m.val[l.id] != null ? m.val[l.id] : l.propose, meme = Math.abs(v - l.actuel) < 0.005;
+    const pct = l.actuel > 0 ? (v - l.actuel) / l.actuel * 100 : null, gros = pct != null && Math.abs(pct) >= GROS;
+    // D'office : ce qui change sans surprise. Un gros écart, ou une matière sans vente, se coche à la main.
+    const trop = v >= MINI_FAUX, pris = !meme && !trop && (m.pris[l.id] != null ? m.pris[l.id] : !gros && l.vendu > 0);
+    return { v, meme, trop, pct, gros, pris };
+  }
+  const minChoisis = m => { const S = st.D[cleConso()]; return S && S.ok ? S.lignes.map(l => [l, minLigne(m, l)]).filter(x => x[1].pris) : []; };
+  function fenMinimums(m) {
+    const titre = 'Minimums par jour, d’après les 6 dernières semaines', [S, x] = pret(cleConso(), 'des 6 dernières semaines');
+    const fermer = '<button type="button" class="btn btn--ghost" data-act="fermer">Fermer</button>';
+    if (!S) { return fen(titre, x, fermer, true); }
+    if (!S.lignes.length) { return fen(titre, '<p>TF Buddy ne rend pas la consommation de ce fournisseur.</p>', fermer, true); }
+    const ecart = (l, e) => e.meme ? '<span class="ach-faible">identique</span>' : e.trop ? `<span class="ach-ko">moins de ${MINI_FAUX}</span>` : e.pct == null ? 'nouveau' : `<span class="${e.gros ? 'ach-ko' : Math.abs(e.pct) >= MOYEN ? 'ach-att' : ''}">${e.pct > 0 ? '+' : '−'} ${nf(Math.abs(e.pct))} %</span>`;
+    const caseA = (k, L, lib) => { const E = L.map(l => minLigne(m, l)).filter(e => !e.meme && !e.trop), n = E.filter(e => e.pris).length;
+      return `<label class="ach-case"><input type="checkbox" data-champ="minTous" data-id="${esc(k)}"${E.length && n === E.length ? ' checked' : ''}${E.length && !m.busy ? '' : ' disabled'}> ${esc(lib)}</label> <span>${n} sur ${L.length}</span>`; };
+    const ligne = l => { const e = minLigne(m, l);
+      return `<tr><td><label class="ach-case"><input type="checkbox" data-champ="minPris" data-id="${l.id}"${e.pris ? ' checked' : ''}${e.meme || e.trop || m.busy ? ' disabled' : ''}> ${esc(l.nom)}</label></td><td class="num">${fQ(l.vendu)} <span class="ach-u">${esc(l.unite)}</span></td>
+        <td class="num">${l.actuel >= MINI_FAUX ? `<span class="ach-ko">${fQ(l.actuel)}</span>` : fQ(l.actuel)}</td><td class="num"><input type="number" min="0" max="${MINI_FAUX - 1}" step="any" value="${e.v}" data-champ="minVal" data-id="${l.id}" class="ach-court" aria-label="Nouveau minimum par jour : ${esc(l.nom)}"${m.busy ? ' disabled' : ''}></td><td class="num">${ecart(l, e)}</td></tr>`; };
+    const cats = [...new Set(S.lignes.map(l => l.cat))], n = minChoisis(m).length;
+    return fen(titre, `<div class="ach-min-tete">${caseA('', S.lignes, 'Tout')}<span class="ach-sp"></span><span class="ach-aide">Écart : <span class="ach-att">dès ${MOYEN} %</span>, <span class="ach-ko">dès ${GROS} %, à cocher vous-même</span></span></div>
+      <div class="ach-fen-table"><table class="ach-mini ach-min"><thead><tr><th>Matière</th><th class="num">Consommé en 6 sem.</th><th class="num">Actuel / jour</th><th class="num">Nouveau / jour</th><th class="num">Écart</th></tr></thead><tbody>${cats.map(k => { const L = S.lignes.filter(l => l.cat === k); return `<tr class="ach-min-cat"><td colspan="5">${caseA(k, L, k)}</td></tr>` + L.map(ligne).join(''); }).join('')}</tbody></table></div>`,
+      pied(m.busy ? `Enregistrement… ${m.fait} sur ${m.sur}` : n ? `Enregistrer ${n} ${pl(n, 'minimum', 'minimums')}` : 'Enregistrer', 'minimums-ok').replace('data-act="minimums-ok"', `data-act="minimums-ok"${n || m.busy ? '' : ' disabled'}`), true);
+  }
+  /** L'envoi, lot après lot ; ce qui est passé reste passé, et ce que TF Buddy refuse est dit par son nom. */
+  async function envoyerMinimums(m) {
+    const C = minChoisis(m), rates = []; let faits = 0, err = null;
+    Object.assign(m, { busy: true, err: null, fait: 0, sur: C.length }); rendreEnPlace();
+    for (let i = 0; i < C.length && !err; i += MINI_LOT) {
+      const lot = C.slice(i, i + MINI_LOT);
+      try {
+        const d = await post('minimums', { lignes: lot.map(([l, e]) => ({ matiere: l.id, minimum: e.v })) });
+        faits += d.faits.length; lot.forEach(([l]) => { if (d.refuses.includes(l.id)) { rates.push(l.nom); } });
+      } catch (e) { err = e.message; }
+      m.fait = faits; rendreEnPlace();
+    }
+    // Relire : le minimum actuel, le besoin et la page Stock en dépendent.
+    if (faits || err) { delete st.D.stock; Object.keys(st.D).filter(k => k.startsWith('besoin|') || k.startsWith('conso|')).forEach(k => delete st.D[k]); }
+    if (err && !faits) { Object.assign(m, { busy: false, err }); rendre(); R.besoin(); return; }
+    st.mo = null;
+    const dit = faits + ' ' + pl(faits, 'minimum enregistré', 'minimums enregistrés') + ' sur ' + C.length + '.';
+    st.msg = rates.length || err ? { err: dit + (rates.length ? ' Refusés par TF Buddy : ' + rates.join(', ') + '.' : '') + (err ? ' ' + err : '') } : { texte: faits + ' ' + pl(faits, 'minimum enregistré.', 'minimums enregistrés.') };
+    rendre(); R.besoin();
   }
   /** Les motifs de TF Buddy, dits comme dans Réclamations (complaints.js). */
   const MOTIFS = { size_or_weight_issue: 'Taille ou poids', broken_packaging: 'Emballage abîmé', incorrect_information: 'Informations incorrectes', lack_of_conformity: 'Non conforme à la commande',
@@ -1068,7 +1154,7 @@
       case 'rcMotif': m.motif = v; rendre(); break;
       case 'rcEnvoyer': envoyerReclamations(m); break;
       // Demandes d'achat.
-      case 'dem-commander': { nvInit(); const C = st.D.commandes, d = C && (C.demandes || []).find(x => x.id === +id) || {}; Object.assign(st.nv, { demande: +id, colis: {}, tout: false, saufCat: new Set(), cat: '', jours: d.jours > 0 ? Math.min(JOURS_MAX, d.jours) : st.nv.jours, debut: /^\d{4}-\d{2}-\d{2}$/.test(d.debut || '') ? d.debut : st.nv.debut, ventes: d.ventes > 0 ? Math.min(VENTES[1], Math.max(VENTES[0], d.ventes)) : st.nv.ventes }); allerOnglet('nouvelle'); break; }
+      case 'dem-commander': { nvInit(); const C = st.D.commandes, d = C && (C.demandes || []).find(x => x.id === +id) || {}; Object.assign(st.nv, { demande: +id, colis: {}, tout: false, saufCat: new Set(), cat: '', date: '', tenir: '', ventes: d.ventes > 0 ? Math.min(VENTES[1], Math.max(VENTES[0], d.ventes)) : st.nv.ventes }); allerOnglet('nouvelle'); break; }
       case 'dem-cloturer': st.mo = { type: 'confirmer', titre: 'Clôturer la demande d’achat', texte: 'La demande passe « réalisée » dans TF Buddy et sort de la liste. Rien n’est commandé.', bouton: 'Clôturer', faire: () => ecrire('demande-cloturer', { id: +id }, 'Demande d’achat clôturée.', () => R.commandes(true)) }; rendre(); break;
       case 'cloturer-vieilles': { const n = st.D.commandes ? st.D.commandes.vieilles : 0; st.mo = { type: 'confirmer', titre: 'Clôturer les demandes de plus d’un mois', texte: `${n} ${pl(n, 'demande d’achat en attente depuis plus de 30 jours passe', 'demandes d’achat en attente depuis plus de 30 jours passent')} « réalisée${n > 1 ? 's' : ''} » dans TF Buddy. Rien n’est commandé.`, bouton: 'Clôturer ' + n, faire: () => ecrire('demandes-cloturer', {}, d => d.cloturees + ' ' + pl(d.cloturees, 'demande clôturée', 'demandes clôturées') + (d.restantes ? ', ' + d.restantes + ' refusée(s) par TF Buddy' : '') + '.', () => R.commandes(true)) }; rendre(); break; }
       // Nouvelle commande.
@@ -1078,12 +1164,13 @@
       case 'nv-zero': case 'nv-propose': { const D = st.D[cleBesoin()]; if (!D) { break; } nvVues(D.lignes).forEach(l => { if (act === 'nv-propose') { delete st.nv.colis[l.id]; } else if (nvColis(l) > 0) { st.nv.colis[l.id] = 0; } }); rendreEnPlace(); break; }
       case 'nv-tout': if (st.nv.cat) { nvBasculer(st.nv.cat); } else { st.nv.tout = !st.nv.tout; st.nv.saufCat.clear(); } rendreEnPlace(); break;
       case 'nv-tout-cat': nvBasculer(v); st.ouv[st.onglet + '|' + v] = true; rendreEnPlace(); break;   // une catégorie pliée s'ouvre
-      case 'nv-sans-demande': Object.assign(st.nv, { demande: 0, colis: {} }); rendre(); R.besoin(); break;
+      case 'nv-sans-demande': Object.assign(st.nv, { demande: 0, date: '', tenir: '', colis: {} }); rendre(); R.besoin(); break;
+      case 'nv-mode': if (v !== st.nv.mode) { Object.assign(st.nv, { mode: v, colis: {} }); rendreEnPlace(); } break;
       case 'nv-commander': case 'nv-demande': {
         const n = st.nv, D = st.D[cleBesoin()];
         const lignes = D.lignes.filter(l => nvColis(l) > 0).map(l => ({ matiere: l.id, colis: nvColis(l) }));
-        const corps = { fournisseur: n.f, jours: n.jours, debut: n.debut, ventes: n.ventes, livraison: n.date, lignes, demande: act === 'nv-commander' ? n.demande || 0 : 0 };
-        ecrire(act === 'nv-commander' ? 'commander' : 'demande', corps, act === 'nv-commander' ? 'Commande passée à ' + nomFour(n.f) + ' pour le ' + fDA(n.date) + '.' : 'Demande d’achat enregistrée.',
+        const P = D.parametres, corps = { fournisseur: n.f, jours: P.jours, debut: P.debut, ventes: P.ventes, livraison: P.livraison, lignes, demande: act === 'nv-commander' ? n.demande || 0 : 0 };
+        ecrire(act === 'nv-commander' ? 'commander' : 'demande', corps, act === 'nv-commander' ? 'Commande passée à ' + nomFour(n.f) + ' pour le ' + fDA(P.livraison) + '.' : 'Demande d’achat enregistrée.',
           () => { st.nv = null; delete st.D.commandes; Object.keys(st.D).filter(k => k.startsWith('besoin|')).forEach(k => delete st.D[k]); allerOnglet(act === 'nv-commander' ? 'cours' : 'demandes'); });
         break;
       }
@@ -1092,6 +1179,8 @@
       case 'stF': st.stF = v; rendre(); break;
       case 'minimum': { const l = st.D.stock.lignes.find(x => x.id === +id); st.mo = { type: 'minimum', id: +id, v: l && l.etat !== 'faux' ? l.mini : '' }; rendre(); break; }
       case 'minimum-ok': if (String(m.v).trim() === '') { m.err = 'Indiquez le minimum par jour (0 : pas de minimum).'; rendre(); break; } ecrire('minimum', { matiere: m.id, minimum: +m.v }, 'Minimum enregistré.', () => R.stock(true)); break;
+      case 'minimums': st.mo = { type: 'minimums', pris: {}, val: {} }; rendre(); R.conso(); break;
+      case 'minimums-ok': envoyerMinimums(m); break;
       case 'invMode': st.inv.mode = v; invGarder(); rendre(); break;
       case 'invColis': { const k = st.D.stock && st.D.stock.colis && st.D.stock.colis[id]; if (!k) { break; } const c = st.inv.comptes[id]; st.inv.comptes[id] = Math.round(((c != null && c !== '' ? +c : 0) + k.taille) * 1000) / 1000; invGarder(); rendre(); break; }
       case 'invCat': { const c = invCats(st.D.stock), i = c.indexOf(st.inv.cat) + (+v); if (c[i]) { st.inv.cat = c[i]; invGarder(); rendre(); window.scrollTo(0, 0); } break; }
@@ -1160,17 +1249,22 @@
       case 'prix': if (change && st.rec && val !== '' && +val >= 0) { st.rec.prix[t.dataset.id] = Math.round(+val * 100) / 100; rendreEnPlace(); } break;
       case 'matF': if (change) { st.matF = +val || 0; st.nR = 50; st.detail = null; rendre(); R.commandes(true); } break;
       case 'colis': if (change && val !== '') { const D = st.D[cleBesoin()], l = D && D.lignes.find(x => x.id === +t.dataset.id); st.nv.colis[+t.dataset.id] = Math.min(l && l.plafond != null ? l.plafond : Infinity, Math.max(0, Math.round(+val))); rendreEnPlace(); } break;
-      case 'nvF': if (change) { Object.assign(st.nv, { f: +val, colis: {}, date: '', tout: false, saufCat: new Set(), cat: '' }); rendre(); R.besoin(); } break;
+      case 'nvF': if (change) { Object.assign(st.nv, { f: +val, colis: {}, date: '', tenir: '', tout: false, saufCat: new Set(), cat: '' }); rendre(); R.besoin(); } break;
       case 'nvCat': if (change) { st.nv.cat = val; rendre(); } break;
-      case 'nvDate': st.nv.date = val; rendre(); break;
-      // Jours et ventes ramenés dans leurs bornes à chaque changement : 0 ou − 3 jours → 1, 0 % → 50 % ; vide : la valeur
-      case 'nvJours': if (change) { const j = val.trim() === '' || !isFinite(+val) ? st.nv.jours : Math.min(JOURS_MAX, Math.max(1, Math.round(+val))); if (j === st.nv.jours) { t.value = j; } else { Object.assign(st.nv, { jours: j, colis: {} }); rendreEnPlace(); R.besoin(); } } break;
-      case 'nvDebut': if (change && /^\d{4}-\d{2}-\d{2}$/.test(val)) { Object.assign(st.nv, { debut: val, colis: {} }); rendre(); R.besoin(); } break;
+      // Une autre livraison : il faut tenir jusqu'à la suivante, sauf autre choix.
+      case 'nvDate': if (change) { Object.assign(st.nv, { date: val, tenir: '', colis: st.nv.demande ? st.nv.colis : {} }); rendre(); R.besoin(); } break;
+      case 'nvTenir': if (change) { Object.assign(st.nv, { date: st.D[cleBesoin()].parametres.livraison, tenir: val, colis: {} }); rendre(); R.besoin(); } break;
+      // Ramenés dans leurs bornes à chaque changement ; vide : la valeur d'avant.
+      case 'nvReserve': if (change) { const j = val.trim() === '' || !isFinite(+val) ? st.nv.reserve : Math.min(RESERVE_MAX, Math.max(0, Math.round(+val))); if (j === st.nv.reserve) { t.value = j; } else { Object.assign(st.nv, { reserve: j, colis: {} }); rendreEnPlace(); } } break;
       case 'nvVentes': if (change) { const v = val.trim() === '' || !isFinite(+val) ? st.nv.ventes : Math.min(VENTES[1], Math.max(VENTES[0], Math.round(+val / 5) * 5)); if (v === st.nv.ventes) { t.value = v; } else { Object.assign(st.nv, { ventes: v, colis: {} }); rendreEnPlace(); R.besoin(); } } break;
       case 'invCat': st.inv.cat = val; invGarder(); rendre(); break;
       case 'compte': { if (val === '') { delete st.inv.comptes[t.dataset.id]; } else if (+val >= 0) { st.inv.comptes[t.dataset.id] = +val; } invGarder(); if (change) { rendreEnPlace(); } break; }
       case 'photoCode': if (t.files && t.files[0]) { codeDePhoto(t.files[0]); } break;
       case 'moMini': { m.v = val; const b = st.el.querySelector('[data-act="minimum-ok"]'); if (b) { b.disabled = !String(val).trim() || !!m.busy; } break; }
+      case 'minPris': if (m) { m.pris[t.dataset.id] = t.checked; rendreEnPlace(); } break;
+      case 'minTous': if (m) { st.D[cleConso()].lignes.forEach(l => { if (!t.dataset.id || l.cat === t.dataset.id) { m.pris[l.id] = t.checked; } }); rendreEnPlace(); } break;
+      // Un minimum corrigé à la main est voulu : sa ligne se coche.
+      case 'minVal': if (change && m) { if (val === '' || !(+val >= 0) || +val >= MINI_FAUX) { delete m.val[t.dataset.id]; t.value = st.D[cleConso()].lignes.find(l => l.id === +t.dataset.id).propose; } else { m.val[t.dataset.id] = r2(+val); m.pris[t.dataset.id] = true; } rendreEnPlace(); } break;
       case 'invStock': if (m) { m.stock = t.checked; rendre(); } break;
       case 'pris': st.pris[t.dataset.id] = t.checked; rendreEnPlace(); break;
       case 'rcQ': m.lignes[+t.dataset.id].q = Math.max(0, +val || 0); if (change) { rendreEnPlace(); } break;

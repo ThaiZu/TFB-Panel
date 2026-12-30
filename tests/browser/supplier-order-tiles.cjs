@@ -7,13 +7,13 @@ const assert = require('node:assert/strict');
 
 const root = path.resolve(__dirname, '../../public/assets');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
-const row = (id, nom, cat, stock, aCommander, colis, prixColis, more) => ({ id, nom, cat, stock, mini: 0, aCommander, clients: 0, unite: 'pcs', colis, sansColis: false, prixColis, faux: false, actif: true, plafond: null,
+const row = (id, nom, cat, stock, aCommander, colis, prixColis, more) => ({ id, nom, cat, stock, mini: 0, aCommander, conso: aCommander + stock - ((more && more.clients) || 0), enRoute: 0, clients: 0, unite: 'pcs', colis, sansColis: false, prixColis, faux: false, actif: true, plafond: null,
     propose: Math.ceil(aCommander / colis), photo: `https://img.test/${id}.svg`, ...more });
 const LINES = [row(1, 'Cake Marbré - 300g.', 'Cake 100g.', 165, 1, 15, 43.72, { clients: 1 }), row(2, 'Cookie Avoine Raisins et Noisette (cru)', 'Cookies', 0, 9, 54, 48.46), row(3, 'Cookie Caramel & Noix de Pecan - 100g.', 'Cookies', 0, 14, 54, 55.18, { photo: null }),
     row(4, 'Cookie Double Chocolat', 'Cookies', 0, 6, 54, 62.75, { photo: 'https://img.test/dead.svg' }), row(5, 'Duo Chocolat - 180⌀', 'Entremets - 190Ø', 12, 2, 6, 48.34, { clients: 2 }), row(6, 'Duo Framboise & Passion - 180⌀', 'Entremets - 190Ø', 12, 4, 6, 54.02, { clients: 3, mini: 6 }),
     row(7, 'Javanais Ind.', 'Entremets - Individuel', 0, 2, 24, 65.72, { plafond: 2 }), row(8, 'Merveilleux (30 pieces)', 'Entremets - Individuel', 0, 12, 30, 56.54, { actif: false }), row(9, 'Buche Chocolat & Praline - 16 cm', 'Noël', 12, 62, 12, 70.37, { clients: 6 }),
     row(10, 'Granola <b>Citron</b>', 'Granola', 40, 0, 20, 90.59), row(11, 'Sablé breton', 'Fond à garnir', 9, 0, 8, 35.64, { faux: true })];
-const NEED = { ok: true, lignes: LINES, conditions: { jours: [2, 3, 4, 5, 6], delai: 0, minimum: null, paliers: [] }, dates: ['2027-01-02'], demande: null, faux: 1, magasin: true };
+const NEED = { ok: true, lignes: LINES, conditions: { jours: [2, 3, 4, 5, 6], delai: 0, minimum: null, paliers: [] }, parametres: { jours: 6, debut: '2026-12-30', ventes: 100, livraison: '2027-01-02', tenir: '2027-01-05' }, dates: ['2027-01-02'], suites: ['2027-01-05'], enRouteLu: true, demande: null, faux: 1, magasin: true };
 const json = v => JSON.stringify(v).replace(/</g, '\\u003c');
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><style>${read('css/franchise-ui/tokens.css').replace(/url\('\.\.\/\.\.\/fonts\/franchise-ui\/([^']+)'\)/g, "url('/fonts/$1')")}
 ${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui/dashboard-shell.css')}${read('css/shop-dashboard/dashboard.css')}${read('css/shop-dashboard/panel.css')}body{margin:0;padding:16px;background:#faf7f2}</style><body class="fb-shell pdb fb-ui"><div id="sd"><div data-sd-screen></div></div>
@@ -23,6 +23,7 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
  if(o&&o.method==='POST'){window.writes.push(JSON.parse(o.body));return out({ok:true});}
  if(p.endsWith('/achats/matieres'))return out({ok:true,matieres:[],fournisseurs:[{id:7,nom:'SLFood',n:11}]});
  if(p.endsWith('/achats/besoin')){window.reads++;return out(${json(NEED)});}
+ if(p.endsWith('/achats/consommation'))return out({ok:true,jours:42,lignes:${json(LINES.map(l => ({ id: l.id, nom: l.nom, cat: l.cat, unite: 'pcs', vendu: 0, actuel: 0, propose: 0 })))}});
  if(p.endsWith('/achats/photos')){window.photoReads=(window.photoReads||0)+1;if(u.searchParams.get('recettes'))window.lots=(window.lots||0)+1;const n=window.lots||0,photos={3:'https://img.test/shop-3.svg',5:'https://img.test/shop-5.svg',6:'https://img.test/dead-6.svg'};if(n>1)photos[7]='https://img.test/main-7.svg';
   return location.search==='?none'||(location.search==='?stop'&&n)?out({error:'non'},502):out({ok:true,photos,reste:location.search==='?stuck'?30:Math.max(0,30-24*n)});}
  return out({ok:true,enCours:[],recues:[],demandes:[],demandesLues:true});};
@@ -99,7 +100,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             check(await page.locator('.ach-tuile').count() === 9 && await tile(2).locator('.ach-tuile__pied > span').last().innerText() === '—', 'A line at zero keeps its place');
             await page.locator('[data-act="nv-tout"]').click();
             equal(await shelves(), expected(LINES), 'Show all: the other materials are tiles of their own category');
-            check((await tile(10).innerText()).includes('Granola <b>Citron</b>') && (await tile(11).innerText()).includes('minimum à corriger'), 'Names are text; a filling minimum is told');
+            check((await tile(10).innerText()).includes('Granola <b>Citron</b>'), 'Names are text');
             await shot('others');
             const cards = await total();
             await page.getByRole('button', { name: 'Tout mettre à 0' }).click();
@@ -137,6 +138,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.goto('https://panel.test/?lots');
             await page.waitForFunction(() => document.querySelector('.ach-tuile[data-id="7"] img')?.getAttribute('src') === 'https://img.test/main-7.svg');
             check(true, 'The photo found by the main ingredient appears');
+            await page.getByRole('button', { name: 'Stock minimum', exact: true }).click();
+            const tout = page.locator('[data-act="nv-tout"]'); if (!await tile(11).count()) { await page.getByRole('button', { name: 'Photos', exact: true }).click(); if (!await tile(11).count()) { await tout.click(); } }
+            check((await tile(11).innerText()).includes('minimum à corriger'), 'A filling minimum is told, only when ordering by the minimum');
             equal(errors, [], 'No script error');
             await context.close();
         }
