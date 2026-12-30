@@ -158,7 +158,11 @@ function offerGift(array $p): array
     $name = ['nom' => pclTexte($p['name'] ?? '') ?: 'Sans nom']; $no = static fn (string $why): array => $name + ['non' => $why];
     $q = $p['quantity_promotion'] ?? null;
     if (is_array($q)) {
-        if (($q['mechanism_type'] ?? '') !== 'BUY_X_GET_Y') { return $no('forme non reconnue'); }
+        // TF Buddy names this mechanism BUY_N_GET_M_FREE; the former lists of the central administration said BUY_X_GET_Y.
+        // A fixed price for a whole lot has no gift to show in a line of an offer: it is left out, and the reason is said.
+        $how = (string) ($q['mechanism_type'] ?? '');
+        if ($how === 'BUY_N_FOR_FIXED_PRICE') { return $no('prix fixe pour un lot'); }
+        if (!in_array($how, ['BUY_N_GET_M_FREE', 'BUY_X_GET_Y'], true)) { return $no('forme non reconnue'); }
         $free = (float) ($q['free_quantity'] ?? 0);
         $side = ['product_ids' => $p['eligible_product_ids'] ?? $p['eligible_products'] ?? [], 'category_ids' => $p['eligible_category_ids'] ?? $p['eligible_categories'] ?? []];
         $buy = $side + ['quantity' => (float) ($q['bundle_quantity'] ?? 0) - $free]; $give = $side + ['quantity' => $free, 'type' => 'FREE'];
