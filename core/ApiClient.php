@@ -129,6 +129,19 @@ class ApiClient
      */
     public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array
     {
+        return $this->exchangePayload($method, $endpoint, $body, $timeoutSeconds, $decode, $language);
+    }
+
+    /** Raw bytes, with the same session, shop and stale-context protection as JSON writes. */
+    public function putImage(string $endpoint, string $bytes, string $mime): array
+    {
+        if (!in_array($mime, ['image/jpeg', 'image/png'], true)) throw new \InvalidArgumentException('Invalid image type');
+        return $this->exchangePayload('PUT', $endpoint, $bytes, 15, true, null, $mime);
+    }
+
+    private function exchangePayload(string $method, string $endpoint, array|string|null $body, int $timeoutSeconds,
+        bool $decode, ?string $language, string $contentType = 'application/json'): array
+    {
         if (!in_array($method, ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'], true)) throw new \InvalidArgumentException('Unknown method');
         $headers = $this->getHeaders();
         if ($language !== null) {
@@ -140,8 +153,8 @@ class ApiClient
             CURLOPT_SSL_VERIFYPEER => true, CURLOPT_SSL_VERIFYHOST => 2,
             CURLOPT_CONNECTTIMEOUT => 5, CURLOPT_TIMEOUT => max(1, $timeoutSeconds)]);
         if ($method !== 'GET' && $body !== null) {
-            $headers[] = 'Content-Type: application/json';
-            curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body === [] ? new \stdClass() : $body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
+            $headers[] = 'Content-Type: ' . $contentType;
+            curl_setopt($ch, CURLOPT_POSTFIELDS, is_string($body) ? $body : json_encode($body === [] ? new \stdClass() : $body, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR));
         }
         curl_setopt($ch, CURLOPT_HTTPHEADER, $headers);
         $raw = $this->execute($ch);

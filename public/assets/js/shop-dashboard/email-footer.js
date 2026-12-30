@@ -7,8 +7,10 @@
   const CHAMPS = [['nom', 'Nom'], ['adresse', 'Adresse'], ['telephone', 'Téléphone'], ['email', 'E-mail'], ['heures', 'Heures'], ['societe', 'Société et TVA']];
   const RESEAUX = [['facebook', 'Facebook', 'https://www.facebook.com/…'], ['instagram', 'Instagram', 'https://www.instagram.com/…'], ['avis', 'Avis Google', 'https://g.page/…']];
   const PROMOS = [['ruby', 'Ruby', 'au magasin'], ['apricot', 'Apricot', 'au bureau']];
+  const MAILS = [['confirmations', 'Confirmations de commande du webshop'], ['offers', 'Offres'], ['invoices', 'Factures'], ['reminders', 'Relances de paiement']];
   const PHOTO = [580, 340], LOGO = [600, 280];
   const S = { shop: null, api: '', el: null, D: null, err: null, lit: false, F: null, depart: '', images: {}, lg: 'fr', tel: false, P: null, pErr: false, auto: {}, occ: null, msg: null, n: 0, t: 0 };
+  const preparing = new Map();
   const C = T.client(S, { shopNombre: true, expire: 'post' });
 
   const lire = (o, p) => p.split('.').reduce((x, k) => x == null ? x : x[k], o);
@@ -34,8 +36,21 @@
     S.lit = true; S.err = null; dessiner();
     C.get(API).then(recevoir).catch(e => { S.err = e.message; }).finally(() => { S.lit = false; dessiner(); });
   }
-  function recevoir(d) {
-    S.D = d; S.F = copie({ reglages: d.reglages, personne: d.personne }); S.depart = JSON.stringify(S.F); S.images = {}; S.auto = {};
+  // Keep the private pictures in this editor only. Redrawing the preview must not fetch R2 on every keystroke.
+  async function recevoir(d) {
+    await Promise.all(Object.entries(d.images).map(async ([k, meta]) => {
+      if (!meta) { return; }
+      try {
+        const response = await fetch(S.api + API + '/image?' + new URLSearchParams({ quoi: k, footerShop: S.shop, v: meta.v }));
+        if (!response.ok || !/^image\/(png|jpeg)$/i.test(response.headers.get('Content-Type'))) { throw new Error(); }
+        const blob = await response.blob();
+        meta.src = await new Promise((ok, ko) => {
+          const reader = new FileReader();
+          reader.onload = () => ok(reader.result); reader.onerror = ko; reader.readAsDataURL(blob);
+        });
+      } catch { meta.src = ''; }
+    }));
+    S.D = d; S.F = copie({ reglages: d.reglages, personne: d.personne, enabled: d.enabled }); S.depart = JSON.stringify(S.F); S.images = {}; S.auto = {};
     if (!S.P) { produits(); }
   }
   function produits() {
@@ -43,16 +58,16 @@
     C.get(API + '/produits').then(d => { S.P = d.produits; }).catch(() => { S.pErr = true; }).finally(() => { if (S.F) { PROMOS.forEach(([k]) => { const s = S.el.querySelector(`[data-produit="${k}"]`); if (s) { s.innerHTML = options(k); } }); } });
   }
   function enregistrer() {
-    if (S.occ) { return Promise.resolve(false); }
-    S.occ = 'garder'; S.msg = null; pied();
-    return C.post(API, { reglages: S.F.reglages, personne: S.F.personne, images: S.images })
-      .then(d => { recevoir(d); S.msg = { t: d.texte }; return true; })
+    if (S.occ || preparing.size) { return Promise.resolve(false); }
+    S.occ = 'garder'; S.el.querySelector('.pe-g').inert = true; S.msg = null; pied();
+    return C.post(API, { footerShop: Number(S.shop), enabled: S.F.enabled, reglages: S.F.reglages, personne: S.F.personne, images: S.images })
+      .then(async d => { await recevoir(d); S.msg = { t: d.texte }; return true; })
       .catch(e => { S.msg = { ko: true, t: e.message }; return false; })
-      .then(ok => { S.occ = null; if (ok) { dessiner(); } else { pied(); } return ok; });
+      .then(ok => { S.el.querySelector('.pe-g').inert = false; S.occ = null; if (ok) { dessiner(); } else { pied(); } return ok; });
   }
   /** The e-mail leaves from the mailbox of the shop, to itself, with what is saved. */
   async function essayer() {
-    if (S.occ || ((change() || !S.D.enregistre) && !await enregistrer())) { return; }
+    if (S.occ || preparing.size || ((change() || !S.D.enregistre) && !await enregistrer())) { return; }
     S.occ = 'essai'; S.msg = null; pied();
     try {
       const b = await C.get('/dashboard/boite');
@@ -84,18 +99,27 @@
   /** The address of a picture: the new one, or the one that is kept. */
   function image(k) {
     if (k in S.images) { return S.images[k] || (k === 'logo' ? null : ''); }
-    const i = S.D.images[k]; return i ? `${S.api}${API}/image?quoi=${k}&v=${i.v}` : '';
+    return S.D.images[k]?.src || '';
   }
   async function poserImage(k, src) {
-    try { const r = await reduire(src, k === 'logo' ? LOGO : PHOTO, k !== 'logo'); S.images[k] = r.data; tailles[k] = r.taille; S.msg = null; }
-    catch (e) { S.msg = { ko: true, t: e.message }; }
-    dessiner();
+    const job = Symbol();
+    preparing.set(k, job); pied();
+    try {
+      const r = await reduire(src, k === 'logo' ? LOGO : PHOTO, k !== 'logo');
+      if (preparing.get(k) !== job) { return; }
+      S.images[k] = r.data; tailles[k] = r.taille; S.msg = null;
+    } catch (e) {
+      if (preparing.get(k) !== job) { return; }
+      S.msg = { ko: true, t: e.message };
+    }
+    preparing.delete(k); dessiner();
   }
   function fichier(k, f) { const u = URL.createObjectURL(f); poserImage(k, u).finally(() => URL.revokeObjectURL(u)); }
 
   /* A product chosen: its photo, and texts to start from. What the shop typed itself stays. */
   function choisir(k, id) {
     const p = S.F.reglages.promos[k], x = (S.P || []).find(q => q.id === id), avant = S.auto[k];
+    preparing.delete(k);
     p.produit = x ? x.id : null; p.produitNom = x ? x.nom : '';
     if (x) {
       const prix = l => x.prix ? ' ' + eur(x.prix, l) : '', bureau = k === 'apricot', neuf = { titre: { fr: x.nom.slice(0, 70), nl: x.nomNl.slice(0, 70) },
@@ -125,7 +149,7 @@
   function promo([k, nom, ou]) {
     const b = 'reglages.promos.' + k + '.', p = S.F.reglages.promos[k], u = image(k), c = (q, l, max) => `<label class="w"><span class="cai-lab">${l}</span>${saisie(b + q + '.' + S.lg, l, max)}</label>`;
     return `<div class="pe-p"><label class="pe-on"><input type="checkbox" data-on="${b}on"${p.on ? ' checked' : ''}><b>${nom}</b><span>${ou}</span></label>
-      <div class="pe-ph">${u ? `<img src="${esc(u)}" alt="">` : '<i></i>'}<label class="btn">${u ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" data-image="${k}"></label></div>
+      <div class="pe-ph">${u ? `<img src="${esc(u)}" alt="">` : '<i></i>'}<label class="btn">${u ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" data-image="${k}"></label>${u || (!(k in S.images) && S.D.images[k]) ? '<button type="button" class="linklike" data-pe="retirer" data-v="' + k + '">Retirer la photo</button>' : ''}</div>
       <div class="pe-f"><label class="w"><span class="cai-lab">Produit</span><select class="input" data-produit="${k}">${options(k)}</select></label>${c('titre', 'Titre', 70)}${c('texte', 'Texte', 200)}${c('bouton', 'Bouton', 40)}
         <div class="w"><span class="cai-lab">Le bouton ouvre</span>${seg('lien-' + k, [['site', 'Site web'], ['office', 'Office']], p.lien)}</div>
         ${['du', 'au'].map(d => `<label><span class="cai-lab">${d === 'du' ? 'Du' : 'Au'}</span><input class="input" type="date" data-p="${b}${d}" value="${p[d] || ''}"></label>`).join('')}</div></div>`;
@@ -140,13 +164,15 @@
       + carte('Les liens', ligne(R + 'liens.webshop', 'Webshop', `<span class="pe-v">${esc(S.D.magasin.webshop || '')}</span>`, 'Automatique') + ligne(R + 'liens.itineraire', 'Itinéraire', '<span class="pe-v">Google Maps, adresse du magasin</span>', 'Automatique')
         + RESEAUX.map(([k, l, ph]) => ligne(R + 'liens.' + k + '.on', l, saisie(R + 'liens.' + k + '.url', l, 400, ph), '')).join(''))
       + carte('Ajouter ce pied de page à', `<label class="pe-u"><input type="checkbox" data-on="${R}boite"${S.F.reglages.boite ? ' checked' : ''}><span>E-mails écrits dans la Boîte mail</span><span></span></label>`
-        + ['Confirmations de commande du webshop', 'Offres', 'Factures et relances, sans les promotions'].map(t => `<label class="pe-u is-off"><input type="checkbox" disabled><span>${t}</span><span>Bientôt, par TF Buddy</span></label>`).join(''))
+        + MAILS.map(([key, label]) => '<label class="pe-u"><input type="checkbox" data-on="enabled.' + key + '"' + (S.F.enabled[key] ? ' checked' : '') + '><span>' + label + '</span><span>' + (['invoices', 'reminders'].includes(key) ? 'Sans les promotions' : '') + '</span></label>').join(''))
       + '<div class="pe-pied"></div>';
   }
   function pied() {
     const z = S.el.querySelector('.pe-pied'); if (!z) { return; }
-    const on = k => S.occ === k ? ' is-busy' : '', off = S.occ ? ' disabled' : '';
-    z.innerHTML = `${S.msg ? `<div class="cai-msg ${S.msg.ko ? 'cai-ko' : 'cai-ok'}" role="status">${esc(S.msg.t)}</div>` : ''}<div class="cai-acts"><button type="button" class="btn btn--primary${on('garder')}" data-pe="garder"${S.occ || (S.D.enregistre && !change()) ? ' disabled' : ''}>Enregistrer</button>
+    const on = k => S.occ === k ? ' is-busy' : '', off = S.occ || preparing.size ? ' disabled' : '';
+    const missing = Object.entries(S.D.images).some(([k, meta]) => meta && !meta.src && !(k in S.images));
+    const info = missing ? 'Certaines images sont indisponibles. Elles seront conservées.' : S.D.migration ? 'Enregistrez pour transférer le pied de page existant vers TF Buddy.' : '';
+    z.innerHTML = `${info ? '<div class="cai-msg" role="status">' + info + '</div>' : ''}${S.msg ? `<div class="cai-msg ${S.msg.ko ? 'cai-ko' : 'cai-ok'}" role="status">${esc(S.msg.t)}</div>` : ''}<div class="cai-acts"><button type="button" class="btn btn--primary${on('garder')}" data-pe="garder"${S.occ || preparing.size || (S.D.enregistre && !change()) ? ' disabled' : ''}>Enregistrer</button>
       ${S.cle ? `<button type="button" class="btn${on('essai')}" data-pe="essai"${off}>M’envoyer un e-mail de test</button>` : ''}</div>`;
   }
   function dessiner() {
@@ -197,7 +223,8 @@
     else if (a === 'ecran') { S.tel = v === '1'; }
     else if (a.startsWith('lien-')) { S.F.reglages.promos[a.slice(5)].lien = v; }
     else if (a === 'retablir') { mettre(S.F, v, ''); }
-    else if (a === 'logo') { S.images.logo = null; if (S.D.images.logo && !S.D.images.logo.propre) { delete S.images.logo; } }
+    else if (a === 'retirer') { preparing.delete(v); S.images[v] = null; }
+    else if (a === 'logo') { preparing.delete('logo'); S.images.logo = null; if (S.D.images.logo && !S.D.images.logo.propre) { delete S.images.logo; } }
     const ou = b.closest('.pe-choix') ? '.pe-choix ' : '.pe-g ';
     dessiner();
     const f = S.el.querySelector(`${ou}[data-pe="${a}"][data-v="${v}"]`) || S.el.querySelector(`[data-p="${v}"]`); if (f) { f.focus({ preventScroll: true }); }
@@ -224,6 +251,7 @@
 
   window.DashPied = {
     vue(shop, o) {
+      if (S.shop && S.shop !== String(shop)) { window.location.reload(); return document.createElement('div'); }
       S.api = o.apiBase; S.cle = o.cle;
       if (!S.el) {
         S.shop = String(shop); S.el = document.createElement('div'); S.el.className = 'pe-module';

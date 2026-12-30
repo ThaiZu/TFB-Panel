@@ -989,7 +989,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pe-on{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px}
 #sd .pe-on input{align-self:center}
 #sd .pe-on span{font-size:13px;color:var(--muted)}
-#sd .pe-ph{display:flex;align-items:center;gap:14px;margin:0 0 12px calc(var(--rgl-nom) + 12px)}
+#sd .pe-ph{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 12px calc(var(--rgl-nom) + 12px)}
 #sd .pe-ph :is(img,i){width:140px;height:82px;border-radius:8px;object-fit:cover;background:var(--chip)}
 #sd .pe-f{display:grid;gap:10px}
 #sd .pe-f > *{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 12px;align-items:center;margin:0;min-width:0}

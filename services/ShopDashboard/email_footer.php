@@ -8,17 +8,18 @@ use DateTimeZone;
 
 /*
  * The footer of the shop's e-mails (Réglages › Pied des e-mails): who writes, the promotions of the moment, the shop, its links.
- * TF Buddy has no field for it: the settings and the pictures stay on this server, in a private folder made by
- * scripts/photo-folder.sh at the deployment, outside public/. Until a shop has saved its footer, its e-mails do not change.
+ * TF Buddy owns shared settings and images. Personal signatures and a last-known text fallback stay private to Panel.
+ * Until a shop has saved its footer, its e-mails do not change.
  * A text left empty follows its source (the record of the shop, the profile of the signed-in person).
  *
  *   GET  /dashboard/reglages/pied             the settings, their sources and the pictures that are there
  *   GET  /dashboard/reglages/pied/produits    the products of the webshop, in both languages, with their photo
  *   GET  /dashboard/reglages/pied/image       one picture (?quoi=logo|ruby|apricot)
- *   POST /dashboard/reglages/pied             {reglages, personne, images: {logo, ruby, apricot}}
+ *   POST /dashboard/reglages/pied             {enabled, reglages, personne, images: {logo, ruby, apricot}}
  *   POST /dashboard/reglages/pied/apercu      the footer as it would leave, for the page; nothing is read nor kept
  */
 
+const PDE_DISABLED = ['confirmations' => false, 'offers' => false, 'invoices' => false, 'reminders' => false];
 const PDE_IMAGES = ['logo', 'ruby', 'apricot'];
 const PDE_IMAGE_MAX = 800 * 1024;
 const PDE_TEXTES = ['nom', 'adresse', 'telephone', 'email', 'heures', 'societe'];
@@ -48,8 +49,48 @@ function pdeKept(int $shop): ?array
     return is_array($d) && is_array($d['reglages'] ?? null) ? $d : null;
 }
 
-/** Do the e-mails written in the mailbox carry the footer? */
-function pdeInMailbox(int $shop): bool { return (bool) (pdeKept($shop)['reglages']['boite'] ?? false); }
+/** The shared settings contain no employee details. Reject a partial response instead of restoring defaults. */
+function pdeValidSettings(mixed $d): bool
+{
+    if (!is_array($d) || !is_bool($d['configured'] ?? null) || !is_array($d['reglages'] ?? null)
+        || !is_array($d['images'] ?? null) || !is_array($d['enabled'] ?? null)) { return false; }
+    if ($d['configured'] && (!is_bool($d['reglages']['boite'] ?? null) || !is_array($d['reglages']['promos'] ?? null))) { return false; }
+    foreach (PDE_DISABLED as $type => $_) { if (!is_bool($d['enabled'][$type] ?? null)) { return false; } }
+    foreach (PDE_IMAGES as $slot) {
+        if (!array_key_exists($slot, $d['images'])) { return false; }
+        $image = $d['images'][$slot];
+        if ($image !== null && (!in_array($image['mime'] ?? null, ['image/jpeg', 'image/png'], true)
+            || !is_int($image['width'] ?? null) || !is_int($image['height'] ?? null))) { return false; }
+    }
+    return true;
+}
+
+/** Never fall back to another source after a session or scope failure. */
+function pdeRead(int $shop, ?int &$error = null): ?array
+{
+    if ($shop < 1 || $shop !== ShopDashboard::shop()) { $error = 403; return null; }
+    $r = tfaMagasin('GET', "/shops/$shop/email-footer", null, 5);
+    if ($r['code'] === 200 && pdeValidSettings($r['corps'])) { return $r['corps']; }
+    $error = in_array($r['code'], [401, 403, 409], true) ? $r['code'] : 503;
+    return null;
+}
+
+/** Only an unsynced installation can supply legacy files. An empty shared slot means removal. */
+function pdeLegacy(?array $local, ?array $remote): bool
+{
+    return $local !== null && empty($local['synced']) && empty($remote['configured']);
+}
+
+function pdeMailboxSettings(int $shop, ?array &$remote = null): ?array
+{
+    $remote = pdeRead($shop, $error);
+    if ($remote === null && $error !== 503) { return null; }
+    $local = pdeKept($shop);
+    if (!empty($remote['configured'])) { return ['reglages' => $remote['reglages']] + ($local ?? []); }
+    return ($remote === null || pdeLegacy($local, $remote)) ? $local : null;
+}
+
+function pdeInMailbox(int $shop): bool { return (bool) (pdeMailboxSettings($shop)['reglages']['boite'] ?? false); }
 
 /** Writes one file whole, or not at all. */
 function pdeWrite(int $shop, string $name, string $bytes): bool
@@ -72,10 +113,11 @@ function pdeOwnImage(int $shop, string $what): ?string
 }
 
 /** The picture used: that of the shop; for the logo, that of its folder of logos, then that of the network. */
-function pdeImage(int $shop, string $what): ?string
+function pdeImage(int $shop, string $what, bool $legacy): ?string
 {
     if (!in_array($what, PDE_IMAGES, true)) { return null; }
-    if (($own = pdeOwnImage($shop, $what)) !== null || $what !== 'logo') { return $own; }
+    if ($legacy && ($own = pdeOwnImage($shop, $what)) !== null) { return $own; }
+    if ($what !== 'logo') { return null; }
     $images = dirname(__DIR__, 2) . '/public/assets/images/';
     foreach ([$images . 'shop-logos/' . $shop . '-print.jpg', $images . 'document-logo.png'] as $p) { if (is_file($p)) { return $p; } }
     return null;
@@ -84,11 +126,32 @@ function pdeImage(int $shop, string $what): ?string
 /** The bytes and the extension of a picture made by the page, or null: a small JPEG or PNG, the only two that every mail program shows. */
 function pdePicture(mixed $data): ?array
 {
-    if (!is_string($data) || strlen($data) > PDE_IMAGE_MAX * 4 / 3 + 100 || !preg_match('#^data:image/(?:jpeg|png);base64,#', $data, $m)) { return null; }
+    if (!is_string($data) || strlen($data) > PDE_IMAGE_MAX * 4 / 3 + 100 || !preg_match('#^data:(image/(?:jpeg|png));base64,#', $data, $m)) { return null; }
     $bytes = base64_decode(substr($data, strlen($m[0])), true);
-    $size = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
+    return is_string($bytes) ? pdeBytes($bytes, $m[1]) : null;
+}
+
+function pdeBytes(string $bytes, ?string $mime = null): ?array
+{
+    if ($bytes === '' || strlen($bytes) > PDE_IMAGE_MAX) { return null; }
+    $size = @getimagesizefromstring($bytes);
+    if ($mime !== null && ($size['mime'] ?? null) !== $mime) { return null; }
     $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png'][$size[2] ?? 0] ?? null;
-    return $ext === null || max($size[0], $size[1]) > 1400 ? null : [$bytes, $ext];
+    return $ext === null || min($size[0], $size[1]) < 1 || max($size[0], $size[1]) > 1400 ? null : [$bytes, $ext];
+}
+
+/** Shared bytes are never written to Panel storage. Missing images cannot break an outgoing e-mail. */
+function pdeLoadImage(int $shop, string $slot, ?array $remote, bool $legacy, bool $mail = false): ?array
+{
+    if (!empty($remote['images'][$slot])) {
+        [$code, $bytes, $mime] = tfaBinaire("/shops/$shop/email-footer/images/$slot", 4);
+        $picture = $code === 200 && is_string($bytes) ? pdeBytes($bytes, trim(explode(';', (string) $mime)[0])) : null;
+        if ($picture) { return $picture; }
+        if (!$mail) { return null; }
+        $legacy = false;
+    }
+    $path = pdeImage($shop, $slot, $legacy);
+    return $path ? pdeBytes((string) @file_get_contents($path)) : null;
 }
 
 /* Where the texts come from */
@@ -136,7 +199,7 @@ function pdeClean(mixed $sent): array
     foreach (PDE_RESEAUX as $k) {
         $url = pdeLine($b['liens'][$k]['url'] ?? '', 400);
         if ($url !== '' && !preg_match('#^https?://#i', $url)) { $url = 'https://' . $url; }
-        if ($url !== '' && (!preg_match('#^https?://[^\s"<>]+\.[^\s"<>]+$#iD', $url) || !filter_var($url, FILTER_VALIDATE_URL))) { $wrong ??= 'Le lien ' . ($k === 'avis' ? 'des avis Google' : ucfirst($k)) . ' n’est pas valide.'; $url = ''; }
+        if ($url !== '' && (parse_url($url, PHP_URL_USER) !== null || str_contains($url, '\\') || !preg_match('#^https?://[^\s"<>]+\.[^\s"<>]+$#iD', $url) || !filter_var($url, FILTER_VALIDATE_URL))) { $wrong ??= 'Le lien ' . ($k === 'avis' ? 'des avis Google' : ucfirst($k)) . ' n’est pas valide.'; $url = ''; }
         $r['liens'][$k] = ['on' => $url !== '' && $on($b['liens'][$k] ?? null, 'on', false), 'url' => $url];
     }
     foreach (PDE_PROMOS as $k => $about) {
@@ -247,7 +310,7 @@ function pdeCid(string $what): string { return 'pied-' . $what . '@atelierby.be'
  */
 function pdeForMail(int $shop, string $lang, bool $test = false): ?array
 {
-    $kept = pdeKept($shop);
+    $kept = pdeMailboxSettings($shop, $remote);
     if ($kept === null) { return null; }
     [$r] = pdeClean($kept['reglages']);
     $own = $kept['personnes'][(string) (ShopDashboard::employee() ?? 0)] ?? [];
@@ -258,12 +321,23 @@ function pdeForMail(int $shop, string $lang, bool $test = false): ?array
     }
     // When TF Buddy does not answer, the shop as it was when the footer was saved.
     $s = pdeShop($shop) ?? (is_array($kept['magasin'] ?? null) ? $kept['magasin'] : []);
-    $paths = array_filter(array_combine(PDE_IMAGES, array_map(static fn (string $k): ?string => pdeImage($shop, $k), PDE_IMAGES)));
-    $size = isset($paths['logo']) ? @getimagesize($paths['logo']) : false;
-    $f = pdeFooter($r, $s, $who, $lang, array_keys($paths), $size ? [$size[0], $size[1]] : null, $test ? null : (new DateTimeImmutable('now', new DateTimeZone('Europe/Brussels')))->format('Y-m-d'));
+    $day = (new DateTimeImmutable('now', new DateTimeZone('Europe/Brussels')))->format('Y-m-d');
+    $pictures = [];
+    foreach (PDE_IMAGES as $k) {
+        if ($k === 'logo') {
+            if (!$r['champs']['logo']) { continue; }
+        } else {
+            $p = $r['promos'][$k];
+            if (!$p['on'] || $p['titre'][$lang] === '' || (!$test && $p['du'] && $day < $p['du']) || ($p['au'] && $day > $p['au'])) { continue; }
+        }
+        $picture = pdeLoadImage($shop, $k, $remote, pdeLegacy($kept, $remote), true);
+        if ($picture) { $pictures[$k] = $picture; }
+    }
+    $size = isset($pictures['logo']) ? getimagesizefromstring($pictures['logo'][0]) : false;
+    $f = pdeFooter($r, $s, $who, $lang, array_keys($pictures), $size ? [$size[0], $size[1]] : null, $test ? null : $day);
     $f['magasin'] = array_values(array_filter([$r['textes']['nom'], $s['nom'] ?? '']));
     $f['images'] = array_map(static fn (string $k): array => ['cid' => pdeCid($k),
-        'type' => str_ends_with($paths[$k], '.png') ? 'image/png' : 'image/jpeg', 'contenu' => (string) @file_get_contents($paths[$k])], $f['images']);
+        'type' => $pictures[$k][1] === 'png' ? 'image/png' : 'image/jpeg', 'contenu' => $pictures[$k][0]], $f['images']);
     return $f['html'] === '' ? null : $f;
 }
 
@@ -283,17 +357,24 @@ function pdeSplit(string $text, string $quotation, array $names, bool $signed): 
 
 /* The addresses */
 
-function pdeState(int $shop, ?array $s, array $person): array
+function pdeState(int $shop, ?array $s, array $person, array $remote): array
 {
     clearstatcache();
     $kept = pdeKept($shop); $own = $kept['personnes'][(string) (ShopDashboard::employee() ?? 0)] ?? [];
     $images = [];
+    $legacy = pdeLegacy($kept, $remote);
+    $revision = bin2hex(random_bytes(8));
     foreach (PDE_IMAGES as $k) {
-        $p = pdeImage($shop, $k); $size = $p === null ? false : @getimagesize($p);
-        // The browser keeps a picture; a new one has another address.
-        $images[$k] = $size ? ['v' => (int) @filemtime($p) . '-' . (int) @filesize($p), 'taille' => [$size[0], $size[1]], 'propre' => pdeOwnImage($shop, $k) !== null, 'reseau' => basename((string) $p) === 'document-logo.png'] : null;
+        $meta = $remote['images'][$k];
+        if ($meta !== null) {
+            $images[$k] = ['v' => $revision, 'taille' => [$meta['width'], $meta['height']], 'propre' => true, 'reseau' => false];
+            continue;
+        }
+        $p = pdeImage($shop, $k, $legacy); $size = $p === null ? false : @getimagesize($p);
+        $images[$k] = $size ? ['v' => $revision, 'taille' => [$size[0], $size[1]], 'propre' => $legacy && pdeOwnImage($shop, $k) !== null, 'reseau' => basename((string) $p) === 'document-logo.png'] : null;
     }
-    return ['ok' => true, 'enregistre' => $kept !== null, 'reglages' => pdeClean($kept['reglages'] ?? null)[0], 'magasin' => $s ?? ($kept['magasin'] ?? []), 'moi' => $person,
+    return ['ok' => true, 'enregistre' => $remote['configured'], 'migration' => $legacy, 'enabled' => $remote['enabled'],
+        'reglages' => pdeClean($legacy ? $kept['reglages'] : $remote['reglages'])[0], 'magasin' => $s ?? ($kept['magasin'] ?? []), 'moi' => $person,
         'personne' => ['nom' => pdeLine($own['nom'] ?? '', 120), 'fonction' => pdeBoth($own['fonction'] ?? null, 120)], 'images' => $images,
         'equipe' => array_map(static fn (array $t): string => $t['equipe'], PDE_MOTS), 'boutons' => array_map(static fn (array $t): array => ['ruby' => $t['ruby'], 'apricot' => $t['apricot']], PDE_MOTS)];
 }
@@ -301,23 +382,48 @@ function pdeState(int $shop, ?array $s, array $person): array
 function ep_reglages_pied(int $shop): array
 {
     if (($x = btqBonMagasin($shop, 'le pied des e-mails')) !== null) { return $x; }
+    $remote = pdeRead($shop, $error);
+    if (!$remote) { return tfaErreur($error, 'Lecture du pied de page impossible. Rechargez la page.'); }
     $s = pdeShop($shop);
     if ($s === null && pdeKept($shop) === null) { return notRead('la fiche du magasin'); }
-    return pdeState($shop, $s, pdePerson($shop));
+    return pdeState($shop, $s, pdePerson($shop), $remote);
 }
 
 function wr_reglages_pied(array $b, int $shop): array
 {
     if (($x = btqBonMagasin($shop, 'le pied des e-mails')) !== null) { return $x; }
+    if (array_key_exists('footerShop', $b) && $b['footerShop'] !== $shop) { return tfaErreur(409, 'Le magasin a changé. Rechargez la page.'); }
     [$r, $wrong] = pdeClean($b['reglages'] ?? null);
     if ($wrong !== null) { return tfaErreur(422, $wrong); }
+    if (!is_array($b['reglages'] ?? null) || !is_array($b['images'] ?? [])) { return tfaErreur(422, 'Réglages invalides.'); }
     $new = [];
-    foreach (is_array($b['images'] ?? null) ? $b['images'] : [] as $k => $data) {
+    foreach (($b['images'] ?? []) as $k => $data) {
         if (!in_array($k, PDE_IMAGES, true)) { continue; }
         $new[$k] = $data === null ? null : pdePicture($data);
         if ($data !== null && $new[$k] === null) { return tfaErreur(422, 'L’image ne se lit pas (JPEG ou PNG).'); }
     }
-    $kept = pdeKept($shop) ?? [];
+    if (array_key_exists('enabled', $b)) {
+        if (!is_array($b['enabled']) || array_diff_key($b['enabled'], PDE_DISABLED)) { return tfaErreur(422, 'Choix des e-mails invalide.'); }
+        foreach (PDE_DISABLED as $key => $_) {
+            if (!is_bool($b['enabled'][$key] ?? null)) { return tfaErreur(422, 'Choix des e-mails incomplet.'); }
+        }
+    }
+    $folder = pdeFolder() . '/' . $shop;
+    if (!is_dir(pdeFolder()) || !is_writable(is_dir($folder) ? $folder : pdeFolder()) || (file_exists($folder) && !is_dir($folder))) { return tfaErreur(503, 'Stockage des signatures indisponible.'); }
+    $remote = pdeRead($shop, $error);
+    if (!$remote) { return tfaErreur($error, 'Lecture du pied de page impossible. Réessayez dans un moment.'); }
+    $enabled = $b['enabled'] ?? $remote['enabled'];
+    $local = pdeKept($shop);
+    if (pdeLegacy($local, $remote)) {
+        foreach (PDE_IMAGES as $slot) {
+            if (array_key_exists($slot, $new) || $remote['images'][$slot] !== null) { continue; }
+            $path = pdeOwnImage($shop, $slot);
+            if ($path === null) { continue; }
+            $new[$slot] = pdeBytes((string) @file_get_contents($path));
+            if (!$new[$slot]) { return tfaErreur(422, 'Remplacez ou retirez l’image existante avant de continuer.'); }
+        }
+    }
+    $kept = $local ?? [];
     $s = pdeShop($shop); $source = $s ?? ($kept['magasin'] ?? []); $me = pdePerson($shop);
     // A text that says the same as its source follows it: when the shop moves, so does its footer.
     foreach (PDE_TEXTES as $k) { if ($r['textes'][$k] === (string) ($source[$k] ?? '')) { $r['textes'][$k] = ''; } }
@@ -330,14 +436,32 @@ function wr_reglages_pied(array $b, int $shop): array
     unset($people[$id]);
     if ($id !== '0' && ($who['nom'] !== '' || array_filter($who['fonction']))) { $people[$id] = $who; }
 
-    $failed = static fn (): array => tfaErreur(503, 'Le pied des e-mails n’a pas pu être gardé sur le serveur.');
-    foreach ($new as $k => $picture) {
-        if ($picture !== null && !pdeWrite($shop, $k . '.' . $picture[1], $picture[0])) { return $failed(); }
-        foreach (['jpg', 'png'] as $ext) { if ($picture === null || $ext !== $picture[1]) { @unlink(pdeFolder() . '/' . $shop . '/' . $k . '.' . $ext); } }
+    // Each image has its own API operation. Keep the form on failure, never silently retry a write.
+    $path = "/shops/$shop/email-footer";
+    $failed = static fn (int $code): array => tfaErreur(in_array($code, [401, 403, 409, 422], true) ? $code : 503,
+        $new ? 'Enregistrement incomplet. Certaines images ont pu changer. Vérifiez le pied de page avant de réessayer.'
+            : 'Enregistrement non confirmé. Vérifiez le pied de page avant de réessayer.');
+    foreach ($new as $slot => $picture) {
+        $url = "$path/images/$slot";
+        if ($picture === null) {
+            $reply = tfaMagasin('DELETE', $url, null, 15);
+            if ($reply['code'] !== 204) { return $failed($reply['code']); }
+        } else {
+            $mime = $picture[1] === 'jpg' ? 'image/jpeg' : 'image/png';
+            $reply = tfaPutImage($url, $picture[0], $mime);
+            if ($reply['code'] !== 200 || ($reply['data']['mime'] ?? null) !== $mime) { return $failed($reply['code']); }
+        }
     }
-    $json = json_encode(['reglages' => $r, 'personnes' => (object) $people, 'magasin' => $source], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-    if ($json === false || !pdeWrite($shop, 'settings.json', $json)) { return $failed(); }
-    return pdeState($shop, $s, $me) + ['texte' => 'Pied des e-mails enregistré.'];
+    $reply = tfaMagasin('PUT', $path, ['enabled' => $enabled, 'reglages' => $r], 10);
+    $saved = $reply['corps'];
+    if ($reply['code'] !== 200 || !pdeValidSettings($saved) || !$saved['configured'] || $saved['enabled'] != $enabled) {
+        return $failed($reply['code']);
+    }
+    $json = json_encode(['synced' => true, 'reglages' => $saved['reglages'], 'personnes' => (object) $people, 'magasin' => $source], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
+    if ($json === false || !pdeWrite($shop, 'settings.json', $json)) {
+        return tfaErreur(503, 'Le pied du magasin est enregistré. La signature personnelle n’a pas pu être sauvegardée.');
+    }
+    return pdeState($shop, $s, $me, $saved) + ['texte' => 'Pied des e-mails enregistré.'];
 }
 
 /** The page sends back what it was given: the sources are shown to the person who sent them, and never kept. */
@@ -374,13 +498,18 @@ function pdeProducts(int $shop): array
 /** Sends one picture and ends the request, or answers 404. */
 function pdeSend(int $shop): array
 {
-    $path = pdeImage($shop, is_string($_GET['quoi'] ?? null) ? $_GET['quoi'] : '');
-    $bytes = $path === null ? false : @file_get_contents($path);
-    if ($bytes === false) { return tfaErreur(404, 'Cette image n’est plus là.'); }
+    $slot = $_GET['quoi'] ?? null;
+    if (!in_array($slot, PDE_IMAGES, true)) { return tfaErreur(404, 'Image inconnue.'); }
+    if (isset($_GET['footerShop']) && $_GET['footerShop'] !== (string)$shop) { return tfaErreur(409, 'Rechargez le magasin.'); }
+    $remote = pdeRead($shop, $error);
+    if (!$remote) { return tfaErreur($error, 'Image indisponible.'); }
+    $picture = pdeLoadImage($shop, $slot, $remote, pdeLegacy(pdeKept($shop), $remote));
+    if (!$picture) { return tfaErreur($remote['images'][$slot] ? 503 : 404, 'Image indisponible.'); }
+    [$bytes, $ext] = $picture;
     while (ob_get_level() > 0) { ob_end_clean(); }
-    header('Content-Type: ' . (str_ends_with($path, '.png') ? 'image/png' : 'image/jpeg'));
+    header('Content-Type: ' . ($ext === 'png' ? 'image/png' : 'image/jpeg'));
     header('Content-Length: ' . strlen($bytes));
-    header('Cache-Control: private, max-age=86400');
+    header('Cache-Control: private, no-store');
     header('X-Content-Type-Options: nosniff');
     header("Content-Security-Policy: default-src 'none'; sandbox");
     echo $bytes;
