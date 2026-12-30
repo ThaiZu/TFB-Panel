@@ -269,6 +269,13 @@ function eqpHeurePanel(int|string $h): string
     return $m >= 24 * 60 ? '23:59:59' : sprintf('%02d:%02d:00', intdiv($m, 60), $m % 60);
 }
 
+/** Des minutes depuis le début du jour → l'heure d'horloge « HH:MM » : 1800 → « 06:00 », 1440 → « 24:00 » (minuit du soir). */
+function eqpHeureHorloge(int $m): string
+{
+    if ($m > 24 * 60) { $m -= 24 * 60; }
+    return sprintf('%02d:%02d', intdiv($m, 60), $m % 60);
+}
+
 /** Une heure « HH:MM » (ou « HH:MM:SS ») → minutes depuis minuit ; null si illisible. 23:59:59 (minuit du panel) → 24:00. */
 function eqpMinutes(string $h): ?int
 {
@@ -277,7 +284,11 @@ function eqpMinutes(string $h): ?int
     return 60 * (int) $m[1] + (int) $m[2];
 }
 
-/** Les services d'une réponse du planning, pour un magasin et une date : [{id, employe, de, a}]. */
+/**
+ * Les services d'une réponse du planning, pour un magasin et une date : [{id, employe, de, a, lendemain, fin}].
+ * Un service appartient au jour où il commence ; sa fin peut passer minuit, de EQP_NUIT_MAX au plus (la règle du
+ * pointage, ptgServices()). `de` et `a` sont des heures d'horloge, `fin` compte les minutes depuis le début du jour.
+ */
 function eqpServices(mixed $rep, int $shop, string $date): array
 {
     $out = [];
@@ -285,12 +296,14 @@ function eqpServices(mixed $rep, int $shop, string $date): array
         if (!is_array($r) || substr((string) ($r['work_date'] ?? $date), 0, 10) !== $date) { continue; }
         if (isset($r['id_shop']) && (int) $r['id_shop'] > 0 && (int) $r['id_shop'] !== $shop) { continue; }
         $de = eqpMinutes((string) ($r['start_hour'] ?? '')); $a = eqpMinutes((string) ($r['end_hour'] ?? ''));
-        if ($de === null || $a === null || $a <= $de) { continue; }   // un service qui passe minuit sort du cadre du jour
+        if ($de === null || $a === null || $a === $de || $de >= 24 * 60) { continue; }   // ni service vide, ni début après minuit
+        $fin = $a > $de ? $a : $a + 24 * 60;
+        if ($fin - $de > EQP_NUIT_MAX) { continue; }                  // plus long qu'une nuit : la fin est fautive
         $out[] = ['id' => (int) ($r['id_schedule'] ?? $r['id'] ?? 0), 'employe' => (int) ($r['id_employee'] ?? 0),
-            'de' => sprintf('%02d:%02d', intdiv($de, 60), $de % 60), 'a' => sprintf('%02d:%02d', intdiv($a, 60), $a % 60),
+            'de' => eqpHeureHorloge($de), 'a' => eqpHeureHorloge($fin), 'lendemain' => $fin > 24 * 60, 'fin' => $fin,
             'nom' => trim((string) ($r['display_name'] ?? '')) ?: trim((string) ($r['name'] ?? '') . ' ' . (string) ($r['surname'] ?? ''))];
     }
-    usort($out, static fn ($x, $y) => strcmp($x['de'], $y['de']));
+    usort($out, static fn ($x, $y) => eqpMinutes($x['de']) <=> eqpMinutes($y['de']));
     return $out;
 }
 
