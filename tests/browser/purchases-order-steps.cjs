@@ -20,10 +20,10 @@ ${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui
 window.posts=[];window.gets=[];const LINES=${json(LINES)},DAYS=${json(DAYS)};
 window.supplier={7:{jours:[2,3,4,5,6],delai:24,minimum:250,paliers:${json(TIERS)}},8:{jours:[],delai:0,minimum:null,paliers:[]}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const need=async q=>{if(window.wait)await window.wait;if(window.broken)throw new Error('TF Buddy ne répond pas');const d=q.livraison||DAYS[0],after=DAYS.filter(x=>x>d),t=q.tenir||after[0]||'2027-02-02',short=DAYS.slice(0,6);
+const need=async q=>{if(window.wait)await window.wait;if(window.broken)throw new Error('TF Buddy ne répond pas');if(window.mute)return {ok:false,refus:false,motif:'TF Buddy ne rend pas le besoin de ce fournisseur (TF Buddy injoignable).'};const d=q.livraison||DAYS[0],after=DAYS.filter(x=>x>d),t=q.tenir||after[0]||'2027-02-02',short=DAYS.slice(0,6);
  return {ok:true,lignes:structuredClone(LINES).map(l=>q.fournisseur===8?{...l,periodes:[],dispos:[]}:l).map(l=>q.demande?{...l,propose:l.id===5?4:0}:l).map(l=>({...l,conso:d>'2027-01-04'?l.conso*2:l.conso})),conditions:window.supplier[q.fournisseur],dates:short.includes(d)?short:[...short,d],calendrier:DAYS,suites:after.slice(0,8),
   parametres:{jours:Math.round((new Date(t)-new Date('2026-12-30'))/864e5),debut:'2026-12-30',ventes:q.ventes,livraison:d,tenir:t},enRouteLu:true,demande:q.demande||null,faux:0};};
-window.DashTfb={esc,client:()=>({entetes:{},connecte:()=>!window.away,connecter(){},attente:t=>'<p class="ach-vide">'+esc(t)+'</p>',refus:t=>'<p class="ach-refus">'+esc(t)+'</p>',LIEN:'',
+window.DashTfb={esc,client:()=>({entetes:{},connecte:()=>!window.away,connecter(){},attente:t=>'<p class="ach-vide">'+esc(t)+'</p>',refus:t=>'<div class="ach-refus">'+esc(t)+'<button type="button" class="btn" data-act="relire">Relire</button></div>',LIEN:'',
  get:async(url,q)=>{window.gets.push([url,q]);if(url.endsWith('/matieres'))return {ok:true,matieres:[],fournisseurs:[{id:7,nom:'SL <Food>'},{id:8,nom:'Autre'}]};if(url.endsWith('/besoin'))return need(q);
   if(url.endsWith('/consommation'))return {ok:true,jours:42,lignes:LINES.map(l=>({id:l.id,nom:l.nom,cat:l.cat,unite:l.unite,vendu:0,actuel:0,propose:0}))};if(url.endsWith('/photos'))return {ok:true,photos:{},reste:0};
   return {ok:true,enCours:[],recues:[],demandes:[{id:31,date:'2026-12-29',jours:7,debut:'2026-12-30',ventes:100,statut:'NEW',lignes:1,fournisseurs:[]}],vieilles:0,demandesLues:true,complements:[]};},
@@ -102,7 +102,18 @@ async function run(browser, name, width, height) {
     await page.waitForFunction(() => /1\. Besoin31 jours/.test(document.querySelector('.ach-nv-etapes').textContent));
     equal([await page.evaluate(() => document.activeElement.dataset.v), await text('.ach-nv-cal h2 span')], ['2027-01-26', 'mar. 26/01'], 'The day keeps the focus');
     check((await text('.ach-nv-somme')).startsWith('17 colis'), 'What was typed stays (3), the rest follows the new date: ' + await text('.ach-nv-somme'));
-    await steps.first().click(); await on(1);
+    // TF Buddy answers that it cannot, or not at all: said under the calendar, which stays; the same day or another one asks again.
+    for (const [how, day, label] of [['mute', '2027-01-12', '12/01'], ['broken', '2027-01-09', '09/01']]) {
+        await page.evaluate(h => { window[h] = true; }, how); await page.locator(`[data-v="${day}"]`).click(); await page.waitForSelector('.ach-refus', { timeout: 3000 });
+        equal([await page.locator('.ach-nv-cal [aria-pressed=true]').getAttribute('data-v'), await next.isDisabled(), (await text('.ach-nv-somme')).includes('Calcul')], [day, true, false], 'No endless wait: ' + how);
+        const asked = await needs(); await page.locator(`[data-v="${day}"]`).click(); await page.waitForFunction(n => window.gets.filter(g => g[0].endsWith('/besoin')).length > n, asked); await page.waitForSelector('.ach-refus');
+        await page.evaluate(h => { window[h] = false; }, how); await page.locator('.ach-refus [data-act=relire]').click(); await page.waitForFunction(l => !document.querySelector('.ach-refus') && document.querySelector('.ach-nv-etapes').textContent.includes(l) && !document.querySelector('.ach-nv-suite .btn--primary').disabled, label);
+        check(!await next.isDisabled(), 'Asked again, it goes on: ' + how);
+        await page.locator('[data-v="2027-01-26"]').click(); await page.waitForFunction(() => /mar\. 26\/01/.test(document.querySelector('.ach-nv-etapes').textContent) && !document.querySelector('.ach-nv-suite .btn--primary').disabled);
+    }
+    // Back after a failure: the last delivery that was read.
+    await page.evaluate(() => { window.mute = true; }); await page.locator('[data-v="2027-01-30"]').click(); await page.waitForSelector('.ach-refus'); await layout('failure'); await shot('2-failure');
+    await steps.first().click(); await on(1); equal(await page.locator('[data-champ=nvDate]').inputValue(), '2027-01-26', 'Never stuck on a day that cannot be read'); await page.evaluate(() => { window.mute = false; });
     equal([await colis(), await page.locator('[data-champ=nvDate]').inputValue()], [[[1, 3], [2, 2], [4, 3], [5, 5], [6, 4]], '2027-01-26'], 'Back by the title of a done step: same date, same quantities');
     await page.locator('[data-champ=nvDate]').selectOption('2026-12-31'); await page.waitForFunction(() => document.querySelector('.ach-jours')?.textContent === '3 jours');
     equal((await colis())[0], [1, 3], 'The same rule in the list of dates');
