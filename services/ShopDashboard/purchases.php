@@ -153,6 +153,65 @@ function achDatesLivraison(array $jours, int $delaiH, DateTimeImmutable $mainten
 }
 
 /**
+ * La période d'une commande, calée sur les livraisons du fournisseur : la livraison commandée (`livraison`, sinon la
+ * prochaine) et celle jusqu'à laquelle il faut tenir (`tenir`, sinon la suivante). Le stock est celui d'aujourd'hui : les
+ * jours se comptent donc d'aujourd'hui jusqu'à la veille de `tenir`. Sans jours de livraison connus : une semaine plus tard.
+ */
+function achPeriode(array $q, array $cond, DateTimeImmutable $maintenant): array
+{
+    $sansJours = $cond['jours'] === [];
+    $dates = achDatesLivraison($cond['jours'], $cond['delai'], $maintenant, $sansJours ? 21 : 12);
+    $livraisons = array_slice($dates, 0, 6);
+    $voulue = achDate($q['livraison'] ?? '');
+    $livraison = in_array($voulue, $livraisons, true) ? $voulue : $livraisons[0];
+    $suites = array_slice(array_values(array_filter($dates, static fn ($d) => $d > $livraison)), 0, 8);
+    $voulue = achDate($q['tenir'] ?? '');
+    $tenir = in_array($voulue, $suites, true) ? $voulue : ($sansJours ? $suites[6] : $suites[0]);
+    $auj = $maintenant->format('Y-m-d');
+    return ['livraison' => $livraison, 'tenir' => $tenir, 'livraisons' => $livraisons, 'suites' => $suites, 'debut' => $auj,
+        'jours' => max(1, min(ACH_JOURS_MAX, (int) (new DateTimeImmutable($auj))->diff(new DateTimeImmutable($tenir))->days))];
+}
+
+/**
+ * Ce qui est déjà commandé à un fournisseur et arrive avant `$tenir`, par matière, en unités de base. Une commande attendue
+ * depuis plus de ACH_ROUTE_RETARD jours et jamais réceptionnée ne compte plus : elle bloquerait la matière pour toujours.
+ */
+function achEnRoute(array $commandes, string $aujourdhui, string $tenir): array
+{
+    $depuis = date('Y-m-d', strtotime($aujourdhui . ' -' . ACH_ROUTE_RETARD . ' days'));
+    $q = [];
+    foreach ($commandes as $o) {
+        $le = achCommande($o)['attendue'];
+        if ($le === '' || $le < $depuis || $le >= $tenir) { continue; }
+        foreach (achListe($o['products'] ?? []) as $p) {
+            $l = achLigneEnRoute($p);
+            if ($l['id'] > 0 && $l['enRoute'] > 0) { $q[$l['id']] = round(($q[$l['id']] ?? 0) + $l['enRoute'] * ($l['colis'] > 0 ? $l['colis'] : 1), 3); }
+        }
+    }
+    return $q;
+}
+
+/**
+ * Le minimum par jour tiré de la consommation des ACH_SEMAINES_JOURS derniers jours : `usage_period` de `stock-minimum-items`
+ * (ce qui a été consommé pendant la période d'avant) divisé par ces jours. Sans ce chiffre, la matière n'a pas de proposition.
+ */
+function achMinimums(array $lignes, array $minisJour): array
+{
+    $L = [];
+    foreach ($lignes as $r) {
+        $id = (int) ($r['id_material'] ?? 0);
+        $vendu = achNombre($r['usage_period'] ?? null);
+        if ($id <= 0 || $vendu === null) { continue; }
+        $vendu = max(0.0, $vendu);
+        $L[] = ['id' => $id, 'nom' => trim((string) ($r['material_name'] ?? '')), 'cat' => trim((string) ($r['category_name'] ?? '')) ?: 'Sans catégorie',
+            'unite' => (string) ($r['unit_name'] ?? ''), 'vendu' => round($vendu, 3), 'actuel' => isset($minisJour[$id]) ? round((float) $minisJour[$id], 3) : 0.0,
+            'propose' => round($vendu / ACH_SEMAINES_JOURS, 2)];
+    }
+    usort($L, static fn ($a, $b) => [$a['cat'] === 'Sans catégorie', $a['cat'], mb_strtolower($a['nom'])] <=> [$b['cat'] === 'Sans catégorie', $b['cat'], mb_strtolower($b['nom'])]);
+    return $L;
+}
+
+/**
  * Les conditions d'un fournisseur : `order-config` et `delivery-terms` réunis. Les paliers de frais de port sont ceux de
  * TF Buddy : `tiers[]` avec
  * `min_order_value`, `max_order_value` (null : sans limite), `fee_amount` (`freight_cost` pour new_by_supplier), rangés par
@@ -1035,6 +1094,11 @@ const ACH_JOURS_MAX = 90;
 
 const ACH_VENTES = [50, 300];
 
+const ACH_SEMAINES_JOURS = 42;      // les 6 dernières semaines, pour le minimum calculé
+const ACH_ROUTE_RETARD = 7;         // au-delà, une commande jamais réceptionnée ne compte plus comme « en route »
+const ACH_ROUTE_LUES = 12;          // les commandes en route relues avec leurs lignes
+const ACH_MINIMUMS_LOT = 25;        // les minimums enregistrés par appel
+
 function achParametres(array $q): array
 {
     $j = (int) ($q['jours'] ?? 7);
@@ -1042,25 +1106,58 @@ function achParametres(array $q): array
     return ['jours' => max(1, min(ACH_JOURS_MAX, $j ?: 7)), 'debut' => achDate($q['debut'] ?? '') ?? date('Y-m-d'), 'ventes' => max(ACH_VENTES[0], min(ACH_VENTES[1], $v ?: 100))];
 }
 
-/** Le besoin d'un fournisseur, relu dans TF Buddy : [lignes | null, réponse]. */
-function achBesoinLu(int $shop, int $fournisseur, array $p): array
+/** `stock-minimum-items` d'un fournisseur pour une période : [données | null, réponse]. */
+function achMinimumItems(int $shop, int $fournisseur, array $p): array
 {
-    [$d, $r] = achLire('/shops/' . $shop . '/material-suppliers/' . $fournisseur . '/stock-minimum-items?' . http_build_query([
+    return achLire('/shops/' . $shop . '/material-suppliers/' . $fournisseur . '/stock-minimum-items?' . http_build_query([
         'requisition_period_days' => $p['jours'], 'beginning_of_period' => $p['debut'], 'sales_forecast' => $p['ventes']]), 40);
-    if ($d === null) { return [null, $r]; }
+}
+
+/** Le minimum par jour de chaque matière du magasin. */
+function achMinisJour(int $shop): array
+{
     [$inv] = achInventaireBrut($shop);
     $minis = [];
     foreach ($inv ?? [] as $i) { if ((int) ($i['id_material'] ?? 0) > 0) { $minis[(int) $i['id_material']] = (float) ($i['minimum_quantity_per_day'] ?? 0); } }
-    return [achBesoin(achListe($d), $minis, $p['jours']), $r];
+    return $minis;
 }
 
-/** GET /dashboard/achats/besoin — Nouvelle commande : le besoin d'un fournisseur, ses jours de livraison, son minimum. */
+/** Le besoin d'un fournisseur, relu dans TF Buddy : [lignes | null, réponse]. */
+function achBesoinLu(int $shop, int $fournisseur, array $p): array
+{
+    [$d, $r] = achMinimumItems($shop, $fournisseur, $p);
+    return $d === null ? [null, $r] : [achBesoin(achListe($d), achMinisJour($shop), $p['jours']), $r];
+}
+
+/** Les commandes en route d'un fournisseur, avec leurs lignes ; null si TF Buddy ne les rend pas toutes. */
+function achEnRouteLu(int $shop, int $fournisseur, string $aujourdhui, string $tenir): ?array
+{
+    [$d] = achLire('/shops/' . $shop . '/orders?status=NEW,IN_TRANSIT');
+    if ($d === null) { return null; }
+    $depuis = date('Y-m-d', strtotime($aujourdhui . ' -' . ACH_ROUTE_RETARD . ' days'));
+    $O = array_filter(array_map(achCommande(...), achListe($d)), static fn ($o) => $o['id'] > 0 && $o['idFournisseur'] === $fournisseur
+        && ($o['idShop'] === 0 || $o['idShop'] === $shop) && $o['attendue'] >= $depuis && $o['attendue'] < $tenir);
+    if ($O === []) { return []; }
+    if (count($O) > ACH_ROUTE_LUES) { return null; }
+    $chemins = [];
+    foreach ($O as $o) { $chemins[$o['id']] = '/orders/' . $o['id'] . '?include=products,in_transit'; }
+    $lues = array_map(achObjet(...), achParallele($chemins));
+    return in_array(null, $lues, true) ? null : achEnRoute(array_values($lues), $aujourdhui, $tenir);
+}
+
+/**
+ * GET /dashboard/achats/besoin — Nouvelle commande : le besoin d'un fournisseur, ses livraisons, son minimum. La période suit
+ * ses jours de livraison (achPeriode) ; depuis une demande d'achat, c'est celle de la demande.
+ */
 function ep_achats_besoin(int $shop): array
 {
     $f = (int) ($_GET['fournisseur'] ?? 0);
     if ($f <= 0) { http_response_code(400); return ['error' => 'fournisseur manquant']; }
-    @set_time_limit(60);
-    $p = achParametres($_GET);
+    @set_time_limit(90);
+    $P = achParallele(['o' => '/material-suppliers/' . $f . '/order-config', 't' => '/shops/' . $shop . '/material-suppliers/' . $f . '/delivery-terms']);
+    $cond = achConditions(achObjet($P['o']), achObjet($P['t']));
+    $periode = achPeriode($_GET, $cond, new DateTimeImmutable());
+    $p = achParametres(['jours' => $periode['jours'], 'debut' => $periode['debut'], 'ventes' => $_GET['ventes'] ?? 100]);
     $prerempli = null;
     // Depuis une demande d'achat : sa période, ses ventes prévues, et ses quantités pour ce fournisseur.
     $dem = (int) ($_GET['demande'] ?? 0);
@@ -1075,15 +1172,27 @@ function ep_achats_besoin(int $shop): array
     }
     [$L, $r] = achBesoinLu($shop, $f, $p);
     if ($L === null) { return achIllisible($r, 'le besoin de ce fournisseur'); }
-    if ($prerempli !== null) {
-        foreach ($L as &$l) { $l['propose'] = isset($prerempli[$l['id']]) && $prerempli[$l['id']] > 0 ? (int) ceil(round($prerempli[$l['id']] / $l['colis'], 6)) : 0; }
-        unset($l);
+    $route = achEnRouteLu($shop, $f, $periode['debut'], $periode['tenir']);
+    foreach ($L as &$l) {
+        $l['enRoute'] = $route[$l['id']] ?? 0;
+        if ($prerempli !== null) { $l['propose'] = isset($prerempli[$l['id']]) && $prerempli[$l['id']] > 0 ? (int) ceil(round($prerempli[$l['id']] / $l['colis'], 6)) : 0; }
     }
-    $P = achParallele(['o' => '/material-suppliers/' . $f . '/order-config', 't' => '/shops/' . $shop . '/material-suppliers/' . $f . '/delivery-terms']);
-    $cond = achConditions(achObjet($P['o']), achObjet($P['t']));
-    return ['ok' => true, 'parametres' => $p, 'lignes' => $L, 'conditions' => $cond, 'dates' => achDatesLivraison($cond['jours'], $cond['delai'], new DateTimeImmutable()),
+    unset($l);
+    return ['ok' => true, 'parametres' => $p + ['livraison' => $periode['livraison'], 'tenir' => $periode['tenir']], 'lignes' => $L, 'conditions' => $cond,
+        'dates' => $periode['livraisons'], 'suites' => $periode['suites'], 'enRouteLu' => $route !== null,
         'demande' => $prerempli !== null ? $dem : null, 'faux' => count(array_filter($L, static fn ($l) => $l['faux'])),
         'magasin' => tfaAvecMagasin()];
+}
+
+/** GET /dashboard/achats/consommation — les 6 dernières semaines d'un fournisseur, et le minimum par jour qu'elles donnent. */
+function ep_achats_consommation(int $shop): array
+{
+    $f = (int) ($_GET['fournisseur'] ?? 0);
+    if ($f <= 0) { http_response_code(400); return ['error' => 'fournisseur manquant']; }
+    @set_time_limit(60);
+    [$d, $r] = achMinimumItems($shop, $f, ['jours' => ACH_SEMAINES_JOURS, 'debut' => date('Y-m-d'), 'ventes' => 100]);
+    if ($d === null) { return achIllisible($r, 'la consommation des 6 dernières semaines'); }
+    return ['ok' => true, 'jours' => ACH_SEMAINES_JOURS, 'lignes' => achMinimums(achListe($d), achMinisJour($shop)), 'magasin' => tfaAvecMagasin()];
 }
 
 /** Les mots d'un nom qui disent le produit : sans accents, tailles, poids ni conditionnement ; au singulier. */
@@ -1635,7 +1744,7 @@ function achDocTarif(int $shop, int $id, ?array $f, array $m): ?array
 const ACH_QUOI = ['commander' => 'passer une commande', 'demande' => 'garder une demande d’achat', 'demande-cloturer' => 'clôturer une demande d’achat',
     'demandes-cloturer' => 'clôturer les demandes d’achat', 'receptionner' => 'réceptionner une commande', 'email' => 'envoyer une commande par e-mail',
     'archiver' => 'archiver une commande', 'complement-archiver' => 'archiver une commande complémentaire', 'livraison-libre' => 'enregistrer une livraison libre',
-    'fournisseur-tva' => 'chercher un fournisseur par sa TVA', 'fournisseur-libre' => 'ajouter un fournisseur libre', 'minimum' => 'changer un minimum par jour',
+    'fournisseur-tva' => 'chercher un fournisseur par sa TVA', 'fournisseur-libre' => 'ajouter un fournisseur libre', 'minimum' => 'changer un minimum par jour', 'minimums' => 'changer les minimums par jour',
     'codes' => 'reconnaître des codes-barres', 'inventaire' => 'valider un inventaire', 'inventaire-modifier' => 'modifier le dernier inventaire',
     'inventaire-annuler' => 'annuler le dernier inventaire', 'hors-produit' => 'déposer une réclamation hors produit',
     'lot-lu' => 'prendre connaissance d’un changement de prix', 'contact' => 'changer les contacts d’un fournisseur'];
@@ -1887,6 +1996,26 @@ function wr_achats(string $action): array
             tfaJournal('achats', $shop, 'minimum par jour de la matière ' . $id . ' mis à ' . round($v, 3));
             return ['ok' => true];
         }
+        case 'minimums': {
+            // Plusieurs minimums validés à l'écran, l'un après l'autre : TF Buddy n'a pas d'envoi groupé. Rejouable : la même valeur se remet.
+            $V = [];
+            foreach ((array) ($b['lignes'] ?? []) as $x) {
+                $id = (int) (is_array($x) ? $x['matiere'] ?? 0 : 0); $v = achNombre(is_array($x) ? $x['minimum'] ?? null : null);
+                if ($id <= 0 || $v === null || $v < 0 || $v >= ACH_MINI_FAUX) { return $mal('matière ou minimum invalide'); }
+                $V[$id] = round($v, 3);
+            }
+            if ($V === [] || count($V) > ACH_MINIMUMS_LOT) { return $mal('entre 1 et ' . ACH_MINIMUMS_LOT . ' minimums par envoi'); }
+            $faits = []; $refuses = [];
+            foreach ($V as $id => $v) {
+                [$ok, $r] = achEcrireMagasin('PATCH', '/shops/' . $shop . '/material-inventory/' . $id, ['id_material' => $id, 'minimum_quantity_per_day' => $v], 10);
+                if ($ok) { $faits[] = $id; continue; }
+                if ($faits === [] && ($r['refus'] || !empty($r['incertain']))) { return achEchec($r, 'les minimums'); }
+                $refuses[] = $id;
+                if ($r['refus'] || !empty($r['incertain'])) { $refuses = array_values(array_diff(array_keys($V), $faits)); break; }
+            }
+            if ($faits !== []) { tfaJournal('achats', $shop, count($faits) . ' minimum(s) par jour mis à jour d’après les 6 dernières semaines : ' . implode(', ', array_map(static fn ($id) => $id . ' → ' . $V[$id], $faits))); }
+            return ['ok' => true, 'faits' => $faits, 'refuses' => $refuses];
+        }
         case 'codes': {
             // Le mode Scanner de l'inventaire : TF Buddy reconnaît les codes (EAN des colis) ; rien n'est écrit.
             [$codes, $err] = achCodesLus($b['codes'] ?? []);
@@ -2053,13 +2182,13 @@ function achRoute(string $method, string $path): ?array
 {
     if (!str_starts_with($path, '/dashboard/achats/')) { return null; }
     if ($method === 'GET' && $path === '/dashboard/achats/unites') { return ep_achats_unites(); }
-    if ($method === 'GET' && preg_match('#^/dashboard/achats/(matieres|fournisseurs|tarifs|commandes|commande|execution|livree|besoin|stock|inventaires|hors-produit|piece|lot)$#', $path, $m)) {
+    if ($method === 'GET' && preg_match('#^/dashboard/achats/(matieres|fournisseurs|tarifs|commandes|commande|execution|livree|besoin|consommation|photos|stock|inventaires|hors-produit|piece|lot)$#', $path, $m)) {
         $shop = achShop();
         if ($shop <= 0) { return achMauvaisShop(); }
         return match ($m[1]) {
             'matieres' => ep_achats_matieres($shop), 'fournisseurs' => ep_achats_fournisseurs($shop), 'tarifs' => ep_achats_tarifs($shop),
             'commandes' => ep_achats_commandes($shop), 'commande' => ep_achats_commande($shop), 'execution' => ep_achats_execution($shop), 'livree' => ep_achats_livree($shop),
-            'besoin' => ep_achats_besoin($shop), 'photos' => ep_achats_photos($shop), 'stock' => ep_achats_stock($shop), 'inventaires' => ep_achats_inventaires($shop),
+            'besoin' => ep_achats_besoin($shop), 'consommation' => ep_achats_consommation($shop), 'photos' => ep_achats_photos($shop), 'stock' => ep_achats_stock($shop), 'inventaires' => ep_achats_inventaires($shop),
             'hors-produit' => ep_achats_hors_produit($shop), 'piece' => ep_achats_piece($shop), 'lot' => ep_achats_lot($shop),
         };
     }
