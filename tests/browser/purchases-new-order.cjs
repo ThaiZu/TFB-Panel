@@ -51,6 +51,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await table(2, 3, 4, 5, 6, 8), [['8', '0', '1', '9', '0 pcs', '9'], ['4', '0', '2', '6', '0 pcs', '6'], ['12', '2', '1', '15', '12 pcs', '3'], ['4', '0', '2', '6', '0 pcs', '6']], 'Sales, clients and one day kept aside, less the stock');
             equal(await cells(7), ['12/12 - 12:20', `03/11/${year - 1} - 08:05`, '—', '—'], 'When the stock last changed; the year when it is another one; a dash when not known');
             check(await page.locator('.ach-carte table').evaluate(t => { const w = r => [...r.cells].reduce((n, c) => n + c.colSpan, 0); return [...t.rows].every(r => w(r) === w(t.rows[0])); }), 'Every row spans all the columns');
+            if (width >= 1000) check(await page.locator('.ach-carte table').evaluate(t => t.getBoundingClientRect().right <= t.closest('.ach-carte').getBoundingClientRect().right + 1), 'The value is seen without scrolling sideways at ' + width);
             const all = await amount();
             const heads = () => page.locator('tr.ach-gr').allInnerTexts();
             equal((await heads()).map(t => t.trim()), ['▾ Cookies 2 sur 3 tout montrer', '▾ Entremets <b> & "190" 1', '▾ Fond à garnir 1'], 'A heading for each category: what is shown, out of how many');

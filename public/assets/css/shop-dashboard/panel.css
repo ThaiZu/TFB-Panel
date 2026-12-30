@@ -869,6 +869,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ach thead th i{margin-right:6px;color:var(--accent);font-style:normal;font-size:12.5px}
 #sd .ach th.ach-res-col,#sd .ach tbody td.ach-res-col{background:var(--total-line)}
 #sd .ach tbody td.ach-maj{color:var(--muted);font-size:11.5px;font-weight:400}
+@media (max-width:1200px){#sd .ach-carte table:has(.ach-maj) tr>:is(th,td){padding-right:9px;padding-left:9px}}
 #sd .ach-colis{display:inline-flex;align-items:center;gap:8px}
 #sd .ach-colis .ach-u{min-width:46px;text-align:left}
 #sd .ach-choix{margin-right:auto}
