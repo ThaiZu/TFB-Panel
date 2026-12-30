@@ -160,9 +160,14 @@ function offerGift(array $p): array
     if (is_array($q)) {
         // TF Buddy names this mechanism BUY_N_GET_M_FREE; the former lists of the central administration said BUY_X_GET_Y.
         // A fixed price for a whole lot has no gift to show in a line of an offer: it is left out, and the reason is said.
+        // Both spellings of that one are met, the long and the short.
         $how = (string) ($q['mechanism_type'] ?? '');
-        if ($how === 'BUY_N_FOR_FIXED_PRICE') { return $no('prix fixe pour un lot'); }
+        if (in_array($how, ['BUY_N_FOR_FIXED_PRICE', 'FIXED_PRICE'], true)) { return $no('prix fixe pour un lot'); }
         if (!in_array($how, ['BUY_N_GET_M_FREE', 'BUY_X_GET_Y'], true)) { return $no('forme non reconnue'); }
+        // bundle_quantity is read as the whole lot, free_quantity as the part of it that is given: « 3 pour 2 » is
+        // bundle 3, free 1, so two are bought. That is what the field names say and what the older lists sent. Should
+        // TF Buddy instead count bundle_quantity as the number to buy, the line of the offer would promise one unit too
+        // few, so this is to be confirmed with the central administration before the mechanism reaches a real offer.
         $free = (float) ($q['free_quantity'] ?? 0);
         $side = ['product_ids' => $p['eligible_product_ids'] ?? $p['eligible_products'] ?? [], 'category_ids' => $p['eligible_category_ids'] ?? $p['eligible_categories'] ?? []];
         $buy = $side + ['quantity' => (float) ($q['bundle_quantity'] ?? 0) - $free]; $give = $side + ['quantity' => $free, 'type' => 'FREE'];

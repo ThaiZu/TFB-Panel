@@ -121,7 +121,7 @@ $check($g['q3']['achat']['qte'] === 2 && $g['q3']['cadeau']['qte'] === 1 && $g['
 $check($g['x1']['achat'] === ['qte' => 2, 'p' => [1, 2], 'x' => [], 'c' => []] && $g['x1']['cadeau'] == ['qte' => 1, 'p' => [], 'x' => [4], 'c' => [7], 'type' => 'FREE', 'valeur' => 0.0] && $g['x1']['max'] === null, 'Both sides, no portion: ' . json_encode($g['x1']));
 $check($g['x2']['cadeau']['valeur'] === 50.0 && $g['x2']['max'] === 1 && $g['x2']['du'] === '2026-12-01', 'Read apart, once only');
 $check($g['q1']['achat']['qte'] === 2 && $g['q1']['cadeau']['qte'] === 1 && $g['q1']['cadeau']['p'] === [5], 'Three for two: two bought, one given');
-$check(array_column($deals['autres'], 'non', 'nom') === ['Promo 4' => 'bon à utiliser plus tard', 'Promo 5' => 'forme non reconnue', 'Promo 7' => 'sur des portions', 'Promo 8' => 'forme non reconnue', 'Sans nom' => 'forme non reconnue',
+$check(array_column($deals['autres'], 'non', 'nom') === ['Promo 4' => 'bon à utiliser plus tard', 'Promo 5' => 'forme non reconnue', 'Promo 7' => 'sur des portions', 'Promo 8' => 'forme non reconnue', 'Sans nom' => 'prix fixe pour un lot',
     'Lot à prix fixe' => 'prix fixe pour un lot'], 'The others say why: ' . json_encode($deals['autres']));
 // A promotion tied to a product, in each way TF Buddy may say it.
 foreach ([[2], [['id' => 2]], [['product_id' => 2]], [['id_product' => 2, 'id_product_portion' => null]], [['id' => 901, 'id_product' => 2]]] as $form) {
