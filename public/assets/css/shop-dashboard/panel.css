@@ -108,6 +108,15 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 /* The week shares a class name with the link of the employee card: the table keeps the full width */
 #sd section.eqp-sem{display:block;padding:0 18px}
 #sd section.eqp-sem table{width:100%}
+/* The week: the cost of a shift facing its hours, the subtotal of a section on its title, the order of the team */
+#sd .eqp-sv-h{display:flex;justify-content:space-between;gap:8px;white-space:nowrap}
+#sd .eqp-sv-e{color:var(--muted-2);font-variant-numeric:tabular-nums}
+#sd .eqp-sem tr.eqp-msec td{padding:12px 10px 8px;border-top:1px solid var(--line);background:var(--total-line);font-size:12px;color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+#sd .eqp-sem tr.eqp-msec td b{font-weight:400}
+#sd .eqp-sem tr.eqp-msec td:first-child b{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+#sd .eqp-sem tr.eqp-msec td:first-child{padding-left:18px}
+#sd .eqp-sem tr.eqp-msec td>span:not(.eqp-tiret){margin-left:4px;font-size:11px;color:var(--muted-2)}
+#sd .eqp-semtri button{padding:4px 10px;font-size:12px;letter-spacing:0;text-transform:none}
 /* Requests outside the zones: aligned with the table above */
 #sd .lv-module .pcl-tz{margin:18px 0 0;background:#fff}
 #sd .pcl-tz td a{color:var(--ink)}
