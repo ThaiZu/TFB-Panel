@@ -125,7 +125,7 @@ final class ShopDashboardScreen
                     'produits' => ROOT . '/products', 'reclamation' => ROOT . '/material-complaints', 'stock' => ROOT . '/materials/inventory',
                     'inventaire' => ROOT . '/stocktakings/manual', 'pertes' => ROOT . '/products/waste', 'frais' => ROOT . '/Shop/maintenance',
                     'analyse' => ROOT . '/analysis/products', 'developpement' => ROOT . '/products/growth', 'taches' => ROOT . '/tasks/today',
-                    'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences', 'boite' => ROOT . '/mailbox',
+                    'export' => ROOT . '/reports/sales/daily?classic=1', 'planning' => ROOT . '/team/manage?tab=schedule', 'absences' => ROOT . '/team/absences', 'boite' => ROOT . '/mailbox', 'pied' => ROOT . '/settings/email-footer',
                     'roulements' => ROOT . '/team/rotations', 'primes' => ROOT . '/team/bonus', 'aide' => ROOT . '/cases/new'],
                 'pin' => ROOT . '/ajax/me/pin', 'logo' => ROOT . '/assets/images/document-logo.png', 'shopLogo' => self::shopLogo($shop),
                 'reader' => ROOT . '/assets/vendors/zxing/', 'assets' => ROOT . '/assets/',

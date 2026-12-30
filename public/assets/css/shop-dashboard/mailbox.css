@@ -93,6 +93,8 @@
 #sd :is(.bal-outils,.bal-joindre){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #sd .bal-outils select{min-height:36px;max-width:100%;margin-right:8px}
 #sd .bal-outils .btn[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}
+#sd .bal-pied-non{margin-right:8px}
+#sd .bal-pied-non a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 #sd .bal-ecrire textarea{flex:1;width:100%;min-height:260px;padding:12px;font-size:14px;line-height:1.55;resize:vertical}
 #sd .bal-ecrire .bal-pieces li{display:flex;align-items:center;gap:6px;max-width:100%;padding:6px 10px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}
 #sd .bal-ecrire .bal-pieces:empty{display:none}

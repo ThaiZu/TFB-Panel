@@ -48,6 +48,7 @@
     modeles: null, note: null,
     boite: '',             // the address this page works on; the server refuses to act on another one
     lien: '',              // in the settings: the page of the mailbox; there, only opening and closing
+    lienPied: '',          // Réglages › Pied des e-mails, said when no footer goes with what is written
     cadre: null,           // the frame of the e-mail that is open, and its word of recognition
   };
   const net = () => {
@@ -559,6 +560,15 @@
     if (d.haut > 0 && c.fois++ < 200) { c.f.style.height = Math.min(d.haut, 1e6) + 24 + 'px'; } else if (d.echap) { echapper(); }
   }
 
+  /** The footer of the shop: chosen here when the settings put it on the e-mails written in the mailbox; said to be off otherwise. */
+  function pied(w) {
+    if (!st.etat.pied) {
+      return `<span class="muted bal-pied-non">Pied de page inactif${st.lienPied ? ` · <a href="${esc(st.lienPied)}">Réglages</a>` : ''}</span>`;
+    }
+    const choix = [['fr', 'Pied de page en français'], ['nl', 'Pied de page en néerlandais'], ['', 'Sans pied de page']];
+    return `<select class="input" name="pied" aria-label="Pied de page">${choix.map(([v, l]) => `<option value="${v}"${v === w.pied ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  }
+
   const champ = (nom, libelle, valeur, plus) => `<label class="bal-champ"><span>${libelle}</span><input class="input" type="text" name="${nom}" autocomplete="off" value="${esc(valeur)}"${plus || ''}></label>`;
   function vueEcrire() {
     const w = st.ecrit;
@@ -567,7 +577,7 @@
       <h2>${w.reponse ? 'Répondre' : w.transfert ? 'Transférer' : 'Nouvel e-mail'}</h2>
       <div class="bal-a">${champ('a', 'À', w.a)}${w.ccOuvert ? '' : '<button type="button" class="linklike" data-bal="cc">Cc</button>'}</div>
       ${w.ccOuvert ? champ('cc', 'Cc', w.cc) : ''}${champ('objet', 'Objet', w.objet, ' maxlength="250"')}
-      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>${st.etat.pied ? `<select class="input" name="pied" aria-label="Pied de page">${[['fr', 'Pied de page en français'], ['nl', 'Pied de page en néerlandais'], ['', 'Sans pied de page']].map(([v, l]) => `<option value="${v}"${v === w.pied ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>${pied(w)}
         <div class="bal-joindre"><span class="muted">Joindre</span><button type="button" class="btn" data-choix="offre">Offre</button><button type="button" class="btn" data-choix="facture">Facture</button><button type="button" class="btn" data-bal="fichier">Fichier</button><input type="file" name="fichiers" multiple hidden></div></div>
       <div class="bal-choix" hidden></div>
       <textarea class="input" name="texte" aria-label="Texte de l’e-mail">\n${esc(w.texte)}</textarea>
@@ -694,7 +704,7 @@
 
   window.DashBoite = {
     racine(shop, o) {
-      st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || '';
+      st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || ''; st.lienPied = o.lienPied || '';
       st.el = document.createElement('div'); st.el.className = 'bal-racine';
       brancher(st.el); rendre(); if (!st.lien || st.cle) { chargerEtat(); }
       return st.el;
