@@ -67,9 +67,23 @@
     hors: f => Promise.all([lire('hors', '/dashboard/achats/hors-produit', null, f), R.rc(f)]),
     rc: f => lire('rc', '/dashboard/reclamations', null, f),
     motifs: f => lire('motifs', '/dashboard/reclamations/refs', null, f),
-    photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f) : Promise.resolve(),   // celles du webshop
+    photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f).then(suitePhotos) : Promise.resolve(),   // celles du webshop
     besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, jours: n.jours, debut: n.debut, ventes: n.ventes }, n.demande ? { demande: n.demande } : {}), f); },
   };
+  /** Les photos trouvées par l'ingrédient principal des recettes : un lot après l'autre, tant que l'écran les montre. */
+  async function suitePhotos() {
+    const D = st.D, ici = () => st.D === D && st.onglet === 'nouvelle' && nvVue() === 'cards';
+    if (st.suitePhotos === D) { return; }
+    st.suitePhotos = D;
+    try {
+      for (let avant = Infinity; ici() && D.photos && D.photos.reste > 0 && D.photos.reste < avant;) {
+        avant = D.photos.reste;
+        D.photos = await get('/dashboard/achats/photos', { recettes: 1 });
+        if (ici()) { rendreEnPlace(); }
+      }
+    } catch (e) { /* les photos déjà trouvées restent */ }
+    if (st.suitePhotos === D) { st.suitePhotos = null; }
+  }
   const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.jours, n.debut, n.ventes, n.demande || 0].join('|'); };
 
   /** Ce que l'onglet ouvert doit lire. */

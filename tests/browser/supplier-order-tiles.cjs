@@ -23,7 +23,8 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
  if(o&&o.method==='POST'){window.writes.push(JSON.parse(o.body));return out({ok:true});}
  if(p.endsWith('/achats/matieres'))return out({ok:true,matieres:[],fournisseurs:[{id:7,nom:'SLFood',n:11}]});
  if(p.endsWith('/achats/besoin')){window.reads++;return out(${json(NEED)});}
- if(p.endsWith('/achats/photos')){window.photoReads=(window.photoReads||0)+1;return location.search==='?none'?out({error:'non'},502):out({ok:true,photos:{3:'https://img.test/shop-3.svg',5:'https://img.test/shop-5.svg',6:'https://img.test/dead-6.svg'}});}
+ if(p.endsWith('/achats/photos')){window.photoReads=(window.photoReads||0)+1;if(u.searchParams.get('recettes'))window.lots=(window.lots||0)+1;const n=window.lots||0,photos={3:'https://img.test/shop-3.svg',5:'https://img.test/shop-5.svg',6:'https://img.test/dead-6.svg'};if(n>1)photos[7]='https://img.test/main-7.svg';
+  return location.search==='?none'||(location.search==='?stop'&&n)?out({error:'non'},502):out({ok:true,photos,reste:location.search==='?stuck'?30:Math.max(0,30-24*n)});}
  return out({ok:true,enCours:[],recues:[],demandes:[],demandesLues:true});};
 </script><script>${read('js/shop-dashboard/panel.js')}</script><script>${read('js/shop-dashboard/purchases.js')}</script></body></html>`;
 
@@ -125,6 +126,17 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.goto('https://panel.test/?none');
             await page.waitForFunction(() => document.querySelectorAll('.ach-tuile img').length === 7);
             check(true, 'Without the webshop: the photos of the materials');
+            // The recipes are read lot after lot; a refusal or a count that no longer goes down stops the reading.
+            for (const [search, lots] of [['?lots', 2], ['?stuck', 1], ['?stop', 1]]) {
+                await page.goto('https://panel.test/' + search);
+                await page.waitForFunction(n => window.lots >= n, lots);
+                await page.waitForTimeout(150);
+                equal(await page.evaluate(() => window.lots), lots, 'As many readings as needed ' + search);
+                check(await tile(3).locator('img').getAttribute('src') === 'https://img.test/shop-3.svg', 'The photos already found stay ' + search);
+            }
+            await page.goto('https://panel.test/?lots');
+            await page.waitForFunction(() => document.querySelector('.ach-tuile[data-id="7"] img')?.getAttribute('src') === 'https://img.test/main-7.svg');
+            check(true, 'The photo found by the main ingredient appears');
             equal(errors, [], 'No script error');
             await context.close();
         }

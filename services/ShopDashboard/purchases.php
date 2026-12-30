@@ -1128,18 +1128,104 @@ function achPhotosWebshop(array $matieres, array $recettes, array $produits): ar
     return $photos;
 }
 
-/** GET /dashboard/achats/photos — les photos du webshop, par matière. Lues à part : le besoin ne les attend pas. */
+const ACH_PRINCIPALE = 0.66;        // la part du coût, hors emballage, qui fait d'une matière l'essentiel d'un produit
+const ACH_RECETTES_LOT = 24;        // les recettes lues par appel
+
+/** Le nom d'une matière ou d'un ingrédient, pour les comparer. */
+function achCleNom($nom): string { return mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', is_scalar($nom) ? (string) $nom : ''))); }
+
+/**
+ * Le nom de l'ingrédient principal d'une recette (`/shops/{s}/recipes/{id}/cost`) : le seul hors emballage, sinon celui qui fait
+ * les deux tiers du coût, sous-recettes comprises. '' s'il n'y en a pas, ou si un prix manque : la part ne se calcule pas.
+ */
+function achPrincipale(array $cout, array $emballages = []): string
+{
+    $parts = []; $sur = true;
+    $visite = static function (array $E, float $part) use (&$visite, &$parts, &$sur, $emballages): void {
+        $L = array_values(array_filter($E, static fn ($e) => is_array($e) && empty($e['is_part_of_package']) && !isset($emballages[achCleNom($e['name'] ?? '')])));
+        $prix = array_map(static fn ($e) => strtoupper((string) ($e['price_source'] ?? '')) !== 'MISSING' && ($e['cost_complete'] ?? true) && is_numeric($e['calculated_req_price_net'] ?? null) ? max(0.0, (float) $e['calculated_req_price_net']) : null, $L);
+        $total = array_sum($prix);
+        if (count($L) > 1 && (in_array(null, $prix, true) || $total <= 0)) { $sur = false; return; }
+        foreach ($L as $i => $e) {
+            $p = $part * (count($L) === 1 ? 1.0 : $prix[$i] / $total);
+            if (is_array($e['elements'] ?? null) && $e['elements'] !== []) { $visite($e['elements'], $p); continue; }
+            $cle = ($e['type'] ?? '') === 'sub-recipe' ? '' : achCleNom($e['name'] ?? '');
+            $parts[$cle] = ($parts[$cle] ?? 0.0) + $p;
+        }
+    };
+    $visite(is_array($cout['elements'] ?? null) ? $cout['elements'] : [], 1.0);
+    if (!$sur || $parts === []) { return ''; }
+    arsort($parts);
+    return reset($parts) >= ACH_PRINCIPALE ? (string) key($parts) : '';
+}
+
+/**
+ * Ce qu'il faut pour les photos : celles que le nom relie déjà ; puis, pour l'ingrédient principal, les matières encore sans photo
+ * (à la pièce : ni emballage, ni farine au kilo) et les recettes dont la photo n'est à personne.
+ */
+function achPhotosBase(array $matieres, array $recettes, array $produits): array
+{
+    $photos = achPhotosWebshop($matieres, $recettes, $produits);
+    $libres = []; $emballages = [];
+    foreach ($matieres as $m) {
+        $id = (int) ($m['id'] ?? 0); $cle = achCleNom($m['name'] ?? '');
+        if ($id <= 0 || $cle === '') { continue; }
+        if (strtoupper((string) ($m['material_type'] ?? '')) === 'PACKAGING') { $emballages[$cle] = 1; continue; }
+        if (!isset($photos[$id]) && !in_array(achFamille(rtrim((string) ($m['unit_name'] ?? ''), '. ')), ['masse', 'volume'], true)) { $libres[$cle][] = $id; }
+    }
+    $parRecette = []; $prises = array_flip($photos);
+    foreach ($libres === [] ? [] : $produits as $p) {
+        $rec = (int) ($p['id_recipe'] ?? $p['recipe_id'] ?? 0); $u = achPhoto($p['webshop_image']['url'] ?? null);
+        if ($rec > 0 && $u !== null && !isset($prises[$u])) { $parRecette[$rec][] = [(string) ($p['name'] ?? ''), $u]; }
+    }
+    return ['photos' => $photos, 'libres' => $libres, 'emballages' => $emballages, 'recettes' => $parRecette];
+}
+
+/**
+ * Les photos par l'ingrédient principal : [matière => adresse]. $principales : [recette => nom de l'ingrédient]. Une matière qui fait
+ * l'essentiel de plusieurs produits prend celui dont le nom est le plus proche ; si aucun ne l'est : pas de photo.
+ */
+function achPhotosPrincipales(array $base, array $principales): array
+{
+    $choix = [];
+    foreach ($base['recettes'] as $rec => $L) {
+        $cle = (string) ($principales[$rec] ?? '');
+        if ($cle !== '' && isset($base['libres'][$cle])) { foreach ($L as [$nom, $u]) { $choix[$cle][$u] = max($choix[$cle][$u] ?? 0, count(array_intersect(achMots($cle), achMots((string) $nom)))); } }
+    }
+    $photos = [];
+    foreach ($choix as $cle => $C) {
+        arsort($C);
+        if (count($C) === 1 || reset($C) > 0) { foreach ($base['libres'][$cle] as $id) { $photos[$id] = (string) key($C); } }
+    }
+    return $photos;
+}
+
+/**
+ * GET /dashboard/achats/photos — les photos du webshop, par matière. Lues à part : le besoin ne les attend pas.
+ * `reste` : les recettes dont l'ingrédient principal n'est pas encore lu ; `?recettes=1` en lit un lot. Une recette se garde un jour,
+ * une lecture manquée une heure.
+ */
 function ep_achats_photos(int $shop): array
 {
-    $photos = ReadingStore::get('supplier-photos|' . $shop, 600);
-    if (!is_array($photos)) {
-        @set_time_limit(60);
+    @set_time_limit(90);
+    $base = ReadingStore::get('supplier-photo-links|' . $shop, 600);
+    if (!is_array($base)) {
         $P = achParallele(['m' => '/shops/' . $shop . '/materials', 'r' => '/shops/' . $shop . '/recipes', 'p' => '/shops/' . $shop . '/products/available?include=webshop'], 40);
         if ($P['m'] === null || $P['r'] === null || $P['p'] === null) { http_response_code(502); return ['error' => 'les photos du webshop ne se lisent pas dans TF Buddy']; }
-        $photos = achPhotosWebshop(achListe($P['m']), achListe($P['r']), achListe($P['p']));
-        ReadingStore::put('supplier-photos|' . $shop, $photos);
+        $base = achPhotosBase(achListe($P['m']), achListe($P['r']), achListe($P['p']));
+        ReadingStore::put('supplier-photo-links|' . $shop, $base);
     }
-    return ['ok' => true, 'photos' => $photos === [] ? new \stdClass() : $photos];
+    $lues = array_filter((array) ReadingStore::get('supplier-recipe-mains|' . $shop, 86400), static fn ($x) => is_array($x) && (int) $x[0] > time() - ($x[1] === null ? 3600 : 86400));
+    $reste = array_keys(array_diff_key($base['recettes'], $lues));
+    if (($_GET['recettes'] ?? '') === '1' && $reste !== []) {
+        $lot = array_splice($reste, 0, ACH_RECETTES_LOT); $chemins = [];
+        foreach ($lot as $id) { $chemins['c' . $id] = '/shops/' . $shop . '/recipes/' . $id . '/cost'; }
+        $P = achParallele($chemins, 15);
+        foreach ($lot as $id) { $c = achObjet($P['c' . $id] ?? null); $lues[$id] = [time(), $c === null ? null : achPrincipale($c, $base['emballages'])]; }
+        ReadingStore::put('supplier-recipe-mains|' . $shop, $lues);
+    }
+    $photos = $base['photos'] + achPhotosPrincipales($base, array_map(static fn ($x) => (string) $x[1], $lues));
+    return ['ok' => true, 'photos' => $photos === [] ? new \stdClass() : (object) $photos, 'reste' => count($reste)];
 }
 
 /** GET /dashboard/achats/stock — le stock, les minimums, le dernier inventaire. */
