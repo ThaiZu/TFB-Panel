@@ -17,7 +17,8 @@ Wszystkie cztery opcje wiadomości automatycznych są początkowo wyłączone. �
 1. Najpierw udostępnij API z obsługą `file_attachment` i migracją `2026_12_31_shop_email_footer.sql`. Jeżeli sklep używał wcześniejszych grafik R2 bez rejestracji, sprawdź instrukcję importu w `TFB-Api/docs/shop-email-footer/README.md`. Panel nie potrzebuje kluczy R2.
 2. Zachowaj prywatny, zapisywalny katalog Panelu `storage/email-footers` lub istniejący `PANEL_FOOTER_FOLDER`. Plik `settings.json` zawiera podpisy pracowników oraz ostatnie ustawienia i dane sklepu na wypadek awarii. Nie umieszczaj katalogu w `public/`.
 3. Otwórz edytor w kontekście właściwego sklepu. Jeśli API nie ma zapisanej konfiguracji, Panel pokazuje starsze lokalne ustawienia. Przy pierwszym zapisie przenosi lokalne grafiki do pustych miejsc w API. Zmiany użytkownika mają pierwszeństwo. Jeżeli API ma już konfigurację, obowiązują jej obrazy i ustawienia. Stare pliki pozostają na dysku i nie są odtwarzane po usunięciu obrazu w API.
-4. Sprawdź podgląd w obu językach, wybierz typy wiadomości i zapisz. Po ponownym otwarciu sprawdź zaznaczenia i grafiki. Aby wyłączyć stopkę w wybranym kanale, odznacz jego pole i zapisz.
+4. Zanim włączysz którykolwiek kanał, przejrzyj własne szablony wiadomości sklepu (Ustawienia › Szablony wiadomości, pole `franchisee_additional_body`) i usuń z nich ręcznie wpisany podpis lub blok kontaktowy. Stopka automatyczna zastępuje dawny blok kontaktowy, więc pozostawiony podpis pojawi się w wiadomości dwa razy.
+5. Sprawdź podgląd w obu językach, wybierz typy wiadomości i zapisz. Po ponownym otwarciu sprawdź zaznaczenia i grafiki. Aby wyłączyć stopkę w wybranym kanale, odznacz jego pole i zapisz.
 
 ## Obsługa błędów
 

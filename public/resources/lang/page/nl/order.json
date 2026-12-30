@@ -102,6 +102,7 @@
   "no_contacts_found": "Geen contacten gevonden",
   "no_description": "Geen omschrijving",
   "no_items": "Geen producten om te bestellen",
+  "order_minimum_not_met": "Minimum bestelling niet bereikt",
   "no_products_for_supplier": "Geen producten gevonden voor deze leverancier.",
   "no_products_load_step1": "Geen producten. Laad gegevens in Stap 1.",
   "no_products_to_order_toggle": "Geen producten om te bestellen. Schakel \"Nullen tonen\" in om alles te tonen.",

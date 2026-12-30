@@ -102,6 +102,7 @@
   "no_contacts_found": "Nessun contatto trovato",
   "no_description": "Nessuna descrizione",
   "no_items": "Nessun prodotto da ordinare",
+  "order_minimum_not_met": "Minimo d'ordine non raggiunto",
   "no_products_for_supplier": "Nessun prodotto trovato per questo fornitore.",
   "no_products_load_step1": "Nessun prodotto. Caricare i dati nel Passaggio 1.",
   "no_products_to_order_toggle": "Nessun prodotto da ordinare. Attivare \"Mostra zeri\" per visualizzare tutti.",

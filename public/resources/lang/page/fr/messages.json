@@ -19,6 +19,7 @@
   "template_failed": "Le modèle de mail n’a pas pu être chargé.",
   "attachments_again": "Ajoutez à nouveau les pièces jointes avant de renvoyer.",
   "supplier_config_failed": "Les réglages de commande du fournisseur n’ont pas pu être chargés.",
+  "delivery_terms_failed": "Les jours de livraison du fournisseur n’ont pas pu être chargés.",
   "rating_required": "Choisissez une note.",
   "rating_range": "La note doit être comprise entre 1 et 5.",
   "nothing_to_save": "Aucune modification à enregistrer.",

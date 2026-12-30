@@ -102,6 +102,7 @@
   "no_contacts_found": "Aucun contact trouvé",
   "no_description": "Aucune description",
   "no_items": "Aucun produit à commander",
+  "order_minimum_not_met": "Minimum de commande non atteint",
   "no_products_for_supplier": "Aucun produit trouvé pour ce fournisseur.",
   "no_products_load_step1": "Aucun produit. Chargez les données à l'étape 1.",
   "no_products_to_order_toggle": "Aucun produit à commander. Activez \"Afficher les zéros\" pour tout afficher.",

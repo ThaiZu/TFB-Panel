@@ -166,8 +166,9 @@ class OrderController extends Controller
     #[Route('GET', '/material-suppliers/{id:\d+}/orders/new')]
     public function orderBySupplierCreator($id)
     {
-        $supplier     = $this->safeFetch([$this->supplierService, 'getById'], $this->errors, [$id, true]);
-        $orderConfig  = null;
+        $supplier      = $this->safeFetch([$this->supplierService, 'getById'], $this->errors, [$id, true]);
+        $orderConfig   = null;
+        $deliveryTerms = null;
 
         try {
             $orderConfig = $this->configRepo->getOrderConfig((int) $id);
@@ -175,8 +176,17 @@ class OrderController extends Controller
             $this->warnings[] = panelMessage('supplier_config_failed');
         }
 
-        $data['supplier']    = $supplier;
-        $data['orderConfig'] = $orderConfig;
+        // Les jours et le delai sont ceux du magasin connecte. Le delivery_terms d'order-config est celui d'un autre
+        // magasin : il n'est plus lu ici.
+        try {
+            $deliveryTerms = $this->supplierService->getDeliveryTerms((int) $id);
+        } catch (\Throwable $e) {
+            $this->warnings[] = panelMessage('delivery_terms_failed');
+        }
+
+        $data['supplier']      = $supplier;
+        $data['orderConfig']   = $orderConfig;
+        $data['deliveryTerms'] = $deliveryTerms;
 
         $this->view("order/new_by_supplier", $data);
     }

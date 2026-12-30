@@ -143,7 +143,7 @@ function offerSide(array $p, string $role): array
     $side = is_array($p[$role] ?? null) ? $p[$role] : [];
     $first = static function (array $L): array { foreach ($L as $x) { if (is_array($x) && $x !== []) { return $x; } } return []; };
     $items = array_filter(array_filter((array) ($p['items'] ?? []), 'is_array'), static fn (array $x): bool => in_array($x['role'] ?? '', [$role, 'trigger_and_reward'], true));
-    return ['quantity' => $side['quantity'] ?? $p[$role . '_quantity'] ?? null, 'quantity_unit' => $side['quantity_unit'] ?? null, 'delivery_mode' => $side['delivery_mode'] ?? null,
+    return ['quantity' => $side['quantity'] ?? $p[$role . '_quantity'] ?? null, 'quantity_unit' => $side['quantity_unit'] ?? null, 'delivery_mode' => $side['delivery_mode'] ?? $p[$role . '_delivery_mode'] ?? null,
         'type' => $side['type'] ?? $p[$role . '_type'] ?? null, 'value' => $side['value'] ?? $p[$role . '_value'] ?? null,
         'product_ids' => $first([$side['product_ids'] ?? null, $side['products'] ?? null, $side['items'] ?? null, $p[$role . '_product_ids'] ?? null, $items]),
         'category_ids' => $first([$side['category_ids'] ?? null, $side['categories'] ?? null, $p[$role . '_category_ids'] ?? null]), 'excluded_product_ids' => $side['excluded_product_ids'] ?? null];
@@ -158,7 +158,11 @@ function offerGift(array $p): array
     $name = ['nom' => pclTexte($p['name'] ?? '') ?: 'Sans nom']; $no = static fn (string $why): array => $name + ['non' => $why];
     $q = $p['quantity_promotion'] ?? null;
     if (is_array($q)) {
-        if (($q['mechanism_type'] ?? '') !== 'BUY_X_GET_Y') { return $no('forme non reconnue'); }
+        // TF Buddy names this mechanism BUY_N_GET_M_FREE; the former lists of the central administration said BUY_X_GET_Y.
+        // A fixed price for a whole lot has no gift to show in a line of an offer: it is left out, and the reason is said.
+        $how = (string) ($q['mechanism_type'] ?? '');
+        if ($how === 'BUY_N_FOR_FIXED_PRICE') { return $no('prix fixe pour un lot'); }
+        if (!in_array($how, ['BUY_N_GET_M_FREE', 'BUY_X_GET_Y'], true)) { return $no('forme non reconnue'); }
         $free = (float) ($q['free_quantity'] ?? 0);
         $side = ['product_ids' => $p['eligible_product_ids'] ?? $p['eligible_products'] ?? [], 'category_ids' => $p['eligible_category_ids'] ?? $p['eligible_categories'] ?? []];
         $buy = $side + ['quantity' => (float) ($q['bundle_quantity'] ?? 0) - $free]; $give = $side + ['quantity' => $free, 'type' => 'FREE'];

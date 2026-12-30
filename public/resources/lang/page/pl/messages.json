@@ -19,6 +19,7 @@
   "template_failed": "Nie udało się załadować szablonu e-maila.",
   "attachments_again": "Dodaj ponownie załączniki przed wysłaniem.",
   "supplier_config_failed": "Nie udało się załadować ustawień zamówień dostawcy.",
+  "delivery_terms_failed": "Nie udało się załadować dni dostawy dostawcy.",
   "rating_required": "Wybierz ocenę.",
   "rating_range": "Ocena musi być z zakresu 1–5.",
   "nothing_to_save": "Brak zmian do zapisania.",

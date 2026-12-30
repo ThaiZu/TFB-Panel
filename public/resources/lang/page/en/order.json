@@ -102,6 +102,7 @@
   "no_contacts_found": "No contacts found",
   "no_description": "No description",
   "no_items": "No products to order",
+  "order_minimum_not_met": "Minimum order not reached",
   "no_products_for_supplier": "No products found for this supplier.",
   "no_products_load_step1": "No products. Load data in Step 1.",
   "no_products_to_order_toggle": "No products to order. Enable \"Show zero\" to display all.",

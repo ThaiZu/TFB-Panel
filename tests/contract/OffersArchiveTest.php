@@ -111,13 +111,18 @@ $gift = static fn (int $id, array $buy = [], array $give = [], array $more = [])
 $api->records = [$xy . $end => ['items' => [$gift(1), ['id' => 2, 'name' => 'Courte', 'status' => 'ACTIVE'], $gift(3, [], [], ['activation_mode' => 'VOUCHER_ONLY']), $gift(4, [], ['delivery_mode' => 'VOUCHER']), $gift(5, ['quantity' => '1.5']), $gift(6, [], [], ['status' => 'DRAFT']), $gift(7, ['product_ids' => [['id_product' => 3, 'id_product_portion' => 9]]]), $gift(8, ['quantity_unit' => 'KG'])]],
     $xy . '/2' => ['data' => $gift(2, [], ['type' => 'PERCENTAGE_DISCOUNT', 'value' => '50.00'], ['is_repeatable' => false, 'name' => 'Courte', 'valid_from' => '2026-12-01 00:00:00'])],
     $qt . $end => ['items' => [['id' => 1, 'name' => '3 pour 2', 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'BUY_X_GET_Y', 'bundle_quantity' => 3, 'free_quantity' => 1], 'eligible_product_ids' => [5], 'eligible_category_ids' => []],
-        ['id' => 2, 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'FIXED_PRICE', 'bundle_quantity' => 3], 'eligible_product_ids' => [5]]]]];
+        ['id' => 2, 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'FIXED_PRICE', 'bundle_quantity' => 3], 'eligible_product_ids' => [5]],
+        // The names TF Buddy uses today: a lot with free units is held, a lot at a fixed price is not.
+        ['id' => 3, 'name' => '3 pour 2 (nouveau nom)', 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'BUY_N_GET_M_FREE', 'bundle_quantity' => 3, 'free_quantity' => 1], 'eligible_product_ids' => [5], 'eligible_category_ids' => []],
+        ['id' => 4, 'name' => 'Lot à prix fixe', 'status' => 'ACTIVE', 'quantity_promotion' => ['mechanism_type' => 'BUY_N_FOR_FIXED_PRICE', 'bundle_quantity' => 3, 'fixed_price' => 5], 'eligible_product_ids' => [5]]]]];
 $deals = SD\ep_offer_deals(3); $g = array_column($deals['cadeaux'], null, 'id');
-$check(array_keys($g) === ['x1', 'x2', 'q1'] && $deals['cadeauxLus'] === true, 'The ones an offer can hold: ' . json_encode(array_keys($g)));
+$check(array_keys($g) === ['x1', 'x2', 'q1', 'q3'] && $deals['cadeauxLus'] === true, 'The ones an offer can hold: ' . json_encode(array_keys($g)));
+$check($g['q3']['achat']['qte'] === 2 && $g['q3']['cadeau']['qte'] === 1 && $g['q3']['cadeau']['p'] === [5], 'BUY_N_GET_M_FREE is the same three for two');
 $check($g['x1']['achat'] === ['qte' => 2, 'p' => [1, 2], 'x' => [], 'c' => []] && $g['x1']['cadeau'] == ['qte' => 1, 'p' => [], 'x' => [4], 'c' => [7], 'type' => 'FREE', 'valeur' => 0.0] && $g['x1']['max'] === null, 'Both sides, no portion: ' . json_encode($g['x1']));
 $check($g['x2']['cadeau']['valeur'] === 50.0 && $g['x2']['max'] === 1 && $g['x2']['du'] === '2026-12-01', 'Read apart, once only');
 $check($g['q1']['achat']['qte'] === 2 && $g['q1']['cadeau']['qte'] === 1 && $g['q1']['cadeau']['p'] === [5], 'Three for two: two bought, one given');
-$check(array_column($deals['autres'], 'non', 'nom') === ['Promo 4' => 'bon à utiliser plus tard', 'Promo 5' => 'forme non reconnue', 'Promo 7' => 'sur des portions', 'Promo 8' => 'forme non reconnue', 'Sans nom' => 'forme non reconnue'], 'The others say why: ' . json_encode($deals['autres']));
+$check(array_column($deals['autres'], 'non', 'nom') === ['Promo 4' => 'bon à utiliser plus tard', 'Promo 5' => 'forme non reconnue', 'Promo 7' => 'sur des portions', 'Promo 8' => 'forme non reconnue', 'Sans nom' => 'forme non reconnue',
+    'Lot à prix fixe' => 'prix fixe pour un lot'], 'The others say why: ' . json_encode($deals['autres']));
 // A promotion tied to a product, in each way TF Buddy may say it.
 foreach ([[2], [['id' => 2]], [['product_id' => 2]], [['id_product' => 2, 'id_product_portion' => null]], [['id' => 901, 'id_product' => 2]]] as $form) {
     $flat = ['id' => 1, 'name' => 'A', 'status' => 'ACTIVE', 'trigger_quantity' => 2, 'reward_quantity' => 1, 'reward_type' => 'FREE', 'trigger_product_ids' => $form, 'reward_product_ids' => $form];
@@ -125,6 +130,12 @@ foreach ([[2], [['id' => 2]], [['product_id' => 2]], [['id_product' => 2, 'id_pr
     $api->records = ['/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Remise', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => $form]]], $xy . $end => ['items' => [$flat, $roles]]];
     $deals = SD\ep_offer_deals(3);
     $check($deals['promos'][0]['p'] === [2] && array_map(static fn (array $g): array => [$g['achat']['p'], $g['cadeau']['p']], $deals['cadeaux']) === [[[2], [2]], [[2], [2]]] && $deals['autres'] === [], 'Tied to a product: ' . json_encode([$form, $deals]));
+}
+// Le bon à utiliser plus tard : TF Buddy l'annonce dans le côté ou à plat, il ne doit jamais compter comme un cadeau immédiat.
+foreach ([['reward' => ['quantity' => 1, 'type' => 'FREE', 'delivery_mode' => 'VOUCHER']], ['reward_delivery_mode' => 'VOUCHER']] as $forme) {
+    $api->records = [$xy . $end => ['items' => [$forme + ['id' => 9, 'name' => 'Bon', 'status' => 'ACTIVE', 'trigger_quantity' => 2, 'reward_quantity' => 1, 'reward_type' => 'FREE', 'trigger_product_ids' => [2], 'reward_product_ids' => [2]]]]];
+    $deals = SD\ep_offer_deals(3);
+    $check($deals['cadeaux'] === [] && $deals['autres'] === [['nom' => 'Bon', 'non' => 'bon à utiliser plus tard']], 'Le bon est écarté, dit comme ceci : ' . json_encode([$forme, $deals['autres']]));
 }
 $api->records = ['/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Quart', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => [['id_product' => 2, 'id_product_portion' => 9]]]]]];
 $deals = SD\ep_offer_deals(3); $check($deals['promos'] === [] && $deals['autres'] === [['nom' => 'Quart', 'non' => 'sur des portions']], 'A portion is not the whole product');
