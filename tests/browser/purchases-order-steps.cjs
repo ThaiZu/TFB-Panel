@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '../../public/assets');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const XMAS = { id: 4, nom: '🎄 Noël', du: '2025-12-01', au: '2026-01-06', chaque: true }, SUMMER = { id: 5, nom: 'Été', du: '2026-06-01', au: '2026-08-31', chaque: true };
 const NOW = { du: '2026-12-01', au: '2027-01-08' };
-const row = (id, nom, cat, conso, stock, colis, prixColis, more = {}) => ({ id, nom, cat, stock, mini: 0, conso, clients: 0, enRoute: 0, unite: 'pcs', sku: 'SL-' + (100 + id), colis, sansColis: false, prixColis, faux: false, actif: true, plafond: null, propose: 0, periodes: [], dispos: [], ...more });
+const row = (id, nom, cat, conso, stock, colis, prixColis, more = {}) => ({ id, nom, cat, stock, mini: 0, conso, clients: 0, enRoute: 0, unite: 'pcs', sku: 'SL-' + (100 + id), colis, sansColis: false, prixColis, faux: false, actif: true, plafond: null, propose: 0, periodes: [], dispos: [], modif: '2025-12-12 12:20', ...more });
 const LINES = [row(1, 'Cookie Avoine', 'Cookies', 12, 0, 6, 40), row(2, 'Cookie <i>Caramel</i>', 'Cookies', 6, 0, 6, 55.5, { actif: false }), row(3, 'Cookie Nature', 'Cookies', 0, 9, 6, 42),
     row(4, 'Duo Chocolat', 'Entremets', 20, 4, 8, 48, { plafond: 3 }), row(5, 'Farine T65', 'Farines', 12, 2, 5, 6.5, { unite: 'kg' }), row(6, 'Bûche praliné', 'Noël', 24, 0, 12, 70.2, { periodes: [XMAS], dispos: [NOW] }), row(7, 'Bûche citron', 'Noël', 0, 3, 12, 68, { periodes: [XMAS, SUMMER], dispos: [NOW] })];
 const DAYS = ['2026-12-31', '2027-01-02', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-12', '2027-01-26', '2027-01-30'];
@@ -59,9 +59,10 @@ async function run(browser, name, width, height) {
     equal(new Set(await steps.evaluateAll(L => L.map(b => Math.round(b.getBoundingClientRect().width)))).size, 1, 'Equal tiles');
     equal(await colis(), [[1, 2], [2, 1], [4, 2], [5, 2], [6, 2]], 'What is proposed');
     equal(await text('.ach-nv-somme'), '9 colis 58 pièces · 10 kg 384,90 € HT', 'Kilos are not added to pieces');
-    const cell = (id, n) => page.locator(`.ach-carte tr:has(input[data-id="${id}"]) td:nth-child(${n})`).innerText().then(flat);
+    const cell = (id, n) => page.locator(`.ach-carte tr:has(input[data-id="${id}"]) td:nth-child(${n})`).evaluate(td => [...td.childNodes].map(x => x.textContent).join(' ')).then(flat);
     equal([await cell(1, 1), await cell(2, 1), await cell(4, 1)], ['Cookie Avoine SL-101', 'Cookie <i>Caramel</i> SL-102 le fournisseur ne le propose plus', 'Duo Chocolat SL-104 · 3 colis disponibles'], 'The reference, and what to know');
-    equal([await cell(1, 8), await cell(1, 10), await cell(1, 11), await cell(5, 11)], ['2', '12', '40,00 € 6,67 € / pce', '6,50 € 1,30 € / kg'], 'Proposed, pieces, price of a pack and of a unit');
+    equal([await cell(1, 9), await cell(1, 11), await cell(1, 12), await cell(5, 12)], ['2', '12', '40,00 € 6,67 € / pce', '6,50 € 1,30 € / kg'], 'Proposed, pieces, price of a pack and of a unit');
+    if (width >= 1000) check(await page.locator('.ach-carte .table-scroll').evaluate(n => n.scrollWidth <= n.clientWidth), 'The value is seen without scrolling sideways at ' + width);
     await layout('need'); await shot('1-need');
     const filter = n => page.getByLabel(n, { exact: true });
     equal(await filter('Période de vente').locator('option').allInnerTexts(), ['Toutes les périodes', 'Été · 01/06 au 31/08', 'Noël · 01/12 au 06/01 · en cours'], 'The periods, without their emoji; the current one says so, over the new year');
@@ -74,7 +75,7 @@ async function run(browser, name, width, height) {
     equal(await colis(), [[6, 2]], 'What the supplier has for a time');
     await button('Mettre ces matières à 0').click(); await filter('Disponibilité chez le fournisseur').selectOption('');
     equal(await colis(), [[1, 2], [2, 1], [4, 2], [5, 2], [6, 0]], 'To zero: only what is shown');
-    check((await page.locator('.ach-carte tr:has(input[data-id="6"]) td:nth-child(8)').getAttribute('class')).includes('ach-att'), 'A changed line shows what was proposed');
+    check((await page.locator('.ach-carte tr:has(input[data-id="6"]) td:nth-child(9)').getAttribute('class')).includes('ach-att'), 'A changed line shows what was proposed');
     await button('Reprendre la proposition').click(); equal((await colis()).at(-1), [6, 2], 'Back to the proposal'); check(await button('Reprendre la proposition').isDisabled(), 'Nothing more to take back');
     await button('Tout mettre à 0').click();
     equal([await next.isDisabled(), await text('.ach-nv-somme .ach-ko')], [true, 'Aucun colis choisi'], 'Nothing chosen: no next step');

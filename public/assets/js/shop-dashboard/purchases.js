@@ -8,6 +8,8 @@
   const fQ = n => n == null ? '—' : (Math.abs(n - Math.round(n)) < 0.005 ? nf(Math.round(n)) : nf(n, 2));
   const fD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
   const fDA = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '—';
+  /** Le jour et l'heure, « 12/12 - 12:20 » ; l'année seulement quand ce n'est pas celle-ci. */
+  const fDH = s => !s ? '—' : (s.slice(0, 4) === String(new Date().getFullYear()) ? fD(s) : fDA(s)) + (s.length >= 16 ? ' - ' + s.slice(11, 16) : '');
   const fH = s => s && s.length >= 16 ? s.slice(11, 16).replace(':', ' h ') : '';
   const pl = (n, un, plusieurs) => n > 1 ? plusieurs : un;
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -625,16 +627,16 @@
     const outils = L.length ? `<div class="ach-outils">${filtres}<button type="button" class="pcl-sw" role="switch" aria-checked="${toutVu}" data-act="nv-tout"${cachables || toutVu ? '' : ' disabled'}><i aria-hidden="true"></i>Tout montrer</button>
       <button type="button" class="btn btn--sm" data-act="nv-propose"${vues.some(change) ? '' : ' disabled'}>Reprendre la proposition</button>
       <button type="button" class="btn btn--sm" data-act="nv-zero"${vues.some(l => nvColis(l) > 0) ? '' : ' disabled'}>${nvFiltre() ? 'Mettre ces matières à 0' : 'Tout mettre à 0'}</button></div>` : '';
-    const route = L.some(l => l.enRoute > 0), cols = 11 + (min ? 0 : 1) + (route ? 1 : 0);
+    const route = L.some(l => l.enRoute > 0), cols = 12 + (min ? 0 : 1) + (route ? 1 : 0);
     const q = v => v ? fQ(v) : '<span class="ach-faible">0</span>';
     const ligne = l => {
       const k = nvColis(l);
       // Le fournisseur au stock limité : pas plus de colis qu'il n'en a.
       return `<tr${l.ecarte ? ' class="ach-faux"' : ''}><td>${nvNom(l)}</td>
         <td class="num">${l.ecarte ? '<span class="ach-ko">à corriger</span>' : q(l.base)}</td><td class="num">${q(l.clients)}</td>${min ? '' : `<td class="num">${q(l.reserve)}</td>`}<td class="num ach-res-col">${q(l.total)}</td>
-        <td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td>${route ? `<td class="num">${q(l.enRoute)}</td>` : ''}<td class="num ach-res-col">${l.ecarte ? '<span class="ach-faible">écarté</span>' : q(l.manque)}</td>
-        <td class="num${change(l) ? ' ach-att' : ''}">${q(l.propose)}</td><td class="num"><span class="ach-colis">${stepper('colis', l.id, k, l.plafond)}<span class="ach-u">${l.sansColis ? 'à l’unité' : 'de ' + fQ(l.colis)}</span></span></td>
-        <td class="num">${nvPieces(l)}</td><td class="num">${nvPrix(l)}</td><td class="num">${k ? fE(k * (l.prixColis || 0)) : '<span class="ach-faible">—</span>'}</td></tr>`;
+        <td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td><td class="num ach-maj">${fDH(l.modif)}</td>${route ? `<td class="num">${q(l.enRoute)}</td>` : ''}<td class="num ach-res-col">${l.ecarte ? '<span class="ach-faible">écarté</span>' : q(l.manque)}</td>
+        <td class="num ach-nv-large${change(l) ? ' ach-att' : ''}">${q(l.propose)}</td><td class="num"><span class="ach-colis">${stepper('colis', l.id, k, l.plafond)}<span class="ach-u">${l.sansColis ? 'à l’unité' : 'de ' + fQ(l.colis)}</span></span></td>
+        <td class="num ach-nv-large">${nvPieces(l)}</td><td class="num">${nvPrix(l)}</td><td class="num">${k ? fE(k * (l.prixColis || 0)) : '<span class="ach-faible">—</span>'}</td></tr>`;
     };
     const groupes = parCat(vues).map(([k, M]) => [k, M.filter(l => nvTout(k) || gardee(l))]).filter(g => g[1].length);
     // Le titre dit combien de matières sont montrées sur combien, et montre les autres ; sans rien de proposé, « réduire » ferait disparaître la catégorie.
@@ -644,7 +646,7 @@
     };
     const section = ([k, M]) => `<section class="ach-rayon" data-id="${esc(k)}"><h2>${esc(k)} ${compte(k, M)}</h2><div class="ach-tuiles">${M.map(tuile).join('')}</div></section>`;
     return `<div class="ach-nv-tete">${choix}${outils}</div>` + (avis.length ? resume(avis.join(' ')) : '')
-      + (groupes.length ? nvVue() === 'cards' ? groupes.map(section).join('') : carte(`<table><thead><tr><th>Matière</th><th class="num">${min ? 'Stock minimum' : 'Ventes prévues'}</th>${signe('+', 'Commandes clients')}${min ? '' : signe('+', 'Stock min. calculé')}${signe('=', 'Besoin total', 1)}${signe('−', 'En stock')}${route ? signe('−', 'En route') : ''}${signe('=', 'À commander', 1)}<th class="num">Proposé</th><th class="num">Colis</th><th class="num">Pièces</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${nvCorps(groupes, cols, ligne, compte)}</tbody></table>`)
+      + (groupes.length ? nvVue() === 'cards' ? groupes.map(section).join('') : carte(`<table><thead><tr><th>Matière</th><th class="num">${min ? 'Stock minimum' : 'Ventes prévues'}</th>${signe('+', 'Commandes clients')}${min ? '' : signe('+', 'Stock min. calculé')}${signe('=', 'Besoin total', 1)}${signe('−', 'En stock')}<th class="num ach-maj">Mis à jour</th>${route ? signe('−', 'En route') : ''}${signe('=', 'À commander', 1)}<th class="num ach-nv-large">Proposé</th><th class="num">Colis</th><th class="num ach-nv-large">Pièces</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${nvCorps(groupes, cols, ligne, compte)}</tbody></table>`)
         : attente(nvFiltre() ? 'Rien de proposé dans ce filtre.' : min ? 'Rien à commander : aucun stock sous son minimum. Un minimum se fixe avec « Calculer les minimums ».' : 'Rien à commander chez ce fournisseur pour cette période.'));
   }
   /** Étape 2 : le jour de livraison, parmi ceux du fournisseur, et ce que coûte le port. */

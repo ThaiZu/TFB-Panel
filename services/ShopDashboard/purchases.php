@@ -1163,11 +1163,15 @@ function achMinisJour(int $shop): array
     return $minis;
 }
 
-/** Le besoin d'un fournisseur, relu dans TF Buddy : [lignes | null, réponse]. */
+/** Le besoin d'un fournisseur, relu dans TF Buddy, et quand le stock de chaque ligne a changé : [lignes | null, réponse]. */
 function achBesoinLu(int $shop, int $fournisseur, array $p): array
 {
     [$d, $r] = achMinimumItems($shop, $fournisseur, $p);
-    return $d === null ? [null, $r] : [achBesoin(achListe($d), achMinisJour($shop), $p['jours']), $r];
+    if ($d === null) { return [null, $r]; }
+    [$inv] = achInventaireBrut($shop);
+    $S = array_column(array_map(achStockLigne(...), $inv ?? []), null, 'id');
+    $L = achBesoin(achListe($d), array_column($S, 'mini', 'id'), $p['jours']);
+    return [array_map(static fn ($l) => $l + ['modif' => $S[$l['id']]['modif'] ?? ''], $L), $r];
 }
 
 /** Les commandes en route d'un fournisseur, avec leurs lignes ; null si TF Buddy ne les rend pas toutes. */
