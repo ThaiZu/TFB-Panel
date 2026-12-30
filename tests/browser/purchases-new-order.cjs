@@ -9,8 +9,9 @@ const root = path.resolve(__dirname, '../../public/assets');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const script = process.env.PURCHASES_JS ? fs.readFileSync(process.env.PURCHASES_JS, 'utf8') : read('js/shop-dashboard/purchases.js');
 const line = (id, nom, cat, propose, prixColis, more = {}) => ({ id, nom, cat, stock: 0, mini: 0, aCommander: propose * 4, conso: propose * 4, enRoute: 0, clients: 0, unite: 'pcs', colis: 6, sansColis: false, prixColis, faux: false, actif: true, plafond: null, propose, ...more });
+const year = new Date().getFullYear();
 const LINES = [
-    line(1, 'Cookie Avoine', 'Cookies', 2, 48.46), line(2, 'Cookie Caramel', 'Cookies', 1, 55.18), line(3, 'Cookie Nature', 'Cookies', 0, 40),
+    line(1, 'Cookie Avoine', 'Cookies', 2, 48.46, { modif: `${year}-12-12 12:20` }), line(2, 'Cookie Caramel', 'Cookies', 1, 55.18, { modif: `${year - 1}-11-03T08:05` }), line(3, 'Cookie Nature', 'Cookies', 0, 40),
     line(4, 'Duo Chocolat', 'Entremets <b> & "190"', 1, 48.34, { stock: 12, clients: 2, conso: 12, mini: 6 }), line(5, 'Sablé breton', 'Fond à garnir', 1, 35.64, { mini: 10 }), line(6, 'Granola', 'Granola', 0, 90.59, { stock: 5 }),
 ];
 // The last 6 weeks: 42 a day or none; what is set today for each.
@@ -46,8 +47,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const cells = n => page.locator(`.ach-carte tbody tr:not(.ach-gr):not(.ach-tot) td:nth-child(${n})`).allInnerTexts().then(L => L.map(t => t.replace(/\s+/g, ' ').trim()));
             const titles = () => page.locator('.ach-carte thead th').allTextContents();
             const table = async (...columns) => { const C = []; for (const n of columns) C.push(await cells(n)); return C[0].map((_, i) => C.map(c => c[i])); };
-            equal(await titles(), ['Matière', 'Ventes prévues', '+Commandes clients', '+Stock min. calculé', '=Besoin total', '−En stock', '=À commander', 'Colis', 'Prix colis HT', 'Valeur HT'], 'The columns read as a sum');
-            equal(await table(2, 3, 4, 5, 6, 7), [['8', '0', '1', '9', '0 pcs', '9'], ['4', '0', '2', '6', '0 pcs', '6'], ['12', '2', '1', '15', '12 pcs', '3'], ['4', '0', '2', '6', '0 pcs', '6']], 'Sales, clients and one day kept aside, less the stock');
+            equal(await titles(), ['Matière', 'Ventes prévues', '+Commandes clients', '+Stock min. calculé', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Colis', 'Prix colis HT', 'Valeur HT'], 'The columns read as a sum');
+            equal(await table(2, 3, 4, 5, 6, 8), [['8', '0', '1', '9', '0 pcs', '9'], ['4', '0', '2', '6', '0 pcs', '6'], ['12', '2', '1', '15', '12 pcs', '3'], ['4', '0', '2', '6', '0 pcs', '6']], 'Sales, clients and one day kept aside, less the stock');
+            equal(await cells(7), ['12/12 - 12:20', `03/11/${year - 1} - 08:05`, '—', '—'], 'When the stock last changed; the year when it is another one; a dash when not known');
+            check(await page.locator('.ach-carte table').evaluate(t => { const w = r => [...r.cells].reduce((n, c) => n + c.colSpan, 0); return [...t.rows].every(r => w(r) === w(t.rows[0])); }), 'Every row spans all the columns');
             const all = await amount();
             const heads = () => page.locator('tr.ach-gr').allInnerTexts();
             equal((await heads()).map(t => t.trim()), ['▾ Cookies 2 sur 3 tout montrer', '▾ Entremets <b> & "190" 1', '▾ Fond à garnir 1'], 'A heading for each category: what is shown, out of how many');
@@ -111,8 +114,8 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await reserve.fill('0'); await reserve.press('Tab'); equal(await cells(4), ['0', '0', '0', '0'], 'None');
             await reserve.fill('1'); await reserve.press('Tab');
             await page.getByRole('button', { name: 'Stock minimum', exact: true }).click();
-            equal((await titles()).slice(1, 7), ['Stock minimum', '+Commandes clients', '=Besoin total', '−En stock', '=À commander', 'Colis'], 'By the minimum: neither sales nor days aside');
-            equal([await rows(), await table(2, 3, 4, 5, 6), await reserve.count()], [[[5, 2]], [['10', '0', '10', '0 pcs', '10']], 0], 'Only what is under its minimum'); await shot('minimum');
+            equal((await titles()).slice(1, 8), ['Stock minimum', '+Commandes clients', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Colis'], 'By the minimum: neither sales nor days aside');
+            equal([await rows(), await table(2, 3, 4, 5, 7), await reserve.count()], [[[5, 2]], [['10', '0', '10', '0 pcs', '10']], 0], 'Only what is under its minimum'); await shot('minimum');
             await page.getByRole('button', { name: 'Calcul', exact: true }).click(); equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'Back to the calculation');
 
             // The minimums from the last 6 weeks: the old one beside the new one.
@@ -143,7 +146,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.evaluate(() => { window.LINES_ROUTE = LINES[0].enRoute = 4; }); await page.selectOption('[data-champ=nvDate]', '2027-01-09'); await page.waitForSelector('.ach-qte');
             check((await page.locator('.ach-res').innerText()).includes('en route n’ont pas pu être lues'), 'Said when the orders on the way are not known');
             check((await page.locator('.ach-res').innerText()).includes('6 dernières semaines n’ont pas pu être lues'), 'Said when the 6 weeks are not known');
-            equal([(await titles())[6], (await cells(7))[0], (await cells(8))[0]], ['−En route', '4', '6'], 'What is on the way has its column when there is any');
+            equal([(await titles())[7], (await cells(8))[0], (await cells(9))[0]], ['−En route', '4', '6'], 'What is on the way has its column when there is any');
             equal(errors, [], 'No script error');
             await page.close();
         }
