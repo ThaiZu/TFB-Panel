@@ -302,8 +302,8 @@
     return !D || !D.ok ? [] : D.enCours.map(x => ({ ref: 'o' + x.id, x, j: retard(x.attendue), n: x.lignes }))
       .concat((D.complements || []).map(x => ({ ref: 'k' + x.id, k: true, x, j: retard(x.attendue), n: x.lignes.length })));
   }
-  /** Les lignes que le fournisseur a changées, une fois son suivi lu. */
-  const changements = E => E ? E.changements.filter(c => c.ecart !== 0 || c.raison) : [];
+  /** Les lignes que le fournisseur a changées, une fois son suivi lu. Sans quantité finale, il n'a pas encore répondu : rien n'est changé. */
+  const changements = E => E ? E.changements.filter(c => (c.final != null && c.ecart) || c.raison) : [];
   /** La colonne « Suivi » : ce qui demande une action d'abord, sinon où en est la commande. */
   function etatCours(o) {
     if (o.k) { return [delai(o.j), o.j > 0 ? 'ach-ko' : '']; }
