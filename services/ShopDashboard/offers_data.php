@@ -163,11 +163,12 @@ function offerGift(array $p): array
         // Both spellings of that one are met, the long and the short.
         $how = (string) ($q['mechanism_type'] ?? '');
         if (in_array($how, ['BUY_N_FOR_FIXED_PRICE', 'FIXED_PRICE'], true)) { return $no('prix fixe pour un lot'); }
-        if (!in_array($how, ['BUY_N_GET_M_FREE', 'BUY_X_GET_Y'], true)) { return $no('forme non reconnue'); }
-        // bundle_quantity is read as the whole lot, free_quantity as the part of it that is given: « 3 pour 2 » is
-        // bundle 3, free 1, so two are bought. That is what the field names say and what the older lists sent. Should
-        // TF Buddy instead count bundle_quantity as the number to buy, the line of the offer would promise one unit too
-        // few, so this is to be confirmed with the central administration before the mechanism reaches a real offer.
+        // BUY_N_GET_M_FREE waits for the central administration to say what bundle_quantity counts: the whole lot, as
+        // the field name and the older lists say, or the number to buy. Read the wrong way, the line of the offer would
+        // promise one unit too few and carry a false price on a real client receipt. Until that answer comes it is set
+        // aside, as it was before, but the reason now says that it is the mechanism which is awaited, not a form that
+        // cannot be read. One word in the list below puts it back.
+        if (!in_array($how, ['BUY_X_GET_Y'], true)) { return $no($how === 'BUY_N_GET_M_FREE' ? 'mécanisme à confirmer' : 'forme non reconnue'); }
         $free = (float) ($q['free_quantity'] ?? 0);
         $side = ['product_ids' => $p['eligible_product_ids'] ?? $p['eligible_products'] ?? [], 'category_ids' => $p['eligible_category_ids'] ?? $p['eligible_categories'] ?? []];
         $buy = $side + ['quantity' => (float) ($q['bundle_quantity'] ?? 0) - $free]; $give = $side + ['quantity' => $free, 'type' => 'FREE'];
