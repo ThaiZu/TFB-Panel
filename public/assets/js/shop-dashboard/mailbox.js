@@ -46,8 +46,10 @@
     ecrit: null,           // the e-mail being written; it survives a look at another e-mail or a closed mailbox
     surEcrit: false,       // is it the one on the right?
     modeles: null, note: null,
+    carnet: null, nCarnet: 0,   // the address book open under « À » or « Cc », and the search it waits for
     boite: '',             // the address this page works on; the server refuses to act on another one
     lien: '',              // in the settings: the page of the mailbox; there, only opening and closing
+    lienPied: '',          // Réglages › Pied des e-mails, said when no footer goes with what is written
     cadre: null,           // the frame of the e-mail that is open, and its word of recognition
   };
   const net = () => {
@@ -521,6 +523,7 @@
 
   function rendreDroite() {
     const z = $('.bal-droite'); if (!z) { return; }
+    if (st.carnet) { clearTimeout(st.carnet.t); st.carnet = null; st.nCarnet++; }
     rendreVolet();
     if (st.surEcrit && st.ecrit) { z.innerHTML = vueEcrire(); rendreJoindre(); rendreEnvoi(); return; }
     const retour = '<button type="button" class="linklike bal-retour" data-bal="liste">‹ Liste</button>', m = st.msg;
@@ -559,15 +562,90 @@
     if (d.haut > 0 && c.fois++ < 200) { c.f.style.height = Math.min(d.haut, 1e6) + 24 + 'px'; } else if (d.echap) { echapper(); }
   }
 
+  /** The footer of the shop: chosen here when the settings put it on the e-mails written in the mailbox; said to be off otherwise. */
+  function pied(w) {
+    if (!st.etat.pied) {
+      return `<span class="muted bal-pied-non">Pied de page inactif${st.lienPied ? ` · <a href="${esc(st.lienPied)}">Réglages</a>` : ''}</span>`;
+    }
+    const choix = [['fr', 'Pied de page en français'], ['nl', 'Pied de page en néerlandais'], ['', 'Sans pied de page']];
+    return `<select class="input" name="pied" aria-label="Pied de page">${choix.map(([v, l]) => `<option value="${v}"${v === w.pied ? ' selected' : ''}>${l}</option>`).join('')}</select>`;
+  }
+
+  /* The address book: the clients, the companies and the suppliers of the shop, under « À » and « Cc ». */
+
+  /** What is being typed: the address after the last comma, and where it starts. */
+  function fragmentDe(el) {
+    const fin = el.selectionStart == null ? el.value.length : el.selectionStart, avant = el.value.slice(0, fin);
+    const debut = Math.max(avant.lastIndexOf(','), avant.lastIndexOf(';')) + 1;
+    return { debut, q: avant.slice(debut).trim() };
+  }
+  /** Nothing before two letters, nothing on an address already typed; one search at a time, 300 ms after the last key. */
+  function chercherContacts(el) {
+    const { debut, q } = fragmentDe(el);
+    if (st.carnet) { clearTimeout(st.carnet.t); }
+    if (q.length < 2 || q.includes('@')) { fermerCarnet(); return; }
+    const n = ++st.nCarnet, c = st.carnet = { champ: el.name, debut, q, L: [], i: -1, t: 0 };
+    c.t = setTimeout(() => {
+      net().get(API + '/contacts', { q }).then(d => {
+        if (n !== st.nCarnet || st.carnet !== c) { return; }
+        c.L = (d.groupes || []).flatMap(g => [{ titre: g.nom }, ...g.gens]);
+        c.i = c.L.findIndex(x => !x.titre);
+        rendreCarnet();
+      }).catch(() => { if (st.carnet === c) { fermerCarnet(); } });   // the book stays shut: the address is typed as before
+    }, 300);
+    rendreCarnet();
+  }
+  function fermerCarnet() {
+    if (st.carnet) { clearTimeout(st.carnet.t); st.carnet = null; st.nCarnet++; }
+    rendreCarnet();
+  }
+  function rendreCarnet() {
+    const vieux = $('.bal-carnet'); if (vieux) { vieux.remove(); }
+    const c = st.carnet, L = c ? c.L : [], ouvert = L.some(x => !x.titre);
+    for (const nom of ['a', 'cc']) {
+      const el = $(`[name="${nom}"]`); if (!el) { continue; }
+      el.setAttribute('aria-expanded', String(ouvert && c.champ === nom));
+      el.removeAttribute('aria-activedescendant');
+    }
+    if (!ouvert) { return; }
+    const el = $(`[name="${c.champ}"]`), hote = el && el.closest('.bal-a, .bal-cc'); if (!hote) { return; }
+    hote.insertAdjacentHTML('beforeend', `<div class="bal-carnet" id="bal-carnet" role="listbox" aria-label="Contacts du magasin">${L.map((x, i) => x.titre
+      ? `<p>${esc(x.titre)}</p>`
+      : `<button type="button" role="option" id="bal-c${i}" data-contact="${i}" class="${i === c.i ? 'is-on' : ''}" aria-selected="${i === c.i}"><span>${esc(x.nom)}${x.ou ? ` <span class="muted">· ${esc(x.ou)}</span>` : ''}</span><span class="muted">${esc(x.email)}</span></button>`).join('')}</div>`);
+    el.setAttribute('aria-activedescendant', 'bal-c' + c.i);
+  }
+  /** The arrows walk the people, never the names of the three kinds. */
+  function bougerCarnet(pas) {
+    const c = st.carnet, gens = c ? c.L.map((x, i) => (x.titre ? -1 : i)).filter(i => i >= 0) : [];
+    if (gens.length === 0) { return false; }
+    c.i = gens[(gens.indexOf(c.i) + pas + gens.length) % gens.length];
+    rendreCarnet();
+    const b = $(`[data-contact="${c.i}"]`); if (b) { b.scrollIntoView({ block: 'nearest' }); }
+    return true;
+  }
+  /** The chosen person takes the place of what was typed; the addresses already there stay. */
+  function prendreContact(i) {
+    const c = st.carnet, w = st.ecrit, x = c && c.L[i];
+    if (!x || x.titre || !w) { return; }
+    const el = $(`[name="${c.champ}"]`), fin = el.selectionStart == null ? el.value.length : el.selectionStart;
+    const avant = el.value.slice(0, c.debut), texte = avant + (avant && !avant.endsWith(' ') ? ' ' : '') + adr({ nom: x.nom, adresse: x.email }) + ', ';
+    w[c.champ] = texte + el.value.slice(fin).replace(/^[\s,;]+/, '');
+    if (c.champ === 'a') { w.nom = x.nom; }
+    fermerCarnet();
+    el.value = w[c.champ]; el.focus(); el.setSelectionRange(texte.length, texte.length);
+  }
+
   const champ = (nom, libelle, valeur, plus) => `<label class="bal-champ"><span>${libelle}</span><input class="input" type="text" name="${nom}" autocomplete="off" value="${esc(valeur)}"${plus || ''}></label>`;
+  /** « À » and « Cc » propose the people of the shop (bmContacts): the field says so to the screen readers. */
+  const CARNET = ' role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="bal-carnet"';
   function vueEcrire() {
     const w = st.ecrit;
     return `<form class="bal-ecrire" data-bal-form="envoyer" novalidate><fieldset>
       <button type="button" class="linklike bal-retour" data-bal="liste">‹ Liste</button>
       <h2>${w.reponse ? 'Répondre' : w.transfert ? 'Transférer' : 'Nouvel e-mail'}</h2>
-      <div class="bal-a">${champ('a', 'À', w.a)}${w.ccOuvert ? '' : '<button type="button" class="linklike" data-bal="cc">Cc</button>'}</div>
-      ${w.ccOuvert ? champ('cc', 'Cc', w.cc) : ''}${champ('objet', 'Objet', w.objet, ' maxlength="250"')}
-      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>${st.etat.pied ? `<select class="input" name="pied" aria-label="Pied de page">${[['fr', 'Pied de page en français'], ['nl', 'Pied de page en néerlandais'], ['', 'Sans pied de page']].map(([v, l]) => `<option value="${v}"${v === w.pied ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}
+      <div class="bal-a">${champ('a', 'À', w.a, CARNET)}${w.ccOuvert ? '' : '<button type="button" class="linklike" data-bal="cc">Cc</button>'}</div>
+      ${w.ccOuvert ? `<div class="bal-cc">${champ('cc', 'Cc', w.cc, CARNET)}</div>` : ''}${champ('objet', 'Objet', w.objet, ' maxlength="250"')}
+      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>${pied(w)}
         <div class="bal-joindre"><span class="muted">Joindre</span><button type="button" class="btn" data-choix="offre">Offre</button><button type="button" class="btn" data-choix="facture">Facture</button><button type="button" class="btn" data-bal="fichier">Fichier</button><input type="file" name="fichiers" multiple hidden></div></div>
       <div class="bal-choix" hidden></div>
       <textarea class="input" name="texte" aria-label="Texte de l’e-mail">\n${esc(w.texte)}</textarea>
@@ -650,8 +728,10 @@
   }
   function brancher(el) {
     el.addEventListener('click', ev => {
+      if (st.carnet && !ev.target.closest('.bal-carnet, [name="a"], [name="cc"]')) { fermerCarnet(); }
       const b = ev.target.closest('button'); if (!b || b.disabled || !el.contains(b)) { return; }
       const d = b.dataset;
+      if (d.contact) { prendreContact(+d.contact); return; }
       if (d.bal) { ACTES[d.bal](b); } else if (d.dossier) { ouvrirDossier(d.dossier); } else if (d.genre != null) { trier(d.genre); } else if (d.lot) { if (['deplacer', 'effacer'].includes(d.lot)) { panneau(d.lot); } else { lot(d.lot); } } else if (d.uid) { ouvrirMessage(+d.uid); }
       else if (d.page) { st.page = +d.page; chargerListe().then(() => viser()); } else if (d.choix) { choisir(d.choix); if (!st.ecrit.choix) { $(`.bal-outils [data-choix="${d.choix}"]`).focus(); } } else if (d.joindre) { joindre(+d.joindre); }
     });
@@ -664,7 +744,7 @@
     });
     el.addEventListener('input', ev => {
       const { name, value } = ev.target, w = st.ecrit;
-      if (w && ['a', 'cc', 'objet', 'texte'].includes(name)) { w[name] = value; if (name === 'a') { w.nom = ''; } else if (name === 'texte') { suivreLangue(w); } } else if (name === 'choix-q') { w.choix.q = value; rendreChoix(); }
+      if (w && ['a', 'cc', 'objet', 'texte'].includes(name)) { w[name] = value; if (name === 'a') { w.nom = ''; } else if (name === 'texte') { suivreLangue(w); } if (name === 'a' || name === 'cc') { chercherContacts(ev.target); } } else if (name === 'choix-q') { w.choix.q = value; rendreChoix(); }
       else if (name === 'q' && value === '' && st.q) { st.q = ''; st.page = 1; chargerListe(); }   // the cross of the field
     });
     el.addEventListener('change', ev => {
@@ -679,6 +759,11 @@
     });
     el.addEventListener('keydown', ev => {
       const t = ev.target;
+      if (st.carnet && (t.name === 'a' || t.name === 'cc') && st.carnet.L.some(x => !x.titre)) {
+        if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && bougerCarnet(ev.key === 'ArrowDown' ? 1 : -1)) { ev.preventDefault(); return; }
+        if (ev.key === 'Enter') { ev.preventDefault(); prendreContact(st.carnet.i); return; }
+        if (ev.key === 'Escape') { ev.preventDefault(); fermerCarnet(); return; }
+      }
       if (ev.key === 'Enter' && t.name === 'choix-q') { ev.preventDefault(); }
       else if (ev.key === 'Enter' && t.name === 'nouveau') { ev.preventDefault(); t.form.requestSubmit(); }   // the layout holds Enter back in every text field
       else if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && t.dataset.uid) {
@@ -694,7 +779,7 @@
 
   window.DashBoite = {
     racine(shop, o) {
-      st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || '';
+      st.shop = shop; st.api = o.apiBase; st.nomShop = o.nomShop || ''; st.lienPied = o.lienPied || '';
       st.el = document.createElement('div'); st.el.className = 'bal-racine';
       brancher(st.el); rendre(); if (!st.lien || st.cle) { chargerEtat(); }
       return st.el;

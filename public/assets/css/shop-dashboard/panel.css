@@ -58,6 +58,20 @@ body:has(#sd :is(.confirm,.cnq-fond,.eqp-voile,.eqp-fond,.doc-voile,.pcl-tir-voi
 #sd .pco-tir .pcl-tuiles .v{font-size:15px}
 #sd .pco-table .sub.cai-ko{color:var(--stop)}
 #sd .pco-tir-note{white-space:pre-line;color:var(--prize-ink)}
+/* Orders: the thread of an order, under the tiles of the drawer. Its marks are rounded rectangles on a thin rail, never dots. */
+#sd .pco-fil h4{margin:0 0 10px;font-size:15px;font-weight:400}
+/* Le rail porte chaque ligne, et s'arrête sous le dernier repère : une note finale ne le prolonge pas. */
+#sd :is(.pco-fil-p,.pco-fil-j){background:linear-gradient(var(--line),var(--line)) 1px 0/1px 100% no-repeat}
+#sd .pco-fil-l>:last-child{background-size:1px 21px}
+#sd .pco-fil-j{padding:10px 0 4px 22px;font-size:12px;color:var(--muted)}
+#sd .pco-fil-l>.pco-fil-j:first-child{padding-top:0}
+#sd .pco-fil-p{display:grid;grid-template-columns:22px 54px minmax(0,230px) minmax(0,1fr);align-items:start;gap:0 8px;padding:6px 0}
+#sd .pco-fil-m{position:relative;z-index:1;width:3px;height:13px;margin-top:2px;border-radius:2px;background:var(--accent)}
+#sd .pco-fil-h{font-variant-numeric:tabular-nums;color:var(--muted-2)}
+#sd .pco-fil-p .pco-tiret{color:var(--muted)}
+#sd :is(.pco-fil-q,.pco-fil-par){min-width:0;overflow-wrap:anywhere}
+#sd .pco-fil-q .sub{display:block;margin-top:2px;font-size:12px;color:var(--muted)}
+@media (max-width:700px){#sd .pco-fil-p{grid-template-columns:22px 54px minmax(0,1fr)}#sd .pco-fil-par{grid-column:3 / -1;margin-top:2px;color:var(--muted-2)}}
 #sd .pco-tir-err{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;color:var(--stop)}
 #sd .pco-art{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
 #sd .pco-art th{padding:0 0 8px;font-size:12px;font-weight:400;text-align:left;color:var(--muted);border-bottom:1px solid var(--line)}

@@ -18,7 +18,10 @@ const detail = (id, lignes, more) => ({ id, client: '', commentaire: null, bon: 
     livraison: { mode: 'livraison', creneau: null, adresse: `Rue de l’Exemple ${id} 1500 Halle` }, totaux: { net: null, tva: 2.82, remise: null, remiseSource: null, bonAchat: null }, lignes, ...more });
 const DETAILS = { ok: true, date: DATE, commandes: [
     detail(1, [line('Croissant', 2, 1.8), line('Sandwich <jambon>', 1, 5.5, { options: ['Sans beurre'] })], { commentaire: 'Sonner <deux> fois' }),
-    detail(2, [line('Tarte au sucre', 1, 18, { portion: 'entier' }), line('Quiche lorraine', 2, 6.5, { note: 'bien cuite' }), line('Croissant', 6, 1.8), line('Fromage', 0.25, 32, { piece: false, tva: 12 }), line('Surprise', 1, null)], { totaux: { net: null, tva: 2.82, remise: 5, remiseSource: 'bon d’achat', bonAchat: null } }),
+    detail(2, [line('Tarte au sucre', 1, 18, { portion: 'entier' }), line('Quiche lorraine', 2, 6.5, { note: 'bien cuite' }), line('Croissant', 6, 1.8), line('Fromage', 0.25, 32, { piece: false, tva: 12 }), line('Surprise', 1, null)], { totaux: { net: null, tva: 2.82, remise: 5, remiseSource: 'bon d’achat', bonAchat: null },
+        fil: [{ quand: '2026-12-27 16:20', quoi: 'Prise au comptoir', par: 'Lou <T>.', note: null },
+            { quand: DATE + ' 07:14', quoi: 'Mise en production', par: null, note: null },
+            { quand: DATE + ' 11:26', quoi: 'Livrée', par: 'Noa B.', note: 'Remise au voisin' }] }),
     detail(3, [line('Pain gris', 4, 5.5)], { ticket: null, contact: { tel: null, email: null, adresse: null }, livraison: { mode: 'retrait', creneau: null, adresse: null } }),
 ] };
 const ROUTES = [{ id: 7, nom: 'Tournée Nord', depart: '08:00', retour: '10:00', etat: 'afaire', livreur: null, vehicule: null, commandes: [], sansCommande: 0, total: Z, bureaux: [{ commande: null, client: null, nom: 'Bureau A', bureau: true, consigne: 'Site A', site: 71 }] }];
@@ -72,6 +75,12 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await drawer.locator('.pcl-tuiles .v').allInnerTexts(), ['13:30', 'livrée', 'Payée en ligne', '49,80 €'], 'Four tiles');
             check((await drawer.locator('.pcl-tuiles>div').evaluateAll(L => L.map(e => Math.round(e.getBoundingClientRect().width)))).every((w, i, A) => Math.abs(w - A[0]) <= 1), 'Equal tiles');
             equal(await drawer.locator('.pcl-tuiles .v').evaluateAll(L => L.filter(e => e.scrollWidth > e.clientWidth).length), 0, 'Nothing cut in the tiles');
+            // The thread of the order: a day, then one line per step, with the hour and whoever did it.
+            equal(await drawer.locator('.pco-fil-j').allInnerTexts(), ['dimanche 27 décembre', 'lundi 28 décembre'], 'One head per day');
+            equal(await drawer.locator('.pco-fil-p').evaluateAll(L => L.map(p => [...p.children].slice(1).map(e => e.innerText.replace(/\s+/g, ' ').trim()))),
+                [['16:20', 'Prise au comptoir', 'Lou <T>.'], ['07:14', 'Mise en production', '—'], ['11:26', 'Livrée Remise au voisin', 'Noa B.']], 'The steps, escaped; nothing known is “—”');
+            check(!(await drawer.locator('.pco-fil-m').first().evaluate(e => getComputedStyle(e).borderRadius)).match(/50%|9999?px/), 'Marks are not dots');
+            equal(await drawer.locator('.pco-fil-p').evaluateAll(L => L.filter(p => p.scrollWidth > p.clientWidth).length), 0, 'Nothing cut in the thread');
             equal(await drawer.locator('.pco-art tbody tr').evaluateAll(L => L.map(r => [...r.cells].map(c => c.innerText.replace(/\s+/g, ' ').trim()))),
                 [['1', 'Tarte au sucre entier', '18,00 €', '18,00 €'], ['2', 'Quiche lorraine bien cuite', '6,50 €', '13,00 €'], ['6', 'Croissant', '1,80 €', '10,80 €'], ['0,25 kg', 'Fromage', '32,00 €', '8,00 €'], ['1', 'Surprise', '—', '—']], 'The articles; an unknown price is not zero');
             equal(await drawer.locator('.pco-art tfoot tr').evaluateAll(L => L.map(r => r.innerText.replace(/\s+/g, ' ').trim())), ['Remise (bon d’achat) −5,00 €', 'Total 49,80 €', 'dont TVA 2,82 €'], 'Discount, total, VAT; two rates: no rate is named');
@@ -91,7 +100,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             // From one order to the next, without another reading.
             await page.click('#pco-prec'); equal(await drawer.locator('.pcl-tir-nom').innerText(), 'Hermione <L>', 'Escaped'); check(await page.locator('#pco-prec').isDisabled(), 'The first one');
             equal(await focus(), 'pco-x', 'A button that goes out hands the focus over');
-            equal(await drawer.locator('.pcl-tuiles .v').nth(1).innerText(), 'livrée à 07:17', 'The hour it left'); equal(await drawer.locator('.pco-tir-note').innerText(), 'Sonner <deux> fois', 'The whole note');
+            equal(await drawer.locator('.pcl-tuiles .v').nth(1).innerText(), 'livrée à 07:17', 'The hour it left'); equal(await drawer.locator('.pco-tir-note').innerText(), 'Sonner <deux> fois', 'The whole note'); equal(await drawer.locator('.pco-fil').count(), 0, 'No thread, no section');
             await page.click('#pco-suiv'); equal(await focus(), 'pco-suiv', 'The arrow keeps the focus'); await page.click('#pco-suiv');
             equal(await drawer.locator('.pcl-tuiles .k').first().innerText(), 'Retrait', 'Taken at the shop'); check((await drawer.innerText()).includes('Pas de coordonnées'), 'No contact: said'); check(await drawer.locator('[data-act=mo-recu]').isDisabled(), 'No ticket yet');
             check(await page.locator('#pco-suiv').isDisabled(), 'The last one'); await shot('retrait');
