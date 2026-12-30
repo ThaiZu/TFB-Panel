@@ -1,6 +1,11 @@
 name: Playwright Tests
 on:
   workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Panel URL to aim at; defaults to the PLAYWRIGHT_BASE_URL variable."
+        required: false
+        default: ""
 permissions:
   contents: read
 jobs:
@@ -15,11 +20,11 @@ jobs:
         cache: npm
     - name: Validate test configuration
       env:
-        PLAYWRIGHT_BASE_URL: ${{ vars.PLAYWRIGHT_BASE_URL }}
+        PLAYWRIGHT_BASE_URL: ${{ inputs.base_url != '' && inputs.base_url || vars.PLAYWRIGHT_BASE_URL }}
         PANEL_TEST_LOGIN: ${{ secrets.PANEL_TEST_LOGIN }}
         PANEL_TEST_PASSWORD: ${{ secrets.PANEL_TEST_PASSWORD }}
       run: |
-        test -n "$PLAYWRIGHT_BASE_URL" || { echo "Set PLAYWRIGHT_BASE_URL to the test environment URL."; exit 1; }
+        test -n "$PLAYWRIGHT_BASE_URL" || { echo "Set the PLAYWRIGHT_BASE_URL variable, or pass base_url when starting the workflow."; exit 1; }
         test -n "$PANEL_TEST_LOGIN" || { echo "Set the PANEL_TEST_LOGIN secret."; exit 1; }
         test -n "$PANEL_TEST_PASSWORD" || { echo "Set the PANEL_TEST_PASSWORD secret."; exit 1; }
     - name: Install dependencies
@@ -28,7 +33,7 @@ jobs:
       run: npx playwright install --with-deps chromium
     - name: Run Playwright tests
       env:
-        PLAYWRIGHT_BASE_URL: ${{ vars.PLAYWRIGHT_BASE_URL }}
+        PLAYWRIGHT_BASE_URL: ${{ inputs.base_url != '' && inputs.base_url || vars.PLAYWRIGHT_BASE_URL }}
         PANEL_TEST_LOGIN: ${{ secrets.PANEL_TEST_LOGIN }}
         PANEL_TEST_PASSWORD: ${{ secrets.PANEL_TEST_PASSWORD }}
       run: npx playwright test
