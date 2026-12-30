@@ -32,7 +32,7 @@ final class ShopDashboard
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
             'purchases', 'complaint_rules', 'complaints', 'competitors', 'competition', 'competition_photos', 'campaigns', 'webshop', 'support', 'settings', 'email_footer',
-            'staff', 'team', 'team_record', 'team_data', 'attendance', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
+            'staff', 'team', 'team_record', 'team_data', 'attendance', 'person_report', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
             'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol', 'mail_sorting', 'mailbox', 'mail_sending'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
@@ -57,7 +57,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), ptgRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...), mailRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), ptgRoute(...), personReportRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...), mailRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }

@@ -43,6 +43,24 @@ class EmployeeController extends Controller
         $this->view("employee/show", $data);
     }
 
+    /** The yearly report of a person: record, evaluations, hours and, for a seller, the sales. The figures come from person_report.php. */
+    #[Route('GET', '/employees/{id:\d+}/report')]
+    public function report($id): void
+    {
+        header('Cache-Control: private, no-store');
+        $employee = $this->employeeService->getById($id, ['positions', 'competencies']);
+        if (!$employee || (int)$employee->getId() !== (int)$id || (int)$employee->getIdShop() !== (int)\GlobalRegistry::get('user')->getIdShop()) {
+            header('Location: ' . ROOT . '/employees', true, 302);
+            return;
+        }
+        $this->view('employee/report', [
+            'employee' => $employee,
+            // The report stops at the last finished day.
+            'last_day' => date('Y-m-d', strtotime('yesterday')),
+            'asset_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/js/employee-report.js'), 0, 12),
+        ]);
+    }
+
     #[Route('GET', '/employees/new')]
     public function create()
     {

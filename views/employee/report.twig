@@ -1,0 +1,123 @@
+{% extends "layouts/operations.twig" %}
+{% set full_name = employee.getDisplayName() ?: (employee.getName() ~ ' ' ~ employee.getSurname()) %}
+{% set role = employee.getFranchiseRole() ?: 'employee' %}
+{% set rate = role != 'franchisee' and employee.getMoneyPerHour() > 0 ? employee.getMoneyPerHour() : null %}
+{% set texts = {} %}
+{% for key in ['shifts', 'hours', 'cost', 'sales', 'sales_hour', 'tickets', 'ticket_avg', 'total', 'team', 'vs_team', 'rated', 'not_read', 'unread_days', 'retry', 'basis', 'sales_basis', 'cost_basis', 'outside', 'no_rating', 'show_all', 'month'] %}
+    {% set texts = texts|merge({(key): translations['report_' ~ key]}) %}
+{% endfor %}
+{% set texts = texts|merge({rating: translations.rating, loading: translations.loading}) %}
+
+{% block title %}{{ translations.report }} · {{ full_name }}{% endblock %}
+
+{% block page_styles %}
+    {{ parent() }}
+    <style>
+        .er-head { display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; margin-bottom:20px; }
+        .er-head h4 { font-size:20px; margin:0; }
+        .er-head p { margin:4px 0 0; color:var(--fb-text-2); }
+        .er-actions, .er-year { display:flex; gap:8px; align-items:center; }
+        .er-year strong { min-width:3.5rem; text-align:center; font-variant-numeric:tabular-nums; }
+        .fb-ui .er-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); }
+        .fb-ui .er-tiles.er-four { grid-template-columns:repeat(4,minmax(0,1fr)); }
+        .er-tiles small { display:block; margin-top:4px; color:var(--fb-text-2); }
+        .er-tiles small:empty { display:none; }
+        .er-up { color:var(--fb-success); }
+        .er-down { color:var(--fb-danger); }
+        .er-wait { opacity:.55; }
+        .er-table td, .er-table th { white-space:nowrap; font-variant-numeric:tabular-nums; }
+        .er-table tbody td:first-child { text-transform:capitalize; background:var(--fb-surface); }
+        .er-table td:first-child, .er-table th:first-child { position:sticky; left:0; z-index:1; }
+        .er-table tfoot td { font-weight:700; background:var(--fb-soft); border-top:1px solid var(--fb-border); }
+        .er-table tfoot tr + tr td { font-weight:400; }
+        .er-foot { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:center; margin:12px 0 0; color:var(--fb-text-2); font-size:12px; }
+        .er-foot:empty { display:none; }
+        .er-warn { color:var(--fb-warning); }
+        .er-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; margin-top:20px; }
+        #employee-report .card { margin:0; }
+        .er-note { display:grid; grid-template-columns:7.5rem 6.5rem 1fr; gap:2px 12px; padding:10px 0; border-bottom:1px solid var(--fb-row-border); }
+        .er-note:last-of-type { border-bottom:0; }
+        .er-note p { grid-column:1/-1; margin:0; color:var(--fb-text-2); overflow-wrap:anywhere; }
+        .er-note span:nth-child(3) { color:var(--fb-text-2); text-align:right; }
+        .er-stars { color:#fbbf24; letter-spacing:.05em; }
+        .er-stars i { color:#d1d5db; font-style:normal; }
+        .er-data { display:grid; grid-template-columns:minmax(8rem,2fr) 3fr; margin:0; }
+        .er-data dt, .er-data dd { margin:0; padding:9px 0; border-bottom:1px solid var(--fb-row-border); overflow-wrap:anywhere; }
+        .er-data dt { color:var(--fb-text-2); font-weight:400; }
+        .er-data dt:last-of-type, .er-data dd:last-of-type { border-bottom:0; }
+        @media (max-width:991px) {
+            .er-two { grid-template-columns:minmax(0,1fr); }
+            .fb-ui .er-tiles, .fb-ui .er-tiles.er-four { grid-template-columns:repeat(2,minmax(0,1fr)); }
+            .fb-ui .er-tiles:not(.er-four) .fb-kpi:first-child { grid-column:1/-1; }
+        }
+    </style>
+{% endblock %}
+
+{% block page_heading %}
+    <div class="page-heading"><h3>{{ translations.report }}</h3></div>
+{% endblock %}
+
+{% block content %}
+<div id="employee-report" data-root="{{ root }}" data-id="{{ employee.getId() }}" data-last-day="{{ last_day }}" data-rate="{{ rate }}"
+     data-currency="{{ currency_symbol }}" data-texts="{{ texts|json_encode|e('html_attr') }}">
+    <div class="er-head">
+        <div>
+            <h4>{{ full_name }}</h4>
+            <p>
+                {%- if employee.getWorkstationString() %}{{ employee.getWorkstationString() }} · {% endif -%}
+                <span class="{{ employee.isSoftDelete() ? 'er-down' : 'er-up' }}">{{ employee.isSoftDelete() ? translations.inactive : translations.active }}</span>
+            </p>
+        </div>
+        <div class="er-actions">
+            <div class="er-year">
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-year="-1" title="{{ translations.report_prev_year }}" aria-label="{{ translations.report_prev_year }}"><i class="bi bi-chevron-left"></i></button>
+                <strong data-year-label aria-live="polite">{{ last_day|slice(0, 4) }}</strong>
+                <button type="button" class="btn btn-outline-secondary btn-sm" data-year="1" title="{{ translations.report_next_year }}" aria-label="{{ translations.report_next_year }}"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <a class="btn btn-secondary btn-sm" href="{{ root }}/employees">{{ translations.back }}</a>
+            <a class="btn btn-warning btn-sm" href="{{ root }}/employees/{{ employee.getId() }}/edit">{{ translations.edit }}</a>
+        </div>
+    </div>
+
+    <div class="fb-kpis er-tiles er-four" data-tiles></div>
+
+    <div class="card fb-card">
+        <div class="card-body fb-card-body">
+            <div class="table-responsive"><table class="table er-table mb-0" data-table></table></div>
+            <p class="er-foot er-warn" data-namesake hidden>{{ translations.report_namesake }}</p>
+            <p class="er-foot er-warn" data-unread role="status"></p>
+            <p class="er-foot" data-basis></p>
+        </div>
+    </div>
+
+    <div class="er-two">
+        <div class="card fb-card">
+            <div class="card-header fb-card-header"><h4 class="card-title mb-0">{{ translations.report_ratings }}</h4></div>
+            <div class="card-body fb-card-body" data-ratings></div>
+        </div>
+        <div class="card fb-card">
+            <div class="card-header fb-card-header"><h4 class="card-title mb-0">{{ translations.report_data }}</h4></div>
+            <div class="card-body fb-card-body">
+                <dl class="er-data">
+                    <dt>{{ translations.full_name }}</dt><dd>{{ employee.getName() }} {{ employee.getSurname() }}</dd>
+                    <dt>{{ translations.franchise_role }}</dt><dd>{{ translations['franchise_role_' ~ role] ?? role }}</dd>
+                    <dt>{{ translations.employment_type }}</dt><dd>{{ translations['employment_type_' ~ employee.getEmploymentType()] ?? '—' }}</dd>
+                    <dt>{{ translations.salary }}</dt><dd>{% if rate %}{{ rate }} {{ currency_symbol }}/h{% else %}—{% endif %}</dd>
+                    <dt>{{ translations.positions }}</dt>
+                    <dd>{% for position in employee.getPositions() ?? [] %}{{ position.getName() }}{% if position.getLevelName() %} · {{ position.getLevelName() }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</dd>
+                    <dt>{{ translations.workstation }}</dt><dd>{{ employee.getWorkstationString() ?: '—' }}</dd>
+                    <dt>{{ translations.competencies_card }}</dt><dd><a href="{{ root }}/employees/{{ employee.getId() }}/competencies">{{ (employee.getCompetencies() ?? [])|length }}</a></dd>
+                    <dt>{{ translations.lang }}</dt><dd>{{ employee.getLangCode() ? employee.getLangCode()|upper : '—' }}</dd>
+                    <dt>{{ translations.phone }}</dt>
+                    <dd>{{ employee.getPhoneE164() ?: (employee.getPhone() ?: '—') }}{% if employee.hasPhoneIssue() %} · <a class="er-warn" href="{{ root }}/employees/{{ employee.getId() }}/edit">{{ translations.phone_fix_required }}</a>{% endif %}</dd>
+                    <dt>{{ translations.login }}</dt><dd>{{ employee.getLogin() ?: '—' }}</dd>
+                    <dt>{{ translations.pin }}</dt>
+                    <dd>{% if employee.hasPin() %}{{ translations.report_pin_set }}{% else %}<a class="er-warn" href="{{ root }}/employees/{{ employee.getId() }}/edit">{{ translations.pin_reset_required }}</a>{% endif %}</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}{{ parent() }}<script src="{{ root }}/assets/js/employee-report.js?v={{ asset_version }}" defer></script>{% endblock %}

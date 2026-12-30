@@ -346,6 +346,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/employees/:id/competencies",
   "/employees/:id/edit",
   "/employees/:id/positions",
+  "/employees/:id/report",
   "/equipment-rentals/:id/edit",
   "/equipment-rentals/:id/release-inspection",
   "/franchise/campaigns/:id",
