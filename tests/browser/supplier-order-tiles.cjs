@@ -72,7 +72,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
 
             // The categories: what is shown, never what is ordered.
             const cat = v => page.locator('[data-champ="nvCat"]').selectOption(v);
-            const shelves = () => page.locator('.ach-rayon').evaluateAll(L => L.map(s => [s.querySelector('h2').textContent.replace(/\s+\d+$/, ''), [...s.querySelectorAll('.ach-tuile')].map(t => +t.dataset.id)]));
+            const shelves = () => page.locator('.ach-rayon').evaluateAll(L => L.map(s => [s.querySelector('h2').firstChild.textContent.trim(), [...s.querySelectorAll('.ach-tuile')].map(t => +t.dataset.id)]));
             const expected = L => [...new Set(L.map(l => l.cat))].map(c => [c, L.filter(l => l.cat === c).map(l => l.id)]);
             equal(await shelves(), expected(LINES.slice(0, 9)), 'A category, then its tiles');
             await cat('Cookies');
@@ -97,7 +97,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await tile(2).getByLabel('Un de moins').click();
             check(await page.locator('.ach-tuile').count() === 9 && await tile(2).locator('.ach-tuile__pied > span').last().innerText() === '—', 'A line at zero keeps its place');
             await page.locator('[data-act="nv-tout"]').click();
-            equal(await shelves(), expected(LINES), 'The other materials are tiles of their own category');
+            equal(await shelves(), expected(LINES), 'Show all: the other materials are tiles of their own category');
             check((await tile(10).innerText()).includes('Granola <b>Citron</b>') && (await tile(11).innerText()).includes('minimum à corriger'), 'Names are text; a filling minimum is told');
             await shot('others');
             const cards = await total();
@@ -109,6 +109,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await total(), cards, 'The same changes give the same total');
             await page.getByRole('button', { name: 'Liste', exact: true }).click();
             equal(await total(), cards, 'Back to the list: same total');
+            await shot('list-all');
             equal(await page.locator('input[data-champ="colis"][data-id="9"]').inputValue(), '7', 'Back to the list: same quantity');
             equal(await page.evaluate(() => window.reads), 1, 'The need is read once');
 
