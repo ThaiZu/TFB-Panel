@@ -1,4 +1,4 @@
-// Team, tab « Planning », week: the cost of each shift, the subtotal of each section, and the order by section or by person. Its answers are fixtures.
+// Team, tab « Planning », week: the cost of each shift, the subtotal of each section, the order by section or by person, and the printed planning. Its answers are fixtures.
 // Run: node tests/browser/team-planning.cjs   (SHOTS=<folder> keeps the pictures)
 const { chromium } = require('playwright');
 const fs = require('node:fs');
@@ -21,7 +21,7 @@ const css = ['css/bootstrap.css', 'css/franchise-ui/tokens.css', 'css/franchise-
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css.map(f => `<link rel="stylesheet" href="/panel/assets/${f}">`).join('')}
 <style>body{margin:0;padding:24px;background:#faf7f2}@media(max-width:700px){body{padding:12px}}</style><body class="fb-shell pdb fb-ui"><main><div id="sd"></div></main>
 <script>window.DashTfb={host:document.getElementById('sd'),entetes:async()=>({}),oublier(){},adresses:{primes:'#',absences:'#',roulements:'#'},fetch:(u,o)=>fetch(u,o)};</script>
-<script src="/panel/assets/js/shop-dashboard/attendance.js"></script><script src="/panel/assets/js/shop-dashboard/team.js"></script>
+<script src="/panel/assets/js/shop-dashboard/document.js"></script><script src="/panel/assets/js/shop-dashboard/attendance.js"></script><script src="/panel/assets/js/shop-dashboard/team.js"></script>
 <script>document.getElementById('sd').append(window.DashEquipe.racine(3,{apiBase:'/api',onglet:'planning'}));</script></body></html>`;
 
 let checks = 0;
@@ -34,13 +34,15 @@ const euros = s => { const m = /([\d ]+) €/.exec(plain(s)); return m ? +m[1].r
     const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined, args: ['--no-sandbox'] });
     try {
         for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 900], [390, 844]]) {
-            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 }), page = await context.newPage(), errors = [];
+            const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: process.env.SHOTS ? 2 : 1 }), page = await context.newPage(), errors = [], printed = []; let refuse = false;
             page.setDefaultTimeout(5000); page.on('pageerror', e => errors.push(e.message));
             await page.clock.setFixedTime(new Date(TODAY + 'T10:00:00'));
             await context.route('**/*', route => {
                 const u = new URL(route.request().url()), p = u.pathname;
                 if (p.startsWith('/panel/assets/')) { const f = path.join(root, p.slice(14)); return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' }); }
                 if (!p.startsWith('/api/')) { return route.fulfill({ contentType: 'text/html', body: html }); }
+                // The Panel sends the printed planning as a page (dmSortie), not as a PDF file.
+                if (p.endsWith('/equipe/planning/pdf')) { printed.push(u.search); return refuse ? route.fulfill({ status: 422, json: { error: 'une date à un an au plus' } }) : route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<!doctype html><title>Planning</title><h1>Planning de l’équipe</h1>' }); }
                 return p.endsWith('/equipe/planning') ? route.fulfill({ json: planning(u.searchParams.get('du'), +u.searchParams.get('jours')) }) : route.fulfill({ status: 502, json: { error: 'fixture' } });
             });
             await page.goto('https://panel.test/'); await page.waitForSelector('section.eqp-sem tbody .eqp-sv');
@@ -74,6 +76,16 @@ const euros = s => { const m = /([\d ]+) €/.exec(plain(s)); return m ? +m[1].r
             equal(await page.locator('tr.eqp-msec').count(), 0, 'The choice is kept from week to week');
             await sort('Section').click(); equal(await page.locator('tr.eqp-msec').count(), 5, 'Back to the sections, even in an empty week');
             equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, 'No sideways scroll of the page');
+
+            // The printed planning opens in the document viewer (in a new tab on a phone), and a refusal is said in words.
+            await page.getByRole('button', { name: 'Imprimer le planning' }).click();
+            await page.locator('[data-eqp-pdfpres]').selectOption('departements');
+            const open = page.locator('[data-eqp-pdfok]'), phone = width <= 700;
+            if (phone) { const [tab] = await Promise.all([context.waitForEvent('page'), open.click()]); await tab.getByRole('heading', { name: 'Planning de l’équipe' }).waitFor(); await tab.close(); }
+            else { await open.click(); await page.frameLocator('.doc-cadre').getByRole('heading', { name: 'Planning de l’équipe' }).waitFor(); await shot('print');
+                check(await page.getByRole('button', { name: 'Imprimer', exact: true }).isEnabled(), 'The viewer prints it'); await page.keyboard.press('Escape'); equal(await page.locator('.doc-modale').count(), 0, 'Escape closes it'); }
+            equal(printed[0], '?shop=3&du=2027-01-04&jours=7&presentation=departements', 'The week, the period and the layout asked'); equal(await page.locator('.eqp-pdf .error').count(), 0, 'No error');
+            refuse = true; await open.click(); await page.locator(phone ? '.eqp-pdf .error' : '.doc-ko').filter({ hasText: 'une date à un an au plus' }).waitFor(); checks++;
             equal(errors, [], 'No script error'); await context.close();
         }
         console.log(`OK (${checks} checks)`);
