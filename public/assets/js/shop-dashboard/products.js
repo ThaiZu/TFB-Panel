@@ -151,7 +151,7 @@
   const tEtat = a => a.o.horsMax != null || a.o.coefEtat === 'ko' || (a.o.marge != null && a.o.marge < 0) || (a.type === 'prix' && a.p.margeEcart != null && a.p.margeEcart < 0) ? 'ko' : a.o.coefEtat || 'nc';
   const tEtatProduit = p => { const E = tArticles(p).map(tEtat); return T_ORDRE.find(e => E.includes(e)); };
   const tJauge = (c, e) => `<span class="pdt-j pdt-j--${e}" aria-hidden="true"><i style="width:${c.plein.toFixed(1)}%"></i><b style="left:${c.cible.toFixed(1)}%"></b></span>`;
-  const tPct = v => nf(v, 0).replace('-', '−') + ' %';
+  const tPct = (v, d = 0) => nf(v, d).replace('-', '−') + ' %';
   const tManque = o => { const c = o.coutEtat === 'partiel' ? 'coût partiel' : o.coutEtat !== 'complet' ? 'coût à compléter' : ''; return o.prix > 0 ? c : c ? 'prix à fixer, ' + c : 'prix à fixer'; };
   function tLigne(a) {
     const o = a.o, p = a.p, c = tCalcul(a, o.prix), on = st.t.vu && st.t.vu.type === a.type && st.t.vu.id === a.id;
@@ -233,7 +233,7 @@
     const [D, vide] = pret('tarifs', 'les tarifs');
     const outils = `<input type="date" class="cai-date" data-champ="tdate" value="${esc(st.t.date || AUJ())}" aria-label="Prix au">`;
     if (!D) { st.t.vu = null; return tete(outils) + vide; }
-    const outils2 = `${outils}<button type="button" class="btn btn--sm" data-act="tarifs-pdf">Liste des prix…</button><button type="button" class="btn btn--sm" data-act="allergenes-pdf">Allergènes</button><button type="button" class="btn btn--sm" data-act="recalc">Recalculer les coûts</button>`;
+    const outils2 = `${outils}<button type="button" class="btn btn--sm" data-act="tarifs-pdf">Liste des prix…</button><button type="button" class="btn btn--sm" data-act="allergenes-pdf">Allergènes</button><button type="button" class="btn btn--sm" data-act="recalc">Recalculer les coûts</button><button type="button" class="btn btn--sm btn--primary" data-act="indexer">Indexer les prix…</button>`;
     // Recalculer les coûts (lot 4) : une confirmation, le compte du magasin ; les coûts et les marges sont relus après.
     const recalc = st.t.recalc ? `<div class="cai-msg pdt-confirme"><span>Recalculer dans TF Buddy le coût de toutes les recettes du magasin, aux tarifs des matières d’aujourd’hui ? Les coûts, coefficients et marges ci-dessous suivent.</span>
       <span class="cai-btns"><button type="button" class="btn btn--sm btn--primary${st.busy ? ' is-busy' : ''}" data-act="recalc-ok"${st.busy || !magasinConnecte() ? ' disabled' : ''}>Recalculer</button><button type="button" class="btn btn--sm btn--ghost" data-act="recalc-annuler">Annuler</button></span></div>${sansMagasin('recalculer les coûts')}` : '';
@@ -264,6 +264,153 @@
     return tete(outils2) + recalc + `<div class="pdt-z"><div class="pdt-g"><div class="pdt-g-c">${recherche('pdt-tq', t.q, 'Catégorie ou produit')}<div class="pdt-cs" role="group" aria-label="Catégories" data-defile="cats">${cats}</div></div>
       <div class="pdt-g-l"><div class="pdt-es" role="group" aria-label="État de la marge">${tuiles}</div><section class="card table-card cai-carte"><div class="table-scroll pdt-ls" data-defile="liste">${liste}</div></section></div>
       ${t.vu ? tReglage(t.vu, !!D.concurrents) : ''}</div></div>${sansMagasin('changer un prix')}`;
+  }
+
+  /* ── Indexer les prix ───────────────────────────────────────────────────────────────────────────────────────── */
+  /* Monter les prix d'un coup, sur tout le tarif ou sur une catégorie : un taux, un arrondi, un plafond face aux
+     concurrents. Chaque ligne garde sa main (prix tapé, ligne décochée) et chaque prix passe par le contrôle du
+     serveur, comme dans le panneau : ce qui demande une confirmation (perte, prix bougé entre-temps) est laissé. */
+  const IDX_ARRONDIS = [['', 'Aucun'], ['h50', 'Au supérieur — 0,50 €'], ['h10', 'Au supérieur — 0,10 €'], ['h05', 'Au supérieur — 0,05 €'], ['b50', 'À l’inférieur — 0,50 €'], ['b10', 'À l’inférieur — 0,10 €']];
+  const IDX_PLAFONDS = [['', 'Aucun'], ['med', 'La médiane des concurrents'], ['max', 'Le prix le plus cher relevé']];
+  const idxCle = a => a.type + '|' + a.id;
+  const idxArrondir = (v, mode) => {
+    if (!mode) { return cts(v); }
+    const pas = mode.slice(1) === '50' ? 0.5 : mode.slice(1) === '10' ? 0.1 : 0.05;
+    return cts((mode[0] === 'h' ? Math.ceil(v / pas - 1e-6) : Math.floor(v / pas + 1e-6)) * pas);
+  };
+  /**
+   * La médiane des relevés du produit. Le serveur la donne sur tous les relevés ; les relevés rendus
+   * s'arrêtent aux 8 moins chers, donc les prendre à sa place tirerait la médiane vers le bas.
+   */
+  function idxMediane(c) {
+    if (c && c.med != null) { return cts(c.med); }
+    const L = (c && c.releves || []).map(r => r.prix).filter(v => v != null).sort((x, y) => x - y);
+    if (!L.length) { return null; }
+    const m = L.length >> 1;
+    return L.length % 2 ? L[m] : cts((L[m - 1] + L[m]) / 2);
+  }
+  /**
+   * Les articles que la fenêtre peut monter : ceux qui ont un prix à eux, dans la portée choisie,
+   * groupés par catégorie — le tableau en met l'en-tête, qui coche la catégorie entière.
+   */
+  const idxArticles = m => {
+    const P = st.D.tarifs && st.D.tarifs.produits || [], ordre = new Map();
+    P.forEach(p => { if (!ordre.has(p.categorie)) { ordre.set(p.categorie, ordre.size); } });
+    return P.filter(p => !m.cat || p.categorie === m.cat).flatMap(tArticles).filter(a => a.o.prix > 0)
+      .sort((x, y) => (ordre.get(x.p.categorie) || 0) - (ordre.get(y.p.categorie) || 0));
+  };
+  const idxChoisis = m => idxArticles(m).filter(a => !m.off[idxCle(a)] && idxBouge(a, m));
+  /** Un article bouge si son nouveau prix diffère de celui d'aujourd'hui : au plafond, le taux ne peut rien. */
+  const idxBouge = (a, m) => { const x = idxCalcul(a, m).x; return x > 0 && Math.abs(x - a.o.prix) >= 0.005; };
+  /** Le nouveau prix : le taux, l'arrondi, puis les deux plafonds — le marché choisi, et le maximum du réseau. */
+  function idxCalcul(a, m) {
+    const o = a.o, tape = prixLu(m.prix[idxCle(a)]);
+    if (tape != null) { return { x: tape, dit: 'prix tapé' }; }
+    let x = idxArrondir(o.prix * (1 + (+m.taux || 0) / 100), m.arr), dit = '';
+    const c = a.type === 'prix' ? a.p.concurrents : null;
+    if (m.plaf && c) {
+      const p = m.plaf === 'med' ? idxMediane(c) : c.max;
+      if (p != null && x > p + 0.005) { x = cts(p); dit = m.plaf === 'med' ? 'ramené à la médiane' : 'ramené au plus cher relevé'; }
+    }
+    if (o.max && x > o.max + 0.005) { x = cts(o.max); dit = 'ramené au maximum du réseau'; }
+    return { x, dit };
+  }
+  /** La place du nouveau prix dans la fourchette des concurrents, et la barre qui la montre. */
+  function idxMarche(a, x) {
+    const c = a.type === 'prix' ? a.p.concurrents : null;
+    if (!c || c.min == null || c.max == null) { return { barre: '<span class="pdt-ix-vide">pas de relevé</span>', mot: 'pas de concurrent', css: 'cai-faible', dessus: false }; }
+    const med = idxMediane(c), bas = Math.min(c.min, x, a.o.prix), haut = Math.max(c.max, x, a.o.prix);
+    const large = haut - bas || 1, pc = v => ((v - bas) / large * 100).toFixed(1);
+    const mot = x < c.min - 0.005 ? 'sous le marché' : x > c.max + 0.005 ? 'au-dessus du marché' : 'dans le marché';
+    const css = x > c.max + 0.005 ? 'cai-ko' : x < c.min - 0.005 ? 'cai-ok' : '';
+    const titre = c.releves.map(r => `${r.nom} ${fE(r.prix)}${r.vu ? ' (vu le ' + fD(r.vu) + ')' : ''}`).join(' · ') + (c.n > c.releves.length ? ` · et ${c.n - c.releves.length} autres` : '');
+    const barre = `<span class="pdt-ix-n"><em class="${css}" style="left:${Math.max(12, Math.min(88, +pc(x)))}%">${fE(x)}</em></span>
+      <span class="pdt-ix-g" title="${esc(titre)}"><i style="left:${pc(c.min)}%;width:${(pc(c.max) - pc(c.min)).toFixed(1)}%"></i>${med != null ? `<b style="left:${pc(med)}%"></b>` : ''}<s style="left:${pc(a.o.prix)}%"></s><u class="${css}" style="left:${pc(x)}%"></u></span>
+      <span class="pdt-ix-e"><span>${fE(c.min)}</span><span>${fE(c.max)}</span></span>`;
+    return { barre, mot, css, releves: c.releves, n: c.n, dessus: x > c.max + 0.005 };
+  }
+  function fenIndex() {
+    const m = st.mo, A = idxArticles(m), cats = [...new Set((st.D.tarifs && st.D.tarifs.produits || []).map(p => p.categorie))];
+    const E = m.etat, choisis = idxChoisis(m), total1 = A.length;
+    let somme = 0, mAvant = 0, mApres = 0, nM = 0, kAvant = 0, kApres = 0, nK = 0, sur = 0, bloques = 0, sansChange = 0, vue = null;
+    const lignes = A.map(a => {
+      const cle = idxCle(a), r = idxCalcul(a, m), c0 = tCalcul(a, a.o.prix), c1 = tCalcul(a, r.x), mar = idxMarche(a, r.x);
+      const rien = !(r.x > 0 && Math.abs(r.x - a.o.prix) >= 0.005), on = !m.off[cle] && !rien;
+      if (rien) { sansChange++; if (r.dit === 'ramené au maximum du réseau') { bloques++; } }
+      if (on) {
+        somme += (r.x - a.o.prix) / a.o.prix * 100;
+        if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; }
+        if (c1.k != null && c0.k != null) { kAvant += c0.k; kApres += c1.k; nK++; }
+        if (mar.dessus) { sur++; }
+      }
+      const fini = E && E.lignes[cle];
+      let tete = '';
+      if (!m.cat && a.p.categorie !== vue) {
+        vue = a.p.categorie;
+        const dans = A.filter(y => y.p.categorie === vue), tous = dans.every(y => !m.off[idxCle(y)]);
+        tete = `<tr class="pdt-ix-c"><td><input type="checkbox" data-champ="ix-cat-on" data-cat="${esc(vue)}"${tous ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer toute la catégorie ${esc(vue)}"></td>
+          <td colspan="8">${esc(vue)} <span class="sub">${dans.length} ${pl(dans.length, 'prix', 'prix')}</span></td></tr>`;
+      }
+      return tete + `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${rien || (E && !E.fini) ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
+        <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : m.cat ? `<span class="sub">${esc(a.p.categorie)}</span>` : ''}</td>
+        <td class="num">${a.o.cout != null ? fE(a.o.cout) : '—'}</td><td class="num pdt-ix-av">${fE(a.o.prix)}</td>
+        <td class="num"><input class="input pdt-ix-p" id="ix-p-${a.type}-${a.id}" inputmode="decimal" autocomplete="off" data-champ="ix-prix" data-cle="${esc(cle)}" value="${esc(m.prix[cle] != null ? m.prix[cle] : prixSaisi(r.x))}" aria-label="Nouveau prix de ${esc(a.o.nom)}"${E && !E.fini ? ' readonly' : ''}></td>
+        <td class="num pdt-ix-dv">${c0.marge != null ? `<s>${tPct(c0.marge)}</s> ` : ''}<b class="${T_COEF[c1.e]}">${c1.marge != null ? tPct(c1.marge) : '—'}</b></td>
+        <td class="num pdt-ix-dv">${c0.k != null ? `<s>${nf(c0.k, 2)}</s> ` : ''}<b class="${T_COEF[c1.e]}">${c1.k != null ? nf(c1.k, 2) : '—'}</b></td>
+        <td class="pdt-ix-m">${mar.barre}</td>
+        <td class="${fini ? (fini.ok ? 'cai-ok' : 'cai-ko') : rien && r.dit === 'ramené au maximum du réseau' ? 'cai-ko' : mar.css}">${fini ? esc(fini.texte) : mar.releves && mar.releves.length
+          ? `<button type="button" class="linklike pdt-ix-q" data-act="ix-voir" data-cle="${esc(cle)}" aria-expanded="${m.ouvert === cle}">${esc(r.dit || mar.mot)} ${m.ouvert === cle ? '▴' : '▾'}</button>`
+          : esc(rien && !r.dit ? 'rien à changer' : r.dit || mar.mot)}</td></tr>`
+        + (m.ouvert === cle && mar.releves && mar.releves.length ? `<tr class="pdt-ix-d"><td></td><td colspan="8"><div class="pdt-ix-l">${mar.releves.slice().sort((u, v) => u.prix - v.prix).map(rv => {
+            const ec = rv.prix - r.x;
+            return `<div><span>${esc(rv.nom)}</span><span class="pdt-ix-vu">${rv.vu ? 'vu le ' + fD(rv.vu) : ''}</span><span class="num">${fE(rv.prix)}</span><span class="num ${Math.abs(ec) < 0.005 ? '' : ec > 0 ? 'cai-ok' : 'cai-ko'}">${Math.abs(ec) < 0.005 ? '=' : (ec > 0 ? '+' : '−') + fE(Math.abs(ec))}</span></div>`;
+          }).join('')}${mar.n > mar.releves.length ? `<p class="cai-aide">et ${mar.n - mar.releves.length} ${pl(mar.n - mar.releves.length, 'autre relevé', 'autres relevés')}.</p>` : ''}</div></td></tr>` : '');
+    }).join('') || '<tr><td colspan="9" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
+    const res = !choisis.length && sansChange ? `<p class="cai-res"><b class="cai-ko">Aucun prix à indexer ici</b> : ${sansChange} ${pl(sansChange, 'prix ne bouge pas', 'prix ne bougent pas')}${bloques ? `, dont ${bloques} au maximum du réseau` : ''}.</p>` : choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length, 1)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM, 1)} → ${tPct(mApres / nM, 1)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''} · au-dessus du marché <b class="${sur ? 'cai-ko' : ''}">${sur}</b>${sansChange ? ` · <b class="cai-ko">${sansChange}</b> sans changement${bloques ? `, dont ${bloques} au maximum du réseau` : ''}` : ''}</p>` : '';
+    const fait = E ? `<p class="cai-res">${E.fini ? `${E.ok} ${pl(E.ok, 'prix écrit', 'prix écrits')}${E.reste ? `, ${E.reste} à reprendre à la main` : ''}.` : `Écriture ${E.n} sur ${E.total}…`}</p>` : '';
+    return `<div class="confirm cai-fen pdt-ix-fen" data-act="fermer-fond"><div class="confirm__box card" role="dialog" aria-modal="true" aria-label="Indexer les prix"><div class="cai-fen-tete"><h3>Indexer les prix</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO_X)}</button></div>
+      <div class="pdt-ix-r">
+        <label>Portée<select class="input" data-champ="ix-cat"><option value="">Tout le tarif</option>${cats.map(c => `<option value="${esc(c)}"${c === m.cat ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+        <label>Indexation<span class="pdt-ix-t"><button type="button" class="btn" data-act="ix-moins" aria-label="Baisser d’un demi-point">${SVG('M5 12h14')}</button><input class="input" id="ix-taux" inputmode="decimal" autocomplete="off" data-champ="ix-taux" value="${esc(String(m.taux).replace('.', ','))}" aria-label="Taux en pour cent"><span aria-hidden="true">%</span><button type="button" class="btn" data-act="ix-plus" aria-label="Monter d’un demi-point">${SVG('M5 12h14M12 5v14')}</button></span></label>
+        <label>Arrondi<select class="input" data-champ="ix-arr">${IDX_ARRONDIS.map(([k, l]) => `<option value="${k}"${k === m.arr ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+        <label>Plafond concurrence<select class="input" data-champ="ix-plaf">${IDX_PLAFONDS.map(([k, l]) => `<option value="${k}"${k === m.plaf ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
+      </div>${res}${fait}
+      ${bloques ? `<div class="cai-msg cai-ko pdt-ix-avis">${bloques === total1 ? `Aucun prix ne peut monter ici : ${bloques === 1 ? 'il est' : 'tous sont'} au maximum du réseau.` : `<b>${bloques}</b> ${pl(bloques, 'prix est déjà au maximum du réseau', 'prix sont déjà au maximum du réseau')} : le taux ne ${pl(bloques, 'le', 'les')} bouge pas, et ${pl(bloques, 'il est laissé', 'ils sont laissés')} de côté.`} TF Buddy refuse un prix au-dessus de ce maximum.</div>` : ''}
+      <div class="pdt-ix-b"><button type="button" class="linklike" data-act="ix-tous">Tout sélectionner</button><button type="button" class="linklike" data-act="ix-aucun">Tout désélectionner</button></div>
+      <div class="table-scroll pdt-ix-s" data-defile="ix"><table class="pdt-t pdt-ix"><thead><tr><th></th><th>Produit</th><th class="num">Coût</th><th class="num">Prix</th><th class="num">Nouveau prix</th><th class="num">Marge</th><th class="num">Coefficient</th><th>Concurrents</th><th>Position</th></tr></thead><tbody>${lignes}</tbody></table></div>
+      <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-act="fermer">${E && E.fini ? 'Fermer' : 'Annuler'}</button>
+        <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="ix-ecrire"${!choisis.length || st.busy || (E && !E.fini) ? ' disabled' : ''}>Indexer ${choisis.length} ${pl(choisis.length, 'prix', 'prix')}</button></div>
+      ${sansMagasin('indexer les prix')}</div></div>`;
+  }
+  /** L'écriture, un article après l'autre, par le même chemin que le panneau : l'aperçu du serveur, puis le prix.
+   *  Une perte, un prix bougé entre-temps ou un refus : la ligne est laissée telle quelle et dite dans le tableau. */
+  function indexerTout() {
+    const m = st.mo; if (!m || m.type !== 'index' || st.busy) { return; }
+    const L = idxChoisis(m).map(a => ({ a, x: idxCalcul(a, m).x })).filter(e => e.x > 0 && Math.abs(e.x - e.a.o.prix) >= 0.005);
+    if (!L.length) { st.msg = { err: 'Aucun prix à changer : les nouveaux prix sont ceux d’aujourd’hui.' }; rendre(); return; }
+    m.etat = { total: L.length, n: 0, ok: 0, reste: 0, fini: false, lignes: {} };
+    st.busy = true; st.msg = null; rendre();
+    const corps = e => e.a.type === 'portion' ? { id: e.a.id, produit: e.a.p.id, prix: prixSaisi(e.x) } : { id: e.a.id, prix: prixSaisi(e.x) };
+    const chemin = e => e.a.type === 'portion' ? 'portion' : 'prix';
+    const laisse = (e, texte) => { m.etat.lignes[idxCle(e.a)] = { ok: false, texte }; m.etat.reste++; };
+    const suite = L.reduce((ch, e) => ch.then(() => {
+      m.etat.n++; rendre();
+      return post(chemin(e), Object.assign(corps(e), { apercu: 1 }))
+        .then(d => {
+          if (!d || !d.ok) { laisse(e, d && (d.texte || d.erreur) || 'refusé'); return null; }
+          if (!d.magasin) { laisse(e, 'magasin non connecté'); return null; }
+          if (d.perte > 0) { laisse(e, 'marge négative, à confirmer une par une'); return null; }
+          if (d.avant != null && e.a.o.prix > 0 && Math.abs(d.avant - e.a.o.prix) > 0.005) { laisse(e, 'le prix a bougé entre-temps'); return null; }
+          return post(chemin(e), corps(e)).then(w => { m.etat.ok++; m.etat.lignes[idxCle(e.a)] = { ok: true, texte: 'écrit ' + fE(w && w.prix != null ? w.prix : e.x) }; });
+        })
+        .catch(err => { laisse(e, err && err.message ? err.message : 'refusé'); });
+    }), Promise.resolve());
+    suite.finally(() => {
+      m.etat.fini = true; st.busy = false;
+      st.msg = { texte: `${m.etat.ok} ${pl(m.etat.ok, 'prix écrit', 'prix écrits')}${m.etat.reste ? `, ${m.etat.reste} à reprendre à la main` : ''}.` };
+      delete st.D.caisse; m.prix = {};
+      R.tarifs(true).then(rendre); rendre();
+    });
   }
 
   /* ── En caisse ──────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -497,6 +644,7 @@
   function fenCourante() {
     const m = st.mo;
     if (m && m.type === 'pdf') { return fenPdf(); }
+    if (m && m.type === 'index') { return fenIndex(); }
     if (!m || m.type !== 'cout') { return ''; }
     const D = st.D['cout|' + m.id], F = st.D['fiche|' + m.id];
     const ligne = e => `<tr><td style="padding-left:${12 + e.niveau * 16}px">${esc(e.nom)}</td><td class="num">${e.q != null ? fQ(e.q) + (e.unite ? ' ' + esc(e.unite) : '') : '—'}</td><td class="num">${e.cout != null ? fE(e.cout) : '—'}</td><td class="${e.prix === 'manquant' ? 'cai-ko' : 'cai-faible'}">${e.prix || ''}</td></tr>`;
@@ -609,6 +757,14 @@
         st.mo = null; rendre();
         doc(Object.assign({ type: 'tarifs', lang: st.lang, public: m.public, categories: ids.join(',') }, m.sansdate ? { sansdate: 1 } : { date: (D && D.date) || AUJ() })); break; }
       case 'allergenes-pdf': doc({ type: 'allergenes' }); break;
+      // Indexer les prix : la portée part de la catégorie ouverte.
+      case 'indexer': st.mo = { type: 'index', cat: st.t.cat || '', taux: 3, arr: 'h10', plaf: '', off: {}, prix: {}, etat: null }; st.msg = null; rendre(); break;
+      case 'ix-moins': case 'ix-plus': { const m = st.mo; if (!m || m.etat && !m.etat.fini) { break; }
+        m.taux = cts(Math.max(-50, Math.min(100, (+m.taux || 0) + (act === 'ix-plus' ? 0.5 : -0.5)))); m.etat = null; rendre(); break; }
+      case 'ix-ecrire': indexerTout(); break;
+      case 'ix-tous': { const m = st.mo; if (m) { m.off = {}; m.etat = null; rendre(); } break; }
+      case 'ix-aucun': { const m = st.mo; if (m) { m.off = {}; idxArticles(m).forEach(x => { m.off[idxCle(x)] = true; }); m.etat = null; rendre(); } break; }
+      case 'ix-voir': { const m = st.mo, k = a.dataset.cle; if (m) { m.ouvert = m.ouvert === k ? null : k; rendre(); } break; }
       case 'fiche-pdf': doc({ type: 'fiche', id }); break;
       case 'pourquoi': st.c.filtre = 'tous'; st.c.ouvert = id; st.c.q = ''; allerOnglet('caisse'); R.detail(id); break;
       // En caisse.
@@ -650,7 +806,7 @@
   function saisie(ev) {
     const t = ev.target, c = t.dataset && t.dataset.champ, change = ev.type === 'change', val = t.value;
     // Un champ de texte retiré par le rendu reçoit encore son « change » : seul « input » le lit.
-    if (change && t.id && /^pdt-(tq|cq|sq|pq|wq|prix|curseur|compte|dq|dcom)$/.test(t.id)) { return; }
+    if (change && t.id && (/^pdt-(tq|cq|sq|pq|wq|prix|curseur|compte|dq|dcom)$/.test(t.id) || /^ix-(taux|p-)/.test(t.id))) { return; }
     if (t.id === 'pdt-pq') { st.p.q = val; rendre(); return; }
     if (t.id === 'pdt-wq') { st.w.q = val; rendre(); return; }
     if (t.id === 'pdt-mq') { if (change) { st.s.mq = val.trim(); st.s.mqTape = null; mvDuDebut(); } else { st.s.mqTape = val; } return; }
@@ -668,6 +824,15 @@
       case 'pdf-sansdate': if (st.mo) { st.mo.sansdate = t.checked; rendre(); } break;
       case 'pdf-cat': if (st.mo) { const tous = catsPdf(st.D.tarifs).map(c => c[0]), id = +t.dataset.id; let L = st.mo.cats || tous.slice();
         L = t.checked ? [...new Set(L.concat(id))] : L.filter(x => x !== id); st.mo.cats = L; rendre(); } break;
+      case 'ix-cat': if (st.mo) { st.mo.cat = val; st.mo.off = {}; st.mo.prix = {}; st.mo.etat = null; rendre(); } break;
+      case 'ix-arr': if (st.mo) { st.mo.arr = val; st.mo.etat = null; rendre(); } break;
+      case 'ix-plaf': if (st.mo) { st.mo.plaf = val; st.mo.etat = null; rendre(); } break;
+      case 'ix-taux': if (st.mo) { const x = String(val).trim().replace(',', '.'); if (/^-?\d{0,3}(\.\d{0,2})?$/.test(x)) { st.mo.taux = x === '' || x === '-' ? 0 : +x; st.mo.etat = null; rendreFen(); } } break;
+      case 'ix-cat-on': if (st.mo) { const m = st.mo, cat = t.dataset.cat;
+        idxArticles(m).filter(x => x.p.categorie === cat).forEach(x => { const k = idxCle(x); if (t.checked) { delete m.off[k]; } else { m.off[k] = true; } });
+        m.etat = null; rendre(); } break;
+      case 'ix-on': if (st.mo) { const k = t.dataset.cle; if (t.checked) { delete st.mo.off[k]; } else { st.mo.off[k] = true; } rendre(); } break;
+      case 'ix-prix': if (st.mo) { const k = t.dataset.cle; st.mo.prix[k] = val; rendreFen(); } break;
       case 'pcoche': { const id = +t.dataset.id; st.p.coches = t.checked ? [...new Set(st.p.coches.concat(id))] : st.p.coches.filter(x => x !== id); rendre(); break; }
       case 'sraison': st.s.raison = val; mvDuDebut(); break;
       case 'dprod': if (st.w.decl) { st.w.decl.id = val; rendre(); } break;
@@ -681,6 +846,20 @@
   }
   /** Le bouton « Enregistrer » d'une déclaration suit la saisie sans re-rendre à chaque lettre (le champ garde la main). */
   function rendreSansPerdre() { rendre(); }
+  /** Redessiner la fenêtre seule : avec un gros tarif, redessiner la page entière coûte le double pour rien. */
+  function rendreFen() {
+    const n = st.el.querySelector('.cai-fen');
+    if (!n || st.lit && Object.keys(st.lit).length) { rendre(); return; }
+    const actif = document.activeElement, id = actif && n.contains(actif) && actif.id ? actif.id : null;
+    const pos = id && actif.selectionStart != null ? actif.selectionStart : null;
+    const H = {}; n.querySelectorAll('[data-defile]').forEach(x => { H[x.dataset.defile] = x.scrollTop; });
+    n.outerHTML = fenCourante();
+    const f = st.el.querySelector('.cai-fen');
+    if (!f) { return; }
+    f.querySelectorAll('[data-defile]').forEach(x => { x.scrollTop = H[x.dataset.defile] || 0; });
+    const re = id ? f.querySelector('#' + id) : null;
+    if (re) { re.focus(); if (pos != null && re.setSelectionRange) { try { re.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } }
+  }
   function touche(ev) {
     if (ev.key === 'Enter' && ev.target.id === 'pdt-mq') { ev.preventDefault(); st.s.mq = ev.target.value.trim(); st.s.mqTape = null; mvDuDebut(); return; }
     if (ev.key === 'Enter' && ev.target.id === 'pdt-compte') { ev.preventDefault(); enregistrerCompte(); return; }

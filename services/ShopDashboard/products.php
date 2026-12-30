@@ -683,7 +683,9 @@ function pdtConcurrents($brut): array
     $out = [];
     foreach ($par as $id => $R) {
         usort($R, static fn ($a, $b) => $a['prix'] <=> $b['prix'] ?: strcmp($a['nom'], $b['nom']));
-        $out[$id] = ['min' => $R[0]['prix'], 'max' => $R[count($R) - 1]['prix'], 'n' => count($R), 'releves' => array_slice($R, 0, 8)];
+        $px = array_column($R, 'prix');
+        $m = intdiv(count($px), 2);
+        $out[$id] = ['min' => $R[0]['prix'], 'max' => $R[count($R) - 1]['prix'], 'med' => count($px) % 2 ? $px[$m] : round(($px[$m - 1] + $px[$m]) / 2, 2), 'n' => count($R), 'releves' => array_slice($R, 0, 8)];
     }
     return $out;
 }
