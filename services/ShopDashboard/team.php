@@ -492,24 +492,43 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
 
 function eqpPdfCss(): string
 {
-    return '.pl{width:100%;border-collapse:collapse;font-size:9.5px;table-layout:fixed}'
-        . '.pl th{font-weight:400;font-size:8px;letter-spacing:.06em;text-transform:uppercase;color:#7a736a;background:#FBF9F5;padding:6px 5px;text-align:left;border-bottom:1px solid #e6e0d8}'
-        . '.pl td{padding:5px;border-bottom:1px solid #eee8e0;vertical-align:top}'
-        . '.pl td.n{width:17%}.pl td.h,.pl th.h{width:6%;text-align:right}'
-        . '.pl .nm{font-size:10px}.pl .po{display:block;font-size:8px;color:#7a736a}'
-        . '.pl .sv{display:block;white-space:nowrap}.pl .vide{color:#B8B2A8}.pl .sv.abs{font-style:italic;color:#6B6157}.pl .sv .rp{font-size:.85em;color:#6B6157}'
-        . '.pl tr.tot td{background:#F8F4EE;font-size:8.5px;color:#5c5852}'
-        . '.pl tr.sec td{padding:9px 5px 4px;border-bottom:1.5px solid #8D1D2C;font-size:10.5px;font-weight:600;color:#1c1a17;letter-spacing:.02em}'
-        . '.pl tr.sec td span{font-weight:400;font-size:8.5px;color:#7a736a}'
-        . '.pl-t{margin:0 0 8px;font-size:12px}.pl-t span{color:#7a736a;font-size:9.5px}'
-        . '.pl-page{page-break-after:always}.pl-page:last-child{page-break-after:auto}';
+    [$ink, $mut, $ruby, $line] = [DOC_INK, DOC_MUTED, DOC_RUBY, DOC_LINE];
+    return '.hd{margin:0 0 12px}.hd td{vertical-align:middle}.hd img{height:40px}.hd .q{width:74px;padding-left:20px}'
+        . ".pl-qr{width:74px;height:74px;margin:0 0 0 auto}.pl-qr svg{display:block;width:100%;height:100%}.pl-app{font-size:8px;line-height:1.2;color:$mut;text-align:center;white-space:nowrap;margin-top:4px}"
+        . '.pl{width:100%;border-collapse:separate;border-spacing:0;font-size:11px;line-height:1.35;table-layout:fixed}.pl .c0{width:16%}.pl .c9{width:7%}'
+        . ".pl th{font-weight:500;font-size:9px;letter-spacing:.06em;text-transform:uppercase;color:$mut;padding:7px 6px;text-align:left;border-bottom:1px solid $line}"
+        . '.pl td{padding:5px 6px;border-bottom:1px solid #eee8e0;vertical-align:top}'
+        . '.pl td.h,.pl th.h{text-align:right;white-space:nowrap}.pl td.h{font-weight:500}'
+        . ".pl .nm{font-weight:500}.pl .po{display:block;font-size:8.5px;color:$mut}"
+        . ".pl .sv{display:block;white-space:nowrap}.pl .vide{color:#B8B2A8}.pl .sv.abs{color:$mut}.pl .sv .rp{display:block;white-space:normal;font-size:8.5px;color:$mut}"
+        // The section: a solid title on its own page, a tinted line with the days in the list of the whole shop. Both repeat when the page runs over.
+        . '.pl tr.dep th{padding:0 0 6px;border:0;letter-spacing:0;text-transform:none}'
+        . ".pl-dep{background:$ruby;color:#fff;border-radius:8px;padding:9px 16px;font-size:26px;line-height:1.2}.pl-dep span{float:right;font-size:12px;line-height:31px}"
+        . ".pl + .pl{margin-top:10px}.pl tr.sec th{background:#F3E9E4;border:0;vertical-align:middle}.pl tr.sec th:first-child{border-radius:6px 0 0 6px;padding-left:10px;font-size:14px;line-height:1.25;letter-spacing:0;text-transform:none;color:$ruby}"
+        . ".pl tr.sec th:last-child{border-radius:0 6px 6px 0;font-size:11px;letter-spacing:0;text-transform:none;color:$ruby}"
+        . '.pl-page{page-break-after:always}.pl-page:last-of-type{page-break-after:auto}';
+}
+
+/** The employee app, installed beside the Panel: the schedule of whoever opens it. '' when the Panel has no public address. */
+function eqpAppUrl(string $root): string
+{
+    return preg_match('~^https?://([a-z0-9.-]+\.[a-z]{2,})/panel$~iD', $root, $m) ? 'https://' . $m[1] . '/employee/schedule' : '';
+}
+
+/** The printed planning as a complete page. The QR code of the employee app is drawn by the library of the Panel. */
+function eqpPlanningDocument(array $P, string $presentation, string $magasin, string $app): string
+{
+    $qr = $app === '' ? '' : '<script src="' . ROOT . '/assets/vendors/qrcode/qrcode.js"></script><script>(function(){var q=qrcode(0,"M");q.addData('
+        . json_encode($app, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES) . ',"Byte");q.make();var s=q.createSvgTag({cellSize:4,margin:0,scalable:true});document.querySelectorAll(".pl-qr").forEach(function(e){e.innerHTML=s})})()</script>';
+    return '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning</title><style>' . dmCss() . eqpPdfCss()
+        . '</style></head><body>' . eqpPlanningPdfHtml($P, $presentation, $magasin, $app !== '') . $qr . '</body></html>';
 }
 
 /**
  * LE PLANNING IMPRIMÉ (pur) : une page par semaine (et par département si demandé) ; une ligne par personne (les
- * actifs, et ceux qui ont un service), une colonne par jour, les heures de la semaine ; la ligne « Par jour ».
+ * actifs, et ceux qui ont un service), une colonne par jour, les heures de la semaine.
  */
-function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin): string
+function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, bool $qr = false): string
 {
     $e = static fn ($v) => htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     $jn = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
@@ -546,11 +565,14 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin): st
         $d0 = $dates[0]; $d1 = end($dates);
         $titreSem = 'Semaine du ' . (int) substr($d0, 8, 2) . (substr($d0, 5, 2) !== substr($d1, 5, 2) ? ' ' . $mois[(int) substr($d0, 5, 2)] : '') . ' au ' . (int) substr($d1, 8, 2) . ' ' . $mois[(int) substr($d1, 5, 2)] . ' ' . substr($d1, 0, 4);
         $fh = static fn (float $h) => str_replace('.', ',', (string) round($h, 1)) . ' h';
+        $entete = '<table class="hd"><tr><td><img src="' . dmLogo() . '" alt="L’Atelier By"></td><td class="hd-r"><b>Planning de l’équipe</b>' . $e($magasin) . '<br>' . $e($titreSem) . '</td>'
+            . ($qr ? '<td class="q"><div class="pl-qr"></div><div class="pl-app">App employés</div></td>' : '') . '</tr></table>';
         foreach ($lots as $dep => $groupes) {
-            $th = '<tr><th class="n">Employé</th>';
+            $th = '';
             foreach ($dates as $d) { $th .= '<th>' . $jn[(int) date('N', strtotime($d)) - 1] . ' ' . (int) substr($d, 8, 2) . '</th>'; }
-            $th .= '<th class="h">Heures</th></tr>';
-            $rows = ''; $parJour = array_fill_keys($dates, [0, 0.0]); $tot = 0.0; $n = 0;
+            $table = static fn (string $head, string $body) => '<table class="pl"><colgroup><col class="c0">' . str_repeat('<col>', count($dates)) . '<col class="c9"></colgroup>'
+                . '<thead>' . $head . '</thead><tbody>' . $body . '</tbody></table>';
+            $rows = ''; $tot = 0.0; $n = 0;
             foreach ($groupes as $nomSec => $L) {
                 $rs = ''; $hs = 0.0;
                 foreach ($L as $p) {
@@ -561,12 +583,11 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin): st
                         foreach ($parEmp[$id][$d] ?? [] as $s) {
                             if (isset($absSv[(int) $s['id']])) {
                                 $motif = (string) $absSv[(int) $s['id']]['motif'];
-                                $c .= '<span class="sv abs">' . $e('Absente') . '</span>';
+                                $c .= '<span class="sv abs">' . $e('Absence') . '</span>';
                                 continue;
                             }
                             $m = (eqpMinutes($s['a']) - eqpMinutes($s['de'])) / 60; $h += $m;
-                            $parJour[$d][0]++; $parJour[$d][1] += $m;
-                            $c .= '<span class="sv">' . $e($s['de']) . '–' . $e($s['a']) . (isset($remplace[(int) $s['id']]) ? '<span class="rp"> · remplace ' . $e($nomDe[$remplace[(int) $s['id']]] ?? '') . '</span>' : '') . '</span>';
+                            $c .= '<span class="sv">' . $e($s['de']) . '–' . $e($s['a']) . (isset($remplace[(int) $s['id']]) ? '<span class="rp">remplace ' . $e($nomDe[$remplace[(int) $s['id']]] ?? '') . '</span>' : '') . '</span>';
                         }
                         $rs .= '<td>' . ($c !== '' ? $c : '<span class="vide">—</span>') . '</td>';
                     }
@@ -574,15 +595,11 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin): st
                     $rs .= '<td class="h">' . ($h > 0 ? $fh($h) : '—') . '</td></tr>';
                 }
                 $tot += $hs;
-                $rows .= ($dep === '' ? '<tr class="sec"><td colspan="' . (count($dates) + 2) . '">' . $e($nomSec) . ' <span>· ' . count($L) . ' personne' . (count($L) > 1 ? 's' : '') . ' · ' . $fh($hs) . '</span></td></tr>' : '') . $rs;
+                $rows .= $dep === '' ? $table('<tr class="sec"><th>' . $e($nomSec) . '</th>' . $th . '<th class="h">' . $fh($hs) . '</th></tr>', $rs) : $rs;
             }
-            $rows .= '<tr class="tot"><td class="n">Par jour</td>';
-            foreach ($dates as $d) { $rows .= '<td>' . $parJour[$d][0] . ' serv. · ' . $fh($parJour[$d][1]) . '</td>'; }
-            $rows .= '<td class="h">' . $fh($tot) . '</td></tr>';
-            $L = array_merge(...array_values($groupes));
-            $entete = '<h1>Planning de l’équipe</h1><p class="pl-t">' . $e($magasin . ' · ' . $titreSem) . '</p>';
-            $pages[] = '<div class="pl-page">' . $entete . ($dep !== '' ? '<p class="pl-t">' . $e((string) $dep) . ' <span>· ' . count($L) . ' personne' . (count($L) > 1 ? 's' : '') . '</span></p>' : '')
-                . '<table class="pl">' . $th . $rows . '</table></div>';
+            $pages[] = '<div class="pl-page">' . $entete . ($dep === '' ? $rows
+                : $table('<tr class="dep"><th colspan="' . (count($dates) + 2) . '"><div class="pl-dep"><span>' . $n . ' personne' . ($n > 1 ? 's' : '') . ' · ' . $fh($tot) . '</span>' . $e((string) $dep) . '</div></th></tr>'
+                    . '<tr><th>Employé</th>' . $th . '<th class="h">Heures</th></tr>', $rows)) . '</div>';
         }
     }
     return implode('', $pages);

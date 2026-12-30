@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace App\User\Services\ShopDashboard;
 
 use App\User\Core\ApiClient;
+use App\User\Models\EmployeeModel;
 use App\User\Services\B2B\BelgianCompanyRegister;
 use LogicException;
 
@@ -31,8 +32,8 @@ final class ShopDashboard
     {
         foreach (['gateway', 'common', 'order_state', 'offices', 'orders', 'preparation', 'deliveries', 'production',
             'till', 'invoices', 'royalties', 'reports', 'report_files', 'documents', 'costs', 'cost_screen', 'products',
-            'purchases', 'complaint_rules', 'complaints', 'competitors', 'competition', 'competition_photos', 'campaigns', 'webshop', 'support', 'settings',
-            'staff', 'team', 'team_record', 'team_data', 'attendance', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
+            'purchases', 'complaint_rules', 'complaints', 'competitors', 'competition', 'competition_photos', 'campaigns', 'webshop', 'support', 'settings', 'email_footer',
+            'staff', 'team', 'team_record', 'team_data', 'attendance', 'person_report', 'person_report_pdf', 'week_assistant', 'client_cleanup', 'offers', 'offers_data', 'offer_pdf', 'offer_sheet', 'receipt', 'files',
             'readings', 'monthly_readings', 'sales_rules', 'idle', 'analysis', 'day_figures', 'period_figures', 'period_comparison', 'production_needs', 'channel_figures', 'figures', 'tasks', 'briefing_rules', 'briefing', 'loyalty', 'promotions', 'promotion_sales', 'marketing', 'mail_protocol', 'mail_sorting', 'mailbox', 'mail_sending'] as $module) {
             require_once __DIR__ . '/' . $module . '.php';
         }
@@ -57,7 +58,7 @@ final class ShopDashboard
         foreach ([pcoRoute(...), livRoute(...), prpRoute(...), ptfRoute(...), self::offices(...), self::documents(...),
             caiRoute(...), facRoute(...), costRoute(...), redRoute(...), rptRoute(...),
             pdtRoute(...), achRoute(...), rcRoute(...), cnqRoute(...), cpgRoute(...), btqRoute(...), astRoute(...),
-            rglRoute(...), pstRoute(...), eqfRoute(...), ptgRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...), mailRoute(...)] as $module) {
+            rglRoute(...), pstRoute(...), eqfRoute(...), ptgRoute(...), personReportRoute(...), self::team(...), offerRoute(...), figureRoute(...), dayFollowRoute(...), clientValueRoute(...), marketingRoute(...), mailRoute(...)] as $module) {
             $answer = $module($method, $path);
             if ($answer !== null) return $answer;
         }
@@ -70,6 +71,12 @@ final class ShopDashboard
     {
         [$ticket] = caiTicketBrut(self::$shop, $id);
         if ($ticket !== null) sendReceiptSheet(self::$shop, $ticket, $lang);
+    }
+
+    /** The yearly report of a person as a PDF; returns the error when it cannot be written. */
+    public static function sendPersonReport(EmployeeModel $employee, int $year, string $lang): array
+    {
+        return sendPersonReport(self::$shop, $employee, $year, $lang);
     }
 
     /** Each of these sends its file and ends the request, or answers with the error to show. */

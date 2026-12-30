@@ -60,24 +60,14 @@ function eqpOptions(int $shop): array
 function eqpGetParallele(array $paths, int $parallel = 6): array { return tfaParallele($paths); }
 function eqpBonMagasin(int $shop, string $what): ?array { return btqBonMagasin($shop, $what); }
 
-/** GET /dashboard/equipe/personne/ventes: the sales of a person over the last four full weeks, next to the team's. */
-function ep_equipe_personne_ventes(): array
+/**
+ * The sales of each day by person: day => [person => tickets, takings]; a day TF Buddy did not give is left out.
+ * It names the seller without a number: the name shown at the till is the link.
+ */
+function sellerSales(int $shop, array $days, array $team): array
 {
-    $shop = eqpShop(); $id = eqfId();
-    if ($shop <= 0 || $id <= 0) { return eqpErreur(400, 'magasin et personne attendus'); }
-    $team = eqpLire($shop, ['emp'])['emp'];
-    if ($team === null) { return eqpErreur(502, 'TF Buddy ne rend pas l’équipe du magasin'); }
-    $person = null; $ids = [];
-    foreach ($team as $e) {
-        if ((int) ($e['id_shop'] ?? 0) !== $shop) { continue; }
-        if ((int) $e['id'] === $id) { $person = $e; }
-        $ids[trim((string) ($e['display_name'] ?? ''))] = (int) $e['id'];
-    }
-    if ($person === null) { return eqpErreur(404, 'cette personne n’est pas de l’équipe du magasin', ['motif' => 'employe_inconnu']); }
-    $weeks = eqfSemaines(date('Y-m-d'), 4);
-    $days = [];
-    foreach ($weeks as $monday) { for ($k = 0; $k < 7; $k++) { $days[] = date('Y-m-d', strtotime($monday . ' +' . $k . ' days')); } }
-    // TF Buddy names the seller of a day without a number: the name shown at the till is the link.
+    $ids = [];
+    foreach ($team as $e) { if ((int) ($e['id_shop'] ?? 0) === $shop) { $ids[trim((string) ($e['display_name'] ?? ''))] = (int) $e['id']; } }
     $sales = dailyValues('seller_sales', $shop, $days, static fn (string $d): string => '/shops/' . $shop . '/statistics/sales/employees/' . $d,
         static function (array $r): array {
             $out = [];
@@ -92,6 +82,23 @@ function ep_equipe_personne_ventes(): array
         $byId[$day] = [];
         foreach ($sellers as $name => $x) { if (isset($ids[$name])) { $byId[$day][$ids[$name]] = $x; } }
     }
+    return $byId;
+}
+
+/** GET /dashboard/equipe/personne/ventes: the sales of a person over the last four full weeks, next to the team's. */
+function ep_equipe_personne_ventes(): array
+{
+    $shop = eqpShop(); $id = eqfId();
+    if ($shop <= 0 || $id <= 0) { return eqpErreur(400, 'magasin et personne attendus'); }
+    $team = eqpLire($shop, ['emp'])['emp'];
+    if ($team === null) { return eqpErreur(502, 'TF Buddy ne rend pas l’équipe du magasin'); }
+    $person = null;
+    foreach ($team as $e) { if ((int) ($e['id_shop'] ?? 0) === $shop && (int) $e['id'] === $id) { $person = $e; } }
+    if ($person === null) { return eqpErreur(404, 'cette personne n’est pas de l’équipe du magasin', ['motif' => 'employe_inconnu']); }
+    $weeks = eqfSemaines(date('Y-m-d'), 4);
+    $days = [];
+    foreach ($weeks as $monday) { for ($k = 0; $k < 7; $k++) { $days[] = date('Y-m-d', strtotime($monday . ' +' . $k . ' days')); } }
+    $byId = sellerSales($shop, $days, $team);
     return ['personne' => eqpPersonne($person)['nom']] + eqfVentesAgreger($id, $weeks, $byId, [])
         + ['cibles' => ['panier' => 13.0, 'pieces' => 3.6]];
 }
@@ -106,8 +113,7 @@ function ep_equipe_planning_pdf(): array
     $planning = eqpPlanningDonnees($shop, $from, $days);
     if (isset($planning['error'])) { return $planning; }
     $m = dmMagasin($shop);
-    $html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning</title><style>' . dmCss() . eqpPdfCss()
-        . '</style></head><body>' . eqpPlanningPdfHtml($planning, $by, dmCourt($m)) . '</body></html>';
+    $html = eqpPlanningDocument($planning, $by, dmCourt($m), eqpAppUrl(ROOT));
     dmSortie($html, dmFichier('Planning', dmCourt($m), $from), dmPied($m, 'Planning de l’équipe', 'fr'), 'fr', true);
 }
 

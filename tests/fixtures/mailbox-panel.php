@@ -1,6 +1,6 @@
 <?php
 /**
- * The Panel for tests/browser/mailbox.cjs: real routes, controllers, views and mailbox code; TF Buddy's answers are examples.
+ * The Panel for tests/browser/mailbox.cjs and email-footer.cjs: real routes, controllers, views and mailbox code; TF Buddy's answers are examples.
  * Started with: php -S 127.0.0.1:<port> -t public tests/fixtures/mailbox-panel.php, and only for this machine.
  */
 if (PHP_SAPI !== 'cli-server' || !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true)) { http_response_code(404); exit; }
@@ -33,7 +33,11 @@ final class ExampleApi extends App\User\Core\ApiClient
         unset($o);
         $invoice = ['id' => 12, 'id_shop' => 3, 'invoice_number' => 'HA-2026-12', 'invoice_value' => 48, 'consignee_name' => 'Voisin SRL', 'consignee_tax_number' => 'BE0123456789', 'is_b2b_client' => 1, 'invoiced_date' => date('Y') . '-01-02'];
         $answer = match (true) {
-            $endpoint === '/shops/3' => ['id' => 3, 'name' => 'Atelier by Max - Halle', 'email' => 'halle@example.be'],
+            $endpoint === '/shops/3' => ['id' => 3, 'name' => 'Atelier by Max - Halle', 'email' => 'halle@example.be', 'street' => 'rue du Four', 'street_num' => '1', 'zip' => '1500', 'city' => 'Halle', 'phone' => '02.123.45.67',
+                'opening_hour' => 7, 'closing_hour' => 19, 'billing_name' => 'SRL EXEMPLE', 'full_tax_number' => 'BE0123456789'],
+            str_starts_with($endpoint, '/employees/7?') => ['id' => 7, 'id_shop' => 3, 'name' => 'Julie', 'surname' => 'Martin', 'positions' => [['name' => 'Responsable du magasin']]],
+            str_starts_with($endpoint, '/shops/3/products/available?') => array_map(static fn (array $p): array => ['id' => $p[0], 'name' => $p[str_ends_with($endpoint, 'nl') ? 2 : 1], 'category_name' => $p[3], 'portion_price_gross' => $p[4], 'office_delivery' => $p[5],
+                'webshop' => ['webshop_image' => ['url' => 'https://pub-' . str_repeat('0', 32) . '.r2.dev/webshop/products/' . $p[0] . '/a.webp']]], [[41, 'Galette Frangipane', 'Frangipanetaart', 'Galettes', '24.90', 0], [42, 'Plateau mini sandwiches', 'Schotel mini broodjes', 'Plateaux', '70.00', 1]]),
             $endpoint === '/panel/shops/3/webshop-mail-settings' => ['enabled' => 1, 'configured' => true, 'from_email' => 'halle@example.be', 'updated_at' => '2026-12-01'],
             str_starts_with($endpoint, '/shops/3/offers?') => array_values($offers),
             preg_match('~^/offers/(\d+)\?~', $endpoint, $m) === 1 => $offers[(int) $m[1]] ?? null,

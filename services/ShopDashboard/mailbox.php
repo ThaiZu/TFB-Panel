@@ -167,7 +167,7 @@ function bmEtat(int $shop, int $employee): array
 {
     $printed = printedShop($shop);
     $c = bmCompte($shop, $employee);
-    $out = ['ouverte' => $c !== null, 'adresse' => $c['adresse'] ?? ($printed['email'] ?? ''), 'nom' => bmNomMagasin($printed), 'dossiers' => []];
+    $out = ['ouverte' => $c !== null, 'adresse' => $c['adresse'] ?? ($printed['email'] ?? ''), 'nom' => bmNomMagasin($printed), 'pied' => pdeInMailbox($shop), 'dossiers' => []];
     if ($c === null) { return $out; }
     try {
         $s = bmImap($c);

@@ -8,6 +8,8 @@
   const fQ = n => n == null ? '—' : (Math.abs(n - Math.round(n)) < 0.005 ? nf(Math.round(n)) : nf(n, 2));
   const fD = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
   const fDA = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '—';
+  /** Le jour et l'heure, « 12/12 - 12:20 » ; l'année seulement quand ce n'est pas celle-ci. */
+  const fDH = s => !s ? '—' : (s.slice(0, 4) === String(new Date().getFullYear()) ? fD(s) : fDA(s)) + (s.length >= 16 ? ' - ' + s.slice(11, 16) : '');
   const fH = s => s && s.length >= 16 ? s.slice(11, 16).replace(':', ' h ') : '';
   const pl = (n, un, plusieurs) => n > 1 ? plusieurs : un;
   const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -541,18 +543,20 @@
     const S6 = st.D[cleConso()], avis = [D.enRouteLu ? '' : '<span class="ach-att">Les commandes en route n’ont pas pu être lues : elles ne sont pas déduites.</span>',
       min || (S6 && S6.ok) ? '' : '<span class="ach-att">Les 6 dernières semaines n’ont pas pu être lues : la réserve vient des ventes prévues.</span>',
       min && D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : ''].filter(Boolean);
-    const choix = `<div class="ach-outils ach-choix"><span class="ach-aide">Commander selon</span><div class="seg ach-vues" role="group" aria-label="Commander selon">${[['calcul', 'Calcul'], ['minimum', 'Stock minimum']].map(([k, l]) => `<button type="button" class="${n.mode === k ? 'is-on' : ''}" data-act="nv-mode" data-v="${k}" aria-pressed="${n.mode === k}">${l}</button>`).join('')}</div>
+    // Le mode automatique attend le stock lu par RFID et le paiement Stripe automatique : visible et grisé, rien ne se calcule encore.
+    const choix = `<div class="ach-outils ach-choix"><span class="ach-aide">Commander selon</span><div class="seg ach-vues" role="group" aria-label="Commander selon">${[['calcul', 'Calcul'], ['minimum', 'Stock minimum']].map(([k, l]) => `<button type="button" class="${n.mode === k ? 'is-on' : ''}" data-act="nv-mode" data-v="${k}" aria-pressed="${n.mode === k}">${l}</button>`).join('')}<button type="button" class="sd-soon" data-act="nv-mode" data-v="auto" aria-pressed="false" disabled>Automatique <small>en construction</small></button><span class="sd-info"><button type="button" aria-label="Comment fonctionne le mode automatique" aria-describedby="ach-auto-aide">${SVG('M12 10.5v8M12 5.5v.01')}</button><span class="sd-bulle" role="tooltip" id="ach-auto-aide"><strong>Mode automatique</strong>TF Buddy prépare la commande seul : stock minimum + commandes clients, pour le nombre de livraisons prévues.<b>Il faut</b><span>${SVG('M5 21V3M19 21V3M9 9a5 5 0 0 1 6 0M10.5 12.5a2.5 2.5 0 0 1 3 0')}Portique RFID installé</span><span>${SVG('M3 6h18v12H3zM3 10h18M7 15h3')}Stripe connecté</span></span></span></div>
+      <label class="field sd-soon">Livraisons prévues <input type="number" value="2" class="ach-court" disabled></label>
       <button type="button" class="btn btn--sm" data-act="minimums"${L.length ? '' : ' disabled'}>Calculer les minimums</button></div>`;
     const outils = L.length ? `<div class="ach-outils"><button type="button" class="pcl-sw" role="switch" aria-checked="${toutVu}" data-act="nv-tout"${cachables || toutVu ? '' : ' disabled'}><i aria-hidden="true"></i>Tout montrer</button>${cats.length > 1 ? `<select class="input ach-sel" data-champ="nvCat" aria-label="Catégorie"><option value="">Toutes les catégories</option>${cats.map(k => `<option value="${esc(k)}"${k === n.cat ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>` : ''}
       <button type="button" class="btn btn--sm" data-act="${remettre ? 'nv-propose' : 'nv-zero'}"${aZero && !remettre ? ' disabled' : ''}>${remettre ? 'Remettre les quantités proposées' : n.cat ? 'Mettre la catégorie à 0' : 'Tout mettre à 0'}</button></div>` : '';
-    const route = L.some(l => l.enRoute > 0), cols = 9 + (min ? 0 : 1) + (route ? 1 : 0);
+    const route = L.some(l => l.enRoute > 0), cols = 10 + (min ? 0 : 1) + (route ? 1 : 0);
     const q = x => x ? fQ(x) : '<span class="ach-faible">0</span>';
     const ligne = l => {
       const k = nvColis(l), v = k * (l.prixColis || 0);
       // Le fournisseur au stock limité : pas plus de colis qu'il n'en a ; un produit qu'il ne propose plus : en ocre (comme le panel, averti).
       return `<tr${l.ecarte ? ' class="ach-faux"' : ''}><td>${esc(l.nom)}${l.plafond != null ? `<span class="sub">${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</span>` : ''}${l.actif === false ? '<span class="sub ach-att">le fournisseur ne le propose plus</span>' : ''}</td>
         <td class="num">${l.ecarte ? '<span class="ach-ko">à corriger</span>' : q(l.base)}</td><td class="num">${q(l.clients)}</td>${min ? '' : `<td class="num">${q(l.reserve)}</td>`}<td class="num ach-res-col">${q(l.total)}</td>
-        <td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td>${route ? `<td class="num">${q(l.enRoute)}</td>` : ''}<td class="num ach-res-col">${l.ecarte ? '<span class="ach-faible">écarté</span>' : q(l.manque)}</td>
+        <td class="num${l.stock <= 0 ? ' ach-ko' : ''}">${fQ(l.stock)} <span class="ach-u">${esc(l.unite)}</span></td><td class="num ach-maj">${fDH(l.modif)}</td>${route ? `<td class="num">${q(l.enRoute)}</td>` : ''}<td class="num ach-res-col">${l.ecarte ? '<span class="ach-faible">écarté</span>' : q(l.manque)}</td>
         <td class="num"><span class="ach-colis">${stepper('colis', l.id, k, l.plafond)}<span class="ach-u">${l.sansColis ? 'à l’unité' : 'de ' + fQ(l.colis)}</span></span></td><td class="num">${fE(l.prixColis)}</td><td class="num">${k ? fE(v) : '<span class="ach-faible">—</span>'}</td></tr>`;
     };
     // La liste et les photos : une catégorie, puis ses matières (L est rangé par catégorie, puis par nom).
@@ -571,7 +575,7 @@
     const tuiles = () => groupes.map(section).join('') + carte(`<table><tbody>${totaux}</tbody></table>`);
     return tete(choixVue()) + barre + dem
       + `<div class="ach-nv-tete">${choix}${outils}</div>` + (avis.length ? resume(avis.join(' ')) : '')
-      + (groupes.length ? nvVue() === 'cards' ? tuiles() : carte(`<table><thead><tr><th>Matière</th><th class="num">${min ? 'Stock minimum' : 'Ventes prévues'}</th>${signe('+', 'Commandes clients')}${min ? '' : signe('+', 'Stock min. calculé')}${signe('=', 'Besoin total', 1)}${signe('−', 'En stock')}${route ? signe('−', 'En route') : ''}${signe('=', 'À commander', 1)}<th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${corps}${totaux}</tbody></table>`)
+      + (groupes.length ? nvVue() === 'cards' ? tuiles() : carte(`<table><thead><tr><th>Matière</th><th class="num">${min ? 'Stock minimum' : 'Ventes prévues'}</th>${signe('+', 'Commandes clients')}${min ? '' : signe('+', 'Stock min. calculé')}${signe('=', 'Besoin total', 1)}${signe('−', 'En stock')}<th class="num ach-maj">Mis à jour</th>${route ? signe('−', 'En route') : ''}${signe('=', 'À commander', 1)}<th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${corps}${totaux}</tbody></table>`)
         : attente(n.cat ? 'Rien de proposé dans cette catégorie.' : min ? 'Rien à commander : aucun stock sous son minimum. Un minimum se fixe avec « Calculer les minimums ».' : 'Rien à commander chez ce fournisseur pour cette période.'))
       + (sousMin ? `<div class="ach-msg ach-ko">Sous le minimum de commande de ${esc(nomFour(n.f))} (${fE(c.minimum, 0)}) : il manque ${fE(c.minimum - tot)}. Complétez la commande, ou gardez-la en demande d’achat.</div>` : '')
       + sansMagasin('commander')
@@ -1297,6 +1301,7 @@
   }
   // Échap ferme la fenêtre ouverte, où que soit le focus, sauf pendant un envoi (comme commandes.js ; écouté une fois, sur le
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && document.activeElement?.matches('#sd .sd-info button')) { document.activeElement.blur(); }
     if (ev.key === 'Escape' && st.mo && !st.mo.busy && st.el && document.body.contains(st.el)) { st.mo = null; rendre(); }
   });
   /** Le lecteur de codes-barres tape le code puis Entrée : chaque Entrée ajoute un colis. */

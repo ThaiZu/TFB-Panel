@@ -7,7 +7,7 @@ $container->set(\App\User\Core\ApiClient::class,$client);
 $controller=$container->get(\App\User\Controllers\Employee\TeamManagementController::class);
 if (!$controller instanceof \App\User\Controllers\Controller) throw new RuntimeException('Real controller must resolve with cached classmap');
 $dispatcher=FastRoute\simpleDispatcher(require __DIR__.'/../../core/Routes/routes.php');
-foreach ([['GET','/team/manage','index'],['PUT','/ajax/team/employees/10/workstations','assign'],['GET','/employees','overview'],['GET','/employees/schedule','show'],['PATCH','/ajax/employees/schedule/10','ajaxUpdate']] as [$verb,$url,$method]) {
+foreach ([['GET','/team/manage','index'],['PUT','/ajax/team/employees/10/workstations','assign'],['GET','/employees','overview'],['GET','/ajax/employees/sections','sections'],['GET','/employees/schedule','show'],['PATCH','/ajax/employees/schedule/10','ajaxUpdate']] as [$verb,$url,$method]) {
     $match=$dispatcher->dispatch($verb,$url);
     if ($match[0]!==FastRoute\Dispatcher::FOUND || $match[1]['method']!==$method) throw new RuntimeException('Missing route '.$url);
 }

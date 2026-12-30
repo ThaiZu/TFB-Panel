@@ -725,17 +725,30 @@ function bmTexteHtml(string $t, int $depth = 0): string
 
 /**
  * An e-mail ready to leave: [raw message, Message-ID]. $from, $to, $cc: addresses [{nom, adresse}]; $pieces: [{nom, type,
- * contenu}]; $answer: [messageId, references] of the e-mail answered.
+ * contenu}]; $answer: [messageId, references] of the e-mail answered; $foot: {html, texte, style, suite, images: [{cid, type, contenu}]},
+ * what stands under the text, « suite » being the quotation that follows it.
  */
-function bmComposer(array $from, array $to, array $cc, string $subject, string $text, array $pieces = [], ?array $answer = null): array
+function bmComposer(array $from, array $to, array $cc, string $subject, string $text, array $pieces = [], ?array $answer = null, ?array $foot = null): array
 {
     $mid = '<' . bin2hex(random_bytes(12)) . '.' . time() . '@' . (substr((string) strrchr($from['adresse'], '@'), 1) ?: 'atelierby.be') . '>';
-    $html = '<!doctype html><html><body style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#1c1a17">' . bmTexteHtml($text) . '</body></html>';
+    $after = (string) ($foot['suite'] ?? '');
+    $html = '<!doctype html><html>' . (($foot['style'] ?? '') !== '' ? '<head><meta name="viewport" content="width=device-width"><style>' . $foot['style'] . '</style></head>' : '')
+        . '<body style="font-family:Helvetica,Arial,sans-serif;font-size:14px;line-height:1.55;color:#1c1a17">' . bmTexteHtml($text) . ($foot['html'] ?? '') . ($after !== '' ? '<br>' . bmTexteHtml($after) : '') . '</body></html>';
+    if ($foot !== null) { $text = implode("\n\n", array_filter([$text, $foot['texte'], $after], static fn (string $v): bool => $v !== '')); }
     $encoded = static fn (string $v): string => chunk_split(base64_encode($v), 76, "\r\n");
     $alt = 'alt' . bin2hex(random_bytes(8));
+    $page = "Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $encoded($html);
+    if (!empty($foot['images'])) {   // the pictures travel with the page that shows them, and are no attachments (RFC 2387): without a file name, no mailbox lists them as such
+        $rel = 'rel' . bin2hex(random_bytes(8));
+        $page = 'Content-Type: multipart/related; type="text/html"; boundary="' . $rel . "\"\r\n\r\n--" . $rel . "\r\n" . $page;
+        foreach ($foot['images'] as $i) {
+            $page .= '--' . $rel . "\r\nContent-Type: " . $i['type'] . "\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <" . $i['cid'] . ">\r\nContent-Disposition: inline\r\n\r\n" . $encoded($i['contenu']);
+        }
+        $page .= '--' . $rel . "--\r\n";
+    }
     $content = 'Content-Type: multipart/alternative; boundary="' . $alt . "\"\r\n\r\n"
         . '--' . $alt . "\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $encoded((string) preg_replace("/\r?\n/", "\r\n", $text))
-        . '--' . $alt . "\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . $encoded($html)
+        . '--' . $alt . "\r\n" . $page
         . '--' . $alt . "--\r\n";
     // Only what looks like message numbers is taken from the e-mail answered; the oldest ones give way in a long thread.
     $numbers = static function (string $v): array { preg_match_all('/<[\x21-\x3B\x3D\x3F-\x7E]{1,250}>/', $v, $m); return $m[0]; };
