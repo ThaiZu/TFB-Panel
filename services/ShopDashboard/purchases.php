@@ -626,7 +626,8 @@ function achComplement(array $s): array
     return ['id' => (int) ($s['id'] ?? 0), 'cle' => (string) ($s['reference'] ?? $s['order_key'] ?? ''), 'fournisseur' => trim((string) ($s['supplier_name'] ?? '')),
         'le' => substr((string) ($s['order_date'] ?? $s['created_at'] ?? ''), 0, 10), 'attendue' => substr((string) ($s['expected_date'] ?? ''), 0, 10),
         'statut' => strtoupper((string) ($s['status'] ?? '')), 'idShop' => (int) ($s['id_shop'] ?? 0),
-        'lignes' => array_map(static fn ($p) => ['nom' => achTxt($p['name'] ?? '', 120), 'sku' => achTxt($p['sku'] ?? '', 60), 'qte' => achNombre($p['quantity'] ?? null)], $P),
+        'lignes' => array_map(static fn ($p) => ['nom' => achTxt(($p['name'] ?? '') ?: ($p['material_name'] ?? '') ?: ($p['product_name'] ?? ''), 120),
+            'sku' => achTxt(($p['sku'] ?? '') ?: ($p['supplier_sku'] ?? ''), 60), 'qte' => achNombre($p['quantity'] ?? $p['pack_quantity'] ?? null)], $P),
         'valeur' => round(array_sum(array_map(static fn ($p) => (float) ($p['pack_quantity'] ?? 0) * (float) ($p['pack_price_net'] ?? 0), $P)), 2)];
 }
 
