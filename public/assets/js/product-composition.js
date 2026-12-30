@@ -19,6 +19,9 @@
         node.className = 'alert mt-2 mb-0 alert-' + kind;
         node.textContent = message;
         node.hidden = !message;
+        if (message && kind !== 'info' && panel.open) {
+            node.scrollIntoView({ block: 'nearest' });
+        }
     }
 
     function filterChoices() {
@@ -127,6 +130,7 @@
             submit.disabled = false;
             restore();
             if (payload) notice(messages.saved, 'success');
+            else notice();
         } catch {
             notice(messages.failed);
             reload.hidden = !!saved && !submit.disabled;
@@ -189,7 +193,7 @@
         if (enabled && list.querySelector('[data-unavailable]:not([hidden])')) return notice(messages.invalid);
         if (enabled && capacity < fields.min_pieces.valueAsNumber) {
             notice(messages.insufficient);
-            search.focus();
+            search.focus({ preventScroll: true });
             return;
         }
         request({
@@ -202,7 +206,7 @@
                 const limit = row.querySelector('[data-limit]');
                 return {
                     id_product: Number(row.dataset.item),
-                    price_delta: row.querySelector('[data-delta]').valueAsNumber.toFixed(2),
+                    price_delta: Number(row.querySelector('[data-delta]').value.replace(',', '.')).toFixed(2),
                     max_quantity: limit.value ? limit.valueAsNumber : null
                 };
             })

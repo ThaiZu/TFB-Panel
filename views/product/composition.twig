@@ -56,7 +56,7 @@
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">{{ labels.extra }} ({{ currency_symbol }})</label>
-                    <input class="form-control" type="number" step="0.01" min="0" max="999.99" required data-delta>
+                    <input class="form-control" type="text" inputmode="decimal" pattern="[0-9]{1,3}([.,][0-9]{1,2})?" required data-delta>
                 </div>
                 <div class="col-6 col-lg-2">
                     <label class="form-label">{{ labels.limit }}</label>

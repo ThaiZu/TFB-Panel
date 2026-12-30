@@ -65,7 +65,15 @@ async function scenario(browser, width) {
     assert.match(await q('[data-notice]').innerText(),/minimum/);
     assert.equal(writes,0);
     await q('[data-add]').click();
-    await q('[data-delta]').last().fill('0.50');
+    const delta = q('[data-delta]').last();
+    await delta.fill('');
+    await delta.pressSequentially('0,50');
+    assert.equal((await delta.inputValue()).replace(',', '.'), '0.50');
+    for (const invalid of ['-1', '1000', '0.555', '1,5.0', '1e2']) {
+      await delta.fill(invalid);
+      assert.equal(await delta.evaluate(el => el.checkValidity()), false);
+    }
+    await delta.fill('0,50');
     await q('[data-up]').last().click();
     assert.equal(await q('[data-item]').first().getAttribute('data-item'),'2');
     assert(await q('[data-add]').isDisabled());
