@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Tarifs — Indexation des prix</title>
+<style>
+:root{
+  --p:#8d1d2c; --ph:#6f1622; --bg:#faf7f2; --surf:#fff; --soft:#fbf9f5;
+  --bd:#e6e0d8; --tx:#1c1a17; --mut:#6b645c; --ok:#3f7a52; --warn:#7a5207; --dng:#b3261e;
+  --r:8px; --rc:12px; --row:rgba(34,34,34,.06);
+}
+*{box-sizing:border-box}
+body{margin:0;background:#efeae3;color:var(--tx);font:13px/1.6 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+.page{padding:28px 32px 64px}
+.doc-h{display:flex;align-items:baseline;gap:14px;margin:0 0 4px}
+.doc-h h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+.doc-h span{font-size:12px;color:var(--mut)}
+.doc-sub{font-size:12px;color:var(--mut);margin:0 0 22px}
+
+/* ---------- comparaison avant / après ---------- */
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.cap{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);margin:0 0 8px}
+.frame{border:1px solid var(--bd);border-radius:var(--rc);overflow:hidden;background:var(--surf);height:516px}
+.shot{width:1920px;height:1080px;transform:scale(.4771);transform-origin:top left;background:var(--bg);position:relative;font-size:13px}
+
+/* ---------- écran Tarifs (réplique) ---------- */
+.sc-top{display:flex;align-items:center;justify-content:space-between;padding:14px 24px;background:var(--surf);border-bottom:1px solid var(--bd)}
+.sc-top h2{margin:2px 0 0;font-size:26px;font-weight:400}
+.sc-top .crumb{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.sc-top .tools{display:flex;gap:8px}
+.btn{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:8px 15px;border-radius:var(--r);border:1px solid var(--bd);background:var(--surf);color:var(--tx);font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#cfc6ba}
+.btn-p{background:var(--p);border-color:var(--p);color:#fff}
+.btn-p:hover{background:var(--ph);border-color:var(--ph)}
+.btn-ghost{border-color:transparent;background:transparent;color:var(--mut)}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.sc-alert{margin:16px 24px 0;padding:12px 16px;border:1px solid #e8c9a0;background:#fbefe0;color:var(--warn);border-radius:var(--r);font-size:13px}
+.sc-tabs{display:flex;gap:18px;padding:16px 24px 0;font-size:13px;color:var(--mut)}
+.sc-tabs b{color:var(--p);font-weight:500;border-bottom:2px solid var(--p);padding-bottom:6px}
+.sc-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 24px 0}
+.sc-body{display:grid;grid-template-columns:200px minmax(0,1fr) 260px;gap:14px;padding:14px 24px}
+.rail{background:var(--surf);border:1px solid var(--bd);border-radius:var(--rc);padding:12px}
+.rail .inp{width:100%;min-height:34px;border:1px solid var(--bd);border-radius:var(--r);padding:6px 10px;color:var(--mut);margin-bottom:10px}
+.rail-i{padding:7px 2px;border-bottom:1px solid var(--row)}
+.rail-i .l{display:flex;justify-content:space-between;font-size:12px}
+.rail-i.on .l{color:var(--p)}
+.rail-i .g{display:flex;gap:2px;margin-top:5px;height:3px}
+.rail-i .g i{flex:1;background:var(--ok);border-radius:1px}
+.rail-i .g i.w{background:var(--warn)}.rail-i .g i.d{background:var(--dng)}.rail-i .g i.n{background:#ece6dd}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.tile-k{background:var(--surf);border:1px solid var(--bd);border-radius:var(--rc);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.tile-k b{font-size:18px;font-weight:600}
+.tile-k span{font-size:12px;color:var(--mut)}
+.lst{background:var(--surf);border:1px solid var(--bd);border-radius:var(--rc);overflow:hidden}
+.lst table{width:100%;border-collapse:collapse}
+.lst th{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:500;text-align:left;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--bd)}
+.lst td{padding:11px 14px;border-bottom:1px solid var(--row);font-size:13px}
+.lst .num{text-align:right;font-variant-numeric:tabular-nums}
+.catrow td{background:var(--soft);font-size:12px;color:var(--mut)}
+.bar{position:relative;height:7px;background:#ece6dd;border-radius:2px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ok);border-radius:2px}
+.bar i.o{background:#b07d1f}
+.bar u{position:absolute;top:-3px;bottom:-3px;width:2px;background:#4a443c}
+.side{background:var(--surf);border:1px solid var(--bd);border-radius:var(--rc);padding:14px}
+.side .big{font-size:30px;font-weight:600;color:#b07d1f;line-height:1.1}
+.side dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;margin:12px 0 0;font-size:12px}
+.side dl>*{padding:6px 0;margin:0;border-bottom:1px solid var(--row)}
+.side dd{text-align:right;font-variant-numeric:tabular-nums}
+.side dt{color:var(--mut)}
+
+/* bouton nouveau mis en évidence dans la maquette */
+.new-mark{position:relative}
+.new-mark::after{content:"";position:absolute;inset:-5px;border:2px solid var(--p);border-radius:12px;pointer-events:none}
+
+/* ---------- panneau d'indexation ---------- */
+.scrim{position:absolute;inset:0;background:rgba(28,26,23,.32)}
+.idx{background:var(--surf);border:1px solid var(--bd);border-radius:var(--rc);width:1200px;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);overflow:hidden}
+.zoomwrap{margin-top:34px}
+.zoomwrap .idx{position:static;transform:none;width:1200px;margin:0 auto;box-shadow:0 6px 18px rgba(28,26,23,.12)}
+.idx-h{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--bd)}
+.idx-h h3{margin:0;font-size:18px;font-weight:500}
+.idx-h p{margin:2px 0 0;font-size:12px;color:var(--mut)}
+.idx-cfg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:18px 20px;background:var(--soft);border-bottom:1px solid var(--bd)}
+.fld{display:flex;flex-direction:column;gap:6px;min-width:0}
+.fld>span{font-size:12px;color:var(--mut)}
+select,input[type=text]{width:100%;min-height:36px;padding:7px 10px;font:inherit;font-size:13px;color:var(--tx);background:var(--surf);border:1px solid var(--bd);border-radius:var(--r);appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,#6b645c 50%),linear-gradient(135deg,#6b645c 50%,transparent 50%);background-position:calc(100% - 15px) 16px,calc(100% - 10px) 16px;background-size:5px 5px,5px 5px;background-repeat:no-repeat;padding-right:32px}
+select:focus,input:focus{outline:none;border-color:var(--p)}
+.step{display:flex;align-items:stretch;border:1px solid var(--bd);border-radius:var(--r);background:var(--surf);overflow:hidden}
+.step button{width:38px;border:0;border-right:1px solid var(--bd);background:var(--surf);color:var(--tx);font-size:15px;cursor:pointer}
+.step button:last-child{border:0;border-left:1px solid var(--bd)}
+.step input{border:0;text-align:center;font-variant-numeric:tabular-nums;font-size:14px;font-weight:600;border-radius:0}
+.idx-sum{display:flex;align-items:center;padding:12px 20px;border-bottom:1px solid var(--bd);font-size:13px}
+.idx-sum div{padding:0 22px;border-right:1px solid var(--bd)}
+.idx-sum div:first-child{padding-left:0}
+.idx-sum div:last-child{border-right:0}
+.idx-sum em{font-style:normal;color:var(--mut);margin-right:7px;font-size:12px}
+.idx-sum b{font-weight:600;font-variant-numeric:tabular-nums}
+.idx-tb{max-height:513px;overflow:auto}
+.idx-tb table{width:100%;border-collapse:collapse;table-layout:fixed}
+.idx-tb th{position:sticky;top:0;z-index:1;background:var(--soft);font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:500;text-align:left;padding:9px 14px;border-bottom:1px solid var(--bd)}
+.idx-tb td{padding:9px 14px;border-bottom:1px solid var(--row);font-size:13px;vertical-align:middle}
+.idx-tb .num{text-align:right;font-variant-numeric:tabular-nums}
+.idx-tb tr.cat td{background:var(--soft);font-size:12px;color:var(--mut)}
+.idx-tb tr.off td:not(.c){opacity:.4}
+.old{color:var(--mut);text-decoration:line-through}
+.newp{display:inline-flex;align-items:center;gap:0}
+.newp input{width:84px;min-height:32px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums;border-radius:var(--r) 0 0 var(--r);border-right:0}
+.newp span{min-height:32px;display:inline-flex;align-items:center;padding:0 9px;border:1px solid var(--bd);border-left:0;border-radius:0 var(--r) var(--r) 0;background:var(--soft);color:var(--mut);font-size:12px}
+.chk{width:16px;height:16px;border:1px solid #b9b0a4;border-radius:4px;background:var(--surf);display:inline-block;position:relative;cursor:pointer;vertical-align:middle}
+.chk.on{background:var(--p);border-color:var(--p)}
+.chk.on::after{content:"";position:absolute;left:4.5px;top:1px;width:4px;height:8px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.up{color:var(--ok)}.dn{color:var(--dng)}.nt{color:var(--mut)}
+.gauge{width:100%;max-width:320px}
+.g-lab{position:relative;height:17px;font-size:11.5px}
+.g-lab b{position:absolute;transform:translateX(-50%);white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;color:var(--p)}
+.g-lab b.up{color:var(--ok)}.g-lab b.dn{color:var(--dng)}
+.g-track{position:relative;height:7px;background:#efeae3;border-radius:2px}
+.g-range{position:absolute;top:0;bottom:0;background:#d8d0c4;border-radius:2px}
+.g-med{position:absolute;top:-2px;bottom:-2px;width:2px;background:#8c8478}
+.g-old{position:absolute;top:-2px;bottom:-2px;width:2px;background:#b9b0a4}
+.g-now{position:absolute;top:-4px;bottom:-4px;width:3px;border-radius:1px;background:var(--p)}
+.g-now.up{background:var(--ok)}.g-now.dn{background:var(--dng)}
+.g-ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--mut);margin-top:3px;font-variant-numeric:tabular-nums}
+.idx-f{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-top:1px solid var(--bd);background:var(--soft)}
+.idx-f .l{font-size:13px}
+.idx-f .l b{font-weight:600}
+.idx-f .r{display:flex;gap:10px}
+@media(max-width:1300px){
+ .cmp{grid-template-columns:minmax(0,1fr)}
+ .zoomwrap .idx{width:100%;max-width:1200px}
+ .idx-cfg{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .idx-sum{flex-wrap:wrap;gap:6px 0}
+ .idx-tb{overflow-x:auto}
+ .idx-tb table{min-width:1100px}
+}
+.notes{max-width:1200px;margin:30px auto 0;font-size:13px;color:var(--mut)}
+.notes h4{color:var(--tx);font-size:13px;font-weight:600;margin:0 0 8px}
+.notes ul{margin:0;padding-left:18px}
+.notes li{margin-bottom:5px}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="doc-h"><h1>Tarifs — indexation des prix</h1><span>Maquette · 1920 × 1080</span></div>
+  <p class="doc-sub">Une action en plus dans la barre d'outils de Tarifs. Tout le reste de l'écran est inchangé.</p>
+
+  <div class="cmp">
+    <figure style="margin:0">
+      <p class="cap">Avant</p>
+      <div class="frame"><div class="shot" id="shotA"></div></div>
+    </figure>
+    <figure style="margin:0">
+      <p class="cap">Après</p>
+      <div class="frame"><div class="shot" id="shotB"></div></div>
+    </figure>
+  </div>
+
+  <div class="zoomwrap">
+    <p class="cap">Le panneau, à l'échelle réelle</p>
+    <div id="zoom"></div>
+  </div>
+
+  <div class="notes">
+    <h4>Règles</h4>
+    <ul>
+      <li>Portée : tout le catalogue, ou une catégorie. La catégorie sélectionnée dans la colonne de gauche est proposée d'office.</li>
+      <li>Arrondi : au supérieur ou à l'inférieur, au pas de 0,50 € ou 0,10 €, calculé sur le prix TTC après indexation.</li>
+      <li>Plafond concurrence : le nouveau prix ne dépasse pas le repère choisi ; les lignes plafonnées sont indiquées.</li>
+      <li>Chaque ligne reste modifiable à la main et peut être décochée ; le total du pied de panneau suit la sélection.</li>
+      <li>Jauge : la plage solide est celle des concurrents, le trait sombre leur médiane, le trait clair le prix actuel, le trait coloré et chiffré le nouveau prix.</li>
+      <li>Validation en une fois : les prix décochés ne bougent pas.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const PRODUCTS=[
+ {cat:"Boissons froides · coefficient 2,15",n:"Fanta Citron",c:.95,p:2.00,lo:2.10,md:2.40,hi:2.60},
+ {n:"Fanta",c:.80,p:2.00,lo:2.10,md:2.30,hi:2.50},
+ {n:"Sprite",c:.78,p:2.00,lo:2.00,md:2.25,hi:2.50},
+ {n:"Cécémel",c:1.10,p:2.90,lo:2.80,md:3.10,hi:3.40},
+ {n:"Coca-Cola",c:.74,p:2.00,lo:2.20,md:2.50,hi:2.90},
+ {n:"IceTea",c:.68,p:2.00,lo:2.10,md:2.40,hi:2.70},
+ {n:"Eau Plate",c:.54,p:2.00,lo:1.80,md:2.00,hi:2.20},
+ {n:"Eau Pétillante",c:.54,p:2.00,lo:1.80,md:2.10,hi:2.30},
+ {cat:"Cookies · coefficient 2,60",n:"Cookie Chocolat",c:.92,p:2.80,lo:2.80,md:3.20,hi:3.60},
+ {n:"Cookie Noisette",c:.98,p:2.80,lo:2.90,md:3.20,hi:3.50},
+ {n:"Cookie Pécan",c:1.05,p:3.20,lo:3.00,md:3.40,hi:3.80},
+ {n:"Cookie Nature",c:.80,p:2.60,lo:2.40,md:2.80,hi:3.10}
+];
+PRODUCTS.forEach((r,i)=>{r.id=i;r.on=true;r.manual=null;});
+const eur=v=>v.toFixed(2).replace(".",",")+" €";
+const pct=v=>Math.round(v*100)+" %";
+
+function applyRound(v,mode){
+ if(mode==="none")return Math.round(v*100)/100;
+ const[dir,step]=mode.split(":");const s=parseFloat(step);
+ const k=v/s, e=1e-9;
+ return (dir==="up"?Math.ceil(k-e):dir==="down"?Math.floor(k+e):Math.round(k))*s;
+}
+function compute(root){
+ const rate=parseFloat(root.querySelector(".rate").value.replace(",","."))||0;
+ const mode=root.querySelector(".round").value;
+ const cap=root.querySelector(".cap-sel").value;
+ const scope=root.querySelector(".scope").value;
+ let n=0,sumOld=0,sumNew=0,capped=0,above=0;
+ PRODUCTS.forEach(r=>{
+   const tr=root.querySelector('[data-r="'+r.id+'"]');
+   if(!tr)return;
+   const inScope = scope==="all" || (r.grp===scope);
+   tr.style.display=inScope?"":"none";
+   if(!inScope)return;
+   let np = r.manual!==null ? r.manual : applyRound(r.p*(1+rate/100),mode);
+   let isCap=false;
+   if(r.manual===null&&cap!=="none"){const lim=cap==="med"?r.md:r.hi;if(np>lim){np=applyRound(lim,mode==="none"?"none":"down:"+mode.split(":")[1]);isCap=true;}}
+   tr.querySelector(".np").value=np.toFixed(2).replace(".",",");
+   const mNew=1-r.c/np, mOld=1-r.c/r.p;
+   tr.querySelector(".mg").innerHTML='<span class="'+(mNew>=mOld?"up":"dn")+'">'+pct(mNew)+'</span>';
+   const pos = np<r.lo?['up','Sous le marché']: np>r.hi?['dn','Au-dessus du marché']:['nt','Dans le marché'];
+   const span=Math.max(r.hi-r.lo,.5), lo=r.lo-span*.35, hi=r.hi+span*.35, w=hi-lo;
+   const at=v=>Math.max(0,Math.min(100,(v-lo)/w*100));
+   const g=tr.querySelector(".gauge");
+   g.querySelector(".g-range").style.left=at(r.lo)+"%";
+   g.querySelector(".g-range").style.width=(at(r.hi)-at(r.lo))+"%";
+   g.querySelector(".g-med").style.left=at(r.md)+"%";
+   g.querySelector(".g-old").style.left=at(r.p)+"%";
+   const now=g.querySelector(".g-now"), lab=g.querySelector(".g-lab b");
+   now.style.left=at(np)+"%"; now.className="g-now "+(pos[0]==="nt"?"":pos[0]);
+   lab.style.left=at(np)+"%"; lab.className=(pos[0]==="nt"?"":pos[0]); lab.textContent=eur(np);
+   tr.querySelector(".pos").className="pos "+pos[0];
+   tr.querySelector(".pos").textContent=pos[1]+(isCap?" · plafonné":"");
+   tr.classList.toggle("off",!r.on);
+   tr.querySelector(".chk").classList.toggle("on",r.on);
+   if(r.on){n++;sumOld+=r.p;sumNew+=np;if(np>r.hi)above++;}
+   if(isCap&&r.on)capped++;
+ });
+ const mo=n?PRODUCTS.filter(r=>r.on&&(scope==="all"||r.grp===scope)).reduce((a,r)=>a+(1-r.c/r.p),0)/n:0;
+ const mn=n?PRODUCTS.filter(r=>r.on&&(scope==="all"||r.grp===scope)).reduce((a,r)=>{
+   const tr=root.querySelector('[data-r="'+r.id+'"]');
+   const np=parseFloat(tr.querySelector(".np").value.replace(",","."));
+   return a+(1-r.c/np);},0)/n:0;
+ root.querySelector(".s-count").textContent=n;
+ root.querySelector(".s-marge").innerHTML=pct(mo)+' <span class="nt">→</span> <span class="up">'+pct(mn)+'</span>';
+ root.querySelector(".s-avg").textContent=n?("+ "+(((sumNew/sumOld)-1)*100).toFixed(1).replace(".",",")+" %"):"—";
+ root.querySelector(".s-above").innerHTML=above?'<span class="dn">'+above+'</span>':'<span class="nt">0</span>';
+ root.querySelector(".f-marge").innerHTML=pct(mo)+' → <b>'+pct(mn)+'</b>';
+ root.querySelector(".f-btn").textContent="Valider "+n+" nouveau"+(n>1?"x":"")+" prix";
+ root.querySelector(".f-btn").disabled=n===0;
+}
+
+function panel(){
+ let grp="";
+ const rows=PRODUCTS.map(r=>{
+  let head="";
+  if(r.cat){grp=r.cat;r.grp=r.cat;head='<tr class="cat"><td colspan="8">'+r.cat+'</td></tr>';}else{r.grp=grp;}
+  return head+'<tr data-r="'+r.id+'">'
+   +'<td class="c"><span class="chk on" data-t="'+r.id+'"></span></td>'
+   +'<td>'+r.n+'</td>'
+   +'<td class="num">'+eur(r.c)+'</td>'
+   +'<td class="num"><span class="old">'+eur(r.p)+'</span></td>'
+   +'<td class="num"><span class="newp"><input class="np" type="text" value=""><span>€</span></span></td>'
+   +'<td class="num mg"></td>'
+   +'<td><div class="gauge"><div class="g-lab"><b></b></div>'
+   +'<div class="g-track"><i class="g-range"></i><u class="g-old"></u><u class="g-med"></u><s class="g-now"></s></div>'
+   +'<div class="g-ends"><span>'+eur(r.lo)+'</span><span>'+eur(r.hi)+'</span></div></div></td>'
+   +'<td><span class="pos"></span></td></tr>';
+ }).join("");
+ const el=document.createElement("div");
+ el.className="idx";
+ el.innerHTML=`
+ <div class="idx-h">
+   <h3>Indexer les prix</h3>
+   <button class="btn btn-ghost">Fermer</button>
+ </div>
+ <div class="idx-cfg">
+   <label class="fld"><span>Portée</span>
+     <select class="scope">
+       <option value="all">Tout le catalogue</option>
+       <option value="Boissons froides · coefficient 2,15">Boissons froides</option>
+       <option value="Cookies · coefficient 2,60">Cookies</option>
+     </select></label>
+   <label class="fld"><span>Indexation</span>
+     <div class="step"><button data-s="-1">−</button><input class="rate" type="text" value="3,0"><button data-s="1">+</button></div></label>
+   <label class="fld"><span>Arrondi</span>
+     <select class="round">
+       <option value="up:0.5">Au supérieur — 0,50 €</option>
+       <option value="up:0.1" selected>Au supérieur — 0,10 €</option>
+       <option value="down:0.5">À l'inférieur — 0,50 €</option>
+       <option value="down:0.1">À l'inférieur — 0,10 €</option>
+       <option value="none">Sans arrondi</option>
+     </select></label>
+   <label class="fld"><span>Plafond concurrence</span>
+     <select class="cap-sel">
+       <option value="none">Aucun</option>
+       <option value="med">Médiane du marché</option>
+       <option value="hi">Prix le plus haut</option>
+     </select></label>
+ </div>
+ <div class="idx-sum">
+   <div><em>Produits</em><b class="s-count"></b></div>
+   <div><em>Hausse moyenne</em><b class="s-avg"></b></div>
+   <div><em>Marge moyenne</em><b class="s-marge"></b></div>
+   <div><em>Au-dessus du marché</em><b class="s-above"></b></div>
+ </div>
+ <div class="idx-tb"><table>
+  <thead><tr><th style="width:44px"></th><th style="width:190px">Produit</th><th class="num" style="width:100px">Coût</th><th class="num" style="width:120px">Prix actuel</th><th class="num" style="width:160px">Nouveau prix</th><th class="num" style="width:90px">Marge</th><th>Concurrents — marché et nouveau prix</th><th style="width:170px">Position</th></tr></thead>
+  <tbody>${rows}</tbody></table></div>
+ <div class="idx-f">
+   <div class="l nt"><span class="f-marge" hidden></span></div>
+   <div class="r"><button class="btn">Annuler</button><button class="btn btn-p f-btn"></button></div>
+ </div>`;
+ el.addEventListener("click",e=>{
+   const t=e.target.closest(".chk");if(t){const r=PRODUCTS[+t.dataset.t];r.on=!r.on;compute(el);}
+   const s=e.target.closest("[data-s]");if(s){const i=el.querySelector(".rate");
+     i.value=(Math.max(0,(parseFloat(i.value.replace(",","."))||0)+ (+s.dataset.s)*0.5)).toFixed(1).replace(".",",");compute(el);}
+ });
+ el.addEventListener("change",e=>{if(e.target.matches("select"))compute(el);});
+ el.addEventListener("input",e=>{
+   if(e.target.matches(".rate")){PRODUCTS.forEach(r=>r.manual=null);compute(el);}
+   if(e.target.matches(".np")){const tr=e.target.closest("tr");PRODUCTS[+tr.dataset.r].manual=parseFloat(e.target.value.replace(",","."))||null;}
+ });
+ setTimeout(()=>compute(el),0);
+ return el;
+}
+
+/* ----- réplique de l'écran Tarifs ----- */
+const CATS=[["Toutes","117",["", "", "",""]],["Anti-Gaspi","1",["w"]],["B.2.B - Cartons","",["n"]],["Biscuiterie","1",["","w"]],["Boissons chaudes","1",["d","",""]],["Boissons froides","1",["d","w","",""]],["Bûches","",["",""]],["Cake","3",["d","",""]],["Chocolaterie","9",["","",""]],["Cookies","5",["","d",""]],["Cougnou","",["w",""]],["Croutes Fruits Frais","",["","" ]],["Dessert","",["",""]],["Entremets - 190Ø","",["w",""]],["Entremets - 4/6 personnes","2",["","" ]],["Entremets - Individuel","7",["","",""]],["Extra - Payant","1",["",""]],["Financier","3",["d","",""]],["Fromages & Salaisons","1",["",""]]];
+const LINES=[
+ ["Fanta Citron","53 %","2,00 €","2,05 €",.53,1,true],
+ ["Fanta","60 %","2,00 €","",.60,0],["Sprite","61 %","2,00 €","",.61,0],
+ ["Cécémel","62 %","2,90 €","",.62,0],["Coca-Cola","63 %","2,00 €","",.63,0],
+ ["Coca-Cola Zero","63 %","2,00 €","",.63,0],["IceTea","66 %","2,00 €","",.66,0],
+ ["IceTea Green","66 %","2,00 €","",.66,0],["IceTea Pétillant","66 %","2,00 €","",.66,0],
+ ["IceTea Pêche","66 %","2,00 €","",.66,0],["IceTea Zero","66 %","2,00 €","",.66,0],
+ ["Eau Plate","73 %","2,00 €","",.73,0],["Eau Pétillante","73 %","2,00 €","",.73,0]];
+
+function screen(withBtn){
+ const rail=CATS.map(c=>'<div class="rail-i'+(c[0]==="Boissons froides"?" on":"")+'"><div class="l"><span>'+c[0]+'</span><span>'+c[1]+'</span></div><div class="g">'+c[2].map(k=>'<i class="'+k+'"></i>').join("")+'</div></div>').join("");
+ const rows=LINES.map(l=>'<tr><td>'+l[0]+'</td><td style="width:52%"><div class="bar"><i class="'+(l[6]?"o":"")+'" style="width:'+(l[4]*88)+'%"></div><u style="left:53%"></u></div></td><td class="num">'+l[1]+'</td><td class="num">'+l[2]+'</td><td class="num" style="color:var(--p)">'+l[3]+'</td></tr>').join("");
+ return `
+ <div class="sc-top">
+   <div><div class="crumb">Atelier by Berlo - Corbais</div><h2>Produits</h2></div>
+   <div class="tools">
+     <input class="btn" style="width:150px" value="30/12/2026" readonly>
+     <button class="btn">Liste des prix…</button>
+     <button class="btn">Allergènes</button>
+     <button class="btn">Recalculer les coûts</button>
+     ${withBtn?'<span class="new-mark"><button class="btn btn-p">Indexer les prix</button></span>':''}
+   </div>
+ </div>
+ <div class="sc-alert">Employés dont le numéro doit être corrigé : 29. Ajoutez l'indicatif du pays pour permettre la connexion à Employee.</div>
+ <div class="sc-tabs"><span>Liste</span><span>Développement</span><b>Tarifs</b><span>En caisse</span><span>Périodes</span><span>Stock</span><span>Pertes</span></div>
+ <div class="sc-body">
+   <div class="rail"><div class="inp">Catégorie ou produit</div>${rail}</div>
+   <div>
+     <div class="tiles">
+       <div class="tile-k"><b style="color:var(--dng)">1</b><span>À corriger</span></div>
+       <div class="tile-k"><b style="color:var(--warn)">1</b><span>Proche de la cible</span></div>
+       <div class="tile-k"><b style="color:var(--ok)">12</b><span>À la cible</span></div>
+       <div class="tile-k"><b class="nt">2</b><span>À compléter</span></div>
+     </div>
+     <div class="lst"><table>
+       <thead><tr><th style="width:230px">Produit</th><th></th><th class="num">Marge</th><th class="num">Prix TTC</th><th class="num">Conseillé</th></tr></thead>
+       <tbody><tr class="catrow"><td colspan="5">Boissons froides · coefficient 2,15 · cible 53 %</td></tr>${rows}</tbody>
+     </table></div>
+   </div>
+   <div class="side">
+     <div style="font-size:11px;color:var(--mut)">Boissons froides · Gamme Standard</div>
+     <div style="font-size:16px;margin:2px 0 8px">Fanta Citron</div>
+     <div class="big">53 %</div>
+     <div style="font-size:12px;color:var(--warn)">Proche de la cible</div>
+     <div class="bar" style="margin:10px 0 0"><i class="o" style="width:46%"></i><u style="left:53%"></u></div>
+     <dl><dt>Coût de la recette</dt><dd>0,95 €</dd><dt>Coefficient</dt><dd>2,11 / 2,15</dd><dt>Concurrents</dt><dd>—</dd><dt>TVA</dt><dd>6 %</dd></dl>
+   </div>
+ </div>`;
+}
+document.getElementById("shotA").innerHTML=screen(false);
+const b=document.getElementById("shotB");
+b.innerHTML=screen(true);
+const scrim=document.createElement("div");scrim.className="scrim";b.appendChild(scrim);
+b.appendChild(panel());
+document.getElementById("zoom").appendChild(panel());
+</script>
+</body>
+</html>
