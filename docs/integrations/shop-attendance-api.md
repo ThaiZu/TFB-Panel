@@ -4,9 +4,9 @@ Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendanc
 
 ## Stan implementacji
 
-Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga migracji `database/migrations/20261230_shop_attendance.sql`. Brak migracji zwraca 503. Dostępność na serwerze należy sprawdzić po wydaniu.
+Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga dwóch migracji, zastosowanych w tej kolejności: `database/migrations/20261230_shop_attendance.sql`, następnie `database/migrations/20261231_attendance_timezone.sql`. Druga dodaje kolumnę `attendance_timezone`, na której opierają się korekty i podgląd w Panelu. Brak migracji zwraca 503. Dostępność na serwerze należy sprawdzić po wydaniu.
 
-Panel używa strefy sklepu z pola `timezone` dla nowych wpisów. Korekty i podgląd stosują `attendance_timezone` z sesji, również po zmianie konfiguracji sklepu. Przy starszym API obowiązuje strefa z nagłówka okresu. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
+Panel używa strefy sklepu z pola `timezone` dla nowych wpisów. Korekty i podgląd stosują `attendance_timezone` z sesji, również po zmianie konfiguracji sklepu. Przy starszym API obowiązuje strefa z nagłówka okresu. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia. Stare odbicia bez `attendance_timezone` czyta się w bieżącej strefie sklepu: wyświetlana godzina może się przesunąć, a starszy wpis trafić do innego dnia pracy, więc dawne zestawienia dzienne i tygodniowe mogą się zmienić; długość sesji pozostaje ta sama. Skryptu odtwarzającego historyczne strefy nie uruchamiamy — decyzja właściciela zapisana w raporcie przekazania z 30 grudnia 2026, zastępująca wcześniejsze zalecenie odtwarzania tych stref.
 
 Gdy godzina lokalna występuje dwa razy, Panel pozwala wybrać pierwsze lub drugie wystąpienie osobno dla wejścia i wyjścia. Przykładowo 25 października 2026 w Brukseli od pierwszej 02:50 do drugiej 02:15 upływa 25 minut. Przy korekcie minut Panel zachowuje wystąpienie oryginalnego wpisu. Przy dodawaniu domyślnie podpowiada drugie wystąpienie, a dla malejącej pary powtórzonych godzin pierwsze wejście i drugie wyjście. Wybór trafia tylko do usługi Panelu, która przekazuje do API czas UTC.
 
@@ -136,7 +136,7 @@ Czas zajęty przy kontroli nachodzenia:
 
 Opisz pięć tras w `docs/openapi.json` na TEST i na produkcji. Produkcja odpowiada już na `/attendance/me`, ale jej Swagger nie zawiera tras `/attendance/*`: uzupełnij go.
 
-Przy okazji sprawdź `GET /shops/{shopId}/schedule`. Swagger podaje „No active auth middleware”, a odpowiedź zawiera nazwiska i telefony. Jeśli to prawda, zabezpiecz trasę tak jak pozostałe trasy sklepu; jeśli nie, popraw opis. Kasa i Panel czytają ją z tokenem.
+`GET /shops/{shopId}/schedule` jest już zabezpieczona: raport przekazania z 30 grudnia 2026 podaje, że odczyty grafiku i listy pracowników do zadań zabezpieczono z zachowaniem dostępu kas POS i aplikacji Kitchen. Panel czyta tę trasę z tokenem sesji, więc zmiana go nie dotyczy. Pozostaje uzupełnić jej opis w `docs/openapi.json` na produkcji.
 
 ## Testy odbioru
 
