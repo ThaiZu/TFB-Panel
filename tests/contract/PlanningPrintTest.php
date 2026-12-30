@@ -30,4 +30,5 @@ $check(str_contains($each, '12:30–18:30<span class="rp">remplace Bernadette</s
 $all = eqpPlanningDocument($planning, 'magasin', 'Test', '');
 $check(substr_count($all, 'class="pl-page"') === 2 && preg_match_all('~<thead><tr class="sec"><th>[^<]+</th><th>lun\. ~', $all) === 4, 'The whole shop: a page per week, each section with its days');
 $check(!str_contains($all, 'pl-qr"') && !str_contains($all, '<script'), 'No empty frame without an address');
+$check(!str_contains($each . $all, 'Par jour'), 'No total per day');
 echo "Printed planning: $checks checks\n";

@@ -501,7 +501,6 @@ function eqpPdfCss(): string
         . '.pl td.h,.pl th.h{text-align:right;white-space:nowrap}.pl td.h{font-weight:500}'
         . ".pl .nm{font-weight:500}.pl .po{display:block;font-size:8.5px;color:$mut}"
         . ".pl .sv{display:block;white-space:nowrap}.pl .vide{color:#B8B2A8}.pl .sv.abs{color:$mut}.pl .sv .rp{display:block;white-space:normal;font-size:8.5px;color:$mut}"
-        . ".pl tr.tot td{background:#F8F4EE;font-size:9.5px;color:$ink;border-bottom:0}"
         // The section: a solid title on its own page, a tinted line with the days in the list of the whole shop. Both repeat when the page runs over.
         . '.pl tr.dep th{padding:0 0 6px;border:0;letter-spacing:0;text-transform:none}'
         . ".pl-dep{background:$ruby;color:#fff;border-radius:8px;padding:9px 16px;font-size:26px;line-height:1.2}.pl-dep span{float:right;font-size:12px;line-height:31px}"
@@ -527,7 +526,7 @@ function eqpPlanningDocument(array $P, string $presentation, string $magasin, st
 
 /**
  * LE PLANNING IMPRIMÉ (pur) : une page par semaine (et par département si demandé) ; une ligne par personne (les
- * actifs, et ceux qui ont un service), une colonne par jour, les heures de la semaine ; la ligne « Par jour ».
+ * actifs, et ceux qui ont un service), une colonne par jour, les heures de la semaine.
  */
 function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, bool $qr = false): string
 {
@@ -572,8 +571,8 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, boo
             $th = '';
             foreach ($dates as $d) { $th .= '<th>' . $jn[(int) date('N', strtotime($d)) - 1] . ' ' . (int) substr($d, 8, 2) . '</th>'; }
             $table = static fn (string $head, string $body) => '<table class="pl"><colgroup><col class="c0">' . str_repeat('<col>', count($dates)) . '<col class="c9"></colgroup>'
-                . ($head !== '' ? '<thead>' . $head . '</thead>' : '') . '<tbody>' . $body . '</tbody></table>';
-            $rows = ''; $parJour = array_fill_keys($dates, [0, 0.0]); $tot = 0.0; $n = 0;
+                . '<thead>' . $head . '</thead><tbody>' . $body . '</tbody></table>';
+            $rows = ''; $tot = 0.0; $n = 0;
             foreach ($groupes as $nomSec => $L) {
                 $rs = ''; $hs = 0.0;
                 foreach ($L as $p) {
@@ -588,7 +587,6 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, boo
                                 continue;
                             }
                             $m = (eqpMinutes($s['a']) - eqpMinutes($s['de'])) / 60; $h += $m;
-                            $parJour[$d][0]++; $parJour[$d][1] += $m;
                             $c .= '<span class="sv">' . $e($s['de']) . '–' . $e($s['a']) . (isset($remplace[(int) $s['id']]) ? '<span class="rp">remplace ' . $e($nomDe[$remplace[(int) $s['id']]] ?? '') . '</span>' : '') . '</span>';
                         }
                         $rs .= '<td>' . ($c !== '' ? $c : '<span class="vide">—</span>') . '</td>';
@@ -599,12 +597,9 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, boo
                 $tot += $hs;
                 $rows .= $dep === '' ? $table('<tr class="sec"><th>' . $e($nomSec) . '</th>' . $th . '<th class="h">' . $fh($hs) . '</th></tr>', $rs) : $rs;
             }
-            $total = '<tr class="tot"><td class="n">Par jour</td>';
-            foreach ($dates as $d) { $total .= '<td>' . ($parJour[$d][0] ? $parJour[$d][0] . ' serv. · ' . $fh($parJour[$d][1]) : '—') . '</td>'; }
-            $total .= '<td class="h">' . $fh($tot) . '</td></tr>';
-            $pages[] = '<div class="pl-page">' . $entete . ($dep === '' ? $rows . $table('', $total)
+            $pages[] = '<div class="pl-page">' . $entete . ($dep === '' ? $rows
                 : $table('<tr class="dep"><th colspan="' . (count($dates) + 2) . '"><div class="pl-dep"><span>' . $n . ' personne' . ($n > 1 ? 's' : '') . ' · ' . $fh($tot) . '</span>' . $e((string) $dep) . '</div></th></tr>'
-                    . '<tr><th>Employé</th>' . $th . '<th class="h">Heures</th></tr>', $rows . $total)) . '</div>';
+                    . '<tr><th>Employé</th>' . $th . '<th class="h">Heures</th></tr>', $rows)) . '</div>';
         }
     }
     return implode('', $pages);
