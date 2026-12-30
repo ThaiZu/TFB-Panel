@@ -131,6 +131,12 @@ foreach ([[2], [['id' => 2]], [['product_id' => 2]], [['id_product' => 2, 'id_pr
     $deals = SD\ep_offer_deals(3);
     $check($deals['promos'][0]['p'] === [2] && array_map(static fn (array $g): array => [$g['achat']['p'], $g['cadeau']['p']], $deals['cadeaux']) === [[[2], [2]], [[2], [2]]] && $deals['autres'] === [], 'Tied to a product: ' . json_encode([$form, $deals]));
 }
+// Le bon à utiliser plus tard : TF Buddy l'annonce dans le côté ou à plat, il ne doit jamais compter comme un cadeau immédiat.
+foreach ([['reward' => ['quantity' => 1, 'type' => 'FREE', 'delivery_mode' => 'VOUCHER']], ['reward_delivery_mode' => 'VOUCHER']] as $forme) {
+    $api->records = [$xy . $end => ['items' => [$forme + ['id' => 9, 'name' => 'Bon', 'status' => 'ACTIVE', 'trigger_quantity' => 2, 'reward_quantity' => 1, 'reward_type' => 'FREE', 'trigger_product_ids' => [2], 'reward_product_ids' => [2]]]]];
+    $deals = SD\ep_offer_deals(3);
+    $check($deals['cadeaux'] === [] && $deals['autres'] === [['nom' => 'Bon', 'non' => 'bon à utiliser plus tard']], 'Le bon est écarté, dit comme ceci : ' . json_encode([$forme, $deals['autres']]));
+}
 $api->records = ['/shops/3/scheduled-product-discounts/active' => ['data' => [['id' => 5, 'name' => 'Quart', 'discount_type' => 'PERCENTAGE_DISCOUNT', 'discount_value' => 20, 'reward_product_ids' => [['id_product' => 2, 'id_product_portion' => 9]]]]]];
 $deals = SD\ep_offer_deals(3); $check($deals['promos'] === [] && $deals['autres'] === [['nom' => 'Quart', 'non' => 'sur des portions']], 'A portion is not the whole product');
 $api->records = []; $check(SD\ep_offer_deals(3)['cadeauxLus'] === false, 'Not allowed: said');

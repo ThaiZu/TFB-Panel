@@ -143,7 +143,7 @@ function offerSide(array $p, string $role): array
     $side = is_array($p[$role] ?? null) ? $p[$role] : [];
     $first = static function (array $L): array { foreach ($L as $x) { if (is_array($x) && $x !== []) { return $x; } } return []; };
     $items = array_filter(array_filter((array) ($p['items'] ?? []), 'is_array'), static fn (array $x): bool => in_array($x['role'] ?? '', [$role, 'trigger_and_reward'], true));
-    return ['quantity' => $side['quantity'] ?? $p[$role . '_quantity'] ?? null, 'quantity_unit' => $side['quantity_unit'] ?? null, 'delivery_mode' => $side['delivery_mode'] ?? null,
+    return ['quantity' => $side['quantity'] ?? $p[$role . '_quantity'] ?? null, 'quantity_unit' => $side['quantity_unit'] ?? null, 'delivery_mode' => $side['delivery_mode'] ?? $p[$role . '_delivery_mode'] ?? null,
         'type' => $side['type'] ?? $p[$role . '_type'] ?? null, 'value' => $side['value'] ?? $p[$role . '_value'] ?? null,
         'product_ids' => $first([$side['product_ids'] ?? null, $side['products'] ?? null, $side['items'] ?? null, $p[$role . '_product_ids'] ?? null, $items]),
         'category_ids' => $first([$side['category_ids'] ?? null, $side['categories'] ?? null, $p[$role . '_category_ids'] ?? null]), 'excluded_product_ids' => $side['excluded_product_ids'] ?? null];
