@@ -28,7 +28,7 @@
   const joursAvant = (j, n) => { const d = new Date(j + 'T12:00:00'); d.setDate(d.getDate() - n); return ymd(d); };
 
   const st = { shop: null, api: '', el: null, onglet: 'tarifs', onOnglet: null, lecture: false, D: {}, err: {}, lit: {}, msg: null, busy: false, mo: null, lang: 'fr',
-    t: { q: '', cat: '', filtre: '', sel: null, vu: null, haut: false, edit: null, date: null, recalc: false }, c: { q: '', filtre: 'non', ouvert: null }, p: { filtre: 'encours', coches: [], q: '', rec: 'toutes' },
+    t: { q: '', cat: '', filtre: '', sel: null, vu: null, haut: false, edit: null, date: null, recalc: false, unite: 'marge' }, c: { q: '', filtre: 'non', ouvert: null }, p: { filtre: 'encours', coches: [], q: '', rec: 'toutes' },
     s: { vue: 'stock', q: '', filtre: 'tous', edit: null, du: null, au: null, sens: 'all', type: '', mq: '', raison: '', produit: null, produitNom: '', pile: [], curseur: '', ouvert: null },
     w: { du: null, au: null, filtre: 'tous', decl: null, q: '', tri: 'valeur', sens: -1 } };
 
@@ -152,13 +152,28 @@
   const tEtatProduit = p => { const E = tArticles(p).map(tEtat); return T_ORDRE.find(e => E.includes(e)); };
   const tJauge = (c, e) => `<span class="pdt-j pdt-j--${e}" aria-hidden="true"><i style="width:${c.plein.toFixed(1)}%"></i><b style="left:${c.cible.toFixed(1)}%"></b></span>`;
   const tPct = v => nf(v, 0).replace('-', '−') + ' %';
+  const margeDe = k => borne((1 - 1 / k) * 100);
+  /** Une catégorie dite comme un panier d'un article de chacun (coût sûr, prix fixé) : son coefficient, celui que ses cibles
+      demandent (Σ coût × cible ÷ Σ coût ; la cible de la catégorie quand elles la partagent) et la marge qui en découle. */
+  function tPanier(L) {
+    let cout = 0, prix = 0, vise = 0;
+    L.forEach(p => tArticles(p).forEach(a => { const o = a.o; if (o.coutEtat === 'complet' && o.cout > 0 && o.prix > 0) { cout += o.cout; prix += o.prix; vise += o.cout * a.p.coefCible; } }));
+    if (!(cout > 0) || !(prix > 0)) { return null; }
+    const k = cts(prix / cout), cible = cts(vise / cout);
+    return { k, cibleK: cible, plein: margeDe(k), cible: margeDe(cible), e: k >= cible ? 'ok' : k >= 0.7 * cible ? 'att' : 'ko' };
+  }
+  /** La même valeur dans l'unité choisie, et la cible dite dans les deux : un coefficient de 2,15 est une marge de 53 %. */
+  const tNb = (k, m) => st.t.unite === 'coef' ? (k == null ? '—' : '×' + nf(k, 2)) : (m == null ? '—' : tPct(m));
+  const tCible = k => st.t.unite === 'coef' ? 'cible ×' + nf(k, 2) + ' = marge ' + tPct(margeDe(k)) : 'cible ' + tPct(margeDe(k)) + ' = coefficient ×' + nf(k, 2);
+  /** La même, au-dessus de la jauge du panneau : la place y est comptée. */
+  const tCibleCourt = k => st.t.unite === 'coef' ? 'cible ×' + nf(k, 2) + ' = ' + tPct(margeDe(k)) : 'cible ' + tPct(margeDe(k)) + ' = ×' + nf(k, 2);
   const tManque = o => { const c = o.coutEtat === 'partiel' ? 'coût partiel' : o.coutEtat !== 'complet' ? 'coût à compléter' : ''; return o.prix > 0 ? c : c ? 'prix à fixer, ' + c : 'prix à fixer'; };
   function tLigne(a) {
     const o = a.o, p = a.p, c = tCalcul(a, o.prix), on = st.t.vu && st.t.vu.type === a.type && st.t.vu.id === a.id;
     const dit = [o.horsMax != null ? 'au-dessus du maximum' : '', a.type === 'prix' && p.margeEcart != null && p.margeEcart < 0 ? 'marge attendue ' + fP(p.margeAttendue) : '', a.type === 'prix' && p.caisse === false ? 'pas en caisse' : '',
       a.type === 'portion' && !o.pret ? 'pas prête à la vente' : '', a.type === 'portion' && !o.aSonPrix ? 'prix à fixer' : ''].filter(Boolean).join(' · ');
     return `<tr class="pdt-l${on ? ' is-on' : ''}${a.type === 'portion' ? ' pdt-l--portion' : ''}" data-act="choisir" data-type="${a.type}" data-id="${a.id}"><td><button type="button" class="pdt-l-nom" id="pdt-l-${a.type}-${a.id}" data-act="choisir" data-type="${a.type}" data-id="${a.id}" aria-pressed="${on}">${esc(o.nom)}</button>${dit ? `<span class="sub cai-ko">${esc(dit)}</span>` : ''}</td>
-      <td>${c.k != null ? tJauge(c, c.e) : `<span class="pdt-l-vide">${tManque(o)}</span>`}</td><td class="num pdt-l-m ${T_COEF[c.e]}">${c.marge != null ? tPct(c.marge) : '—'}</td>
+      <td>${c.k != null ? tJauge(c, c.e) : `<span class="pdt-l-vide">${tManque(o)}</span>`}</td><td class="num pdt-l-m ${T_COEF[c.e]}">${tNb(c.k, c.marge)}</td>
       <td class="num">${o.prix > 0 ? fE(o.prix) : '<span class="cai-ko">sans prix</span>'}</td><td class="num pdt-l-c">${c.conseil != null && c.e !== 'ok' ? fE(c.conseil) : ''}</td></tr>`;
   }
   /** The price of the panel: what is typed or slid, else the price of today. */
@@ -174,8 +189,8 @@
   }
   function tReglageEtat(a) {
     const x = tPrix(a), c = tCalcul(a, x), L = { ko: 'À corriger', att: 'Proche de la cible', ok: 'À la cible', nc: tManque(a.o) || 'prix à fixer' };
-    return `<div class="pdt-r-h ${c.e === 'nc' ? '' : T_COEF[c.e]}"><span class="pdt-r-m">${c.marge != null ? tPct(c.marge) : '—'}</span><span>${L[c.e]}</span></div>
-      <div class="pdt-r-cible"><span style="left:${Math.max(10, Math.min(88, c.cible)).toFixed(1)}%">cible ${tPct(c.cible)}</span></div>${tJauge(c, c.e)}`;
+    return `<div class="pdt-r-h ${c.e === 'nc' ? '' : T_COEF[c.e]}"><span class="pdt-r-m">${tNb(c.k, c.marge)}</span><span>${L[c.e]}</span></div>
+      <div class="pdt-r-cible"><span style="left:${Math.max(22, Math.min(78, c.cible)).toFixed(1)}%">${tCibleCourt(a.p.coefCible)}</span></div>${tJauge(c, c.e)}`;
   }
   function tReglageActions(a) {
     const o = a.o, x = tPrix(a), c = tCalcul(a, x), e = tEdit(a), A = e && e.apercu, trop = c.conseil != null && o.max && c.conseil > o.max + 0.005;
@@ -198,7 +213,7 @@
       <div><div class="pdt-r-p"><button type="button" class="btn" id="pdt-moins" data-act="prix-moins" aria-label="Baisser de 5 centimes"${off}>${SVG('M5 12h14')}</button><span class="pdt-r-c"><input class="input" id="pdt-prix" inputmode="decimal" autocomplete="off" value="${esc(e ? e.val : prixSaisi(o.prix))}" aria-label="Prix TTC"${st.busy ? ' readonly' : ''}><span aria-hidden="true">€</span></span><button type="button" class="btn" id="pdt-plus" data-act="prix-plus" aria-label="Monter de 5 centimes"${off}>${SVG('M5 12h14M12 5v14')}</button></div>
         ${B ? `<input type="range" class="pdt-r-s" id="pdt-curseur" min="${B.bas}" max="${B.haut}" step="0.05" value="${x != null ? x : B.bas}" aria-label="Prix TTC" aria-valuetext="${esc(tCurseurTexte(a))}"${off}><div class="pdt-r-e"><span>${B.basTexte}</span><span>${B.hautTexte}</span></div>` : ''}</div>
       <div id="pdt-r-act" class="pdt-r-a" aria-live="polite">${tReglageActions(a)}</div>
-      <dl>${dd('Coût de la recette', `<button type="button" class="linklike" data-act="cout" data-id="${p.id}">${o.cout != null ? fE(o.cout) + (o.coutEtat === 'partiel' ? ' partiel' : '') : 'à compléter'}</button>`)}${dd('Coefficient / catégorie', `<span id="pdt-r-k">${k != null ? nf(k, 2) : '—'}</span> / ${nf(p.coefCible, 2)}`)}${p.margeAttendue != null && a.type === 'prix' ? dd('Marge attendue', fP(p.margeAttendue)) : ''}${conc && a.type === 'prix' ? dd('Concurrents', concTxt(p)) : ''}${dd('Caisse', caisse)}${dd('TVA', p.tva + ' %')}</dl></section>`;
+      <dl>${dd('Coût de la recette', `<button type="button" class="linklike" data-act="cout" data-id="${p.id}">${o.cout != null ? fE(o.cout) + (o.coutEtat === 'partiel' ? ' partiel' : '') : 'à compléter'}</button>`)}${dd('Coefficient', `<span id="pdt-r-k">${k != null ? nf(k, 2) : '—'}</span> <span class="cai-faible">· cible ${nf(p.coefCible, 2)}</span>`)}${p.margeAttendue != null && a.type === 'prix' ? dd('Marge attendue', fP(p.margeAttendue)) : ''}${conc && a.type === 'prix' ? dd('Concurrents', concTxt(p)) : ''}${dd('Caisse', caisse)}${dd('TVA', p.tva + ' %')}</dl></section>`;
   }
   /** A new price in the panel. Sliding or typing redraws only what follows the price: the field and the slider stay in the hand. */
   function tBouge(val, de) {
@@ -241,8 +256,10 @@
     const compte = L => T_ETATS.map(([e]) => L.filter(p => etat.get(p.id) === e).length);
     const C0 = new Map(); D.produits.forEach(p => { if (!C0.has(p.categorie)) { C0.set(p.categorie, []); } C0.get(p.categorie).push(p); });
     const garde = p => !q || norm(p.nom).includes(q) || norm(p.categorie).includes(q);
-    const cat = (nom, L, i) => { const N = compte(L), on = t.cat === nom;
-      return `<button type="button" class="pdt-c${on ? ' is-on' : ''}" id="pdt-c-${i}" data-act="tcat" data-v="${esc(nom)}" aria-pressed="${on}"><span><span>${esc(nom || 'Toutes')}</span>${N[0] ? `<span class="cai-ko" aria-label="${N[0]} à corriger">${N[0]}</span>` : ''}</span><span class="pdt-c-b" aria-hidden="true">${T_ETATS.map(([e], j) => N[j] ? `<i class="pdt-f--${e}" style="flex-grow:${N[j]}"></i>` : '').join('')}</span></button>`; };
+    const cat = (nom, L, i) => { const N = compte(L), on = t.cat === nom, g = tPanier(L), moy = nom ? '' : 'moy. ';
+      return `<button type="button" class="pdt-c${on ? ' is-on' : ''}" id="pdt-c-${i}" data-act="tcat" data-v="${esc(nom)}" aria-pressed="${on}"><span><span>${esc(nom || 'Toutes')}</span>${N[0] ? `<span class="cai-ko" aria-label="${N[0]} à corriger">${N[0]}</span>` : ''}</span>
+        ${g ? `<span class="pdt-c-v"><span class="${T_COEF[g.e]}">${tNb(g.k, g.plein)}</span><span>cible ${moy}${tNb(g.cibleK, g.cible)}</span></span>${tJauge(g, g.e)}`
+        : '<span class="pdt-c-v"><span class="pdt-l-vide">coût à compléter</span></span>'}</button>`; };
     const cats = cat('', D.produits, 0) + [...C0].map(([nom, L], i) => q && !L.some(garde) ? '' : cat(nom, L, i + 1)).join('');
     const S = D.produits.filter(p => (!t.cat || p.categorie === t.cat) && garde(p)), N = compte(S);
     const tuiles = T_ETATS.map(([e, l], i) => `<button type="button" id="pdt-e-${e}" class="${t.filtre === e ? 'is-on' : ''}" data-act="tfiltre" data-v="${e}" aria-pressed="${t.filtre === e}"><b class="${e === 'nc' ? '' : T_COEF[e]}">${N[i]}</b>${l}</button>`).join('');
@@ -256,12 +273,13 @@
     if (t.edit && (!t.vu || !tEdit(t.vu))) { t.edit = null; }
     let h = '';
     G.forEach((L, nom) => {
-      const p0 = L[0][1], c = tCalcul({ p: p0, o: p0 }, null).cible;
-      h += `<tr class="pdt-cat"><td>${esc(nom)}<span class="pdt-l-vide"> coefficient ${nf(p0.coefCible, 2)}</span></td><td><span class="pdt-cible"><span style="left:${c.toFixed(1)}%">cible ${tPct(c)}</span></span></td><td></td><td></td><td></td></tr>`;
+      const p0 = L[0][1], c = tCalcul({ p: p0, o: p0 }, null).cible, g = tPanier(C0.get(nom) || []);
+      h += `<tr class="pdt-cat"><td>${esc(nom)}<span class="sub">${tCible(p0.coefCible)}</span></td><td><span class="pdt-cible"><span style="left:${c.toFixed(1)}%">cible ${tPct(c)}</span></span></td>
+        <td class="num ${g ? T_COEF[g.e] : ''}">${g ? tNb(g.k, g.plein) + '<span class="sub">réel</span>' : ''}</td><td></td><td></td></tr>`;
       L.forEach(([, p]) => { h += (p.portions.length && !(p.prix > 0) ? `<tr class="pdt-l-titre"><td>${esc(p.nom)}${p.caisse === false ? '<span class="sub cai-ko">pas en caisse</span>' : ''}</td><td></td><td class="num pdt-l-vide" colspan="2">par portion</td><td></td></tr>` : '') + tArticles(p).map(tLigne).join(''); });
     });
-    const liste = h ? `<table class="pdt-t"><thead><tr><th>Produit</th><th aria-label="Jauge de marge"></th><th class="num">Marge</th><th class="num">Prix TTC</th><th class="num">Conseillé</th></tr></thead><tbody>${h}</tbody></table>` : '<p class="cai-vide">Aucun produit ne correspond.</p>';
-    return tete(outils2) + recalc + `<div class="pdt-z"><div class="pdt-g"><div class="pdt-g-c">${recherche('pdt-tq', t.q, 'Catégorie ou produit')}<div class="pdt-cs" role="group" aria-label="Catégories" data-defile="cats">${cats}</div></div>
+    const liste = h ? `<table class="pdt-t"><thead><tr><th>Produit</th><th aria-label="Jauge de marge"></th><th class="num">${t.unite === 'coef' ? 'Coef.' : 'Marge'}</th><th class="num">Prix TTC</th><th class="num">Conseillé</th></tr></thead><tbody>${h}</tbody></table>` : '<p class="cai-vide">Aucun produit ne correspond.</p>';
+    return tete(outils2) + recalc + `<div class="pdt-z"><div class="pdt-g"><div class="pdt-g-c">${recherche('pdt-tq', t.q, 'Catégorie ou produit')}<div class="pdt-unite">${seg('tunite', [['marge', 'Marge'], ['coef', 'Coefficient']], t.unite)}</div><div class="pdt-cs" role="group" aria-label="Catégories" data-defile="cats">${cats}</div></div>
       <div class="pdt-g-l"><div class="pdt-es" role="group" aria-label="État de la marge">${tuiles}</div><section class="card table-card cai-carte"><div class="table-scroll pdt-ls" data-defile="liste">${liste}</div></section></div>
       ${t.vu ? tReglage(t.vu, !!D.concurrents) : ''}</div></div>${sansMagasin('changer un prix')}`;
   }
@@ -586,6 +604,7 @@
       // Tarifs.
       case 'tfiltre': st.t.filtre = st.t.filtre === v ? '' : v; st.t.haut = true; rendre(); break;
       case 'tcat': st.t.cat = v; st.t.haut = true; rendre(); break;
+      case 'tunite': st.t.unite = v; rendre(); break;
       case 'choisir': { st.t.sel = { type: a.dataset.type, id }; if (st.t.edit && !(st.t.edit.type === a.dataset.type && st.t.edit.id === id)) { st.t.edit = null; } st.msg = null; rendre();
         // Under the list on a narrow screen: the panel comes into view.
         const r = st.el.querySelector('.pdt-r'), b = r && r.getBoundingClientRect(); if (b && b.top > window.innerHeight - 200) { r.scrollIntoView({ block: 'start' }); } break; }
@@ -696,7 +715,7 @@
       if (lecture !== st.lecture) { st.lecture = lecture; st.mo = null; st.t.edit = null; st.s.edit = null; st.w.decl = null; st.t.recalc = false; st.c.ouvert = null; }
       if (!st.el || st.shop !== String(shop)) {
         const j = AUJ();
-        Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, mo: null, t: { q: '', cat: '', filtre: '', sel: null, vu: null, haut: false, edit: null, date: null, recalc: false }, c: { q: '', filtre: 'non', ouvert: null }, p: { filtre: 'encours', coches: [], q: '', rec: 'toutes' },
+        Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, mo: null, t: { q: '', cat: '', filtre: '', sel: null, vu: null, haut: false, edit: null, date: null, recalc: false, unite: 'marge' }, c: { q: '', filtre: 'non', ouvert: null }, p: { filtre: 'encours', coches: [], q: '', rec: 'toutes' },
           s: { vue: 'stock', q: '', filtre: 'tous', edit: null, du: joursAvant(j, 6), au: j, sens: 'all', type: '', mq: '', mqTape: null, raison: '', produit: null, produitNom: '', pile: [], curseur: '', ouvert: null },
           w: { du: premierDuMois(j), au: j, filtre: 'tous', decl: null, q: '', tri: 'valeur', sens: -1 } });
         if (st.w.du === st.w.au) { [st.w.du, st.w.au] = moisAvant(j); }
