@@ -18,7 +18,7 @@
   const court = s => { if (!/^\d{4}-\d{2}-\d{2}/.test(String(s || ''))) { return '—'; } const d = new Date(s.slice(0, 10) + 'T12:00:00'); return JC[d.getDay()] + ' ' + fD(s); };
   const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-  const ICO = { x: 'M18 6L6 18M6 6l12 12', plus: 'M12 5v14M5 12h14', ok: 'M20 6L9 17l-5-5', cam: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' };
+  const ICO = { x: 'M18 6L6 18M6 6l12 12', plus: 'M12 5v14M5 12h14', ok: 'M20 6L9 17l-5-5', va: 'M9 6l6 6-6 6', cam: 'M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2zM12 17a4 4 0 1 0 0-8 4 4 0 0 0 0 8z' };
   const ONGLETS = {
     matieres: [['matieres', 'Matières'], ['tarifs', 'Tarifs'], ['fournisseurs', 'Fournisseurs']],
     cmdfour: [['cours', 'En cours'], ['nouvelle', 'Nouvelle commande'], ['recues', 'Reçues'], ['demandes', 'Demandes d’achat']],
@@ -34,18 +34,20 @@
   const st = { shop: null, api: '', el: null, page: 'matieres', onglet: 'matieres', aller: null, onCompte: null, onOnglet: null, tel: false,
     D: {}, err: {}, lit: {}, msg: null, busy: false, mo: null,
     q: '', four: '', ouv: {}, plus: {}, recettes: null, tarF: 0, tarVue: null, evo: null,
-    rec: null, detail: null, nv: null, stF: 'sous', inv: null, hist: null, hp: null, matF: 0, nR: 50, suivi: null, src: '', lot: 0, lotF: 0, iq: '' };
+    rec: null, detail: null, nv: null, stF: 'sous', inv: null, hist: null, hp: null, matF: 0, nR: 50, suivi: null, tous: false, pris: {}, src: '', lot: 0, lotF: 0, iq: '' };
 
   /* ── Les appels ─────────────────────────────────────────────────────────────────────────────────────────────── */
   const C = window.DashTfb.client(st, { prefixePost: '/dashboard/achats/' });
   const { get, post } = C;
+  /** Les réclamations ne passent pas par /dashboard/achats/. */
+  const CR = window.DashTfb.client(st);
   const tfb = C.entetes;
 
   /** Lit une ressource (une fois ; `force` : relire). La clé range la réponse dans st.D. */
   function lire(cle, chemin, prm, force) {
-    if (!force && (st.D[cle] || st.lit[cle])) { return Promise.resolve(st.D[cle]); }
-    st.lit[cle] = true; delete st.err[cle];
-    return get(chemin, prm).then(d => { st.D[cle] = d; compter(); return d; })
+    if (!force && (st.D[cle] || st.lit[cle])) { return Promise.resolve(st.D[cle] || st.lit[cle]); }
+    delete st.err[cle];
+    return st.lit[cle] = get(chemin, prm).then(d => { st.D[cle] = d; compter(); return d; })
       .catch(e => { st.err[cle] = e.message; delete st.D[cle]; })
       .finally(() => { delete st.lit[cle]; rendre(); });
   }
@@ -62,7 +64,9 @@
     stock: f => lire('stock', '/dashboard/achats/stock', null, f),
     inventaires: f => lire('inventaires', '/dashboard/achats/inventaires', null, f),
     inventaire: (id, f) => lire('inventaire|' + id, '/dashboard/achats/inventaires', { id }, f),
-    hors: f => Promise.all([lire('hors', '/dashboard/achats/hors-produit', null, f), lire('rc', '/dashboard/reclamations', null, f)]),
+    hors: f => Promise.all([lire('hors', '/dashboard/achats/hors-produit', null, f), R.rc(f)]),
+    rc: f => lire('rc', '/dashboard/reclamations', null, f),
+    motifs: f => lire('motifs', '/dashboard/reclamations/refs', null, f),
     besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, jours: n.jours, debut: n.debut, ventes: n.ventes }, n.demande ? { demande: n.demande } : {}), f); },
   };
   const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.jours, n.debut, n.ventes, n.demande || 0].join('|'); };
@@ -81,13 +85,19 @@
       });
     }
     if (o === 'fournisseurs') { return R.fournisseurs(force); }
-    if (o === 'cours') { return Promise.all([R.commandes(force), st.rec ? R.commande(st.rec.id, force) : null, st.suivi ? R.execution(st.suivi, force) : null]); }
-    if (o === 'recues' || o === 'demandes') { return Promise.all([R.commandes(force), st.detail && o === 'recues' ? R.livree(st.detail, force) : null]); }
+    if (o === 'cours') { return Promise.all([R.commandes(force).then(() => lireSuivi(force)), st.rec ? R.commande(st.rec.id, force) : null]); }
+    if (o === 'recues' || o === 'demandes') { return Promise.all([R.commandes(force), st.detail && o === 'recues' ? lireRecue(force) : null]); }
     if (o === 'nouvelle') { nvInit(); return R.matieres(force).then(() => { nvFournisseurParDefaut(); return R.besoin(force); }); }
     if (o === 'stock' || o === 'inventaire') { return R.stock(force); }
     if (o === 'historique') { return Promise.all([R.inventaires(force), st.hist ? R.inventaire(st.hist, force) : null]); }
     return Promise.resolve();
   }
+  /** Ce que lit le panneau d'une commande en cours : ses articles, et le suivi d'un fournisseur intégré. Une complémentaire a tout dans la liste. */
+  function lireSuivi(force) {
+    const o = st.suivi ? enCours().find(x => x.ref === st.suivi) : null;
+    return !o || o.k ? null : Promise.all([o.x.integre ? R.execution(o.x.id, force) : null, st.rec && st.rec.id === o.x.id ? null : R.commande(o.x.id, force)]);
+  }
+  const lireRecue = force => Promise.all([R.livree(st.detail, force), R.rc(force)]);
   /** Le rail : les commandes attendues aujourd'hui ou avant (à réceptionner), les minimums à corriger. */
   function compter() {
     if (!st.onCompte) { return; }
@@ -132,7 +142,7 @@
   const magasinConnecte = C.connecte;
   function message() {
     if (!st.msg) { return ''; }
-    return `<div class="ach-msg ${st.msg.err ? 'ach-ko' : st.msg.att ? 'ach-att' : 'ach-ok'}">${esc(st.msg.err || st.msg.texte)}${st.msg.corps && st.msg.corps.refus ? C.LIEN : ''}</div>`;
+    return `<div class="ach-msg ${st.msg.err ? 'ach-ko' : st.msg.att ? 'ach-att' : 'ach-ok'}">${esc(st.msg.err || st.msg.texte)}${st.msg.corps && st.msg.corps.refus ? C.LIEN : ''}${st.msg.ecarts ? `<button type="button" class="btn btn--primary btn--sm" data-act="ecarts" data-id="${st.msg.livree}">${st.msg.ecarts > 1 ? 'Voir les ' + st.msg.ecarts + ' écarts' : 'Voir l’écart'}</button>` : ''}</div>`;
   }
   /** TF Buddy ne donne pas ce qu'il faut : pourquoi, et la connexion du compte du magasin si c'est elle qui manque. */
   function refus(D, err, quoi) {
@@ -149,7 +159,7 @@
   const sansMagasin = quoi => magasinConnecte() ? '' : `<p class="ach-aide ach-att">Pour ${quoi}, reconnectez-vous : TF Buddy l’inscrit au nom de la personne connectée. <button type="button" class="linklike" data-act="tfb-connecter">se connecter</button></p>`;
   function tete(outils) {
     const L = ONGLETS[st.page];
-    const tabs = st.page === 'hors' || (st.tel && st.page === 'stock') ? '' : `<nav class="page-tabs ach-tabs" aria-label="Onglets">${L.map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}${st.page === 'matieres' ? '<button type="button" class="page-tabs__tab sd-soon" disabled>Appels d’offres <small>en construction</small></button>' : ''}</nav>`;
+    const tabs = st.page === 'hors' || (st.tel && st.page === 'stock') ? '' : `<nav class="page-tabs ach-tabs" aria-label="Onglets">${L.filter(([k]) => k !== 'nouvelle' || st.onglet === k).map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}${st.page === 'matieres' ? '<button type="button" class="page-tabs__tab sd-soon" disabled>Appels d’offres <small>en construction</small></button>' : ''}</nav>`;
     return tabs || outils ? `<div class="ach-tete">${tabs || '<span class="ach-sp"></span>'}${outils ? `<div class="ach-outils">${outils}</div>` : ''}</div>` : '';
   }
   const recherche = ph => `<input class="input ach-q" type="search" id="ach-q" placeholder="${esc(ph)}" value="${esc(st.q)}" aria-label="${esc(ph)}">`;
@@ -266,48 +276,96 @@
     const p = PREP[o.prep] || (o.prep ? o.prep.toLowerCase().replace(/_/g, ' ') : (o.integre ? 'Transmise' : 'Envoyée par e-mail le ' + fD(o.email)));
     return [p + (o.change ? ', lignes modifiées' : ''), o.change || o.prep === 'REJECTED' ? 'ach-att' : 'ach-ok'];
   }
+  /** Les jours entre la date attendue et aujourd'hui : positif, en retard. */
+  const retard = s => s ? Math.round((new Date(AUJ() + 'T12:00:00') - new Date(s.slice(0, 10) + 'T12:00:00')) / 864e5) : null;
+  const delai = n => n == null ? 'Sans date' : n > 0 ? 'En retard de ' + n + pl(n, ' jour', ' jours') : n === 0 ? 'Aujourd’hui' : n === -1 ? 'Demain' : 'Dans ' + -n + ' jours';
+  /** Une longue référence de fournisseur (SUPP-…-20261228-876313) se reconnaît à sa fin ; le panneau la donne entière. */
+  const courte = c => c && c.length > 20 ? c.slice(c.lastIndexOf('-') + 1) || c : c || '';
+  /** Les commandes en cours et les complémentaires du fournisseur (`k`), dans une même liste. */
+  function enCours() {
+    const D = st.D.commandes;
+    return !D || !D.ok ? [] : D.enCours.map(x => ({ ref: 'o' + x.id, x, j: retard(x.attendue), n: x.lignes }))
+      .concat((D.complements || []).map(x => ({ ref: 'k' + x.id, k: true, x, j: retard(x.attendue), n: x.lignes.length })));
+  }
+  /** Les lignes que le fournisseur a changées, une fois son suivi lu. */
+  const changements = E => E ? E.changements.filter(c => c.ecart !== 0 || c.raison) : [];
+  /** La colonne « Suivi » : ce qui demande une action d'abord, sinon où en est la commande. */
+  function etatCours(o) {
+    if (o.k) { return [delai(o.j), o.j > 0 ? 'ach-ko' : '']; }
+    const [t, c] = chezFour(o.x), X = st.D['execution|' + o.x.id], n = X && X.ok ? changements(X.execution).length : 0;
+    if (!o.x.integre && !o.x.email) { return [t, c, o.j > 0 ? delai(o.j) : '']; }
+    if (o.j > 0) { return [delai(o.j), 'ach-ko', t]; }
+    return o.x.change && o.x.prep !== 'REJECTED' ? [n ? n + pl(n, ' article modifié', ' articles modifiés') : 'Articles modifiés', 'ach-att'] : [t, o.x.prep === 'REJECTED' ? 'ach-ko' : ''];
+  }
+  /** Une liste de commandes : toute la ligne ouvre le panneau, un second clic le ferme. `large` : panneau fermé. */
+  function listeCmd(titre, cls, colDate, L, large, nb) {
+    return `<section class="ach-grp"><h2${cls ? ` class="${cls}"` : ''}>${titre}</h2>` + carte(`<table class="ach-cmds"><thead><tr><th>Commande</th>${large ? '<th class="ach-c-le">Commandée le</th>' : ''}<th class="ach-c-date">${colDate}</th><th class="ach-c-suivi">Suivi</th>${large && nb ? '<th class="num ach-c-n">Articles</th>' : ''}<th class="num ach-c-val">Valeur HT</th><th class="ach-va"></th></tr></thead><tbody>${L.map(o => `<tr class="ach-clic${o.ouv ? ' is-on' : ''}" data-act="${o.act}" data-id="${o.ref}"><td><button type="button" class="ach-go" id="ach-l-${o.ref}" data-act="${o.act}" data-id="${o.ref}" aria-expanded="${o.ouv}"${o.ouv ? ' aria-controls="ach-pan"' : ''}>${esc(o.x.fournisseur || '—')}<span class="sub">${esc(courte(o.x.cle) || 'n° ' + o.x.id)}${o.k ? ' · complémentaire' : ''}</span></button></td>${large ? `<td class="ach-c-le">${fD(o.x.le)}</td>` : ''}<td>${o.date}</td><td class="${o.etat[1]}">${esc(o.etat[0])}${o.etat[2] ? `<span class="sub">${esc(o.etat[2])}</span>` : ''}</td>${large && nb ? `<td class="num ach-c-n">${o.n == null ? '—' : o.n}</td>` : ''}<td class="num">${o.valeur}</td><td class="ach-va">${SVG(ICO.va)}</td></tr>`).join('')}</tbody></table>`) + '</section>';
+  }
+  const duo = (liste, panneau) => `<div class="ach-duo"><div class="ach-duo-g${panneau ? ' is-ouvert' : ''}"><div class="ach-duo-l">${liste}</div>${panneau}</div></div>`;
   function pageCours() {
     if (st.rec) { return pageReception(); }
     const [D, x] = pret('commandes', 'des commandes');
-    const outils = `<button type="button" class="btn btn--primary btn--sm" data-act="onglet" data-v="nouvelle">Nouvelle commande</button>`;
+    const outils = `<button type="button" class="btn btn--sm" data-act="libre">Livraison sans commande</button><button type="button" class="btn btn--primary btn--sm" data-act="onglet" data-v="nouvelle">Nouvelle commande</button>`;
     if (!D) { return tete(outils) + x; }
-    const L = D.enCours;
-    const ligne = o => {
-      const [t, c] = chezFour(o), retard = o.attendue && o.attendue < AUJ();
-      const ouv = st.suivi === o.id;
-      return `<tr${ouv ? ' class="ach-ouv"' : ''}><td>${esc(o.fournisseur)}<span class="sub">${esc(o.cle)}</span></td><td>${fD(o.le)}</td><td class="${retard ? 'ach-ko' : ''}">${court(o.attendue)}</td><td class="${c}">${esc(t)}</td><td class="num">${fE(o.valeur)}</td>
-        <td class="ach-act">${o.integre ? `<button type="button" class="linklike" data-act="suivi" data-id="${o.id}">${ouv ? 'replier' : 'suivi'}</button>` : ''}<button type="button" class="linklike" data-act="pdf" data-type="commande" data-id="${o.id}">PDF</button>${!o.integre && o.email ? `<button type="button" class="linklike" data-act="email" data-id="${o.id}">renvoyer l’e-mail</button>` : ''}${o.integre ? `<button type="button" class="linklike" data-act="archiver" data-id="${o.id}">archiver</button>` : ''}
-        <button type="button" class="btn btn--sm${!o.integre && !o.email ? '' : ' btn--primary'}" data-act="${!o.integre && !o.email ? 'email' : 'receptionner'}" data-id="${o.id}">${!o.integre && !o.email ? 'Envoyer l’e-mail' : 'Réceptionner'}</button></td></tr>`
-        + (ouv ? `<tr class="ach-det"><td colspan="6">${detailSuivi(o)}</td></tr>` : '');
-    };
-    const K = D.complements || [];
-    const ligneK = k => `<tr><td>${esc(k.fournisseur || '—')}<span class="sub">${esc(k.cle || 'n° ' + k.id)}</span></td><td>${fD(k.le)}</td><td>${court(k.attendue)}</td>
-      <td>${k.lignes.slice(0, 3).map(l => esc(l.nom) + (l.qte != null ? ' × ' + fQ(l.qte) : '')).join(' · ')}${k.lignes.length > 3 ? `<span class="sub">et ${k.lignes.length - 3} autre${k.lignes.length > 4 ? 's' : ''}</span>` : ''}</td><td class="num">${k.valeur ? fE(k.valeur) : '—'}</td>
-      <td class="ach-act"><button type="button" class="linklike" data-act="pdf" data-type="complement" data-id="${k.id}">PDF</button><button type="button" class="linklike" data-act="k-archiver" data-id="${k.id}">archiver</button></td></tr>`;
-    const complements = K.length ? `<div class="ach-lab">Commandes complémentaires du fournisseur · ${K.length}</div>` + carte(`<table><thead><tr><th>Fournisseur</th><th>Le</th><th>Attendue</th><th>Lignes</th><th class="num">Valeur HT</th><th></th></tr></thead><tbody>${K.map(ligneK).join('')}</tbody></table>`)
-      : D.complementsLus === false ? '<p class="ach-pied ach-faible">Les commandes complémentaires du fournisseur ne se lisent qu’avec le compte du magasin.</p>' : '';
-    return tete(outils) + (L.length ? '' : resume('Aucune commande en cours.'))
-      + (L.length ? carte(`<table><thead><tr><th>Fournisseur</th><th>Commandée le</th><th>Livraison</th><th>Chez le fournisseur</th><th class="num">Valeur HT</th><th></th></tr></thead><tbody>${L.map(ligne).join('')}</tbody></table>`) : '')
-      + complements
-      + `<p class="ach-pied">Une livraison sans commande (un fournisseur libre, un achat au magasin) : <button type="button" class="linklike" data-act="libre">saisir une livraison libre</button>.</p>`;
+    const L = enCours(), o = L.find(l => l.ref === st.suivi), jour = l => l.x.attendue || '9999';
+    L.forEach(l => Object.assign(l, { act: 'suivi', ouv: l === o, date: court(l.x.attendue), etat: etatCours(l), valeur: l.k && !l.x.valeur ? '—' : fE(l.x.valeur) }));
+    const venir = L.filter(l => !(l.j > 0)).sort((a, b) => jour(a).localeCompare(jour(b))), tard = L.filter(l => l.j > 0).sort((a, b) => a.j - b.j), nb = L.some(l => l.n != null);
+    return tete(outils)
+      + (L.length ? duo((venir.length ? listeCmd('À venir · ' + venir.length, '', 'Livraison', venir, !o, nb) : '') + (tard.length ? listeCmd('En retard · ' + tard.length, 'ach-ko', 'Livraison', tard, !o, nb) : ''), o ? (o.k ? panneauComplement(o) : panneauCommande(o)) : '') : resume('Aucune commande en cours.'))
+      + (D.complementsLus === false ? '<p class="ach-pied ach-faible">Les commandes complémentaires du fournisseur ne se lisent qu’avec le compte du magasin.</p>' : '');
   }
-  /** Le suivi chez le fournisseur (`supplier-fulfillment`) : l'état, ce qui a changé, le transport, les documents. */
-  function detailSuivi(o) {
-    const [D, x] = pret('execution|' + o.id, 'du suivi chez le fournisseur');
-    if (!D) { return x; }
-    const E = D.execution;
-    if (!E) { return '<p class="ach-aide">Le fournisseur n’a encore rien dit de cette commande.</p>'; }
-    const dates = [['acceptée le', E.acceptee], ['finalisée le', E.finalisee], ['refusée le', E.refusee], ['annulée le', E.annulee]].filter(d => d[1]).map(d => d[0] + ' ' + fDA(d[1]) + (fH(d[1]) ? ' à ' + fH(d[1]) : ''));
-    const ko = !!(E.refusee || E.annulee || E.statut === 'REJECTED');
-    const T = E.totaux || {}, tr = E.transport;
-    const lignes = E.changements.length ? `<table class="ach-mini"><thead><tr><th>Article</th><th class="num">Final</th><th class="num">Écart</th><th>Raison</th></tr></thead><tbody>${E.changements.map(c => `<tr><td>${esc(c.nom)}${c.sku ? `<span class="sub">SKU ${esc(c.sku)}</span>` : ''}</td><td class="num">${fQ(c.final)}</td><td class="num">${c.ecart == null ? '—' : ecartTxt(c.ecart, c.final === 0)}</td><td>${esc(c.raison || '—')}</td></tr>`).join('')}</tbody></table>` : '';
-    const docs = E.documents.map(d => `<button type="button" class="linklike" data-act="pdf" data-type="fournisseur" data-id="${o.id}" data-doc="${d.id}">${esc(d.nom || 'Document')}${d.numero ? ' ' + esc(d.numero) : ''}</button>`)   // « Bon de livraison », pas DELIVERY_NOTE (B13)
-      .concat(E.cmr ? [`<button type="button" class="linklike" data-act="pdf" data-type="fournisseur" data-id="${o.id}" data-doc="cmr">CMR</button>${E.cmr.manque.length ? ` <span class="ach-faible">(il manque : ${E.cmr.manque.map(esc).join(', ')})</span>` : ''}`] : []);
-    return `<div class="ach-suivi"><p><span class="${ko ? 'ach-ko' : 'ach-ok'}">${esc(PREP[E.statut] || (E.statut ? E.statut.toLowerCase().replace(/_/g, ' ') : 'reçue'))}</span>${dates.length ? ' · ' + dates.join(' · ') : ''}${E.livraison ? ' · livraison prévue le ' + fDA(E.livraison) : ''}</p>
-      ${E.motif ? `<p class="${ko ? 'ach-ko' : ''}">Motif : ${esc(E.motif)}</p>` : ''}${lignes}
-      ${T.commande != null && T.final != null ? `<p class="ach-aide">Commandé ${fE(T.commande)} HT · final ${fE(T.final)} HT${T.ecart ? ` · <span class="${T.ecart < 0 ? 'ach-att' : ''}">écart ${T.ecart < 0 ? '−' : '+'} ${fE(Math.abs(T.ecart))}</span>` : ''}</p>` : ''}
-      ${tr ? `<p class="ach-aide">Transport : ${[tr.transporteur, tr.chauffeur, tr.plaque].filter(Boolean).map(esc).join(' · ') || '—'}${tr.enlevement ? ' · enlèvement le ' + fDA(tr.enlevement) : ''}${tr.livraison ? ' · livraison le ' + fDA(tr.livraison) : ''}${tr.consignes ? `<span class="sub">${esc(tr.consignes)}</span>` : ''}</p>` : ''}
-      ${docs.length ? `<p class="ach-aide">Documents : ${docs.join(' · ')}</p>` : ''}</div>`;
+
+  /* ── Le panneau d'une commande, à côté de la liste ──────────────────────────────────────────────────────────── */
+  /** `etapes` : [nom, quand, classe] ; classe : ach-fait, ach-la (en cours), ach-tard, ou rien (à venir). */
+  function panneau(x, valeur, sousValeur, etapes, corps, actes) {
+    return `<aside class="card ach-pan" id="ach-pan" tabindex="-1" aria-label="Suivi de la commande ${esc(courte(x.cle))}">
+      <div class="ach-pan-t"><div><h2>${esc(x.fournisseur || '—')}</h2><span class="sub">${esc(x.cle || 'n° ' + x.id)}</span></div><div class="ach-pan-v">${valeur}<span class="sub">${sousValeur}</span></div><button type="button" class="btn btn--sm btn--icon" data-act="pan-fermer" aria-label="Fermer le suivi">${SVG(ICO.x)}</button></div>
+      <ol class="ach-etapes">${etapes.map(e => `<li class="${e[2] || ''}">${e[0]}<span class="sub">${e[1] || '—'}</span></li>`).join('')}</ol>
+      <div class="ach-pan-c">${corps}</div><div class="ach-pan-a">${actes}</div></aside>`;
+  }
+  /** Comme `pret`, à la taille du panneau. */
+  function pretPan(cle, quoi) {
+    const D = st.D[cle];
+    if (D && D.ok) { return [D, '']; }
+    if (!D && !st.err[cle]) { return [null, `<p class="ach-aide">Lecture ${quoi}…</p>`]; }
+    return [null, `<p class="ach-aide ach-ko">${esc(st.err[cle] || D.texte || D.motif || 'TF Buddy ne donne pas ' + quoi + '.')} <button type="button" class="linklike" data-act="relire">relire</button></p>`];
+  }
+  const bloc = (titre, h, cls) => `<section class="ach-bloc"><h3${cls ? ` class="${cls}"` : ''}>${titre}</h3>${h}</section>`;
+  const articles = L => L.map(l => `<div class="ach-art"><span>${esc(l.nom || (l.sku ? 'SKU ' + l.sku : 'Article sans nom'))}</span><span class="ach-gris">${l.qte == null ? '' : '× ' + fQ(l.qte)}</span></div>`).join('');
+  const nbArticles = n => n + pl(n, ' article', ' articles');
+  const bPdf = (type, id) => `<button type="button" class="btn" data-act="pdf" data-type="${type}" data-id="${id}">PDF</button>`;
+  function panneauComplement(o) {
+    const x = o.x, tard = o.j > 0;
+    return panneau(x, o.valeur, 'HT', [['Commandée', fD(x.le), 'ach-fait'], [tard ? 'Livraison en retard' : 'Livraison attendue', court(x.attendue) + (o.j == null ? '' : ' · ' + delai(o.j).replace('En retard de ', '').toLowerCase()), tard ? 'ach-tard' : '']],
+      x.lignes.length ? bloc(nbArticles(x.lignes.length), articles(x.lignes)) : '', bPdf('complement', x.id) + `<button type="button" class="btn" data-act="k-archiver" data-id="${x.id}">Archiver</button>`);
+  }
+  /** Où en est une commande, de la commande à la livraison. Un fournisseur sans suivi : l'e-mail seulement. */
+  function etapesDe(o, E) {
+    const x = o.x, S = (E && E.statut) || x.prep, liv = (E && E.livraison) || x.attendue, j = retard(liv);
+    const cmd = ['Commandée', fD(x.le), 'ach-fait'], fin = [j > 0 ? 'En retard' : 'Livraison', court(liv), j > 0 ? 'ach-tard' : ''];
+    if (!x.integre) { return [cmd, x.email ? ['E-mail envoyé', fD(x.email), 'ach-fait'] : ['E-mail', 'à envoyer', 'ach-tard'], fin]; }
+    if (S === 'CANCELLED' || (E && E.annulee)) { return [cmd, ['Annulée', E ? fD(E.annulee) : '', 'ach-tard']]; }
+    if (S === 'REJECTED' || (E && E.refusee)) { return [cmd, ['Refusée', E ? fD(E.refusee) : '', 'ach-tard']]; }
+    const route = x.statut === 'IN_TRANSIT' || S === 'SHIPPED', prete = route || S === 'PREPARED' || S === 'FINALIZED', prep = S === 'IN_PREPARATION' || S === 'PREPARING';
+    const ok = prete || prep || S === 'ACCEPTED' || S === 'CONFIRMED' || !!(E && E.acceptee);
+    return [cmd, ['Acceptée', ok ? (E && fD(E.acceptee)) || 'oui' : 'en attente', ok ? 'ach-fait' : ''], ['Préparation', prete ? (E && fD(E.finalisee)) || 'prête' : prep ? 'en cours' : '', prete ? 'ach-fait' : prep ? 'ach-la' : ''],
+      ['En route', route ? 'en cours' : '', route ? 'ach-la' : ''], fin];
+  }
+  function panneauCommande(o) {
+    const x = o.x, [X, lecture] = x.integre ? pretPan('execution|' + x.id, 'du suivi chez le fournisseur') : [null, ''], E = X ? X.execution : null;
+    const T = E ? E.totaux : {}, autre = T.final != null && T.commande != null && Math.abs(T.final - T.commande) > 0.004, ch = changements(E), tr = E && E.transport;
+    const [D, attend] = pretPan('commande|' + x.id, 'des articles');
+    const docs = !E ? [] : E.documents.map(d => `<button type="button" class="linklike" data-act="pdf" data-type="fournisseur" data-id="${x.id}" data-doc="${d.id}">${esc(d.nom || 'Document')}${d.numero ? ' ' + esc(d.numero) : ''}</button>`)
+      .concat(E.cmr ? [`<button type="button" class="linklike" data-act="pdf" data-type="fournisseur" data-id="${x.id}" data-doc="cmr">CMR</button>${E.cmr.manque.length ? `<span class="ach-aide">il manque : ${E.cmr.manque.map(esc).join(', ')}</span>` : ''}`] : []);
+    const quand = tr ? [tr.enlevement ? 'Enlèvement ' + court(tr.enlevement) : '', tr.livraison ? 'livraison ' + court(tr.livraison) : ''].filter(Boolean).join(' · ') : '', qui = tr ? [tr.transporteur, tr.chauffeur, tr.plaque].filter(Boolean).map(esc).join(' · ') : '';
+    const corps = lecture + (E && E.motif ? `<p class="ach-ko">Motif : ${esc(E.motif)}</p>` : '')
+      + (ch.length ? bloc('Modifié par le fournisseur', ch.map(c => `<div class="ach-art"><span>${esc(c.nom || (c.sku ? 'SKU ' + c.sku : 'Article sans nom'))}${c.raison ? `<span class="sub">${esc(c.raison)}</span>` : ''}</span><span class="${c.final === 0 ? 'ach-ko' : ''}">${fQ(c.final)}${c.ecart && c.final != null ? ' au lieu de ' + fQ(c.final - c.ecart) : ''}</span></div>`).join(''), 'ach-att') : '')
+      + (quand || qui || docs.length || (tr && tr.consignes) ? bloc('Transport', `<div class="ach-art"><span>${quand || qui || 'Documents'}${quand && qui ? `<span class="sub">${qui}</span>` : ''}${tr && tr.consignes ? `<span class="sub">${esc(tr.consignes)}</span>` : ''}</span><span class="ach-docs">${docs.join('')}</span></div>`) : '')
+      + (D ? bloc(nbArticles(D.lignes.length), articles(D.lignes.map(l => ({ nom: l.nom, sku: l.sku, qte: l.commande })))) : attend);
+    const averti = x.integre || x.email;
+    return panneau(x, fE(autre ? T.final : x.valeur), autre ? 'au lieu de ' + fE(T.commande) + ' HT' : 'HT', etapesDe(o, E), corps,
+      bPdf('commande', x.id) + (x.integre ? `<button type="button" class="btn" data-act="archiver" data-id="${x.id}">Archiver</button>` : x.email ? `<button type="button" class="btn" data-act="email" data-id="${x.id}">Renvoyer l’e-mail</button>` : '')
+      + (averti ? `<button type="button" class="btn btn--primary" data-act="receptionner" data-id="${x.id}">Réceptionner</button>` : `<button type="button" class="btn btn--primary" data-act="email" data-id="${x.id}">Envoyer l’e-mail</button>`));
   }
   function pageReception() {
     const r = st.rec, [D, x] = pret('commande|' + r.id, 'de la commande');
@@ -329,7 +387,7 @@
       + (D.lignes.length ? carte(`<table><thead><tr><th>Matière</th><th class="num">Commandé</th><th class="num">Livré</th><th class="num">Écart</th><th class="num">Prix colis HT</th><th class="num">Total HT</th></tr></thead><tbody>${lignes}<tr class="ach-tot"><td colspan="5"><b>Valeur reçue</b></td><td class="num"><b>${fE(tot)}</b></td></tr></tbody></table>`) : attente('Rien n’est en route pour cette commande.'))
       + (nr ? `<div class="ach-msg ach-att">Produits de l’envoi sans matière au magasin : ${nr.map(esc).join(', ')}. Ils seront laissés de côté.</div>` : '')
       + sansMagasin('réceptionner')
-      + `<div class="ach-fin"><span class="ach-aide">Les quantités livrées partent de ce que le fournisseur a expédié${D.lignes.some(l => l.prixModifiable) ? ' ; le prix du colis se corrige tant que le fournisseur n’a pas révisé l’envoi' : ''}. Un écart se réclame ensuite depuis Reçues.</span><span class="ach-sp"></span><button type="button" class="btn btn--ghost" data-act="rec-fermer">Retour</button>
+      + `<div class="ach-fin"><span class="ach-aide">Les quantités livrées partent de ce que le fournisseur a expédié${D.lignes.some(l => l.prixModifiable) ? ' ; le prix du colis se corrige tant que le fournisseur n’a pas révisé l’envoi' : ''}. Les écarts se réclament juste après.</span><span class="ach-sp"></span><button type="button" class="btn btn--ghost" data-act="rec-fermer">Retour</button>
         <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="rec-valider"${st.busy || !D.lignes.length ? ' disabled' : ''}>${nr ? 'Réceptionner sans ces produits' : 'Réceptionner la commande'}</button></div>`;
   }
   function pageRecues() {
@@ -337,24 +395,32 @@
     const M = D && D.matieres ? D.matieres : [];
     const outils = (M.length ? `<select class="input ach-sel" data-champ="matF" aria-label="Matière"><option value="">Toutes les matières</option>${M.map(m => `<option value="${m.id}"${m.id === st.matF ? ' selected' : ''}>${esc(m.nom)}</option>`).join('')}</select>` : '') + recherche('Rechercher un fournisseur ou une commande');
     if (!D) { return tete(outils) + x; }
-    const T = D.recues.filter(o => trouve(o.fournisseur, o.cle)), L = T.slice(0, st.nR);
-    // La liste de TF Buddy ne porte que la valeur estimée à la commande (`approximate_value_net`) : « estimée » tant que la
-    const ligne = o => {
-      const ouv = st.detail === o.id, Dt = st.D['livree|' + o.id];
-      const ecarts = Dt && Dt.ok ? Dt.lignes.filter(l => l.ecart).length : null;
-      return `<tr${ouv ? ' class="ach-ouv"' : ''}><td>${esc(o.fournisseur)}<span class="sub">${esc(o.cle)}</span></td><td>${fDA(o.le)}</td><td>${fDA(o.livree)}</td><td class="num">${fE(Dt && Dt.ok ? Dt.valeur : o.valeur)}<span class="sub">${Dt && Dt.ok ? 'reçue' : 'estimée'}</span></td>
-        <td>${ecarts == null ? '<span class="ach-faible">—</span>' : ecarts ? `<span class="ach-att">${ecarts} ${pl(ecarts, 'écart', 'écarts')}</span>` : '<span class="ach-ok">aucun</span>'}</td>
-        <td class="ach-act"><button type="button" class="linklike" data-act="detail" data-id="${o.id}">${ouv ? 'replier' : 'détail'}</button><button type="button" class="linklike" data-act="pdf" data-type="commande" data-id="${o.id}">PDF</button></td></tr>`
-        + (ouv ? `<tr class="ach-det"><td colspan="6">${detailRecue(o)}</td></tr>` : '');
-    };
-    return tete(outils)
-      + (L.length ? carte(`<table><thead><tr><th>Fournisseur</th><th>Commandée le</th><th>Livrée le</th><th class="num">Valeur HT</th><th>Écarts</th><th></th></tr></thead><tbody>${L.map(ligne).join('')}${T.length > L.length ? `<tr><td colspan="6" class="ach-plus"><button type="button" class="linklike" data-act="recues-plus">${nf(Math.min(100, T.length - L.length))} de plus (${nf(T.length - L.length)} restantes)</button></td></tr>` : ''}</tbody></table>`) : attente(st.q || st.matF ? 'Aucune commande ne correspond.' : 'Aucune commande reçue.'));
+    const T = D.recues.filter(o => trouve(o.fournisseur, o.cle)), L = T.slice(0, st.nR), vu = T.find(o => o.id === st.detail);
+    if (!L.length) { return tete(outils) + attente(st.q || st.matF ? 'Aucune commande ne correspond.' : 'Aucune commande reçue.'); }
+    const mois = [];
+    L.forEach(x => {
+      const Dt = st.D['livree|' + x.id], lue = Dt && Dt.ok, n = lue ? Dt.lignes.filter(l => l.ecart).length : 0, m = (x.livree || x.le).slice(0, 7);
+      if (!mois.length || mois[mois.length - 1].m !== m) { mois.push({ m, L: [] }); }
+      // La liste de TF Buddy ne porte que la valeur estimée à la commande : la valeur reçue et les écarts viennent avec le détail.
+      mois[mois.length - 1].L.push({ ref: x.id, x, act: 'detail', ouv: x === vu, n: lue ? Dt.lignes.length : x.lignes, date: fD(x.livree), etat: n ? [n + pl(n, ' écart', ' écarts'), 'ach-att'] : [lue ? 'Aucun écart' : 'Reçue', lue ? 'ach-ok' : ''],
+        valeur: `${fE(lue ? Dt.valeur : x.valeur)}<span class="sub">${lue ? 'reçue' : 'estimée'}</span>` });
+    });
+    const nomMois = m => m ? window.DashTfb.maj(new Date(m + '-15T12:00:00').toLocaleDateString('fr-BE', { month: 'long', year: 'numeric' })) : 'Sans date';
+    const suite = T.length > L.length ? `<p class="ach-pied"><button type="button" class="linklike" data-act="recues-plus">${nf(Math.min(100, T.length - L.length))} de plus (${nf(T.length - L.length)} restantes)</button></p>` : '';
+    return tete(outils) + duo(mois.map(g => listeCmd(nomMois(g.m), '', 'Livrée le', g.L, !vu, mois.some(k => k.L.some(l => l.n != null)))).join('') + suite, vu ? panneauRecue(vu) : '');
   }
-  function detailRecue(o) {
-    const [D, x] = pret('livree|' + o.id, 'de la livraison');
-    if (!D) { return x; }
-    return `<table class="ach-mini"><thead><tr><th>Article</th><th class="num">Commandé</th><th class="num">Livré</th><th class="num">Écart</th><th class="num">Total HT</th><th></th></tr></thead><tbody>${D.lignes.map(l => `<tr><td>${esc(l.nom)}<span class="sub">SKU ${esc(l.sku)}</span></td><td class="num">${fQ(l.commande)}</td><td class="num">${fQ(l.livre)}</td><td class="num">${ecartTxt(l.ecart, l.livre === 0)}</td><td class="num">${fE(l.valeur)}</td>
-      <td><button type="button" class="linklike" data-act="reclamer" data-id="${l.id}" data-v="${o.id}">réclamer</button></td></tr>`).join('')}</tbody></table>`;
+  /** Une ligne déjà réclamée pour cette livraison : elle n'est pas proposée une seconde fois. */
+  const dejaReclamee = (o, l) => { const RC = st.D.rc; return !!(RC && RC.lignes && RC.lignes.some(r => r.commande === o.cle && r.idMatiere === l.id)); };
+  /** Les lignes cochées : d'office ce qui manque et n'est pas encore réclamé ; le reste se coche à la main. */
+  const lignePrise = (o, l, i) => st.pris[i] != null ? st.pris[i] : l.ecart < 0 && !dejaReclamee(o, l);
+  function panneauRecue(o) {
+    const [D, attend] = pretPan('livree|' + o.id, 'de la livraison'), etapes = [['Commandée', fD(o.le), 'ach-fait'], ['Livrée', fD(o.livree), 'ach-fait']];
+    if (!D) { return panneau(o, fE(o.valeur), 'HT, estimée', etapes, attend, bPdf('commande', o.id)); }
+    const n = D.lignes.filter(l => l.ecart).length, tous = st.tous || !n, pris = D.lignes.filter((l, i) => lignePrise(o, l, i)).length;
+    const bascule = n && n < D.lignes.length ? `<button type="button" class="linklike" data-act="tous">${tous ? 'Voir les écarts' : 'Voir les ' + nbArticles(D.lignes.length)}</button>` : '';
+    const lignes = D.lignes.map((l, i) => !tous && !l.ecart ? '' : `<label class="ach-art"><input type="checkbox" data-champ="pris" data-id="${i}"${lignePrise(o, l, i) ? ' checked' : ''}><span>${esc(l.nom || 'SKU ' + l.sku)}${dejaReclamee(o, l) ? '<span class="sub">déjà réclamé</span>' : ''}</span><span class="ach-gris">${fQ(l.livre)} sur ${fQ(l.commande)}</span><span class="ach-ec">${ecartTxt(l.ecart, l.livre === 0)}</span></label>`).join('');
+    return panneau(o, fE(D.valeur), 'HT, reçue', etapes, bloc((tous ? nbArticles(D.lignes.length) + (n ? '' : ', aucun écart') : n + pl(n, ' écart', ' écarts')) + bascule, lignes),
+      bPdf('commande', o.id) + `<button type="button" class="btn btn--primary" data-act="reclamer" data-id="${o.id}"${pris ? '' : ' disabled'}>${pris ? 'Réclamer ' + pris + pl(pris, ' ligne', ' lignes') : 'Réclamer'}</button>`);
   }
   function pageDemandes() {
     const [D, x] = pret('commandes', 'des demandes d’achat');
@@ -546,13 +612,14 @@
   /* ── Réclamations › Hors produit ────────────────────────────────────────────────────────────────────────────── */
   /** Les réclamations hors produit du magasin : sans matière, ou au motif brut « delivery_issue » (mêlées jusqu'ici aux produits). */
   const estHors = l => l.type ? l.type === 'hors' : !l.idMatiere || l.motifCode === 'delivery_issue';
+  const photosHtml = (L, max) => `<div class="ach-photos">${L.map((p, i) => `<span class="ach-ph"><img src="${p}" alt=""><button type="button" data-act="hpPhotoX" data-v="${i}" aria-label="Retirer la photo">${SVG(ICO.x)}</button></span>`).join('')}${L.length < max ? `<label class="ach-ph-plus">${SVG(ICO.plus)} photo<input type="file" accept="image/*" capture="environment" data-champ="hpPhoto" hidden></label><label class="ach-ph-plus">Importer une image<input type="file" accept="image/*" multiple data-champ="hpPhoto" hidden></label>` : ''}</div>`;
   function pageHors() {
     const [D, x] = pret('hors', 'des motifs hors produit');
     if (!D) { return x; }
     const h = st.hp || (st.hp = { f: '', cmd: '', motif: '', texte: '', photos: [], err: null, relance: 0 });
     const RC = st.D.rc, liste = RC && RC.lignes ? RC.lignes.filter(estHors) : null;
     const cmd = h.f ? D.commandes.filter(o => String(o.idFournisseur) === String(h.f)) : [];
-    const photos = `<div class="ach-photos">${h.photos.map((p, i) => `<span class="ach-ph"><img src="${p}" alt=""><button type="button" data-act="hpPhotoX" data-v="${i}" aria-label="Retirer la photo">${SVG(ICO.x)}</button></span>`).join('')}${h.photos.length < 2 ? `<label class="ach-ph-plus">${SVG(ICO.plus)} photo<input type="file" accept="image/*" capture="environment" data-champ="hpPhoto" hidden></label><label class="ach-ph-plus">Importer une image<input type="file" accept="image/*" multiple data-champ="hpPhoto" hidden></label>` : ''}</div>`;
+    const photos = photosHtml(h.photos, 2);
     if (h.relance) {
       // Les photos ne sont pas passées : la réclamation reste ouverte dans TF Buddy, on les renvoie puis elle se finalise.
       const formR = `<section class="card ach-form"><h3 class="ach-h3">Réclamation n° ${h.relance} : les photos</h3>
@@ -610,9 +677,52 @@
         : `<p class="ach-aide">La commande ${esc(o.cle || '')} part par e-mail, en PDF, à :</p><div class="ach-motifs">${K.map(k => `<button type="button" class="btn btn--sm${m.contact === k.id ? ' ach-on' : ''}" data-act="moContact" data-v="${k.id}">${esc(k.nom || k.email)}${k.email && k.nom ? ' · ' + esc(k.email) : ''}${k.tel ? ' · ' + esc(k.tel) : ''}</button>`).join('')}</div><p class="ach-aide">${ajouter('+ un autre contact')}</p>`;
       return fen('Envoyer la commande au fournisseur', corps, `<button type="button" class="btn btn--ghost" data-act="fermer">Annuler</button><button type="button" class="btn btn--primary${m.busy ? ' is-busy' : ''}" data-act="email-ok"${m.contact && !m.busy ? '' : ' disabled'}>Envoyer</button>`);
     }
+    if (m.type === 'reclamer') { return fenReclamer(m); }
     if (m.type === 'libre') { return fenLibre(m); }
     if (m.type === 'contacts') { return fenContacts(m); }
     return '';
+  }
+  /** Les motifs de TF Buddy, dits comme dans Réclamations (complaints.js). */
+  const MOTIFS = { size_or_weight_issue: 'Taille ou poids', broken_packaging: 'Emballage abîmé', incorrect_information: 'Informations incorrectes', lack_of_conformity: 'Non conforme à la commande',
+    incorrect_quantity_of_products_in_package: 'Quantité dans l’emballage', product_quality: 'Qualité du produit', other: 'Autre raison' };
+  const qteJuste = l => l.q > 0 && l.q <= l.max + 1e-9;
+  /** Plusieurs lignes d'une livraison réclamées d'un coup : un motif et des photos pour toutes. TF Buddy reçoit une réclamation par ligne. */
+  function fenReclamer(m) {
+    const D = st.D.motifs, L = D && D.motifs && D.motifs.length ? D.motifs : Object.keys(MOTIFS).map(code => ({ code })), n = m.lignes.length;
+    const manque = !m.photos.length ? 'Ajoutez une photo' : !m.motif ? 'Choisissez le problème' : m.lignes.every(qteJuste) ? '' : 'Corrigez les quantités';
+    const corps = `<div class="ach-f"><span class="field-label">Photo <em>du bon de livraison ou des colis</em></span>${photosHtml(m.photos, 4)}</div>
+      <div class="ach-f"><span class="field-label">Le problème</span><div class="ach-motifs">${L.map(x => `<button type="button" class="btn btn--sm${m.motif === x.code ? ' ach-on' : ''}" data-act="rcMotif" data-v="${esc(x.code)}" aria-pressed="${m.motif === x.code}">${esc(MOTIFS[x.code] || x.nom)}</button>`).join('')}</div></div>
+      <div class="ach-f"><span class="field-label">Colis réclamés</span><div class="ach-fen-table ach-rcl">${m.lignes.map((l, i) => `<div class="ach-art"><span>${esc(l.nom)}<span class="sub${l.err ? ' ach-ko' : ''}">${l.err ? esc(l.err) : (l.taille !== 1 ? 'colis de ' + fQ(l.taille) + ' ' + esc(l.unite) + ' · ' : '') + 'au plus ' + fQ(l.max)}</span></span><input class="ach-saisie" type="number" min="0" max="${l.max}" step="any" data-champ="rcQ" data-id="${i}" value="${l.q}" aria-label="Colis réclamés : ${esc(l.nom)}"></div>`).join('')}</div></div>
+      <div class="ach-f"><span class="field-label">Précision <em>facultatif</em></span><textarea class="input ach-txt" data-champ="rcNote" rows="2">${esc(m.note)}</textarea></div>`;
+    return fen('Réclamer ' + n + pl(n, ' ligne', ' lignes') + ' à ' + m.fournisseur, corps, `<button type="button" class="btn btn--ghost" data-act="fermer"${m.busy ? ' disabled' : ''}>Annuler</button><button type="button" class="btn btn--primary${m.busy ? ' is-busy' : ''}" data-act="rcEnvoyer"${manque || m.busy ? ' disabled' : ''}>${m.busy ? 'Envoi ' + m.rang + ' sur ' + m.total + '…' : manque || 'Envoyer'}</button>`, true);
+  }
+  /** Une ligne après l'autre. Sans réponse, l'envoi s'arrête : rien ne part deux fois. Une ligne refusée reste à l'écran avec sa raison. */
+  async function envoyerReclamations(m) {
+    const A = m.lignes, restes = [], sansPhoto = []; let faites = 0;
+    Object.assign(m, { busy: true, err: null, total: A.length });
+    const dites = () => faites + pl(faites, ' réclamation envoyée', ' réclamations envoyées') + ' à ' + m.fournisseur;
+    for (const l of A) {
+      m.rang = A.indexOf(l) + 1; rendreEnPlace();
+      try {
+        const d = await CR.post('/dashboard/reclamations', { idMatiere: l.id, sku: l.sku, idFournisseur: m.idFournisseur, idUnite: l.idUnite, quantite: Math.round(l.q * l.taille * 100) / 100, idLivraison: m.id, motif: m.motif, texte: m.note.trim(), photos: m.photos });
+        faites++;
+        if (d.id && d.annexes && !d.annexes.ok) {
+          const p = await CR.post('/dashboard/reclamations/photos', { id: d.id, photos: m.photos }).catch(() => null);
+          if (!p || !(p.deja || (p.annexes && p.annexes.ok))) { sansPhoto.push(d.id); }
+        }
+      } catch (e) {
+        if (!e.corps || e.corps.incertain) {
+          st.mo = null; st.pris = {}; st.msg = { err: (faites ? dites() + '. ' : '') + 'Pas de réponse pour « ' + l.nom + ' » : vérifiez dans Réclamations avant de recommencer.' };
+          R.rc(true); rendre(); return;
+        }
+        l.err = e.message; restes.push(l);
+      }
+    }
+    R.rc(true);
+    const photos = sansPhoto.length ? ' TF Buddy n’a pas gardé les photos de ' + sansPhoto.map(i => 'n° ' + i).join(', ') + '.' : '';
+    if (restes.length) { Object.assign(m, { busy: false, lignes: restes, err: (faites ? dites() + ', ' : '') + restes.length + pl(restes.length, ' ligne refusée.', ' lignes refusées.') + photos }); }
+    else { st.mo = null; st.pris = {}; st.msg = { texte: dites() + '.' + photos, att: !!photos }; }
+    rendre();
   }
   /** Les contacts d'un fournisseur (lot 4) : ajouter, modifier, retirer ; le nom, le téléphone et l'e-mail sont demandés. */
   const LANGUES = [['fr', 'Français'], ['nl', 'Néerlandais'], ['en', 'Anglais'], ['pl', 'Polonais']];
@@ -796,6 +906,17 @@
     const re = id ? st.el.querySelector('#' + id) : champ ? st.el.querySelector(`[data-champ="${champ[0]}"]${champ[1] ? `[data-id="${champ[1]}"]` : ''}`) : null;
     if (re) { re.focus(); if (pos != null && re.setSelectionRange) { try { re.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } }
   }
+  /** Sous la liste (écran étroit), le panneau ouvert vient à l'écran ; à côté, il y est déjà et le focus reste sur la ligne. */
+  function montrerPanneau(lecture) {
+    vuePanneau();
+    // Les articles lus, le panneau a grandi : il revient en haut de l'écran, tant qu'on ne l'a pas quitté.
+    Promise.resolve(lecture).then(() => { if (document.activeElement && document.activeElement.id === 'ach-pan') { vuePanneau(); } });
+  }
+  function vuePanneau() {
+    const p = st.el.querySelector('#ach-pan'), l = st.el.querySelector('.ach-duo-l');
+    if (p && p.getBoundingClientRect().top >= l.getBoundingClientRect().bottom) { p.scrollIntoView({ block: 'start' }); p.focus({ preventScroll: true }); }
+  }
+  const ouvrirRecue = id => Object.assign(st, { detail: id, tous: false, pris: {} });
   function allerOnglet(o) {
     if (!ONGLETS[st.page].some(x => x[0] === o)) { return; }
     st.onglet = o; st.msg = null; st.mo = null; st.q = '';
@@ -832,11 +953,11 @@
         ecrire('receptionner', { id: r.id, livres: r.livres, prix: r.prix, quand: r.quand, confirmer: nr }, d => {
           // Ce que TF Buddy dit de la réception : le prix de revient recalculé ou non, les produits laissés de côté.
           const ex = d.exclus || [], att = d.recalcul === false || ex.length > 0;
-          return { att, texte: 'Commande réceptionnée' + (d.ecarts ? ', ' + d.ecarts + ' ' + pl(d.ecarts, 'écart', 'écarts') + ' : réclamez-les depuis Reçues' : '') + '.'
+          return { att, livree: r.id, ecarts: d.ecarts, texte: 'Commande réceptionnée.'
             + (d.recalcul === false ? ' TF Buddy n’a pas recalculé le prix de revient des recettes.' : '')
             + (ex.length ? ' Laissés de côté (sans matière au magasin) : ' + ex.join(', ') + '.' : '') };
         },
-          () => { st.rec = null; delete st.D.commandes; delete st.D.stock; R.commandes(true); });
+          () => { st.rec = null; st.suivi = null; st.matF = 0; delete st.D.commandes; delete st.D.stock; R.commandes(true); });
         break;
       }
       case 'email': st.mo = { type: 'email', id: +id, contact: 0 }; rendre(); R.fournisseurs().then(() => { const F = st.D.fournisseurs, o = st.D.commandes.enCours.find(x => x.id === +id), f = F && F.ok && o ? F.fournisseurs.find(x => x.id === o.idFournisseur) : null; if (st.mo && st.mo.type === 'email' && f && f.contacts.length === 1) { st.mo.contact = f.contacts[0].id; rendre(); } }); break;
@@ -858,7 +979,10 @@
       case 'lot-fermer': st.lot = 0; rendre(); break;
       case 'lot-lu': { const id_ = st.lot; st.mo = { type: 'confirmer', titre: 'Prendre connaissance du changement de prix', texte: 'TF Buddy note, à votre nom, que vous avez vu ces nouveaux prix. Les prix eux-mêmes ne changent pas.', bouton: 'J’ai pris connaissance', faire: () => ecrire('lot-lu', { id: id_ }, 'Changement de prix : pris connaissance.', () => R.lot(id_, true)) }; rendre(); break; }
       case 'email-ok': ecrire('email', { id: m.id, contact: m.contact }, 'La commande est partie par e-mail.', () => R.commandes(true)); break;
-      case 'suivi': st.suivi = st.suivi === +id ? null : +id; rendre(); if (st.suivi) { R.execution(st.suivi); } break;
+      case 'suivi': st.suivi = st.suivi === id ? null : id; rendre(); if (st.suivi) { montrerPanneau(lireSuivi()); } break;
+      case 'pan-fermer': { const k = st.onglet === 'recues' ? 'detail' : 'suivi', l = '#ach-l-' + st[k]; st[k] = null; rendre(); const b = st.el.querySelector(l); if (b) { b.focus(); } break; }
+      case 'tous': st.tous = !st.tous; rendre(); break;
+      case 'ecarts': ouvrirRecue(+id); allerOnglet('recues'); window.scrollTo(0, 0); Promise.all([R.commandes(), lireRecue()]).then(vuePanneau); break;
       case 'k-archiver': { const k = (st.D.commandes.complements || []).find(x => x.id === +id) || {}; st.mo = { type: 'confirmer', titre: 'Archiver la commande complémentaire', texte: `La commande complémentaire ${esc(k.cle || '')} de ${esc(k.fournisseur || 'votre fournisseur')} sort de la liste.`, bouton: 'Archiver', danger: true, faire: () => ecrire('complement-archiver', { id: +id }, 'Commande complémentaire archivée.', () => R.commandes(true)) }; rendre(); break; }
       case 'recues-plus': st.nR += 100; rendre(); break;
       case 'archiver': { const o = st.D.commandes.enCours.find(x => x.id === +id) || {}; st.mo = { type: 'confirmer', titre: 'Archiver la commande', texte: `La commande ${esc(o.cle || '')} à ${esc(o.fournisseur || '')} sort des commandes en cours, sans être réceptionnée. Le fournisseur n’en est pas averti.`, bouton: 'Archiver', danger: true, faire: () => ecrire('archiver', { id: +id }, 'Commande archivée.', () => R.commandes(true)) }; rendre(); break; }
@@ -875,8 +999,16 @@
       case 'libre-confirmer': ecrire('livraison-libre', { fournisseur: +m.f || 0, date: m.date, lignes: m.lignes.filter(l => l.matiere).map(l => ({ matiere: +l.matiere, fournisseur: +l.fournisseur || 0, date: l.date, unite: +l.unite || 0, colis: +l.colis, taille: +l.taille, prix: l.prix === '' ? null : +l.prix, commentaire: l.commentaire })) },
         d => 'Livraison libre enregistrée : ' + d.lignes + ' ' + pl(d.lignes, 'ligne', 'lignes') + (d.fournisseurs ? ' chez ' + d.fournisseurs + ' ' + pl(d.fournisseurs, 'fournisseur', 'fournisseurs') : '') + ' ; le stock est à jour.', () => { delete st.D.stock; }); break;
       // Reçues.
-      case 'detail': st.detail = st.detail === +id ? null : +id; rendre(); if (st.detail) { R.livree(st.detail); } break;
-      case 'reclamer': if (st.aller) { st.aller('reclamation', { matiere: +id, livraison: +v }); } break;
+      case 'detail': ouvrirRecue(st.detail === +id ? null : +id); rendre(); if (st.detail) { montrerPanneau(lireRecue()); } break;
+      case 'reclamer': {
+        const D = st.D['livree|' + id], o = st.D.commandes.recues.find(x => x.id === +id); if (!D || !o) { break; }
+        // Au plus ce qui est livré ; rien de livré : ce qui est commandé (la règle de rcLigneLivree).
+        const L = D.lignes.filter((l, i) => lignePrise(o, l, i)).map(l => { const max = l.livre > 0 ? l.livre : l.commande; return { id: l.id, nom: l.nom || 'SKU ' + l.sku, sku: l.sku, idUnite: l.idUnite, unite: l.unite, taille: l.colis > 0 ? l.colis : 1, ecart: l.ecart, max, q: Math.min(max, Math.abs(l.ecart) || 1) }; });
+        st.mo = { type: 'reclamer', id: +id, idFournisseur: o.idFournisseur, fournisseur: o.fournisseur, lignes: L, motif: L.every(l => l.ecart < 0) ? 'lack_of_conformity' : '', photos: [], note: '' };
+        rendre(); R.motifs(); break;
+      }
+      case 'rcMotif': m.motif = v; rendre(); break;
+      case 'rcEnvoyer': envoyerReclamations(m); break;
       // Demandes d'achat.
       case 'dem-commander': { nvInit(); const C = st.D.commandes, d = C && (C.demandes || []).find(x => x.id === +id) || {}; Object.assign(st.nv, { demande: +id, colis: {}, tout: false, jours: d.jours > 0 ? Math.min(JOURS_MAX, d.jours) : st.nv.jours, debut: /^\d{4}-\d{2}-\d{2}$/.test(d.debut || '') ? d.debut : st.nv.debut, ventes: d.ventes > 0 ? Math.min(VENTES[1], Math.max(VENTES[0], d.ventes)) : st.nv.ventes }); allerOnglet('nouvelle'); break; }
       case 'dem-cloturer': st.mo = { type: 'confirmer', titre: 'Clôturer la demande d’achat', texte: 'La demande passe « réalisée » dans TF Buddy et sort de la liste. Rien n’est commandé.', bouton: 'Clôturer', faire: () => ecrire('demande-cloturer', { id: +id }, 'Demande d’achat clôturée.', () => R.commandes(true)) }; rendre(); break;
@@ -936,7 +1068,7 @@
       case 'invAnnuler': st.mo = { type: 'confirmer', titre: 'Annuler le dernier inventaire', texte: 'Le stock revient à ce qu’il était avant cet inventaire, dans TF Buddy.', bouton: 'Annuler l’inventaire', danger: true, faire: () => ecrire('inventaire-annuler', {}, 'Dernier inventaire annulé : le stock d’avant est revenu.', () => { R.inventaires(true); delete st.D.stock; }) }; rendre(); break;
       // Hors produit.
       case 'hpMotif': st.hp.motif = v; rendre(); break;
-      case 'hpPhotoX': st.hp.photos.splice(+v, 1); rendre(); break;
+      case 'hpPhotoX': (m && m.photos ? m : st.hp).photos.splice(+v, 1); rendre(); break;
       case 'hpEnvoyer': {
         const h = st.hp; h.err = null;
         ecrire('hors-produit', { fournisseur: +h.f, commande: +h.cmd || 0, motif: h.motif, texte: h.texte.trim(), photos: h.photos },
@@ -977,6 +1109,9 @@
       case 'photoCode': if (t.files && t.files[0]) { codeDePhoto(t.files[0]); } break;
       case 'moMini': { m.v = val; const b = st.el.querySelector('[data-act="minimum-ok"]'); if (b) { b.disabled = !String(val).trim() || !!m.busy; } break; }
       case 'invStock': if (m) { m.stock = t.checked; rendre(); } break;
+      case 'pris': st.pris[t.dataset.id] = t.checked; rendreEnPlace(); break;
+      case 'rcQ': m.lignes[+t.dataset.id].q = Math.max(0, +val || 0); if (change) { rendreEnPlace(); } break;
+      case 'rcNote': m.note = val; break;
       case 'liF': m.lignes.forEach(l => { if (!l.fournisseur || l.fournisseur === m.f) { l.fournisseur = val; } }); m.f = val; rendre(); break;
       case 'liDate': m.lignes.forEach(l => { if (!l.date || l.date === m.date) { l.date = val; } }); m.date = val; if (change) { rendre(); } break;
       case 'liMat': Object.assign(m.lignes[+t.dataset.id], { matiere: val, unite: '' }); rendre(); break;
@@ -996,9 +1131,9 @@
       case 'hpCmd': st.hp.cmd = val; break;
       case 'hpTexte': st.hp.texte = val; break;
       case 'hpPhoto': {
-        const h = st.hp, trop = (t.files || []).length > 2 - h.photos.length;
-        h.err = trop ? 'Deux photos au plus : les suivantes n’ont pas été ajoutées.' : null;
-        Promise.all(Array.from(t.files || []).slice(0, 2 - h.photos.length).map(f => photoReduite(f).then(u => { if (h.photos.length < 2) { h.photos.push(u); } }).catch(e => { h.err = e.message; }))).then(rendre);
+        const h = m && m.photos ? m : st.hp, max = h === m ? 4 : 2, trop = (t.files || []).length > max - h.photos.length;
+        h.err = trop ? (max === 4 ? 'Quatre' : 'Deux') + ' photos au plus : les suivantes n’ont pas été ajoutées.' : null;
+        Promise.all(Array.from(t.files || []).slice(0, max - h.photos.length).map(f => photoReduite(f).then(u => { if (h.photos.length < max) { h.photos.push(u); } }).catch(e => { h.err = e.message; }))).then(rendre);
         break;
       }
     }
@@ -1067,7 +1202,7 @@
       st.api = o.apiBase || st.api; st.aller = o.aller || st.aller; st.onCompte = o.onCompte || st.onCompte; st.onOnglet = o.onOnglet || st.onOnglet;
       const page = PAGES.includes(o.page) ? o.page : 'matieres', neuf = !st.el || st.shop !== String(shop);
       if (neuf) {
-        Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, mo: null, q: '', four: '', ouv: {}, plus: {}, tarF: 0, rec: null, detail: null, nv: null, inv: null, hist: null, hp: null, matF: 0, nR: 50, suivi: null, src: '', lot: 0, lotF: 0, iq: '' });
+        Object.assign(st, { shop: String(shop), D: {}, err: {}, lit: {}, msg: null, mo: null, q: '', four: '', ouv: {}, plus: {}, tarF: 0, rec: null, detail: null, nv: null, inv: null, hist: null, hp: null, matF: 0, nR: 50, suivi: null, tous: false, pris: {}, src: '', lot: 0, lotF: 0, iq: '' });
         st.el = document.createElement('div'); st.el.className = 'ach-module';
         st.el.addEventListener('click', geste); st.el.addEventListener('keydown', touche);
         // Une liste, une case ou un fichier rendent « input » puis « change » pour un même geste : seul le « change » est lu
