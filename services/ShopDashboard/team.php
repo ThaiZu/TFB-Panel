@@ -513,7 +513,7 @@ function eqpPdfCss(): string
         . '.pl td{padding:5px 6px;border-bottom:1px solid #eee8e0;vertical-align:top}'
         . '.pl td.h,.pl th.h{text-align:right;white-space:nowrap}.pl td.h{font-weight:500}'
         . ".pl .nm{font-weight:500}.pl .po{display:block;font-size:8.5px;color:$mut}"
-        . ".pl .sv{display:block;white-space:nowrap}.pl .vide{color:#B8B2A8}.pl .sv.abs{color:$mut}.pl .sv .rp{display:block;white-space:normal;font-size:8.5px;color:$mut}"
+        . ".pl .sv{display:block;white-space:nowrap}.pl .vide{color:#B8B2A8}.pl .sv.abs{color:$mut}.pl .sv .rp{display:block;white-space:normal;font-size:8.5px;color:$mut}.pl .sv sup{font-size:7px;color:$mut;vertical-align:super}"
         // The section: a solid title on its own page, a tinted line with the days in the list of the whole shop. Both repeat when the page runs over.
         . '.pl tr.dep th{padding:0 0 6px;border:0;letter-spacing:0;text-transform:none}'
         . ".pl-dep{background:$ruby;color:#fff;border-radius:8px;padding:9px 16px;font-size:26px;line-height:1.2}.pl-dep span{float:right;font-size:12px;line-height:31px}"
@@ -599,8 +599,11 @@ function eqpPlanningPdfHtml(array $P, string $presentation, string $magasin, boo
                                 $c .= '<span class="sv abs">' . $e('Absence') . '</span>';
                                 continue;
                             }
-                            $m = (eqpMinutes($s['a']) - eqpMinutes($s['de'])) / 60; $h += $m;
-                            $c .= '<span class="sv">' . $e($s['de']) . '–' . $e($s['a']) . (isset($remplace[(int) $s['id']]) ? '<span class="rp">remplace ' . $e($nomDe[$remplace[(int) $s['id']]] ?? '') . '</span>' : '') . '</span>';
+                            // Une nuit appartient au jour où elle commence : sa fin est de l'autre côté de minuit.
+                            $fin = isset($s['fin']) ? (int) $s['fin'] : (int) eqpMinutes($s['a']);
+                            $m = ($fin - eqpMinutes($s['de'])) / 60; $h += $m;
+                            $c .= '<span class="sv">' . $e($s['de']) . '–' . $e($s['a']) . (!empty($s['lendemain']) ? '<sup>+1</sup>' : '')
+                                . (isset($remplace[(int) $s['id']]) ? '<span class="rp">remplace ' . $e($nomDe[$remplace[(int) $s['id']]] ?? '') . '</span>' : '') . '</span>';
                         }
                         $rs .= '<td>' . ($c !== '' ? $c : '<span class="vide">—</span>') . '</td>';
                     }
