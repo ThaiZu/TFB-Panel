@@ -219,5 +219,11 @@
   "report_show_all": "Show all ({count})",
   "report_ratings": "Evaluations",
   "report_data": "Details",
-  "report_pin_set": "Set"
+  "report_pin_set": "Set",
+  "report_section": "Section",
+  "report_line": "The year at a glance",
+  "report_best": "best sales/h",
+  "report_pin_unset": "Not set",
+  "report_page": "Page",
+  "report_pdf_failed": "The PDF could not be created."
 }

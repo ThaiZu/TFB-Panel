@@ -27,6 +27,12 @@ function ep_person_report(): array
 {
     [$shop, $id, $team, $error] = personReportAsked();
     if ($error !== null) { return $error; }
+    return personReportRecord($id, $team);
+}
+
+/** The evaluations of a person, the latest first; `lues` is false when TF Buddy refuses them. */
+function personReportRecord(int $id, array $team): array
+{
     [$rows] = tfaLire('/employees/' . $id . '/evaluations');
     $names = []; $till = [];
     foreach ($team as $e) {
@@ -48,22 +54,41 @@ function ep_person_report_month(): array
     if ($last < $month . '-01') { return eqpErreur(422, 'ce mois n’a pas encore de journée finie'); }
     [$shop, $id, $team, $error] = personReportAsked();
     if ($error !== null) { return $error; }
-    $days = daysBetween($month . '-01', $last);
-    $answer = tfaParallele(['planning' => '/shops/' . $shop . '/schedule?' . http_build_query(['start_date' => $days[0], 'end_date' => $last])])['planning'] ?? null;
-    $shifts = null;
-    if ($answer !== null) {
-        $shifts = [];
-        foreach ($days as $day) {
-            foreach (ptgServices($answer, $shop, $day) as $s) { $shifts[$day][$s['employe']][] = $s['fin'] - $s['debut']; }
-        }
+    return ['mois' => $month] + personReportMonths($shop, $id, $team, [$month])[$month];
+}
+
+/**
+ * Several months at once, up to yesterday: month => personMonth().
+ *
+ * @param list<string> $months  AAAA-MM
+ */
+function personReportMonths(int $shop, int $id, array $team, array $months): array
+{
+    $yesterday = dayPlus(date('Y-m-d'), -1); $days = $paths = [];
+    foreach ($months as $month) {
+        $days[$month] = daysBetween($month . '-01', min(date('Y-m-t', strtotime($month . '-01')), $yesterday));
+        $paths[$month] = '/shops/' . $shop . '/schedule?' . http_build_query(['start_date' => $days[$month][0], 'end_date' => end($days[$month])]);
     }
-    return ['mois' => $month] + personMonth($id, $days, $shifts, sellerSales($shop, $days, $team));
+    $answers = tfaParallele($paths); $sales = sellerSales($shop, array_merge(...array_values($days)), $team); $out = [];
+    foreach ($months as $month) {
+        $answer = $answers[$month] ?? null; $shifts = null;
+        if ($answer !== null) {
+            $shifts = [];
+            foreach ($days[$month] as $day) {
+                foreach (ptgServices($answer, $shop, $day) as $s) { $shifts[$day][$s['employe']][] = $s['fin'] - $s['debut']; }
+            }
+        }
+        $out[$month] = personMonth($id, $days[$month], $shifts, array_intersect_key($sales, array_flip($days[$month])));
+    }
+    return $out;
 }
 
 /** @return array{0: int, 1: int, 2: array, 3: ?array} shop, person, team of the shop, refusal */
-function personReportAsked(): array
+function personReportAsked(): array { return personReportTeam(eqpShop(), eqfId()); }
+
+/** @return array{0: int, 1: int, 2: array, 3: ?array} the same for this shop and this person */
+function personReportTeam(int $shop, int $id): array
 {
-    $shop = eqpShop(); $id = eqfId();
     if ($shop <= 0 || $id <= 0) { return [0, 0, [], eqpErreur(400, 'magasin et personne attendus')]; }
     $team = eqpLire($shop, ['emp'])['emp'];
     if ($team === null) { return [0, 0, [], eqpErreur(502, 'TF Buddy ne rend pas l’équipe du magasin')]; }

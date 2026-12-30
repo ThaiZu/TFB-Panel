@@ -2,9 +2,12 @@
 namespace App\User\Controllers\Employee;
 
 use App\User\Controllers\Controller;
+use App\User\Core\ApiClient;
+use App\User\Models\EmployeeModel;
 use App\User\Routing\Route;
 use App\User\Services\EmployeeService;
 use App\User\Services\EmployeeRoleService;
+use App\User\Services\ShopDashboard\ShopDashboard;
 use App\User\Services\ShopService;
 use Symfony\Component\HttpFoundation\Request;
 
@@ -13,7 +16,8 @@ class EmployeeController extends Controller
     public function __construct(
         private EmployeeService     $employeeService,
         private EmployeeRoleService $employeeRoleService,
-        private ShopService         $shopService
+        private ShopService         $shopService,
+        private ApiClient           $apiClient
     ) {}
 
     #[Route('GET', '/employees')]
@@ -48,8 +52,8 @@ class EmployeeController extends Controller
     public function report($id): void
     {
         header('Cache-Control: private, no-store');
-        $employee = $this->employeeService->getById($id, ['positions', 'competencies']);
-        if (!$employee || (int)$employee->getId() !== (int)$id || (int)$employee->getIdShop() !== (int)\GlobalRegistry::get('user')->getIdShop()) {
+        $employee = $this->reportedEmployee((int)$id);
+        if (!$employee) {
             header('Location: ' . ROOT . '/employees', true, 302);
             return;
         }
@@ -59,6 +63,25 @@ class EmployeeController extends Controller
             'last_day' => date('Y-m-d', strtotime('yesterday')),
             'asset_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/js/employee-report.js'), 0, 12),
         ]);
+    }
+
+    /** The same report as a file. */
+    #[Route('GET', '/employees/{id:\d+}/report/pdf')]
+    public function reportPdf($id)
+    {
+        header('Cache-Control: private, no-store');
+        $employee = $this->reportedEmployee((int)$id);
+        if (!$employee) return $this->json(['error' => 'employe_inconnu'], 404);
+        ShopDashboard::open($this->apiClient, (int)$employee->getIdShop(), null);
+        $error = ShopDashboard::sendPersonReport($employee, (int)($_GET['year'] ?? 0), (string)\GlobalRegistry::get('lang_code'));
+        return $this->json($error, http_response_code() ?: 502);
+    }
+
+    /** The person with the whole record, only when it belongs to the shop of the session. */
+    private function reportedEmployee(int $id): ?EmployeeModel
+    {
+        $employee = $this->employeeService->getById($id, ['positions', 'workstations', 'competencies']);
+        return $employee && (int)$employee->getId() === $id && (int)$employee->getIdShop() === (int)\GlobalRegistry::get('user')->getIdShop() ? $employee : null;
     }
 
     #[Route('GET', '/employees/new')]

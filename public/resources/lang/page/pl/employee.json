@@ -219,5 +219,11 @@
   "report_show_all": "Pokaż wszystkie ({count})",
   "report_ratings": "Oceny",
   "report_data": "Dane",
-  "report_pin_set": "Ustawiony"
+  "report_pin_set": "Ustawiony",
+  "report_section": "Sekcja",
+  "report_line": "Przebieg roku",
+  "report_best": "najlepsza sprz./h",
+  "report_pin_unset": "Nieustawiony",
+  "report_page": "Strona",
+  "report_pdf_failed": "Nie udało się utworzyć pliku PDF."
 }

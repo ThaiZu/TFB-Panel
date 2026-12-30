@@ -219,5 +219,11 @@
   "report_show_all": "Mostra tutto ({count})",
   "report_ratings": "Valutazioni",
   "report_data": "Dati",
-  "report_pin_set": "Impostato"
+  "report_pin_set": "Impostato",
+  "report_section": "Reparto",
+  "report_line": "Il filo dell’anno",
+  "report_best": "miglior vend./h",
+  "report_pin_unset": "Non impostato",
+  "report_page": "Pagina",
+  "report_pdf_failed": "Impossibile creare il PDF."
 }

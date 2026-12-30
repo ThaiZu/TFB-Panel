@@ -219,5 +219,11 @@
   "report_show_all": "Tout afficher ({count})",
   "report_ratings": "Évaluations",
   "report_data": "Données",
-  "report_pin_set": "Défini"
+  "report_pin_set": "Défini",
+  "report_section": "Section",
+  "report_line": "Fil de l’année",
+  "report_best": "meilleur CA/h",
+  "report_pin_unset": "Non défini",
+  "report_page": "Page",
+  "report_pdf_failed": "Le PDF n’a pas pu être créé."
 }

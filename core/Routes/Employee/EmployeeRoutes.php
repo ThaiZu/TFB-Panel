@@ -31,6 +31,11 @@ return function (RouteCollector $r) {
         'method'     => 'report',
     ]);
 
+    $r->addRoute('GET', '/employees/{id:\d+}/report/pdf', [
+        'controller' => \App\User\Controllers\Employee\EmployeeController::class,
+        'method'     => 'reportPdf',
+    ]);
+
     // ─── Employee competencies (read-only) ────────────────────────────────────
 
     $r->addRoute('GET', '/employees/{id:\d+}/competencies', [

@@ -219,5 +219,11 @@
   "report_show_all": "Alles tonen ({count})",
   "report_ratings": "Beoordelingen",
   "report_data": "Gegevens",
-  "report_pin_set": "Ingesteld"
+  "report_pin_set": "Ingesteld",
+  "report_section": "Afdeling",
+  "report_line": "Verloop van het jaar",
+  "report_best": "beste omzet/u",
+  "report_pin_unset": "Niet ingesteld",
+  "report_page": "Pagina",
+  "report_pdf_failed": "De pdf kon niet worden gemaakt."
 }

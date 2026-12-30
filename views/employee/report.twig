@@ -3,7 +3,7 @@
 {% set role = employee.getFranchiseRole() ?: 'employee' %}
 {% set rate = role != 'franchisee' and employee.getMoneyPerHour() > 0 ? employee.getMoneyPerHour() : null %}
 {% set texts = {} %}
-{% for key in ['shifts', 'hours', 'cost', 'sales', 'sales_hour', 'tickets', 'ticket_avg', 'total', 'team', 'vs_team', 'rated', 'not_read', 'unread_days', 'retry', 'basis', 'sales_basis', 'cost_basis', 'outside', 'no_rating', 'show_all', 'month'] %}
+{% for key in ['shifts', 'hours', 'cost', 'sales', 'sales_hour', 'tickets', 'ticket_avg', 'total', 'team', 'vs_team', 'rated', 'not_read', 'unread_days', 'retry', 'basis', 'sales_basis', 'cost_basis', 'outside', 'no_rating', 'show_all', 'month', 'best', 'pdf_failed'] %}
     {% set texts = texts|merge({(key): translations['report_' ~ key]}) %}
 {% endfor %}
 {% set texts = texts|merge({rating: translations.rating, loading: translations.loading}) %}
@@ -33,6 +33,22 @@
         .er-foot { display:flex; flex-wrap:wrap; gap:4px 16px; align-items:center; margin:12px 0 0; color:var(--fb-text-2); font-size:12px; }
         .er-foot:empty { display:none; }
         .er-warn { color:var(--fb-warning); }
+        .er-pdf { margin:-8px 0 12px; }
+        #employee-report .card.er-line-card { margin-bottom:20px; }
+        .er-line-card .card-body { overflow-x:auto; }
+        .er-line { display:grid; grid-template-columns:repeat(12,minmax(56px,1fr)); list-style:none; margin:0; padding:0; }
+        .er-line li { display:flex; flex-direction:column; min-width:0; }
+        .er-marks { display:flex; flex:1; gap:4px; align-items:flex-end; justify-content:center; min-height:46px; padding-bottom:8px; }
+        .er-mark { display:grid; gap:2px; justify-items:center; padding:0; border:0; background:none; color:var(--fb-muted); font-size:11px; line-height:1.2; font-variant-numeric:tabular-nums; }
+        .er-mark b { min-width:26px; padding:4px 5px; border:1px solid; border-radius:6px; background:var(--fb-surface); font-size:13px; font-weight:600; line-height:1.2; }
+        .er-mark b.mid { color:var(--fb-warning); }
+        .er-mark:hover b { background:var(--fb-soft); }
+        .er-mark:focus-visible b { outline:2px solid var(--fb-primary); outline-offset:2px; }
+        .er-when { min-height:44px; padding-top:8px; border-top:2px solid var(--fb-border); color:var(--fb-text-2); font-size:12px; line-height:1.3; text-align:center; }
+        .er-when span { text-transform:capitalize; }
+        .er-when small { display:block; font-size:11px; }
+        .er-line .er-later { opacity:.45; }
+        .er-note:focus { outline:2px solid var(--fb-primary); outline-offset:4px; border-radius:4px; }
         .er-two { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; align-items:start; margin-top:20px; }
         #employee-report .card { margin:0; }
         .er-note { display:grid; grid-template-columns:7.5rem 6.5rem 1fr; gap:2px 12px; padding:10px 0; border-bottom:1px solid var(--fb-row-border); }
@@ -46,7 +62,23 @@
         .er-data dt { color:var(--fb-text-2); font-weight:400; }
         .er-data dt:last-of-type, .er-data dd:last-of-type { border-bottom:0; }
         @media (max-width:991px) {
-            .er-two { grid-template-columns:minmax(0,1fr); }
+            .er-pdf { margin:-8px 0 12px; }
+        #employee-report .card.er-line-card { margin-bottom:20px; }
+        .er-line-card .card-body { overflow-x:auto; }
+        .er-line { display:grid; grid-template-columns:repeat(12,minmax(56px,1fr)); list-style:none; margin:0; padding:0; }
+        .er-line li { display:flex; flex-direction:column; min-width:0; }
+        .er-marks { display:flex; flex:1; gap:4px; align-items:flex-end; justify-content:center; min-height:46px; padding-bottom:8px; }
+        .er-mark { display:grid; gap:2px; justify-items:center; padding:0; border:0; background:none; color:var(--fb-muted); font-size:11px; line-height:1.2; font-variant-numeric:tabular-nums; }
+        .er-mark b { min-width:26px; padding:4px 5px; border:1px solid; border-radius:6px; background:var(--fb-surface); font-size:13px; font-weight:600; line-height:1.2; }
+        .er-mark b.mid { color:var(--fb-warning); }
+        .er-mark:hover b { background:var(--fb-soft); }
+        .er-mark:focus-visible b { outline:2px solid var(--fb-primary); outline-offset:2px; }
+        .er-when { min-height:44px; padding-top:8px; border-top:2px solid var(--fb-border); color:var(--fb-text-2); font-size:12px; line-height:1.3; text-align:center; }
+        .er-when span { text-transform:capitalize; }
+        .er-when small { display:block; font-size:11px; }
+        .er-line .er-later { opacity:.45; }
+        .er-note:focus { outline:2px solid var(--fb-primary); outline-offset:4px; border-radius:4px; }
+        .er-two { grid-template-columns:minmax(0,1fr); }
             .fb-ui .er-tiles, .fb-ui .er-tiles.er-four { grid-template-columns:repeat(2,minmax(0,1fr)); }
             .fb-ui .er-tiles:not(.er-four) .fb-kpi:first-child { grid-column:1/-1; }
         }
@@ -74,12 +106,19 @@
                 <strong data-year-label aria-live="polite">{{ last_day|slice(0, 4) }}</strong>
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-year="1" title="{{ translations.report_next_year }}" aria-label="{{ translations.report_next_year }}"><i class="bi bi-chevron-right"></i></button>
             </div>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-pdf disabled><i class="bi bi-file-earmark-pdf"></i> PDF</button>
             <a class="btn btn-secondary btn-sm" href="{{ root }}/employees">{{ translations.back }}</a>
             <a class="btn btn-warning btn-sm" href="{{ root }}/employees/{{ employee.getId() }}/edit">{{ translations.edit }}</a>
         </div>
     </div>
 
+    <p class="er-foot er-warn er-pdf" data-pdf-error role="alert"></p>
+
     <div class="fb-kpis er-tiles er-four" data-tiles></div>
+
+    <div class="card fb-card er-line-card">
+        <div class="card-body fb-card-body" tabindex="0" role="group" aria-label="{{ translations.report_line }}"><ol class="er-line" data-line></ol></div>
+    </div>
 
     <div class="card fb-card">
         <div class="card-body fb-card-body">
@@ -99,13 +138,14 @@
             <div class="card-header fb-card-header"><h4 class="card-title mb-0">{{ translations.report_data }}</h4></div>
             <div class="card-body fb-card-body">
                 <dl class="er-data">
-                    <dt>{{ translations.full_name }}</dt><dd>{{ employee.getName() }} {{ employee.getSurname() }}</dd>
+                    <dt>{{ translations.surname }}</dt><dd>{{ employee.getSurname() ?: '—' }}</dd>
+                    <dt>{{ translations.first_name }}</dt><dd>{{ employee.getName() ?: '—' }}</dd>
                     <dt>{{ translations.franchise_role }}</dt><dd>{{ translations['franchise_role_' ~ role] ?? role }}</dd>
                     <dt>{{ translations.employment_type }}</dt><dd>{{ translations['employment_type_' ~ employee.getEmploymentType()] ?? '—' }}</dd>
                     <dt>{{ translations.salary }}</dt><dd>{% if rate %}{{ rate }} {{ currency_symbol }}/h{% else %}—{% endif %}</dd>
                     <dt>{{ translations.positions }}</dt>
                     <dd>{% for position in employee.getPositions() ?? [] %}{{ position.getName() }}{% if position.getLevelName() %} · {{ position.getLevelName() }}{% endif %}{% if not loop.last %}<br>{% endif %}{% else %}—{% endfor %}</dd>
-                    <dt>{{ translations.workstation }}</dt><dd>{{ employee.getWorkstationString() ?: '—' }}</dd>
+                    <dt>{{ translations.report_section }}</dt><dd>{{ employee.getWorkstationString() ?: '—' }}</dd>
                     <dt>{{ translations.competencies_card }}</dt><dd><a href="{{ root }}/employees/{{ employee.getId() }}/competencies">{{ (employee.getCompetencies() ?? [])|length }}</a></dd>
                     <dt>{{ translations.lang }}</dt><dd>{{ employee.getLangCode() ? employee.getLangCode()|upper : '—' }}</dd>
                     <dt>{{ translations.phone }}</dt>

@@ -40,6 +40,7 @@ const flat = s => s.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
                     if (state.fail[m || 'notes']) return route.fulfill({ status: 502, json: { error: 'fixture' } });
                     return route.fulfill({ json: m ? month(who, m) : notes });
                 }
+                if (u.pathname.endsWith('/report/pdf')) { calls.push('pdf ' + u.search); return state.fail.pdf ? route.fulfill({ status: 502, json: { error: 'fixture' } }) : route.fulfill({ status: 200, contentType: 'application/pdf', headers: { 'Content-Disposition': 'attachment; filename="Rapport_Renard-Camille_2026.pdf"' }, body: '%PDF-1.7' }); }
                 if (u.pathname.startsWith('/panel/ajax/')) return route.fulfill({ json: {} });
                 return u.hostname === 'panel.test' ? route.fulfill({ contentType: 'text/html', body: html }) : route.abort();
             });
@@ -69,17 +70,29 @@ const flat = s => s.replace(/[\u00a0\u202f]/g, ' ').replace(/\s+/g, ' ').trim();
         check(flat(await s.p.locator('[data-unread]').innerText()).startsWith('1 j. de vente pas lus'), 'The day that is missing is said');
         equal(await s.p.locator('.er-note').count(), 6, 'Six evaluations'); equal(await s.p.locator('.er-note img, .er-head h4 b').count(), 0, 'Names and words are text');
         await s.shot('seller-1920'); await s.shot('seller-1920-full');
+        const marks = async () => (await s.p.locator('.er-line li').allInnerTexts()).map(flat);
+        const line = await marks();
+        equal(line.length, 12, 'Twelve months in the line'); equal([line[0], line[1], line[10]], ['Janv.', '14 4 Févr.', '17 5 Nov.'], 'An evaluation above its month, with its day'); equal(line[11], 'Déc. meilleur CA/h', 'The best month');
+        await s.p.locator('.er-mark').first().click(); equal(await s.p.evaluate(() => document.activeElement.innerText.replace(/\s+/g, ' ').slice(0, 7)), '14 févr', 'A mark leads to its evaluation');
+        await s.p.reload(); await s.p.waitForSelector('[data-tiles][aria-busy=false]');
+        const [file] = await Promise.all([s.p.waitForEvent('download'), s.p.click('[data-pdf]')]);
+        equal([file.suggestedFilename(), s.calls.at(-1)], ['Rapport_Renard-Camille_2026.pdf', 'pdf ?year=2026'], 'The PDF of the year shown');
+        s.state.fail = { pdf: 1 }; await s.p.click('[data-pdf]'); await s.p.waitForFunction(() => document.querySelector('[data-pdf-error]').textContent); equal([await s.p.locator('[data-pdf-error]').innerText(), await s.p.locator('[data-pdf]').isDisabled()], ['Le PDF n’a pas pu être créé.', false], 'A PDF that fails is said, and can be asked again'); s.state.fail = {};
         await s.p.click('[data-all-notes]'); equal(await s.p.locator('.er-note').count(), 7, 'Then all of them');
         const widths = await s.p.locator('.fb-kpi').evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().width))); equal(new Set(widths).size, 1, 'Equal tiles');
-        equal(await s.wide(), 0, 'Nothing overflows'); equal(await s.p.locator('[data-year="1"]').isDisabled(), true, 'No year to come');
+        equal(await s.p.evaluate(() => { const c = document.querySelector('.er-line-card'); return Math.round(c.nextElementSibling.getBoundingClientRect().top - c.getBoundingClientRect().bottom); }), 20, 'Room between the line and the table'); equal(await s.wide(), 0, 'Nothing overflows'); equal(await s.p.locator('[data-year="1"]').isDisabled(), true, 'No year to come');
         await s.p.click('[data-year="-1"]'); await s.p.waitForFunction(() => document.querySelector('[data-tiles]').getAttribute('aria-busy') === 'false');
         equal([await s.p.locator('[data-year-label]').innerText(), new URL(s.p.url()).search], ['2025', '?year=2025'], 'The year before'); equal((await s.tiles()).length, 4, 'A year without sales'); equal(await s.p.locator('.er-note').count(), 1, 'Its own evaluation');
         const before = s.calls.length; await s.p.click('[data-year="1"]'); await s.p.waitForTimeout(100); equal(s.calls.length, before, 'A year already read is not read again'); equal(s.errors, [], 'No script error');
 
         // The baker: four tickets a month do not make a seller.
         s = await open('baker', { notes: { lues: true, homonyme: false, evaluations: [] } });
-        equal((await s.p.locator('[data-table] th').allInnerTexts()).length, 5, 'No sales column'); equal((await s.tiles()).length, 4, 'Four tiles'); equal((await s.foot()).length, 1, 'No team line'); equal(flat(await s.p.locator('[data-basis]').innerText()), 'Heures du planning, jusqu’au 29 décembre. Coût au taux horaire actuel.', 'Nothing about sales under the table');
+        equal((await s.p.locator('[data-table] th').allInnerTexts()).length, 5, 'No sales column'); equal(await s.p.locator('.er-mark, .er-line small').count(), 0, 'Nothing above the line of the year'); equal((await s.tiles()).length, 4, 'Four tiles'); equal((await s.foot()).length, 1, 'No team line'); equal(flat(await s.p.locator('[data-basis]').innerText()), 'Heures du planning, jusqu’au 29 décembre. Coût au taux horaire actuel.', 'Nothing about sales under the table');
         equal(flat(await s.p.locator('[data-ratings]').innerText()), 'Aucune évaluation en 2026.', 'No evaluation'); await s.shot('baker-1920');
+
+        // A month with many evaluations is one average, in the line of the year.
+        s = await open('seller', { notes: { ...NOTES, evaluations: [5, 4, 4, 2, 5].map((note, i) => ({ id: i + 1, date: `2026-07-${String(20 - i).padStart(2, '0')}`, de: '07:30', a: '14:00', note, mot: '', par: 'Sarah Claes' })) } });
+        equal([flat((await s.p.locator('.er-line li').allInnerTexts())[6]), await s.p.locator('.er-mark').count()], ['× 5 4,0 Juil.', 1], 'Five evaluations, one mark');
 
         // A month and the evaluations fail, then answer.
         s = await open('seller', { fail: { '2026-06': 1, notes: 1 } });
