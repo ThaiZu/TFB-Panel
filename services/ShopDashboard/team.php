@@ -421,7 +421,9 @@ function eqpDurees(): array
 function eqpPlanningDonnees(int $shop, string $du, int $n): array
 {
     $jours = array_map(static fn ($i) => date('Y-m-d', strtotime($du . ' +' . $i . ' days')), range(0, $n - 1));
-    $chemins = ['emp' => '/shops/' . $shop . '/employees?include=positions', 'ws' => '/operational-framework/workstations', 'prod' => '/shops/' . $shop . '/products/available'];
+    $veille = date('Y-m-d', strtotime($du . ' -1 day'));
+    $chemins = ['emp' => '/shops/' . $shop . '/employees?include=positions', 'ws' => '/operational-framework/workstations', 'prod' => '/shops/' . $shop . '/products/available',
+        'schVeille' => '/shops/' . $shop . '/schedule?date=' . $veille];
     foreach ($jours as $j) { $chemins['sch' . $j] = '/shops/' . $shop . '/schedule?date=' . $j; }
     $auj = date('Y-m-d');
     $passes = array_values(array_filter($jours, static fn ($j) => $j <= $auj));
@@ -459,10 +461,19 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
     $obj = $secours === null ? resObjectifsJours($shop, $jours) : ['jours' => [], 'source' => null, 'motif' => 'la liste des employés ne se lit pas'];
     $abs = [];
     $out = []; $muets = [];
+    // La veille du premier jour : ses nuits débordent sur lui. Ensuite, la veille d'un jour est le jour d'avant, déjà lu.
+    $svPrec = is_array($res['schVeille'] ?? null) ? eqpServices($res['schVeille'], $shop, $veille) : null;
+    $datePrec = $veille;
     foreach ($jours as $j) {
         $rep = $res['sch' . $j] ?? null;
         if (!is_array($rep)) { $muets[] = $j; }
         $sv = is_array($rep) ? eqpServices($rep, $shop, $j) : [];
+        $reports = [];
+        foreach ($svPrec ?? [] as $s) {
+            if ($s['fin'] <= 24 * 60) { continue; }
+            $reports[] = ['employe' => $s['employe'], 'de' => eqpMinutes($s['de']) - 24 * 60, 'a' => $s['a'], 'fin' => $s['fin'] - 24 * 60, 'source' => $datePrec];
+        }
+        $svPrec = is_array($rep) ? $sv : null; $datePrec = $j;
         // Une personne au planning que la liste ne connaît pas (désactivée depuis) garde son nom.
         foreach ($sv as $s) {
             if ($s['employe'] > 0 && !isset($equipe[$s['employe']])) {
@@ -472,7 +483,7 @@ function eqpPlanningDonnees(int $shop, string $du, int $n): array
         }
         [$ca, $caSrc] = eqpCaDuJour($shop, $j, $auj, $caCaisse[$j] ?? null, $obj['jours'][$j] ?? null);
         $out[] = ['date' => $j, 'objectif' => $obj['jours'][$j] ?? null, 'ca' => $ca, 'caSource' => $caSrc, 'caEnCours' => $j === $auj ? ($caCaisse[$j] ?? null) : null,
-            'lu' => is_array($rep), 'services' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1]), $sv), 'absences' => $abs[$j] ?? []];
+            'lu' => is_array($rep), 'services' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1]), $sv), 'reports' => $reports, 'absences' => $abs[$j] ?? []];
     }
     // Les inactifs ne restent que s'ils ont un service sur l'étendue.
     $auPlanning = [];

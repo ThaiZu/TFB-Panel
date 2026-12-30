@@ -9,7 +9,7 @@ require $root . '/core/ApiClient.php';
 foreach (['ReadingStore', 'ShopDashboard'] as $class) require_once "$root/services/ShopDashboard/$class.php";
 use App\User\Core\ApiClient;
 use App\User\Services\ShopDashboard\ShopDashboard;
-use function App\User\Services\ShopDashboard\eqpServices;
+use function App\User\Services\ShopDashboard\{eqpServices, eqpPlanningDonnees};
 
 $api = new class extends ApiClient {
     /** @var array<string, array{int, mixed}> planning par date */
@@ -107,6 +107,33 @@ $check(($r['motif'] ?? '') === 'chevauchement', 'La nuit qui mord sur le matin d
 $api->shifts = [$V => [500, null]];
 $r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '05:00', 'a' => '12:00']);
 $check(($r['ok'] ?? false) === true, 'Une veille illisible ne fait pas refuser à tort');
+
+/* ── La vue Jour lit la veille ────────────────────────────────────────────────────────────────────────────────── */
+$J = date('Y-m-d', strtotime('+10 days'));
+$JV = date('Y-m-d', strtotime('+9 days'));
+$api->shifts = [$JV => [200, [['id_schedule' => 31, 'id_employee' => 7, 'id_shop' => 3, 'work_date' => $JV, 'start_hour' => '22:00:00', 'end_hour' => '06:00:00'],
+                             ['id_schedule' => 32, 'id_employee' => 8, 'id_shop' => 3, 'work_date' => $JV, 'start_hour' => '09:00:00', 'end_hour' => '17:00:00']]]];
+$api->reads = [];
+ShopDashboard::open($api, 3, null);
+$P = eqpPlanningDonnees(3, $J, 1);
+$rep = $P['jours'][0]['reports'] ?? null;
+$check(is_array($rep) && count($rep) === 1, 'Un seul report : la nuit de la veille, pas la journée de 9 à 17 — ' . json_encode($rep));
+$check($rep[0]['employe'] === 7 && $rep[0]['de'] === -120 && $rep[0]['fin'] === 360, 'Le report est ramené sur l’axe du jour : −120 → 360');
+$check($rep[0]['a'] === '06:00' && $rep[0]['source'] === $JV, 'Il garde son heure de fin et dit d’où il vient');
+$check($P['jours'][0]['services'] === [], 'La nuit de la veille n’est pas un service du jour');
+$check(in_array('/shops/3/schedule?date=' . $JV, $api->reads, true), 'La veille a bien été lue');
+
+// Une veille illisible n'empêche pas le jour de s'afficher.
+$api->shifts = [$JV => [500, null]];
+ShopDashboard::open($api, 3, null);
+$P = eqpPlanningDonnees(3, $J, 1);
+$check(($P['jours'][0]['reports'] ?? null) === [] && ($P['jours'][0]['lu'] ?? null) === true, 'Veille illisible : aucun report, le jour reste lu');
+
+// Sur plusieurs jours, la veille d'un jour est le jour d'avant, déjà lu.
+$api->shifts = [$J => [200, [['id_schedule' => 33, 'id_employee' => 7, 'id_shop' => 3, 'work_date' => $J, 'start_hour' => '23:00:00', 'end_hour' => '05:00:00']]]];
+ShopDashboard::open($api, 3, null);
+$P = eqpPlanningDonnees(3, $J, 2);
+$check(count($P['jours'][1]['reports']) === 1 && $P['jours'][1]['reports'][0]['de'] === -60, 'Le deuxième jour reporte la nuit du premier');
 
 ob_end_clean();
 fwrite(STDOUT, "Team night shift: $checks checks passed\n");
