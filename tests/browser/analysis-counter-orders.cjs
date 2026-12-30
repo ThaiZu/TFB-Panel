@@ -44,20 +44,22 @@ const cells = (page, selector) => page.$$eval(selector, list => list.map(c => c.
             equal(family[1] + family[2], family[3], name + ' : une famille se recompose');
             check(ordered > 0 && counter > 0, name + ' : les deux colonnes portent des pièces');
 
-            // 3. Prix moyen et Coût matière se cochent et se décochent ; le tableau suit, et le choix est gardé.
+            // 3. Prix moyen et Coût matière : décochées à la première ouverture, elles se cochent, et le choix est gardé.
             equal(await cells(page, '.an-tp-cols .an-cb'), ['Prix moyen', 'Coût matière'], name + ' : les deux cases');
-            await page.uncheck('[data-col="prix"]');
-            await page.uncheck('[data-col="cout"]');
-            await page.waitForFunction(() => !/Prix moyen|Coût matière/.test(document.querySelector('table.an-tp thead').textContent));
-            const sans = await cells(page, 'table.an-tp thead th');
-            equal(sans.length, heads.length - 2, name + ' : deux colonnes de moins');
-            const lignes = await page.$$eval('table.an-tp tbody tr', rs => [...new Set(rs.map(r => r.children.length))]);
-            equal(lignes, [sans.length], name + ' : chaque ligne a le compte de l’en-tête');
-            await page.reload({ waitUntil: 'domcontentloaded' });
-            await page.waitForSelector('table.an-tp tbody tr.tot');
-            equal(await cells(page, 'table.an-tp thead th'), sans, name + ' : le choix tient au rechargement');
+            check(!heads.includes('Prix moyen') && !heads.includes('Coût matière'), name + ' : les deux colonnes sont hors du tableau');
+            equal(await page.$$eval('.an-tp-cols input', l => l.filter(i => i.checked).length), 0, name + ' : les deux cases sont décochées');
             await page.check('[data-col="prix"]');
             await page.check('[data-col="cout"]');
+            await page.waitForFunction(() => /Prix moyen/.test(document.querySelector('table.an-tp thead').textContent) && /Coût matière/.test(document.querySelector('table.an-tp thead').textContent));
+            const avec = await cells(page, 'table.an-tp thead th');
+            equal(avec.length, heads.length + 2, name + ' : deux colonnes de plus');
+            const lignes = await page.$$eval('table.an-tp tbody tr', rs => [...new Set(rs.map(r => r.children.length))]);
+            equal(lignes, [avec.length], name + ' : chaque ligne a le compte de l’en-tête');
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await page.waitForSelector('table.an-tp tbody tr.tot');
+            equal(await cells(page, 'table.an-tp thead th'), avec, name + ' : le choix tient au rechargement');
+            await page.uncheck('[data-col="prix"]');
+            await page.uncheck('[data-col="cout"]');
             await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length);
 
             // 4. La règle est écrite sous le tableau, et l'écran ne casse pas.

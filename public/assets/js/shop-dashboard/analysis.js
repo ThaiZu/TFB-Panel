@@ -103,13 +103,13 @@
   }
 
   /* --- l'état et les lectures --------------------------------------------------------------------------------------- */
-  /** Les colonnes de Tous les produits que l'on coche ou décoche : la clé, le libellé. Le choix est gardé sur cet ordinateur. */
+  /** Les colonnes de Tous les produits que l'on coche ou décoche : la clé, le libellé. Décochées à la première ouverture, puis le choix est gardé sur cet ordinateur. */
   const COLS = [['prix', 'Prix moyen'], ['cout', 'Coût matière']];
   const garde = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v === null ? defaut : v === '1'; } catch (e) { return defaut; } };
   const retenir = (cle, v) => { try { localStorage.setItem(cle, v ? '1' : '0'); } catch (e) { /* storage refused: the choice lasts until the page is left */ } };
 
   const st = { shop: null, api: '', el: null, vue: 'accueil', mode: 'essentiel', replie: false, pid: null, groupe: null, jourF: 6, d: {}, err: {}, gris: {}, enCours: {}, prep: null, frais: false, cleBarre: null,
-    cols: Object.fromEntries(COLS.map(([k]) => [k, garde('db.an.col.' + k, true)])),
+    cols: Object.fromEntries(COLS.map(([k]) => [k, garde('db.an.col.' + k, false)])),
     per: { type: 'sem13', ancre: iso(new Date()), du: null, au: null } };
 
   function lire(p) {

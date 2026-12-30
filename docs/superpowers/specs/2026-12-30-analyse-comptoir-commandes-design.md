@@ -23,18 +23,18 @@ not change, and the chiffre d'affaires is not split: it would double the width o
 - When TF Buddy does not give the orders, *Comptoir* and *Commandes* read `—` and the note under the table says why.
   *Pièces*, and every other column, stay as they are: a reading that failed never changes a figure that was read.
 
-**Prix moyen and Coût matière are checked, or not.** Above the table, beside *Tout replier*, two checkboxes under
-*Colonnes* take *Prix moyen* and *Coût matière* out of the table and put them back. Both are on when the screen is first
-opened, and the choice is kept on that computer. They are the two columns a shop reads least often, and the ones that
-make a narrow screen scroll sideways; with both unchecked the table is back to the width it had before the split. When
-*Coût matière* is out, a food cost and a margin left empty for want of a recipe cost say why when the mouse rests on
-them, and *À corriger* above the table names the products. The document does not follow the checkboxes: it always
-carries the material cost.
+**Prix moyen and Coût matière are asked for.** Above the table, beside *Tout replier*, two checkboxes under *Colonnes*
+put *Prix moyen* and *Coût matière* into the table and take them out. **Both are off when the screen is first opened**,
+and the choice is then kept on that computer. They are the two columns a shop reads least often, and the two that make
+the table scroll sideways on a narrow screen: left out, the table holds in 1100 px, where with them it did not. A shop
+that wants them ticks them once. When *Coût matière* is out, a food cost and a margin left empty for want of a recipe
+cost say why when the mouse rests on them, and *À corriger* above the table names the products. The document does not
+follow the checkboxes: it always carries the material cost.
 
 **Document.** « Exporter en PDF » carries the same three columns, in both of its tables, and the same note.
 
 **Verified** on example data at 1920 × 1080, 1280 × 900 and 1100 px: the three columns, the sums (comptoir +
-commandes = pièces) at the period, the family and the product, the two checkboxes and what they keep after a reload, the
+commandes = pièces) at the period, the family and the product, the two checkboxes, off at the first opening, and what they keep after a reload, the
 state without the orders, and the document.
 [Test de l'écran](../../../tests/browser/analysis-counter-orders.cjs) ·
 [test des règles](../../../tests/contract/AnalysisCounterOrdersTest.php)
