@@ -60,7 +60,7 @@
   function enregistrer() {
     if (S.occ || preparing.size) { return Promise.resolve(false); }
     S.occ = 'garder'; S.el.querySelector('.pe-g').inert = true; S.msg = null; pied();
-    return C.post(API, { footerShop: Number(S.shop), enabled: S.F.enabled, reglages: S.F.reglages, personne: S.F.personne, images: S.images })
+    return C.post(API, { footerShop: Number(S.shop), revision: S.D.revision, enabled: S.F.enabled, reglages: S.F.reglages, personne: S.F.personne, images: S.images })
       .then(async d => { await recevoir(d); S.msg = { t: d.texte }; return true; })
       .catch(e => { S.msg = { ko: true, t: e.message }; return false; })
       .then(ok => { S.el.querySelector('.pe-g').inert = false; S.occ = null; if (ok) { dessiner(); } else { pied(); } return ok; });
@@ -138,7 +138,7 @@
   const suit = p => !lire(S.F, p) || lire(S.F, p) === source(p);
   const origine = (p, t) => suit(p) ? t : `<button type="button" class="linklike" data-pe="retablir" data-v="${p}">Rétablir</button>`;
   const ligne = (on, nom, champ, d) => `<div class="pe-l">${on === null ? '<span></span>' : `<input type="checkbox" data-on="${on}" aria-label="Afficher : ${nom}"${lire(S.F, on) ? ' checked' : ''}>`}<span>${nom}</span><div>${champ}</div><span class="pe-s">${d}</span></div>`;
-  const saisie = (p, nom, max, ph) => `<input class="input" type="text" data-p="${p}" value="${esc(valeur(p))}" aria-label="${nom}" maxlength="${max}" autocomplete="off"${ph ? ` placeholder="${esc(ph)}"` : ''}>`;
+  const saisie = (p, nom, max, ph) => `<input class="input" type="text" data-p="${p}" value="${esc(valeur(p))}" aria-label="${nom}"${max ? ` maxlength="${max}"` : ''} autocomplete="off"${ph ? ` placeholder="${esc(ph)}"` : ''}>`;
   const deSource = (on, p, nom, d, max) => ligne(on, nom, saisie(p, nom, max || 160), origine(p, d)).replace('<div class="pe-l">', `<div class="pe-l" data-d="${esc(d)}">`);
   function options(k) {
     const p = S.F.reglages.promos[k], L = (S.P || []).filter(x => k === 'ruby' || x.bureau), G = {};
@@ -162,7 +162,7 @@
         + CHAMPS.map(([k, l]) => deSource(R + 'champs.' + k, R + 'textes.' + k, l, 'Fiche du magasin')).join(''))
       + carte('Les promotions du moment', `<div class="pe-2">${PROMOS.map(promo).join('')}</div>`, langues())
       + carte('Les liens', ligne(R + 'liens.webshop', 'Webshop', `<span class="pe-v">${esc(S.D.magasin.webshop || '')}</span>`, 'Automatique') + ligne(R + 'liens.itineraire', 'Itinéraire', '<span class="pe-v">Google Maps, adresse du magasin</span>', 'Automatique')
-        + RESEAUX.map(([k, l, ph]) => ligne(R + 'liens.' + k + '.on', l, saisie(R + 'liens.' + k + '.url', l, 400, ph), '')).join(''))
+        + RESEAUX.map(([k, l, ph]) => ligne(R + 'liens.' + k + '.on', l, saisie(R + 'liens.' + k + '.url', l, null, ph), '')).join(''))
       + carte('Ajouter ce pied de page à', `<label class="pe-u"><input type="checkbox" data-on="${R}boite"${S.F.reglages.boite ? ' checked' : ''}><span>E-mails écrits dans la Boîte mail</span><span></span></label>`
         + MAILS.map(([key, label]) => '<label class="pe-u"><input type="checkbox" data-on="enabled.' + key + '"' + (S.F.enabled[key] ? ' checked' : '') + '><span>' + label + '</span><span>' + (['invoices', 'reminders'].includes(key) ? 'Sans les promotions' : '') + '</span></label>').join(''))
       + '<div class="pe-pied"></div>';

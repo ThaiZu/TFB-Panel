@@ -156,6 +156,55 @@ try {
     $check('image request rejects wrong shop', !$call('GET','/image',[],['footerShop'=>'5','quoi'=>'logo'])['ok'] && http_response_code() === 409);
     $check('image slot allowlist', !$call('GET','/image',[],['quoi'=>'../logo'])['ok'] && http_response_code() === 404);
 
+    // A previous tab cannot reset switches, replace an image or erase a newer signature.
+    $stale = $call('GET');
+    $call('POST', '', ['revision'=>$stale['revision'], 'enabled'=>PDE_DISABLED] + $body);
+    $api->footerCalls = [];
+    $conflict = $call('POST', '', ['revision'=>$stale['revision'], 'images'=>['logo'=>$jpeg]] + $body);
+    $check('stale tab stopped before writes', !$conflict['ok'] && http_response_code() === 409
+        && array_column($api->footerCalls, 0) === ['GET'] && $call('GET')['enabled'] === PDE_DISABLED);
+    $call('POST', '', ['reglages'=>$body['reglages']]);
+    $check('missing person field leaves the private signature intact', $call('GET')['personne']['nom'] === 'Confidentiel');
+    $beforeImage = $call('POST', '', ['images'=>['ruby'=>$jpeg]] + $body);
+    file_put_contents("$store/api-3-ruby", 'changed', FILE_APPEND);
+    $check('external replacement with same type and dimensions blocks stale deletion',
+        !$call('POST', '', ['revision'=>$beforeImage['revision'], 'images'=>['ruby'=>null]] + $body)['ok']
+        && http_response_code() === 409 && is_file("$store/api-3-ruby"));
+    $lock = fopen("$store/3/.save.lock", 'c');
+    flock($lock, LOCK_EX);
+    $api->footerCalls = [];
+    $check('another writer is busy', !$call('POST', '', $body)['ok'] && http_response_code() === 409 && !$api->footerCalls);
+    fclose($lock);
+
+    // Reproduce a deletion during first sync followed by a lost settings response.
+    unlink("$store/api-3.json");
+    file_put_contents("$store/3/settings.json", json_encode(['reglages'=>$body['reglages'], 'personnes'=>['57'=>['nom'=>'Julie']]]));
+    $api->failSettingsWrite = true;
+    $check('incomplete first save', !$call('POST', '', ['images'=>['ruby'=>null]] + $body)['ok']);
+    $api->failSettingsWrite = false;
+    $check('legacy image stays removed before retry', !$call('GET')['images']['ruby'] && !str_contains(pdeForMail(3, 'fr')['html'], 'cid:pied-ruby'));
+    $check('retry cannot upload deleted legacy photo', $call('POST', '', $body)['ok'] && !is_file("$store/api-3-ruby"));
+    $config = json_decode(file_get_contents("$store/api-3.json"), true);
+    $config['reglages']['boite'] = false;
+    file_put_contents("$store/api-3.json", json_encode($config));
+    $check('latest shared switch read', !pdeInMailbox(3));
+    $api->footerError = 503;
+    $check('outage does not re-enable the last observed disabled mailbox', !pdeInMailbox(3));
+    $api->footerError = 0;
+    $send(['pied'=>'fr']);
+    $check('stale composer cannot attach a disabled footer', !str_contains($sent, 'pied-logo@'));
+    $send(['pied'=>'fr', 'essai'=>true, 'a'=>'ville@example.be']);
+    $check('self-test can preview disabled footer', str_contains($sent, 'pied-logo@'));
+
+    foreach ([
+        ['boite'=>'false'], ['champs'=>['logo'=>'off']], ['promos'=>['ruby'=>['du'=>'2026-02-31']]],
+        ['liens'=>['avis'=>['url'=>'https://example.org/' . str_repeat('a', 381)]]],
+    ] as $invalid) {
+        $api->footerCalls = [];
+        $check('invalid inputs stopped before image writes', !$call('POST', '', ['reglages'=>$invalid, 'images'=>['logo'=>$jpeg]])['ok']
+            && http_response_code() === 422 && !$api->footerCalls);
+    }
+
     exec('PANEL_WEB_UID=' . getmyuid() . ' bash -s -- ' . escapeshellarg($store) . ' < ' . escapeshellarg($root . '/scripts/photo-folder.sh') . ' 2>&1', $said, $code);
     $check('the deployment makes the folder', $code === 0 && is_dir("$store/storage/email-footers") && is_dir("$store/storage/competitor-photos"), $said);
 } finally { exec('rm -rf ' . escapeshellarg($store)); putenv('PANEL_FOOTER_FOLDER'); }

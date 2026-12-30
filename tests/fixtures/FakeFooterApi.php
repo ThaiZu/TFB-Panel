@@ -27,7 +27,7 @@ trait FakeFooterApi
         $state['images'] = [];
         foreach (['logo','ruby','apricot'] as $slot) {
             $size = @getimagesize("$base-$slot");
-            $state['images'][$slot] = $size ? ['mime'=>$size['mime'], 'width'=>$size[0], 'height'=>$size[1]] : null;
+            $state['images'][$slot] = $size ? ['mime'=>$size['mime'], 'width'=>$size[0], 'height'=>$size[1], 'version'=>hash_file('sha256', "$base-$slot")] : null;
         }
         if (isset($m[2])) {
             $file = "$base-$m[2]";

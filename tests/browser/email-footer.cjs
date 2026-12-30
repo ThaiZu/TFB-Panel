@@ -126,10 +126,16 @@ service imap-login {
         check(a[0] === b[0] && b[1] >= a[2], 'One card under the other'); check(await foot.locator('body').evaluate(e => e.scrollWidth <= innerWidth), 'within the phone');
         await page.evaluate(() => window.scrollTo(0, 0)); await shot('telephone');
         // 4. Refused, then kept.
+        const social = '[data-p="reglages.liens.instagram.url"]', longUrl = 'https://example.org/' + 'a'.repeat(381);
+        await page.fill(social, longUrl);
+        equal(await page.inputValue(social), longUrl, 'Pasting an overlong URL never silently changes its destination');
+        await page.click('[data-pe=garder]'); await page.waitForSelector('.pe-pied .cai-ko');
+        check((await page.innerText('.pe-pied .cai-msg')).includes('Instagram'), 'Invalid URL identified before upload');
+        await page.fill(social, 'www.instagram.com/atelier');
         await page.fill(`[data-p="${P}ruby.titre.nl"]`, ''); await page.click('[data-pe=garder]'); await page.waitForSelector('.pe-pied .cai-ko');
         equal(await page.innerText('.pe-pied .cai-msg'), 'Ruby : il manque le titre en néerlandais.', 'What is missing is said');
         await page.fill(`[data-p="${P}ruby.titre.nl"]`, 'De driekoningentaart is er'); await page.click('[data-pe=garder]'); await page.waitForSelector('.pe-pied .cai-ok');
-        check(await page.isDisabled('[data-pe=garder]'), 'Nothing left to save'); equal(fs.readdirSync(path.join(dir, 'footers/3')).sort(), ['settings.json'], 'No local image copies');
+        check(await page.isDisabled('[data-pe=garder]'), 'Nothing left to save'); equal(fs.readdirSync(path.join(dir, 'footers/3')).sort(), ['.save.lock', 'settings.json'], 'No local image copies');
         await page.reload(); await page.waitForSelector('.pe-ph img');
         equal(await page.$$eval('[data-on^="enabled."]', rows => rows.map(i => i.checked)), [true,false,true,false], 'Independent channels survive reload');
         equal(await page.locator('.pe-ph img').count(), 2, 'Both shared images are restored');

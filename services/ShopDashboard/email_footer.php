@@ -65,12 +65,57 @@ function pdeValidSettings(mixed $d): bool
     return true;
 }
 
+/** The shared directory is also the boundary for simultaneous Panel writers.
+ * A non-blocking lock avoids queuing a duplicate submission behind slow network calls. */
+function pdeLock(int $shop)
+{
+    $folder = pdeFolder() . '/' . $shop;
+    if (!is_dir($folder) && is_dir(pdeFolder())) { @mkdir($folder, 0700); }
+    $lock = @fopen($folder . '/.save.lock', 'c');
+    if (!$lock) { return false; }
+    if (flock($lock, LOCK_EX | LOCK_NB)) { return $lock; }
+    fclose($lock);
+    return null;
+}
+
+function pdeStore(int $shop, array $state): bool
+{
+    $json = json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    return is_string($json) && pdeWrite($shop, 'settings.json', $json);
+}
+
+/** Refresh an existing offline snapshot only when the observed settings change.
+ * Never overwrite newer data if a save completed while the HTTP read was in flight. */
+function pdeObserve(int $shop, ?array $before, array $remote): void
+{
+    if (!$before || !$remote['configured'] || (!empty($before['synced']) && $before['reglages'] === $remote['reglages'])) { return; }
+    $lock = pdeLock($shop);
+    if (!$lock) { return; }
+    try {
+        if (pdeKept($shop) === $before) {
+            $before['reglages'] = $remote['reglages'];
+            $before['synced'] = true;
+            if (!pdeStore($shop, $before)) { error_log('Panel footer snapshot unavailable for shop ' . $shop); }
+        }
+    } finally { fclose($lock); }
+}
+
+/** Detect edits from other tabs, including replacements with identical dimensions. */
+function pdeRevision(array $remote, ?array $local): string
+{
+    return hash('sha256', json_encode([$remote, $local['generation'] ?? null], JSON_THROW_ON_ERROR));
+}
+
 /** Never fall back to another source after a session or scope failure. */
-function pdeRead(int $shop, ?int &$error = null): ?array
+function pdeRead(int $shop, ?int &$error = null, bool $observe = true): ?array
 {
     if ($shop < 1 || $shop !== ShopDashboard::shop()) { $error = 403; return null; }
+    $before = $observe ? pdeKept($shop) : null;
     $r = tfaMagasin('GET', "/shops/$shop/email-footer", null, 5);
-    if ($r['code'] === 200 && pdeValidSettings($r['corps'])) { return $r['corps']; }
+    if ($r['code'] === 200 && pdeValidSettings($r['corps'])) {
+        if ($observe) { pdeObserve($shop, $before, $r['corps']); }
+        return $r['corps'];
+    }
     $error = in_array($r['code'], [401, 403, 409], true) ? $r['code'] : 503;
     return null;
 }
@@ -108,6 +153,7 @@ function pdeWrite(int $shop, string $name, string $bytes): bool
 /** The path of a picture the shop put there, or null. */
 function pdeOwnImage(int $shop, string $what): ?string
 {
+    if (!empty(pdeKept($shop)['removed'][$what])) { return null; }
     foreach (['jpg', 'png'] as $ext) { if (is_file($p = pdeFolder() . '/' . $shop . '/' . $what . '.' . $ext)) { return $p; } }
     return null;
 }
@@ -189,7 +235,13 @@ function pdeBoth(mixed $v, int $max): array { return ['fr' => pdeLine($v['fr'] ?
 function pdeClean(mixed $sent): array
 {
     $b = is_array($sent) ? $sent : []; $wrong = null;
-    $on = static fn (mixed $from, string $k, bool $default = true): bool => is_array($from) && array_key_exists($k, $from) ? (bool) $from[$k] : $default;
+    $on = static function (mixed $from, string $k, bool $default = true) use (&$wrong): bool {
+        if (!is_array($from) || !array_key_exists($k, $from)) { return $default; }
+        if (in_array($from[$k], [true, 1, '1'], true)) { return true; }
+        if (in_array($from[$k], [false, 0, '0'], true)) { return false; }
+        $wrong ??= 'Choix du pied de page invalide.';
+        return false;
+    };
     $r = ['signe' => [], 'equipe' => pdeBoth($b['equipe'] ?? null, 120), 'champs' => [], 'textes' => [], 'promos' => [], 'liens' => [], 'boite' => $on($b, 'boite')];
     foreach (['nom', 'fonction', 'equipe'] as $k) { $r['signe'][$k] = $on($b['signe'] ?? null, $k); }
     foreach (['logo', ...PDE_TEXTES] as $k) { $r['champs'][$k] = $on($b['champs'] ?? null, $k); }
@@ -197,8 +249,13 @@ function pdeClean(mixed $sent): array
     if ($r['textes']['email'] !== '' && !filter_var($r['textes']['email'], FILTER_VALIDATE_EMAIL)) { $wrong ??= 'L’e-mail du magasin n’est pas valide.'; $r['textes']['email'] = ''; }
     foreach (['webshop', 'itineraire'] as $k) { $r['liens'][$k] = $on($b['liens'] ?? null, $k); }
     foreach (PDE_RESEAUX as $k) {
-        $url = pdeLine($b['liens'][$k]['url'] ?? '', 400);
+        $url = pdeLine($b['liens'][$k]['url'] ?? '', 401);
         if ($url !== '' && !preg_match('#^https?://#i', $url)) { $url = 'https://' . $url; }
+        if (mb_strlen($url, 'UTF-8') > 400) {
+            $name = $k === 'avis' ? 'des avis Google' : ucfirst($k);
+            $wrong ??= "Le lien $name ne peut pas dépasser 400 caractères, protocole compris.";
+            $url = '';
+        }
         if ($url !== '' && (parse_url($url, PHP_URL_USER) !== null || str_contains($url, '\\') || !preg_match('#^https?://[^\s"<>]+\.[^\s"<>]+$#iD', $url) || !filter_var($url, FILTER_VALIDATE_URL))) { $wrong ??= 'Le lien ' . ($k === 'avis' ? 'des avis Google' : ucfirst($k)) . ' n’est pas valide.'; $url = ''; }
         $r['liens'][$k] = ['on' => $url !== '' && $on($b['liens'][$k] ?? null, 'on', false), 'url' => $url];
     }
@@ -206,7 +263,14 @@ function pdeClean(mixed $sent): array
         $p = is_array($b['promos'][$k] ?? null) ? $b['promos'][$k] : [];
         $id = filter_var($p['produit'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         $x = ['on' => $on($p, 'on', false), 'produit' => $id ?: null, 'produitNom' => $id ? pdeLine($p['produitNom'] ?? '', 160) : '', 'titre' => pdeBoth($p['titre'] ?? null, 70), 'texte' => pdeBoth($p['texte'] ?? null, 200),
-            'bouton' => pdeBoth($p['bouton'] ?? null, 40), 'lien' => in_array($p['lien'] ?? null, ['site', 'office'], true) ? $p['lien'] : ($k === 'ruby' ? 'site' : 'office'), 'du' => achDate($p['du'] ?? ''), 'au' => achDate($p['au'] ?? '')];
+            'bouton' => pdeBoth($p['bouton'] ?? null, 40), 'lien' => in_array($p['lien'] ?? null, ['site', 'office'], true) ? $p['lien'] : ($k === 'ruby' ? 'site' : 'office'), 'du' => null, 'au' => null];
+        foreach (['du','au'] as $date) {
+            $value = $p[$date] ?? '';
+            if (is_string($value) && trim($value) === '') { continue; }
+            if (!is_string($value) || !($x[$date] = achDate($value)) || str_starts_with($x[$date], '0000-')) {
+                $wrong ??= 'Date de promotion invalide.';
+            }
+        }
         if ($x['on']) {
             foreach (['fr' => 'français', 'nl' => 'néerlandais'] as $l => $name) { if ($x['titre'][$l] === '') { $wrong ??= $about['nom'] . ' : il manque le titre en ' . $name . '.'; } }
             if ($x['du'] !== null && $x['au'] !== null && $x['au'] < $x['du']) { $wrong ??= $about['nom'] . ' : la date de fin vient avant celle du début.'; }
@@ -313,6 +377,7 @@ function pdeForMail(int $shop, string $lang, bool $test = false): ?array
     $kept = pdeMailboxSettings($shop, $remote);
     if ($kept === null) { return null; }
     [$r] = pdeClean($kept['reglages']);
+    if (!$test && !$r['boite']) { return null; }
     $own = $kept['personnes'][(string) (ShopDashboard::employee() ?? 0)] ?? [];
     $who = ['nom' => pdeLine($own['nom'] ?? '', 120), 'fonction' => pdeBoth($own['fonction'] ?? null, 120)[$lang]];
     if ($r['signe']['nom'] && ($who['nom'] === '' || ($who['fonction'] === '' && $r['signe']['fonction']))) {
@@ -363,7 +428,7 @@ function pdeState(int $shop, ?array $s, array $person, array $remote): array
     $kept = pdeKept($shop); $own = $kept['personnes'][(string) (ShopDashboard::employee() ?? 0)] ?? [];
     $images = [];
     $legacy = pdeLegacy($kept, $remote);
-    $revision = bin2hex(random_bytes(8));
+    $revision = pdeRevision($remote, $kept);
     foreach (PDE_IMAGES as $k) {
         $meta = $remote['images'][$k];
         if ($meta !== null) {
@@ -373,7 +438,7 @@ function pdeState(int $shop, ?array $s, array $person, array $remote): array
         $p = pdeImage($shop, $k, $legacy); $size = $p === null ? false : @getimagesize($p);
         $images[$k] = $size ? ['v' => $revision, 'taille' => [$size[0], $size[1]], 'propre' => $legacy && pdeOwnImage($shop, $k) !== null, 'reseau' => basename((string) $p) === 'document-logo.png'] : null;
     }
-    return ['ok' => true, 'enregistre' => $remote['configured'], 'migration' => $legacy, 'enabled' => $remote['enabled'],
+    return ['ok' => true, 'enregistre' => $remote['configured'], 'migration' => $legacy, 'revision' => $revision, 'enabled' => $remote['enabled'],
         'reglages' => pdeClean($legacy ? $kept['reglages'] : $remote['reglages'])[0], 'magasin' => $s ?? ($kept['magasin'] ?? []), 'moi' => $person,
         'personne' => ['nom' => pdeLine($own['nom'] ?? '', 120), 'fonction' => pdeBoth($own['fonction'] ?? null, 120)], 'images' => $images,
         'equipe' => array_map(static fn (array $t): string => $t['equipe'], PDE_MOTS), 'boutons' => array_map(static fn (array $t): array => ['ruby' => $t['ruby'], 'apricot' => $t['apricot']], PDE_MOTS)];
@@ -408,12 +473,24 @@ function wr_reglages_pied(array $b, int $shop): array
             if (!is_bool($b['enabled'][$key] ?? null)) { return tfaErreur(422, 'Choix des e-mails incomplet.'); }
         }
     }
-    $folder = pdeFolder() . '/' . $shop;
-    if (!is_dir(pdeFolder()) || !is_writable(is_dir($folder) ? $folder : pdeFolder()) || (file_exists($folder) && !is_dir($folder))) { return tfaErreur(503, 'Stockage des signatures indisponible.'); }
-    $remote = pdeRead($shop, $error);
+    if (array_key_exists('personne', $b) && !is_array($b['personne'])) { return tfaErreur(422, 'Signature invalide.'); }
+    $lock = pdeLock($shop);
+    if ($lock === false) { return tfaErreur(503, 'Stockage des signatures indisponible.'); }
+    if ($lock === null) { return tfaErreur(409, 'Un enregistrement est en cours. Rechargez la page dans un instant.'); }
+    try {
+        return pdeSave($shop, $b, $r, $new);
+    } finally { fclose($lock); }
+}
+
+function pdeSave(int $shop, array $b, array $r, array $new): array
+{
+    $remote = pdeRead($shop, $error, false);
     if (!$remote) { return tfaErreur($error, 'Lecture du pied de page impossible. Réessayez dans un moment.'); }
     $enabled = $b['enabled'] ?? $remote['enabled'];
     $local = pdeKept($shop);
+    if (array_key_exists('revision', $b) && $b['revision'] !== pdeRevision($remote, $local)) {
+        return tfaErreur(409, 'Le pied de page a changé. Rechargez la page avant de reprendre vos modifications.');
+    }
     if (pdeLegacy($local, $remote)) {
         foreach (PDE_IMAGES as $slot) {
             if (array_key_exists($slot, $new) || $remote['images'][$slot] !== null) { continue; }
@@ -433,8 +510,10 @@ function wr_reglages_pied(array $b, int $shop): array
     if ($who['nom'] === $me['nom']) { $who['nom'] = ''; }
     foreach ($who['fonction'] as $l => $v) { if ($v === $me['fonction']) { $who['fonction'][$l] = ''; } }
     $people = is_array($kept['personnes'] ?? null) ? $kept['personnes'] : []; $id = (string) (ShopDashboard::employee() ?? 0);
-    unset($people[$id]);
-    if ($id !== '0' && ($who['nom'] !== '' || array_filter($who['fonction']))) { $people[$id] = $who; }
+    if (isset($b['personne']) && $id !== '0') {
+        unset($people[$id]);
+        if ($who['nom'] !== '' || array_filter($who['fonction'])) { $people[$id] = $who; }
+    }
 
     // Each image has its own API operation. Keep the form on failure, never silently retry a write.
     $path = "/shops/$shop/email-footer";
@@ -444,6 +523,12 @@ function wr_reglages_pied(array $b, int $shop): array
     foreach ($new as $slot => $picture) {
         $url = "$path/images/$slot";
         if ($picture === null) {
+            // A DELETE may hide the remote image even when storage cleanup or the next PUT fails.
+            // Retire that legacy source before sending the request, without removing the original bytes.
+            if (pdeLegacy($local, $remote) && pdeOwnImage($shop, $slot) !== null) {
+                $local['removed'][$slot] = true;
+                if (!pdeStore($shop, $local)) { return $failed(503); }
+            }
             $reply = tfaMagasin('DELETE', $url, null, 15);
             if ($reply['code'] !== 204) { return $failed($reply['code']); }
         } else {
@@ -457,8 +542,8 @@ function wr_reglages_pied(array $b, int $shop): array
     if ($reply['code'] !== 200 || !pdeValidSettings($saved) || !$saved['configured'] || $saved['enabled'] != $enabled) {
         return $failed($reply['code']);
     }
-    $json = json_encode(['synced' => true, 'reglages' => $saved['reglages'], 'personnes' => (object) $people, 'magasin' => $source], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRETTY_PRINT);
-    if ($json === false || !pdeWrite($shop, 'settings.json', $json)) {
+    if (!pdeStore($shop, ['synced' => true, 'generation' => bin2hex(random_bytes(12)),
+        'reglages' => $saved['reglages'], 'personnes' => (object) $people, 'magasin' => $source])) {
         return tfaErreur(503, 'Le pied du magasin est enregistré. La signature personnelle n’a pas pu être sauvegardée.');
     }
     return pdeState($shop, $s, $me, $saved) + ['texte' => 'Pied des e-mails enregistré.'];

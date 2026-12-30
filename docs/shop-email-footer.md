@@ -21,6 +21,10 @@ Wszystkie cztery opcje wiadomości automatycznych są początkowo wyłączone. �
 
 ## Obsługa błędów
 
+Karty edytora przesyłają wersję ustawień przy zapisie. Gdy ktoś zmienił stopkę lub właśnie ją zapisuje, Panel zgłasza konflikt (HTTP 409). Przed odświeżeniem skopiuj niezapisany tekst. Sprawdź najnowsze ustawienia i wprowadź ponownie tylko potrzebne zmiany. Wszystkie instancje Panelu powinny korzystać z tego samego katalogu podpisów z obsługą blokady plików. Plik `.save.lock` pozostaje w katalogu sklepu także po zwolnieniu blokady.
+
+Wyłączenie stopki skrzynki działa także podczas wysyłania z otwartej wcześniej karty. Wyjątkiem jest wiadomość testowa wysyłana wyłącznie na własny adres skrzynki. Linki do serwisów społecznościowych i opinii mogą mieć do 400 znaków po dodaniu protokołu.
+
 Panel wywołuje API w sesji pracownika. Zmienia tylko wskazane obrazy. Każdy PUT lub DELETE obrazu jest osobną operacją, potem następuje PUT ustawień, a na końcu lokalny zapis podpisu. Jeśli zapis przerwie się w połowie, wcześniejsze zmiany mogą być widoczne od razu. Panel zachowuje formularz i informuje o błędzie. Przed ponowieniem sprawdź stan w nowej karcie. Nie ma automatycznego ponowienia zapisu ani wysyłki.
 
 Podczas awarii R2 skrzynka może wysłać tekst z logo domyślnym i bez niedostępnych zdjęć. W razie braku odpowiedzi API skrzynka może skorzystać z ostatniego zapisu tekstu. Odmowa autoryzacji lub zmiana kontekstu sklepu nie uruchamia tego mechanizmu.
