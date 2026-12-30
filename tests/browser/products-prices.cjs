@@ -122,6 +122,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 equal(await newPrice('Café'), '2,60', 'Three per cent, rounded up to ten cents');
                 equal(await newPrice('Jus d’orange'), '3,20', 'The maximum of the network caps it');
                 equal(await said('Jus d’orange'), 'ramené au maximum du réseau', 'And the line says so');
+                // Le résumé : la hausse, la marge et le coefficient moyens, au dixième comme le panneau d'origine.
+                const resume = () => page.locator('.cai-res').first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
+                equal(await resume(), '2 prix · hausse moyenne −2,3 % · marge moyenne 68,2 % → 66,4 % · coefficient moyen 3,88 → 3,89', 'The summary counts the margin and the coefficient');
                 await page.selectOption('[data-champ=ix-arr]', 'b50');
                 equal(await newPrice('Café'), '2,50', 'Down to fifty cents');
                 await page.selectOption('[data-champ=ix-arr]', 'h10');

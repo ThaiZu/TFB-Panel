@@ -151,7 +151,7 @@
   const tEtat = a => a.o.horsMax != null || a.o.coefEtat === 'ko' || (a.o.marge != null && a.o.marge < 0) || (a.type === 'prix' && a.p.margeEcart != null && a.p.margeEcart < 0) ? 'ko' : a.o.coefEtat || 'nc';
   const tEtatProduit = p => { const E = tArticles(p).map(tEtat); return T_ORDRE.find(e => E.includes(e)); };
   const tJauge = (c, e) => `<span class="pdt-j pdt-j--${e}" aria-hidden="true"><i style="width:${c.plein.toFixed(1)}%"></i><b style="left:${c.cible.toFixed(1)}%"></b></span>`;
-  const tPct = v => nf(v, 0).replace('-', '−') + ' %';
+  const tPct = (v, d = 0) => nf(v, d).replace('-', '−') + ' %';
   const tManque = o => { const c = o.coutEtat === 'partiel' ? 'coût partiel' : o.coutEtat !== 'complet' ? 'coût à compléter' : ''; return o.prix > 0 ? c : c ? 'prix à fixer, ' + c : 'prix à fixer'; };
   function tLigne(a) {
     const o = a.o, p = a.p, c = tCalcul(a, o.prix), on = st.t.vu && st.t.vu.type === a.type && st.t.vu.id === a.id;
@@ -305,7 +305,7 @@
   /** La place du nouveau prix dans la fourchette des concurrents, et la barre qui la montre. */
   function idxMarche(a, x) {
     const c = a.type === 'prix' ? a.p.concurrents : null;
-    if (!c || c.min == null || c.max == null) { return { barre: '<span class="pdt-ix-vide">pas de relevé</span>', mot: 'pas de concurrent', css: 'cai-faible' }; }
+    if (!c || c.min == null || c.max == null) { return { barre: '<span class="pdt-ix-vide">pas de relevé</span>', mot: 'pas de concurrent', css: 'cai-faible', dessus: false }; }
     const med = idxMediane(c), bas = Math.min(c.min, x, a.o.prix), haut = Math.max(c.max, x, a.o.prix);
     const large = haut - bas || 1, pc = v => ((v - bas) / large * 100).toFixed(1);
     const mot = x < c.min - 0.005 ? 'sous le marché' : x > c.max + 0.005 ? 'au-dessus du marché' : 'dans le marché';
@@ -314,15 +314,20 @@
     const barre = `<span class="pdt-ix-n"><em class="${css}" style="left:${Math.max(12, Math.min(88, +pc(x)))}%">${fE(x)}</em></span>
       <span class="pdt-ix-g" title="${esc(titre)}"><i style="left:${pc(c.min)}%;width:${(pc(c.max) - pc(c.min)).toFixed(1)}%"></i>${med != null ? `<b style="left:${pc(med)}%"></b>` : ''}<s style="left:${pc(a.o.prix)}%"></s><u class="${css}" style="left:${pc(x)}%"></u></span>
       <span class="pdt-ix-e"><span>${fE(c.min)}</span><span>${fE(c.max)}</span></span>`;
-    return { barre, mot, css, releves: c.releves, n: c.n };
+    return { barre, mot, css, releves: c.releves, n: c.n, dessus: x > c.max + 0.005 };
   }
   function fenIndex() {
     const m = st.mo, A = idxArticles(m), cats = [...new Set((st.D.tarifs && st.D.tarifs.produits || []).map(p => p.categorie))];
     const E = m.etat, choisis = idxChoisis(m);
-    let somme = 0, mAvant = 0, mApres = 0, nM = 0;
+    let somme = 0, mAvant = 0, mApres = 0, nM = 0, kAvant = 0, kApres = 0, nK = 0, dessus = 0;
     const lignes = A.map(a => {
       const cle = idxCle(a), on = !m.off[cle], r = idxCalcul(a, m), c0 = tCalcul(a, a.o.prix), c1 = tCalcul(a, r.x), mar = idxMarche(a, r.x);
-      if (on) { somme += (r.x - a.o.prix) / a.o.prix * 100; if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; } }
+      if (on) {
+        somme += (r.x - a.o.prix) / a.o.prix * 100;
+        if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; }
+        if (c1.k != null && c0.k != null) { kAvant += c0.k; kApres += c1.k; nK++; }
+        if (mar.dessus) { dessus++; }
+      }
       const fini = E && E.lignes[cle];
       return `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
         <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : `<span class="sub">${esc(a.p.categorie)}</span>`}</td>
@@ -338,7 +343,7 @@
             return `<div><span>${esc(rv.nom)}</span><span class="pdt-ix-vu">${rv.vu ? 'vu le ' + fD(rv.vu) : ''}</span><span class="num">${fE(rv.prix)}</span><span class="num ${Math.abs(ec) < 0.005 ? '' : ec > 0 ? 'cai-ok' : 'cai-ko'}">${Math.abs(ec) < 0.005 ? '=' : (ec > 0 ? '+' : '−') + fE(Math.abs(ec))}</span></div>`;
           }).join('')}${mar.n > mar.releves.length ? `<p class="cai-aide">et ${mar.n - mar.releves.length} ${pl(mar.n - mar.releves.length, 'autre relevé', 'autres relevés')}.</p>` : ''}</div></td></tr>` : '');
     }).join('') || '<tr><td colspan="8" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
-    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM)} → ${tPct(mApres / nM)}</b>` : ''}</p>` : '';
+    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length, 1)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM, 1)} → ${tPct(mApres / nM, 1)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''}${dessus ? ` · <b>${dessus}</b> au-dessus du marché` : ''}</p>` : '';
     const fait = E ? `<p class="cai-res">${E.fini ? `${E.ok} ${pl(E.ok, 'prix écrit', 'prix écrits')}${E.reste ? `, ${E.reste} à reprendre à la main` : ''}.` : `Écriture ${E.n} sur ${E.total}…`}</p>` : '';
     return `<div class="confirm cai-fen pdt-ix-fen" data-act="fermer-fond"><div class="confirm__box card" role="dialog" aria-modal="true" aria-label="Indexer les prix"><div class="cai-fen-tete"><h3>Indexer les prix</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO_X)}</button></div>
       <div class="pdt-ix-r">
