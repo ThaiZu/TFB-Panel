@@ -394,7 +394,7 @@
   function tuile(l) {
     const k = nvColis(l), u = l.unite ? ' ' + esc(l.unite) : '', ph = photoDe(l);
     return `<article class="ach-tuile${k ? '' : ' ach-tuile--zero'}" data-id="${l.id}"><div class="ach-tuile__photo">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ICO.image)}</div>
-      <div class="ach-tuile__txt"><p class="ach-tuile__cat">${esc(l.cat)}</p><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span> · ${l.faux ? '<span class="ach-ko">minimum à corriger</span>' : `${l.mini > 0 ? `Min. ${fQ(l.mini)} · ` : ''}Besoin ${fQ(l.aCommander)}`}</p>
+      <div class="ach-tuile__txt"><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span> · ${l.faux ? '<span class="ach-ko">minimum à corriger</span>' : `${l.mini > 0 ? `Min. ${fQ(l.mini)} · ` : ''}Besoin ${fQ(l.aCommander)}`}</p>
         ${!l.faux && l.clients > 0 ? `<p>dont ${fQ(l.clients)}${u} pour des clients</p>` : ''}<p>${l.sansColis ? 'à l’unité' : 'par ' + fQ(l.colis)} · ${fE(l.prixColis)}</p>${l.plafond != null ? `<p>${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</p>` : ''}${l.actif === false ? '<p class="ach-att">le fournisseur ne le propose plus</p>' : ''}</div>
       <div class="ach-tuile__pied">${stepper('colis', l.id, k, l.plafond)}<span class="${k ? '' : 'ach-faible'}">${k ? fE(k * (l.prixColis || 0)) : '—'}</span></div></article>`;
   }
@@ -432,8 +432,9 @@
     const port = fraisPort(c, tot), total = tot + (port || 0), sousMin = c && c.minimum && tot > 0 && tot < c.minimum;
     const faux = D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : '';
     const totaux = `<tr class="ach-tot"><td colspan="7">Sous-total · ${choisies.length} ${pl(choisies.length, 'ligne', 'lignes')}${cat ? ', toutes catégories' : ''}</td><td class="num">${fE(tot)}</td></tr>${port != null ? `<tr class="ach-tot"><td colspan="7">Frais de port</td><td class="num">${port ? fE(port) : 'offerts'}</td></tr>` : ''}<tr class="ach-tot"><td colspan="7"><b>Total HT</b></td><td class="num"><b>${fE(total)}</b></td></tr>`;
-    const grille = (M, nom) => M.length ? `<div class="ach-tuiles" data-id="${nom}">${M.map(tuile).join('')}</div>` : '';
-    const tuiles = () => grille(cVues, 'choisies') + (n.tout && aVues.length ? `<h2 class="ach-titre2">Les autres matières de ${esc(nomFour(n.f))}</h2>` + grille(aVues, 'autres') : '') + carte(`<table><tbody>${totaux}</tbody></table>`);
+    // Une catégorie, ses tuiles ; les matières ajoutées restent dans la leur (L est rangé par catégorie, puis par nom).
+    const section = c => { const M = (n.tout ? L : choisies).filter(l => l.cat === c); return `<section class="ach-rayon" data-id="${esc(c)}"><h2>${esc(c)} <span>${M.length}</span></h2><div class="ach-tuiles">${M.map(tuile).join('')}</div></section>`; };
+    const tuiles = () => (cat ? [cat] : cats).map(section).join('') + carte(`<table><tbody>${totaux}</tbody></table>`);
     return tete(choixVue()) + barre + dem
       + resume(`Ce que TF Buddy calcule pour ${n.jours} ${pl(n.jours, 'jour', 'jours')} dès le ${fD(n.debut)}, à ${n.ventes} % des ventes : la consommation prévue, les commandes clients et le minimum, moins le stock, arrondi au colis. Les quantités se changent ligne par ligne.${n.debut < AUJ() ? ' <span class="ach-att">Le début est passé : le calcul compte aussi des jours déjà écoulés.</span>' : ''}${faux}`)
       + choixCat

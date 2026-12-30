@@ -71,7 +71,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
 
             // The categories: what is shown, never what is ordered.
             const cat = t => page.locator('.ach-cats button', { hasText: t });
-            equal(await page.locator('.ach-tuile__cat').allInnerTexts(), LINES.slice(0, 9).map(l => l.cat), 'The tiles follow the categories');
+            const shelves = () => page.locator('.ach-rayon').evaluateAll(L => L.map(s => [s.querySelector('h2').textContent.replace(/\s+\d+$/, ''), [...s.querySelectorAll('.ach-tuile')].map(t => +t.dataset.id)]));
+            const expected = L => [...new Set(L.map(l => l.cat))].map(c => [c, L.filter(l => l.cat === c).map(l => l.id)]);
+            equal(await shelves(), expected(LINES.slice(0, 9)), 'A category, then its tiles');
             await cat('Cookies').click();
             equal(await page.locator('.ach-tuile').count(), 3, 'One category');
             check((await page.locator('.ach-tot').first().innerText()).includes('9 lignes, toutes catégories') && await total() === first, 'The total keeps the whole order');
@@ -94,7 +96,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await tile(2).getByLabel('Un de moins').click();
             equal(await page.locator('.ach-tuile').count(), 8, 'A line at zero leaves the order');
             await page.locator('[data-act="nv-tout"]').click();
-            equal(await page.locator('.ach-tuile').count(), 11, 'The other materials are tiles too');
+            equal(await shelves(), expected(LINES), 'The other materials are tiles of their own category');
             check((await tile(10).innerText()).includes('Granola <b>Citron</b>') && (await tile(11).innerText()).includes('minimum à corriger'), 'Names are text; a filling minimum is told');
             await shot('others');
             const cards = await total();
