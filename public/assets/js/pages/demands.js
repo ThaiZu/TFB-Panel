@@ -83,7 +83,7 @@ function initFilePreview() {
                 item.className = 'upload-preview-item';
 
                 const icon = file.type.startsWith('image/') ? 'bi-file-image' :
-                             file.type === 'application/pdf' ? 'bi-file-earmark-pdf' :
+                             file.type === 'application/pdf' ? 'bi-file-earmark-richtext' :
                              file.type.startsWith('video/')  ? 'bi-file-play' : 'bi-paperclip';
 
                 item.innerHTML = `<i class="bi ${icon}"></i><span>${escapeHtml(file.name)}</span>

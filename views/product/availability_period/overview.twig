@@ -31,7 +31,7 @@
                 </div>
                 <div class="d-flex gap-2 flex-wrap">
                     <button class="btn btn-outline-secondary" type="button" id="downloadSelectedBtn">
-                        <i class="bi bi-file-earmark-pdf me-1"></i>{{ translations.get_grouped_data }}
+                        <i class="bi bi-file-earmark-arrow-down me-1"></i>{{ translations.get_grouped_data }}
                     </button>
                 </div>
             </div>
@@ -108,7 +108,7 @@
                                     <span class="badge bg-light text-dark border" title="{{ translations.webshop_image_missing }}"><i class="bi bi-image me-1"></i>{{ translations.no }}</span>
                                 {% endif %}
                             </td>
-                            <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-secondary" data-period-pdf="{{ period.id }}" title="{{ translations.pdf }}"><i class="bi bi-file-earmark-pdf"></i><span class="visually-hidden">{{ translations.pdf }}</span></button></td>
+                            <td class="text-end pe-3"><button type="button" class="btn btn-sm btn-outline-secondary" data-period-pdf="{{ period.id }}" title="{{ translations.pdf }}"><i class="bi bi-file-earmark-arrow-down"></i><span class="visually-hidden">{{ translations.pdf }}</span></button></td>
                         </tr>
                     {% else %}
                         <tr><td colspan="7" class="text-center text-muted py-5"><i class="bi bi-calendar-x d-block fs-3 mb-2"></i>{{ translations.no_periods_found }}</td></tr>
