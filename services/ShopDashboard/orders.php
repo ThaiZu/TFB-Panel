@@ -20,9 +20,14 @@ function pcoCanal(array $c): string
     return !empty($c['is_webshop']) ? 'webshop' : 'comptoir';
 }
 
-/** Le panel dit-il que la commande se livre ? (`fulfilment_mode` : delivery, office, shipping…) */
+/**
+ * Le panel dit-il que la commande se livre ? (`fulfilment_mode` : delivery, office, shipping…)
+ * Seul le canal bureau se livre : une commande du webshop ou du comptoir s'enlève au magasin, elle n'a ni livraison
+ * ni tournée à placer.
+ */
 function pcoLivree(array $c): bool
 {
+    if (pcoCanal($c) !== 'bureau') { return false; }
     $fm = strtolower(trim((string) ($c['fulfilment_mode'] ?? $c['fulfillment_mode'] ?? '')));
     return preg_match('/deliv|livr|ship|office/', $fm) === 1;
 }
@@ -108,7 +113,9 @@ function pcoMin(string $h): int { return (int) substr($h, 0, 2) * 60 + (int) sub
  * Le choix du magasin d'abord (`$manuels` : [id commande => id tournée, 0 = au magasin]) ; sinon la tournée du bureau
  * (le client) qui roule ce jour et dont la fenêtre (départ − 60 min → retour + 30 min) couvre l'heure, la plus proche de
  * son départ s'il y en a plusieurs. Un bureau qui commande hors de la fenêtre de ses tournées : `hors` (à placer, ou à
- * garder au magasin). `$tournees` : celles qui roulent ce jour, chacune avec `clients` (les id des bureaux).
+ * garder au magasin). Seul le canal bureau entre dans une tournée de lui-même : une commande du webshop ou du comptoir
+ * s'enlève au magasin, sauf si le magasin l'a lui-même mise dans une tournée (`$manuels`).
+ * `$tournees` : celles qui roulent ce jour, chacune avec `clients` (les id des bureaux).
  */
 function pcoAffecter(array $cmds, array $tournees, array $manuels): array
 {
@@ -121,6 +128,7 @@ function pcoAffecter(array $cmds, array $tournees, array $manuels): array
             if ($m === 0) { $out[$id] = ['t' => null, 'mode' => 'manuel']; continue; }
             if (in_array($m, $ids, true)) { $out[$id] = ['t' => $m, 'mode' => 'manuel']; continue; }
         }
+        if (($c['canal'] ?? '') !== 'bureau') { $out[$id] = ['t' => null, 'mode' => null]; continue; }   // webshop et comptoir : à enlever
         $cli = (int) ($c['client']['id'] ?? 0);
         $cands = $cli > 0 ? array_values(array_filter($tournees, static fn ($t) => in_array($cli, array_map('intval', $t['clients'] ?? []), true))) : [];
         if ($cands === []) { $out[$id] = ['t' => null, 'mode' => null]; continue; }
@@ -167,7 +175,8 @@ function pcoCles(array $opt): array
  * `bureaux` [{client, nom, consigne, ordre}] ; `$now` : l'instant, « AAAA-MM-JJ HH:MM ».
  * `$opt` : `auto` false (une commande n'entre dans une tournée que si TF Buddy l'y a
  * mise : `$manuels`), `bureauDe` et `siteDe` (pcoCles), `aLivrer` [commande => true] (les commandes que TF Buddy livre :
- * sans tournée, elles sont à placer), `tourneesDemain` (les tournées du lendemain, s'il en a d'autres, fermetures comprises).
+ * sans tournée, celles du canal bureau sont à placer ; TF Buddy y met aussi les retraits, qui ne se livrent
+ * pas), `tourneesDemain` (les tournées du lendemain, s'il en a d'autres, fermetures comprises).
  */
 function pcoJournee(array $brut, array $tournees, array $manuels, string $date, string $now, array $opt = []): array
 {
@@ -182,7 +191,7 @@ function pcoJournee(array $brut, array $tournees, array $manuels, string $date, 
         if (!is_array($c)) { continue; }
         $n = pcoNormaliser($c, $now);
         if ($n === null) { continue; }
-        if (isset($aLivrer[$n['id']])) { $n['livraison'] = true; }
+        if ($n['canal'] === 'bureau' && isset($aLivrer[$n['id']])) { $n['livraison'] = true; }
         if ($n['jour'] === $date) { $jour[] = $n; } elseif ($n['jour'] === $demain) { $lendemain[] = $n; }
     }
     usort($jour, static fn ($a, $b) => [$a['heure'], $a['id']] <=> [$b['heure'], $b['id']]);
@@ -269,7 +278,7 @@ function pcoPeriode(array $brut, array $tournees, array $manuels, string $du, st
         if (!is_array($c)) { continue; }
         $x = pcoNormaliser($c, $now);
         if ($x === null) { continue; }
-        if (isset($aLivrer[$x['id']])) { $x['livraison'] = true; }
+        if ($x['canal'] === 'bureau' && isset($aLivrer[$x['id']])) { $x['livraison'] = true; }
         if ($x['jour'] >= $du && $x['jour'] <= $au) { $parJour[$x['jour']][] = $x; }
         elseif ($x['jour'] >= $avDu && $x['jour'] < $du) { $ajoute($avant['total'], $x['montant']); $ajoute($avant[$x['canal']], $x['montant']); }
     }
