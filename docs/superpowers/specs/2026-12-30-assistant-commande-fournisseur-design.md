@@ -16,5 +16,7 @@
 
 **Côté serveur.** `GET /dashboard/achats/besoin` rend en plus, par ligne, `periodes` et `dispos`, déjà donnés par TF Buddy, et `calendrier`, toutes les livraisons possibles sur cinq semaines. L'envoi (`commander`, `demande`) ne change pas.
 
+**Attente.** TF Buddy est lent à calculer un besoin. Les trois livraisons suivantes se calculent donc d'avance, une à la fois, sans rien montrer ; les choisir est immédiat. Une autre date dit les secondes passées. Un échec dit sa raison sous le calendrier, avec « Relire ». Une commande passée efface tous les calculs d'avance.
+
 **Hors périmètre.** L'envoi en deux livraisons ; l'ancien assistant et la conversion d'une demande, qui restent en place.
 **À vérifier en TEST.** Que `stock-minimum-items` rend bien les périodes pour un magasin réel.
