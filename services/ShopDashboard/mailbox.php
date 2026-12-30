@@ -61,6 +61,7 @@ function mailRoute(string $method, string $path): ?array
             'GET /piece' => bmPiece($c),
             'POST /geste' => bmGeste($c, $b),
             'GET /modeles' => ['modeles' => BM_MODELES],
+            'GET /contacts' => bmContacts($shop),
             'POST /envoyer' => bmEnvoyer($shop, $c, $b),
             default => bmErreur(404, 'route inconnue'),
         };
@@ -185,6 +186,78 @@ function bmEtat(int $shop, int $employee): array
         $out['erreur'] = bmPhrase($e);
     }
     return $out;
+}
+
+/* The address book: who the shop writes to */
+
+/** At most this many people per kind, and suppliers whose contacts are read. */
+const BM_CONTACTS_MAX = 6;
+
+/**
+ * GET /dashboard/boite/contacts?q= — the people of the shop whose record holds these words, with their e-mail:
+ * its clients (TF Buddy, b2c), its companies (b2b) and its suppliers with their contacts. Nothing before two letters.
+ */
+function bmContacts(int $shop): array
+{
+    $q = mb_substr(trim(bmTexteDe($_GET, 'q')), 0, 80);
+    if (mb_strlen($q) < 2) { return ['groupes' => []]; }
+    $groupes = [];
+    foreach ([['b2c', 'Clients'], ['b2b', 'Sociétés']] as [$type, $nom]) {
+        $gens = bmClients($shop, $type, $q);
+        if ($gens !== []) { $groupes[] = ['nom' => $nom, 'gens' => $gens]; }
+    }
+    $gens = bmFournisseurs($shop, $q);
+    if ($gens !== []) { $groupes[] = ['nom' => 'Fournisseurs', 'gens' => $gens]; }
+    return ['groupes' => $groupes];
+}
+
+/** The clients of one kind that the search finds, those with an e-mail; nothing when TF Buddy does not answer. */
+function bmClients(int $shop, string $type, string $q): array
+{
+    $all = pclListe($shop, $type);
+    if ($all === null) { return []; }
+    $gens = [];
+    foreach (pclChercher(array_values($all), $q) as $c) {
+        if (($c['email'] ?? '') === '') { continue; }
+        $gens[] = ['nom' => $c['nom'], 'ou' => (string) ($c['ville'] ?? ''), 'email' => $c['email']];
+        if (count($gens) >= BM_CONTACTS_MAX) { break; }
+    }
+    return $gens;
+}
+
+/** Does every word of the search stand in this text? */
+function bmTrouve(string $texte, array $mots): bool
+{
+    $cle = mb_strtolower($texte);
+    foreach ($mots as $m) { if (!str_contains($cle, $m)) { return false; } }
+    return true;
+}
+
+/** The suppliers the search finds, then the people of those suppliers; a supplier without an e-mail comes by its contacts. */
+function bmFournisseurs(int $shop, string $q): array
+{
+    $mots = array_values(array_filter(preg_split('/\s+/', mb_strtolower($q)) ?: [], static fn ($m) => $m !== ''));
+    [$d] = achLire('/shops/' . $shop . '/material-suppliers', 15);
+    if ($d === null) { [$d] = achLire('/material-suppliers', 15); }
+    $F = [];
+    foreach (achListe($d) as $f) {
+        $x = achFournisseur($f);
+        if ($x['id'] > 0 && bmTrouve($x['nom'] . ' ' . $x['email'], $mots)) { $F[] = $x; }
+        if (count($F) >= BM_CONTACTS_MAX) { break; }
+    }
+    if ($F === []) { return []; }
+    $chemins = [];
+    foreach ($F as $f) { $chemins['p' . $f['id']] = '/shops/' . $shop . '/material-suppliers/' . $f['id'] . '/contacts'; }
+    $P = achParallele($chemins, 15);
+    $gens = [];
+    foreach ($F as $f) {
+        if ($f['email'] !== '') { $gens[] = ['nom' => $f['nom'], 'ou' => '', 'email' => $f['email']]; }
+        foreach (achListe($P['p' . $f['id']] ?? null) as $c) {
+            $p = achContact($c);
+            if ($p['nom'] !== '' && $p['email'] !== '' && $p['email'] !== $f['email']) { $gens[] = ['nom' => $p['nom'], 'ou' => $f['nom'], 'email' => $p['email']]; }
+        }
+    }
+    return array_slice($gens, 0, BM_CONTACTS_MAX);
 }
 
 /* Reading */

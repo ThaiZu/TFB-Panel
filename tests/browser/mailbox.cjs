@@ -1,7 +1,7 @@
 // The mailbox of the shop (/mailbox) against a real mail server on this machine: Dovecot for reading, tests/fixtures/smtp-server.php
 // for sending, the Panel's own routes, controllers and views; TF Buddy's answers are examples (tests/fixtures/mailbox-panel.php).
 // Needs: apt-get install dovecot-imapd, to be run as root, and composer install in public/. No e-mail leaves this machine.
-// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting,selection,mishaps runs these alone)
+// Run: node tests/browser/mailbox.cjs   (SHOTS=<folder> keeps the pictures; ONLY=hostile,two,drafts,late,settings,service,sorting,selection,mishaps,carnet runs these alone)
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -457,7 +457,38 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const p = await open(at.url, 1440, 900); await p.context.route(u => u.pathname.endsWith('/dashboard/boite'), async r => { const a = await r.fetch(), d = await a.json(); if (d.dossiers) { d.dossiers = d.dossiers.filter(x => ['inbox', 'sent'].includes(x.role)); } await r.fulfill({ response: a, json: d }); });
             await p.page.waitForSelector('.bal-porte'); await enter(p.page, 'o'); await p.page.locator('[data-coche]').first().click(); await p.page.click('.bal-tri [data-lot=deplacer]'); check(await p.page.locator('.bal-tri [name=nouveau]').isVisible(), 'The name of the first folder'); await p.context.close();
         };
-        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting, selection, mishaps };
+        /** The address book under « À » and « Cc » (bmContacts): the clients, the companies and the suppliers of the shop. */
+        const carnet = async () => {
+            const { context, page, shot } = await open(at.url, 1440, 900);
+            await page.waitForSelector('.bal-porte'); await enter(page, 'g');
+            await page.click('[data-bal=ecrire]'); await page.waitForSelector('.bal-ecrire');
+            await page.locator('[name=a]').pressSequentially('s'); await page.waitForTimeout(500);
+            equal(await page.locator('.bal-carnet').count(), 0, 'One letter: nothing opens');
+            await page.locator('[name=a]').pressSequentially('am'); await page.waitForSelector('.bal-carnet');
+            equal((await page.locator('.bal-carnet p').allInnerTexts()).map(t => t.toLowerCase()), ['clients', 'sociétés', 'fournisseurs'], 'The three kinds, in this order');
+            const L = await page.locator('.bal-carnet button').allInnerTexts();
+            check(L.some(x => /Sam Verheyden · Corbais/.test(x) && /sam\.verheyden@example\.be/.test(x)), 'A client, its city and its e-mail: ' + L.join(' | '));
+            check(L.some(x => /Samyn & Fils SRL/.test(x)) && L.some(x => /Marc Dubois · Sambre Boissons/.test(x)), 'A company, and the contact of a supplier under its name');
+            check(!L.some(x => /Délice Farines/.test(x)), 'What the search does not find stays out');
+            equal(await page.getAttribute('[name=a]', 'aria-expanded'), 'true', 'The field says the list is open');
+            await shot('carnet');
+            await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
+            const un = await page.inputValue('[name=a]');
+            equal([un, await page.locator('.bal-carnet').count()], ['Samyn & Fils SRL <compta@samyn-fils.be>, ', 0], 'Enter writes the address and shuts the list');
+            await page.locator('[name=a]').pressSequentially('samb'); await page.waitForSelector('.bal-carnet');
+            await page.click('.bal-carnet button >> nth=0');
+            equal(await page.inputValue('[name=a]'), un + 'Sambre Boissons <commandes@sambre-boissons.be>, ', 'A second address keeps the first');
+            await page.click('[data-bal=cc]'); await page.locator('[name=cc]').pressSequentially('sam'); await page.waitForSelector('.bal-cc .bal-carnet');
+            await page.keyboard.press('Escape');
+            equal([await page.locator('.bal-carnet').count(), await page.locator('.bal-ecrire').count()], [0, 1], 'Escape shuts the list, not the e-mail');
+            await page.fill('[name=cc]', ''); await page.locator('[name=cc]').pressSequentially('sam@ailleurs.be'); await page.waitForTimeout(500);
+            equal(await page.locator('.bal-carnet').count(), 0, 'An address typed whole asks for nothing');
+            await page.setViewportSize({ width: 390, height: 844 });
+            await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('sam'); await page.waitForSelector('.bal-carnet');
+            equal(await flat(page), 0, 'No sideways scroll at 390');
+            await context.close();
+        };
+        const only = process.env.ONLY ? process.env.ONLY.split(',') : null, scenarios = { hostile, two, drafts, late, settings, service, sorting, selection, mishaps, carnet };
         if (only) { for (const name of only) { await scenarios[name]().then(() => console.log(name + ' OK'), e => console.error(name + ': ' + String(e.stack).slice(0, 700))); } } else
         await Promise.all([...Object.values(scenarios).map(f => f()), preview(1920, 1080), preview(820, 1180), wide(), narrow(), phone(), laptop()]);
         console.log(`Mailbox: OK (${checks} checks)`);
