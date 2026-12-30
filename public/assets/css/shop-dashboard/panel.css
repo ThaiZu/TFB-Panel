@@ -990,14 +990,14 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 
 /* Indexer les prix : la fenêtre large, les quatre réglages, et la barre du marché où le nouveau prix se place. */
 #sd .pdt-ix-fen .confirm__box{width: min(1180px, 100%); max-height: calc(100vh - 32px); overflow: auto;}
-#sd .pdt-ix-r{display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px;}
+#sd .pdt-ix-r{display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;}
 #sd .pdt-ix-r label{display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted);}
 #sd .pdt-ix-t{display: flex; align-items: center; gap: 6px;}
 #sd .pdt-ix-t .input{width: 72px; text-align: right;}
 #sd .pdt-ix-t .btn{padding: 6px 8px;}
 #sd .pdt-ix-t svg{width: 14px; height: 14px;}
 #sd .pdt-ix-s{max-height: min(52vh, 460px); overflow: auto;}
-#sd .pdt-ix{table-layout: fixed; width: 100%;}
+#sd .pdt-ix{table-layout: fixed; width: 100%; min-width: 1000px;}
 #sd .pdt-ix th,#sd .pdt-ix td{vertical-align: middle;}
 #sd .pdt-ix th:nth-child(1){width: 34px;} #sd .pdt-ix th:nth-child(3),#sd .pdt-ix th:nth-child(4){width: 84px;}
 #sd .pdt-ix th:nth-child(5){width: 116px;} #sd .pdt-ix th:nth-child(6){width: 74px;}
@@ -1009,7 +1009,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-av{color: var(--muted); text-decoration: line-through;}
 #sd .pdt-ix-off td:not(:first-child){opacity: .45;}
 #sd .pdt-ix-m{width: 220px;}
-#sd .pdt-ix-vide{font-size: 12px; color: var(--muted);}
+#sd .pdt-ix-vide{display: block; text-align: center; font-size: 12px; color: var(--muted);}
 #sd .pdt-ix-g{position: relative; display: block; height: 10px; border-radius: 4px; background: #f1ece5;}
 #sd .pdt-ix-g i{position: absolute; top: 0; bottom: 0; min-width: 3px; border-radius: 4px; background: #d9d1c5;}
 #sd .pdt-ix-g b{position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ink);}
@@ -1018,7 +1018,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-g u.cai-ko{background: var(--stop);}
 #sd .pdt-ix-g u.cai-ok{background: var(--green);}
 #sd .pdt-ix-e{display: flex; justify-content: space-between; margin-top: 2px; font-size: 11px; color: var(--muted);}
-@container (max-width:900px){#sd .pdt-ix-r{grid-template-columns: repeat(2, minmax(0, 1fr));}#sd .pdt-ix{min-width: 900px;}}
+#sd .pdt-ix-s{overflow-x: auto;}
 #sd .pdt-ix-n{position: relative; display: block; height: 15px;}
 #sd .pdt-ix-n em{position: absolute; bottom: 0; transform: translateX(-50%); font-size: 11px; font-style: normal; font-weight: 600; white-space: nowrap;}
 #sd .pdt-ix-q{font: inherit;}

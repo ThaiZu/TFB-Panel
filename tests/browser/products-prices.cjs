@@ -158,6 +158,13 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 await page.evaluate(() => { window.account = false; });
             }
 
+            // La fenêtre à toutes les largeurs : elle tient dans l'écran, et c'est le tableau qui défile.
+            await page.click('[data-act=indexer]'); await page.waitForSelector('.pdt-ix');
+            equal(await page.locator('.pdt-ix-fen .confirm__box').evaluate((n, w) => [n.getBoundingClientRect().right <= w + 1, n.scrollWidth <= n.clientWidth + 1], width),
+                [true, true], 'The window fits across');
+            check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'And the page does not spill sideways');
+            await shot('index-fen'); await page.keyboard.press('Escape'); check(await page.locator('.pdt-ix').count() === 0, 'Escape closes it');
+
             // The list keeps its place.
             for (const part of ['.pdt-cs', '.pdt-ls']) {
                 equal(await page.locator(part).evaluate(n => { n.style.maxHeight = '40px'; const w = [n.offsetWidth - n.clientWidth - 2 * n.clientLeft, getComputedStyle(n, '::-webkit-scrollbar-thumb').backgroundColor]; n.style.maxHeight = ''; return w; }), [3, 'rgb(141, 29, 44)'], 'A ruby line of 3 px scrolls ' + part);
