@@ -623,8 +623,10 @@
       min || (S6 && S6.ok) ? '' : '<span class="ach-att">Les 6 dernières semaines n’ont pas pu être lues : la réserve vient des ventes prévues.</span>',
       min && D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : ''].filter(Boolean);
     // Le mode automatique attend le stock lu par RFID et le paiement Stripe automatique : visible et grisé, rien ne se calcule encore.
-    const choix = `<div class="ach-outils ach-choix"><span class="ach-aide">Commander selon</span><div class="seg ach-vues" role="group" aria-label="Commander selon">${[['calcul', 'Calcul'], ['minimum', 'Stock minimum']].map(([k, l]) => `<button type="button" class="${n.mode === k ? 'is-on' : ''}" data-act="nv-mode" data-v="${k}" aria-pressed="${n.mode === k}">${l}</button>`).join('')}<button type="button" class="sd-soon" data-act="nv-mode" data-v="auto" aria-pressed="false" disabled title="Stock minimum + commandes clients, réparti sur les livraisons prévues">Automatique <small>en construction</small></button></div>
-      <span class="ach-auto sd-soon"><label class="field">Livraisons prévues <input type="number" value="2" class="ach-court" disabled></label><span class="ach-aide">RFID et paiement Stripe automatique</span></span>
+    const choix = `<div class="ach-outils ach-choix"><span class="ach-aide">Commander selon</span><div class="seg ach-vues" role="group" aria-label="Commander selon">${[['calcul', 'Calcul'], ['minimum', 'Stock minimum']].map(([k, l]) => `<button type="button" class="${n.mode === k ? 'is-on' : ''}" data-act="nv-mode" data-v="${k}" aria-pressed="${n.mode === k}">${l}</button>`).join('')}<button type="button" class="sd-soon" data-act="nv-mode" data-v="auto" aria-pressed="false" disabled>Automatique <small>en construction</small></button></div>
+      <span class="ach-auto"><label class="field sd-soon">Livraisons prévues <input type="number" value="2" class="ach-court" disabled></label>
+      <span class="sd-info"><button type="button" aria-label="Comment fonctionne le mode automatique" aria-describedby="ach-auto-aide">${SVG('M12 10.5v8M12 5.5v.01')}</button>
+      <span class="sd-bulle" role="tooltip" id="ach-auto-aide">TF Buddy prépare la commande seul : stock minimum + commandes clients, pour le nombre de livraisons prévues.<b>Il faut</b><span>${SVG('M5 21V3M19 21V3M9 9a5 5 0 0 1 6 0M10.5 12.5a2.5 2.5 0 0 1 3 0')}Portique RFID installé</span><span>${SVG('M3 6h18v12H3zM3 10h18M7 15h3')}Stripe connecté</span></span></span></span>
       <button type="button" class="btn btn--sm" data-act="minimums"${L.length ? '' : ' disabled'}>Calculer les minimums</button></div>`;
     const outils = L.length ? `<div class="ach-outils">${filtres}<button type="button" class="pcl-sw" role="switch" aria-checked="${toutVu}" data-act="nv-tout"${cachables || toutVu ? '' : ' disabled'}><i aria-hidden="true"></i>Tout montrer</button>
       <button type="button" class="btn btn--sm" data-act="nv-propose"${vues.some(change) ? '' : ' disabled'}>Reprendre la proposition</button>
@@ -1439,6 +1441,7 @@
   }
   // Échap ferme la fenêtre ouverte, où que soit le focus, sauf pendant un envoi (comme commandes.js ; écouté une fois, sur le
   document.addEventListener('keydown', ev => {
+    if (ev.key === 'Escape' && document.activeElement?.matches('#sd .sd-info button')) { document.activeElement.blur(); }
     if (ev.key === 'Escape' && st.mo && !st.mo.busy && st.el && document.body.contains(st.el)) { st.mo = null; rendre(); }
   });
   /** Le lecteur de codes-barres tape le code puis Entrée : chaque Entrée ajoute un colis. */

@@ -9,6 +9,17 @@
 #sd .sd-soon-card{padding:18px 20px;color:var(--muted);opacity:.75}
 #sd .sd-soon-card h2{margin:0 0 6px;font:400 15px var(--fb-font);color:inherit}
 #sd .sd-soon-card p{margin:0;font-size:12.5px}
+/* A small i and its bubble: the parent is position:relative, the bubble opens under it by mouse, touch or keyboard */
+#sd .sd-info{display:inline-flex;align-items:center;align-self:stretch}
+#sd .sd-info button{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0;padding:0;border:1px solid var(--line);border-radius:7px;background:#fff;color:var(--muted-2);cursor:help}
+#sd .sd-info:is(:hover,:focus-within) button{border-color:var(--accent);color:var(--accent)}
+#sd .sd-info svg{flex:none;width:16px;height:16px}
+#sd .sd-info button svg{stroke-width:2.4}
+#sd .sd-bulle{position:absolute;z-index:20;top:calc(100% + 5px);left:0;display:none;gap:8px;width:290px;max-width:calc(100vw - 32px);padding:12px 14px;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:var(--fb-shadow-float);color:var(--ink);font-size:12.5px;line-height:1.45;text-align:left}
+#sd .sd-info:is(:hover,:focus-within) .sd-bulle{display:grid}
+#sd .sd-bulle::before{content:'';position:absolute;right:0;bottom:100%;left:0;height:6px}
+#sd .sd-bulle b{color:var(--muted);font-weight:400}
+#sd .sd-bulle span{display:flex;align-items:center;gap:8px}
 /* These screens draw their own tabs, one per page of the menu */
 body:has(#sd[data-tabs]) .fb-page-tabs{display:none}
 #sd a.page-tabs__tab{text-decoration:none}
@@ -882,8 +893,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ach-colis{display:inline-flex;align-items:center;gap:8px}
 #sd .ach-colis .ach-u{min-width:46px;text-align:left}
 #sd .ach-choix{margin-right:auto}
-#sd .ach-auto{display:inline-flex;align-items:center;flex-wrap:wrap;gap:6px 10px}
-#sd .ach-choix .ach-auto .ach-aide{font-size:12.5px}
+#sd .ach-auto{position:relative;display:inline-flex;align-items:center;gap:8px}
 #sd .ach-choix .seg .sd-soon{opacity:1}
 @media (max-width:560px){#sd .ach-choix .seg button{min-width:0;padding-inline:9px}#sd .ach-choix .seg .sd-soon{flex-direction:column;gap:0}}
 #sd .ach-min-tete{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}
