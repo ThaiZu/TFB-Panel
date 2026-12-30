@@ -259,23 +259,60 @@ function ptgCadre(string $quoi, bool $heures = false): array
         'version' => $t('version'), 'statut' => $t('statut'), 'operation' => $t('operation')];
     if (!ptgDate($b['date']) || !eqpDansLAn($b['date'])) { return [$shop, $b, eqpErreur(422, 'date : AAAA-MM-JJ, à un an au plus d’aujourd’hui')]; }
     if (!preg_match('/^[A-Za-z0-9_-]{32,64}$/D', $b['operation'])) { return [$shop, $b, eqpErreur(422, 'numéro d’opération attendu')]; }
+    if ($heures) {
+        foreach (['occurrence_de', 'occurrence_a'] as $key) {
+            if (array_key_exists($key, $c) && !in_array($c[$key], ['1', '2'], true)) {
+                return [$shop, $b, eqpErreur(422, 'Choisissez le premier ou le deuxième passage.')];
+            }
+            $b[$key] = $t($key);
+        }
+    }
     if ($heures && !in_array($b['motif'], PTG_MOTIFS, true)) { return [$shop, $b, eqpErreur(422, 'motif : oubli, panne ou erreur')]; }
     return [$shop, $b, null];
 }
 
-/**
- * The two hours in UTC, or what is wrong with them. A departure before the arrival is the day after, for a night. An hour left as it
- * was in $avant keeps its instant: 02:30 comes twice when the clocks go back.
- */
+/** Chronological candidates for one shop wall minute. Gaps have none, folds have two. */
+function ptgInstants(string $local, \DateTimeZone $zone): array
+{
+    $wall = new \DateTimeImmutable($local, new \DateTimeZone('UTC'));
+    $ts = $wall->getTimestamp();
+    $changes = $zone->getTransitions($ts - 86400, $ts + 86400);
+    $offsets = $changes ? array_column($changes, 'offset') : [$zone->getOffset($wall)];
+    $choices = [];
+    foreach (array_unique($offsets) as $offset) {
+        $candidate = $wall->setTimestamp($ts - $offset)->setTimezone($zone);
+        if ($candidate->format('Y-m-d H:i') === $local) { $choices[] = $candidate; }
+    }
+    sort($choices);
+    return $choices;
+}
+
+/** Preserve the instant and seconds of untouched fields, including across a repeated hour. */
 function ptgHeures(array $b, \DateTimeZone $zone, array $avant = []): array|string
 {
     foreach (['de', 'a'] as $k) { if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $b[$k])) { return 'heures : HH:MM'; } }
-    $endDate = $b['a'] < $b['de'] ? (new \DateTimeImmutable($b['date'], $zone))->modify('+1 day')->format('Y-m-d') : $b['date'];
-    foreach (['de' => 'clocked_in_at', 'a' => 'clocked_out_at'] as $k => $champ) {
-        $local = ($k === 'de' ? $b['date'] : $endDate) . ' ' . $b[$k];
-        $original = ptgInstant($avant[$champ] ?? null, $zone);
-        $$k = $original && $original->format('Y-m-d H:i') === $local ? $original : new \DateTimeImmutable($local, $zone);
-        if ($$k->format('Y-m-d H:i') !== $local) { return 'Cette heure n’existe pas le jour du changement d’heure.'; }
+    $starts = ptgInstants($b['date'] . ' ' . $b['de'], $zone);
+    $ends = ptgInstants($b['date'] . ' ' . $b['a'], $zone);
+    $fold = $b['a'] < $b['de'] && count($starts) === 2 && count($ends) === 2;
+    if ($b['a'] < $b['de'] && !$fold) {
+        $tomorrow = (new \DateTimeImmutable($b['date'], $zone))->modify('+1 day');
+        $ends = ptgInstants($tomorrow->format('Y-m-d') . ' ' . $b['a'], $zone);
+    }
+    foreach (['de' => $starts, 'a' => $ends] as $k => $choices) {
+        if (!$choices) { return 'Cette heure n’existe pas le jour du changement d’heure.'; }
+        $original = ptgInstant($avant[$k === 'de' ? 'clocked_in_at' : 'clocked_out_at'] ?? null, $zone);
+        $choice = $b['occurrence_' . $k] ?? '';
+        if ($choice !== '' && (count($choices) !== 2 || !in_array($choice, ['1', '2'], true))) {
+            return 'Vérifiez le choix de l’heure de passage.';
+        }
+        $index = $fold && $k === 'de' ? 0 : count($choices) - 1;
+        if ($original && $original->format('Y-m-d H') === $choices[0]->format('Y-m-d H')) {
+            foreach ($choices as $i => $time) {
+                if ($time->getOffset() === $original->getOffset()) { $index = $i; }
+            }
+        }
+        $selected = $choices[$choice === '' ? $index : (int)$choice - 1];
+        $$k = $original && $original->format('Y-m-d H:i P') === $selected->format('Y-m-d H:i P') ? $original : $selected;
     }
     $seconds = $a->getTimestamp() - $de->getTimestamp();
     if ($seconds <= 0) { return 'Le départ doit suivre l’arrivée.'; }

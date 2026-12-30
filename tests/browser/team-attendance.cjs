@@ -133,6 +133,28 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await context.close();
         }
 
+        for (const [width, height] of [[1920, 1080], [390, 844]]) {
+            const transition = Date.parse(DAY + 'T01:00:00Z') / 1000;
+            const lines = base();
+            Object.assign(lines[0].pointages[0], { de: '02:50', a: '02:15', entree: transition - 600, sortie: transition + 900, minutes: 25 });
+            const { context, page, button, shot } = await open(width, height, { lines, offsets: [[0, 7200], [transition, 3600]] });
+            equal(await page.locator('.ptg-passage').allInnerTexts(), ['Arrivée au 1er passage', 'Départ au 2e passage'], 'Disambiguate the saved hours in the list');
+            await page.selectOption('#ptg-personne', '88'); await button('Ajouter un pointage').click();
+            await page.fill('#ptg-de', '02:50'); await page.fill('#ptg-a', '02:15');
+            const preview = page.locator('#ptg-duree');
+            equal(await preview.innerText(), '0 h 25', 'First entry and second departure on a clock rollback');
+            check((await page.locator('[data-occurrence]').first().boundingBox()).height >= 44, 'Touch target for repeated hour');
+            await shot('fold');
+            await page.fill('#ptg-de', '01:45');
+            await page.selectOption('[data-occurrence="a"]', '1');
+            equal(await preview.innerText(), '0 h 30', 'Earlier passage');
+            await page.selectOption('[data-occurrence="a"]', '2');
+            equal(await preview.innerText(), '1 h 30', 'Later passage');
+            await page.fill('#ptg-a', '04:00');
+            equal(await page.locator('[data-occurrence]').count(), 0, 'No ambiguity for ordinary hours');
+            await context.close();
+        }
+
         // Without an answer, the same number goes again; a change made elsewhere is read again.
         {
             const { context, page, writes, state, button, focus, errors } = await open(1280, 900);

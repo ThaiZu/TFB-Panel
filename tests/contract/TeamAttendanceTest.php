@@ -111,6 +111,15 @@ $check(is_array(ptgHeures(['date' => '2026-12-01', 'de' => '14:00', 'a' => '06:0
 $check(is_string(ptgHeures(['date' => '2026-03-29', 'de' => '02:30', 'a' => '06:00'], $zone)), 'Missing spring hour');
 $check(is_string(ptgHeures(['date' => '2026-10-24', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Seventeen actual hours');
 $check(is_array(ptgHeures(['date' => '2026-03-28', 'de' => '13:00', 'a' => '06:00'], $zone)), 'Sixteen real hours in spring');
+$fold = ['date' => '2026-10-25', 'de' => '02:50', 'a' => '02:15'];
+$expectedFold = ['clocked_in_at' => '2026-10-25T00:50:00Z', 'clocked_out_at' => '2026-10-25T01:15:00Z'];
+$check(ptgHeures($fold, $zone) === $expectedFold, 'The same night has two local hours numbered 02');
+$check(ptgHeures(['de' => '02:45'] + $fold, $zone, $expectedFold)['clocked_in_at'] === '2026-10-25T00:45:00Z', 'Keep the earlier occurrence on minute correction');
+$check(ptgHeures(['occurrence_a' => '1', 'de' => '01:45'] + $fold, $zone)['clocked_out_at'] === '2026-10-25T00:15:00Z', 'First passage');
+$check(ptgHeures(['occurrence_a' => '2', 'de' => '01:45'] + $fold, $zone)['clocked_out_at'] === '2026-10-25T01:15:00Z', 'Second passage');
+$check(is_string(ptgHeures(['occurrence_de' => '2'] + $fold, $zone)), 'Cannot go back in real time');
+$check(is_string(ptgHeures(['occurrence_de' => '2', 'de' => '01:20'] + $fold, $zone)), 'No invented passage for ordinary hours');
+$check(ptgHeures(['occurrence_de' => '1'] + $fold, $zone, ['clocked_in_at' => '2026-10-25T00:50:41Z'])['clocked_in_at'] === '2026-10-25T00:50:41Z', 'Preserve seconds on the same passage');
 $after = $view(['2026-12-18'], $answer(['2026-12-18'], [$session(1, 1, '2026-12-18T05:00:59Z', '2026-12-18T09:00:00Z')]), ['2026-12-18' => [$plan(1, '06:00', '10:00'), $plan(1, '16:00', '20:00')]], '2026-12-19T12:00:00Z')['jours'][0];
 $check($after['validable'] && $after['aCorriger'] === 0 && $after['pointe'] === 239, 'One person worked only the first shift, with actual whole minutes');
 foreach ([['13:59', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");

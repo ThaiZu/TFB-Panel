@@ -8,6 +8,8 @@ Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga migrac
 
 Panel odczytuje ze sklepu strefę zwróconą przez API. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
 
+Gdy godzina lokalna występuje dwa razy, Panel pozwala wybrać pierwsze lub drugie wystąpienie osobno dla wejścia i wyjścia. Przykładowo 25 października 2026 w Brukseli od pierwszej 02:50 do drugiej 02:15 upływa 25 minut. Przy korekcie minut Panel zachowuje wystąpienie oryginalnego wpisu. Przy dodawaniu domyślnie podpowiada drugie wystąpienie, a dla malejącej pary powtórzonych godzin pierwsze wejście i drugie wyjście. Wybór trafia tylko do usługi Panelu, która przekazuje do API czas UTC.
+
 ## Zasady wspólne
 
 1. Prefiks `/api/v1`. JSON bez opakowania `data`. Nagłówek `Cache-Control: no-store, private`. Błędy według `AttendanceError`: `{"error": "<kod>", "motif": "<kod>"}`.
