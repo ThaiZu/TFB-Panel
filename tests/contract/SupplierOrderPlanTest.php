@@ -4,8 +4,8 @@ declare(strict_types=1);
 /** New supplier order: the dates of the supplier, what is on the way, the minimums from the last 6 weeks, and saving them. No network; everything is made up. */
 namespace App\User\Core {
     final class ApiClient {
-        public array $answers = []; public array $reads = [];
-        public function getMany(array $paths, int $timeout = 25, int $parallel = 4): array { $o = []; foreach ($paths as $k => $p) { $this->reads[] = $p; $d = $this->answers[$p] ?? null; $o[$k] = ['success' => $d !== null, 'code' => $d === null ? 500 : 200, 'data' => $d]; } return $o; }
+        public array $answers = []; public array $reads = []; public array $together = []; public array $down = [];
+        public function getMany(array $paths, int $timeout = 25, int $parallel = 4): array { $o = []; $this->together[] = count($paths); foreach ($paths as $k => $p) { $this->reads[] = $p; $d = $this->answers[$p] ?? null; $down = $this->down[explode('?', $p)[0]] ?? null; $o[$k] = $down !== null ? ['success' => false, 'code' => $down, 'data' => null] : ['success' => $d !== null, 'code' => $d === null ? 500 : 200, 'data' => $d]; } return $o; }
         public array $writes = []; public array $codes = [];
         public function exchange(string $method, string $path, ?array $body = null, int $timeout = 25, bool $decode = true, ?string $language = null): array
         {
@@ -68,6 +68,13 @@ $_GET = ['shop' => 3, 'fournisseur' => 7]; http_response_code(200);
 $d = achRoute('GET', '/dashboard/achats/besoin');
 $check(($d['ok'] ?? false) && $d['parametres'] == ['jours' => 2, 'debut' => $today, 'ventes' => 100, 'livraison' => $soon, 'tenir' => date('Y-m-d', strtotime('+2 days'))], 'The period asked to TF Buddy follows the deliveries');
 $check($d['enRouteLu'] === true && $d['lignes'][0]['enRoute'] == 30 && $d['lignes'][0]['conso'] == 6 && !in_array('/orders/91?include=products,in_transit', $api->reads, true), 'Two packs of 15 on the way; another supplier is not read');
+$check($api->together === [2, 3, 1], 'Three waits, not six: the terms, then the need with the stock and the orders, then what is on the way');
+$check(achRoute('GET', '/dashboard/achats/consommation')['ok'] && end($api->together) === 2, 'The 6 weeks and the stock at once');
+foreach ([0 => 'injoignable', 500 => 'HTTP 500', 403 => 'HTTP 403', 401 => 'HTTP 401'] as $code => $why) {
+    $api->down = ['/shops/3/material-suppliers/7/stock-minimum-items' => $code]; http_response_code(200); $e = achRoute('GET', '/dashboard/achats/besoin');
+    $check($e['ok'] === false && str_contains($e['motif'], $why) && $e['refus'] === in_array($code, [401, 403], true) && !empty($e['magasinExpire']) === ($code === 401), 'The need cannot be read: said why, ' . $code);
+}
+$api->down = [];
 $check($d['lignes'][0]['modif'] === '2026-12-12 12:20', 'When the stock last changed, to the minute');
 $inventory = $api->answers['/shops/3/material-inventory']; unset($api->answers['/shops/3/material-inventory']);
 $e = achRoute('GET', '/dashboard/achats/besoin');
