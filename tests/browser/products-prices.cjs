@@ -128,6 +128,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 // Un prix déjà au maximum du réseau ne bouge pas, ne compte pas, et sa case est hors d'usage.
                 equal(await newPrice('Spéculoos'), '3,20', 'But not one already at the network ceiling');
                 equal(await said('Spéculoos'), 'ramené au maximum du réseau', 'And the line says why');
+                // Chaque ligne montre le chemin : la marge et le coefficient d'aujourd'hui, puis ceux du nouveau prix.
+                equal((await line('Pecan').locator('.pdt-ix-dv').allInnerTexts()).map(t => t.replace(/\u00a0/g, ' ')),
+                    ['56 % 60 %', '2,25 2,47'], 'The margin and the coefficient, before and after');
                 check((await text('.pdt-ix-avis')).includes('déjà au maximum du réseau'), 'A warning says the ceiling blocks them');
                 await scope('Boissons chaudes'); await page.fill('#ix-taux', '1');
                 check((await text('.pdt-ix-avis')).startsWith('Aucun prix ne peut monter ici'), 'And when none of them can move, it says so');

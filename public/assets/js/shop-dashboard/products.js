@@ -349,22 +349,23 @@
         vue = a.p.categorie;
         const dans = A.filter(y => y.p.categorie === vue), tous = dans.every(y => !m.off[idxCle(y)]);
         tete = `<tr class="pdt-ix-c"><td><input type="checkbox" data-champ="ix-cat-on" data-cat="${esc(vue)}"${tous ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer toute la catégorie ${esc(vue)}"></td>
-          <td colspan="7">${esc(vue)} <span class="sub">${dans.length} ${pl(dans.length, 'prix', 'prix')}</span></td></tr>`;
+          <td colspan="8">${esc(vue)} <span class="sub">${dans.length} ${pl(dans.length, 'prix', 'prix')}</span></td></tr>`;
       }
       return tete + `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${rien || (E && !E.fini) ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
         <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : m.cat ? `<span class="sub">${esc(a.p.categorie)}</span>` : ''}</td>
         <td class="num">${a.o.cout != null ? fE(a.o.cout) : '—'}</td><td class="num pdt-ix-av">${fE(a.o.prix)}</td>
         <td class="num"><input class="input pdt-ix-p" id="ix-p-${a.type}-${a.id}" inputmode="decimal" autocomplete="off" data-champ="ix-prix" data-cle="${esc(cle)}" value="${esc(m.prix[cle] != null ? m.prix[cle] : prixSaisi(r.x))}" aria-label="Nouveau prix de ${esc(a.o.nom)}"${E && !E.fini ? ' readonly' : ''}></td>
-        <td class="num ${T_COEF[c1.e]}">${c1.marge != null ? tPct(c1.marge) : '—'}</td>
+        <td class="num pdt-ix-dv">${c0.marge != null ? `<s>${tPct(c0.marge)}</s> ` : ''}<b class="${T_COEF[c1.e]}">${c1.marge != null ? tPct(c1.marge) : '—'}</b></td>
+        <td class="num pdt-ix-dv">${c0.k != null ? `<s>${nf(c0.k, 2)}</s> ` : ''}<b class="${T_COEF[c1.e]}">${c1.k != null ? nf(c1.k, 2) : '—'}</b></td>
         <td class="pdt-ix-m">${mar.barre}</td>
         <td class="${fini ? (fini.ok ? 'cai-ok' : 'cai-ko') : rien && r.dit === 'ramené au maximum du réseau' ? 'cai-ko' : mar.css}">${fini ? esc(fini.texte) : mar.releves && mar.releves.length
           ? `<button type="button" class="linklike pdt-ix-q" data-act="ix-voir" data-cle="${esc(cle)}" aria-expanded="${m.ouvert === cle}">${esc(r.dit || mar.mot)} ${m.ouvert === cle ? '▴' : '▾'}</button>`
           : esc(rien && !r.dit ? 'rien à changer' : r.dit || mar.mot)}</td></tr>`
-        + (m.ouvert === cle && mar.releves && mar.releves.length ? `<tr class="pdt-ix-d"><td></td><td colspan="7"><div class="pdt-ix-l">${mar.releves.slice().sort((u, v) => u.prix - v.prix).map(rv => {
+        + (m.ouvert === cle && mar.releves && mar.releves.length ? `<tr class="pdt-ix-d"><td></td><td colspan="8"><div class="pdt-ix-l">${mar.releves.slice().sort((u, v) => u.prix - v.prix).map(rv => {
             const ec = rv.prix - r.x;
             return `<div><span>${esc(rv.nom)}</span><span class="pdt-ix-vu">${rv.vu ? 'vu le ' + fD(rv.vu) : ''}</span><span class="num">${fE(rv.prix)}</span><span class="num ${Math.abs(ec) < 0.005 ? '' : ec > 0 ? 'cai-ok' : 'cai-ko'}">${Math.abs(ec) < 0.005 ? '=' : (ec > 0 ? '+' : '−') + fE(Math.abs(ec))}</span></div>`;
           }).join('')}${mar.n > mar.releves.length ? `<p class="cai-aide">et ${mar.n - mar.releves.length} ${pl(mar.n - mar.releves.length, 'autre relevé', 'autres relevés')}.</p>` : ''}</div></td></tr>` : '');
-    }).join('') || '<tr><td colspan="8" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
     const res = !choisis.length && sansChange ? `<p class="cai-res"><b class="cai-ko">Aucun prix à indexer ici</b> : ${sansChange} ${pl(sansChange, 'prix ne bouge pas', 'prix ne bougent pas')}${bloques ? `, dont ${bloques} au maximum du réseau` : ''}.</p>` : choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length, 1)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM, 1)} → ${tPct(mApres / nM, 1)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''} · au-dessus du marché <b class="${sur ? 'cai-ko' : ''}">${sur}</b>${sansChange ? ` · <b class="cai-ko">${sansChange}</b> sans changement${bloques ? `, dont ${bloques} au maximum du réseau` : ''}` : ''}</p>` : '';
     const fait = E ? `<p class="cai-res">${E.fini ? `${E.ok} ${pl(E.ok, 'prix écrit', 'prix écrits')}${E.reste ? `, ${E.reste} à reprendre à la main` : ''}.` : `Écriture ${E.n} sur ${E.total}…`}</p>` : '';
     return `<div class="confirm cai-fen pdt-ix-fen" data-act="fermer-fond"><div class="confirm__box card" role="dialog" aria-modal="true" aria-label="Indexer les prix"><div class="cai-fen-tete"><h3>Indexer les prix</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO_X)}</button></div>
@@ -376,7 +377,7 @@
       </div>${res}${fait}
       ${bloques ? `<div class="cai-msg cai-ko pdt-ix-avis">${bloques === total1 ? `Aucun prix ne peut monter ici : ${bloques === 1 ? 'il est' : 'tous sont'} au maximum du réseau.` : `<b>${bloques}</b> ${pl(bloques, 'prix est déjà au maximum du réseau', 'prix sont déjà au maximum du réseau')} : le taux ne ${pl(bloques, 'le', 'les')} bouge pas, et ${pl(bloques, 'il est laissé', 'ils sont laissés')} de côté.`} TF Buddy refuse un prix au-dessus de ce maximum.</div>` : ''}
       <div class="pdt-ix-b"><button type="button" class="linklike" data-act="ix-tous">Tout sélectionner</button><button type="button" class="linklike" data-act="ix-aucun">Tout désélectionner</button></div>
-      <div class="table-scroll pdt-ix-s" data-defile="ix"><table class="pdt-t pdt-ix"><thead><tr><th></th><th>Produit</th><th class="num">Coût</th><th class="num">Prix</th><th class="num">Nouveau prix</th><th class="num">Marge</th><th>Concurrents</th><th>Position</th></tr></thead><tbody>${lignes}</tbody></table></div>
+      <div class="table-scroll pdt-ix-s" data-defile="ix"><table class="pdt-t pdt-ix"><thead><tr><th></th><th>Produit</th><th class="num">Coût</th><th class="num">Prix</th><th class="num">Nouveau prix</th><th class="num">Marge</th><th class="num">Coefficient</th><th>Concurrents</th><th>Position</th></tr></thead><tbody>${lignes}</tbody></table></div>
       <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-act="fermer">${E && E.fini ? 'Fermer' : 'Annuler'}</button>
         <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="ix-ecrire"${!choisis.length || st.busy || (E && !E.fini) ? ' disabled' : ''}>Indexer ${choisis.length} ${pl(choisis.length, 'prix', 'prix')}</button></div>
       ${sansMagasin('indexer les prix')}</div></div>`;
