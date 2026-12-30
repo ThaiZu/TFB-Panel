@@ -1017,6 +1017,11 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pe-cadre iframe{display:block;width:100%;border:0}
 #sd .pe-cadre.is-tel{max-width:375px}
 @container (max-width:620px){#sd .pe-ph{margin-left:0}#sd .pe-f > *{grid-template-columns:minmax(0,1fr)}#sd .pe-f .cai-lab{padding-left:0}#sd .pe-l{grid-template-columns:16px minmax(0,1fr) auto}#sd .pe-l > div{grid-column:2/-1;grid-row:2}}
+/* L'assistant est fixé en bas à droite : la place qu'il prend est rendue au pied du formulaire, pour que le message de
+   contrôle et les boutons restent lisibles. Sur un écran étroit il barre toute la largeur : c'est alors en dessous que la
+   place est rendue, le message pouvant ainsi passer au-dessus de lui. Même règle que la réconciliation de production. */
+body:has([data-fb-assistant-toggle]) #sd .pe-pied{padding-inline-end:6.5rem}
+@media (max-width:575px){body:has([data-fb-assistant-toggle]) #sd .pe-pied{padding-inline-end:0;padding-block-end:4.5rem}}
 
 /* Indexer les prix : la fenêtre large, les quatre réglages, et la barre du marché où le nouveau prix se place. */
 #sd .pdt-ix-fen .confirm__box{width: min(1600px, 94vw); max-height: calc(100vh - 32px); overflow: auto;}
