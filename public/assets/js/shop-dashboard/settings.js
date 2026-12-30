@@ -61,20 +61,23 @@
   const dis = () => st.occ ? ' disabled' : '';
   const tete = () => `<div class="cai-tete"><nav class="page-tabs cai-tabs" aria-label="Réglages TF Buddy">${ONGLETS.map(([k, l]) => `<button type="button" class="page-tabs__tab${k === st.onglet ? ' is-on' : ''}" data-act="onglet" data-v="${k}">${l}</button>`).join('')}</nav></div>`;
   const carte = (titre, corps, aide) => `<section class="card rgl-carte"><h3 class="rgl-h">${esc(titre)}</h3>${aide ? `<p class="cai-aide rgl-intro">${aide}</p>` : ''}${corps}</section>`;
+  /** One setting per line: its name on the left, its field on the right (a <label> when the line holds one field). */
+  const rang = (nom, champ, seul) => `<${seul ? 'label' : 'div'} class="rgl-l"><span class="rgl-n">${esc(nom)}</span><${seul ? 'span' : 'div'} class="rgl-v">${champ}</${seul ? 'span' : 'div'}></${seul ? 'label' : 'div'}>`;
+  const fiche = L => `<table class="rgl-t rgl-fiche"><tbody>${L.map(([l, v]) => `<tr><th scope="row">${l}</th><td>${v ? esc(v) : '<span class="cai-faible">—</span>'}</td></tr>`).join('')}</tbody></table>`;
   const appOptions = (A, choisi, vide) => (vide ? `<option value=""${choisi == null ? ' selected' : ''}>${esc(vide)}</option>` : (choisi == null ? '<option value="" selected disabled>— choisir —</option>' : ''))
     + A.map(a => `<option value="${a.id}"${a.id === choisi ? ' selected' : ''}>${esc(a.nom)}</option>`).join('');
 
   /* ── Appareils ──────────────────────────────────────────────────────────────────────────────── */
   function pageAppareils(D) {
     const C = D.appareils.filter(a => a.caisse);
-    const choix = C.length ? `<div class="rgl-ligne"><label class="cai-champ">Caisse d’impression <select class="cai-sel" data-f="imprimante"${dis()}>${appOptions(C, st.f.imprimante)}</select></label>
-      <button type="button" class="btn btn--primary${occupe('appareils')}" data-act="appareils-ok"${dis()}${st.f.imprimante == null || st.f.imprimante === D.imprimante ? ' disabled' : ''}>Enregistrer</button></div>`
+    const choix = C.length ? rang('Caisse d’impression', `<select class="cai-sel" data-f="imprimante" aria-label="Caisse d’impression"${dis()}>${appOptions(C, st.f.imprimante)}</select>
+      <button type="button" class="btn btn--primary${occupe('appareils')}" data-act="appareils-ok"${dis()}${st.f.imprimante == null || st.f.imprimante === D.imprimante ? ' disabled' : ''}>Enregistrer</button>`)
       : '<p class="cai-ko rgl-p">Aucune caisse dans ce magasin : TF Buddy n’a rien sur quoi imprimer les commandes.</p>';
     const etat = D.imprimante == null ? '<p class="cai-att rgl-p">Aucune caisse choisie : les commandes en ligne ne s’impriment pas toutes seules.</p>' : '';
     const L = D.appareils.length ? `<table class="rgl-t"><thead><tr><th>Appareil</th><th>Type</th><th>Imprime</th></tr></thead><tbody>${D.appareils.map(a => `<tr><td>${esc(a.nom)}</td><td class="cai-faible">${esc(a.type)}</td><td>${a.id === D.imprimante ? 'les commandes en ligne' : '<span class="cai-faible">—</span>'}</td></tr>`).join('')}</tbody></table>`
       : '<p class="cai-faible rgl-p">Aucun appareil enregistré pour ce magasin.</p>';
     return carte('Impression automatique des commandes', etat + choix, 'Chaque nouvelle commande en ligne s’imprime sur la caisse choisie.')
-      + carte('Impressions A4', '<a class="btn" href="?classic=1#device-order_list">Configurer les listes de commandes, de produits et de retraits</a>')
+      + carte('Impressions A4', rang('Commandes, produits et retraits', '<a class="btn" href="?classic=1#device-order_list">Configurer les listes</a>'))
       + carte('Les appareils du magasin', L, 'Les caisses et tablettes enregistrées dans TF Buddy. Un appareil s’ajoute depuis la caisse elle-même.');
   }
 
@@ -85,8 +88,8 @@
     const etat = D.appareil == null ? '<p class="cai-att rgl-p">Aucun appareil choisi : l’impression des étiquettes est en pause.</p>'
       : `<p class="rgl-p">Les étiquettes s’impriment sur <b>${esc((D.appareils.find(a => a.id === D.appareil) || {}).nom || 'l’appareil ' + D.appareil)}</b>.</p>`;
     return carte('Imprimante des étiquettes produits', `${etat}
-      <div class="rgl-ligne"><label class="cai-champ">Appareil d’impression <select class="cai-sel" data-f="etq-appareil"${dis()}>${appOptions(D.appareils, F.appareil, 'Aucun — impression en pause')}</select></label></div>
-      <label class="rgl-case"><input type="checkbox" data-f="etq-reception"${F.reception ? ' checked' : ''}${dis()}> <span>Imprimer à la réception des produits de la cuisine<small class="cai-aide">Une étiquette par pièce reçue ; les produits pesés s’impriment à la main ; 1 000 étiquettes au plus par réception.</small></span></label>
+      ${rang('Appareil d’impression', `<select class="cai-sel" data-f="etq-appareil"${dis()}>${appOptions(D.appareils, F.appareil, 'Aucun — impression en pause')}</select>`, true)}
+      ${rang('À la réception', `<label class="rgl-case"><input type="checkbox" data-f="etq-reception"${F.reception ? ' checked' : ''}${dis()}> <span>Imprimer à la réception des produits de la cuisine<small class="cai-aide">Une étiquette par pièce reçue ; les produits pesés s’impriment à la main ; 1 000 étiquettes au plus par réception.</small></span></label>`)}
       <div class="cai-acts"><button type="button" class="btn btn--primary${occupe('etiquettes')}" data-act="etiquettes-ok"${dis()}${change ? '' : ' disabled'}>Enregistrer</button></div>`,
     'TF Buddy met les étiquettes en file d’attente ; la caisse choisie (Windows, imprimante Zebra) les imprime. Rien ne s’imprime depuis ce navigateur.');
   }
@@ -98,16 +101,16 @@
     if (!D.menus) { menus = `<p class="cai-ko rgl-p">${esc(E.menus || 'Les jours des menus n’ont pas pu être lus.')}</p>`; }
     else {
       const J = st.f.jours || D.menus.jours, change = J.join() !== D.menus.jours.join();
-      menus = `<div class="rgl-jours">${JOURS.map(([n, l]) => `<label class="rgl-case rgl-jour"><input type="checkbox" data-f="jour" data-v="${n}"${J.includes(n) ? ' checked' : ''}${dis()}> ${l}</label>`).join('')}</div>
+      menus = `${rang('Jours', `<div class="rgl-jours">${JOURS.map(([n, l]) => `<label class="rgl-case rgl-jour"><input type="checkbox" data-f="jour" data-v="${n}"${J.includes(n) ? ' checked' : ''}${dis()}> ${l}</label>`).join('')}</div>`)}
         ${J.length ? '' : '<p class="cai-att rgl-p">Aucun jour : les menus seront désactivés en caisse et sur le webshop.</p>'}
-        <div class="cai-acts"><button type="button" class="btn${occupe('menus')}" data-act="menus-ok"${dis()}${change ? '' : ' disabled'}>Enregistrer</button></div>`;
+        <div class="cai-acts"><button type="button" class="btn btn--primary${occupe('menus')}" data-act="menus-ok"${dis()}${change ? '' : ' disabled'}>Enregistrer</button></div>`;
     }
     let comp;
     if (!D.composes) { comp = `<p class="cai-ko rgl-p">${esc(E.composes || 'Les prix des produits composés n’ont pas pu être lus.')}</p>`; }
     else {
       const C = D.composes, P = st.f.prix || C.prix, ro = !C.peut, ordre = avertir(P);
       comp = `${C.stockPret ? '' : '<p class="cai-att rgl-p">Le stock de production n’est pas encore prêt dans TF Buddy : la vente des produits composés l’attend.</p>'}
-        <div class="rgl-prix">${['L', 'XL', 'XXL'].map(t => `<label class="rgl-champ"><span class="cai-lab">${t}</span><span class="rgl-eur"><input type="text" inputmode="decimal" data-f="prix" data-v="${t}" value="${esc(P[t] == null ? '' : String(P[t]).replace('.', ','))}"${ro ? ' disabled' : dis()} aria-label="Prix ${t} TTC"> €</span></label>`).join('')}</div>
+        ${['L', 'XL', 'XXL'].map(t => rang('Taille ' + t, `<span class="rgl-eur"><input type="text" inputmode="decimal" data-f="prix" data-v="${t}" value="${esc(P[t] == null ? '' : String(P[t]).replace('.', ','))}"${ro ? ' disabled' : dis()} aria-label="Prix ${t} TTC"> €</span>`, true)).join('')}
         <p class="cai-att rgl-p" data-ordre aria-live="polite"${ordre ? '' : ' hidden'}>${esc(ordre)}</p>
         ${ro ? '<p class="cai-faible rgl-p">Seul le franchisé ou un partenaire de la franchise peut changer ces prix.</p>'
           : `<div class="cai-acts"><button type="button" class="btn btn--primary${occupe('composes')}" data-act="composes-ok"${dis()}>Enregistrer</button></div>`}`;
@@ -169,12 +172,11 @@
   /** Le champ du complément et sa barre (un clic garde la sélection : mousedown sans focus, voir racine). */
   function editeur(F) {
     const b = (v, l, t) => `<button type="button" class="rgl-mef-b" data-act="mef" data-v="${v}" title="${esc(t)}"${dis()}>${l}</button>`;
-    return `<div class="rgl-champ rgl-large"><span class="cai-lab">Complément du magasin</span>
-      <div class="rgl-mef" role="toolbar" aria-label="Mise en forme du complément">${b('bold', '<b>G</b>', 'Gras')}${b('italic', '<i>I</i>', 'Italique')}${b('underline', '<u>S</u>', 'Souligné')}
+    return rang('Complément du magasin', `<div class="rgl-mef" role="toolbar" aria-label="Mise en forme du complément">${b('bold', '<b>G</b>', 'Gras')}${b('italic', '<i>I</i>', 'Italique')}${b('underline', '<u>S</u>', 'Souligné')}
         <span class="rgl-mef-sep"></span>${b('insertUnorderedList', '• Liste', 'Liste à puces')}${b('insertOrderedList', '1. Liste', 'Liste numérotée')}
         <span class="rgl-mef-sep"></span>${b('lien', 'Lien', 'Lien (https:// ou mailto:)')}${COULEURS.map(([c, n]) => b('couleur:' + c, `<span class="rgl-mef-c" style="background:${c}"></span>${esc(n)}`, 'Texte en ' + n.toLowerCase())).join('')}
         <span class="rgl-mef-sep"></span>${b('sansforme', 'Sans mise en forme', 'Retirer la mise en forme de la sélection')}</div>
-      <div class="rgl-edit" data-f="modele-complement" role="textbox" aria-multiline="true" aria-label="Complément du magasin" contenteditable="${st.occ ? 'false' : 'true'}">${F.complementHtml}</div></div>`;
+      <div class="rgl-edit" data-f="modele-complement" role="textbox" aria-multiline="true" aria-label="Complément du magasin" contenteditable="${st.occ ? 'false' : 'true'}">${F.complementHtml}</div>`);
   }
   function pageModeles(D) {
     const M = D.modele, F = st.f.modele || fModele(M);
@@ -182,19 +184,18 @@
     const barre = `<div class="cai-barre rgl-barre"><div class="seg cai-seg" role="group" aria-label="Modèle">${Object.entries(D.types).map(([k, l]) => `<button type="button" class="${k === st.modele.type ? 'is-on' : ''}" data-act="modele-type" data-v="${k}"${dis()}>${esc(l)}</button>`).join('')}</div>
       <label class="cai-champ">Langue <select class="cai-sel" data-f="modele-langue"${dis()}>${Object.entries(D.langues).map(([k, l]) => `<option value="${k}"${k === st.modele.langue ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label></div>`;
     const form = `<section class="card rgl-carte"><h3 class="rgl-h">Ce que le magasin règle</h3>
-      <label class="rgl-champ rgl-large"><span class="cai-lab">Copie (CC)</span><input type="text" data-f="modele-cc" value="${esc(F.cc)}" placeholder="adresse@exemple.be, …" autocomplete="off"${dis()}></label>
-      <label class="rgl-champ rgl-large"><span class="cai-lab">Copie cachée (CCi)</span><input type="text" data-f="modele-cci" value="${esc(F.cci)}" placeholder="adresse@exemple.be, …" autocomplete="off"${dis()}></label>
+      ${rang('Copie (CC)', `<input type="text" data-f="modele-cc" value="${esc(F.cc)}" placeholder="adresse@exemple.be, …" autocomplete="off"${dis()}>`, true)}
+      ${rang('Copie cachée (CCi)', `<input type="text" data-f="modele-cci" value="${esc(F.cci)}" placeholder="adresse@exemple.be, …" autocomplete="off"${dis()}>`, true)}
       ${editeur(F)}
-      <p class="cai-aide">Variables de ce modèle (un clic l’ajoute au complément, au curseur) :</p>
-      <div class="rgl-vars">${M.variables.map(v => `<button type="button" class="linklike rgl-var" data-act="variable" data-v="${esc(v)}"${dis()}>[[ ${esc(v)} ]]</button>`).join(' ')}</div>
+      ${rang('Variables', `<div class="rgl-vars">${M.variables.map(v => `<button type="button" class="linklike rgl-var" data-act="variable" data-v="${esc(v)}" title="Ajouter au complément, au curseur"${dis()}>[[ ${esc(v)} ]]</button>`).join(' ')}</div>`)}
       <div class="cai-acts"><button type="button" class="btn btn--primary${occupe('modele')}" data-act="modele-ok"${dis()}${change ? '' : ' disabled'}>Enregistrer</button>
         <button type="button" class="linklike" data-act="modele-annuler"${change ? '' : ' hidden'}>annuler les changements</button></div></section>`;
-    return barre + `<div class="rgl-deux">${form}${apercu(M, F)}</div>`;
+    return barre + form + apercu(M, F);
   }
   /** L'aperçu du message : redessiné seul pendant la saisie (le champ où l'on tape n'est jamais remplacé). */
   function apercu(M, F) {
     return `<section class="card rgl-carte rgl-apercu"><h3 class="rgl-h">Le message</h3>
-      <p class="cai-aide">L’objet, le texte et la mention du franchiseur sont fixés par le réseau.</p>
+      <p class="cai-aide rgl-intro">L’objet, le texte et la mention du franchiseur sont fixés par le réseau.</p>
       <div class="rgl-msg"><div class="rgl-obj"><span class="cai-lab">Objet</span> ${avecVars(M.objet) || '<span class="cai-faible">—</span>'}</div>
         ${F.cc || F.cci ? `<div class="cai-faible rgl-copies">${F.cc ? 'Cc : ' + esc(F.cc) : ''}${F.cc && F.cci ? ' · ' : ''}${F.cci ? 'Cci : ' + esc(F.cci) : ''}</div>` : ''}
         <div class="rgl-corps">${avecVars(M.corps)}</div>
@@ -253,31 +254,23 @@
   function ficheMagasin(F) {
     if (!F) { return ''; }
     const L = [['Nom', F.nom], ['Raison sociale', F.raison !== F.nom ? F.raison : ''], ['Adresse', [F.adresse, F.cpVille].filter(Boolean).join(', ')], ['TVA', F.tva], ['Téléphone', F.tel], ['Peppol', F.peppol]].filter(x => x[1]);
-    return `<section class="card rgl-carte"><h3 class="rgl-h">Le magasin</h3><table class="rgl-t rgl-fiche"><tbody>${L.map(([l, v]) => `<tr><th>${l}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table>
-      <p class="cai-aide">La fiche du magasin dans TF Buddy, en lecture : l’émetteur de vos factures et documents.</p></section>`;
+    return carte('Le magasin', fiche(L), 'La fiche du magasin dans TF Buddy, en lecture : l’émetteur de vos factures et documents.');
   }
   function pageProfil(D) {
     const P = D.profil;
-    const ligne = (l, v) => `<tr><th>${l}</th><td>${v ? esc(v) : '<span class="cai-faible">—</span>'}</td></tr>`;
     const q = st.compQ.trim().toLowerCase();
     const C = P.competences.filter(c => !q || [c.nom, c.categorie, c.sousCategorie].join(' ').toLowerCase().includes(q));
     const pin = st.f.pin || { actuel: '', nouveau: '', confirmation: '' };
     const pinOk = /^\d{4}$/.test(pin.actuel) && /^\d{4}$/.test(pin.nouveau) && pin.nouveau === pin.confirmation;
     return `<section class="card rgl-carte rgl-moi"><div><div class="rgl-nom">${esc(P.nom)}</div>
         <div class="cai-faible">${esc([P.magasin, P.zone, P.depuis ? 'depuis le ' + date(P.depuis) : ''].filter(Boolean).join(' · '))}</div></div></section>
-      <div class="rgl-deux"><section class="card rgl-carte"><h3 class="rgl-h">Coordonnées</h3>
-        <table class="rgl-t rgl-fiche"><tbody>${ligne('Prénom', P.prenom)}${ligne('Nom', P.famille)}${ligne('Nom affiché', P.affiche)}${ligne('Téléphone', P.telephone)}${ligne('E-mail', P.email)}${ligne('Zone de production', P.zone)}</tbody></table>
-        <p class="cai-aide">Ces coordonnées se changent dans Mon équipe, par le franchisé.</p>
-        <h3 class="rgl-h">Langue de TF Buddy</h3>
-        <div class="rgl-ligne"><select class="cai-sel" data-f="langue" aria-label="Langue de TF Buddy"${dis()}>${Object.entries(D.langues).map(([k, l]) => `<option value="${k}"${k === st.f.langue ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
-          <button type="button" class="btn${occupe('langue')}" data-act="langue-ok"${dis()}${st.f.langue && st.f.langue !== P.langue ? '' : ' disabled'}>Enregistrer</button></div></section>
-      <div>${ficheMagasin(D.fiche)}<section class="card rgl-carte"><h3 class="rgl-h">Changer mon PIN</h3>
-        <form class="rgl-pin" data-form="pin" autocomplete="off">
-          <label class="rgl-champ"><span class="cai-lab">PIN actuel</span><input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" data-f="pin" data-v="actuel" autocomplete="current-password"${dis()}></label>
-          <label class="rgl-champ"><span class="cai-lab">Nouveau PIN</span><input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" data-f="pin" data-v="nouveau" autocomplete="new-password"${dis()}></label>
-          <label class="rgl-champ"><span class="cai-lab">Confirmer le nouveau PIN</span><input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" data-f="pin" data-v="confirmation" autocomplete="new-password"${dis()}></label>
-          <p class="cai-aide">Quatre chiffres, ni suite ni chiffres identiques. Vos autres sessions TF Buddy se ferment ; celle-ci continue.</p>
-          <div class="cai-acts"><button type="submit" class="btn btn--primary${occupe('pin')}"${dis()}${pinOk ? '' : ' disabled'}>Changer le PIN</button></div></form></section></div></div>
+      ${carte('Coordonnées', fiche([['Prénom', P.prenom], ['Nom', P.famille], ['Nom affiché', P.affiche], ['Téléphone', P.telephone], ['E-mail', P.email], ['Zone de production', P.zone]]), 'Ces coordonnées se changent dans Mon équipe, par le franchisé.')}
+      ${ficheMagasin(D.fiche)}
+      ${carte('Langue de TF Buddy', rang('Langue', `<select class="cai-sel" data-f="langue" aria-label="Langue de TF Buddy"${dis()}>${Object.entries(D.langues).map(([k, l]) => `<option value="${k}"${k === st.f.langue ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select>
+        <button type="button" class="btn btn--primary${occupe('langue')}" data-act="langue-ok"${dis()}${st.f.langue && st.f.langue !== P.langue ? '' : ' disabled'}>Enregistrer</button>`))}
+      ${carte('Changer mon PIN', `<form class="rgl-pin" data-form="pin" autocomplete="off">
+          ${[['actuel', 'PIN actuel', 'current-password'], ['nouveau', 'Nouveau PIN', 'new-password'], ['confirmation', 'Confirmer le nouveau PIN', 'new-password']].map(([k, l, auto]) => rang(l, `<input type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" data-f="pin" data-v="${k}" autocomplete="${auto}"${dis()}>`, true)).join('')}
+          <div class="cai-acts"><button type="submit" class="btn btn--primary${occupe('pin')}"${dis()}${pinOk ? '' : ' disabled'}>Changer le PIN</button></div></form>`, 'Quatre chiffres, ni suite ni chiffres identiques. Vos autres sessions TF Buddy se ferment ; celle-ci continue.')}
       <section class="card rgl-carte"><h3 class="rgl-h">Mes postes</h3>${P.postes.length ? `<table class="rgl-t"><thead><tr><th>Poste</th><th>Niveau</th><th>Description</th></tr></thead><tbody>${P.postes.map(p => `<tr><td>${esc(p.nom)}</td><td>${esc(p.niveau || '—')}</td><td class="cai-faible">${esc(p.description || '—')}</td></tr>`).join('')}</tbody></table>` : '<p class="cai-faible rgl-p">Aucun poste.</p>'}</section>
       <section class="card rgl-carte"><div class="rgl-ligne rgl-entre"><h3 class="rgl-h">Mes compétences <span class="cai-faible">${P.competences.length}</span></h3>${P.competences.length > 5 ? `<input type="search" class="cai-q" data-f="comp-q" placeholder="Chercher une compétence" value="${esc(st.compQ)}">` : ''}</div>
         ${C.length ? `<table class="rgl-t"><thead><tr><th>Compétence</th><th>Catégorie</th><th>Vérification</th><th>Depuis le</th></tr></thead><tbody>${C.map(c => `<tr><td>${esc(c.nom)}</td><td>${esc(c.categorie || '—')}${c.sousCategorie ? `<div class="cai-faible">${esc(c.sousCategorie)}</div>` : ''}</td><td>${esc(c.verification || '—')}</td><td>${esc(date(c.le))}</td></tr>`).join('')}</tbody></table>` : `<p class="cai-faible rgl-p">${P.competences.length ? 'Aucune compétence ne correspond.' : 'Aucune compétence validée.'}</p>`}</section>`;
@@ -288,12 +281,11 @@
     const L = D.licence;
     const bouton = L.action === 'portail' ? (L.statut === 'past_due' ? 'Régler le paiement' : 'Gérer l’abonnement') : (['expired', 'canceled', 'blocked'].includes(L.statut) ? 'Renouveler l’abonnement' : 'S’abonner');
     const jusq = L.jusquau ? (L.statut === 'trialing' ? 'essai jusqu’au ' : (L.active ? 'valable jusqu’au ' : 'valable jusqu’au ')) + date(L.jusquau) : '';
-    const tuile = `<section class="card rgl-carte"><h3 class="rgl-h">TF Buddy — abonnement mensuel du magasin</h3>
-      <p class="rgl-p rgl-licence"><b class="${C_LICENCE[L.statut] || 'cai-ko'}">${esc(L.statutNom)}</b>${jusq ? ` <span class="cai-faible">· ${esc(jusq)}</span>` : ''}${L.grace && !L.active ? ` <span class="cai-faible">· délai de grâce jusqu’au ${esc(date(L.grace))}</span>` : ''}</p>
+    const tuile = carte('TF Buddy — abonnement mensuel du magasin', `${rang('Statut', `<span class="rgl-licence"><b class="${C_LICENCE[L.statut] || 'cai-ko'}">${esc(L.statutNom)}</b>${jusq ? ` <span class="cai-faible">· ${esc(jusq)}</span>` : ''}${L.grace && !L.active ? ` <span class="cai-faible">· délai de grâce jusqu’au ${esc(date(L.grace))}</span>` : ''}</span>`)}
       ${L.active ? '' : '<p class="cai-ko rgl-p">Accès suspendu : tant que l’abonnement n’est pas réglé, TF Buddy renvoie le panel à sa page d’abonnement.</p>'}
       <div class="cai-acts"><button type="button" class="btn btn--primary${occupe('stripe')}" data-act="abo-stripe"${dis()}>${bouton}</button>
-        ${st.aboOuvert ? `<button type="button" class="btn${occupe('verifier')}" data-act="abo-verifier"${dis()}>Vérifier le paiement</button>` : ''}</div>
-      <p class="cai-aide">${L.action === 'portail' ? 'Le portail de Stripe s’ouvre dans un nouvel onglet : la carte, les factures, la résiliation.' : 'Le paiement s’ouvre chez Stripe dans un nouvel onglet.'} Le Panel ne voit jamais la carte.</p></section>`;
+        ${st.aboOuvert ? `<button type="button" class="btn${occupe('verifier')}" data-act="abo-verifier"${dis()}>Vérifier le paiement</button>` : ''}</div>`,
+      `${L.action === 'portail' ? 'Le portail de Stripe s’ouvre dans un nouvel onglet : la carte, les factures, la résiliation.' : 'Le paiement s’ouvre chez Stripe dans un nouvel onglet.'} Le Panel ne voit jamais la carte.`);
     const F = D.factures || [];
     const factures = D.erreurFactures ? `<p class="cai-ko rgl-p">${esc(D.erreurFactures)}</p>` : F.length ? `<table class="rgl-t"><thead><tr><th>Numéro</th><th>Date</th><th class="num">Montant</th><th>Statut</th><th></th></tr></thead><tbody>${F.map(f => `<tr><td>${esc(f.numero)}</td><td>${esc(date(f.le))}</td><td class="num">${fE(f.montant, f.devise)}</td><td class="${C_FACTURE[f.statut] || ''}">${esc(f.statutNom)}</td>
         <td class="rgl-liens">${f.pdf ? `<a href="${esc(f.pdf)}" target="_blank" rel="noopener noreferrer">PDF</a>` : ''}${f.page ? ` <a href="${esc(f.page)}" target="_blank" rel="noopener noreferrer">Voir</a>` : ''}</td></tr>`).join('')}</tbody></table>` : '<p class="cai-faible rgl-p">Aucune facture pour l’instant.</p>';
