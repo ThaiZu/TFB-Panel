@@ -4748,7 +4748,10 @@
 #sd .an-racine .an-fj.on .v,#sd .an-racine .an-fj.on .l{color: var(--accent);}
 #sd .an-racine .an-tp-h{display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 10px;}
 #sd .an-racine .an-tp-h h3{margin: 0;}
-#sd .an-racine .an-tp-act{display: inline-flex; gap: 8px; margin-left: auto;}
+#sd .an-racine .an-tp-act{display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto;}
+#sd .an-racine .an-tp-cols{display: inline-flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; margin-right: 4px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);}
+#sd .an-racine .an-cb{display: inline-flex; align-items: center; gap: 6px; font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--ink); cursor: pointer;}
+#sd .an-racine .an-cb input{width: 14px; height: 14px; margin: 0; accent-color: var(--accent);}
 #sd .an-racine .an-tp{width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums;}
 #sd .an-racine .an-tp th{padding: 8px 8px; text-align: right; font-weight: 400; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--table-head); border-bottom: 1px solid var(--line); white-space: nowrap;}
 #sd .an-racine .an-tp th:first-child{text-align: left;}

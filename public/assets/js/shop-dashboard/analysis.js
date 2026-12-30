@@ -103,7 +103,13 @@
   }
 
   /* --- l'état et les lectures --------------------------------------------------------------------------------------- */
+  /** Les colonnes de Tous les produits que l'on coche ou décoche : la clé, le libellé. Le choix est gardé sur cet ordinateur. */
+  const COLS = [['prix', 'Prix moyen'], ['cout', 'Coût matière']];
+  const garde = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v === null ? defaut : v === '1'; } catch (e) { return defaut; } };
+  const retenir = (cle, v) => { try { localStorage.setItem(cle, v ? '1' : '0'); } catch (e) { /* storage refused: the choice lasts until the page is left */ } };
+
   const st = { shop: null, api: '', el: null, vue: 'accueil', mode: 'essentiel', replie: false, pid: null, groupe: null, jourF: 6, d: {}, err: {}, gris: {}, enCours: {}, prep: null, frais: false, cleBarre: null,
+    cols: Object.fromEntries(COLS.map(([k]) => [k, garde('db.an.col.' + k, true)])),
     per: { type: 'sem13', ancre: iso(new Date()), du: null, au: null } };
 
   function lire(p) {
@@ -330,8 +336,12 @@
     const cases = (t, prix) => {
       const sans = t.manque > 0 && !t.cm, zf = zoneFc(t.fc);
       const sansCmd = '<span class="mu">—</span>';
-      return `<td>${t.qc == null ? sansCmd : n0(t.q - t.qc)}</td><td>${t.qc == null ? sansCmd : n0(t.qc)}</td><td>${n0(t.q)}</td><td>${e2(t.v)}</td><td>${e2(t.ht)}</td><td class="mu">${prix != null ? e2(prix) : ''}</td>
-        <td>${sans ? `<span class="mu">${t.inc && t.inc === t.manque ? 'coût à compléter' : 'coût manquant'}</span>` : e2(t.cm)}</td><td class="${zf ? zf.cl : 'mu'}">${pc(t.fc)}</td><td>${sans ? '—' : e2(t.marge)}</td>
+      const cPrix = st.cols.prix ? `<td class="mu">${prix != null ? e2(prix) : ''}</td>` : '';
+      const motCout = t.inc && t.inc === t.manque ? 'coût à compléter' : 'coût manquant';
+      const cCout = st.cols.cout ? `<td>${sans ? `<span class="mu">${motCout}</span>` : e2(t.cm)}</td>` : '';
+      // Colonne décochée : le food cost et la marge disent encore pourquoi ils sont vides.
+      const pourquoi = sans && !st.cols.cout ? ` title="${esc(motCout)}"` : '';
+      return `<td>${t.qc == null ? sansCmd : n0(t.q - t.qc)}</td><td>${t.qc == null ? sansCmd : n0(t.qc)}</td><td>${n0(t.q)}</td><td>${e2(t.v)}</td><td>${e2(t.ht)}</td>${cPrix}${cCout}<td class="${zf ? zf.cl : 'mu'}"${pourquoi}>${pc(t.fc)}</td><td${pourquoi}>${sans ? '—' : e2(t.marge)}</td>
         <td class="mu">${pc(T.v ? 100 * t.v / T.v : null)}</td><td class="sep">${evo(t.v, t.vp)}</td>`;
     };
     const corps = P.groupes.map(g => {
@@ -343,9 +353,9 @@
     }).join('');
     const un = P.D.du === P.D.au, quand = un ? PER().lib : `du ${dfr(P.D.du)} au ${dfr(P.D.au)} ${P.D.au.slice(0, 4)} · ${j} jours`;
     const table = `<section class="an-carte"><div class="an-tp-h"><h3>Tous les produits <small>${esc(quand)}</small></h3>
-        <span class="an-tp-act"><button type="button" class="an-btn" data-replie="1">${st.replie ? 'Tout déplier' : 'Tout replier'}</button><button type="button" class="an-btn" data-pdf="1">${ico(I.pdf)}Exporter en PDF</button></span></div>
+        <span class="an-tp-act"><span class="an-tp-cols">Colonnes${COLS.map(([k, lib]) => `<label class="an-cb"><input type="checkbox" data-col="${k}"${st.cols[k] ? ' checked' : ''}>${esc(lib)}</label>`).join('')}</span><button type="button" class="an-btn" data-replie="1">${st.replie ? 'Tout déplier' : 'Tout replier'}</button><button type="button" class="an-btn" data-pdf="1">${ico(I.pdf)}Exporter en PDF</button></span></div>
       ${st.msgPdf ? `<p class="an-err">${esc(st.msgPdf)}</p>` : ''}
-      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th><th title="Les pièces vendues au comptoir : tout ce qui n’a pas été commandé">Comptoir</th><th title="Les pièces des commandes clients, le jour de leur retrait">Commandes</th><th>Pièces</th><th>CA TTC</th><th>CA HT</th><th>Prix moyen</th><th>Coût matière</th><th>Food cost</th><th>Marge brute</th><th>Part du CA</th><th class="sep" title="${esc(P.face)}, au jour">Évolution</th></tr></thead>
+      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th><th title="Les pièces vendues au comptoir : tout ce qui n’a pas été commandé">Comptoir</th><th title="Les pièces des commandes clients, le jour de leur retrait">Commandes</th><th>Pièces</th><th>CA TTC</th><th>CA HT</th>${st.cols.prix ? '<th>Prix moyen</th>' : ''}${st.cols.cout ? '<th>Coût matière</th>' : ''}<th>Food cost</th><th>Marge brute</th><th>Part du CA</th><th class="sep" title="${esc(P.face)}, au jour">Évolution</th></tr></thead>
       <tbody>${corps}<tr class="tot"><td>${un ? 'Total du jour' : 'Total de la période'}</td>${cases(T)}</tr></tbody></table></div>
       <p class="an-src">Food cost : coût matière ÷ CA HT (<span class="mz ok">40 % et moins</span> · <span class="mz att">40 à 60 %</span> · <span class="mz ko">plus de 60 %</span>) · coût matière : pièces × coût de la recette (TF Buddy) ; une recette sans coût est « coût manquant », une recette au coût incomplet dans TF Buddy « coût à compléter » ; les deux sortent du food cost et de la marge · ${P.D.commandesLues ? 'commandes : les pièces des commandes clients, le jour de leur retrait ; comptoir : les pièces qui restent' : 'comptoir et commandes : les commandes ne se sont pas lues'} · évolution ${esc(P.face)}, au jour · un clic sur un produit ouvre sa fiche</p></section>`;
     return resumeAccueil(P) + (st.per.type === 'jour' ? friseJours() : '') + table;
@@ -641,6 +651,10 @@
       if (t.dataset.pid) { ouvrir('produit', t.dataset.pid); }
     });
     el.addEventListener('change', e => {
+      if (e.target.matches('[data-col]')) {
+        const k = e.target.dataset.col;
+        st.cols[k] = e.target.checked; retenir('db.an.col.' + k, st.cols[k]); rendre(); return;
+      }
       if (e.target.matches('[data-plage]')) {
         const v = e.target.value, p = st.per;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { return; }

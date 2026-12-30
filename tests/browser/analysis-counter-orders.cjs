@@ -44,7 +44,23 @@ const cells = (page, selector) => page.$$eval(selector, list => list.map(c => c.
             equal(family[1] + family[2], family[3], name + ' : une famille se recompose');
             check(ordered > 0 && counter > 0, name + ' : les deux colonnes portent des pièces');
 
-            // 3. La règle est écrite sous le tableau, et l'écran ne casse pas.
+            // 3. Prix moyen et Coût matière se cochent et se décochent ; le tableau suit, et le choix est gardé.
+            equal(await cells(page, '.an-tp-cols .an-cb'), ['Prix moyen', 'Coût matière'], name + ' : les deux cases');
+            await page.uncheck('[data-col="prix"]');
+            await page.uncheck('[data-col="cout"]');
+            await page.waitForFunction(() => !/Prix moyen|Coût matière/.test(document.querySelector('table.an-tp thead').textContent));
+            const sans = await cells(page, 'table.an-tp thead th');
+            equal(sans.length, heads.length - 2, name + ' : deux colonnes de moins');
+            const lignes = await page.$$eval('table.an-tp tbody tr', rs => [...new Set(rs.map(r => r.children.length))]);
+            equal(lignes, [sans.length], name + ' : chaque ligne a le compte de l’en-tête');
+            await page.reload({ waitUntil: 'domcontentloaded' });
+            await page.waitForSelector('table.an-tp tbody tr.tot');
+            equal(await cells(page, 'table.an-tp thead th'), sans, name + ' : le choix tient au rechargement');
+            await page.check('[data-col="prix"]');
+            await page.check('[data-col="cout"]');
+            await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length);
+
+            // 4. La règle est écrite sous le tableau, et l'écran ne casse pas.
             const note = await page.$eval('.an-tp + p.an-src, .an-src', e => e.textContent);
             check(note.includes('commandes') && note.includes('retrait') && note.includes('comptoir'), name + ' : la règle sous le tableau');
             equal(broken, [], name + ' : aucune erreur de l’écran');
@@ -52,7 +68,7 @@ const cells = (page, selector) => page.$$eval(selector, list => list.map(c => c.
             await page.close();
         }
 
-        // 4. Quand TF Buddy ne donne pas les commandes : les pièces restent, la répartition est dite illisible.
+        // 5. Quand TF Buddy ne donne pas les commandes : les pièces restent, la répartition est dite illisible.
         const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
         await page.goto('http://127.0.0.1:' + port + '/?muet', { waitUntil: 'domcontentloaded' });
         await page.waitForSelector('table.an-tp tbody tr.tot');
@@ -62,7 +78,7 @@ const cells = (page, selector) => page.$$eval(selector, list => list.map(c => c.
         check((await page.$eval('.an-src', e => e.textContent)).includes('ne se sont pas lues'), 'sans les commandes : le motif est dit');
         if (shots) { await page.screenshot({ path: path.join(shots, 'analyse-sans-commandes.png') }); }
 
-        // 5. Le document « Exporter en PDF » porte les mêmes trois colonnes, et nomme personne.
+        // 6. Le document « Exporter en PDF » porte les mêmes trois colonnes, et nomme personne.
         await page.goto('http://127.0.0.1:' + port + '/ajax/dashboard/analyse/document?shop=3&du=2026-10-05&au=2026-12-30', { waitUntil: 'domcontentloaded' });
         const docHeads = await cells(page, 'table.t thead th');
         equal(docHeads.slice(0, 4), ['Famille · catégorie · produit', 'Comptoir', 'Commandes', 'Pièces'], 'document : les trois colonnes');
