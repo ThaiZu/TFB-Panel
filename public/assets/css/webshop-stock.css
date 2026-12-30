@@ -1,0 +1,34 @@
+/* Boutique en ligne — quantité disponible. Portée limitée à la vue : tout le reste
+   vient des classes partagées (.fb-kpis, .fb-card, .fb-toolbar, .table, .fb-badge). */
+.fb-ui.fb-webshop-stock #main #main-content{max-width:none;width:100%}
+.fb-webshop-stock .ws-channels{align-self:flex-end}
+.fb-webshop-stock .ws-channels .btn{min-width:120px}
+.fb-webshop-stock .ws-search{width:clamp(12rem,22vw,20rem)}
+.fb-webshop-stock .ws-movements{margin-left:auto}
+.fb-webshop-stock .ws-note{margin:0 0 14px;font-size:12px;color:var(--fb-muted)}
+/* En-tête de ligne pour les lecteurs d'écran, mais lisible comme une cellule :
+   la règle partagée .table th habille les en-têtes de colonne, pas un nom de produit. */
+.fb-webshop-stock .table tbody th.ws-product{font:500 12.5px/1.5 var(--fb-font);text-transform:none;letter-spacing:normal;background:none;color:var(--fb-text);padding:13px 14px}
+.fb-webshop-stock .ws-product small{display:block;margin-top:2px;font-size:11px;font-weight:400;color:var(--fb-muted)}
+/* La quantité est la valeur que l'on vient lire et corriger : elle porte le poids du tableau. */
+.fb-webshop-stock .ws-input{width:92px;font-variant-numeric:tabular-nums;font-weight:600;text-align:center}
+.fb-webshop-stock .ws-input-soft{width:74px;font-weight:400;background:var(--fb-soft);color:var(--fb-text)}
+.fb-webshop-stock .ws-input[data-dirty]{border-color:var(--fb-primary)}
+.fb-webshop-stock .ws-input[aria-busy=true]{opacity:.6}
+/* Statuts : mot coloré sans fond, comme .fb-badge[data-status] partagé. Le danger
+   et le non-suivi n'ont pas d'équivalent partagé, ils sont déclarés ici. */
+.fb-webshop-stock .fb-badge[data-status]{gap:6px;font-weight:500}
+.fb-webshop-stock .fb-badge[data-status=live]{color:var(--fb-success)}
+.fb-webshop-stock .fb-badge[data-status=low]{color:var(--fb-warning)}
+.fb-webshop-stock .fb-badge[data-status=out]{color:var(--fb-danger)}
+.fb-webshop-stock .fb-badge[data-status=untracked]{color:var(--fb-primary)}
+.fb-webshop-stock .ws-k-low{color:var(--fb-warning)}
+.fb-webshop-stock .ws-k-out{color:var(--fb-danger)}
+.fb-webshop-stock .ws-k-untracked{color:var(--fb-primary)}
+.fb-webshop-stock .ws-k-low[data-zero],.fb-webshop-stock .ws-k-out[data-zero],.fb-webshop-stock .ws-k-untracked[data-zero]{color:var(--fb-text)}
+@media(max-width:767px){
+    .fb-webshop-stock .ws-channels{width:100%}
+    .fb-webshop-stock .ws-channels .btn{flex:1 1 0;min-width:0}
+    .fb-webshop-stock .ws-search{width:100%}
+    .fb-webshop-stock .ws-movements{margin-left:0}
+}

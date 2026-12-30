@@ -1,0 +1,77 @@
+{% extends 'layouts/franchise_ui.twig' %}
+{% block ui_class %}{{ parent() }} fb-webshop-stock{% endblock %}
+{% block title %}{{ translations.title }}{% endblock %}
+{% block page_styles %}{{ parent() }}<link rel="stylesheet" href="{{ root }}/assets/css/webshop-stock.css?v={{ assetVersion }}">{% endblock %}
+{% block page_heading %}<h1>{{ translations.title }}</h1>{% endblock %}
+{% block content %}
+{% include "product/catalog-modes.twig" with {webshopMode: true} %}
+{% if error %}
+<div class="alert alert-danger" role="alert">{{ translations[errorKey|default('failed')] }} <a href="{{ root }}/products/webshop-stock">{{ translations.refresh }}</a></div>
+{% else %}
+{% set labels = {} %}
+{% for key in ['available', 'saved', 'failed', 'denied', 'invalid', 'conflict', 'threshold_unavailable', 'state_live', 'state_low', 'state_out', 'state_untracked'] %}
+    {% set labels = labels|merge({(key): translations[key]|default('')}) %}
+{% endfor %}
+{% set icons = {'live': 'bi-check-lg', 'low': 'bi-arrow-down', 'out': 'bi-x-lg', 'untracked': 'bi-exclamation-lg'} %}
+<div class="fb-kpis">
+    <div class="fb-kpi"><div>{{ translations.kpi_live }}</div><strong data-count="live">{{ counts.live }}</strong></div>
+    <div class="fb-kpi"><div>{{ translations.kpi_low }}</div><strong class="ws-k-low" data-count="low">{{ counts.low }}</strong></div>
+    <div class="fb-kpi"><div>{{ translations.kpi_out }}</div><strong class="ws-k-out" data-count="out">{{ counts.out }}</strong></div>
+    <div class="fb-kpi"><div>{{ translations.kpi_untracked }}</div><strong class="ws-k-untracked" data-count="untracked">{{ counts.untracked }}</strong></div>
+    <div class="fb-kpi"><div>{{ translations.kpi_reserved }}</div><strong data-count="reserved">{{ counts.reserved }}</strong></div>
+</div>
+<div class="fb-card"><div class="fb-card-body" data-webshop-stock data-root="{{ root }}" data-csrf="{{ csrf }}" data-labels="{{ labels|json_encode|e('html_attr') }}">
+    <div class="fb-toolbar">
+        {% if channels %}
+        <div class="btn-group ws-channels" role="group" aria-label="{{ translations.channel_label }}">
+            <button type="button" class="btn btn-outline-secondary" data-channel="collect" aria-current="page">{{ translations.channel_collect }}</button>
+            <button type="button" class="btn btn-outline-secondary" data-channel="delivery">{{ translations.channel_delivery }}</button>
+        </div>
+        {% endif %}
+        <div>
+            <label class="form-label" for="ws-search">{{ translations.search }}</label>
+            <input class="form-control ws-search" id="ws-search" type="search" data-search autocomplete="off">
+        </div>
+        <a class="btn btn-outline-secondary ws-movements" href="{{ root }}/products/stock/movements">{{ translations.movements }}</a>
+    </div>
+    <p class="ws-note">{{ translations.hint }}</p>
+    {% if not thresholds %}<p class="ws-note" data-threshold-note>{{ translations.threshold_unavailable }}</p>{% endif %}
+    <p class="fb-empty" data-empty {% if rows is not empty %}hidden{% endif %}>{{ translations.empty }}</p>
+    <div class="table-responsive"><table class="table table-hover align-middle">
+        <caption class="visually-hidden">{{ translations.title }}</caption>
+        <thead><tr>
+            <th scope="col" style="width: 30%">{{ translations.product }}</th>
+            <th scope="col" style="width: 16%">{{ translations.available }}</th>
+            {% if thresholds %}<th scope="col" style="width: 12%">{{ translations.threshold }}</th>{% endif %}
+            <th scope="col" style="width: 10%">{{ translations.reserved }}</th>
+            <th scope="col">{{ translations.state }}</th>
+        </tr></thead>
+        <tbody>
+        {% for row in rows %}
+            <tr data-row="{{ row.id }}" data-name="{{ row.name }}"
+                data-collect="{{ row.channels.collect ? 1 : 0 }}" data-delivery="{{ row.channels.delivery ? 1 : 0 }}"
+                data-tracked="{{ row.tracked ? 1 : 0 }}" data-reserved="{{ row.reserved }}" data-threshold="{{ row.threshold is null ? '' : row.threshold }}"
+                data-expected="{{ {'expected_in_stock': row.expected_in_stock, 'expected_initialized_at': row.expected_initialized_at, 'expected_movement_id': row.expected_movement_id}|json_encode|e('html_attr') }}">
+                <th scope="row" class="ws-product">{{ row.name }}{% if row.category %}<small>{{ row.category }}</small>{% endif %}</th>
+                <td>
+                    {% if not row.editable %}
+                        <span class="text-muted" title="{{ translations.weighted }}">—</span>
+                    {% elseif row.tracked %}
+                        <input class="form-control ws-input" type="number" min="0" step="0.0001" inputmode="decimal" value="{{ row.availableText }}" data-available aria-label="{{ translations.available }} — {{ row.name }}">
+                    {% else %}
+                        <button type="button" class="btn btn-outline-primary btn-sm" data-establish>{{ translations.establish }}</button>
+                    {% endif %}
+                </td>
+                {% if thresholds %}
+                <td><input class="form-control ws-input ws-input-soft" type="number" min="0" step="1" inputmode="numeric" value="{{ row.threshold is null ? '' : row.threshold }}" data-threshold-input aria-label="{{ translations.threshold }} — {{ row.name }}"></td>
+                {% endif %}
+                <td class="text-muted" data-reserved-cell>{{ row.reservedText }}</td>
+                <td><span class="fb-badge" data-status="{{ row.state }}" data-state><i class="bi {{ icons[row.state] }}" aria-hidden="true"></i>{{ translations['state_' ~ row.state] }}</span></td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}{{ parent() }}{% if not error %}<script src="{{ root }}/assets/js/webshop-stock.js?v={{ assetVersion }}" defer></script>{% endif %}{% endblock %}
