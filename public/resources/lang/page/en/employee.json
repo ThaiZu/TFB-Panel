@@ -225,5 +225,16 @@
   "report_best": "best sales/h",
   "report_pin_unset": "Not set",
   "report_page": "Page",
-  "report_pdf_failed": "The PDF could not be created."
+  "report_pdf_failed": "The PDF could not be created.",
+  "report_to_rate": "To rate",
+  "report_given": "Given",
+  "report_word": "A comment (optional)",
+  "report_saved": "Saved",
+  "report_deleted": "Deleted",
+  "report_delete": "Delete",
+  "report_delete_ask": "Delete this evaluation?",
+  "report_save_failed": "Not saved. Try again.",
+  "report_save_refused": "Refused: your session has expired or your account lacks this right. Reload the page.",
+  "report_save_unsure": "TF Buddy did not answer. Read again before you retry.",
+  "report_reread": "Read again"
 }

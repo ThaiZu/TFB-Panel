@@ -16,4 +16,4 @@ $twig->addExtension(new App\User\Core\AppExtension([]));
 $shop = new class { public function getName(): string { return 'Magasin test'; } };
 echo $twig->render("employee/$view.twig", ['root' => '/panel', 'appMode' => 'panel', 'dashboardShell' => true, 'lang_code' => $lang, 'translations' => $translations, 'unitLabels' => [], 'currency_symbol' => '€',
     'user' => ['displayName' => 'Test', 'role' => '', 'idShop' => 2], 'shopContext' => ['shop_name' => 'Magasin test', 'is_supervisor' => false], 'shellAssetVersions' => array_fill_keys(['operations', 'dashboardCss', 'dashboardJs'], 'test'),
-    'employee' => $employee, 'employees' => [$employee], 'workstations' => [], 'shop' => $shop, 'last_day' => '2026-12-29', 'asset_version' => 'test']);
+    'employee' => $employee, 'employees' => [$employee], 'workstations' => [], 'shop' => $shop, 'last_day' => '2026-12-29', 'csrf' => str_repeat('a', 64), 'asset_version' => 'test']);

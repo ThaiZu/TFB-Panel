@@ -225,5 +225,16 @@
   "report_best": "meilleur CA/h",
   "report_pin_unset": "Non défini",
   "report_page": "Page",
-  "report_pdf_failed": "Le PDF n’a pas pu être créé."
+  "report_pdf_failed": "Le PDF n’a pas pu être créé.",
+  "report_to_rate": "À évaluer",
+  "report_given": "Déjà évalué",
+  "report_word": "Un mot (facultatif)",
+  "report_saved": "Enregistré",
+  "report_deleted": "Supprimé",
+  "report_delete": "Supprimer",
+  "report_delete_ask": "Supprimer cette évaluation ?",
+  "report_save_failed": "Pas enregistré. Réessayez.",
+  "report_save_refused": "Refusé : votre session a expiré ou votre compte n’a pas ce droit. Rechargez la page.",
+  "report_save_unsure": "TF Buddy n’a pas répondu. Relisez avant de recommencer.",
+  "report_reread": "Relire"
 }

@@ -225,5 +225,16 @@
   "report_best": "miglior vend./h",
   "report_pin_unset": "Non impostato",
   "report_page": "Pagina",
-  "report_pdf_failed": "Impossibile creare il PDF."
+  "report_pdf_failed": "Impossibile creare il PDF.",
+  "report_to_rate": "Da valutare",
+  "report_given": "Assegnate",
+  "report_word": "Un commento (facoltativo)",
+  "report_saved": "Salvato",
+  "report_deleted": "Eliminato",
+  "report_delete": "Elimina",
+  "report_delete_ask": "Eliminare questa valutazione?",
+  "report_save_failed": "Non salvato. Riprova.",
+  "report_save_refused": "Rifiutato: la sessione è scaduta o l’account non ha questo diritto. Ricarica la pagina.",
+  "report_save_unsure": "TF Buddy non ha risposto. Rileggi prima di riprovare.",
+  "report_reread": "Rileggi"
 }

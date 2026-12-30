@@ -3,6 +3,7 @@ namespace App\User\Controllers\Employee;
 
 use App\User\Controllers\Controller;
 use App\User\Core\ApiClient;
+use App\User\Core\FranchiseCsrf;
 use App\User\Models\EmployeeModel;
 use App\User\Routing\Route;
 use App\User\Services\EmployeeService;
@@ -61,6 +62,7 @@ class EmployeeController extends Controller
             'employee' => $employee,
             // The report stops at the last finished day.
             'last_day' => date('Y-m-d', strtotime('yesterday')),
+            'csrf' => FranchiseCsrf::token(),
             'asset_version' => substr(hash_file('sha256', __DIR__ . '/../../public/assets/js/employee-report.js'), 0, 12),
         ]);
     }

@@ -225,5 +225,16 @@
   "report_best": "najlepsza sprz./h",
   "report_pin_unset": "Nieustawiony",
   "report_page": "Strona",
-  "report_pdf_failed": "Nie udało się utworzyć pliku PDF."
+  "report_pdf_failed": "Nie udało się utworzyć pliku PDF.",
+  "report_to_rate": "Do oceny",
+  "report_given": "Wystawione",
+  "report_word": "Komentarz (opcjonalnie)",
+  "report_saved": "Zapisano",
+  "report_deleted": "Usunięto",
+  "report_delete": "Usuń",
+  "report_delete_ask": "Usunąć tę ocenę?",
+  "report_save_failed": "Nie zapisano. Spróbuj ponownie.",
+  "report_save_refused": "Odmowa: sesja wygasła lub konto nie ma tego uprawnienia. Odśwież stronę.",
+  "report_save_unsure": "TF Buddy nie odpowiedział. Odczytaj ponownie, zanim powtórzysz.",
+  "report_reread": "Odczytaj ponownie"
 }
