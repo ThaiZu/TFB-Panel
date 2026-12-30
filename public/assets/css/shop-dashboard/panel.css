@@ -989,14 +989,14 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 @container (max-width:620px){#sd .pe-ph{margin-left:0}#sd .pe-f > *{grid-template-columns:minmax(0,1fr)}#sd .pe-f .cai-lab{padding-left:0}#sd .pe-l{grid-template-columns:16px minmax(0,1fr) auto}#sd .pe-l > div{grid-column:2/-1;grid-row:2}}
 
 /* Indexer les prix : la fenêtre large, les quatre réglages, et la barre du marché où le nouveau prix se place. */
-#sd .pdt-ix-fen .confirm__box{width: min(1180px, 100%); max-height: calc(100vh - 32px); overflow: auto;}
+#sd .pdt-ix-fen .confirm__box{width: min(1600px, 94vw); max-height: calc(100vh - 32px); overflow: auto;}
 #sd .pdt-ix-r{display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px;}
 #sd .pdt-ix-r label{display: grid; gap: 4px; min-width: 0; font-size: 12px; color: var(--muted);}
 #sd .pdt-ix-t{display: flex; align-items: center; gap: 6px;}
 #sd .pdt-ix-t .input{width: 72px; text-align: right;}
 #sd .pdt-ix-t .btn{padding: 6px 8px;}
 #sd .pdt-ix-t svg{width: 14px; height: 14px;}
-#sd .pdt-ix-s{max-height: min(52vh, 460px); overflow: auto;}
+#sd .pdt-ix-s{max-height: min(66vh, 760px); overflow: auto;}
 #sd .pdt-ix{table-layout: fixed; width: 100%; min-width: 1000px;}
 #sd .pdt-ix th,#sd .pdt-ix td{vertical-align: middle;}
 #sd .pdt-ix th:nth-child(1){width: 34px;} #sd .pdt-ix th:nth-child(3),#sd .pdt-ix th:nth-child(4){width: 84px;}
@@ -1027,3 +1027,6 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pdt-ix-l > div{display: grid; grid-template-columns: minmax(0, 1fr) auto 74px 76px; gap: 0 16px; align-items: baseline; padding: 4px 0; border-bottom: 1px solid var(--row-line); font-size: 12px;}
 #sd .pdt-ix-l > div:last-child{border-bottom: 0;}
 #sd .pdt-ix-vu{font-size: 11px; color: var(--muted); white-space: nowrap;}
+#sd .pdt-ix-b{display: flex; gap: 16px; margin: 0 0 6px;}
+#sd .pdt-ix-c > td{background: var(--table-head); font-weight: 600; border-top: 1px solid var(--line);}
+#sd .pdt-ix-c .sub{display: inline; margin-left: 8px; font-weight: 400; color: var(--muted);}

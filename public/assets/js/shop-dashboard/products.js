@@ -289,9 +289,16 @@
     const m = L.length >> 1;
     return L.length % 2 ? L[m] : cts((L[m - 1] + L[m]) / 2);
   }
-  /** Les articles que la fenêtre peut monter : ceux qui ont un prix à eux, dans la portée choisie. */
-  const idxArticles = m => (st.D.tarifs && st.D.tarifs.produits || [])
-    .filter(p => !m.cat || p.categorie === m.cat).flatMap(tArticles).filter(a => a.o.prix > 0);
+  /**
+   * Les articles que la fenêtre peut monter : ceux qui ont un prix à eux, dans la portée choisie,
+   * groupés par catégorie — le tableau en met l'en-tête, qui coche la catégorie entière.
+   */
+  const idxArticles = m => {
+    const P = st.D.tarifs && st.D.tarifs.produits || [], ordre = new Map();
+    P.forEach(p => { if (!ordre.has(p.categorie)) { ordre.set(p.categorie, ordre.size); } });
+    return P.filter(p => !m.cat || p.categorie === m.cat).flatMap(tArticles).filter(a => a.o.prix > 0)
+      .sort((x, y) => (ordre.get(x.p.categorie) || 0) - (ordre.get(y.p.categorie) || 0));
+  };
   const idxChoisis = m => idxArticles(m).filter(a => !m.off[idxCle(a)]);
   /** Le nouveau prix : le taux, l'arrondi, puis les deux plafonds — le marché choisi, et le maximum du réseau. */
   function idxCalcul(a, m) {
@@ -323,7 +330,7 @@
   function fenIndex() {
     const m = st.mo, A = idxArticles(m), cats = [...new Set((st.D.tarifs && st.D.tarifs.produits || []).map(p => p.categorie))];
     const E = m.etat, choisis = idxChoisis(m);
-    let somme = 0, mAvant = 0, mApres = 0, nM = 0, kAvant = 0, kApres = 0, nK = 0, sur = 0;
+    let somme = 0, mAvant = 0, mApres = 0, nM = 0, kAvant = 0, kApres = 0, nK = 0, sur = 0, bloques = 0, vue = null;
     const lignes = A.map(a => {
       const cle = idxCle(a), on = !m.off[cle], r = idxCalcul(a, m), c0 = tCalcul(a, a.o.prix), c1 = tCalcul(a, r.x), mar = idxMarche(a, r.x);
       if (on) {
@@ -331,10 +338,18 @@
         if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; }
         if (c1.k != null && c0.k != null) { kAvant += c0.k; kApres += c1.k; nK++; }
         if (mar.dessus) { sur++; }
+        if (r.dit === 'ramené au maximum du réseau' && r.x <= a.o.prix + 0.005) { bloques++; }
       }
       const fini = E && E.lignes[cle];
-      return `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
-        <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : `<span class="sub">${esc(a.p.categorie)}</span>`}</td>
+      let tete = '';
+      if (!m.cat && a.p.categorie !== vue) {
+        vue = a.p.categorie;
+        const dans = A.filter(y => y.p.categorie === vue), tous = dans.every(y => !m.off[idxCle(y)]);
+        tete = `<tr class="pdt-ix-c"><td><input type="checkbox" data-champ="ix-cat-on" data-cat="${esc(vue)}"${tous ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer toute la catégorie ${esc(vue)}"></td>
+          <td colspan="7">${esc(vue)} <span class="sub">${dans.length} ${pl(dans.length, 'prix', 'prix')}</span></td></tr>`;
+      }
+      return tete + `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
+        <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : m.cat ? `<span class="sub">${esc(a.p.categorie)}</span>` : ''}</td>
         <td class="num">${a.o.cout != null ? fE(a.o.cout) : '—'}</td><td class="num pdt-ix-av">${fE(a.o.prix)}</td>
         <td class="num"><input class="input pdt-ix-p" id="ix-p-${a.type}-${a.id}" inputmode="decimal" autocomplete="off" data-champ="ix-prix" data-cle="${esc(cle)}" value="${esc(m.prix[cle] != null ? m.prix[cle] : prixSaisi(r.x))}" aria-label="Nouveau prix de ${esc(a.o.nom)}"${E && !E.fini ? ' readonly' : ''}></td>
         <td class="num ${T_COEF[c1.e]}">${c1.marge != null ? tPct(c1.marge) : '—'}</td>
@@ -347,7 +362,7 @@
             return `<div><span>${esc(rv.nom)}</span><span class="pdt-ix-vu">${rv.vu ? 'vu le ' + fD(rv.vu) : ''}</span><span class="num">${fE(rv.prix)}</span><span class="num ${Math.abs(ec) < 0.005 ? '' : ec > 0 ? 'cai-ok' : 'cai-ko'}">${Math.abs(ec) < 0.005 ? '=' : (ec > 0 ? '+' : '−') + fE(Math.abs(ec))}</span></div>`;
           }).join('')}${mar.n > mar.releves.length ? `<p class="cai-aide">et ${mar.n - mar.releves.length} ${pl(mar.n - mar.releves.length, 'autre relevé', 'autres relevés')}.</p>` : ''}</div></td></tr>` : '');
     }).join('') || '<tr><td colspan="8" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
-    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length, 1)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM, 1)} → ${tPct(mApres / nM, 1)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''} · au-dessus du marché <b class="${sur ? 'cai-ko' : ''}">${sur}</b></p>` : '';
+    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length, 1)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM, 1)} → ${tPct(mApres / nM, 1)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''} · au-dessus du marché <b class="${sur ? 'cai-ko' : ''}">${sur}</b>${bloques ? ` · <b class="cai-ko">${bloques}</b> au maximum du réseau : le taux ne ${pl(bloques, 'le', 'les')} bouge pas` : ''}</p>` : '';
     const fait = E ? `<p class="cai-res">${E.fini ? `${E.ok} ${pl(E.ok, 'prix écrit', 'prix écrits')}${E.reste ? `, ${E.reste} à reprendre à la main` : ''}.` : `Écriture ${E.n} sur ${E.total}…`}</p>` : '';
     return `<div class="confirm cai-fen pdt-ix-fen" data-act="fermer-fond"><div class="confirm__box card" role="dialog" aria-modal="true" aria-label="Indexer les prix"><div class="cai-fen-tete"><h3>Indexer les prix</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO_X)}</button></div>
       <div class="pdt-ix-r">
@@ -356,6 +371,7 @@
         <label>Arrondi<select class="input" data-champ="ix-arr">${IDX_ARRONDIS.map(([k, l]) => `<option value="${k}"${k === m.arr ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
         <label>Plafond concurrence<select class="input" data-champ="ix-plaf">${IDX_PLAFONDS.map(([k, l]) => `<option value="${k}"${k === m.plaf ? ' selected' : ''}>${l}</option>`).join('')}</select></label>
       </div>${res}${fait}
+      <div class="pdt-ix-b"><button type="button" class="linklike" data-act="ix-tous">Tout sélectionner</button><button type="button" class="linklike" data-act="ix-aucun">Tout désélectionner</button></div>
       <div class="table-scroll pdt-ix-s" data-defile="ix"><table class="pdt-t pdt-ix"><thead><tr><th></th><th>Produit</th><th class="num">Coût</th><th class="num">Prix</th><th class="num">Nouveau prix</th><th class="num">Marge</th><th>Concurrents</th><th>Position</th></tr></thead><tbody>${lignes}</tbody></table></div>
       <div class="confirm__actions"><button type="button" class="btn btn--ghost" data-act="fermer">${E && E.fini ? 'Fermer' : 'Annuler'}</button>
         <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="ix-ecrire"${!choisis.length || st.busy || (E && !E.fini) ? ' disabled' : ''}>Indexer ${choisis.length} ${pl(choisis.length, 'prix', 'prix')}</button></div>
@@ -741,6 +757,8 @@
       case 'ix-moins': case 'ix-plus': { const m = st.mo; if (!m || m.etat && !m.etat.fini) { break; }
         m.taux = cts(Math.max(-50, Math.min(100, (+m.taux || 0) + (act === 'ix-plus' ? 0.5 : -0.5)))); m.etat = null; rendre(); break; }
       case 'ix-ecrire': indexerTout(); break;
+      case 'ix-tous': { const m = st.mo; if (m) { m.off = {}; m.etat = null; rendre(); } break; }
+      case 'ix-aucun': { const m = st.mo; if (m) { m.off = {}; idxArticles(m).forEach(x => { m.off[idxCle(x)] = true; }); m.etat = null; rendre(); } break; }
       case 'ix-voir': { const m = st.mo, k = a.dataset.cle; if (m) { m.ouvert = m.ouvert === k ? null : k; rendre(); } break; }
       case 'fiche-pdf': doc({ type: 'fiche', id }); break;
       case 'pourquoi': st.c.filtre = 'tous'; st.c.ouvert = id; st.c.q = ''; allerOnglet('caisse'); R.detail(id); break;
@@ -804,9 +822,12 @@
       case 'ix-cat': if (st.mo) { st.mo.cat = val; st.mo.off = {}; st.mo.prix = {}; st.mo.etat = null; rendre(); } break;
       case 'ix-arr': if (st.mo) { st.mo.arr = val; st.mo.etat = null; rendre(); } break;
       case 'ix-plaf': if (st.mo) { st.mo.plaf = val; st.mo.etat = null; rendre(); } break;
-      case 'ix-taux': if (st.mo) { const x = String(val).trim().replace(',', '.'); if (/^-?\d{0,3}(\.\d{0,2})?$/.test(x)) { st.mo.taux = x === '' || x === '-' ? 0 : +x; st.mo.etat = null; rendreSansPerdre(); } } break;
+      case 'ix-taux': if (st.mo) { const x = String(val).trim().replace(',', '.'); if (/^-?\d{0,3}(\.\d{0,2})?$/.test(x)) { st.mo.taux = x === '' || x === '-' ? 0 : +x; st.mo.etat = null; rendreFen(); } } break;
+      case 'ix-cat-on': if (st.mo) { const m = st.mo, cat = t.dataset.cat;
+        idxArticles(m).filter(x => x.p.categorie === cat).forEach(x => { const k = idxCle(x); if (t.checked) { delete m.off[k]; } else { m.off[k] = true; } });
+        m.etat = null; rendre(); } break;
       case 'ix-on': if (st.mo) { const k = t.dataset.cle; if (t.checked) { delete st.mo.off[k]; } else { st.mo.off[k] = true; } rendre(); } break;
-      case 'ix-prix': if (st.mo) { const k = t.dataset.cle; st.mo.prix[k] = val; rendreSansPerdre(); } break;
+      case 'ix-prix': if (st.mo) { const k = t.dataset.cle; st.mo.prix[k] = val; rendreFen(); } break;
       case 'pcoche': { const id = +t.dataset.id; st.p.coches = t.checked ? [...new Set(st.p.coches.concat(id))] : st.p.coches.filter(x => x !== id); rendre(); break; }
       case 'sraison': st.s.raison = val; mvDuDebut(); break;
       case 'dprod': if (st.w.decl) { st.w.decl.id = val; rendre(); } break;
@@ -820,6 +841,20 @@
   }
   /** Le bouton « Enregistrer » d'une déclaration suit la saisie sans re-rendre à chaque lettre (le champ garde la main). */
   function rendreSansPerdre() { rendre(); }
+  /** Redessiner la fenêtre seule : avec un gros tarif, redessiner la page entière coûte le double pour rien. */
+  function rendreFen() {
+    const n = st.el.querySelector('.cai-fen');
+    if (!n || st.lit && Object.keys(st.lit).length) { rendre(); return; }
+    const actif = document.activeElement, id = actif && n.contains(actif) && actif.id ? actif.id : null;
+    const pos = id && actif.selectionStart != null ? actif.selectionStart : null;
+    const H = {}; n.querySelectorAll('[data-defile]').forEach(x => { H[x.dataset.defile] = x.scrollTop; });
+    n.outerHTML = fenCourante();
+    const f = st.el.querySelector('.cai-fen');
+    if (!f) { return; }
+    f.querySelectorAll('[data-defile]').forEach(x => { x.scrollTop = H[x.dataset.defile] || 0; });
+    const re = id ? f.querySelector('#' + id) : null;
+    if (re) { re.focus(); if (pos != null && re.setSelectionRange) { try { re.setSelectionRange(pos, pos); } catch (e) { /* champ sans curseur */ } } }
+  }
   function touche(ev) {
     if (ev.key === 'Enter' && ev.target.id === 'pdt-mq') { ev.preventDefault(); st.s.mq = ev.target.value.trim(); st.s.mqTape = null; mvDuDebut(); return; }
     if (ev.key === 'Enter' && ev.target.id === 'pdt-compte') { ev.preventDefault(); enregistrerCompte(); return; }

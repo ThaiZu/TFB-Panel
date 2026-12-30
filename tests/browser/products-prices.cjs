@@ -118,6 +118,22 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 const line = name => page.locator('.pdt-ix tbody tr', { hasText: name });
                 const newPrice = name => line(name).locator('.pdt-ix-p').inputValue();
                 const said = name => line(name).locator('td').last().innerText().then(t => t.replace(/[▾▴]/g, '').trim());
+                // Le taux redessine les prix à chaque frappe, pour tout ce qui a de la marge sous le plafond.
+                await scope(''); await page.selectOption('[data-champ=ix-arr]', '');
+                const avant = +(await line('FlipFlap + Dessert').locator('.pdt-ix-av').innerText()).replace(/[^\d,]/g, '').replace(',', '.');
+                const attendu = taux => (Math.round(avant * (1 + taux / 100) * 100) / 100).toFixed(2).replace('.', ',');
+                await page.fill('#ix-taux', '5'); equal(await newPrice('FlipFlap + Dessert'), attendu(5), 'Five per cent');
+                await page.fill('#ix-taux', '10'); equal(await newPrice('FlipFlap + Dessert'), attendu(10), 'Ten, right away, without leaving the field');
+                equal(await newPrice('Amandes & Cannelles'), '4,90', 'But not one already at the network ceiling');
+                // Les catégories se cochent d'un bloc, et tout se coche ou se décoche d'un coup.
+                const compte = async () => +(await text('[data-act=ix-ecrire]')).replace(/\D+/g, '');
+                const total = await compte();
+                equal(await page.locator('.pdt-ix-c').count(), 5, 'One heading per category, each once');
+                await page.locator('.pdt-ix-c', { hasText: 'Boissons' }).locator('input').uncheck();
+                equal(await compte(), total - 2, 'A whole category unticks');
+                await page.click('[data-act=ix-aucun]'); check(await page.locator('[data-act=ix-ecrire]').isDisabled(), 'None left to index');
+                await page.click('[data-act=ix-tous]'); equal(await compte(), total, 'And all of them come back');
+                await page.selectOption('[data-champ=ix-arr]', 'h10');
                 await scope('Boissons'); await rate('3');
                 equal(await newPrice('Café'), '2,60', 'Three per cent, rounded up to ten cents');
                 equal(await newPrice('Jus d’orange'), '3,20', 'The maximum of the network caps it');
@@ -140,8 +156,8 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 equal(await said('Pecan'), 'prix tapé', 'A price typed by hand wins');
                 // Le résumé donne la hausse, la marge, le coefficient et le compte au-dessus du marché.
                 equal((await text('.pdt-ix-fen .cai-res')).replace(/\u00a0/g, ' '),
-                    '3 prix · hausse moyenne 7,5 % · marge moyenne 40,0 % → 42,8 % · coefficient moyen 1,98 → 2,14 · au-dessus du marché 0',
-                    'The summary adds the coefficient and the count above the market');
+                    '3 prix · hausse moyenne 7,5 % · marge moyenne 40,0 % → 42,8 % · coefficient moyen 1,98 → 2,14 · au-dessus du marché 0 · 2 au maximum du réseau : le taux ne les bouge pas',
+                    'The summary adds the coefficient, the count above the market and what the ceiling blocks');
                 // La position ouvre les relevés du produit, du moins cher au plus cher, avec l'écart au nouveau prix.
                 await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click();
                 equal((await text('.pdt-ix-l')).replace(/\u00a0/g, ' '), 'Voisin vu le 01/12 4,50 € −0,40 €', 'The competitors, with the gap to the new price');
