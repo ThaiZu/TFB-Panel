@@ -249,6 +249,57 @@
         .price-list-page .price-filter-bar, .price-list-page .availability-periods-bar { padding: 16px; }
         .price-list-page .price-filter-bar > .ms-auto { width: 100%; }
     }
+
+    /* === Indeksacja cen === */
+    #priceIndexationModal .modal-dialog { max-width: 1240px; }
+    #priceIndexationModal .modal-body { padding: 0; }
+    .pidx-cfg { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; padding: 18px 20px; background: var(--fb-soft); border-bottom: 1px solid var(--fb-border); }
+    .pidx-fld { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+    .pidx-fld > span { font-size: .75rem; color: var(--fb-muted); }
+    .pidx-step { display: flex; }
+    .pidx-step .form-control { text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pidx-sum { display: flex; flex-wrap: wrap; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--fb-border); font-size: .85rem; }
+    .pidx-sum > div { padding: 0 22px; border-right: 1px solid var(--fb-border); }
+    .pidx-sum > div:first-child { padding-left: 0; }
+    .pidx-sum > div:last-child { border-right: 0; }
+    .pidx-sum em { font-style: normal; color: var(--fb-muted); margin-right: 7px; font-size: .78rem; }
+    .pidx-sum b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pidx-scroll { max-height: min(56vh, 520px); overflow: auto; }
+    .pidx-table { width: 100%; table-layout: fixed; border-collapse: collapse; margin: 0; }
+    .pidx-table th { position: sticky; top: 0; z-index: 1; background: var(--fb-soft); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--fb-muted); font-weight: 500; text-align: left; padding: 9px 14px; border-bottom: 1px solid var(--fb-border); }
+    .pidx-table td { padding: 9px 14px; border-bottom: 1px solid rgba(34, 34, 34, .06); font-size: .85rem; vertical-align: middle; }
+    .pidx-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .pidx-table tr.pidx-cat td { background: var(--fb-soft); font-size: .78rem; color: var(--fb-muted); }
+    .pidx-table tr.pidx-off td:not(.pidx-check) { opacity: .4; }
+    .pidx-name { overflow-wrap: anywhere; }
+    .pidx-old { color: var(--fb-muted); text-decoration: line-through; }
+    .pidx-new { width: 96px; height: 32px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; }
+    .pidx-up { color: var(--fb-success); }
+    .pidx-down { color: var(--fb-danger); }
+    .pidx-flat { color: var(--fb-muted); }
+    .pidx-gauge { width: 100%; }
+    .pidx-g-lab { position: relative; height: 17px; font-size: .72rem; }
+    .pidx-g-lab b { position: absolute; transform: translateX(-50%); white-space: nowrap; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--fb-primary); }
+    .pidx-g-lab b.pidx-up { color: var(--fb-success); }
+    .pidx-g-lab b.pidx-down { color: var(--fb-danger); }
+    .pidx-g-track { position: relative; height: 7px; background: #efeae3; border-radius: 2px; }
+    .pidx-g-range { display: block; position: absolute; top: 0; bottom: 0; background: #d8d0c4; border-radius: 2px; }
+    .pidx-g-med { display: block; position: absolute; top: -2px; bottom: -2px; width: 2px; background: #8c8478; }
+    .pidx-g-old { display: block; position: absolute; top: -2px; bottom: -2px; width: 2px; background: #b9b0a4; }
+    .pidx-g-now { display: block; position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 1px; background: var(--fb-primary); }
+    .pidx-g-now.pidx-up { background: var(--fb-success); }
+    .pidx-g-now.pidx-down { background: var(--fb-danger); }
+    .pidx-g-ends { display: flex; justify-content: space-between; font-size: .66rem; color: var(--fb-muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+    .pidx-table .form-check-input { border-radius: 4px; border-color: #b9b0a4; }
+    .pidx-table .form-check-input:checked { background-color: var(--fb-primary); border-color: var(--fb-primary); }
+    .pidx-table .form-check-input:focus { border-color: var(--fb-primary); box-shadow: none; }
+    .pidx-empty { padding: 28px 20px; text-align: center; color: var(--fb-muted); }
+    @media (max-width: 991px) {
+        .pidx-cfg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .pidx-sum > div { padding: 0 14px; }
+        .pidx-scroll { overflow-x: auto; }
+        .pidx-table { min-width: 1080px; }
+    }
 </style>
 {% endblock %}
 {% block page_heading %}
@@ -295,9 +346,12 @@
             <option value="unknown">{{ translations.catalog_unknown }}</option>
         </select>
     </div>
-    <div class="ms-auto">
+    <div class="ms-auto d-flex gap-2">
         <button class="btn btn-sm btn-outline-secondary" type="button" onclick="runPriceListCategorySelectorModal()">
             <i class="bi bi-file-earmark-pdf me-1"></i>{{ translations.generate_price_list_document|default('Generuj cennik') }}
+        </button>
+        <button class="btn btn-sm btn-primary" type="button" onclick="openPriceIndexation()">
+            <i class="bi bi-graph-up-arrow me-1"></i>{{ translations.price_index_action }}
         </button>
     </div>
 </div>
@@ -535,6 +589,10 @@
                         {% set posStatus = saleStatuses[product.id]|default('unknown') %}
                         <tr class="cat{{ product.idCategory }} hideRow {{ rowClass }}" data-price-row data-pos-status="{{ posStatus }}"
                             data-product-id="{{ product.id }}" data-product-name="{{ product.name|lower }}" data-cost-gross="{{ productCost }}"
+                            data-category-id="{{ product.idCategory }}" data-category-name="{{ product.categoryName|e('html_attr') }}"
+                            data-category-coefficient="{{ categoryCoefficient }}"
+                            data-comp-min="{{ cp is not null ? cp.min : '' }}" data-comp-max="{{ cp is not null ? cp.max : '' }}"
+                            data-comp-median="{{ cp is not null and cp.median is not null ? cp.median : '' }}" data-comp-count="{{ cp is not null ? cp.count : 0 }}"
                             data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
                             {# Nazwa #}
                             <td>{{ product.name }}</td>
@@ -715,6 +773,8 @@
                                             ? translations.mc_partial
                                             : translations.mc_error)) %}
                                 <tr class="cat{{ product.idCategory }} hideRow portion-row" data-price-row data-pos-status="{{ posStatus }}"
+                                    data-category-id="{{ product.idCategory }}" data-category-name="{{ product.categoryName|e('html_attr') }}"
+                                    data-category-coefficient="{{ categoryCoefficient }}"
                                     data-product-id="{{ product.id }}" data-product-name="{{ (product.name ~ ' ' ~ portion.portion_label|default(portion.label|default(portion.portion_type)))|lower }}"
                                     data-portion-id="{{ portion.product_portion_id|default(portion.id|default('')) }}" data-cost-gross="{{ portionCost }}"
                                     data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
@@ -803,6 +863,82 @@
         </div>
     </div>
 </div>
+{# ── Modal indeksacji cen ── #}
+<div class="modal fade" id="priceIndexationModal" tabindex="-1" aria-labelledby="priceIndexationTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="priceIndexationTitle">{{ translations.price_index_title }}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ translations.close }}"></button>
+            </div>
+            <div class="modal-body">
+                <div class="pidx-cfg">
+                    <label class="pidx-fld">
+                        <span>{{ translations.price_index_scope }}</span>
+                        <select class="form-select form-select-sm" id="pidxScope"></select>
+                    </label>
+                    <label class="pidx-fld">
+                        <span>{{ translations.price_index_rate }}</span>
+                        <div class="input-group input-group-sm pidx-step">
+                            <button class="btn btn-outline-secondary" type="button" data-pidx-step="-0.5" aria-label="-0,5 %">&minus;</button>
+                            <input type="number" class="form-control" id="pidxRate" value="3" step="0.1" inputmode="decimal"
+                                   aria-label="{{ translations.price_index_rate }}">
+                            <span class="input-group-text">%</span>
+                            <button class="btn btn-outline-secondary" type="button" data-pidx-step="0.5" aria-label="+0,5 %">+</button>
+                        </div>
+                    </label>
+                    <label class="pidx-fld">
+                        <span>{{ translations.price_index_rounding }}</span>
+                        <select class="form-select form-select-sm" id="pidxRounding">
+                            <option value="up:0.5">{{ translations.price_index_round_up_50 }}</option>
+                            <option value="up:0.1" selected>{{ translations.price_index_round_up_10 }}</option>
+                            <option value="down:0.5">{{ translations.price_index_round_down_50 }}</option>
+                            <option value="down:0.1">{{ translations.price_index_round_down_10 }}</option>
+                            <option value="none">{{ translations.price_index_round_none }}</option>
+                        </select>
+                    </label>
+                    <label class="pidx-fld">
+                        <span>{{ translations.price_index_cap }}</span>
+                        <select class="form-select form-select-sm" id="pidxCap">
+                            <option value="none">{{ translations.price_index_cap_none }}</option>
+                            <option value="median">{{ translations.price_index_cap_median }}</option>
+                            <option value="max">{{ translations.price_index_cap_max }}</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="pidx-sum">
+                    <div><em>{{ translations.price_index_count }}</em><b id="pidxCount">0</b></div>
+                    <div><em>{{ translations.price_index_avg_increase }}</em><b id="pidxAverage">&mdash;</b></div>
+                    <div><em>{{ translations.price_index_avg_coefficient }}</em><b id="pidxCoefficient">&mdash;</b></div>
+                    <div><em>{{ translations.price_index_above_market }}</em><b id="pidxAbove">0</b></div>
+                </div>
+                <div class="pidx-scroll">
+                    <table class="pidx-table">
+                        <thead>
+                        <tr>
+                            <th style="width:44px"><span class="visually-hidden">{{ translations.select_category|default('Wybierz') }}</span></th>
+                            <th style="width:230px">{{ translations.product }}</th>
+                            <th class="num" style="width:96px">{{ translations.price_index_col_cost }}</th>
+                            <th class="num" style="width:118px">{{ translations.price_index_col_current_price }}</th>
+                            <th class="num" style="width:140px">{{ translations.price_index_col_new_price }}</th>
+                            <th class="num" style="width:104px">{{ translations.price_index_col_coefficient }}</th>
+                            <th style="width:240px">{{ translations.price_index_col_market }}</th>
+                            <th>{{ translations.price_index_col_position }}</th>
+                        </tr>
+                        </thead>
+                        <tbody id="pidxBody"></tbody>
+                    </table>
+                    <p class="pidx-empty" id="pidxEmpty" hidden>{{ translations.price_index_empty }}</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">{{ translations.close }}</button>
+                <button type="button" class="btn btn-sm btn-primary" id="pidxApply" disabled>{{ translations.price_index_apply_none }}</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {# ── Modal generatora cennika ── #}
 <div class="modal fade" id="priceListCategorySelectorModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-scrollable">
@@ -1444,5 +1580,312 @@ function updateCurrentPriceCoefficient(row) {
                 : 'current-coefficient-bad');
     }
 }
+
+/* ── Indeksacja cen: globalna lub per kategoria ── */
+const PIDX_TEXT = {
+    all:          '{{ translations.price_index_scope_all|e('js') }}',
+    below:        '{{ translations.price_index_pos_below|e('js') }}',
+    inside:       '{{ translations.price_index_pos_in|e('js') }}',
+    above:        '{{ translations.price_index_pos_above|e('js') }}',
+    unknown:      '{{ translations.price_index_pos_unknown|e('js') }}',
+    cappedMarket: '{{ translations.price_index_capped_market|e('js') }}',
+    cappedMax:    '{{ translations.price_index_capped_max|e('js') }}',
+    apply:        '{{ translations.price_index_apply|e('js') }}',
+    applyOne:     '{{ translations.price_index_apply_one|e('js') }}',
+    applyNone:    '{{ translations.price_index_apply_none|e('js') }}',
+    saving:       '{{ translations.price_index_saving|e('js') }}',
+    saved:        '{{ translations.price_index_saved|e('js') }}',
+    partial:      '{{ translations.price_index_partial|e('js') }}',
+    target:       '{{ translations.price_index_target|e('js') }}'
+};
+
+let pidxItems = [];
+
+function pidxLocale() {
+    return document.documentElement.lang || 'fr';
+}
+function pidxNumber(value, digits = 2) {
+    return new Intl.NumberFormat(pidxLocale(), {minimumFractionDigits: digits, maximumFractionDigits: digits}).format(value);
+}
+function pidxMoney(value) {
+    return pidxNumber(value) + ' €';
+}
+function pidxFloat(value) {
+    const raw = String(value ?? '').trim();
+    if (raw === '') return null;
+    const parsed = Number(raw.replace(',', '.'));
+    return Number.isFinite(parsed) ? parsed : null;
+}
+function pidxRound(value, mode) {
+    if (mode === 'none') return Math.round(value * 100) / 100;
+    const parts = mode.split(':');
+    const step = Number(parts[1]);
+    if (!step) return Math.round(value * 100) / 100;
+    const ratio = value / step;
+    const epsilon = 1e-9;
+    const steps = parts[0] === 'up' ? Math.ceil(ratio - epsilon) : Math.floor(ratio + epsilon);
+    return Math.round(steps * step * 100) / 100;
+}
+
+/* Wiersze cennika z ceną > 0 — produkty i porcje. */
+function pidxCollect() {
+    const rows = Array.from(document.querySelectorAll('[data-price-row]'));
+    const items = [];
+    rows.forEach(function (row, position) {
+        const editor = row.querySelector('[data-price-editor]');
+        const input  = editor ? editor.querySelector('input[name="portion_price"], input[name="portion_shop_price"]') : null;
+        const price  = input ? pidxFloat(input.value) : null;
+        if (!editor || !input || price === null || price <= 0) return;
+        const nameCell = row.cells[0];
+        const name = nameCell ? nameCell.textContent.trim().split('\n')[0].trim() : '';
+        items.push({
+            key:         'pidx' + position,
+            row:         row,
+            input:       input,
+            name:        name,
+            productId:   editor.dataset.productId || row.dataset.productId || '',
+            portionId:   editor.dataset.portionId || '',
+            categoryId:  row.dataset.categoryId || '',
+            categoryName: row.dataset.categoryName || '',
+            coefficient: pidxFloat(row.dataset.categoryCoefficient) || 0,
+            cost:        pidxFloat(row.dataset.costGross) || 0,
+            price:       price,
+            maxPrice:    pidxFloat(editor.dataset.maxPrice) || 0,
+            marketMin:   pidxFloat(row.dataset.compMin),
+            marketMax:   pidxFloat(row.dataset.compMax),
+            marketMedian: pidxFloat(row.dataset.compMedian),
+            selected:    true,
+            manual:      null,
+            next:        price,
+            capped:      ''
+        });
+    });
+    return items;
+}
+
+function pidxScopeItems() {
+    const scope = document.getElementById('pidxScope').value;
+    return scope === 'all' ? pidxItems : pidxItems.filter(item => item.categoryId === scope);
+}
+
+/* Nowa cena wiersza: indeksacja, zaokrąglenie, limit rynku, limit ceny maksymalnej. */
+function pidxComputeItem(item, rate, rounding, cap) {
+    let value = item.manual !== null ? item.manual : pidxRound(item.price * (1 + rate / 100), rounding);
+    let capped = '';
+    if (item.manual === null && cap !== 'none') {
+        const limit = cap === 'median' ? item.marketMedian : item.marketMax;
+        if (limit !== null && limit > 0 && value > limit) {
+            const downMode = rounding === 'none' ? 'none' : 'down:' + rounding.split(':')[1];
+            value = pidxRound(limit, downMode);
+            capped = PIDX_TEXT.cappedMarket;
+        }
+    }
+    if (item.maxPrice > 0 && value > item.maxPrice) {
+        value = Math.round(item.maxPrice * 100) / 100;
+        capped = PIDX_TEXT.cappedMax;
+    }
+    item.next = value;
+    item.capped = capped;
+    return item;
+}
+
+function pidxPosition(item) {
+    if (item.marketMin === null || item.marketMax === null) return {key: 'unknown', label: PIDX_TEXT.unknown, css: 'pidx-flat'};
+    if (item.next < item.marketMin) return {key: 'below', label: PIDX_TEXT.below, css: 'pidx-up'};
+    if (item.next > item.marketMax) return {key: 'above', label: PIDX_TEXT.above, css: 'pidx-down'};
+    return {key: 'inside', label: PIDX_TEXT.inside, css: 'pidx-flat'};
+}
+
+function pidxGauge(item, position) {
+    if (item.marketMin === null || item.marketMax === null) {
+        return '<span class="pidx-flat">&mdash;</span>';
+    }
+    const span  = Math.max(item.marketMax - item.marketMin, 0.5);
+    const low   = item.marketMin - span * 0.35;
+    const width = (item.marketMax + span * 0.35) - low;
+    const at = value => Math.max(0, Math.min(100, (value - low) / width * 100));
+    const labelCss = position.key === 'inside' || position.key === 'unknown' ? '' : position.css;
+    const median = item.marketMedian === null ? '' :
+        '<span class="pidx-g-med" style="left:' + at(item.marketMedian) + '%"></span>';
+    return '<div class="pidx-gauge">'
+        + '<div class="pidx-g-lab"><b class="' + labelCss + '" style="left:' + at(item.next) + '%">' + pidxMoney(item.next) + '</b></div>'
+        + '<div class="pidx-g-track">'
+        + '<span class="pidx-g-range" style="left:' + at(item.marketMin) + '%;width:' + (at(item.marketMax) - at(item.marketMin)) + '%"></span>'
+        + median
+        + '<span class="pidx-g-old" style="left:' + at(item.price) + '%"></span>'
+        + '<span class="pidx-g-now ' + labelCss + '" style="left:' + at(item.next) + '%"></span>'
+        + '</div>'
+        + '<div class="pidx-g-ends"><span>' + pidxMoney(item.marketMin) + '</span><span>' + pidxMoney(item.marketMax) + '</span></div>'
+        + '</div>';
+}
+
+function pidxRender() {
+    const body     = document.getElementById('pidxBody');
+    const empty    = document.getElementById('pidxEmpty');
+    const applyBtn = document.getElementById('pidxApply');
+    const rate     = pidxFloat(document.getElementById('pidxRate').value) || 0;
+    const rounding = document.getElementById('pidxRounding').value;
+    const cap      = document.getElementById('pidxCap').value;
+    const items    = pidxScopeItems();
+
+    let html = '';
+    let lastCategory = null;
+    let selected = 0, sumOld = 0, sumNew = 0, above = 0, coefficientOld = 0, coefficientNew = 0, coefficientCount = 0;
+
+    items.forEach(function (item) {
+        pidxComputeItem(item, rate, rounding, cap);
+        const position = pidxPosition(item);
+        if (item.categoryId !== lastCategory) {
+            lastCategory = item.categoryId;
+            const coefficient = item.coefficient > 0 ? ' · ' + PIDX_TEXT.target + ' × ' + pidxNumber(item.coefficient) : '';
+            html += '<tr class="pidx-cat"><td colspan="8">' + item.categoryName + coefficient + '</td></tr>';
+        }
+        const coefficientCell = item.cost > 0
+            ? '&times; ' + pidxNumber(item.next / item.cost)
+            : '<span class="pidx-flat">&mdash;</span>';
+        html += '<tr data-pidx-key="' + item.key + '"' + (item.selected ? '' : ' class="pidx-off"') + '>'
+            + '<td class="pidx-check"><input class="form-check-input" type="checkbox" data-pidx-toggle="' + item.key + '"'
+            + (item.selected ? ' checked' : '') + ' aria-label="' + item.name.replace(/"/g, '&quot;') + '"></td>'
+            + '<td class="pidx-name">' + item.name + '</td>'
+            + '<td class="num">' + (item.cost > 0 ? pidxMoney(item.cost) : '<span class="pidx-flat">&mdash;</span>') + '</td>'
+            + '<td class="num"><span class="pidx-old">' + pidxMoney(item.price) + '</span></td>'
+            + '<td class="num"><input type="number" step="0.01" min="0" class="form-control form-control-sm pidx-new" '
+            + 'data-pidx-price="' + item.key + '" value="' + item.next.toFixed(2) + '"></td>'
+            + '<td class="num">' + coefficientCell + '</td>'
+            + '<td>' + pidxGauge(item, position) + '</td>'
+            + '<td><span class="' + position.css + '">' + position.label + '</span>'
+            + (item.capped ? '<span class="pidx-flat"> · ' + item.capped + '</span>' : '') + '</td>'
+            + '</tr>';
+
+        if (!item.selected) return;
+        selected += 1;
+        sumOld += item.price;
+        sumNew += item.next;
+        if (position.key === 'above') above += 1;
+        if (item.cost > 0) {
+            coefficientOld += item.price / item.cost;
+            coefficientNew += item.next / item.cost;
+            coefficientCount += 1;
+        }
+    });
+
+    body.innerHTML = html;
+    empty.hidden = items.length > 0;
+
+    document.getElementById('pidxCount').textContent = String(selected);
+    document.getElementById('pidxAverage').textContent = sumOld > 0
+        ? (sumNew >= sumOld ? '+ ' : '− ') + pidxNumber(Math.abs((sumNew / sumOld - 1) * 100), 1) + ' %'
+        : '—';
+    document.getElementById('pidxCoefficient').innerHTML = coefficientCount > 0
+        ? '× ' + pidxNumber(coefficientOld / coefficientCount) + ' → × ' + pidxNumber(coefficientNew / coefficientCount)
+        : '&mdash;';
+    document.getElementById('pidxAbove').textContent = String(above);
+
+    const changed = items.filter(item => item.selected && Math.abs(item.next - item.price) >= 0.005).length;
+    applyBtn.disabled = changed === 0;
+    applyBtn.textContent = changed === 0
+        ? PIDX_TEXT.applyNone
+        : (changed === 1 ? PIDX_TEXT.applyOne : PIDX_TEXT.apply.replace('{count}', changed));
+}
+
+function pidxBuildScope() {
+    const select = document.getElementById('pidxScope');
+    const seen = [];
+    pidxItems.forEach(function (item) {
+        if (!item.categoryId || seen.some(entry => entry.id === item.categoryId)) return;
+        seen.push({id: item.categoryId, name: item.categoryName});
+    });
+    select.innerHTML = '<option value="all">' + PIDX_TEXT.all + '</option>'
+        + seen.map(entry => '<option value="' + entry.id + '">' + entry.name + '</option>').join('');
+}
+
+function openPriceIndexation() {
+    pidxItems = pidxCollect();
+    pidxBuildScope();
+    pidxRender();
+    const element = document.getElementById('priceIndexationModal');
+    const modal = bootstrap.Modal.getInstance(element) || new bootstrap.Modal(element);
+    modal.show();
+}
+
+async function pidxSaveItem(item) {
+    const value = item.next.toFixed(2);
+    const response = item.portionId
+        ? await api('/ajax/product-portions/' + item.portionId + '/price', {method: 'PATCH', data: {price: value}})
+        : await api('/ajax/products/' + item.productId + '/price', {method: 'PATCH', data: {id_product: item.productId, portion_price: value}});
+    if (!response || !response.ok) return false;
+    item.input.value = value;
+    item.input.dataset.savedValue = value;
+    item.price = Number(value);
+    item.manual = null;
+    const display = item.row.querySelector('[data-price-display]');
+    if (display) display.textContent = pidxNumber(Number(value));
+    calcMarge(item.row, response);
+    updateCurrentPriceCoefficient(item.row);
+    const page = item.row.closest('[data-price-diagnostics]');
+    if (page) page.dispatchEvent(new CustomEvent('price:saved', {detail: item.productId}));
+    return true;
+}
+
+async function pidxApplyAll() {
+    const applyBtn = document.getElementById('pidxApply');
+    const pending = pidxScopeItems().filter(item => item.selected && Math.abs(item.next - item.price) >= 0.005);
+    if (pending.length === 0) return;
+    applyBtn.disabled = true;
+    let done = 0, failed = 0;
+    for (const item of pending) {
+        applyBtn.textContent = PIDX_TEXT.saving.replace('{done}', done + failed).replace('{total}', pending.length);
+        const saved = await pidxSaveItem(item);
+        if (saved) done += 1; else failed += 1;
+    }
+    highlightZeroMaxPrices();
+    showSnack(failed === 0, failed === 0
+        ? PIDX_TEXT.saved.replace('{count}', done)
+        : PIDX_TEXT.partial.replace('{count}', done).replace('{failed}', failed));
+    pidxRender();
+    if (failed === 0) {
+        const element = document.getElementById('priceIndexationModal');
+        const modal = bootstrap.Modal.getInstance(element);
+        if (modal) modal.hide();
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+    const modalElement = document.getElementById('priceIndexationModal');
+    if (!modalElement) return;
+    ['pidxScope', 'pidxRounding', 'pidxCap'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', pidxRender);
+    });
+    document.getElementById('pidxRate').addEventListener('input', function () {
+        pidxItems.forEach(item => { item.manual = null; });
+        pidxRender();
+    });
+    modalElement.addEventListener('click', function (event) {
+        const step = event.target.closest('[data-pidx-step]');
+        if (step) {
+            const field = document.getElementById('pidxRate');
+            const next = (pidxFloat(field.value) || 0) + Number(step.dataset.pidxStep);
+            field.value = (Math.round(Math.max(0, next) * 10) / 10).toString();
+            pidxItems.forEach(item => { item.manual = null; });
+            pidxRender();
+            return;
+        }
+        const toggle = event.target.closest('[data-pidx-toggle]');
+        if (toggle) {
+            const item = pidxItems.find(entry => entry.key === toggle.dataset.pidxToggle);
+            if (item) { item.selected = toggle.checked; pidxRender(); }
+        }
+    });
+    modalElement.addEventListener('change', function (event) {
+        const field = event.target.closest('[data-pidx-price]');
+        if (!field) return;
+        const item = pidxItems.find(entry => entry.key === field.dataset.pidxPrice);
+        if (!item) return;
+        const value = pidxFloat(field.value);
+        item.manual = value !== null && value > 0 ? value : null;
+        pidxRender();
+    });
+    document.getElementById('pidxApply').addEventListener('click', pidxApplyAll);
+});
 </script>
 {% endblock %}

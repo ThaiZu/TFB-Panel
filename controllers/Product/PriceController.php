@@ -137,6 +137,24 @@ class PriceController extends Controller
                 'lastSeen' => $seen,
             ];
         }
+        // Mediana cen konkurencji — punkt odniesienia dla indeksacji cen.
+        foreach ($index as &$entry) {
+            $prices = array_values(array_filter(
+                array_column($entry['competitors'], 'price'),
+                static fn ($price) => $price !== null
+            ));
+            sort($prices);
+            $count = count($prices);
+            if ($count === 0) {
+                $entry['median'] = null;
+                continue;
+            }
+            $middle = intdiv($count, 2);
+            $entry['median'] = $count % 2 === 1
+                ? (float) $prices[$middle]
+                : round(((float) $prices[$middle - 1] + (float) $prices[$middle]) / 2, 2);
+        }
+        unset($entry);
         return $index;
     }
     /**
