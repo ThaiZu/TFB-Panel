@@ -629,28 +629,55 @@ function eqpServiceCadre(array $b, bool $heures, bool $creer = false): array
     if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || strtotime($date) === false) { return [eqpErreur(422, 'date : AAAA-MM-JJ'), null]; }
     $ecart = (strtotime($date) - strtotime(date('Y-m-d'))) / 86400;
     if ($ecart < -31 || $ecart > 120) { return [eqpErreur(422, 'date : d’un mois avant à quatre mois après aujourd’hui'), null]; }
-    $de = $a = null;
+    $de = $a = $fin = null;
     if ($heures) {
         $de = is_string($b['de'] ?? null) ? eqpMinutes($b['de']) : null; $a = is_string($b['a'] ?? null) ? eqpMinutes($b['a']) : null;
-        if ($de === null || $a === null || $a <= $de || $a > 24 * 60) { return [eqpErreur(422, 'heures : de et a en HH:MM, le début avant la fin, dans la journée'), null]; }
+        if ($de === null || $a === null || $a === $de || $de >= 24 * 60 || $a > 24 * 60) { return [eqpErreur(422, 'heures : de et a en HH:MM, le début avant minuit, la fin différente du début'), null]; }
+        // Une fin avant son début passe minuit : le service appartient au jour où il commence.
+        $fin = $a > $de ? $a : $a + 24 * 60;
+        if ($fin - $de > EQP_NUIT_MAX) { return [eqpErreur(422, 'heures : un service ne peut pas dépasser 12 h', ['motif' => 'duree']), null]; }
         if ($de % 5 || $a % 5) { return [eqpErreur(422, 'heures : par pas de 5 minutes'), null]; }
     }
     if (($x = eqpBonMagasin($shop, 'les écritures du planning')) !== null) { return [$x, null]; }
-    $rep = eqpGetParallele(['sch' => '/shops/' . $shop . '/schedule?date=' . $date, 'emp' => '/shops/' . $shop . '/employees'], 2);
+    $veille = date('Y-m-d', strtotime($date . ' -1 day')); $lendemain = date('Y-m-d', strtotime($date . ' +1 day'));
+    $rep = eqpGetParallele(['sch' => '/shops/' . $shop . '/schedule?date=' . $date, 'schV' => '/shops/' . $shop . '/schedule?date=' . $veille,
+        'schL' => '/shops/' . $shop . '/schedule?date=' . $lendemain, 'emp' => '/shops/' . $shop . '/employees'], 4);
     if (!is_array($rep['sch'] ?? null)) { return [eqpErreur(502, 'TF Buddy ne répond pas : rien n’est enregistré'), null]; }
     // Changer ou retirer un service ne demande que le planning du jour ; en créer un demande l'équipe, ou à défaut les personnes planifiées récemment.
     if (!is_array($rep['emp'] ?? null)) { $rep['emp'] = $creer ? eqpEquipeRecente($shop, $date) : []; }
     $equipe = [];
     foreach (analyseListe($rep['emp']) as $r) { if (is_array($r)) { $e = eqpPersonne($r); if ($e['shop'] === $shop) { $equipe[$e['id']] = $e; } } }
-    return [null, ['shop' => $shop, 'date' => $date, 'de' => $de, 'a' => $a, 'services' => eqpServices($rep['sch'], $shop, $date), 'equipe' => $equipe]];
+    return [null, ['shop' => $shop, 'date' => $date, 'de' => $de, 'a' => $a, 'fin' => $fin, 'services' => eqpServices($rep['sch'], $shop, $date),
+        'voisins' => eqpVoisins($rep, $shop, $veille, $lendemain), 'equipe' => $equipe]];
 }
 
-/** Deux services d'une même personne le même jour ne se chevauchent pas (sauf le service lui-même). */
-function eqpChevauche(array $services, int $emp, int $de, int $a, int $sauf = 0): ?array
+/**
+ * Les services des jours voisins qui touchent celui-ci, ramenés sur son axe : la nuit de la veille qui déborde après
+ * minuit, et tout le lendemain, qu'une nuit d'aujourd'hui pourrait mordre. Une journée illisible ne rend rien, pour ne
+ * pas refuser à tort.
+ */
+function eqpVoisins(array $rep, int $shop, string $veille, string $lendemain): array
+{
+    $out = [];
+    foreach ([['schV', $veille, -24 * 60], ['schL', $lendemain, 24 * 60]] as [$cle, $jour, $decalage]) {
+        if (!is_array($rep[$cle] ?? null)) { continue; }
+        foreach (eqpServices($rep[$cle], $shop, $jour) as $s) {
+            if ($decalage < 0 && $s['fin'] <= 24 * 60) { continue; }   // une veille qui finit avant minuit ne touche pas aujourd'hui
+            $out[] = $s + ['debut' => eqpMinutes($s['de']) + $decalage, 'jour' => $jour];
+            $out[count($out) - 1]['fin'] = $s['fin'] + $decalage;
+            $out[count($out) - 1]['id'] = 0;                           // jamais le service qu'on est en train de changer
+        }
+    }
+    return $out;
+}
+
+/** Deux services d'une même personne ne se chevauchent pas, minuit traversé compris (sauf le service lui-même). */
+function eqpChevauche(array $services, int $emp, int $de, int $fin, int $sauf = 0): ?array
 {
     foreach ($services as $s) {
         if ($s['employe'] !== $emp || ($sauf > 0 && $s['id'] === $sauf)) { continue; }
-        if ($de < eqpMinutes($s['a']) && $a > eqpMinutes($s['de'])) { return $s; }
+        $sDe = $s['debut'] ?? eqpMinutes($s['de']); $sFin = $s['fin'] ?? eqpMinutes($s['a']);
+        if ($de < $sFin && $fin > $sDe) { return $s; }
     }
     return null;
 }
@@ -673,7 +700,7 @@ function wr_equipe_service_creer(): array
     $p = $c['equipe'][$emp] ?? null;
     if ($p === null) { return eqpErreur(404, 'cette personne n’est pas de l’équipe du magasin'); }
     if (!$p['actif']) { return eqpErreur(422, 'cette personne est désactivée'); }
-    if (($x = eqpChevauche($c['services'], $emp, $c['de'], $c['a'])) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
+    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $emp, $c['de'], $c['fin'])) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
     $h = static fn (int $m) => eqpHeurePanel($m);
     $r = eqpEcrire('POST', '/schedule', ['id_employee' => $emp, 'work_date' => $c['date'], 'start_hour' => $h($c['de']), 'end_hour' => $h($c['a'])]);
     return eqpServiceRendu($r, 'le service', $c, 'Service ajouté : ' . $p['nom'] . ', ' . $c['date'] . ' ' . substr($h($c['de']), 0, 5) . '–' . substr($h($c['a']), 0, 5));
@@ -689,7 +716,7 @@ function wr_equipe_service_modifier(): array
     $s = null;
     foreach ($c['services'] as $x) { if ($x['id'] === $id && $id > 0) { $s = $x; break; } }
     if ($s === null) { return eqpErreur(404, 'ce service n’est pas au planning du magasin ce jour-là', ['motif' => 'service_inconnu']); }
-    if (($x = eqpChevauche($c['services'], $s['employe'], $c['de'], $c['a'], $id)) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
+    if (($x = eqpChevauche(array_merge($c['services'], $c['voisins']), $s['employe'], $c['de'], $c['fin'], $id)) !== null) { return eqpErreur(422, 'chevauche son service de ' . $x['de'] . ' à ' . $x['a'], ['motif' => 'chevauchement']); }
     $h = static fn (int $m) => eqpHeurePanel($m);
     $r = eqpEcrire('PATCH', '/schedule/' . $id, ['start_hour' => $h($c['de']), 'end_hour' => $h($c['a'])]);
     $nom = ($c['equipe'][$s['employe']]['nom'] ?? null) ?: 'Employé ' . $s['employe'];

@@ -1,11 +1,43 @@
 <?php
 /** Night shifts in the team planning: a service that crosses midnight belongs to the day it starts, lasts 12 h at most, and the day view reads the day before. Fictitious team. */
+ob_start();
+error_reporting(E_ALL & ~E_WARNING);
 $root = dirname(__DIR__, 2);
-define('ROOT', 'https://panel.example/panel');
-foreach (['gateway', 'common', 'documents', 'offices', 'staff', 'team'] as $module) require_once $root . "/services/ShopDashboard/$module.php";
+define('ROOT', '/panel');
+define('API_BASE_URL', 'https://fixture-' . bin2hex(random_bytes(4)) . '.test');
+require $root . '/core/ApiClient.php';
+foreach (['ReadingStore', 'ShopDashboard'] as $class) require_once "$root/services/ShopDashboard/$class.php";
+use App\User\Core\ApiClient;
+use App\User\Services\ShopDashboard\ShopDashboard;
 use function App\User\Services\ShopDashboard\eqpServices;
+
+$api = new class extends ApiClient {
+    /** @var array<string, array{int, mixed}> planning par date */
+    public array $shifts = [];
+    public array $write = [200, ['id_schedule' => 99]];
+    public array $writes = [];
+    public array $reads = [];
+    public function __construct() {}
+    private function answer(string $path): array
+    {
+        $this->reads[] = $path;
+        if (preg_match('~/schedule\?date=(.+)$~', $path, $m)) { return $this->shifts[$m[1]] ?? [200, []]; }
+        if (str_contains($path, '/employees')) { return [200, [['id' => 7, 'id_shop' => 3, 'name' => 'Nuit', 'surname' => 'Un'], ['id' => 8, 'id_shop' => 3, 'name' => 'Jour', 'surname' => 'Deux']]]; }
+        return [200, []];
+    }
+    public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array
+    {
+        if ($method !== 'GET') { $this->writes[] = [$method, $endpoint, $body]; [$code, $data] = $this->write; } else { [$code, $data] = $this->answer($endpoint); }
+        return ['code' => $code, 'type' => '', 'data' => $data];
+    }
+    public function getMany(array $endpoints, int $timeoutSeconds, int $parallel = 4): array
+    {
+        return array_map(function (string $path): array { [$code, $data] = $this->answer($path); return ['success' => $code === 200 && is_array($data), 'data' => $data, 'code' => $code]; }, $endpoints);
+    }
+};
 $checks = 0;
-$check = static function (bool $ok, string $message) use (&$checks): void { if (!$ok) throw new RuntimeException($message); $checks++; };
+$check = static function (bool $ok, string $message) use (&$checks): void { if (!$ok) { ob_end_clean(); fwrite(STDERR, "FAILED: $message\n"); exit(1); } $checks++; };
+ShopDashboard::open($api, 3, null);
 
 /* ── La lecture garde la nuit ─────────────────────────────────────────────────────────────────────────────────── */
 $sv = static fn (int $id, int $emp, string $de, string $a): array => ['id_schedule' => $id, 'id_employee' => $emp, 'id_shop' => 3, 'work_date' => '2026-12-29', 'start_hour' => $de, 'end_hour' => $a];
@@ -35,4 +67,46 @@ $check($c['fin'] === 1445 && $c['fin'] - 1435 === 10, 'De 23:55 à 00:05, dix mi
 
 $check(eqpServices([$sv(6, 7, '22:00:00', '06:00:00')], 3, '2026-12-28') === [], 'Un service d’un autre jour reste dehors');
 
-fwrite(STDOUT, "TeamNightShiftTest: $checks checks passed\n");
+/* ── L'écriture accepte la nuit ───────────────────────────────────────────────────────────────────────────────── */
+$D = date('Y-m-d', strtotime('+3 days'));
+$V = date('Y-m-d', strtotime('+2 days'));
+$ecrire = static function (string $methode, array $corps) use ($api): array { ShopDashboard::open($api, 3, null, $corps); return ShopDashboard::handle($methode, '/dashboard/equipe/service'); };
+$dernier = static fn (): array => $api->writes ? end($api->writes) : [];
+
+$api->shifts = [];
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '22:00', 'a' => '06:00']);
+$check(($r['ok'] ?? false) === true, 'Une nuit de 22:00 à 06:00 s’écrit');
+[$meth, , $corps] = $dernier();
+$check($meth === 'POST' && $corps['work_date'] === $D, 'Elle est écrite sur le jour où elle commence');
+$check($corps['start_hour'] === '22:00:00' && $corps['end_hour'] === '06:00:00', 'TF Buddy reçoit les heures d’horloge : ' . json_encode($corps));
+
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '22:00', 'a' => '11:00']);
+$check(($r['motif'] ?? '') === 'duree' && str_contains($r['error'] ?? '', '12 h'), 'Treize heures : refusé, et la durée est dite — ' . json_encode($r));
+
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '22:00', 'a' => '22:00']);
+$check(isset($r['error']) && !isset($r['ok']), 'Un service de vingt-quatre heures reste refusé — ' . json_encode($r));
+
+// Une nuit de la veille mord sur le matin : c'est un chevauchement, même si les deux services ne sont pas du même jour.
+$nuit = [['id_schedule' => 21, 'id_employee' => 7, 'id_shop' => 3, 'work_date' => $V, 'start_hour' => '22:00:00', 'end_hour' => '06:00:00']];
+$api->shifts = [$V => [200, $nuit]];
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '05:00', 'a' => '12:00']);
+$check(($r['motif'] ?? '') === 'chevauchement', 'Le matin qui mord sur la nuit de la veille est refusé — ' . json_encode($r));
+
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '07:00', 'a' => '12:00']);
+$check(($r['ok'] ?? false) === true, 'Après la fin de la nuit, le matin passe');
+
+$r = $ecrire('POST', ['employe' => 8, 'date' => $D, 'de' => '05:00', 'a' => '12:00']);
+$check(($r['ok'] ?? false) === true, 'La nuit d’une autre personne ne gêne personne');
+
+// Et dans l'autre sens : une nuit qui mordrait sur le lendemain matin déjà planifié.
+$api->shifts = [date('Y-m-d', strtotime('+4 days')) => [200, [['id_schedule' => 22, 'id_employee' => 7, 'id_shop' => 3, 'work_date' => date('Y-m-d', strtotime('+4 days')), 'start_hour' => '05:00:00', 'end_hour' => '12:00:00']]]];
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '22:00', 'a' => '06:00']);
+$check(($r['motif'] ?? '') === 'chevauchement', 'La nuit qui mord sur le matin du lendemain est refusée — ' . json_encode($r));
+
+// La veille illisible ne bloque pas l'écriture.
+$api->shifts = [$V => [500, null]];
+$r = $ecrire('POST', ['employe' => 7, 'date' => $D, 'de' => '05:00', 'a' => '12:00']);
+$check(($r['ok'] ?? false) === true, 'Une veille illisible ne fait pas refuser à tort');
+
+ob_end_clean();
+fwrite(STDOUT, "Team night shift: $checks checks passed\n");
