@@ -95,7 +95,7 @@
     st.sectionTenue = Date.now() + 800;
     marquer(id); cible.scrollIntoView({ block: 'start' }); cible.focus({ preventScroll: true });
   }
-  /** Le défilement fait suivre la section marquée ; de deux blocs côte à côte, le premier, ou celui déjà choisi. */
+  /** Le défilement fait suivre la section marquée. */
   function suivre() {
     const nav = st.el && st.el.isConnected && st.el.querySelector('.btq-sections');
     if (!nav) { return; }
@@ -130,7 +130,7 @@
       <div class="btq-f"><span class="cai-lab">Jours</span><div class="btq-jours">${JOURS.map(([n, l]) => `<label class="btq-jour${m.jours.includes(n) ? ' is-on' : ''}"><input type="checkbox" data-b="${p}jour" value="${n}"${m.jours.includes(n) ? ' checked' : ''}>${l}</label>`).join('')}</div>
         <span class="cai-aide">Les jours non cochés sont fermés, sauf un jour spécial.</span></div>
       <div class="btq-grille">
-        <div class="btq-f"><span class="cai-lab">Remise de … à …</span><span class="btq-ligne">${heure(p + 'debut', m.debut, 'Remise à partir de')}<span class="cai-faible">–</span>${heure(p + 'fin', m.fin, 'Remise jusqu’à')}</span></div>
+        <div class="btq-f"><span class="cai-lab">Remise de … à …</span><span class="btq-ligne btq-plage">${heure(p + 'debut', m.debut, 'Remise à partir de')}<span class="cai-faible">–</span>${heure(p + 'fin', m.fin, 'Remise jusqu’à')}</span></div>
         <div class="btq-f"><span class="cai-lab">Commandes pour aujourd’hui jusqu’à <em>vide : pas de limite</em></span>${heure(p + 'limite', m.limite, 'Heure limite')}</div>
         <div class="btq-f"><span class="cai-lab">Délai minimum <em>heures</em></span>${nombre(p + 'delai', m.delai, 0, 720, 'Délai minimum en heures')}</div>
         <div class="btq-f"><span class="cai-lab">Commandes par créneau</span>${nombre(p + 'capacite', m.capacite, m.actif ? 1 : 0, 100000, 'Commandes par créneau')}</div>
@@ -228,8 +228,7 @@
     if (!st.B) { st.B = brouillon(D); }
     const avert = D.configure ? '' : '<div class="cai-msg cai-att">Le magasin n’a pas encore d’horaires dans TF Buddy : complétez le retrait ou la livraison pour que les clients puissent choisir un créneau.</div>';
     return tete('<span class="cai-aide">Chaque bloc s’enregistre seul, dans TF Buddy.</span>') + barre() + avert + '<div data-btq-special></div>'
-      + `<div class="btq-cols">${blocMode('collect')}${blocMode('delivery')}</div>${blocRestrictions(D)}
-      <div class="btq-cols">${blocRemises()}<div class="btq-pile">${blocFuseau(D)}${blocMail(D)}</div></div>`;
+      + `<div class="btq-pile">${blocMode('collect')}${blocMode('delivery')}${blocRestrictions(D)}${blocRemises()}${blocFuseau(D)}${blocMail(D)}</div>`;
   }
 
   const pageProduits = () => tete('') + '<div data-btq-produits></div>';
@@ -281,6 +280,8 @@
     try {
       const actif = document.activeElement;
       const champ = actif && st.el.contains(actif) && actif.dataset ? (actif.dataset.champ || actif.dataset.b || null) : null;
+      // Le mot de passe saisi passe d'un champ à l'autre, sans entrer dans l'état ni dans le HTML : un refus ne l'efface pas.
+      const mdp = st.el.querySelector('[data-mdp]'), saisi = mdp ? mdp.value : '', surMdp = !!mdp && mdp === actif;
       const corps = st.onglet === 'paiements' ? pagePaiements() : st.onglet === 'produits' ? pageProduits() : pageReglages();
       const lecture = Object.keys(st.lit).length > 0;
       st.el.innerHTML = `<div class="cai btq">${lecture ? '<div class="cai-fil" aria-hidden="true"></div>' : ''}${message()}${corps}</div>`;
@@ -288,7 +289,9 @@
       const place = st.el.querySelector('[data-btq-special]'); if (place && st.special) { place.append(st.special); }
       const liste = st.el.querySelector('[data-btq-produits]'); if (liste) { liste.append(st.produits); }
       st.dessine = st.onglet;
-      const re = champ ? st.el.querySelector(`[data-champ="${champ}"], [data-b="${champ}"]`) : null;
+      const mdpNeuf = st.el.querySelector('[data-mdp]');
+      if (mdpNeuf && saisi) { mdpNeuf.value = saisi; }
+      const re = surMdp ? mdpNeuf : champ ? st.el.querySelector(`[data-champ="${champ}"], [data-b="${champ}"]`) : null;
       if (re) { re.focus(); }
     } finally { rend = false; }
   }
@@ -385,7 +388,11 @@
       // Le mot de passe : lu dans son champ au moment d'envoyer, jamais gardé dans l'état du module.
       const mdpEl = st.el.querySelector('[data-mdp]');
       const corps = Object.assign({}, B.mail, { motdepasse: mdpEl ? mdpEl.value : '' });
-      return ecrire(b, '/dashboard/boutique/mail', corps, r => { if (r.mail) { B.mail = r.mail; if (st.D.reglages) { st.D.reglages.mail = r.mail; } } });
+      return ecrire(b, '/dashboard/boutique/mail', corps, r => {
+        // Enregistré : il quitte la page, sauf si un autre a été saisi entre-temps.
+        const el = st.el.querySelector('[data-mdp]'); if (el && el.value === corps.motdepasse) { el.value = ''; }
+        if (r.mail) { B.mail = r.mail; if (st.D.reglages) { st.D.reglages.mail = r.mail; } }
+      });
     }
     if (b === 'restrictions') {
       const f = st.rs || {};
