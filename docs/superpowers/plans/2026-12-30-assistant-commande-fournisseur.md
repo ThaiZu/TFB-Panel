@@ -1,5 +1,7 @@
 # Assistant de commande fournisseur : plan
 
+> **Retiré le 30 décembre 2026, à la demande du client.** « Nouvelle commande » est revenue à une seule page. Le code de l'assistant reste dans l'historique (PR 187, 190 et 191).
+
 **Goal:** the new supplier order in 4 steps, as in the approved mockup.
 **Architecture:** `st.nv.etape` (1 to 4) chooses what `pageNouvelle()` draws; the server adds two fields per line and more dates. The order sent is unchanged.
 **Spec:** `docs/superpowers/specs/2026-12-30-assistant-commande-fournisseur-design.md`
