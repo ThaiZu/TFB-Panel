@@ -313,6 +313,13 @@ function achVieilles(array $demandes, DateTimeImmutable $maintenant, int $jours 
     return $ids;
 }
 
+/** La photo d'une matière (`photo_url`) : une adresse https, sinon rien. */
+function achPhoto($url): ?string
+{
+    $url = is_string($url) ? trim($url) : '';
+    return preg_match('~^https://[^\s"\'<>\\\\]+$~iD', $url) ? $url : null;
+}
+
 /**
  * Le besoin calculé par TF Buddy pour un fournisseur (`stock-minimum-items`), ligne par ligne, arrondi au colis comme
  * le panel (`ceil(qty_to_order / pack_size)`). Un minimum de remplissage (`$minisJour[id] ≥ ACH_MINI_FAUX`, ou à défaut
@@ -346,7 +353,7 @@ function achBesoin(array $lignes, array $minisJour = [], int $jours = 7): array
             'unite' => (string) ($r['unit_name'] ?? ''), 'idUnite' => (int) ($r['id_unit'] ?? 0), 'sku' => (string) ($r['supplier_sku'] ?? ''),
             'position' => isset($r['catalog_position_id']) && is_numeric($r['catalog_position_id']) ? (int) $r['catalog_position_id'] : null,
             'colis' => $taille, 'sansColis' => $sansColis, 'prixColis' => $prixColis !== null ? round($prixColis, 4) : null, 'prixUnite' => $prixU,
-            'tva' => achNombre($r['vat_rate'] ?? null), 'faux' => $faux, 'actif' => $actif, 'plafond' => $plafond,
+            'tva' => achNombre($r['vat_rate'] ?? null), 'faux' => $faux, 'actif' => $actif, 'plafond' => $plafond, 'photo' => achPhoto($r['photo_url'] ?? null),
             'propose' => $plafond !== null ? min($propose, $plafond) : $propose];
     }
     usort($L, static fn ($a, $b) => [$a['cat'] === 'Sans catégorie', $a['cat'], mb_strtolower($a['nom'])] <=> [$b['cat'] === 'Sans catégorie', $b['cat'], mb_strtolower($b['nom'])]);

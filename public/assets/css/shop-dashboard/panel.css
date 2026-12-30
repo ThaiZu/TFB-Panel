@@ -848,3 +848,19 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .bmc.tel :is(.bmc-prix,.bmc-a .btn,.bmc-a .linklike){min-height:42px}
 #sd .bmc.tel .bmc-prix{padding:0 0 0 14px}
 @media (max-width:700px){#sd :is(.bmc-f,.bmc-q) .input{font-size:16px;min-height:42px}#sd .bmc-g{grid-template-columns:repeat(2,minmax(0,1fr))}#sd .bmc-g label:has([name=cid]){grid-column:1/-1}}
+
+/* New supplier order: list or photos. Equal tiles over the whole width. */
+#sd .ach-vues button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px}
+#sd .ach-vues svg{width:15px;height:15px}
+#sd .ach-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+#sd .ach-tuile{display:flex;flex-direction:column;min-width:0;overflow:hidden;background:#fff;border:1px solid var(--line);border-radius:12px}
+#sd .ach-tuile__photo{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;background:var(--table-head);color:var(--faint)}
+#sd .ach-tuile__photo img{display:block;width:100%;height:100%;object-fit:cover}
+#sd .ach-tuile__photo svg{width:28px;height:28px}
+#sd .ach-tuile--zero .ach-tuile__photo img{opacity:.55}
+#sd .ach-tuile__txt{flex:1;padding:10px 12px 0}
+#sd .ach-tuile h3{margin:0 0 4px;font-size:13px;line-height:1.3;color:var(--ink);overflow-wrap:anywhere}
+#sd .ach-tuile p{margin:0;font-size:11.5px;line-height:1.5;color:var(--muted)}
+#sd .ach-tuile p.ach-att{color:var(--prize-ink)}
+#sd .ach-tuile__pied{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 12px;font-variant-numeric:tabular-nums}
+@media (max-width:560px){#sd .ach-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sd .ach-tuile__pied{flex-wrap:wrap}}
