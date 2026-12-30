@@ -47,6 +47,11 @@ $check($saved === ['id_product' => 7, 'shop' => ['webshop_active' => false]], 'T
 $service->product(2, 7, ['click_and_collect' => true, 'office_delivery' => false]);
 $check($client->calls[1][2] === ['click_and_collect' => true, 'office_delivery' => false], 'Pickup and delivery');
 
+$service->product(2, 7, ['webshop_active'=>false, 'confirm_mandatory'=>true]);
+$check($client->calls[2][2] === ['webshop_active'=>false, 'confirm_mandatory'=>true], 'Confirmation for a mandatory product');
+$service->product(2, 7, ['webshop_active'=>false, 'confirm_mandatory'=>'true']);
+$check($client->calls[3][2] === ['webshop_active'=>false], 'No implicit confirmation');
+
 $client->calls = [];
 foreach ([[], ['price_gross' => 1], ['webshop_active' => 'false'], ['webshop_active' => 0], ['office_delivery' => null]] as $data) {
     $refused(static fn() => $service->product(2, 7, $data), 422, 'Refused ' . json_encode($data));
