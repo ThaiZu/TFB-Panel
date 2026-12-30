@@ -128,7 +128,7 @@ $check(Screen::data('figures', 'pdb_ops', 'ops')['screenClassic'] !== null && Sc
 $dispatcher = FastRoute\simpleDispatcher(require $root . '/core/Routes/Franchise/ShopDashboardRoutes.php');
 foreach (['/statistics/week', '/statistics/month', '/statistics/year', '/statistics/idle-times', '/products/growth', '/analysis/products', '/marketing/qr-codes', '/production/sales-orders', '/tasks/today', '/tasks/action-plan', '/statistics/briefing',
     '/clients/loyalty', '/clients/cards', '/products/promotions', '/team/absences', '/team/rotations', '/team/bonus', '/finance/cash', '/finance/budget', '/finance/vault',
-    '/marketing/order-form', '/marketing/business-cards', '/marketing/social', '/marketing/catalogue', '/mailbox', '/settings/mailbox', '/settings/messages', '/training'] as $path) {
+    '/marketing/order-form', '/marketing/business-cards', '/marketing/social', '/marketing/catalogue', '/mailbox', '/settings/mailbox', '/settings/messages', '/settings/email-footer', '/training'] as $path) {
     $check($dispatcher->dispatch('GET', $path)[0] === FastRoute\Dispatcher::FOUND, "Page $path");
 }
 // The mailbox: a preview until the server has its key, then the screen, which keeps nothing in the browser.

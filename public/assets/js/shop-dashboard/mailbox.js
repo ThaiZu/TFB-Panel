@@ -247,7 +247,7 @@
         }
         w.cite = w.texte.slice(2).split('\n')[0];
       }
-      w.debut = mots(w);
+      w.debut = mots(w); w.pied = langueDe(w);
       Object.assign(st, { ecrit: w, surEcrit: true, volet: 'lire', note: null });
       rendreNote(); rendreListe(); rendreDroite();
       if (!st.modeles) { net().get(API + '/modeles').then(d => { st.modeles = d.modeles; if (st.ecrit && st.surEcrit) { $('[name="modele"]').innerHTML = optionsModeles(); } }).catch(rate); }
@@ -290,6 +290,17 @@
     w.offre = null; w.deOffre = {};
     refaire(w, t => Object.keys(v).reduce((r, k) => k === 'prenom' ? r.replace('Bonjour ' + v[k] + ',', 'Bonjour {prenom},') : r.replace(seul(v[k]), '{' + k + '}'), t));
   }
+  /** French or Dutch, from the words typed, then from those of the e-mail answered. */
+  function langueDe(w) {
+    const n = (t, r) => (t.match(r) || []).length, sien = w.offre && w.offre.client.langue; if (sien === 'fr' || sien === 'nl') { return sien; }
+    for (const t of [propre(w), w.cite ? w.texte : '']) {
+      const nl = n(t, /\b(het|een|van|voor|wij|ik|niet|graag|bedankt|goedendag|goedemorgen|goedemiddag|beste|groeten|bestelling|jullie|zijn|dank)\b/gi), fr = n(t, /\b(le|la|les|des|une|et|pour|nous|vous|avec|pas|merci|bonjour|cordialement|commande|votre|est)\b/gi);
+      if (nl !== fr) { return nl > fr ? 'nl' : 'fr'; }
+    }
+    return 'fr';
+  }
+  /** The language of the footer follows the text until it is chosen. */
+  function suivreLangue(w) { const c = $('[name="pied"]'); if (c && !w.piedChoisi) { w.pied = c.value = langueDe(w); } }
   function appliquerModele(id) {
     const w = st.ecrit, m = (st.modeles || []).find(x => x.id === id); if (!m) { return; }
     const libre = propre(w).trim();
@@ -298,7 +309,7 @@
       const texte = remplir(m.corps, w);
       w.texte = texte + w.texte.slice(propre(w).length); w.modele = texte.trim();
       if (!w.reponse && !w.transfert && (!w.objet.trim() || w.objet === w.objetModele)) { w.objet = w.objetModele = remplir(m.objet, w); }
-      $('[name="texte"]').value = w.texte; $('[name="objet"]').value = w.objet; $('[name="texte"]').focus();
+      $('[name="texte"]').value = w.texte; $('[name="objet"]').value = w.objet; $('[name="texte"]').focus(); suivreLangue(w);
     });
   }
 
@@ -323,6 +334,7 @@
     if (c.quoi === 'offre') {
       if (!w.a.trim() && d.client.email) { w.a = w.deOffre.a = adr({ nom: d.client.contact || d.client.nom, adresse: d.client.email }); }
       refaire(w, t => remplir(t, w));   // the words the template was waiting for
+      suivreLangue(w);
     }
     rendreJoindre();
     const r = $(`[data-bal="retirer"][data-id="${c.quoi}"]`); if (r) { r.focus(); }
@@ -344,7 +356,7 @@
     const w = st.ecrit; if (w.envoi) { return; }
     w.envoi = true; w.note = null; rendreEnvoi();
     net().post(API + '/envoyer', { a: w.a, cc: w.cc, objet: w.objet, texte: w.texte, reponse: w.reponse, transfert: w.transfert, offre: w.offre && w.offre.id, facture: w.facture && w.facture.id,
-      langue: (w.offre && w.offre.client.langue) || 'fr', pieces: w.pieces.map(p => ({ nom: p.nom, type: p.type, base64: p.base64 })) }).then(r => {
+      langue: (w.offre && w.offre.client.langue) || 'fr', pieces: w.pieces.map(p => ({ nom: p.nom, type: p.type, base64: p.base64 })), pied: st.etat.pied ? w.pied : '', citation: w.texte.slice(propre(w).length) }).then(r => {
       const l = w.reponse && w.reponse.dossier === st.dossier && ligne(w.reponse.uid); if (l) { l.repondu = true; }
       const ici = st.ecrit === w && st.surEcrit;
       if (st.ecrit === w) { st.ecrit = null; st.surEcrit = false; }
@@ -555,7 +567,7 @@
       <h2>${w.reponse ? 'Répondre' : w.transfert ? 'Transférer' : 'Nouvel e-mail'}</h2>
       <div class="bal-a">${champ('a', 'À', w.a)}${w.ccOuvert ? '' : '<button type="button" class="linklike" data-bal="cc">Cc</button>'}</div>
       ${w.ccOuvert ? champ('cc', 'Cc', w.cc) : ''}${champ('objet', 'Objet', w.objet, ' maxlength="250"')}
-      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>
+      <div class="bal-outils"><select class="input" name="modele" aria-label="Modèle">${optionsModeles()}</select>${st.etat.pied ? `<select class="input" name="pied" aria-label="Pied de page">${[['fr', 'Pied de page en français'], ['nl', 'Pied de page en néerlandais'], ['', 'Sans pied de page']].map(([v, l]) => `<option value="${v}"${v === w.pied ? ' selected' : ''}>${l}</option>`).join('')}</select>` : ''}
         <div class="bal-joindre"><span class="muted">Joindre</span><button type="button" class="btn" data-choix="offre">Offre</button><button type="button" class="btn" data-choix="facture">Facture</button><button type="button" class="btn" data-bal="fichier">Fichier</button><input type="file" name="fichiers" multiple hidden></div></div>
       <div class="bal-choix" hidden></div>
       <textarea class="input" name="texte" aria-label="Texte de l’e-mail">\n${esc(w.texte)}</textarea>
@@ -652,7 +664,7 @@
     });
     el.addEventListener('input', ev => {
       const { name, value } = ev.target, w = st.ecrit;
-      if (w && ['a', 'cc', 'objet', 'texte'].includes(name)) { w[name] = value; if (name === 'a') { w.nom = ''; } } else if (name === 'choix-q') { w.choix.q = value; rendreChoix(); }
+      if (w && ['a', 'cc', 'objet', 'texte'].includes(name)) { w[name] = value; if (name === 'a') { w.nom = ''; } else if (name === 'texte') { suivreLangue(w); } } else if (name === 'choix-q') { w.choix.q = value; rendreChoix(); }
       else if (name === 'q' && value === '' && st.q) { st.q = ''; st.page = 1; chargerListe(); }   // the cross of the field
     });
     el.addEventListener('change', ev => {
@@ -661,6 +673,7 @@
       else if (t.name === 'tous') { const L = st.liste.messages; vider(); if (t.checked) { L.forEach(m => st.coches.add(m.uid)); } rendreChoisis(); }
       else if (t.name === 'vers') { const n = $('[name="nouveau"]'); n.hidden = t.value !== '+'; if (!n.hidden) { n.focus(); } }
       else if (t.name === 'dossier') { if (t.value) { ouvrirDossier(t.value); } else { rendreDossiers(); } }
+      else if (t.name === 'pied') { st.ecrit.pied = t.value; st.ecrit.piedChoisi = true; }
       else if (t.name === 'modele') { const id = t.value; t.value = ''; appliquerModele(id); } else if (t.name === 'fichiers') { lireFichiers(t.files); t.value = ''; }
       else if (t.name === 'choix-an') { st.ecrit.choix.an = +t.value; lireChoix(); }
     });

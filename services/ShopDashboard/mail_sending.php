@@ -120,7 +120,12 @@ function bmEnvoyer(int $shop, array $c, array $b): array
     }
     if (array_sum(array_map(static fn (array $f): int => strlen($f['contenu']), $files)) > BM_ENVOI_MAX) { return bmErreur(422, 'Les pièces jointes dépassent 15 Mo.'); }
 
-    [$message] = bmComposer(['nom' => bmNomMagasin(printedShop($shop)), 'adresse' => $c['adresse']], array_values($to), array_values($cc), $subject, $text, $files, $thread);
+    // The footer of the shop (email_footer.php), when the writer kept it: between what was typed and what is quoted.
+    $sender = bmNomMagasin(printedShop($shop)); $foot = null;
+    if (in_array($b['pied'] ?? null, ['fr', 'nl'], true) && ($foot = pdeForMail($shop, $b['pied'], ($b['essai'] ?? null) === true)) !== null) {
+        [$text, $foot['suite']] = pdeSplit($text, bmTexteDe($b, 'citation'), [...$foot['magasin'], $sender], $foot['signe']);
+    }
+    [$message] = bmComposer(['nom' => $sender, 'adresse' => $c['adresse']], array_values($to), array_values($cc), $subject, $text, $files, $thread, $foot);
     unset($files);
     ignore_user_abort(true);   // from here on, a closed page does not lose the copy
     @set_time_limit(180);
