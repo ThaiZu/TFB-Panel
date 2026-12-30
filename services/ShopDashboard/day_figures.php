@@ -66,7 +66,8 @@ function dayPlanning(int $shop, string $day): array
     $lines = [];
     foreach (is_array($R['sch'] ?? null) ? eqpServices($R['sch'], $shop, $day) : [] as $s) {
         $p = $team[$s['employe']] ?? null;
-        $hours = round((eqpMinutes($s['a']) - eqpMinutes($s['de'])) / 60, 2);
+        // Une nuit appartient au jour où elle commence : sa fin est de l'autre côté de minuit.
+        $hours = round(((int) ($s['fin'] ?? eqpMinutes($s['a'])) - eqpMinutes($s['de'])) / 60, 2);
         if ($hours <= 0) { continue; }
         $owner = (bool) ($p['franchise'] ?? false); $rate = $p['taux'] ?? null;
         $lines[] = ['nom' => $p['nom'] ?? ($s['nom'] ?: 'Employé ' . $s['employe']), 'debut' => $s['de'], 'fin' => $s['a'], 'h' => $hours,

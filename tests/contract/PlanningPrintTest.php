@@ -13,6 +13,7 @@ $check(eqpAppUrl('http://localhost/tfb/public') === '' && eqpAppUrl('/panel') ==
 
 $days = array_map(static fn (int $i): array => ['date' => date('Y-m-d', strtotime("2026-12-28 +$i day")), 'services' => [], 'absences' => []], range(0, 13));
 $days[0]['services'] = [['id' => 1, 'employe' => 1, 'de' => '04:00', 'a' => '12:00'], ['id' => 2, 'employe' => 2, 'de' => '12:30', 'a' => '18:30'], ['id' => 3, 'employe' => 3, 'de' => '12:30', 'a' => '18:30']];
+$days[1]['services'] = [['id' => 4, 'employe' => 1, 'de' => '22:00', 'a' => '06:00', 'lendemain' => true, 'fin' => 1800]];
 $days[0]['absences'] = [['service' => 2, 'employe' => 2, 'motif' => 'maladie', 'remplacantService' => 3]];
 $sale = [['nom' => 'Vente', 'secteur' => null]];
 $planning = ['jours' => $days, 'secteurs' => [['id' => 1, 'nom' => 'Pain & <Four>']], 'employes' => [
@@ -23,7 +24,8 @@ $app = 'https://panel.example/employee/schedule';
 $each = eqpPlanningDocument($planning, 'departements', 'Test', $app);
 $check(substr_count($each, 'class="pl-page"') === 4, 'Two weeks, two sections: four pages');
 $check(preg_match_all('~<thead><tr class="dep">.*?</thead>~s', $each, $heads) === 4 && str_contains($heads[0][0], 'Pain &amp; &lt;Four&gt;') && str_contains($heads[0][1], 'Comptoir'), 'The name of the section repeats with the table');
-$check(str_contains($heads[0][0], '1 personne · 8 h') && str_contains($heads[0][1], '2 personnes · 6 h'), 'People and hours of the section; an absence is not worked');
+$check(str_contains($heads[0][0], '1 personne · 16 h') && str_contains($heads[0][1], '2 personnes · 6 h'), 'People and hours of the section; a night counts its eight hours, an absence is not worked');
+$check(str_contains($each, '22:00–06:00<sup>+1</sup>'), 'A night is printed with the mark of the day after');
 $check(substr_count($each, 'class="pl-qr"') === 4 && substr_count($each, '"' . $app . '"') === 1, 'The code on every page');
 $check(str_contains($each, '12:30–18:30<span class="rp">remplace Bernadette</span>') && str_contains($each, '>Absence<'), 'The replacement and the absence');
 

@@ -11,8 +11,8 @@ namespace App\User\Services\ShopDashboard;
 
 const PTG_FUSEAU = 'Europe/Brussels';
 const PTG_MOTIFS = ['oubli', 'panne', 'erreur'];
-/** Longest night, for a departure typed for the day after. */
-const PTG_NUIT_MAX = 720;
+/** Longest night, for a departure typed for the day after. The planning holds the same bound (common.php). */
+const PTG_NUIT_MAX = EQP_NUIT_MAX;
 /** A session still open after this long is a forgotten departure, even before TF Buddy says so. */
 const PTG_OUVERT_MAX = 960;
 
