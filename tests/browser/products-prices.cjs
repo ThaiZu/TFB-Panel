@@ -14,7 +14,7 @@ const product = (nom, categorie, prix, cout, max, more = {}) => ({ id: next++, n
 const PRODUCTS = [
     product('Flip-Flap & Boisson', 'Anti-Gaspi', null, null, 9.9), product('FlipFlap + Dessert', 'Anti-Gaspi', 6.5, 3.99, 9.9), product('Lunch <b>', 'Anti-Gaspi', 6.9, null, 14.9),
     product('Baguette Poivre & Sel', 'B.2.B - Cartons', 39.6, 3.03, 39.6, { coutEtat: 'partiel' }), product('Baguette Tradition', 'B.2.B - Cartons', null, 27.19, null, { caisse: false }),
-    product('Amandes & Cannelles', 'Biscuiterie', 4.9, 1.84, 4.9, { concurrents: { min: 4.5, max: 5.2, n: 1, releves: [{ nom: 'Voisin', prix: 4.5, vu: '2026-12-01' }] } }), product('Damier', 'Biscuiterie', 4.9, 1.51, 4.9), product('Pecan', 'Biscuiterie', 4.9, 2.18, 4.9, { margeAttendue: 60 }), product('Rocher Coco', 'Biscuiterie', 0.9, 0.88, 0.9),
+    product('Amandes & Cannelles', 'Biscuiterie', 4.9, 1.84, 4.9, { concurrents: { min: 4.5, max: 5.2, n: 1, releves: [{ nom: 'Voisin', prix: 4.5, vu: '2026-12-01' }] } }), product('Damier', 'Biscuiterie', 4.9, 1.51, 4.9, { concurrents: { min: 4, max: 5.6, med: 4.7, n: 15, releves: [4, 4.05, 4.1, 4.15, 4.2, 4.25, 4.3, 4.35].map((prix, i) => ({ nom: 'Voisin ' + (i + 1), prix, vu: '2026-12-01' })) } }), product('Pecan', 'Biscuiterie', 4.9, 2.18, 4.9, { margeAttendue: 60 }), product('Rocher Coco', 'Biscuiterie', 0.9, 0.88, 0.9),
     product('Café', 'Boissons', 2.5, 0.45, 2.8), product('Jus d’orange', 'Boissons', 3.5, 1.6, 3.2, { horsMax: 'Le prix en caisse (3,50 €) est au-dessus du maximum du réseau (3,20 €).' }),
     product('Tarte au sucre', 'Tartes', null, null, null, { portions: [{ id: 901, nom: 'Demi', prix: 6.5, max: 9, horsMax: null, aSonPrix: true, pret: true, cout: 3.5, coutEtat: 'complet' }, { id: 902, nom: 'Entière', prix: 12.9, max: 15, horsMax: null, aSonPrix: true, pret: true, cout: 4.1, coutEtat: 'complet' }] }),
     product('Tarte vendue à perte', 'Tartes', 5, 5.4, 12),
@@ -128,6 +128,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 await scope('Biscuiterie'); await page.selectOption('[data-champ=ix-plaf]', 'med');
                 equal(await newPrice('Amandes & Cannelles'), '4,50', 'Capped at the median of the competitors');
                 equal(await said('Amandes & Cannelles'), 'ramené à la médiane', 'And the line says so');
+                // Le plafond prend la médiane que le serveur calcule sur tous les relevés, pas celle des huit
+                // moins chers qu'il renvoie : sinon Damier tomberait à 4,18 € au lieu de 4,70 €.
+                equal(await newPrice('Damier'), '4,70', 'The median comes from the server, over every reading');
+                equal(await said('Damier'), 'ramené à la médiane', 'And the line says so');
                 await page.selectOption('[data-champ=ix-plaf]', '');
                 check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 4'), 'The four biscuits');
                 await line('Damier').locator('input[type=checkbox]').uncheck();

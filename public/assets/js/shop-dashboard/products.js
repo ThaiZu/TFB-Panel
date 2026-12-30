@@ -278,8 +278,12 @@
     const pas = mode.slice(1) === '50' ? 0.5 : mode.slice(1) === '10' ? 0.1 : 0.05;
     return cts((mode[0] === 'h' ? Math.ceil(v / pas - 1e-6) : Math.floor(v / pas + 1e-6)) * pas);
   };
-  /** La médiane des relevés rendus avec le produit (concTxt les montre au survol). */
+  /**
+   * La médiane des relevés du produit. Le serveur la donne sur tous les relevés ; les relevés rendus
+   * s'arrêtent aux 8 moins chers, donc les prendre à sa place tirerait la médiane vers le bas.
+   */
   function idxMediane(c) {
+    if (c && c.med != null) { return cts(c.med); }
     const L = (c && c.releves || []).map(r => r.prix).filter(v => v != null).sort((x, y) => x - y);
     if (!L.length) { return null; }
     const m = L.length >> 1;
