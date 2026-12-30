@@ -149,10 +149,10 @@
   }
   function chargerFormules() {
     if (st.formules || !st.produits) { return; }
-    st.formules = { promos: [], menus: [], compo: [], cadeaux: [], autres: [], lu: false, promosLues: false, cadeauxLus: false };
+    st.formules = { promos: [], menus: [], compo: [], cadeaux: [], autres: [], lu: false, promosLues: false, cadeauxLus: false, completes: true };
     const F = st.formules, plats = st.produits.filter(p => p.menu).slice(0, 120).map(p => p.id);
     // A line being typed is not in the draft yet: it is redrawn once it is.
-    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo', 'cadeaux', 'autres'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; F.cadeauxLus = d.cadeauxLus !== false; }).catch(() => {})
+    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo', 'cadeaux', 'autres'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; F.cadeauxLus = d.cadeauxLus !== false; F.completes = d.completes !== false; }).catch(() => {})
       .finally(() => { F.lu = true; if (st.formules === F && (st.mode === 'edit' || st.sel != null) && !(document.activeElement && document.activeElement.dataset.ofl)) { rendre(); } });
   }
   /** The photo of the webshop. Without one the product is simply shown without photo. */
@@ -711,7 +711,7 @@
         </div>
         <datalist id="of-produits">${(st.produits || []).map(p => `<option value="${esc(p.choix)}"${p.cat || enPromo(p) ? ` label="${esc([p.cat, enPromo(p)].filter(Boolean).join(' · '))}"` : ''}></option>`).join('')}</datalist>
         <div class="table-scroll"><table class="of-lignes"><thead><tr><th>Produit</th><th class="n">Quantité</th><th class="n">Prix TTC</th><th class="n">Remise</th><th class="n">Total TTC</th><th class="n">Marge HT</th><th></th></tr></thead><tbody>${L}</tbody></table></div>
-        <div class="of-plus"><button type="button" id="of-ajout" class="btn btn--sm of-ajout" data-ofajout="1">${ico(I.plus)}Ajouter un produit</button>${choixOffres()}</div>${composer()}${st.prodErr && st.prodErr !== '…' ? `<p class="of-ko">Les produits ne se lisent pas : ${esc(st.prodErr)}</p>` : ''}
+        <div class="of-plus"><button type="button" id="of-ajout" class="btn btn--sm of-ajout" data-ofajout="1">${ico(I.plus)}Ajouter un produit</button>${choixOffres()}</div>${composer()}${st.formules && st.formules.lu && st.formules.completes === false ? '<p class="of-ko">Toutes les promotions n’ont pas été lues : la liste est peut-être incomplète. Vérifiez le prix avant d’envoyer.</p>' : ''}${st.prodErr && st.prodErr !== '…' ? `<p class="of-ko">Les produits ne se lisent pas : ${esc(st.prodErr)}</p>` : ''}
         <div class="of-bas">${bas(f, M)}</div>
       </div>${volet(v)}`,
       `${mail ? `<button type="button" id="of-env" class="btn btn--primary btn--sm" data-ofenregistrer="envoi"${st.occupe ? ' disabled' : ''}>${nouveau ? 'Créer et envoyer' : 'Enregistrer et envoyer'}</button>` : ''}<button type="button" id="of-enr" class="btn btn--sm${mail ? '' : ' btn--primary'}" data-ofenregistrer="1"${st.occupe ? ' disabled' : ''}>${nouveau ? mail ? 'Créer sans envoyer' : 'Créer l’offre' : 'Enregistrer'}</button><button type="button" id="of-ann" class="btn btn--sm" data-offermer="1">Annuler</button><span class="of-total">Total TTC <b id="of-total">${eur(v.total)}</b></span>`, 'of-edit');

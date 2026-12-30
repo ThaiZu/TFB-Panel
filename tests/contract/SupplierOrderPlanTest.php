@@ -76,6 +76,17 @@ foreach ([0 => 'injoignable', 500 => 'HTTP 500', 403 => 'HTTP 403', 401 => 'HTTP
 }
 $api->down = [];
 $check($d['lignes'][0]['modif'] === '2026-12-12 12:20', 'When the stock last changed, to the minute');
+
+// Two deliveries in one order: only where the supplier takes them. Without the field, on anything else, it is one.
+$deliveries = static function ($v) use ($api): int {
+    $api->answers['/material-suppliers/7/order-config'] = ['data' => $v === null ? ['min_order_value' => 0] : ['min_order_value' => 0, 'max_deliveries_per_order' => $v]];
+    $_GET = ['shop' => 3, 'fournisseur' => 7]; http_response_code(200);
+    return achRoute('GET', '/dashboard/achats/besoin')['conditions']['livraisons'];
+};
+$check($deliveries(2) === 2 && $deliveries('2') === 2, 'Two deliveries, said as a number or as text');
+foreach ([null, 1, 0, 3, '', 'deux', true] as $v) { $check($deliveries($v) === 1, 'One delivery: ' . json_encode($v)); }
+$api->answers['/material-suppliers/7/order-config'] = ['data' => ['min_order_value' => 0]];
+$_GET = ['shop' => 3, 'fournisseur' => 7]; http_response_code(200); $d = achRoute('GET', '/dashboard/achats/besoin');
 $inventory = $api->answers['/shops/3/material-inventory']; unset($api->answers['/shops/3/material-inventory']);
 $e = achRoute('GET', '/dashboard/achats/besoin');
 $check(($e['ok'] ?? false) && $e['lignes'][0]['modif'] === '', 'The inventory unreadable: no date, the need still comes');

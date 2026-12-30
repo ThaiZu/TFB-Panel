@@ -521,8 +521,14 @@
     const c = D ? D.conditions : null, P = D ? D.parametres : null, min = n.mode === 'minimum';
     const dates = (L, v) => L.map(d => `<option value="${d}"${d === v ? ' selected' : ''}>${court(d)}</option>`).join('');
     // Rien que les jours où le fournisseur livre ; les jours à couvrir s'en déduisent (d'aujourd'hui à la veille de la livraison suivante).
+    // Une commande peut partir en deux livraisons quand le fournisseur les accepte (conditions.livraisons). Le choix reste
+    // grisé tant que le champ n'est pas confirmé sur TEST : la commande part en une seule livraison.
+    const deux = c ? `<div class="field"><span class="field-label">Livraisons</span><div class="seg ach-liv" role="group" aria-label="Nombre de livraisons">
+      <button type="button" class="is-on" aria-pressed="true" disabled>1</button>
+      <button type="button" class="sd-soon" aria-pressed="false" disabled>2 <small>${c.livraisons === 2 ? 'en construction' : 'pas chez ce fournisseur'}</small></button></div></div>` : '';
     const barre = `<div class="ach-barre"><label class="field">Fournisseur ${selFour(four, 'nvF', n.f, four.length ? '' : 'Aucun fournisseur')}</label>
       <label class="field">Livraison <select class="input ach-sel" data-champ="nvDate"${D ? '' : ' disabled'}>${D ? dates(D.dates, P.livraison) : ''}</select></label>
+      ${deux}
       ${D && D.demande ? `<span class="ach-aide">pour ${P.jours} ${pl(P.jours, 'jour', 'jours')} dès le ${fD(P.debut)}</span>` : `<label class="field">Tenir jusqu’à celle du <select class="input ach-sel" data-champ="nvTenir"${D ? '' : ' disabled'}>${D ? dates(D.suites, P.tenir) : ''}</select></label>${D ? `<span class="ach-aide ach-jours">${P.jours} ${pl(P.jours, 'jour', 'jours')}</span>` : ''}`}
       ${min ? '' : `<label class="field">Réserve <input type="number" min="0" max="${RESERVE_MAX}" value="${n.reserve}" data-champ="nvReserve" class="ach-court"> ${pl(n.reserve, 'jour', 'jours')}</label>
       <label class="field">Ventes prévues <input type="number" min="${VENTES[0]}" max="${VENTES[1]}" step="5" value="${n.ventes}" data-champ="nvVentes" class="ach-court"> %</label>`}

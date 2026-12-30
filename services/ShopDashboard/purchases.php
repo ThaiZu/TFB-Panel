@@ -217,6 +217,8 @@ function achMinimums(array $lignes, array $minisJour): array
  * `min_order_value`, `max_order_value` (null : sans limite), `fee_amount` (`freight_cost` pour new_by_supplier), rangés par
  * `tier_order`. Le `delivery_terms` d'`order-config` est ignoré (celui d'un autre magasin) : les jours et le délai viennent
  * de `delivery-terms` du magasin.
+ * `livraisons` : `max_deliveries_per_order` du fournisseur (1 ou 2, 1 par défaut). Sans le champ, sur erreur ou sur une
+ * autre valeur, c'est 1 : une seule livraison par commande.
  */
 function achConditions(?array $cfg, ?array $termes, array $four = []): array
 {
@@ -231,7 +233,9 @@ function achConditions(?array $cfg, ?array $termes, array $four = []): array
             'ordre' => (int) ($t['tier_order'] ?? $i + 1)];
     }
     usort($paliers, static fn ($a, $b) => [$a['ordre'], $a['des']] <=> [$b['ordre'], $b['des']]);
-    return ['jours' => $jours, 'delai' => $delai, 'minimum' => achNombre($cfg['min_order_value'] ?? $cfg['minimum_order_value'] ?? null),
+    $livraisons = $cfg['max_deliveries_per_order'] ?? null;
+    return ['livraisons' => in_array($livraisons, [2, '2', 2.0], true) ? 2 : 1,
+        'jours' => $jours, 'delai' => $delai, 'minimum' => achNombre($cfg['min_order_value'] ?? $cfg['minimum_order_value'] ?? null),
         'devise' => (string) ($cfg['currency_code'] ?? 'EUR'), 'paliers' => array_map(static fn ($p) => array_diff_key($p, ['ordre' => 1]), $paliers)];
 }
 
