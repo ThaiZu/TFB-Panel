@@ -155,5 +155,14 @@ $no = $write('PATCH', '', $fix, [401, ['error' => 'unauthorized']]); $check(($no
 $api->attendance = [502, null]; $check(($write('PATCH', '', $fix)['incertain'] ?? false) === true && $api->writes === [], 'A retry that cannot read first keeps its number');
 $api->attendance = [404, null]; $no = $write('PATCH', '', $fix); $check(isset($no['error']) && $api->writes === [], 'No write without the clockings');
 
+// A later shop move cannot change the wall time in the edit form or the correction sent to the API.
+$api->attendance = [200,$answer([$D],[$session(4,4,$t('07:28'),$t('15:34'),['attendance_timezone'=>'Asia/Tokyo'])])];
+$historic = $read(['du'=>$D]);
+$row = array_column($historic['jours'][0]['lignes'],null,'employe')[4]['pointages'][0];
+$check($row['de']==='16:28' && $row['a']==='00:34' && $row['lendemain'] && $row['fuseau']==='Asia/Tokyo', 'Historical hours');
+$check($row['offsets'][0][1] === 32400 && $historic['fuseau'] === 'UTC', 'Historical form offsets are separate from new entries');
+$write('PATCH', '', ['de'=>'16:29','a'=>'00:34']+$fix);
+$check($api->writes[0][2]['clocked_in_at']===$t('07:29') && $api->writes[0][2]['clocked_out_at']===$t('15:34'), 'Correction uses the saved timezone');
+
 ob_end_clean();
 echo "Team attendance: $checks checks passed\n";

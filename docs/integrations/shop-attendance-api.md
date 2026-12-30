@@ -6,7 +6,7 @@ Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendanc
 
 Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga migracji `database/migrations/20261230_shop_attendance.sql`. Brak migracji zwraca 503. Dostępność na serwerze należy sprawdzić po wydaniu.
 
-Panel odczytuje ze sklepu strefę zwróconą przez API. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
+Panel używa strefy sklepu z pola `timezone` dla nowych wpisów. Korekty i podgląd stosują `attendance_timezone` z sesji, również po zmianie konfiguracji sklepu. Przy starszym API obowiązuje strefa z nagłówka okresu. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
 
 Gdy godzina lokalna występuje dwa razy, Panel pozwala wybrać pierwsze lub drugie wystąpienie osobno dla wejścia i wyjścia. Przykładowo 25 października 2026 w Brukseli od pierwszej 02:50 do drugiej 02:15 upływa 25 minut. Przy korekcie minut Panel zachowuje wystąpienie oryginalnego wpisu. Przy dodawaniu domyślnie podpowiada drugie wystąpienie, a dla malejącej pary powtórzonych godzin pierwsze wejście i drugie wyjście. Wybór trafia tylko do usługi Panelu, która przekazuje do API czas UTC.
 
@@ -16,7 +16,7 @@ Gdy godzina lokalna występuje dwa razy, Panel pozwala wybrać pierwsze lub drug
 2. Uwierzytelnienie: zwykły token użytkownika Panelu (konto sklepu). Każda trasa sprawdza dostęp do sklepu tak jak pozostałe trasy sklepu (`requireShopAccess`). Dla `PATCH /attendance/{id}` sklep pochodzi z zapisu w bazie, nigdy z żądania.
 3. Panel dopisuje do każdego adresu `shop_id=<id>`. Ten parametr nie zastępuje kontroli dostępu.
 4. `404` zawsze ma treść JSON z polem `error`. Pusta odpowiedź `404` oznacza dla Panelu, że trasy jeszcze nie ma.
-5. Znaczniki czasu: UTC, `YYYY-MM-DDTHH:MM:SSZ`. Dzień (`date`, `work_date`) to lokalny dzień wejścia w strefie `ATTENDANCE_TIMEZONE`, także gdy wyjście wypada po północy.
+5. Znaczniki czasu: UTC, `YYYY-MM-DDTHH:MM:SSZ`. Dzień (`date`, `work_date`) to lokalny dzień wejścia w zapisanej strefie sesji `attendance_timezone`, także gdy wyjście wypada po północy.
 6. Każdy zapis ma `operation_id` (`^[A-Za-z0-9_-]{32,64}$`). To samo `operation_id` z tą samą treścią zwraca pierwszy wynik i niczego nie zapisuje drugi raz, także gdy dzień jest już zatwierdzony. To samo `operation_id` z inną treścią: `409 operation_conflict`. Powtórkę sprawdzaj przed wersją i przed blokadą dnia.
 7. `version` to nieprzezroczysty napis. Zmienia się po każdej zmianie odbicia lub dnia. Nieaktualna wersja: `409 state_changed`.
 8. Zapis, historia i zmiana wersji dnia są w jednej transakcji. Dzień jest blokowany na czas zapisu, żeby zatwierdzenie i korekta nie minęły się.

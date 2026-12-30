@@ -59,7 +59,7 @@ function ptgLire(int $shop, string $du, string $au): array
     [$d, $r] = tfaLire('/shops/' . $shop . '/attendance?from=' . $du . '&to=' . $au);
     $lu = is_array($d) && is_array($d['sessions'] ?? null) && is_array($d['days'] ?? null) && (int) ($d['shop_id'] ?? 0) === $shop;
     $zone = PTG_FUSEAU;
-    if ($lu && is_string($d['timezone'] ?? null) && in_array($d['timezone'], \DateTimeZone::listIdentifiers(), true)) { $zone = $d['timezone']; }
+    if ($lu && is_string($d['timezone'] ?? null) && in_array($d['timezone'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) { $zone = $d['timezone']; }
     if ($lu) { return ['lu' => true, 'motif' => null, 'texte' => null, 'zone' => new \DateTimeZone($zone), 'd' => $d]; }
     $code = (int) $r['code'];
     $absent = $code === 404 && !is_array($r['corps'] ?? null);
@@ -134,22 +134,40 @@ function ptgVue(array $jours, array $A, array $services, array $noms, \DateTimeI
         $jour['validable'] = $droits['valider'] && $jour['statut'] === 'ouvert' && $jour['version'] !== null && $services[$j] !== null && $j <= $auj && $lignes !== []
             && $jour['aCorriger'] === 0 && $jour['enCours'] === 0;
         // Send the shop offsets around this date, including both sides of a clock change.
-        $midnight = new \DateTimeImmutable($j, $A['zone']);
-        $jour['offsets'] = array_map(static fn ($t) => [$t['ts'], $t['offset']],
-            $A['zone']->getTransitions($midnight->getTimestamp() - 86400, $midnight->getTimestamp() + 3 * 86400) ?: []);
+        $jour['offsets'] = ptgOffsets($j, $A['zone']);
         $out[] = $jour;
     }
-    return ['du' => $jours[0], 'au' => $jours[count($jours) - 1], 'aujourdhui' => $auj, 'lu' => $A['lu'], 'motif' => $A['motif'], 'texte' => $A['texte'],
+    return ['fuseau' => $A['zone']->getName(), 'du' => $jours[0], 'au' => $jours[count($jours) - 1], 'aujourdhui' => $auj, 'lu' => $A['lu'], 'motif' => $A['motif'], 'texte' => $A['texte'],
         'droits' => $droits, 'equipe' => $equipe, 'jours' => $out, 'nonLus' => $nonLus];
+}
+
+function ptgOffsets(string $day, \DateTimeZone $zone): array
+{
+    $midnight = new \DateTimeImmutable($day, $zone);
+    return array_map(static fn ($t) => [$t['ts'], $t['offset']],
+        $zone->getTransitions($midnight->getTimestamp() - 86400, $midnight->getTimestamp() + 3 * 86400) ?: []);
+}
+
+/** Use the session's original shop clock for corrections too. Older APIs only return a period zone. */
+function ptgSessionZone(array $session, \DateTimeZone $fallback): \DateTimeZone
+{
+    $name = $session['attendance_timezone'] ?? null;
+    if (!is_string($name) || $name === $fallback->getName()) return $fallback;
+    static $known;
+    $known ??= array_flip(\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC));
+    return isset($known[$name]) ? new \DateTimeZone($name) : $fallback;
 }
 
 /** A clocking of TF Buddy, in the hours of the shop; null when it cannot be read. */
 function ptgSession(array $x, \DateTimeZone $zone, \DateTimeImmutable $now): ?array
 {
+    $shopZone = $zone;
+    $zone = ptgSessionZone($x, $shopZone);
     $de = ptgInstant($x['clocked_in_at'] ?? null, $zone); $a = ptgInstant($x['clocked_out_at'] ?? null, $zone);
     if ($de === null || (int) ($x['id'] ?? 0) < 1 || (int) ($x['employee_id'] ?? 0) < 1) { return null; }
     $ouvert = $a === null;
-    return ['id' => (int) $x['id'], 'employe' => (int) $x['employee_id'], 'nom' => trim((string) ($x['employee_name'] ?? '')),
+    return ['fuseau' => $zone->getName(), 'offsets' => $zone === $shopZone ? null : ptgOffsets($de->format('Y-m-d'), $zone),
+        'id' => (int) $x['id'], 'employe' => (int) $x['employee_id'], 'nom' => trim((string) ($x['employee_name'] ?? '')),
         'date' => ptgDate($x['work_date'] ?? null) ? $x['work_date'] : $de->format('Y-m-d'),
         'de' => $de->format('H:i'), 'a' => $a?->format('H:i'), 'lendemain' => $a !== null && $a->format('Y-m-d') > $de->format('Y-m-d'),
         'entree' => $de->getTimestamp(), 'sortie' => $a?->getTimestamp(),
@@ -224,7 +242,7 @@ function wr_pointage_corriger(): array
     // The number comes from the browser: it must be a clocking of this shop, on this day.
     $avant = array_values(array_filter($A['d']['sessions'], static fn ($s) => is_array($s) && $b['id'] > 0 && (int) ($s['id'] ?? 0) === $b['id']))[0] ?? null;
     if ($avant === null) { return eqpErreur(404, 'Ce pointage n’est plus dans ce jour.', ['motif' => 'attendance_not_found', 'relire' => true]); }
-    $h = ptgHeures($b, $A['zone'], $avant);
+    $h = ptgHeures($b, ptgSessionZone($avant, $A['zone']), $avant);
     if (is_string($h)) { return eqpErreur(422, $h); }
     return ptgEcrire('PATCH', '/attendance/' . $b['id'], ['operation_id' => $b['operation'], 'version' => $b['version']] + $h + ['reason' => $b['motif']], 'la correction');
 }

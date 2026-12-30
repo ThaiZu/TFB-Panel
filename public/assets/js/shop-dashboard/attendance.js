@@ -28,12 +28,20 @@
 
   /* ── TF Buddy ──────────────────────────────────────────────────────────────────────────────────────────────── */
   const debut = () => st.vue === 'jour' ? st.jour : lundiDe(st.jour);
-  function lire() {
+  function lire(initial = false) {
     const n = ++st.n, p = new URLSearchParams({ shop: st.shop, du: debut(), jours: st.vue === 'jour' ? 1 : 7 });
     st.err = null;
     return window.DashTfb.fetch(st.api + '/dashboard/equipe/pointages?' + p, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
       .then(r => r.json().catch(() => ({})).then(j => (r.ok && Array.isArray(j.jours) ? j : Promise.reject(new Error(j.error || 'HTTP ' + r.status)))))
-      .then(V => { if (n === st.n) { st.V = V; } }, e => { if (n === st.n) { st.V = null; st.err = e.message; } })
+      .then(V => {
+        if (n !== st.n) return;
+        // A terminal can already be on another day. Never replace an explicit date.
+        if (initial && V.lu && V.aujourdhui && V.aujourdhui !== st.jour) {
+          st.jour = V.aujourdhui;
+          return lire();
+        }
+        st.V = V;
+      }, e => { if (n === st.n) { st.V = null; st.err = e.message; } })
       // Une réponse qui arrive tiroir ouvert attend sa fermeture : elle effacerait ce qui se tape.
       .then(() => { if (n === st.n) { if (!st.f) { rendre(); } } });
   }
@@ -71,7 +79,10 @@
     const foyer = repere();
     const V = st.V, J = jourVu(), auj = V ? V.aujourdhui : ymd(new Date()), du0 = debut();
     const ici = st.vue === 'jour' ? st.jour === auj : du0 === lundiDe(auj);
-    const nav = `<span class="eqp-nav"><button type="button" class="btn btn--icon" data-ptg="pas" data-n="-1" aria-label="${st.vue === 'jour' ? 'Jour précédent' : 'Semaine précédente'}">‹</button><span>${st.vue === 'jour' ? long(st.jour) : 'Semaine du ' + dt(du0).getDate() + ' au ' + date(plus(du0, 6))}</span><button type="button" class="btn btn--icon" data-ptg="pas" data-n="1" aria-label="${st.vue === 'jour' ? 'Jour suivant' : 'Semaine suivante'}">›</button>${ici ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-ptg="auj">${st.vue === 'jour' ? 'Aujourd’hui' : 'Cette semaine'}</button>`}</span>`;
+    const finSemaine = plus(du0, 6);
+    const debutSemaine = du0.slice(0, 4) !== finSemaine.slice(0, 4) ? date(du0)
+      : du0.slice(0, 7) === finSemaine.slice(0, 7) ? dt(du0).getDate() : dt(du0).getDate() + ' ' + MOIS[dt(du0).getMonth()];
+    const nav = `<span class="eqp-nav"><button type="button" class="btn btn--icon" data-ptg="pas" data-n="-1" aria-label="${st.vue === 'jour' ? 'Jour précédent' : 'Semaine précédente'}">‹</button><span>${st.vue === 'jour' ? long(st.jour) : 'Semaine du ' + debutSemaine + ' au ' + date(finSemaine)}</span><button type="button" class="btn btn--icon" data-ptg="pas" data-n="1" aria-label="${st.vue === 'jour' ? 'Jour suivant' : 'Semaine suivante'}">›</button>${ici ? '' : `<button type="button" class="btn btn--sm btn--ghost" data-ptg="auj">${st.vue === 'jour' ? 'Aujourd’hui' : 'Cette semaine'}</button>`}</span>`;
     const seg = `<div class="seg" role="group" aria-label="Affichage">${[['jour', 'Jour'], ['semaine', 'Semaine']].map(([k, t]) => `<button type="button" class="${st.vue === k ? 'is-on' : ''}" aria-pressed="${st.vue === k}" data-ptg="vue" data-v="${k}">${t}</button>`).join('')}</div>`;
     const acte = !J || !V.droits.valider || !J.lignes.length || J.date > auj ? '' : J.statut === 'ouvert'
       ? `<button type="button" class="btn btn--primary${st.occupe ? ' is-busy' : ''}" data-ptg="valider"${J.validable && !st.occupe ? '' : ' disabled'}>Valider le jour</button>`
@@ -115,8 +126,8 @@
 
   // The wall time alone is ambiguous even after validation, when the drawer is unavailable.
   function detailPassages(J, s) {
-    if (!s.entree || J.offsets?.length < 2) { return ''; }
-    const p = passages({ ...s, date: J.date, offsets: J.offsets, occurrences: {} });
+    if (!s.entree || (s.offsets ?? J.offsets)?.length < 2) { return ''; }
+    const p = passages({ ...s, date: J.date, offsets: s?.offsets ?? J.offsets, occurrences: {} });
     return ['de', 'a'].map(k => !p[k].occurrence ? '' :
       `<span class="ptg-passage">${k === 'de' ? 'Arrivée' : 'Départ'} au ${p[k].occurrence === '1' ? '1er' : '2e'} passage</span>`).join('');
   }
@@ -138,7 +149,8 @@
       const [mot, c] = verifier ? ['À vérifier', 'att'] : etat(l), d = l.complet && l.services.length ? l.minutes - l.prevu : l.complet ? l.minutes : null;
       const pointe = l.pointages.map(s => { const t = s.de + '–' + (s.a || '?') + (s.lendemain ? ' (lendemain)' : '');
         const heures = peut && (s.a || s.oublie) ? `<button type="button" class="ptg-h" data-ptg="ouvrir" data-emp="${l.employe}" data-id="${s.id}" aria-label="Corriger ${t} de ${esc(l.nom)}">${t}</button>` : t;
-        return heures + detailPassages(J, s); }).join('<br>') || '–';
+        const ancien = s.fuseau && s.fuseau !== st.V.fuseau ? `<span class="ptg-passage">${esc(s.fuseau)}</span>` : '';
+        return heures + ancien + detailPassages(J, s); }).join('<br>') || '–';
       const ecart = d == null ? '–' : (d < 0 ? '−' : '+') + du(Math.abs(d));
       const detail = J.planLu ? `<span class="ptg-detail">Prévu ${plage(l.services) || '–'}${d == null ? '' : '<br>Écart ' + ecart}</span>` : '';
       const precisions = [];
@@ -230,7 +242,7 @@
     st.dit = null;
     const heuresSeules = ajout || !!s || l.pointages.length > 0;
     const manque = serviceLibre(l);
-    st.f = { emp, ajout, occurrences: {}, retour: id, heuresSeules, offsets: J.offsets, entree: s?.entree, sortie: s?.sortie, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: heuresSeules ? 'heures' : l.etat === 'absence' ? 'absence' : '',
+    st.f = { emp, ajout, occurrences: {}, fuseau: s?.fuseau ?? st.V.fuseau, retour: id, heuresSeules, offsets: s?.offsets ?? J.offsets, entree: s?.entree, sortie: s?.sortie, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: heuresSeules ? 'heures' : l.etat === 'absence' ? 'absence' : '',
       de: s ? s.de : manque?.de || '', a: s ? s.a || '' : manque?.a || '', motif: '', err: null, occupe: false };
     rendre(); viser(!heuresSeules ? '[data-ptg="mode"]' : !s || s.a ? '#ptg-de' : '#ptg-a');
   }
@@ -239,7 +251,7 @@
     const choix = (quoi, L, on) => `<div class="ptg-choix" role="group" aria-label="${quoi === 'mode' ? 'Ce jour' : 'Motif'}">${L.map(([k, t]) => `<button type="button" class="btn${on === k ? ' is-on' : ''}" aria-pressed="${on === k}" data-ptg="${quoi}" data-v="${k}"${f.occupe ? ' disabled' : ''}>${t}</button>`).join('')}</div>`;
     const champ = (k, t) => `<label for="ptg-${k}">${t}<input class="input" id="ptg-${k}" data-ptg-h="${k}" value="${esc(f[k])}" inputmode="numeric" autocomplete="off" placeholder="--:--" maxlength="5"${f.occupe ? ' disabled' : ''}></label>`;
     return `<div class="eqp-voile ptg-voile" data-ptg="voile"><section class="ptg-tiroir" role="dialog" aria-modal="true" aria-labelledby="ptg-nom">
-      <header><div><h2 id="ptg-nom">${esc(f.nom)}</h2><p>Prévu ${esc(f.prevu)}</p></div><button type="button" class="btn ptg-x" data-ptg="fermer" aria-label="Fermer">×</button></header>
+      <header><div><h2 id="ptg-nom">${esc(f.nom)}</h2><p>Prévu ${esc(f.prevu)}${f.fuseau ? ' · ' + esc(f.fuseau) : ''}</p></div><button type="button" class="btn ptg-x" data-ptg="fermer" aria-label="Fermer">×</button></header>
       ${f.heuresSeules ? '' : choix('mode', [['heures', 'A travaillé'], ['absence', 'Absence']], f.mode)}
       ${f.mode === 'heures' ? `<div class="ptg-heures">${champ('de', 'Arrivée')}${champ('a', 'Départ')}<div class="ptg-passages">${choixPassages(f)}</div><p id="ptg-duree" aria-live="polite">${ditDuree(f)}</p></div><div><p class="ptg-t">Motif</p>${choix('motif', MOTIFS, f.motif)}</div>` : ''}
       ${f.err ? `<p class="error" role="alert">${esc(f.err)}</p>` : ''}
@@ -332,7 +344,7 @@
         Object.assign(st, { shop: String(shop), api: o.apiBase, envoyer: o.envoyer, vue: 'jour', jour: o.date || ymd(new Date()), V: null, f: null, dit: null, op: null, occupe: false });
         st.el = document.createElement('div'); st.el.className = 'ptg';
         st.el.addEventListener('click', clic); st.el.addEventListener('input', saisie); st.el.addEventListener('change', saisie);
-        rendre(); lire();
+        rendre(); lire(!o.date);
       } else if (!st.f && !st.occupe) { lire(); }
       return st.el;
     },

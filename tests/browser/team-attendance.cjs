@@ -45,7 +45,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await context.route('**/*', async route => {
                 const q = route.request(), u = new URL(q.url()), p = u.pathname;
                 if (p.startsWith('/panel/assets/')) { const f = path.join(root, p.slice(14)); return fs.existsSync(f) ? route.fulfill({ path: f }) : route.fulfill({ status: 404, body: '' }); }
-                if (!p.startsWith('/api/')) { return route.fulfill({ contentType: 'text/html', body: html }); }
+                if (!p.startsWith('/api/')) { return route.fulfill({ contentType: 'text/html', body: o.withoutDate ? html.replace("date:'" + DAY + "'", "date:null") : html }); }
                 if (q.method() === 'GET') { calls.push(p.slice(4) + u.search); if (state.slow) { await new Promise(r => setTimeout(r, state.slow)); } return p.endsWith('/pointages') ? route.fulfill({ json: view(state, u.searchParams.get('du'), +u.searchParams.get('jours')) }) : route.fulfill({ status: 502, json: { error: 'fixture' } }); }
                 const b = q.postDataJSON(); writes.push([q.method(), p.slice(4), b]);
                 if (state.fail) { const [status, json, once] = state.fail; if (once) { state.fail = null; } return status ? route.fulfill({ status, json }) : route.abort(); }
@@ -234,6 +234,12 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await context.close();
         }
 
+        {
+            const { context, page, calls } = await open(1280, 900, { withoutDate: true });
+            check(calls.at(-1).includes('du=' + TODAY), 'When no date was requested, open today in the shop');
+            equal(await page.locator('[data-ptg="auj"]').count(), 0, 'Today selected without the browser clock');
+            await context.close();
+        }
         // Keyboard: Escape gives the focus back, Tab stays in the drawer.
         {
             const { context, page, focus } = await open(1280, 900);
