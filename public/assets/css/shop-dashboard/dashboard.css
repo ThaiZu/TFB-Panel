@@ -4544,6 +4544,9 @@
 #sd .eqp-absbar b{font-weight:400;color:var(--ink)}
 #sd .eqp-absbar i{font-style:normal}
 #sd .eqp-absbar.np{background:#fff}
+#sd .eqp-bar.rep{background:rgba(28,26,23,.05);border-color:rgba(28,26,23,.07);color:var(--muted);cursor:default}
+#sd .eqp-bar.rep i{color:var(--muted)}
+#sd .eqp-fo-bul small{font-size:8.5px;margin-left:2px;opacity:.75}
 #sd .eqp-bar.rp{box-shadow:inset 0 0 0 1.5px var(--green)}
 #sd .eqp-bar.ext{background:rgba(63,122,82,.1);cursor:pointer}
 #sd .eqp-ms.abs{background:repeating-linear-gradient(135deg,var(--chip) 0 4px,var(--total-line) 4px 8px);box-shadow:inset 0 0 0 1px var(--faint);font-weight:400;color:var(--muted-2)}

@@ -8,6 +8,9 @@ namespace App\User\Services\ShopDashboard;
  * Same rules and same answers; every call to TF Buddy goes through gateway.php.
  */
 
+/** La nuit la plus longue qu'un service peut couvrir : au-delà, une fin avant son début est une faute de frappe. */
+const EQP_NUIT_MAX = 720;
+
 function tfaEcrireMagasin(string $methode, string $chemin, array $corps, int $timeout = 30): array
 {
     $r = tfaMagasin($methode, $chemin, $corps, $timeout);

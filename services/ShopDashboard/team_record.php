@@ -207,7 +207,7 @@ function eqfANoter(int $id, array $services, array $notes, string $maintenant): 
     foreach ($services as $date => $L) {
         foreach ($L as $s) {
             if ($s['employe'] !== $id || $s['id'] <= 0 || isset($notes[$s['id']])) { continue; }
-            if ($date . ' ' . $s['a'] > $maintenant) { continue; }   // pas fini
+            if (eqpFinQuand($date, $s) > $maintenant) { continue; }   // pas fini (une nuit finit le lendemain)
             $out[] = ['service' => $s['id'], 'date' => $date, 'de' => $s['de'], 'a' => $s['a']];
         }
     }
@@ -265,7 +265,7 @@ function wr_equipe_personne_evaluation(): array
     $s = null;
     foreach (eqpServices($sch, $shop, $date) as $x) { if ($x['id'] === $sv) { $s = $x; break; } }
     if ($s === null || $s['employe'] !== $id) { return eqpErreur(404, 'ce service n’est pas celui de cette personne ce jour-là', ['motif' => 'service_inconnu']); }
-    if ($date . ' ' . $s['a'] > date('Y-m-d H:i')) { return eqpErreur(422, 'ce service n’est pas encore fini', ['motif' => 'pas_fini']); }
+    if (eqpFinQuand($date, $s) > date('Y-m-d H:i')) { return eqpErreur(422, 'ce service n’est pas encore fini', ['motif' => 'pas_fini']); }
     // Le mot vide part à null (comme le panel) : une note modifiée sans mot efface l'ancien.
     $w = eqpEcrire('POST', '/schedule/' . $sv . '/evaluation', ['rating' => $note, 'note' => $mot !== '' ? $mot : null]);
     if (!eqpEcrit($w)) { return eqpEchec($w, 'la note', [400, 403, 404, 422]); }

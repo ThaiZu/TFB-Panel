@@ -125,7 +125,7 @@
                 <strong data-year-label aria-live="polite">{{ last_day|slice(0, 4) }}</strong>
                 <button type="button" class="btn btn-outline-secondary btn-sm" data-year="1" title="{{ translations.report_next_year }}" aria-label="{{ translations.report_next_year }}"><i class="bi bi-chevron-right"></i></button>
             </div>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-pdf disabled><i class="bi bi-file-earmark-pdf"></i> PDF</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-pdf disabled><i class="bi bi-file-earmark-arrow-down"></i> PDF</button>
             <a class="btn btn-secondary btn-sm" href="{{ root }}/employees">{{ translations.back }}</a>
             <a class="btn btn-warning btn-sm" href="{{ root }}/employees/{{ employee.getId() }}/edit">{{ translations.edit }}</a>
         </div>

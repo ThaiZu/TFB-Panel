@@ -11,7 +11,7 @@ namespace App\User\Services\ShopDashboard;
 
 const PTG_FUSEAU = 'Europe/Brussels';
 const PTG_MOTIFS = ['oubli', 'panne', 'erreur'];
-/** Longest night, for a departure typed for the day after. */
+/** Actual elapsed time for a clocking, including DST. Planned nights have a separate 12-hour limit. */
 const PTG_NUIT_MAX = 960;
 /** A session still open after this long is a forgotten departure, even before TF Buddy says so. */
 const PTG_OUVERT_MAX = 960;
@@ -69,7 +69,7 @@ function ptgLire(int $shop, string $du, string $au): array
 }
 
 /**
- * The planned shifts of a day. Unlike eqpServices(), a night stays: it belongs to the day it starts, and TF Buddy expects a
+ * The planned shifts of a day. A night belongs to the day it starts, and TF Buddy expects a
  * clocking for it. `a` is a time of the clock, « 00:00 » at midnight; `fin` counts the minutes from the start of the day.
  */
 function ptgServices(mixed $rep, int $shop, string $date): array

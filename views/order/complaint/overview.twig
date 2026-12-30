@@ -351,7 +351,7 @@
         function getMimeIcon(mime) {
             if (!mime) return `bi-paperclip`;
             if (mime.startsWith(`image/`)) return `bi-file-image`;
-            if (mime === `application/pdf`) return `bi-file-earmark-pdf text-danger`;
+            if (mime === `application/pdf`) return `bi-file-earmark-richtext text-danger`;
             if (mime.includes(`spreadsheet`) || mime.includes(`excel`)) return `bi-file-earmark-excel text-success`;
             if (mime.includes(`word`) || mime.includes(`document`)) return `bi-file-earmark-word text-primary`;
             return `bi-file-earmark`;

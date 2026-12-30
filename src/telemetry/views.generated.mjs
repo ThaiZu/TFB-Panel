@@ -245,5 +245,6 @@ export const VIEW_IDS = Object.freeze([
   "webshop-payments/index",
   "webshop-settings/index",
   "webshop-settings/products",
-  "webshop-settings/special-days"
+  "webshop-settings/special-days",
+  "webshop-stock/index"
 ]);
