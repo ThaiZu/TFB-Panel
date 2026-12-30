@@ -896,7 +896,7 @@
                         <span>{{ translations.price_index_rate }}</span>
                         <div class="input-group input-group-sm pidx-step">
                             <button class="btn btn-outline-secondary" type="button" data-pidx-step="-0.5" aria-label="-0,5 %">&minus;</button>
-                            <input type="number" class="form-control" id="pidxRate" value="3" step="0.1" inputmode="decimal"
+                            <input type="text" class="form-control" id="pidxRate" value="3" inputmode="decimal"
                                    aria-label="{{ translations.price_index_rate }}">
                             <span class="input-group-text">%</span>
                             <button class="btn btn-outline-secondary" type="button" data-pidx-step="0.5" aria-label="+0,5 %">+</button>
@@ -1627,8 +1627,13 @@ function pidxNumber(value, digits = 2) {
 function pidxMoney(value) {
     return pidxNumber(value) + ' €';
 }
+/* Stopa indeksacji: do jednego miejsca, w formacie języka strony (3 albo 3,5). */
+function pidxRateText(value) {
+    return new Intl.NumberFormat(pidxLocale(), {maximumFractionDigits: 1}).format(value);
+}
 function pidxFloat(value) {
-    const raw = String(value ?? '').trim();
+    /* Pole ceny przyjmuje przecinek i spacje tysięcy, tak jak je pokazuje cennik. */
+    const raw = String(value ?? '').replace(/\s/g, '');
     if (raw === '') return null;
     const parsed = Number(raw.replace(',', '.'));
     return Number.isFinite(parsed) ? parsed : null;
@@ -1822,8 +1827,8 @@ function pidxRender() {
             + '<td class="pidx-name">' + item.name + '</td>'
             + '<td class="num">' + (item.cost > 0 ? pidxMoney(item.cost) : '<span class="pidx-flat">&mdash;</span>') + '</td>'
             + '<td class="num"><span class="pidx-old">' + pidxMoney(item.price) + '</span></td>'
-            + '<td class="num"><input type="number" step="0.01" min="0" class="form-control form-control-sm pidx-new" '
-            + 'data-pidx-price="' + item.key + '" value="' + item.next.toFixed(2) + '"></td>'
+            + '<td class="num"><input type="text" inputmode="decimal" class="form-control form-control-sm pidx-new" '
+            + 'data-pidx-price="' + item.key + '" value="' + pidxNumber(item.next) + '"></td>'
             + '<td class="num">' + marginCell + '</td>'
             + '<td class="num">' + coefficientCell + '</td>'
             + '<td>' + pidxGauge(item, position) + '</td>'
@@ -1953,7 +1958,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (step) {
             const field = document.getElementById('pidxRate');
             const next = (pidxFloat(field.value) || 0) + Number(step.dataset.pidxStep);
-            field.value = (Math.round(Math.max(0, next) * 10) / 10).toString();
+            field.value = pidxRateText(Math.round(Math.max(0, next) * 10) / 10);
             pidxItems.forEach(item => { item.manual = null; });
             pidxRender();
             return;
