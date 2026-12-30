@@ -106,8 +106,7 @@ function ep_equipe_planning_pdf(): array
     $planning = eqpPlanningDonnees($shop, $from, $days);
     if (isset($planning['error'])) { return $planning; }
     $m = dmMagasin($shop);
-    $html = '<!doctype html><html lang="fr"><head><meta charset="utf-8"><title>Planning</title><style>' . dmCss() . eqpPdfCss()
-        . '</style></head><body>' . eqpPlanningPdfHtml($planning, $by, dmCourt($m)) . '</body></html>';
+    $html = eqpPlanningDocument($planning, $by, dmCourt($m), eqpAppUrl(ROOT));
     dmSortie($html, dmFichier('Planning', dmCourt($m), $from), dmPied($m, 'Planning de l’équipe', 'fr'), 'fr', true);
 }
 
