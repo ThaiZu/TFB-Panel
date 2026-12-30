@@ -49,7 +49,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             page.setDefaultTimeout(5000);
             page.on('pageerror', e => errors.push(e.message));
             const shot = async part => { if (process.env.SHOTS) { await page.screenshot({ path: path.join(process.env.SHOTS, `${name}-${part}.png`) }); } };
-            const total = () => page.locator('.ach-tot').last().innerText().then(t => t.replace(/\s+/g, ' '));
+            const total = () => page.locator('.ach-nv-somme').innerText().then(t => t.replace(/\s+/g, ' '));
             const tile = id => page.locator(`.ach-tuile[data-id="${id}"]`);
             await page.goto('https://panel.test/');
             await page.locator('.ach-carte thead').waitFor();
@@ -79,10 +79,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await shelves(), expected(LINES.slice(0, 9)), 'A category, then its tiles');
             await cat('Cookies');
             equal(await page.locator('.ach-tuile').count(), 3, 'One category');
-            check((await page.locator('.ach-tot').first().innerText()).includes('9 lignes, toutes catégories') && await total() === first, 'The total keeps the whole order');
+            check((await page.locator('.ach-nv-etapes button').nth(2).innerText()).includes('9 références') && await total() === first, 'The total keeps the whole order');
             await shot('category');
             await page.getByRole('button', { name: 'Liste', exact: true }).click();
-            equal(await page.locator('.ach-carte tbody tr:not(.ach-tot)').count(), 3, 'The list follows the category');
+            equal(await page.locator('.ach-carte tbody tr').count(), 3, 'The list follows the category');
             await page.getByRole('button', { name: 'Photos', exact: true }).click();
             await cat('');
             equal(await page.locator('.ach-tuile').count(), 9, 'All again');
@@ -105,7 +105,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             const cards = await total();
             await page.getByRole('button', { name: 'Tout mettre à 0' }).click();
             equal(await page.locator('.ach-tuile--zero').count(), 11, 'All at zero, still there');
-            await page.getByRole('button', { name: 'Remettre les quantités proposées' }).click();
+            await page.getByRole('button', { name: 'Reprendre la proposition' }).click();
             equal(await total(), first, 'Back to what is proposed');
             await tile(9).getByLabel('Un de plus').click(); await tile(7).getByLabel('Un de plus').click(); await tile(2).getByLabel('Un de moins').click();
             equal(await total(), cards, 'The same changes give the same total');
@@ -117,6 +117,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
 
             // The choice is kept, and the order holds what the tiles say.
             await page.getByRole('button', { name: 'Photos', exact: true }).click();
+            for (const n of [2, 3, 4]) { await page.locator('.ach-nv-suite .btn--primary').click(); await page.waitForSelector(`.ach-nv-etapes [data-id="${n}"][aria-current=step]`); }
             await page.locator('[data-act="nv-commander"]').click();
             await page.waitForFunction(() => window.writes.length === 1);
             const lignes = await page.evaluate(() => window.writes[0].lignes);
