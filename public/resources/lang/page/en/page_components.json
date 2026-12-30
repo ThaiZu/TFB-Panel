@@ -598,6 +598,7 @@
   "pdb_z_material": "Material order",
   "pdb_z_soft": "Payment reminder",
   "pdb_z_hard": "Firm reminder",
+  "pdb_z_footer": "E-mail footer",
   "pdb_z_auto": "Automatic messages",
   "pdb_z_profile": "My profile",
   "pdb_z_billing": "Subscription",

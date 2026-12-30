@@ -103,11 +103,10 @@ function ep_marketing_ventes(int $shop): array
     return ['du' => $from, 'au' => $to, 'auLu' => $read, 'produits' => (object) $out, 'total' => $sum + ['margePct' => $known > 0 ? round(100 * $sum['marge'] / $known, 1) : null]];
 }
 
-/** The shop as it is printed: never its bank, nor the password of its mailbox, which TF Buddy puts in the same record. */
-function printedShop(int $shop): ?array
+/** The shop as it is printed: never its bank, nor the password of its mailbox, which TF Buddy puts in the same record. $s: the record, when it was already read. */
+function printedShop(int $shop, ?array $s = null): ?array
 {
-    [$d] = achLire('/shops/' . $shop, 15);
-    $s = is_array($d) ? (achObjet($d) ?? []) : [];
+    if ($s === null) { [$d] = achLire('/shops/' . $shop, 15); $s = is_array($d) ? (achObjet($d) ?? []) : []; }
     if (!isset($s['id']) || (int) $s['id'] !== $shop) { return null; }
     $t = static fn (string $k): string => is_scalar($s[$k] ?? null) ? trim((string) $s[$k]) : '';
     $known = $t('representative_name') !== '' ? $t('representative_name') : $t('name');
