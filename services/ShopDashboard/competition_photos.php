@@ -17,6 +17,7 @@ namespace App\User\Services\ShopDashboard;
 const CPH_BYTES_MAX = 6 * 1024 * 1024;
 const CPH_SHOP_MAX = 2000;
 const CPH_TYPES = ['image/jpeg' => 'jpg', 'image/png' => 'png', 'image/webp' => 'webp'];
+const CPH_PIXELS_MAX = 20000000;
 
 /** The folder of all the shops; PANEL_PHOTO_FOLDER names another one (tests, a server set up otherwise). */
 function cphFolder(): string { return rtrim((string) (getenv('PANEL_PHOTO_FOLDER') ?: dirname(__DIR__, 2) . '/storage/competitor-photos'), '/'); }
@@ -56,9 +57,17 @@ function cphPicture(mixed $data): array|string
     if (!is_string($data) || !preg_match('#^data:image/(?:jpeg|png|webp);base64,#', $data, $m)) { return 'Une photo JPEG, PNG ou WebP est attendue.'; }
     if (strlen($data) > CPH_BYTES_MAX * 4 / 3 + 100) { return 'La photo est trop lourde (6 Mo au plus).'; }
     $bytes = base64_decode(substr($data, strlen($m[0])), true);
-    $size = is_string($bytes) ? @getimagesizefromstring($bytes) : false;
+    if (!is_string($bytes)) { return 'La photo ne se lit pas (JPEG, PNG ou WebP).'; }
+    // The length of the base64 bounds the bytes only roughly: with the margin above, a photo a few dozen bytes over the
+    // limit still gets through, and the central administration then refuses it. The weight is therefore weighed again on
+    // the bytes themselves, as the two other screens that take a picture already do (support, complaints).
+    if (strlen($bytes) > CPH_BYTES_MAX) { return 'La photo est trop lourde (6 Mo au plus).'; }
+    $size = @getimagesizefromstring($bytes);
     $ext = CPH_TYPES[$size['mime'] ?? ''] ?? null;
-    return $ext === null ? 'La photo ne se lit pas (JPEG, PNG ou WebP).' : [$bytes, $ext];
+    if ($ext === null) { return 'La photo ne se lit pas (JPEG, PNG ou WebP).'; }
+    // Few bytes can still hold a great many pixels, and opening such a picture would cost the server its memory.
+    if ((int) ($size[0] ?? 0) * (int) ($size[1] ?? 0) > CPH_PIXELS_MAX) { return 'La photo est trop grande (20 millions de pixels au plus).'; }
+    return [$bytes, $ext];
 }
 
 function cphAdd(array $b, int $shop): array
