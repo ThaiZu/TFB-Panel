@@ -906,19 +906,42 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ach-tuile__pied{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 12px;font-variant-numeric:tabular-nums}
 @media (max-width:560px){#sd .ach-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sd .ach-tuile__pied{flex-wrap:wrap}}
 
-/* Réglages › Pied des e-mails (email-footer.js): the form on the left, the footer as it leaves on the right. */
+/* Settings, every tab: one card per row over the whole width, and in it one setting per line, its name on the left and its field on the right. */
+#sd .rgl{--rgl-nom:224px;--rgl-champ:660px}
+#sd .rgl .rgl-carte{width:100%;box-sizing:border-box}
+#sd .rgl-l{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 16px;align-items:center;min-height:46px;margin:0;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+#sd :is(.rgl-h,.rgl-intro)+.rgl-l,#sd .rgl-pin>.rgl-l:first-child{border-top:0}
+#sd .rgl-n{color:var(--muted)}
+#sd .rgl-v{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0}
+#sd .rgl-v .rgl-case{margin:0}
+#sd .rgl-v .rgl-case input{width:16px;height:16px;margin:1px 0 0;accent-color:var(--accent)}
+#sd .rgl-v .cai-sel{min-width:240px;min-height:34px}
+#sd .rgl-l:has(.rgl-edit){align-items:start}
+#sd .rgl-l:has(.rgl-edit) .rgl-n{padding-top:8px}
+#sd .rgl-v>:is(.rgl-mef,.rgl-edit){flex:0 0 100%;box-sizing:border-box}
+#sd .rgl-v:has(.rgl-edit){gap:0}
+#sd .rgl-l~.cai-acts{padding:10px 0 4px calc(var(--rgl-nom) + 16px)}
+#sd .rgl-fiche tr:last-child th{border-bottom:0}
+#sd .rgl-fiche :is(th,td){padding-block:10px}
+#sd .rgl-t .num{padding-right:32px}
+#sd .rgl-msg{max-width:var(--rgl-champ);box-sizing:border-box}
+#sd .rgl .bal-racine :is(.bal-porte,.bal-service){width:100%;box-sizing:border-box;margin:0 0 14px;padding:16px 18px}
+#sd .rgl .bal-racine :is(.bal-porte,.bal-service) h2{font-size:14px;font-weight:700}
+@media (min-width:701px){#sd .rgl .bal-porte{justify-items:start}#sd .rgl .bal-porte label{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 16px;align-items:center;width:100%;margin:0}#sd .rgl .bal-porte .field-label{margin:0;font-size:13px;color:var(--muted)}#sd .rgl .bal-porte .input{min-height:34px}#sd .rgl .bal-porte:is(form)>:not(h2,label){justify-self:start;margin-left:calc(var(--rgl-nom) + 16px)}#sd .rgl .bal-etapes li{grid-template-columns:var(--rgl-nom) minmax(0,240px) minmax(0,1fr);gap:2px 16px}#sd .rgl .bal-etapes .bal-fait{text-align:left}#sd .rgl .bal-etapes .muted{grid-row:auto}#sd .rgl .bal-etapes .bal-fait{grid-column:3}}
+@media (max-width:700px){#sd .rgl-l{grid-template-columns:minmax(0,1fr)}#sd .rgl-l~.cai-acts{padding-left:0}#sd .rgl-fiche th{width:42%}#sd .rgl-v .cai-sel{min-width:0}}
+
+/* Réglages › Pied des e-mails (email-footer.js): the form, then the footer as it leaves. */
 /* Eight tabs: closer together on a laptop, then on two lines. */
 #sd .rgl .cai-tabs{flex:0 1 auto}
 @media (min-width:1101px) and (max-width:1400px){#sd .rgl .page-tabs__tab{padding-inline:9px}}
 #sd .pe-module{container-type:inline-size}
-#sd .pe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,660px);gap:0 16px;align-items:start}
-#sd .pe-d{position:sticky;top:12px}
 #sd .pe-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin-bottom:8px}
 #sd .pe-tete .rgl-h{margin:0}
+#sd .pe-d{margin-top:14px}
 #sd .pe-choix{display:flex;flex-wrap:wrap;gap:8px}
 #sd .pe .seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr}
 #sd .pe :is(input[type=checkbox]){width:16px;height:16px;margin:0;accent-color:var(--accent)}
-#sd .pe-l{display:grid;grid-template-columns:16px 130px minmax(0,1fr) 128px;gap:4px 12px;align-items:center;min-height:46px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+#sd .pe-l{display:grid;grid-template-columns:16px calc(var(--rgl-nom) - 28px) minmax(0,var(--rgl-champ)) minmax(128px,1fr);gap:4px 12px;align-items:center;min-height:46px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
 #sd .pe-tete + .pe-l,#sd .pe-tete + .pe-u{border-top:0}
 #sd .pe :is(.input,select){width:100%;height:32px;padding:0 9px;box-sizing:border-box;font-size:13px}
 #sd .pe-s{font-size:12px;color:var(--muted)}
@@ -929,20 +952,22 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pe label.btn{position:relative;margin:0;cursor:pointer}
 #sd .pe label.btn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
 #sd .pe label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-#sd .pe-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 28px;margin-top:6px}
+#sd .pe-2{display:grid;gap:18px;margin-top:6px;padding:0!important} /* Bootstrap has a .pe-2 of its own */
+#sd .pe-p+.pe-p{padding-top:18px;border-top:1px solid var(--line)}
 #sd .pe-on{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px}
 #sd .pe-on input{align-self:center}
 #sd .pe-on span{font-size:13px;color:var(--muted)}
-#sd .pe-ph{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+#sd .pe-ph{display:flex;align-items:center;gap:14px;margin:0 0 12px calc(var(--rgl-nom) + 12px)}
 #sd .pe-ph :is(img,i){width:140px;height:82px;border-radius:8px;object-fit:cover;background:var(--chip)}
-#sd .pe-f{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
-#sd .pe-f > *{display:grid;gap:4px;margin:0;min-width:0}
-#sd .pe-f .w{grid-column:1/-1}
+#sd .pe-f{display:grid;gap:10px}
+#sd .pe-f > *{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 12px;align-items:center;margin:0;min-width:0}
+#sd .pe-f .cai-lab{padding-left:28px;font-size:13px;letter-spacing:0;text-transform:none}
+#sd .pe-f .seg{justify-self:start;min-width:240px}
+#sd .pe-f [type=date]{width:240px}
 #sd .pe-u{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
 #sd .pe-u span:last-child{font-size:12px;color:var(--muted)}
 #sd .pe-u.is-off{color:var(--muted)}
-#sd .pe-cadre{overflow:hidden;border:1px solid var(--line);border-radius:10px;background:#fff}
+#sd .pe-cadre{overflow:hidden;max-width:var(--rgl-champ);border:1px solid var(--line);border-radius:10px;background:#fff}
 #sd .pe-cadre iframe{display:block;width:100%;border:0}
-#sd .pe-cadre.is-tel{max-width:375px;margin:0 auto}
-@container (max-width:1180px){#sd .pe{grid-template-columns:minmax(0,1fr)}#sd .pe-d{position:static;margin-top:14px}}
-@container (max-width:620px){#sd .pe-2{grid-template-columns:minmax(0,1fr)}#sd .pe-l{grid-template-columns:16px minmax(0,1fr) auto}#sd .pe-l > div{grid-column:2/-1;grid-row:2}}
+#sd .pe-cadre.is-tel{max-width:375px}
+@container (max-width:620px){#sd .pe-ph{margin-left:0}#sd .pe-f > *{grid-template-columns:minmax(0,1fr)}#sd .pe-f .cai-lab{padding-left:0}#sd .pe-l{grid-template-columns:16px minmax(0,1fr) auto}#sd .pe-l > div{grid-column:2/-1;grid-row:2}}
