@@ -134,6 +134,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 3'), 'One less once unchecked');
                 await line('Pecan').locator('.pdt-ix-p').fill('6,00');
                 equal(await said('Pecan'), 'prix tapé', 'A price typed by hand wins');
+                // Le résumé donne la hausse, la marge, le coefficient et le compte au-dessus du marché.
+                equal((await text('.pdt-ix-fen .cai-res')).replace(/\u00a0/g, ' '),
+                    '3 prix · hausse moyenne 7,5 % · marge moyenne 40,0 % → 42,8 % · coefficient moyen 1,98 → 2,14 · au-dessus du marché 0',
+                    'The summary adds the coefficient and the count above the market');
                 // La position ouvre les relevés du produit, du moins cher au plus cher, avec l'écart au nouveau prix.
                 await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click();
                 equal((await text('.pdt-ix-l')).replace(/\u00a0/g, ' '), 'Voisin vu le 01/12 4,50 € −0,40 €', 'The competitors, with the gap to the new price');

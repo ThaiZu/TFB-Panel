@@ -319,10 +319,15 @@
   function fenIndex() {
     const m = st.mo, A = idxArticles(m), cats = [...new Set((st.D.tarifs && st.D.tarifs.produits || []).map(p => p.categorie))];
     const E = m.etat, choisis = idxChoisis(m);
-    let somme = 0, mAvant = 0, mApres = 0, nM = 0;
+    let somme = 0, mAvant = 0, mApres = 0, nM = 0, kAvant = 0, kApres = 0, nK = 0, sur = 0;
     const lignes = A.map(a => {
       const cle = idxCle(a), on = !m.off[cle], r = idxCalcul(a, m), c0 = tCalcul(a, a.o.prix), c1 = tCalcul(a, r.x), mar = idxMarche(a, r.x);
-      if (on) { somme += (r.x - a.o.prix) / a.o.prix * 100; if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; } }
+      if (on) {
+        somme += (r.x - a.o.prix) / a.o.prix * 100;
+        if (c1.marge != null && c0.marge != null) { mAvant += c0.marge; mApres += c1.marge; nM++; }
+        if (c1.k != null && c0.k != null) { kAvant += c0.k; kApres += c1.k; nK++; }
+        if (mar.mot === 'au-dessus du marché') { sur++; }
+      }
       const fini = E && E.lignes[cle];
       return `<tr class="${on ? '' : 'pdt-ix-off'}"><td><input type="checkbox" data-champ="ix-on" data-cle="${esc(cle)}"${on ? ' checked' : ''}${E && !E.fini ? ' disabled' : ''} aria-label="Indexer ${esc(a.o.nom)}"></td>
         <td>${esc(a.o.nom)}${a.type === 'portion' ? `<span class="sub">portion de ${esc(a.p.nom)}</span>` : `<span class="sub">${esc(a.p.categorie)}</span>`}</td>
@@ -338,7 +343,8 @@
             return `<div><span>${esc(rv.nom)}</span><span class="pdt-ix-vu">${rv.vu ? 'vu le ' + fD(rv.vu) : ''}</span><span class="num">${fE(rv.prix)}</span><span class="num ${Math.abs(ec) < 0.005 ? '' : ec > 0 ? 'cai-ok' : 'cai-ko'}">${Math.abs(ec) < 0.005 ? '=' : (ec > 0 ? '+' : '−') + fE(Math.abs(ec))}</span></div>`;
           }).join('')}${mar.n > mar.releves.length ? `<p class="cai-aide">et ${mar.n - mar.releves.length} ${pl(mar.n - mar.releves.length, 'autre relevé', 'autres relevés')}.</p>` : ''}</div></td></tr>` : '');
     }).join('') || '<tr><td colspan="8" class="cai-plus">Aucun produit avec un prix dans cette portée.</td></tr>';
-    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${tPct(somme / choisis.length)}</b>${nM ? ` · marge moyenne <b>${tPct(mAvant / nM)} → ${tPct(mApres / nM)}</b>` : ''}</p>` : '';
+    const pc1 = v => nf(v, 1).replace('-', '−') + ' %';
+    const res = choisis.length ? `<p class="cai-res"><b>${choisis.length}</b> ${pl(choisis.length, 'prix', 'prix')} · hausse moyenne <b>${pc1(somme / choisis.length)}</b>${nM ? ` · marge moyenne <b>${pc1(mAvant / nM)} → ${pc1(mApres / nM)}</b>` : ''}${nK ? ` · coefficient moyen <b>${nf(kAvant / nK, 2)} → ${nf(kApres / nK, 2)}</b>` : ''} · au-dessus du marché <b class="${sur ? 'cai-ko' : ''}">${sur}</b></p>` : '';
     const fait = E ? `<p class="cai-res">${E.fini ? `${E.ok} ${pl(E.ok, 'prix écrit', 'prix écrits')}${E.reste ? `, ${E.reste} à reprendre à la main` : ''}.` : `Écriture ${E.n} sur ${E.total}…`}</p>` : '';
     return `<div class="confirm cai-fen pdt-ix-fen" data-act="fermer-fond"><div class="confirm__box card" role="dialog" aria-modal="true" aria-label="Indexer les prix"><div class="cai-fen-tete"><h3>Indexer les prix</h3><button type="button" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO_X)}</button></div>
       <div class="pdt-ix-r">
