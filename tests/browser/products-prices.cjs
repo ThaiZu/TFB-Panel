@@ -122,9 +122,6 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 equal(await newPrice('Café'), '2,60', 'Three per cent, rounded up to ten cents');
                 equal(await newPrice('Jus d’orange'), '3,20', 'The maximum of the network caps it');
                 equal(await said('Jus d’orange'), 'ramené au maximum du réseau', 'And the line says so');
-                // Le résumé : la hausse, la marge et le coefficient moyens, au dixième comme le panneau d'origine.
-                const resume = () => page.locator('.cai-res').first().innerText().then(t => t.replace(/\s+/g, ' ').trim());
-                equal(await resume(), '2 prix · hausse moyenne −2,3 % · marge moyenne 68,2 % → 66,4 % · coefficient moyen 3,88 → 3,89', 'The summary counts the margin and the coefficient');
                 await page.selectOption('[data-champ=ix-arr]', 'b50');
                 equal(await newPrice('Café'), '2,50', 'Down to fifty cents');
                 await page.selectOption('[data-champ=ix-arr]', 'h10');
@@ -137,6 +134,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 3'), 'One less once unchecked');
                 await line('Pecan').locator('.pdt-ix-p').fill('6,00');
                 equal(await said('Pecan'), 'prix tapé', 'A price typed by hand wins');
+                // Le résumé donne la hausse, la marge, le coefficient et le compte au-dessus du marché.
+                equal((await text('.pdt-ix-fen .cai-res')).replace(/\u00a0/g, ' '),
+                    '3 prix · hausse moyenne 7,5 % · marge moyenne 40,0 % → 42,8 % · coefficient moyen 1,98 → 2,14 · au-dessus du marché 0',
+                    'The summary adds the coefficient and the count above the market');
                 // La position ouvre les relevés du produit, du moins cher au plus cher, avec l'écart au nouveau prix.
                 await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click();
                 equal((await text('.pdt-ix-l')).replace(/\u00a0/g, ' '), 'Voisin vu le 01/12 4,50 € −0,40 €', 'The competitors, with the gap to the new price');
@@ -160,6 +161,13 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
                 await page.click('.pdt-ix-fen [data-act=fermer]'); check(await page.locator('.pdt-ix').count() === 0, 'The window closes');
                 await page.evaluate(() => { window.account = false; });
             }
+
+            // La fenêtre à toutes les largeurs : elle tient dans l'écran, et c'est le tableau qui défile.
+            await page.click('[data-act=indexer]'); await page.waitForSelector('.pdt-ix');
+            equal(await page.locator('.pdt-ix-fen .confirm__box').evaluate((n, w) => [n.getBoundingClientRect().right <= w + 1, n.scrollWidth <= n.clientWidth + 1], width),
+                [true, true], 'The window fits across');
+            check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'And the page does not spill sideways');
+            await shot('index-fen'); await page.keyboard.press('Escape'); check(await page.locator('.pdt-ix').count() === 0, 'Escape closes it');
 
             // The list keeps its place.
             for (const part of ['.pdt-cs', '.pdt-ls']) {
