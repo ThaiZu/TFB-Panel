@@ -102,6 +102,7 @@
   "no_contacts_found": "Nie znaleziono kontaktów",
   "no_description": "Brak opisu",
   "no_items": "Brak produktów do zamówienia",
+  "order_minimum_not_met": "Nie osiągnięto minimum zamówienia",
   "no_products_for_supplier": "Brak produktów dla tego dostawcy.",
   "no_products_load_step1": "Brak produktów. Załaduj dane w Kroku 1.",
   "no_products_to_order_toggle": "Brak produktów do zamówienia. Włącz \"Pokaż zerowe\" aby wyświetlić wszystkie.",

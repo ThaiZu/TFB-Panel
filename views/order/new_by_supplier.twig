@@ -231,9 +231,10 @@
         <div class="card-body">
             <div class="d-flex flex-wrap gap-2">
                 {% for tier in orderConfig.tiers %}
-                <div class="tier-badge {% if tier.freight_cost == 0 %}free{% endif %}">
+                {% set tierFrais = tier.fee_amount ?? tier.freight_cost ?? 0 %}
+                <div class="tier-badge {% if tierFrais == 0 %}free{% endif %}">
                     <div class="tier-label">{{ tier.label ?? ('do ' ~ tier.max_order_value) }}</div>
-                    <div class="tier-price">{{ tier.freight_cost == 0 ? translations.free : tier.freight_cost ~ ' ' ~ (orderConfig.currency_code ?? 'PLN') }}</div>
+                    <div class="tier-price">{{ tierFrais == 0 ? translations.free : tierFrais ~ ' ' ~ (orderConfig.currency_code ?? 'PLN') }}</div>
                     <div class="tier-sub">{{ translations.freight_costs }}</div>
                 </div>
                 {% endfor %}
@@ -365,6 +366,7 @@
 'use strict';
 var SUPPLIER_ID = {{ supplier.getId() }};
 var ORDER_CONFIG = {{ orderConfig ? orderConfig|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw : 'null' }};
+var DELIVERY_TERMS = {{ deliveryTerms ? deliveryTerms|json_encode(constant('JSON_UNESCAPED_UNICODE'))|raw : 'null' }};
 var ITEMS = [];
 var VALID = {};
 var ORDER = {};
@@ -392,6 +394,7 @@ var TRANS = {
     no_products_for_supplier:        '{{ translations.no_products_for_supplier|e("js") }}',
     no_products_to_order_toggle:     '{{ translations.no_products_to_order_toggle|e("js") }}',
     no_items:                        '{{ translations.no_items|e("js") }}',
+    order_minimum_not_met:           '{{ translations.order_minimum_not_met|e("js") }}',
     no_products_load_step1:          '{{ translations.no_products_load_step1|e("js") }}',
     data_fetch_error:                '{{ translations.data_fetch_error|e("js") }}',
     connection_error:                '{{ translations.connection_error|e("js") }}',
@@ -470,7 +473,9 @@ function showStepErr(n,msg){
 }
 function hideStepErr(n){var el=document.getElementById('step'+n+'Err');if(el)el.classList.remove('show');}
 /* ── Delivery terms ── */
-function getDeliveryTerms(){return(ORDER_CONFIG&&ORDER_CONFIG.delivery_terms)?ORDER_CONFIG.delivery_terms:null;}
+// Les jours de livraison et le delai viennent de delivery-terms du magasin connecte. Le delivery_terms porte par
+// order-config est celui d'un autre magasin : il n'est pas lu, faute de quoi le calendrier proposerait les mauvais jours.
+function getDeliveryTerms(){return DELIVERY_TERMS||null;}
 function getAllowedIsoWeekdays(){
     var t=getDeliveryTerms();
     if(!t||!t.delivery_days||!t.delivery_days.length)return null;
@@ -1105,11 +1110,24 @@ function calcTotals(){
     });
     return{st1:st1,st2:st2,qty:qty,refs:refs};
 }
+function tierFee(t){
+    var f=(t.fee_amount!==undefined&&t.fee_amount!==null)?t.fee_amount:t.freight_cost;
+    f=parseFloat(f);
+    return isNaN(f)?0:f;
+}
+// Les paliers de TF Buddy portent fee_amount et se rangent par tier_order. Le palier se prend borne basse incluse et
+// borne haute exclue ; au-dessus du dernier palier, ou si aucun ne correspond, il n'y a pas de frais. freight_cost n'est
+// lu que pour d'anciennes reponses : l'API ne l'envoie plus, et le lire seul mettait les frais a zero partout.
 function getFreight(sub){
     if(!ORDER_CONFIG||!ORDER_CONFIG.tiers||!ORDER_CONFIG.tiers.length)return 0;
-    for(var i=0;i<ORDER_CONFIG.tiers.length;i++){
-        var t=ORDER_CONFIG.tiers[i];
-        if(sub<(t.max_order_value||Infinity))return t.freight_cost||0;
+    var tiers=ORDER_CONFIG.tiers.slice().sort(function(a,b){
+        return (parseFloat(a.tier_order)||0)-(parseFloat(b.tier_order)||0)||(parseFloat(a.min_order_value)||0)-(parseFloat(b.min_order_value)||0);
+    });
+    for(var i=0;i<tiers.length;i++){
+        var t=tiers[i];
+        var min=parseFloat(t.min_order_value)||0;
+        var max=(t.max_order_value===null||t.max_order_value===undefined||t.max_order_value==='')?null:parseFloat(t.max_order_value);
+        if(sub>=min&&(max===null||isNaN(max)||sub<max))return tierFee(t);
     }
     return 0;
 }
@@ -1293,6 +1311,21 @@ function submitOrder(){
         });
     });
     if(!items.length){showSnack(false,TRANS.no_items);return;}
+    // Le minimum du fournisseur porte sur le total net des colis, avant le transport, et separement pour chaque livraison.
+    // Sans ce controle la commande partait sous le minimum et etait refusee plus loin, sans rien dire au magasin.
+    var minCmd=0;
+    if(ORDER_CONFIG){
+        var mv=(ORDER_CONFIG.min_order_value!==undefined&&ORDER_CONFIG.min_order_value!==null)?ORDER_CONFIG.min_order_value:ORDER_CONFIG.minimum_order_value;
+        minCmd=parseFloat(mv)||0;
+    }
+    if(minCmd>0){
+        var tt=calcTotals(),dev=(ORDER_CONFIG&&ORDER_CONFIG.currency_code)||'EUR';
+        var court=function(nom,val){return TRANS.order_minimum_not_met+' \u2014 '+nom+' : '+fN(val,2)+' / '+fN(minCmd,2)+' '+dev;};
+        if(isSplit){
+            if(tt.st1<minCmd){showSnack(false,court(TRANS.delivery_1,tt.st1));return;}
+            if(tt.st2<minCmd){showSnack(false,court(TRANS.delivery_2,tt.st2));return;}
+        } else if(tt.st1<minCmd){showSnack(false,court(TRANS.total_order,tt.st1));return;}
+    }
     var payload={
         delivery_mode:delivMode,
         delivery_date:d1,

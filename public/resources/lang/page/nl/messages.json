@@ -19,6 +19,7 @@
   "template_failed": "De e-mailsjabloon kon niet worden geladen.",
   "attachments_again": "Voeg de bijlagen opnieuw toe voor u opnieuw verzendt.",
   "supplier_config_failed": "De bestelinstellingen van de leverancier konden niet worden geladen.",
+  "delivery_terms_failed": "De leverdagen van de leverancier konden niet worden geladen.",
   "rating_required": "Kies een score.",
   "rating_range": "De score moet tussen 1 en 5 liggen.",
   "nothing_to_save": "Geen wijzigingen om op te slaan.",

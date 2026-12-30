@@ -19,6 +19,7 @@
   "template_failed": "Non è stato possibile caricare il modello di e-mail.",
   "attachments_again": "Aggiungi di nuovo gli allegati prima di inviare.",
   "supplier_config_failed": "Non è stato possibile caricare le impostazioni d’ordine del fornitore.",
+  "delivery_terms_failed": "Non è stato possibile caricare i giorni di consegna del fornitore.",
   "rating_required": "Scegli una valutazione.",
   "rating_range": "La valutazione deve essere compresa tra 1 e 5.",
   "nothing_to_save": "Nessuna modifica da salvare.",

@@ -19,6 +19,7 @@
   "template_failed": "The email template could not be loaded.",
   "attachments_again": "Add the attachments again before sending.",
   "supplier_config_failed": "The supplier’s order settings could not be loaded.",
+  "delivery_terms_failed": "The supplier’s delivery days could not be loaded.",
   "rating_required": "Choose a rating.",
   "rating_range": "The rating must be between 1 and 5.",
   "nothing_to_save": "No changes to save.",
