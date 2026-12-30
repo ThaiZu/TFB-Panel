@@ -271,6 +271,7 @@
     .pidx-table .num { text-align: right; font-variant-numeric: tabular-nums; }
     .pidx-table tr.pidx-cat td { background: var(--fb-soft); font-size: .78rem; color: var(--fb-muted); }
     .pidx-table tr.pidx-off td:not(.pidx-check) { opacity: .4; }
+    .pidx-table tr.pidx-detail td { opacity: 1; }
     .pidx-name { overflow-wrap: anywhere; }
     .pidx-old { color: var(--fb-muted); text-decoration: line-through; }
     .pidx-new { width: 96px; height: 32px; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; display: inline-block; }
@@ -293,6 +294,19 @@
     .pidx-table .form-check-input { border-radius: 4px; border-color: #b9b0a4; }
     .pidx-table .form-check-input:checked { background-color: var(--fb-primary); border-color: var(--fb-primary); }
     .pidx-table .form-check-input:focus { border-color: var(--fb-primary); box-shadow: none; }
+    .pidx-pos { background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer; }
+    .pidx-pos[aria-expanded="true"] .pidx-pos-icon { transform: rotate(180deg); }
+    .pidx-pos-icon { display: inline-block; font-size: .6rem; margin-left: 5px; transition: transform .15s; }
+    .pidx-pos:focus-visible { outline: 2px solid var(--fb-primary); outline-offset: 2px; border-radius: 4px; }
+    .pidx-detail > td { background: var(--fb-soft); }
+    .pidx-list { max-width: 620px; margin: 2px 0 4px; }
+    .pidx-list > div { display: grid; grid-template-columns: minmax(0, 1fr) auto 76px 78px; gap: 0 16px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid rgba(34, 34, 34, .06); font-size: .8rem; }
+    .pidx-list > div:last-child { border-bottom: 0; }
+    .pidx-list .pidx-list-name { min-width: 0; overflow-wrap: anywhere; }
+    .pidx-list .pidx-list-price { text-align: right; }
+    .pidx-list .pidx-list-date { color: var(--fb-muted); font-size: .7rem; white-space: nowrap; }
+    .pidx-list .pidx-list-price { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .pidx-list .pidx-list-gap { font-variant-numeric: tabular-nums; white-space: nowrap; min-width: 62px; text-align: right; }
     .pidx-empty { padding: 28px 20px; text-align: center; color: var(--fb-muted); }
     @media (max-width: 991px) {
         .pidx-cfg { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -593,6 +607,7 @@
                             data-category-coefficient="{{ categoryCoefficient }}"
                             data-comp-min="{{ cp is not null ? cp.min : '' }}" data-comp-max="{{ cp is not null ? cp.max : '' }}"
                             data-comp-median="{{ cp is not null and cp.median is not null ? cp.median : '' }}" data-comp-count="{{ cp is not null ? cp.count : 0 }}"
+                            data-comp-list="{{ cp is not null ? cp.competitors|slice(0, 20)|json_encode|e('html_attr') : '' }}"
                             data-period-ids="{% for period in product.availabilityPeriods %}{{ period.id }}{% if not loop.last %},{% endif %}{% endfor %}">
                             {# Nazwa #}
                             <td>{{ product.name }}</td>
@@ -1670,6 +1685,8 @@ function pidxCollect() {
             marketMin:   pidxFloat(row.dataset.compMin),
             marketMax:   pidxFloat(row.dataset.compMax),
             marketMedian: pidxFloat(row.dataset.compMedian),
+            competitors: pidxParseList(row.dataset.compList),
+            expanded:    false,
             selected:    true,
             manual:      null,
             next:        price,
@@ -1677,6 +1694,40 @@ function pidxCollect() {
         });
     });
     return items;
+}
+
+
+function pidxDate(value) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? String(value).slice(0, 10) : parsed.toLocaleDateString(pidxLocale());
+}
+
+/* Lista konkurentów wiersza: [{name, price, lastSeen}]. */
+function pidxParseList(raw) {
+    if (!raw) return [];
+    try {
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed
+            .map(entry => ({name: entry.name || '', price: pidxFloat(entry.price), seen: entry.lastSeen || ''}))
+            .filter(entry => entry.price !== null)
+            .sort((first, second) => first.price - second.price);
+    } catch (error) {
+        return [];
+    }
+}
+
+function pidxListRow(item) {
+    const lines = item.competitors.map(function (entry) {
+        const gap = entry.price - item.next;
+        const gapCss = gap > 0.004 ? 'pidx-up' : gap < -0.004 ? 'pidx-down' : 'pidx-flat';
+        const gapText = Math.abs(gap) < 0.005 ? '=' : (gap > 0 ? '+' : '−') + pidxMoney(Math.abs(gap));
+        const seen = '<span class="pidx-list-date">' + (entry.seen ? pidxDate(entry.seen) : '') + '</span>';
+        return '<div><span class="pidx-list-name">' + entry.name + '</span>' + seen
+            + '<span class="pidx-list-price">' + pidxMoney(entry.price) + '</span>'
+            + '<span class="pidx-list-gap ' + gapCss + '">' + gapText + '</span></div>';
+    }).join('');
+    return '<tr class="pidx-detail"><td></td><td colspan="8"><div class="pidx-list">' + lines + '</div></td></tr>';
 }
 
 function pidxScopeItems() {
@@ -1776,9 +1827,14 @@ function pidxRender() {
             + '<td class="num">' + marginCell + '</td>'
             + '<td class="num">' + coefficientCell + '</td>'
             + '<td>' + pidxGauge(item, position) + '</td>'
-            + '<td><span class="' + position.css + '">' + position.label + '</span>'
+            + '<td>' + (item.competitors.length > 0
+                ? '<button type="button" class="pidx-pos ' + position.css + '" data-pidx-detail="' + item.key + '"'
+                  + ' aria-expanded="' + (item.expanded ? 'true' : 'false') + '">' + position.label
+                  + '<span class="pidx-pos-icon" aria-hidden="true">&#9660;</span></button>'
+                : '<span class="' + position.css + '">' + position.label + '</span>')
             + (item.capped ? '<span class="pidx-flat"> · ' + item.capped + '</span>' : '') + '</td>'
-            + '</tr>';
+            + '</tr>'
+            + (item.expanded && item.competitors.length > 0 ? pidxListRow(item) : '');
 
         if (!item.selected) return;
         selected += 1;
@@ -1900,6 +1956,12 @@ document.addEventListener('DOMContentLoaded', function () {
             field.value = (Math.round(Math.max(0, next) * 10) / 10).toString();
             pidxItems.forEach(item => { item.manual = null; });
             pidxRender();
+            return;
+        }
+        const detail = event.target.closest('[data-pidx-detail]');
+        if (detail) {
+            const entry = pidxItems.find(candidate => candidate.key === detail.dataset.pidxDetail);
+            if (entry) { entry.expanded = !entry.expanded; pidxRender(); }
             return;
         }
         const toggle = event.target.closest('[data-pidx-toggle]');
