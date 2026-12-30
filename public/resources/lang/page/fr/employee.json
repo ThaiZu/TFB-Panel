@@ -191,5 +191,11 @@
   "em_sort_wage_asc": "Taux ↑",
   "em_results": "Résultats :",
   "em_wage_col": "Taux (€/h)",
-  "em_none": "Aucun employé ne correspond aux critères"
+  "em_none": "Aucun employé ne correspond aux critères",
+  "group_by": "Grouper par",
+  "group_workstation": "Poste",
+  "group_section": "Section",
+  "group_counter": "Comptoir",
+  "group_no_workstation": "Sans poste",
+  "group_sections_unavailable": "Les sections ne se chargent pas. La liste reste par poste."
 }

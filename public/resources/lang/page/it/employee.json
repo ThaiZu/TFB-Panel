@@ -191,5 +191,11 @@
   "em_sort_wage_asc": "Tariffa ↑",
   "em_results": "Risultati:",
   "em_wage_col": "Tariffa (€/h)",
-  "em_none": "Nessun dipendente corrisponde ai criteri"
+  "em_none": "Nessun dipendente corrisponde ai criteri",
+  "group_by": "Raggruppa per",
+  "group_workstation": "Postazione",
+  "group_section": "Sezione",
+  "group_counter": "Banco",
+  "group_no_workstation": "Senza postazione",
+  "group_sections_unavailable": "Impossibile caricare le sezioni. L’elenco resta per postazione."
 }

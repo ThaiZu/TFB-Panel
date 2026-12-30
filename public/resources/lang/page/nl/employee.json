@@ -191,5 +191,11 @@
   "em_sort_wage_asc": "Tarief ↑",
   "em_results": "Resultaten:",
   "em_wage_col": "Tarief (€/u)",
-  "em_none": "Geen medewerkers voldoen aan de criteria"
+  "em_none": "Geen medewerkers voldoen aan de criteria",
+  "group_by": "Groeperen per",
+  "group_workstation": "Werkstation",
+  "group_section": "Afdeling",
+  "group_counter": "Toonbank",
+  "group_no_workstation": "Zonder werkstation",
+  "group_sections_unavailable": "De afdelingen kunnen niet worden geladen. De lijst blijft per werkstation."
 }

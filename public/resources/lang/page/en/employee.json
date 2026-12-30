@@ -191,5 +191,11 @@
   "em_sort_wage_asc": "Rate ↑",
   "em_results": "Results:",
   "em_wage_col": "Rate (€/h)",
-  "em_none": "No employee matches the criteria"
+  "em_none": "No employee matches the criteria",
+  "group_by": "Group by",
+  "group_workstation": "Workstation",
+  "group_section": "Section",
+  "group_counter": "Counter",
+  "group_no_workstation": "No workstation",
+  "group_sections_unavailable": "The sections cannot be loaded. The list stays grouped by workstation."
 }
