@@ -14,7 +14,7 @@ const product = (nom, categorie, prix, cout, max, more = {}) => ({ id: next++, n
 const PRODUCTS = [
     product('Flip-Flap & Boisson', 'Anti-Gaspi', null, null, 9.9), product('FlipFlap + Dessert', 'Anti-Gaspi', 6.5, 3.99, 9.9), product('Lunch <b>', 'Anti-Gaspi', 6.9, null, 14.9),
     product('Baguette Poivre & Sel', 'B.2.B - Cartons', 39.6, 3.03, 39.6, { coutEtat: 'partiel' }), product('Baguette Tradition', 'B.2.B - Cartons', null, 27.19, null, { caisse: false }),
-    product('Amandes & Cannelles', 'Biscuiterie', 4.9, 1.84, 4.9, { concurrents: { min: 4.5, max: 5.2, n: 1, releves: [{ nom: 'Voisin', prix: 4.5, vu: '2026-12-01' }] } }), product('Damier', 'Biscuiterie', 4.9, 1.51, 4.9), product('Pecan', 'Biscuiterie', 4.9, 2.18, 4.9, { margeAttendue: 60 }), product('Rocher Coco', 'Biscuiterie', 0.9, 0.88, 0.9),
+    product('Amandes & Cannelles', 'Biscuiterie', 4.9, 1.84, 4.9, { concurrents: { min: 4.5, max: 5.2, n: 1, releves: [{ nom: 'Voisin', prix: 4.5, vu: '2026-12-01' }] } }), product('Damier', 'Biscuiterie', 4.9, 1.51, 4.9, { concurrents: { min: 4, max: 5.6, med: 4.7, n: 15, releves: [4, 4.05, 4.1, 4.15, 4.2, 4.25, 4.3, 4.35].map((prix, i) => ({ nom: 'Voisin ' + (i + 1), prix, vu: '2026-12-01' })) } }), product('Pecan', 'Biscuiterie', 4.9, 2.18, 4.9, { margeAttendue: 60 }), product('Rocher Coco', 'Biscuiterie', 0.9, 0.88, 0.9),
     product('Café', 'Boissons', 2.5, 0.45, 2.8), product('Jus d’orange', 'Boissons', 3.5, 1.6, 3.2, { horsMax: 'Le prix en caisse (3,50 €) est au-dessus du maximum du réseau (3,20 €).' }),
     product('Tarte au sucre', 'Tartes', null, null, null, { portions: [{ id: 901, nom: 'Demi', prix: 6.5, max: 9, horsMax: null, aSonPrix: true, pret: true, cout: 3.5, coutEtat: 'complet' }, { id: 902, nom: 'Entière', prix: 12.9, max: 15, horsMax: null, aSonPrix: true, pret: true, cout: 4.1, coutEtat: 'complet' }] }),
     product('Tarte vendue à perte', 'Tartes', 5, 5.4, 12),
@@ -108,6 +108,70 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.evaluate(() => { window.moved = undefined; window.answers.push({ error: 'Une promotion fixe ce prix.' }); }); await field.fill('4,50'); await save.click(); await page.waitForFunction(() => document.body.innerText.includes('Une promotion fixe ce prix.'));
             equal(await field.inputValue(), '4,50', 'After a refusal the price typed is still there');
             await page.evaluate(() => { window.account = false; }); await save.click(); await page.waitForSelector('.pdt-r [data-act=tfb-connecter]'); check(await page.locator('[data-act=prix-confirmer]').count() === 0, 'Without the account of the shop, nothing to confirm');
+
+            // Indexer les prix : la portée, le taux, l'arrondi, le plafond du marché, puis l'écriture une par une.
+            if (width === 1660) {
+                await page.evaluate(() => { window.account = true; });
+                await page.click('[data-act=indexer]'); await page.waitForSelector('.pdt-ix');
+                const scope = v => page.selectOption('[data-champ=ix-cat]', v);
+                const rate = v => page.fill('#ix-taux', v);
+                const line = name => page.locator('.pdt-ix tbody tr', { hasText: name });
+                const newPrice = name => line(name).locator('.pdt-ix-p').inputValue();
+                const said = name => line(name).locator('td').last().innerText().then(t => t.replace(/[▾▴]/g, '').trim());
+                await scope('Boissons'); await rate('3');
+                equal(await newPrice('Café'), '2,60', 'Three per cent, rounded up to ten cents');
+                equal(await newPrice('Jus d’orange'), '3,20', 'The maximum of the network caps it');
+                equal(await said('Jus d’orange'), 'ramené au maximum du réseau', 'And the line says so');
+                await page.selectOption('[data-champ=ix-arr]', 'b50');
+                equal(await newPrice('Café'), '2,50', 'Down to fifty cents');
+                await page.selectOption('[data-champ=ix-arr]', 'h10');
+                await scope('Biscuiterie'); await page.selectOption('[data-champ=ix-plaf]', 'med');
+                equal(await newPrice('Amandes & Cannelles'), '4,50', 'Capped at the median of the competitors');
+                equal(await said('Amandes & Cannelles'), 'ramené à la médiane', 'And the line says so');
+                // Le plafond prend la médiane que le serveur calcule sur tous les relevés, pas celle des huit
+                // moins chers qu'il renvoie : sinon Damier tomberait à 4,18 € au lieu de 4,70 €.
+                equal(await newPrice('Damier'), '4,70', 'The median comes from the server, over every reading');
+                equal(await said('Damier'), 'ramené à la médiane', 'And the line says so');
+                await page.selectOption('[data-champ=ix-plaf]', '');
+                check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 4'), 'The four biscuits');
+                await line('Damier').locator('input[type=checkbox]').uncheck();
+                check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 3'), 'One less once unchecked');
+                await line('Pecan').locator('.pdt-ix-p').fill('6,00');
+                equal(await said('Pecan'), 'prix tapé', 'A price typed by hand wins');
+                // Le résumé donne la hausse, la marge, le coefficient et le compte au-dessus du marché.
+                equal((await text('.pdt-ix-fen .cai-res')).replace(/\u00a0/g, ' '),
+                    '3 prix · hausse moyenne 7,5 % · marge moyenne 40,0 % → 42,8 % · coefficient moyen 1,98 → 2,14 · au-dessus du marché 0',
+                    'The summary adds the coefficient and the count above the market');
+                // La position ouvre les relevés du produit, du moins cher au plus cher, avec l'écart au nouveau prix.
+                await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click();
+                equal((await text('.pdt-ix-l')).replace(/\u00a0/g, ' '), 'Voisin vu le 01/12 4,50 € −0,40 €', 'The competitors, with the gap to the new price');
+                await shot('index');
+                await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click(); check(await page.locator('.pdt-ix-l').count() === 0, 'And it closes');
+
+                // L'écriture : l'aperçu du serveur, puis le prix, article par article.
+                await posts();
+                await scope('Boissons'); await rate('3'); await page.click('[data-act=ix-ecrire]');
+                await page.waitForFunction(() => document.body.innerText.includes('2 prix écrits'));
+                equal(await posts(), [['prix', { id: 10, prix: '2,60', apercu: 1 }], ['prix', { id: 10, prix: '2,60' }],
+                    ['prix', { id: 11, prix: '3,20', apercu: 1 }], ['prix', { id: 11, prix: '3,20' }]], 'Each price checked, then written');
+
+                // Une marge négative n'est pas écrite en masse : elle se confirme une par une.
+                await posts(); await scope('Tartes'); await rate('-5');
+                await page.click('[data-act=ix-ecrire]');
+                await page.waitForFunction(() => document.body.innerText.includes('à reprendre à la main'));
+                equal(await said('Tarte vendue à perte'), 'marge négative, à confirmer une par une', 'The loss is left alone');
+                equal((await posts()).filter(x => x[1].id === 13 && !x[1].apercu).length, 0, 'And never written');
+                equal(await said('Demi'), 'écrit 7,20 €', 'The portions are written');
+                await page.click('.pdt-ix-fen [data-act=fermer]'); check(await page.locator('.pdt-ix').count() === 0, 'The window closes');
+                await page.evaluate(() => { window.account = false; });
+            }
+
+            // La fenêtre à toutes les largeurs : elle tient dans l'écran, et c'est le tableau qui défile.
+            await page.click('[data-act=indexer]'); await page.waitForSelector('.pdt-ix');
+            equal(await page.locator('.pdt-ix-fen .confirm__box').evaluate((n, w) => [n.getBoundingClientRect().right <= w + 1, n.scrollWidth <= n.clientWidth + 1], width),
+                [true, true], 'The window fits across');
+            check(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1), 'And the page does not spill sideways');
+            await shot('index-fen'); await page.keyboard.press('Escape'); check(await page.locator('.pdt-ix').count() === 0, 'Escape closes it');
 
             // The list keeps its place.
             for (const part of ['.pdt-cs', '.pdt-ls']) {
