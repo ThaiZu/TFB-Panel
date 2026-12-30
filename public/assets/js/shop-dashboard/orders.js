@@ -12,6 +12,7 @@
   const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
   const long = s => { const d = dt(s); const j = JOURS[d.getDay()]; return j[0].toUpperCase() + j.slice(1) + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear(); };
   const court = s => { const d = dt(s); return JOURS[d.getDay()].slice(0, 3) + '. ' + String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0'); };
+  const filJour = s => { const d = dt(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()]; };
   const duree = m => m >= 60 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : m + ' min';
   const AUJ = () => { try { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Brussels' }); } catch (e) { return ymd(new Date()); } };
   const SVG = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -435,6 +436,24 @@
   const sous = (t, cls) => t ? `<span class="sub${cls ? ' ' + cls : ''}">${t}</span>` : '';
   /** Les commandes que les flèches parcourent : celles de la liste affichée ; la journée, si un filtre cache celle-ci. */
   function voisines() { const L = st.vue === 'liste' ? filtrees() : st.D.commandes; return L.some(c => c.id === st.mo.id) ? L : st.D.commandes; }
+  /** Le fil de la commande : une ligne par étape, l'heure, ce qui s'est passé, qui l'a fait. Une étape que TF Buddy
+   *  n'horodate pas porte « — » à la place de l'heure, et une étape dont il ne nomme pas l'employé « — » à la place du
+   *  nom : le fil ne devine ni l'un ni l'autre. Rien à dire, pas de section. */
+  function fil(d) {
+    const F = (d && d.fil) || [];
+    if (!F.length) { return ''; }
+    let jour = '';
+    const lignes = F.map(p => {
+      const j = p.quand ? p.quand.slice(0, 10) : '';
+      const tete = j && j !== jour ? `<div class="pco-fil-j">${esc(filJour(j))}</div>` : '';
+      jour = j || jour;
+      return `${tete}<div class="pco-fil-p"><span class="pco-fil-m" aria-hidden="true"></span>
+        <span class="pco-fil-h${p.quand ? '' : ' pco-tiret'}">${p.quand ? esc(p.quand.slice(11, 16)) : '—'}</span>
+        <span class="pco-fil-q">${esc(p.quoi)}${sous(esc(p.note))}</span>
+        <span class="pco-fil-par${p.par ? '' : ' pco-tiret'}">${p.par ? esc(p.par) : '—'}</span></div>`;
+    }).join('');
+    return `<section class="pco-fil"><h4>Fil</h4><div class="pco-fil-l">${lignes}</div></section>`;
+  }
   function articles(d, c) {
     const T = d.totaux || {}, taux = [...new Set(d.lignes.map(l => l.tva))];
     const tva = T.tva != null ? T.tva : d.lignes.length && d.lignes.every(l => l.tvaMontant != null) ? d.lignes.reduce((a, l) => a + l.tvaMontant, 0) : null;
@@ -487,6 +506,7 @@
           <div class="pcl-e-pas">${pas(-1, 'pco-prec', 'Commande précédente', ICO.g)}${pas(1, 'pco-suiv', 'Commande suivante', ICO.d)}<button type="button" id="pco-x" class="btn btn--sm btn--icon" data-act="fermer" aria-label="Fermer">${SVG(ICO.x)}</button></div></div>
         <div class="pcl-tir-corps">
           <div class="pcl-tuiles">${tuile(livrer ? 'Livraison' : 'Retrait', heure(c))}${tuile('État', etat)}${tuile('Paiement', esc(c.paiement.lib))}${tuile('Montant', fE(c.montant))}</div>
+          ${fil(d)}
           ${note ? `<div class="pco-tir-note">${esc(note)}</div>` : ''}
           ${d ? articles(d, c) : err ? `<div class="pco-tir-err"><span>${esc(err)}</span><button type="button" class="btn btn--sm" data-act="mo-relire">Relire</button></div>` : '<p class="pco-aide" role="status">Lecture des articles…</p>'}
           <div class="pcl-tir-2 pco-tir-2"><section class="pco-coord"><h4>Client</h4>${d ? coordonnees(d, c) : `<div class="pco-compte">${err ? 'Coordonnées non lues' : 'Lecture…'}</div>`}</section>

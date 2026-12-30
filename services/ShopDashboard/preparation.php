@@ -66,6 +66,49 @@ function prpAdresse($a): ?string
     return $t !== '' ? $t : null;
 }
 
+/**
+ * Le fil d'une commande : ce qui lui est arrivé, dans l'ordre, et par qui. Une étape que TF Buddy n'horodate pas n'y
+ * figure pas, sauf celle où la commande se trouve, qui ferme le fil sans heure. TF Buddy ne nomme l'employé que pour la
+ * prise et la remise (`accepting_employee_display_name`, `issuing_employee_display_name`) : ailleurs le fil dit « — »
+ * plutôt que d'inventer un nom. Le jour où il enverra l'heure de la mise en production et l'employé de chaque passage,
+ * les lignes se rempliront d'elles-mêmes, sans rien changer ici.
+ * → [['quand' => « AAAA-MM-JJ HH:MM » | null, 'quoi', 'par' => nom | null, 'note' => texte | null], …].
+ */
+function prpFil(array $o, array $d, string $canal, string $etat, bool $livree): array
+{
+    $nom = static fn ($v): ?string => pclTexte($v) ?: null;
+    $F = [];
+    $prise = prpRetrait($o['accepting_timestamp'] ?? null) ?? prpRetrait($d['created_at'] ?? null);
+    if ($prise !== null) {
+        $F[] = ['quand' => $prise, 'quoi' => $canal === 'webshop' ? 'Commande reçue du webshop' : 'Prise au comptoir',
+            // Une commande du web porte le compte par défaut du magasin : personne ne l'a prise.
+            'par' => $canal === 'webshop' ? null : $nom($o['accepting_employee_display_name'] ?? null), 'note' => null];
+    }
+    foreach (['production_started_at', 'in_production_timestamp', 'production_timestamp'] as $cle) {
+        if (($t = prpRetrait($o[$cle] ?? null)) !== null) {
+            $F[] = ['quand' => $t, 'quoi' => 'Mise en production', 'par' => $nom($o['production_employee_display_name'] ?? null), 'note' => null];
+            break;
+        }
+    }
+    if (($t = prpRetrait($o['completion_timestamp'] ?? null)) !== null) {
+        $F[] = ['quand' => $t, 'quoi' => 'Prête', 'par' => $nom($o['completion_employee_display_name'] ?? null), 'note' => null];
+    }
+    if (($t = prpRetrait($o['issuing_timestamp'] ?? null)) !== null) {
+        $F[] = ['quand' => $t, 'quoi' => $livree ? 'Livrée' : 'Remise', 'par' => $nom($o['issuing_employee_display_name'] ?? null), 'note' => null];
+    }
+    usort($F, static fn ($a, $b) => $a['quand'] <=> $b['quand']);
+    if (($o['non_collection_id_reason'] ?? null) !== null) {
+        $F[] = ['quand' => null, 'quoi' => 'Pas retirée', 'par' => null, 'note' => $nom($o['non_collection_comment'] ?? null)];
+    }
+    // La commande en est là, et personne ne l'a horodaté (une remise déduite de l'encaissement, une production que TF
+    // Buddy ne date pas) : le fil se ferme sur son état, sans heure.
+    $ici = ['production' => 'En production', 'prete' => 'Prête', 'remise' => $livree ? 'Livrée' : 'Remise', 'nonretiree' => 'Pas retirée'][$etat] ?? null;
+    if ($ici !== null && !in_array($ici, array_column($F, 'quoi'), true)) {
+        $F[] = ['quand' => null, 'quoi' => $ici, 'par' => null, 'note' => null];
+    }
+    return $F;
+}
+
 /** Une commande de TF Buddy, mise en forme ; null si elle n'est pas de ce magasin. `$now` : « AAAA-MM-JJ HH:MM ». */
 function prpCommande(array $o, int $shop, ?string $now = null): ?array
 {
@@ -101,6 +144,7 @@ function prpCommande(array $o, int $shop, ?string $now = null): ?array
         'paiement' => PRP_PAIEMENTS[$methode] ?? null, 'attente' => $attente, 'payee' => $ticket !== null, 'ticket' => $ticket,
         'facture' => (int) ($d['invoice']['id'] ?? 0) ?: null, 'bon' => pclTexte($d['po_number'] ?? $o['po_hash'] ?? '') ?: null,
         'commentaire' => pclTexte($o['comment'] ?? '') ?: null, 'cree' => prpRetrait($d['created_at'] ?? null),
+        'fil' => prpFil($o, $d, $canal, $E['etat'], $mode === 'delivery'),
         'contact' => ['email' => pclTexte($cu['email'] ?? '') ?: null, 'tel' => pclTexte($cu['phone'] ?? '') ?: null, 'adresse' => prpAdresse($cu['address'] ?? null)],
         'payeurContact' => $payeur !== null ? ['email' => pclTexte($py['email'] ?? '') ?: null, 'adresse' => prpAdresse($py['address'] ?? null)] : null,
         'source' => ['standard' => 'commande ordinaire', 'office_catalog' => 'catalogue du bureau', 'office_offer' => 'offre du bureau'][pclTexte($ctx['mode'] ?? '')] ?? null,
