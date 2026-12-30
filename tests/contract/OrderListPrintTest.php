@@ -101,6 +101,21 @@ foreach (['fr', 'nl', 'en', 'it', 'pl'] as $lang) {
     }
 }
 
+// Composition text is per ordered line. The paper already carries the outer tray count.
+$tray = static fn(int $count, int $club): array => $line(10, 'Plateau', (string)$count, [
+    'configuration_text'=>"$count × ($club × Club, " . (20-$club) . " × Thon)", 'note'=>'Sans sel',
+    'composition_snapshot'=>[['id_product'=>55,'name'=>'Club','quantity'=>$club],['id_product'=>56,'name'=>'Thon','quantity'=>20-$club]],
+]);
+$api->responses['orders']['data'] = [$order(9, '2026-09-07 10:00:00', [], [$tray(2, 12), $tray(1, 10), $tray(1, 12)], ['is_webshop'=>true])];
+$client = $lists->days('clients', 7, '2026-09-07', '2026-09-07', $all, 'orders')[0]['orders'][0];
+$check($client['products'][0]['label'] === 'Plateau · 12 × Club, 8 × Thon' && $client['products'][0]['note'] === 'Sans sel', 'One composition per tray, independent note');
+foreach (['products', 'production'] as $kind) {
+    $day = $lists->days($kind, 7, '2026-09-07', '2026-09-07', $all, 'orders')[0];
+    $lines = ($kind === 'products' ? $day : $day['areas'][0])['categories'][0]['lines'];
+    $totals = array_column($lines, 'total', 'label');
+    $check(count($lines) === 2 && $totals['Plateau · 12 × Club, 8 × Thon'] === '3' && $totals['Plateau · 10 × Club, 10 × Thon'] === '1', "$kind: group only equal compositions");
+}
+
 $api->responses['orders'] = ['success' => false, 'code' => 404, 'data' => ['description' => 'NO_ORDERS_FOUND']];
 $check($lists->days('clients', 7, '2026-09-07', '2026-09-07', $all, 'orders') === [], 'No order is not an error');
 foreach ([[0, 502], [500, 502], [403, 403], [404, 502]] as [$code, $expected]) {

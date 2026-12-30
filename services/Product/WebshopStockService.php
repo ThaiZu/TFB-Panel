@@ -50,16 +50,15 @@ class WebshopStockService
             if ($id <= 0) continue;
             $own = is_array($row['shop'] ?? null) ? $row['shop'] : [];
             $network = is_array($row['network'] ?? null) ? $row['network'] : [];
-            $mandatory = $this->yes($row['is_mandatory_assortment'] ?? false);
-            $sold = $mandatory || $this->yes($own['webshop_active'] ?? true);
+            // Mandatory products can also be taken offline after confirmation in the shop settings.
+            if (!$this->yes($network['webshop_active'] ?? true) || !$this->yes($own['webshop_active'] ?? true)) continue;
             $channels = [];
             foreach (self::CHANNELS as $channel => $key) {
-                $channels[$channel] = $sold
-                    && $this->yes($network[$key] ?? true)
+                $channels[$channel] = $this->yes($network[$key] ?? true)
                     && $this->yes($own[$key] ?? true);
             }
+            if (!in_array(true, $channels, true)) continue;
             $online[$id] = [
-                'sold' => $sold,
                 'channels' => $channels,
                 'category' => (string) ($row['category']['name'] ?? $row['category'] ?? ''),
             ];
@@ -70,7 +69,7 @@ class WebshopStockService
             $id = (int) ($product['id_product'] ?? $product['id'] ?? 0);
             if ($id <= 0) continue;
             $offer = $online[$id] ?? null;
-            if ($online !== [] && ($offer === null || !$offer['sold'])) continue;
+            if ($catalogue !== null && $offer === null) continue;
 
             $tracked = !empty($product['inventory_initialized_at']);
             $stock = (float) ($product['in_stock'] ?? 0);

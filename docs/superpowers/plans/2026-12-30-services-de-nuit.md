@@ -64,7 +64,7 @@ Expected: FAIL — `eqpServices()` jette aujourd'hui les services 1 et 3.
 
 - [ ] **Step 3 : Implémenter**
 
-Dans `common.php`, ajouter `const EQP_NUIT_MAX = 720;` avec une ligne de commentaire : la nuit la plus longue qu'un service peut couvrir. Dans `attendance.php`, remplacer `const PTG_NUIT_MAX = 720;` par `const PTG_NUIT_MAX = EQP_NUIT_MAX;` sans toucher à ses usages. Dans `team.php`, `eqpServices()` reprend la règle de `ptgServices()` (`attendance.php:72`) : rejeter `$de >= 1440` ou `$a === $de`, poser `$fin = $a > $de ? $a : $a + 1440`, rejeter `$fin - $de > EQP_NUIT_MAX`, et rendre `'a' => l'heure d'horloge de $fin`, `'lendemain' => $fin > 1440`, `'fin' => $fin`. Trier sur `$de` numérique, pas sur la chaîne.
+Dans `common.php`, ajouter `const EQP_NUIT_MAX = 720;` avec une ligne de commentaire : la nuit la plus longue qu'un service peut couvrir. Dans `attendance.php`, conserver la limite indépendante de 960 minutes réellement écoulées pour les pointages. Dans `team.php`, `eqpServices()` reprend la règle de `ptgServices()` (`attendance.php:72`) : rejeter `$de >= 1440` ou `$a === $de`, poser `$fin = $a > $de ? $a : $a + 1440`, rejeter `$fin - $de > EQP_NUIT_MAX`, et rendre `'a' => l'heure d'horloge de $fin`, `'lendemain' => $fin > 1440`, `'fin' => $fin`. Trier sur `$de` numérique, pas sur la chaîne.
 
 - [ ] **Step 4 : Lancer le test, vérifier qu'il passe**
 

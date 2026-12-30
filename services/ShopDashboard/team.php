@@ -299,8 +299,8 @@ function eqpMinutes(string $h): ?int
 
 /**
  * Les services d'une réponse du planning, pour un magasin et une date : [{id, employe, de, a, lendemain, fin}].
- * Un service appartient au jour où il commence ; sa fin peut passer minuit, de EQP_NUIT_MAX au plus (la règle du
- * pointage, ptgServices()). `de` et `a` sont des heures d'horloge, `fin` compte les minutes depuis le début du jour.
+ * Un service appartient au jour où il commence ; sa fin peut passer minuit, pour une durée totale
+ * de EQP_NUIT_MAX minutes au plus. `de` et `a` sont des heures d'horloge, `fin` compte les minutes depuis le début du jour.
  */
 function eqpServices(mixed $rep, int $shop, string $date): array
 {

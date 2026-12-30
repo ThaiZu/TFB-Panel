@@ -107,7 +107,22 @@ foreach (['x', '2026-02-31', ['a'], '2019-01-01'] as $bad) $check(isset($read(['
 $check(ptgHeures(['date' => '2026-07-01', 'de' => '06:00', 'a' => '13:00'], $zone) === ['clocked_in_at' => '2026-07-01T04:00:00Z', 'clocked_out_at' => '2026-07-01T11:00:00Z'], 'Summer time');
 $check(ptgHeures(['date' => '2026-12-01', 'de' => '22:00', 'a' => '06:00'], $zone) === ['clocked_in_at' => '2026-12-01T21:00:00Z', 'clocked_out_at' => '2026-12-02T05:00:00Z'], 'A night typed');
 $check(ptgHeures(['date' => '2026-10-25', 'de' => '02:30', 'a' => '10:00'], $zone, ['clocked_in_at' => '2026-10-25T00:30:00Z', 'clocked_out_at' => null])['clocked_in_at'] === '2026-10-25T00:30:00Z', 'An hour left as it was keeps its instant');
-foreach ([['14:00', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");
+$check(is_array(ptgHeures(['date' => '2026-12-01', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Sixteen hours crossing midnight');
+$check(is_string(ptgHeures(['date' => '2026-03-29', 'de' => '02:30', 'a' => '06:00'], $zone)), 'Missing spring hour');
+$check(is_string(ptgHeures(['date' => '2026-10-24', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Seventeen actual hours');
+$check(is_array(ptgHeures(['date' => '2026-03-28', 'de' => '13:00', 'a' => '06:00'], $zone)), 'Sixteen real hours in spring');
+$fold = ['date' => '2026-10-25', 'de' => '02:50', 'a' => '02:15'];
+$expectedFold = ['clocked_in_at' => '2026-10-25T00:50:00Z', 'clocked_out_at' => '2026-10-25T01:15:00Z'];
+$check(ptgHeures($fold, $zone) === $expectedFold, 'The same night has two local hours numbered 02');
+$check(ptgHeures(['de' => '02:45'] + $fold, $zone, $expectedFold)['clocked_in_at'] === '2026-10-25T00:45:00Z', 'Keep the earlier occurrence on minute correction');
+$check(ptgHeures(['occurrence_a' => '1', 'de' => '01:45'] + $fold, $zone)['clocked_out_at'] === '2026-10-25T00:15:00Z', 'First passage');
+$check(ptgHeures(['occurrence_a' => '2', 'de' => '01:45'] + $fold, $zone)['clocked_out_at'] === '2026-10-25T01:15:00Z', 'Second passage');
+$check(is_string(ptgHeures(['occurrence_de' => '2'] + $fold, $zone)), 'Cannot go back in real time');
+$check(is_string(ptgHeures(['occurrence_de' => '2', 'de' => '01:20'] + $fold, $zone)), 'No invented passage for ordinary hours');
+$check(ptgHeures(['occurrence_de' => '1'] + $fold, $zone, ['clocked_in_at' => '2026-10-25T00:50:41Z'])['clocked_in_at'] === '2026-10-25T00:50:41Z', 'Preserve seconds on the same passage');
+$after = $view(['2026-12-18'], $answer(['2026-12-18'], [$session(1, 1, '2026-12-18T05:00:59Z', '2026-12-18T09:00:00Z')]), ['2026-12-18' => [$plan(1, '06:00', '10:00'), $plan(1, '16:00', '20:00')]], '2026-12-19T12:00:00Z')['jours'][0];
+$check($after['validable'] && $after['aCorriger'] === 0 && $after['pointe'] === 239, 'One person worked only the first shift, with actual whole minutes');
+foreach ([['13:59', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");
 $check(is_string(ptgHeures(['date' => date('Y-m-d', strtotime('+2 days')), 'de' => '08:00', 'a' => '09:00'], $zone)), 'Not an hour to come');
 
 // 4. The writes.
@@ -133,10 +148,21 @@ $no = $write('PATCH', '', $fix, [409, ['error' => 'attendance_overlap']]); $chec
 $no = $write('PATCH', '', $fix, [0, null]); $check(($no['incertain'] ?? false) === true, 'No answer: uncertain');
 foreach ([500, 502, 504] as $code) $check(($write('PATCH', '', $fix, [$code, null])['incertain'] ?? false) === true, "Cut on the way ($code): uncertain");
 $no = $write('PATCH', '', $fix, [503, ['error' => 'migration_missing']]); $check(empty($no['incertain']), 'A refusal with words is a refusal');
+$no = $write('POST', '/absence', ['employe' => 5, 'date' => $D, 'operation' => $op], [422, ['error' => 'employee_not_in_shop']]);
+$check($no['relire'] && str_contains($no['error'], 'planning'), 'A changed schedule needs a fresh read');
 $no = $write('POST', '/absence', ['employe' => 5, 'date' => $D, 'operation' => $op], [404, null]); $check(($no['motif'] ?? '') === 'absent', 'The route is not there yet');
 $no = $write('PATCH', '', $fix, [401, ['error' => 'unauthorized']]); $check(($no['magasinExpire'] ?? false) === true, 'Session expired');
 $api->attendance = [502, null]; $check(($write('PATCH', '', $fix)['incertain'] ?? false) === true && $api->writes === [], 'A retry that cannot read first keeps its number');
 $api->attendance = [404, null]; $no = $write('PATCH', '', $fix); $check(isset($no['error']) && $api->writes === [], 'No write without the clockings');
+
+// A later shop move cannot change the wall time in the edit form or the correction sent to the API.
+$api->attendance = [200,$answer([$D],[$session(4,4,$t('07:28'),$t('15:34'),['attendance_timezone'=>'Asia/Tokyo'])])];
+$historic = $read(['du'=>$D]);
+$row = array_column($historic['jours'][0]['lignes'],null,'employe')[4]['pointages'][0];
+$check($row['de']==='16:28' && $row['a']==='00:34' && $row['lendemain'] && $row['fuseau']==='Asia/Tokyo', 'Historical hours');
+$check($row['offsets'][0][1] === 32400 && $historic['fuseau'] === 'UTC', 'Historical form offsets are separate from new entries');
+$write('PATCH', '', ['de'=>'16:29','a'=>'00:34']+$fix);
+$check($api->writes[0][2]['clocked_in_at']===$t('07:29') && $api->writes[0][2]['clocked_out_at']===$t('15:34'), 'Correction uses the saved timezone');
 
 ob_end_clean();
 echo "Team attendance: $checks checks passed\n";

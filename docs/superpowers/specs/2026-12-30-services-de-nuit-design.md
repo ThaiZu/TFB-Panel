@@ -10,7 +10,7 @@ et la journée affichée va de 22:00 (J-1) à 19:00 au lieu de 4h–20h.
 Aujourd'hui c'est impossible. `eqpServices()` jette tout service dont la fin précède le début
 (« un service qui passe minuit sort du cadre du jour ») et `eqpServiceCadre()` le refuse en 422.
 Le pointage, lui, le fait déjà : `ptgServices()` garde la nuit (`$fin = $a > $de ? $a : $a + 1440`),
-avec un drapeau `lendemain` et un plafond `PTG_NUIT_MAX` de 12 h. TF Buddy stocke et rend donc
+avec un drapeau `lendemain`. TF Buddy stocke et rend donc
 déjà `end_hour < start_hour` : **l'API amont ne bouge pas**.
 
 ## Choix
@@ -22,8 +22,8 @@ déjà `end_hour < start_hour` : **l'API amont ne bouge pas**.
   et ses heures ne sont pas recomptées dans le total du jour. Elle compte en revanche comme
   présence sur les linéaires : le comptoir n'est pas dit vide quand quelqu'un le tient.
 - **Plafond de 12 h pour une nuit seulement.** Une journée qui ne passe pas minuit n'a jamais
-  été bornée et ne l'est pas : un 06:00–19:00 reste au planning. La constante est celle du
-  pointage, `PTG_NUIT_MAX`, remontée au commun sous le nom `EQP_NUIT_MAX`. `DUREES.max` (8 h)
+  été bornée et ne l'est pas : un 06:00–19:00 reste au planning. Le planning utilise `EQP_NUIT_MAX` (12 h).
+  Un pointage peut enregistrer jusqu’à 16 h réellement écoulées (`PTG_NUIT_MAX`). `DUREES.max` (8 h)
   reste le repère métier qui fait rougir une ligne trop longue.
 - **La fenêtre du jour** va de 22:00 (J-1) à 20:00, élargie comme aujourd'hui à l'ouverture et
   aux services du jour : un service de nuit pousse le bord droit jusqu'à sa fin. Le plancher

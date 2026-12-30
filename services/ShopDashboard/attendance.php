@@ -11,8 +11,8 @@ namespace App\User\Services\ShopDashboard;
 
 const PTG_FUSEAU = 'Europe/Brussels';
 const PTG_MOTIFS = ['oubli', 'panne', 'erreur'];
-/** Longest night, for a departure typed for the day after. The planning holds the same bound (common.php). */
-const PTG_NUIT_MAX = EQP_NUIT_MAX;
+/** Actual elapsed time for a clocking, including DST. Planned nights have a separate 12-hour limit. */
+const PTG_NUIT_MAX = 960;
 /** A session still open after this long is a forgotten departure, even before TF Buddy says so. */
 const PTG_OUVERT_MAX = 960;
 
@@ -44,7 +44,7 @@ function ep_pointages(): array
     foreach ($jours as $j) { $chemins['sch' . $j] = '/shops/' . $shop . '/schedule?date=' . $j; }
     $res = eqpGetParallele($chemins);
     $noms = [];
-    foreach (analyseListe($res['emp'] ?? null) as $e) { if (is_array($e) && (int) ($e['id'] ?? 0) > 0) { $noms[(int) $e['id']] = eqpPersonne($e)['nom']; } }
+    foreach (analyseListe($res['emp'] ?? null) as $e) { if (is_array($e) && empty($e['soft_delete']) && (int) ($e['id_shop'] ?? $shop) === $shop && (int) ($e['id'] ?? 0) > 0) { $noms[(int) $e['id']] = eqpPersonne($e)['nom']; } }
     $services = [];
     foreach ($jours as $j) { $services[$j] = is_array($res['sch' . $j] ?? null) ? ptgServices($res['sch' . $j], $shop, $j) : null; }
     return ['shop' => $shop] + ptgVue($jours, $A, $services, $noms, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
@@ -59,7 +59,7 @@ function ptgLire(int $shop, string $du, string $au): array
     [$d, $r] = tfaLire('/shops/' . $shop . '/attendance?from=' . $du . '&to=' . $au);
     $lu = is_array($d) && is_array($d['sessions'] ?? null) && is_array($d['days'] ?? null) && (int) ($d['shop_id'] ?? 0) === $shop;
     $zone = PTG_FUSEAU;
-    if ($lu && is_string($d['timezone'] ?? null) && in_array($d['timezone'], \DateTimeZone::listIdentifiers(), true)) { $zone = $d['timezone']; }
+    if ($lu && is_string($d['timezone'] ?? null) && in_array($d['timezone'], \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC), true)) { $zone = $d['timezone']; }
     if ($lu) { return ['lu' => true, 'motif' => null, 'texte' => null, 'zone' => new \DateTimeZone($zone), 'd' => $d]; }
     $code = (int) $r['code'];
     $absent = $code === 404 && !is_array($r['corps'] ?? null);
@@ -69,7 +69,7 @@ function ptgLire(int $shop, string $du, string $au): array
 }
 
 /**
- * The planned shifts of a day. Unlike eqpServices(), a night stays: it belongs to the day it starts, and TF Buddy expects a
+ * The planned shifts of a day. A night belongs to the day it starts, and TF Buddy expects a
  * clocking for it. `a` is a time of the clock, « 00:00 » at midnight; `fin` counts the minutes from the start of the day.
  */
 function ptgServices(mixed $rep, int $shop, string $date): array
@@ -94,6 +94,11 @@ function ptgVue(array $jours, array $A, array $services, array $noms, \DateTimeI
     $local = $now->setTimezone($A['zone']);
     $auj = $local->format('Y-m-d');
     $droits = ['corriger' => $A['lu'] && ($A['d']['permissions']['correct'] ?? false) === true, 'valider' => $A['lu'] && ($A['d']['permissions']['validate'] ?? false) === true];
+    $equipe = [];
+    if ($droits['corriger']) {
+        asort($noms, SORT_NATURAL | SORT_FLAG_CASE);
+        foreach ($noms as $id => $nom) { $equipe[] = ['employe' => (int) $id, 'nom' => $nom]; }
+    }
     $etats = [];
     foreach ((array) ($A['d']['days'] ?? []) as $x) { if (is_array($x) && is_string($x['date'] ?? null)) { $etats[$x['date']] = $x; } }
     $par = []; $absents = [];
@@ -120,7 +125,7 @@ function ptgVue(array $jours, array $A, array $services, array $noms, \DateTimeI
         usort($lignes, static fn ($a, $b) => [$a['debut'], $a['nom']] <=> [$b['debut'], $b['nom']]);
         $etat = $etats[$j] ?? null;
         $n = static fn (array $codes): int => count(array_filter($lignes, static fn ($l) => in_array($l['etat'], $codes, true)));
-        $jour = ['date' => $j, 'statut' => !$A['lu'] || $etat === null ? null : (($etat['status'] ?? '') === 'validated' ? 'valide' : 'ouvert'),
+        $jour = ['date' => $j, 'revision' => $etat['review_reason'] ?? null, 'statut' => !$A['lu'] || $etat === null ? null : (($etat['status'] ?? '') === 'validated' ? 'valide' : 'ouvert'),
             'version' => is_scalar($etat['version'] ?? null) ? (string) $etat['version'] : null,
             'planLu' => $services[$j] !== null, 'prevu' => $services[$j] === null ? null : array_sum(array_column($lignes, 'prevu')), 'pointe' => $A['lu'] ? array_sum(array_column($lignes, 'minutes')) : null,
             'retards' => $A['lu'] ? count(array_filter($lignes, static fn ($l) => $l['retard'] > 0)) : null,
@@ -128,24 +133,46 @@ function ptgVue(array $jours, array $A, array $services, array $noms, \DateTimeI
         // The planning must be read too: without it, a missing person would go unseen.
         $jour['validable'] = $droits['valider'] && $jour['statut'] === 'ouvert' && $jour['version'] !== null && $services[$j] !== null && $j <= $auj && $lignes !== []
             && $jour['aCorriger'] === 0 && $jour['enCours'] === 0;
+        // Send the shop offsets around this date, including both sides of a clock change.
+        $jour['offsets'] = ptgOffsets($j, $A['zone']);
         $out[] = $jour;
     }
-    return ['du' => $jours[0], 'au' => $jours[count($jours) - 1], 'aujourdhui' => $auj, 'lu' => $A['lu'], 'motif' => $A['motif'], 'texte' => $A['texte'],
-        'droits' => $droits, 'jours' => $out, 'nonLus' => $nonLus];
+    return ['fuseau' => $A['zone']->getName(), 'du' => $jours[0], 'au' => $jours[count($jours) - 1], 'aujourdhui' => $auj, 'lu' => $A['lu'], 'motif' => $A['motif'], 'texte' => $A['texte'],
+        'droits' => $droits, 'equipe' => $equipe, 'jours' => $out, 'nonLus' => $nonLus];
+}
+
+function ptgOffsets(string $day, \DateTimeZone $zone): array
+{
+    $midnight = new \DateTimeImmutable($day, $zone);
+    return array_map(static fn ($t) => [$t['ts'], $t['offset']],
+        $zone->getTransitions($midnight->getTimestamp() - 86400, $midnight->getTimestamp() + 3 * 86400) ?: []);
+}
+
+/** Use the session's original shop clock for corrections too. Older APIs only return a period zone. */
+function ptgSessionZone(array $session, \DateTimeZone $fallback): \DateTimeZone
+{
+    $name = $session['attendance_timezone'] ?? null;
+    if (!is_string($name) || $name === $fallback->getName()) return $fallback;
+    static $known;
+    $known ??= array_flip(\DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC));
+    return isset($known[$name]) ? new \DateTimeZone($name) : $fallback;
 }
 
 /** A clocking of TF Buddy, in the hours of the shop; null when it cannot be read. */
 function ptgSession(array $x, \DateTimeZone $zone, \DateTimeImmutable $now): ?array
 {
+    $shopZone = $zone;
+    $zone = ptgSessionZone($x, $shopZone);
     $de = ptgInstant($x['clocked_in_at'] ?? null, $zone); $a = ptgInstant($x['clocked_out_at'] ?? null, $zone);
     if ($de === null || (int) ($x['id'] ?? 0) < 1 || (int) ($x['employee_id'] ?? 0) < 1) { return null; }
     $ouvert = $a === null;
-    return ['id' => (int) $x['id'], 'employe' => (int) $x['employee_id'], 'nom' => trim((string) ($x['employee_name'] ?? '')),
+    return ['fuseau' => $zone->getName(), 'offsets' => $zone === $shopZone ? null : ptgOffsets($de->format('Y-m-d'), $zone),
+        'id' => (int) $x['id'], 'employe' => (int) $x['employee_id'], 'nom' => trim((string) ($x['employee_name'] ?? '')),
         'date' => ptgDate($x['work_date'] ?? null) ? $x['work_date'] : $de->format('Y-m-d'),
         'de' => $de->format('H:i'), 'a' => $a?->format('H:i'), 'lendemain' => $a !== null && $a->format('Y-m-d') > $de->format('Y-m-d'),
-        // Real minutes, between whole minutes: what the two hours on the screen say, the change of clocks included.
-        'minutes' => $ouvert ? null : intdiv($a->getTimestamp(), 60) - intdiv($de->getTimestamp(), 60),
-        'oublie' => $ouvert && (($x['state'] ?? '') === 'missed_exit' || $now->getTimestamp() - $de->getTimestamp() > PTG_OUVERT_MAX * 60),
+        'entree' => $de->getTimestamp(), 'sortie' => $a?->getTimestamp(),
+        'minutes' => $ouvert ? null : intdiv($a->getTimestamp() - $de->getTimestamp(), 60),
+        'oublie' => $ouvert && (($x['state'] ?? '') === 'missed_exit' || $now->getTimestamp() - $de->getTimestamp() >= PTG_OUVERT_MAX * 60),
         'retard' => ($x['arrival_status'] ?? '') === 'retard' ? max(0, (int) ($x['late_minutes'] ?? 0)) : 0,
         'horsPlanning' => ($x['arrival_status'] ?? '') === 'hors_planning', 'corrige' => is_array($x['correction'] ?? null),
         'version' => is_scalar($x['version'] ?? null) ? (string) $x['version'] : ''];
@@ -176,7 +203,7 @@ function ptgLigne(int $id, string $nom, ?array $services, array $sessions, bool 
         'services' => array_map(static fn ($s) => ['de' => $s['de'], 'a' => $s['a'], 'lendemain' => $s['lendemain']], $plan),
         'pointages' => array_map(static fn ($s) => array_diff_key($s, ['nom' => 1, 'employe' => 1, 'date' => 1, 'horsPlanning' => 1]), $sessions),
         'prevu' => array_sum(array_map(static fn ($s) => $s['fin'] - $s['debut'], $plan)), 'reste' => $reste, 'minutes' => $finies === [] ? null : array_sum(array_column($finies, 'minutes')), 'complet' => $sessions !== [] && count($finies) === count($sessions),
-        'retard' => $retard, 'etat' => $etat];
+        'retard' => $retard, 'horsPlanning' => $services === [] || $a('horsPlanning'), 'etat' => $etat];
 }
 
 function ptgDate(mixed $d): bool
@@ -215,7 +242,7 @@ function wr_pointage_corriger(): array
     // The number comes from the browser: it must be a clocking of this shop, on this day.
     $avant = array_values(array_filter($A['d']['sessions'], static fn ($s) => is_array($s) && $b['id'] > 0 && (int) ($s['id'] ?? 0) === $b['id']))[0] ?? null;
     if ($avant === null) { return eqpErreur(404, 'Ce pointage n’est plus dans ce jour.', ['motif' => 'attendance_not_found', 'relire' => true]); }
-    $h = ptgHeures($b, $A['zone'], $avant);
+    $h = ptgHeures($b, ptgSessionZone($avant, $A['zone']), $avant);
     if (is_string($h)) { return eqpErreur(422, $h); }
     return ptgEcrire('PATCH', '/attendance/' . $b['id'], ['operation_id' => $b['operation'], 'version' => $b['version']] + $h + ['reason' => $b['motif']], 'la correction');
 }
@@ -250,28 +277,65 @@ function ptgCadre(string $quoi, bool $heures = false): array
         'version' => $t('version'), 'statut' => $t('statut'), 'operation' => $t('operation')];
     if (!ptgDate($b['date']) || !eqpDansLAn($b['date'])) { return [$shop, $b, eqpErreur(422, 'date : AAAA-MM-JJ, à un an au plus d’aujourd’hui')]; }
     if (!preg_match('/^[A-Za-z0-9_-]{32,64}$/D', $b['operation'])) { return [$shop, $b, eqpErreur(422, 'numéro d’opération attendu')]; }
+    if ($heures) {
+        foreach (['occurrence_de', 'occurrence_a'] as $key) {
+            if (array_key_exists($key, $c) && !in_array($c[$key], ['1', '2'], true)) {
+                return [$shop, $b, eqpErreur(422, 'Choisissez le premier ou le deuxième passage.')];
+            }
+            $b[$key] = $t($key);
+        }
+    }
     if ($heures && !in_array($b['motif'], PTG_MOTIFS, true)) { return [$shop, $b, eqpErreur(422, 'motif : oubli, panne ou erreur')]; }
     return [$shop, $b, null];
 }
 
-/**
- * The two hours in UTC, or what is wrong with them. A departure before the arrival is the day after, for a night. An hour left as it
- * was in $avant keeps its instant: 02:30 comes twice when the clocks go back.
- */
+/** Chronological candidates for one shop wall minute. Gaps have none, folds have two. */
+function ptgInstants(string $local, \DateTimeZone $zone): array
+{
+    $wall = new \DateTimeImmutable($local, new \DateTimeZone('UTC'));
+    $ts = $wall->getTimestamp();
+    $changes = $zone->getTransitions($ts - 86400, $ts + 86400);
+    $offsets = $changes ? array_column($changes, 'offset') : [$zone->getOffset($wall)];
+    $choices = [];
+    foreach (array_unique($offsets) as $offset) {
+        $candidate = $wall->setTimestamp($ts - $offset)->setTimezone($zone);
+        if ($candidate->format('Y-m-d H:i') === $local) { $choices[] = $candidate; }
+    }
+    sort($choices);
+    return $choices;
+}
+
+/** Preserve the instant and seconds of untouched fields, including across a repeated hour. */
 function ptgHeures(array $b, \DateTimeZone $zone, array $avant = []): array|string
 {
     foreach (['de', 'a'] as $k) { if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/D', $b[$k])) { return 'heures : HH:MM'; } }
-    $de = new \DateTimeImmutable($b['date'] . ' ' . $b['de'], $zone); $a = new \DateTimeImmutable($b['date'] . ' ' . $b['a'], $zone);
-    if ($b['a'] === $b['de']) { return 'Le départ doit suivre l’arrivée.'; }
-    if ($b['a'] < $b['de']) {
-        $a = $a->modify('+1 day');
-        if (eqpMinutes($b['a']) + 1440 - eqpMinutes($b['de']) > PTG_NUIT_MAX) { return 'Le départ doit suivre l’arrivée.'; }
+    $starts = ptgInstants($b['date'] . ' ' . $b['de'], $zone);
+    $ends = ptgInstants($b['date'] . ' ' . $b['a'], $zone);
+    $fold = $b['a'] < $b['de'] && count($starts) === 2 && count($ends) === 2;
+    if ($b['a'] < $b['de'] && !$fold) {
+        $tomorrow = (new \DateTimeImmutable($b['date'], $zone))->modify('+1 day');
+        $ends = ptgInstants($tomorrow->format('Y-m-d') . ' ' . $b['a'], $zone);
     }
-    foreach (['de' => 'clocked_in_at', 'a' => 'clocked_out_at'] as $k => $champ) {
-        $t = ptgInstant($avant[$champ] ?? null, $zone);
-        if ($t !== null && $t->format('Y-m-d H:i') === $$k->format('Y-m-d H:i')) { $$k = $t; }
+    foreach (['de' => $starts, 'a' => $ends] as $k => $choices) {
+        if (!$choices) { return 'Cette heure n’existe pas le jour du changement d’heure.'; }
+        $original = ptgInstant($avant[$k === 'de' ? 'clocked_in_at' : 'clocked_out_at'] ?? null, $zone);
+        $choice = $b['occurrence_' . $k] ?? '';
+        if ($choice !== '' && (count($choices) !== 2 || !in_array($choice, ['1', '2'], true))) {
+            return 'Vérifiez le choix de l’heure de passage.';
+        }
+        $index = $fold && $k === 'de' ? 0 : count($choices) - 1;
+        if ($original && $original->format('Y-m-d H') === $choices[0]->format('Y-m-d H')) {
+            foreach ($choices as $i => $time) {
+                if ($time->getOffset() === $original->getOffset()) { $index = $i; }
+            }
+        }
+        $selected = $choices[$choice === '' ? $index : (int)$choice - 1];
+        $$k = $original && $original->format('Y-m-d H:i P') === $selected->format('Y-m-d H:i P') ? $original : $selected;
     }
-    if ($a->getTimestamp() > time() + 60) { return 'Cette heure n’est pas encore passée.'; }
+    $seconds = $a->getTimestamp() - $de->getTimestamp();
+    if ($seconds <= 0) { return 'Le départ doit suivre l’arrivée.'; }
+    if ($seconds > PTG_NUIT_MAX * 60) { return 'Un pointage ne peut pas dépasser 16 heures.'; }
+    if ($a->getTimestamp() > time()) { return 'Cette heure n’est pas encore passée.'; }
     $utc = static fn (\DateTimeImmutable $t): string => $t->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
     return ['clocked_in_at' => $utc($de), 'clocked_out_at' => $utc($a)];
 }
@@ -289,7 +353,10 @@ function ptgEcrire(string $method, string $path, array $body, string $quoi): arr
         'day_incomplete' => ['Il reste un pointage à corriger.', true], 'attendance_not_found' => ['Ce pointage n’existe plus.', true],
         'attendance_exists' => ['Cette personne a pointé entre-temps.', true], 'absence_exists' => ['Cette absence est déjà notée.', true],
         'attendance_overlap' => ['Ces heures chevauchent un autre pointage de cette personne.', false], 'invalid_hours' => ['TF Buddy refuse ces heures.', false],
-        'employee_not_in_shop' => ['Cette personne n’est pas de ce magasin.', false], 'operation_conflict' => ['Cette opération a déjà servi. Recommencez.', true],
+        'employee_not_in_shop' => str_ends_with($path, '/absences')
+            ? ['Cette personne n’est pas prévue dans ce magasin ce jour-là. Vérifiez le planning.', true]
+            : ['Cette personne n’est pas de ce magasin.', false],
+        'operation_conflict' => ['Cette opération a déjà servi. Recommencez.', true],
     ][$dit] ?? null;
     if ($connu !== null && $r['code'] >= 400 && $r['code'] < 500) { return eqpErreur($r['code'], $connu[0], ['motif' => $dit, 'relire' => $connu[1]]); }
     if ($r['code'] === 404 && !is_array($r['data'])) { return eqpErreur(503, 'TF Buddy ne permet pas encore ' . $quoi . ' depuis le Panel.', ['motif' => 'absent']); }

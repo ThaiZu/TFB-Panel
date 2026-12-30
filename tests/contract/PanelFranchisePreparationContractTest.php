@@ -91,12 +91,17 @@ foreach (['pl', 'en', 'fr', 'it', 'nl'] as $lang) {
     $translations = json_decode(file_get_contents($root . "/public/resources/lang/page/{$lang}/franchise.json"), true, 512, JSON_THROW_ON_ERROR);
     $referenceKeys ??= array_keys($translations);
     check(array_keys($translations) === $referenceKeys, 'Translation parity.');
-    $vars = ['translations' => $translations, 'root' => '/panel', 'lang_code' => $lang, 'errorKey' => null, 'csrf' => 'test-token'];
+    $vars = ['shopContext' => ['shop_name'=>'Test','is_supervisor'=>false,'context_version'=>1], 'translations' => $translations, 'root' => '/panel', 'lang_code' => $lang, 'errorKey' => null, 'csrf' => 'test-token'];
     $html = $twig->render('franchise/completion-sheet.twig', $vars + ['order' => $order]);
     check(!str_contains($html, '<script>client') && str_contains($html, '&lt;script&gt;client'), 'Escape customer HTML.');
     check(!str_contains($html, '<img src=x') && str_contains($html, '&lt;b&gt;Food'), 'Escape notes and products.');
     check(str_contains($html, '1.500') && str_contains($html, '750 g') && str_contains($html, 'HALF'), 'Preserve quantity, weight and portion.');
     check(str_contains($html, 'window.print()') && str_contains($html, 'date=2026-09-07'), 'Real printing and selected date backlink.');
+    $tray = $order;
+    $tray['products'][0]['composition_snapshot'] = [['id_product'=>55,'name'=>'Club','quantity'=>12]];
+    $tray['products'][0]['options'] = [['name'=>'Club','value'=>'× 12']];
+    $print = $twig->render('franchise/completion-sheet.twig', $vars + ['order' => $tray]);
+    check(substr_count($print, 'Club: × 12') === 1, 'Print the composition on completion sheets.');
     $twig->render('franchise/preparation.twig', $vars + ['date' => '2026-09-07', 'orders' => [$order]]);
     $html = $twig->render('franchise/completion-sheet.twig', array_replace($vars, ['errorKey' => 'franchise_load_error', 'order' => null]));
     check(!str_contains($html, 'window.print()'), 'No printable action on failed load.');

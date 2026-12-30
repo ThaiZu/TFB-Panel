@@ -295,6 +295,7 @@ export const ROUTE_LABELS = Object.freeze([
   "/ajax/offices/:id/brochure",
   "/ajax/price-change-batches/:batchId/confirm",
   "/ajax/product-portions/:idProductPortion/price",
+  "/ajax/products/:id/composition",
   "/ajax/products/:id/document",
   "/ajax/products/:id/sale-diagnostics",
   "/ajax/products/:idProduct/cost-breakdown",

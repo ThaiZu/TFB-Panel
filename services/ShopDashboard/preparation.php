@@ -45,6 +45,7 @@ function prpLigne(array $p): array
     return ['id' => (int) ($p['id'] ?? 0) ?: null, 'produit' => (int) ($p['id_product'] ?? 0), 'portionId' => (int) ($p['id_product_portion'] ?? 0) ?: null,
         'portion' => $portion !== '' ? prpPortion($portion) : null, 'nom' => pclTexte($p['name'] ?? $p['product_name'] ?? '') ?: 'produit n° ' . (int) ($p['id_product'] ?? 0),
         'quantite' => prpN($p['quantity'] ?? null) ?? 0.0, 'piece' => $piece, 'poids' => is_numeric($p['weight_grams'] ?? null) ? (int) round((float) $p['weight_grams']) : null,
+        ...(!empty($p['composition_snapshot']) ? ['composition' => array_column($p['composition_snapshot'], 'id_product')] : []),
         'options' => $opt, 'note' => pclTexte($p['note'] ?? '') ?: null, 'prix' => prpN($p['unit_gross_price'] ?? null), 'remise' => prpN($p['item_discount_value'] ?? null) ?? 0.0,
         'montant' => prpN($p['total_gross_value_after_discount'] ?? null), 'tva' => prpN($p['item_tax_perc'] ?? null),
         'tvaMontant' => prpN($p['total_tax_value_after_discount'] ?? null),
@@ -182,7 +183,7 @@ function prpAProduireDe(array $C): array
     foreach ($C as $c) {
         if (empty($c['aPreparer'])) { continue; }
         foreach ($c['lignes'] as $l) {
-            $k = $l['produit'] . '|' . $l['portion'] . '|' . $l['poids'] . '|' . implode('·', $l['options']);
+            $k = $l['produit'] . '|' . $l['portion'] . '|' . $l['poids'] . '|' . implode('·', $l['options']) . '|' . implode(',', $l['composition'] ?? []);
             $P[$k] ??= ['produit' => $l['produit'], 'nom' => $l['nom'], 'portion' => $l['portion'], 'quantite' => 0.0, 'piece' => $l['piece'], 'poids' => $l['poids'], 'options' => $l['options']];
             $P[$k]['quantite'] = round($P[$k]['quantite'] + $l['quantite'], 4);
         }

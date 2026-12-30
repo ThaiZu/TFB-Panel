@@ -23,7 +23,7 @@ const catalogue=()=>[
 (async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  async function open(name,width,{list=catalogue(),status=200,url}={}){
-  const page=await browser.newPage({viewport:{width,height:1000}}),state={list,status,errors:[],writes:[],fail:null,hold:null,reads:0},P=PAGES[name];
+  const page=await browser.newPage({viewport:{width,height:1080}}),state={list,status,errors:[],writes:[],fail:null,hold:null,reads:0},P=PAGES[name];
   page.setDefaultTimeout(5000);page.on('pageerror',e=>state.errors.push(e.message));
   const settings={timezone:'Europe/Brussels'};
   for(const m of ['collect','delivery'])Object.assign(settings,{[m+'_enabled']:1,[m+'_open_days']:[1,2,3],[m+'_hours_start']:'08:00:00',[m+'_hours_end']:'12:00:00',[m+'_lead_hours']:0,[m+'_capacity_per_slot']:10,[m+'_slot_duration_min']:60});
@@ -40,7 +40,7 @@ const catalogue=()=>[
     const {_csrf,...values}=request.postDataJSON(),id=Number(p.split('/').at(-1));assert.equal(method,'PUT');assert(_csrf);state.writes.push({id,values});
     if(state.hold)await state.hold;
     if(state.fail){const code=state.fail;state.fail=null;return code==='down'?route.abort():route.fulfill({status:code,json:{success:false,reason:'x'}});}
-    const product=state.list.find(r=>r.id_product===id);Object.assign(product.shop,values);
+    const product=state.list.find(r=>r.id_product===id);const {confirm_mandatory,...flags}=values;Object.assign(product.shop,flags);
     return route.fulfill({json:{success:true,data:{id_product:id,shop:product.shop}}});
    }
    if(p.includes('/ajax/shop-dashboard/'))return route.fulfill({json:{ok:true,magasin:true,configure:true,fuseau:'Europe/Brussels',fuseaux:['Europe/Brussels'],exceptions:[],restrictions:null,remises:null,mail:null,chiffrements:[],
@@ -64,18 +64,30 @@ const catalogue=()=>[
    const line=id=>page.locator(`[data-product="${id}"]`),sw=(id,mode)=>line(id).locator(`[data-switch=${mode}]`),on=(id,mode)=>sw(id,mode).getAttribute('aria-checked');
    const names=()=>page.locator('[data-product]:visible .ws-product>div>div').allTextContents(),filter=f=>page.locator(`[data-products-filter=${f}]`).click();
    await line(1).waitFor();if(name==='dashboard')assert.equal(await page.locator('.sd-soon').count(),0);
-   // 2. The list: only what the network publishes, by category then name, and never a value turned into markup.
-   assert.deepEqual(await names(),['Melocake','Plateau de fromage','Bûche <img src=x onerror=alert(1)>','Éclair café','Croissant','Mini-wrap']);
-   assert.equal(await page.locator('[data-products-count]').textContent(),'6 sur 6 produits');
+   // 2. The list: including network-disabled items, by category then name, and never a value turned into markup.
+   assert.deepEqual(await names(),['Melocake','Plateau de fromage','Bûche <img src=x onerror=alert(1)>','Éclair café','Croissant','Coupé par le réseau','Mini-wrap']);
+   assert.equal(await page.locator('[data-products-count]').textContent(),'7 sur 7 produits');
    assert.equal(await line(3).locator('img').count(),0);assert.equal(await line(1).locator('img').getAttribute('src'),'https://images.test/croissant.webp');
-   assert.equal(await line(4).locator('small').textContent(),t.ws_products_no_price);
-   // 3. No switch where there is nothing to choose: a mandatory product stays online, no delivery without the network.
-   assert.equal(await sw(1,'online').count(),0);assert.equal(await line(1).locator('.ws-product-mandatory').textContent(),t.ws_products_mandatory);
+   assert.equal(await line(4).locator('[data-no-price]').textContent(),t.ws_products_no_price);
+   // 3. Mandatory products can go offline only after confirmation. A network block stays visible.
+   assert.equal(await on(6,'online'),'false');
+   assert.equal(await on(7,'online'),'true');assert(await sw(7,'online').isDisabled());
+   assert.equal(await line(7).locator('[data-network-off]').textContent(),t.ws_products_network_local_on);
+   assert.equal(await line(1).locator('.ws-product-word').textContent(),t.ws_products_mandatory);
+   page.once('dialog',d=>d.dismiss());await sw(1,'online').click();
+   assert.equal(await on(1,'online'),'true');assert.deepEqual(state.writes,[]);
+   page.once('dialog',d=>{assert.equal(d.message(),t.ws_products_confirm_mandatory.replace('{name}','Croissant'));return d.accept();});
+   await sw(1,'online').click();await page.waitForFunction(text=>document.querySelector('[data-products-status]').textContent===text,t.ws_products_saved);
+   assert.equal(await on(1,'online'),'false');
+   await sw(1,'online').click();await page.waitForFunction(text=>document.querySelector('[data-products-status]').textContent===text,t.ws_products_saved);
+   assert.deepEqual(state.writes,[{id:1,values:{webshop_active:false,confirm_mandatory:true}},{id:1,values:{webshop_active:true}}]);
+   state.writes=[];
    assert.equal(await sw(3,'delivery').count(),0);assert.equal(await sw(6,'collect').count(),0);assert.equal(await sw(6,'delivery').isDisabled(),true);
    assert.equal(await sw(2,'online').getAttribute('aria-label'),'En ligne, Éclair café');
    // 4. Filters, category and search without accents.
-   for(const [f,ids] of [['mandatory',2],['online',5],['offline',1],['delivery',4],['all',6]]){await filter(f);assert.equal((await names()).length,ids,f);assert.equal(await page.locator('[data-products-filter][aria-pressed=true]').getAttribute('data-products-filter'),f);}
-   await page.locator('[data-products-search]').fill('ECLAIR');assert.deepEqual(await names(),['Éclair café']);assert.equal(await page.locator('[data-products-count]').textContent(),'1 sur 6 produits');
+   for(const [f,ids] of [['mandatory',2],['online',4],['offline',3],['delivery',3],['network',1],['all',7]]){await filter(f);assert.equal((await names()).length,ids,f);assert.equal(await page.locator('[data-products-filter][aria-pressed=true]').getAttribute('data-products-filter'),f);}
+   await page.locator('[data-products-search]').fill('#6');assert.deepEqual(await names(),['Mini-wrap']);
+   await page.locator('[data-products-search]').fill('ECLAIR');assert.deepEqual(await names(),['Éclair café']);assert.equal(await page.locator('[data-products-count]').textContent(),'1 sur 7 produits');
    await page.locator('[data-products-search]').fill('zzz');assert.equal(await page.locator('[data-products-empty]').isVisible(),true);await page.locator('[data-products-search]').fill('');
    await page.locator('[data-products-category]').selectOption('Pâtisserie');assert.equal((await names()).length,2);await page.locator('[data-products-category]').selectOption('');
    // 5. A switch saves at once, only its own value; with the keyboard too. The other choices stay when the product goes offline.
@@ -100,7 +112,7 @@ const catalogue=()=>[
    assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'overflow '+width);
    assert(await page.evaluate(()=>{const l=document.querySelector('[data-products-list]');return l.scrollWidth<=l.clientWidth+1;}),'list overflow '+width);
    assert(await page.evaluate(()=>[...document.querySelectorAll('[data-products-list] thead th,[data-ws-tab]')].every(n=>n.scrollWidth<=n.clientWidth+1)));
-   assert.equal(await line(1).locator('.ws-product-word').isVisible(),width<768);
+   assert.equal(await line(1).locator('.ws-product-word').isVisible(),true);
    const size=await sw(2,'online').boundingBox();assert(size.width>=44&&size.height>=44);
    if(process.env.SHOTS)await page.screenshot({path:`${process.env.SHOTS}/${name}-${width}.png`});
    assert.deepEqual(state.errors,[]);await page.close();

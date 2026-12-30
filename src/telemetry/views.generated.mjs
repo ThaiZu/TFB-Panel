@@ -187,6 +187,7 @@ export const VIEW_IDS = Object.freeze([
   "product-stock/movements",
   "product/availability_period/overview",
   "product/catalog-modes",
+  "product/composition",
   "product/details",
   "product/evidence/waste/overview",
   "product/manage",

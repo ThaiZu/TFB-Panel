@@ -707,6 +707,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 
 /* Team, « Pointages »: the clockings next to the planning. The drawer stands outside the container, or it would not cover the screen. */
 #sd .ptg-corps{container: pointages / inline-size;}
+#sd .ptg-ajout{display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;}
+#sd .ptg-ajout label{margin: 0; color: var(--muted-2);}
+#sd .ptg-ajout .input{width: min(100%, 280px); min-width: 0;}
 #sd .ptg-h{margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; cursor: pointer;}
 #sd .ptg-h:hover{text-decoration-color: currentColor;}
 #sd .ptg-gris, #sd .ptg-nt{color: var(--muted-2);}
@@ -745,7 +748,14 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ptg-e{display: flex; align-items: center; justify-content: space-between; gap: 10px;}
 #sd .btn.ptg-corriger{min-height: 34px; border-color: var(--accent); color: var(--accent);}
 #sd .ptg :is(.ptg-h, .eqp-jb, .linklike):focus-visible{outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px;}
+#sd .ptg-detail, #sd .ptg-defiler{display: none;}
+#sd .ptg-sem .eqp-jb[aria-current]{color: var(--accent);}
+@container pointages (max-width: 860px){
+  #sd .ptg-defiler{display: block; margin: 0 0 8px; color: var(--muted-2); font-size: 12px;}
+}
 #sd .ptg-sem{min-width: 860px;}
+#sd .ptg-sem tr > th:first-child{position: sticky; left: 0; z-index: 1; background: var(--table-head); border-right: 1px solid var(--line);}
+#sd .ptg-sem tbody th:first-child{background: #fff;}
 #sd .eqp-voile.ptg-voile{align-items: stretch; justify-content: flex-end; padding: 0;}
 #sd .ptg-tiroir{box-sizing: border-box; display: flex; flex-direction: column; gap: 22px; width: 420px; max-width: 100%; padding: 26px 24px; overflow-y: auto; background: #fff;}
 #sd .ptg-tiroir header{display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;}
@@ -760,6 +770,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ptg-heures{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;}
 #sd .ptg-heures label{display: block; margin: 0; font-weight: 400; color: var(--muted-2);}
 #sd .ptg-heures .input{box-sizing: border-box; display: block; width: 100%; height: 44px; margin-top: 5px; padding: 0 12px; font-size: 16px; font-variant-numeric: tabular-nums;}
+#sd .ptg-passages{grid-column: 1 / -1; display: grid; gap: 8px;}
+#sd .ptg-passages:empty{display: none;}
+#sd .ptg-passage{display: block; font-size: 12px; color: var(--muted-2);}
 #sd .ptg-heures p{grid-column: 1 / -1; min-height: 1.45em; color: var(--muted-2);}
 #sd .ptg-tiroir .error{color: var(--danger);}
 @container pointages (max-width: 1080px){
@@ -767,6 +780,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 }
 @container pointages (max-width: 720px){
   #sd .ptg-tab .ptg-g{display: none;}
+  #sd .ptg-detail{display: block; margin-top: 4px; color: var(--muted-2); font-size: 12px;}
+  #sd .ptg-sem tr > th:first-child{width: 108px; max-width: 108px; overflow-wrap: anywhere;}
+  #sd .ptg-carte{scroll-padding-left: 110px;}
   #sd .ptg-tuiles{grid-template-columns: repeat(2, minmax(0, 1fr));}
   #sd .ptg-qui .eqp-av{display: none;}
   #sd .ptg-e{flex-direction: column; align-items: flex-start; gap: 4px;}
@@ -987,7 +1003,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pe-on{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px}
 #sd .pe-on input{align-self:center}
 #sd .pe-on span{font-size:13px;color:var(--muted)}
-#sd .pe-ph{display:flex;align-items:center;gap:14px;margin:0 0 12px calc(var(--rgl-nom) + 12px)}
+#sd .pe-ph{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:0 0 12px calc(var(--rgl-nom) + 12px)}
 #sd .pe-ph :is(img,i){width:140px;height:82px;border-radius:8px;object-fit:cover;background:var(--chip)}
 #sd .pe-f{display:grid;gap:10px}
 #sd .pe-f > *{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 12px;align-items:center;margin:0;min-width:0}

@@ -21,11 +21,14 @@ define('ROOT', 'http://localhost:' . $_SERVER['SERVER_PORT'] . '/panel');
 define('API_BASE_URL', 'https://api.test/' . getenv('MAILBOX_RUN'));
 foreach (['SHARED_FILES_URL' => '', 'APP_CURRENCY_SYMBOL' => '€', 'THEME_CONFIG_PATH' => '/nowhere'] as $name => $value) { define($name, $value); }
 
+require_once __DIR__ . '/FakeFooterApi.php';
 final class ExampleApi extends App\User\Core\ApiClient
 {
+    use FakeFooterApi;
     public function __construct() {}
     public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array
     {
+        if (str_contains($endpoint, '/email-footer')) { return $this->footerRequest($method, $endpoint, $body); }
         $client = static fn (int $id, string $first, string $last, array $more = []): array => $more + ['id' => $id, 'name' => $first, 'surname' => $last, 'email' => strtolower($first) . '@example.be'];
         $lines = [['id_product' => 1, 'product_name' => 'Tarte aux fraises', 'quantity' => 2, 'unit_price' => 24, 'final_total_price' => 48]];
         $offers = [412 => ['name' => 'Goûter', 'event_day' => '2027-01-14 15:00:00', 'client' => $client(5, 'Sophie', 'Lambert')], 411 => ['name' => 'Réunion', 'client' => $client(6, 'Marc', 'Petit', ['is_b2b' => 1, 'company_name' => 'Voisin SRL'])]];
@@ -58,6 +61,23 @@ final class ExampleApi extends App\User\Core\ApiClient
     }
     public function getMany(array $endpoints, int $timeoutSeconds, int $parallel = 4): array
     { return array_map(function (string $e): array { $r = $this->exchange('GET', $e); return ['success' => $r['code'] === 200, 'code' => $r['code'], 'data' => $r['data']]; }, $endpoints); }
+}
+
+// In the unprivileged browser suite the messages seen in Sent come from the loopback SMTP capture.
+if (getenv('MAILBOX_FAKE_IMAP') === '1') {
+    require_once __DIR__ . '/FakeMailbox.php';
+    $dir = dirname((string) getenv('PANEL_FOOTER_FOLDER'));
+    if (dirname($dir) !== sys_get_temp_dir() || !preg_match('/^panel-footer-[A-Za-z0-9]+$/D', basename($dir))) { exit; }
+    App\User\Services\ShopDashboard\ShopDashboard::$mailbox = static function () use ($dir): FakeMailbox {
+        $sent = [];
+        foreach (glob("$dir/sent/*") as $file) {
+            $sent[count($sent) + 1] = ['raw'=>file_get_contents($file), 'flags'=>['\Seen']];
+        }
+        return new FakeMailbox([
+            'INBOX'=>['role'=>'inbox', 'mails'=>[1=>['raw'=>file_get_contents("$dir/mail/halle@example.be/new/1700000000.M1.test"), 'flags'=>[]]]],
+            'INBOX.Sent'=>['role'=>'sent', 'mails'=>$sent],
+        ]);
+    };
 }
 
 GlobalRegistry::set('user', new class {

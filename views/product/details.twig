@@ -51,6 +51,10 @@
     </div>
     {% endif %}
 
+    {% if compositionCsrf is defined and user.idShop %}
+        {% include 'product/composition.twig' with {labels: translations.composition} %}
+    {% endif %}
+
     <div class="row">
         <div class="col-5">
             <div class="row">
@@ -532,6 +536,9 @@
 {% endblock %}
 
 {% block scripts %}
+    {% if compositionCsrf is defined and user.idShop %}
+        <script src="{{ root }}/assets/js/product-composition.js?v={{ compositionVersion }}" defer></script>
+    {% endif %}
     <script src="{{ root }}/assets/js/bootstrap.bundle.min.js"></script>
 
     <script type="text/javascript">

@@ -2,10 +2,13 @@
 
 Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendance.php`) wywołuje dokładnie te trasy i te pola. Gdy tras nie ma, Panel pokazuje sam grafik; zacznie działać bez zmian w swoim kodzie, gdy trasy odpowiedzą.
 
-## Stan obecny
+## Stan implementacji
 
-- Istnieją tylko `/attendance/me`, `/attendance/me/confirm` i `/attendance/pos/*`. Kierownik nie może odczytać odbić sklepu, poprawić ich ani zatwierdzić dnia.
-- Kod do rozszerzenia: `v1/Routes/Employee/attendanceRoutes.php`, `app/Services/Employee/Attendance/AttendanceEndpoint.php`, `AttendanceService.php`.
+Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga migracji `database/migrations/20261230_shop_attendance.sql`. Brak migracji zwraca 503. Dostępność na serwerze należy sprawdzić po wydaniu.
+
+Panel używa strefy sklepu z pola `timezone` dla nowych wpisów. Korekty i podgląd stosują `attendance_timezone` z sesji, również po zmianie konfiguracji sklepu. Przy starszym API obowiązuje strefa z nagłówka okresu. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
+
+Gdy godzina lokalna występuje dwa razy, Panel pozwala wybrać pierwsze lub drugie wystąpienie osobno dla wejścia i wyjścia. Przykładowo 25 października 2026 w Brukseli od pierwszej 02:50 do drugiej 02:15 upływa 25 minut. Przy korekcie minut Panel zachowuje wystąpienie oryginalnego wpisu. Przy dodawaniu domyślnie podpowiada drugie wystąpienie, a dla malejącej pary powtórzonych godzin pierwsze wejście i drugie wyjście. Wybór trafia tylko do usługi Panelu, która przekazuje do API czas UTC.
 
 ## Zasady wspólne
 
@@ -13,7 +16,7 @@ Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendanc
 2. Uwierzytelnienie: zwykły token użytkownika Panelu (konto sklepu). Każda trasa sprawdza dostęp do sklepu tak jak pozostałe trasy sklepu (`requireShopAccess`). Dla `PATCH /attendance/{id}` sklep pochodzi z zapisu w bazie, nigdy z żądania.
 3. Panel dopisuje do każdego adresu `shop_id=<id>`. Ten parametr nie zastępuje kontroli dostępu.
 4. `404` zawsze ma treść JSON z polem `error`. Pusta odpowiedź `404` oznacza dla Panelu, że trasy jeszcze nie ma.
-5. Znaczniki czasu: UTC, `YYYY-MM-DDTHH:MM:SSZ`. Dzień (`date`, `work_date`) to lokalny dzień wejścia w strefie `ATTENDANCE_TIMEZONE`, także gdy wyjście wypada po północy.
+5. Znaczniki czasu: UTC, `YYYY-MM-DDTHH:MM:SSZ`. Dzień (`date`, `work_date`) to lokalny dzień wejścia w zapisanej strefie sesji `attendance_timezone`, także gdy wyjście wypada po północy.
 6. Każdy zapis ma `operation_id` (`^[A-Za-z0-9_-]{32,64}$`). To samo `operation_id` z tą samą treścią zwraca pierwszy wynik i niczego nie zapisuje drugi raz, także gdy dzień jest już zatwierdzony. To samo `operation_id` z inną treścią: `409 operation_conflict`. Powtórkę sprawdzaj przed wersją i przed blokadą dnia.
 7. `version` to nieprzezroczysty napis. Zmienia się po każdej zmianie odbicia lub dnia. Nieaktualna wersja: `409 state_changed`.
 8. Zapis, historia i zmiana wersji dnia są w jednej transakcji. Dzień jest blokowany na czas zapisu, żeby zatwierdzenie i korekta nie minęły się.
@@ -108,6 +111,7 @@ Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendanc
 - Zatwierdzenie dnia przyszłego: `422 invalid_date`.
 - Zatwierdzenie jest odrzucane kodem `409 day_incomplete`, gdy istnieje odbicie bez wyjścia (`open` lub `missed_exit`) albo osoba zaplanowana w tym sklepie bez odbicia w tym sklepie i bez nieobecności. Spóźnienie i praca poza grafikiem nie blokują.
 - „Zaplanowana” znaczy: ma w grafiku zmianę, która zaczyna się tego dnia, także nocną (koniec wcześniejszy niż początek to następny dzień). Zmianę o równym początku i końcu pomiń. Jeśli dzisiejsza zmiana jeszcze się nie zaczęła, dnia też nie można zatwierdzić.
+- Przy kilku zmianach tej samej osoby wystarczy jedno zamknięte odbicie na dzień, jeśli nie ma otwartych odbić i wszystkie zmiany już się rozpoczęły. Panel sygnalizuje możliwy brak godzin. Kierownik może zatwierdzić faktycznie przepracowaną część dnia.
 - Zatwierdzony dzień blokuje trasy 2, 3 i 4: `409 day_validated`. Najpierw trzeba go otworzyć.
 - Kto i kiedy zatwierdził lub otworzył, zostaje w historii.
 - Prawdziwe odbicie pracownika w zatwierdzonym dniu nie może przepaść: zapisz je i otwórz dzień z powrotem (`open`, nowa `version`).

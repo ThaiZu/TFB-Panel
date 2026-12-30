@@ -3,6 +3,7 @@
 namespace App\User\Controllers\Product;
 
 use App\User\Controllers\Controller;
+use App\User\Core\FranchiseCsrf;
 use App\User\Core\ServiceFactory;
 use App\User\Services\Product\ProductPackageService;
 use App\User\Services\ProductService;
@@ -66,7 +67,35 @@ class ProductController extends Controller
             $data['pack_calculation'] = $this->productPackageService->getCalculationByPackage($data['product_data']->getIdPackage());
             $data['pack_data'] = $this->safeFetch([$this->productPackageService, 'getById'], $this->errors, $data['product_data']->getIdPackage());
         }
+        if ($data['product_data'] && $data['product_data']->getIsPieceBased() !== false) {
+            header('Cache-Control: private, no-store');
+            $data['compositionCsrf'] = FranchiseCsrf::token();
+            $data['compositionVersion'] = substr(hash_file('sha256', __DIR__.'/../../public/assets/js/product-composition.js'), 0, 12);
+        }
         $this->view("product/details", $data);
+    }
+
+    public function composition($id): Response
+    {
+        header('Cache-Control: private, no-store');
+        $request = Request::createFromGlobals();
+        $body = null;
+        if ($request->isMethod('PUT')) {
+            if (!FranchiseCsrf::validate($request->headers->get('X-CSRF-Token'))) {
+                return $this->json(['success' => false], 403);
+            }
+            $body = json_decode($request->getContent(), true);
+            if (!is_array($body) || !isset($body['version'], $body['enabled'], $body['items'])) {
+                return $this->json(['success' => false], 422);
+            }
+        }
+        try {
+            $data = $this->productService->composition((int)$id, (int)$request->headers->get('X-Composition-Shop'), $body);
+            return $this->json(['success' => true, 'data' => $data]);
+        } catch (\Throwable $error) {
+            $code = in_array($error->getCode(), [401, 403, 404, 409, 422, 503], true) ? $error->getCode() : 502;
+            return $this->json(['success' => false], $code);
+        }
     }
 
     public function getAllergensDocument()

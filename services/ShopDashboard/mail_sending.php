@@ -122,7 +122,9 @@ function bmEnvoyer(int $shop, array $c, array $b): array
 
     // The footer of the shop (email_footer.php), when the writer kept it: between what was typed and what is quoted.
     $sender = bmNomMagasin(printedShop($shop)); $foot = null;
-    if (in_array($b['pied'] ?? null, ['fr', 'nl'], true) && ($foot = pdeForMail($shop, $b['pied'], ($b['essai'] ?? null) === true)) !== null) {
+    $selfTest = ($b['essai'] ?? null) === true && !$cc && count($to) === 1
+        && strcasecmp((string) array_key_first($to), $c['adresse']) === 0;
+    if (in_array($b['pied'] ?? null, ['fr', 'nl'], true) && ($foot = pdeForMail($shop, $b['pied'], $selfTest)) !== null) {
         [$text, $foot['suite']] = pdeSplit($text, bmTexteDe($b, 'citation'), [...$foot['magasin'], $sender], $foot['signe']);
     }
     [$message] = bmComposer(['nom' => $sender, 'adresse' => $c['adresse']], array_values($to), array_values($cc), $subject, $text, $files, $thread, $foot);

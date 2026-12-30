@@ -186,6 +186,12 @@ function phTvaProduits(int $shop): array
 
 /* Files */
 
+/** A private image, sent once without a JSON or multipart envelope. */
+function tfaPutImage(string $path, string $bytes, string $mime): array
+{
+    return ShopDashboard::api()->putImage($path, $bytes, $mime);
+}
+
 /** A file of TF Buddy: [code, bytes, content type]. */
 function tfaBinaire(string $chemin, int $timeout = 60): array
 {

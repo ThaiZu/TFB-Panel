@@ -9,7 +9,7 @@ require $root . '/core/ApiClient.php';
 foreach (['ReadingStore', 'ShopDashboard'] as $class) require_once "$root/services/ShopDashboard/$class.php";
 use App\User\Core\ApiClient;
 use App\User\Services\ShopDashboard\ShopDashboard;
-use function App\User\Services\ShopDashboard\{eqpServices, eqpPlanningDonnees, dayPlanning, eqpFinQuand};
+use function App\User\Services\ShopDashboard\{eqpServices, eqpPlanningDonnees, dayPlanning, eqpFinQuand, ptgHeures};
 
 $api = new class extends ApiClient {
     /** @var array<string, array{int, mixed}> planning par date */
@@ -51,6 +51,12 @@ $rep = [
 $L = eqpServices($rep, 3, '2026-12-29');
 $check(count($L) === 3, 'Trois services gardés sur cinq, les deux impossibles jetés');
 $check(array_column($L, 'id') === [1, 2, 3], 'Triés sur l’heure de début');
+
+// The same thirteen hours cannot be planned as a night but can be recorded as time actually worked.
+$longNight = ['work_date' => '2026-01-01'] + $sv(5, 9, '22:00:00', '11:00:00');
+$check(eqpServices([$longNight], 3, '2026-01-01') === [], 'Treize heures refusées au planning');
+$clocking = ptgHeures(['date' => '2026-01-01', 'de' => '22:00', 'a' => '11:00'], new DateTimeZone('Europe/Brussels'));
+$check($clocking === ['clocked_in_at' => '2026-01-01T21:00:00Z', 'clocked_out_at' => '2026-01-02T10:00:00Z'], 'Treize heures réelles acceptées au pointage');
 
 $n = $L[0];
 $check($n['de'] === '22:00' && $n['a'] === '06:00', 'La nuit garde ses heures d’horloge');

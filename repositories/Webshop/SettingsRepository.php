@@ -60,7 +60,7 @@ final class SettingsRepository
         if(($result['success']??null)===true&&is_array($result['data']??null))$result=$result['data'];
         return $result;
     }
-    /** The products the network publishes, with the shop's own choices. Null products: TF Buddy does not know this address yet. */
+    /** The shop assortment, including products disabled by the network. Null products: TF Buddy does not know this address yet. */
     public function products(int $shop): array
     {
         $response=$this->api->get('/panel/shops/'.$shop.'/webshop-products');

@@ -1,4 +1,4 @@
-{# Products of the online shop: this shop's own choices, among the products the network publishes. Behaviour: webshop-products.js. The container carries data-webshop-settings. #}
+{# Products of the online shop: this shop's own choices, including products disabled by the network. Behaviour: webshop-products.js. The container carries data-webshop-settings. #}
 <div class="ws-products" data-products>
 <div class="ws-products-tools">
 <input type="search" class="form-control" data-products-search autocomplete="off" placeholder="{{ translations.ws_products_search }}" aria-label="{{ translations.ws_products_search }}">
@@ -6,7 +6,7 @@
 <span class="ws-products-status" role="status" data-products-status></span>
 </div>
 <div class="ws-products-filters" role="group" aria-label="{{ translations.ws_products_filter }}">
-{% for filter, label in {'all': 'ws_products_all', 'mandatory': 'ws_products_mandatory_many', 'online': 'ws_products_online', 'offline': 'ws_products_offline', 'delivery': 'ws_products_delivered'} %}<button type="button" data-products-filter="{{ filter }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ translations[label] }}</button>{% endfor %}
+{% for filter, label in {'all': 'ws_products_all', 'mandatory': 'ws_products_mandatory_many', 'online': 'ws_products_online', 'offline': 'ws_products_offline', 'delivery': 'ws_products_delivered', 'network': 'ws_products_network'} %}<button type="button" data-products-filter="{{ filter }}" aria-pressed="{{ loop.first ? 'true' : 'false' }}">{{ translations[label] }}</button>{% endfor %}
 </div>
 <div class="ws-products-list" data-products-list><table>
 <thead><tr><th scope="col">{{ translations.ws_product }}</th><th scope="col">{{ translations.ws_products_online }}</th><th scope="col">{{ translations.ws_products_collect }}</th><th scope="col">{{ translations.ws_delivery }}</th></tr></thead>
@@ -22,7 +22,7 @@
 [data-webshop-settings] .ws-products-tools .form-control{flex:0 1 280px;width:auto;min-width:180px;min-height:38px}
 [data-webshop-settings] .ws-products-tools .form-select{flex:0 1 240px;width:auto;min-width:180px;min-height:38px}
 [data-webshop-settings] .ws-products-status{flex:1 1 90px;color:var(--fb-success)}
-[data-webshop-settings] .ws-products-filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+[data-webshop-settings] .ws-products-filters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 [data-webshop-settings] .ws-products-filters button{min-height:38px;padding:7px 6px;border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);background:var(--fb-surface);color:var(--fb-text-2);font:inherit;overflow-wrap:anywhere;cursor:pointer}
 [data-webshop-settings] .ws-products-filters button:hover{border-color:var(--fb-text-2)}
 [data-webshop-settings] .ws-products-filters button[aria-pressed=true]{background:linear-gradient(var(--fb-primary-soft),var(--fb-primary-soft)),var(--fb-surface);border-color:var(--fb-primary);color:var(--fb-primary)}
@@ -40,8 +40,8 @@
 [data-webshop-settings] .ws-product small{display:block;color:var(--fb-muted);font-size:12px}
 [data-webshop-settings] .ws-product small[data-no-price]{color:var(--fb-warning)}
 [data-webshop-settings] .ws-product small[data-row-error]{color:var(--fb-danger)}
-[data-webshop-settings] .ws-product small.ws-product-word{display:none;color:#5c2f0c}
-[data-webshop-settings] .ws-product-mandatory{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:5px 8px;border-radius:8px;background:#f9c49a;color:#5c2f0c}
+[data-webshop-settings] .ws-product small.ws-product-word{font-weight:600;color:var(--fb-text)}
+[data-webshop-settings] .ws-product small[data-network-off]{font-weight:600;color:var(--fb-danger)}
 [data-webshop-settings] .ws-product-switch{display:flex;align-items:center;width:48px;height:44px;padding:0;border:0;border-radius:8px;background:none;cursor:pointer}
 [data-webshop-settings] .ws-product-switch>span{display:flex;width:44px;height:24px;padding:3px;border-radius:7px;background:#cfc8be}
 [data-webshop-settings] .ws-product-switch>span::before{content:"";width:18px;height:18px;border-radius:5px;background:#fff}
@@ -58,15 +58,11 @@
 [data-webshop-settings] .ws-products-tools :is(.form-control,.form-select){flex:1 1 100%}
 [data-webshop-settings] .ws-products-status{flex:1 1 100%;min-height:20px}
 [data-webshop-settings] .ws-products-filters{grid-template-columns:repeat(6,minmax(0,1fr))}
-[data-webshop-settings] .ws-products-filters button{grid-column:span 2;min-height:44px}
-[data-webshop-settings] .ws-products-filters button:nth-child(-n+2){grid-column:span 3}
+[data-webshop-settings] .ws-products-filters button{grid-column:span 3;min-height:44px}
 [data-webshop-settings] .ws-products-list :is(th,td){padding:4px}
 [data-webshop-settings] .ws-products-list :is(th,td):first-child{padding-left:10px}
 [data-webshop-settings] .ws-products-list thead th:nth-child(n){width:64px;padding:10px 4px;letter-spacing:0;text-transform:none}
 [data-webshop-settings] .ws-products-list thead th:nth-child(1){width:auto}
 [data-webshop-settings] .ws-product-photo{display:none}
-[data-webshop-settings] .ws-product small.ws-product-word{display:block}
-[data-webshop-settings] .ws-product-mandatory{gap:0;padding:7px 15px}
-[data-webshop-settings] .ws-product-mandatory>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 }
 </style>
