@@ -20,7 +20,7 @@ ${read('css/app.css')}${read('css/franchise-ui/ui.css')}${read('css/franchise-ui
 window.posts=[];window.gets=[];const LINES=${json(LINES)},DAYS=${json(DAYS)};
 window.supplier={7:{jours:[2,3,4,5,6],delai:24,minimum:250,paliers:${json(TIERS)}},8:{jours:[],delai:0,minimum:null,paliers:[]}};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const need=async q=>{if(window.wait)await window.wait;if(window.broken)throw new Error('TF Buddy ne répond pas');if(window.mute)return {ok:false,refus:false,motif:'TF Buddy ne rend pas le besoin de ce fournisseur (TF Buddy injoignable).'};const d=q.livraison||DAYS[0],after=DAYS.filter(x=>x>d),t=q.tenir||after[0]||'2027-02-02',short=DAYS.slice(0,6);
+const need=async q=>{if(window.wait)await window.wait;if(window.hold)await new Promise(go=>window.gates.push(go));if(window.broken)throw new Error('TF Buddy ne répond pas');if(window.mute)return {ok:false,refus:false,motif:'TF Buddy ne rend pas le besoin de ce fournisseur (TF Buddy injoignable).'};const d=q.livraison||DAYS[0],after=DAYS.filter(x=>x>d),t=q.tenir||after[0]||'2027-02-02',short=DAYS.slice(0,6);
  return {ok:true,lignes:structuredClone(LINES).map(l=>q.fournisseur===8?{...l,periodes:[],dispos:[]}:l).map(l=>q.demande?{...l,propose:l.id===5?4:0}:l).map(l=>({...l,conso:d>'2027-01-04'?l.conso*2:l.conso})),conditions:window.supplier[q.fournisseur],dates:short.includes(d)?short:[...short,d],calendrier:DAYS,suites:after.slice(0,8),
   parametres:{jours:Math.round((new Date(t)-new Date('2026-12-30'))/864e5),debut:'2026-12-30',ventes:q.ventes,livraison:d,tenir:t},enRouteLu:true,demande:q.demande||null,faux:0};};
 window.DashTfb={esc,client:()=>({entetes:{},connecte:()=>!window.away,connecter(){},attente:t=>'<p class="ach-vide">'+esc(t)+'</p>',refus:t=>'<div class="ach-refus">'+esc(t)+'<button type="button" class="btn" data-act="relire">Relire</button></div>',LIEN:'',
@@ -97,6 +97,7 @@ async function run(browser, name, width, height) {
     await page.evaluate(() => { window.wait = new Promise(done => { window.go = done; }); });
     await page.locator('[data-v="2027-01-26"]').focus(); await page.keyboard.press('Enter');
     await page.waitForFunction(() => document.querySelector('.ach-nv-somme').textContent.includes('Calcul des quantités'));
+    await page.clock.setFixedTime(new Date('2026-12-30T09:00:12+01:00')); await page.waitForFunction(() => document.querySelector('.ach-nv-somme').textContent === 'Calcul des quantités… 12 s'); checks++;
     equal([await page.locator('.ach-nv-cal [aria-pressed=true]').getAttribute('data-v'), await next.isDisabled()], ['2027-01-26', true], 'The calendar stays while the need is read again');
     await page.evaluate(() => { window.wait = null; window.go(); });
     await page.waitForFunction(() => /1\. Besoin31 jours/.test(document.querySelector('.ach-nv-etapes').textContent));
@@ -163,7 +164,7 @@ async function run(browser, name, width, height) {
     equal([await filter('Période de vente').count(), await filter('Disponibilité chez le fournisseur').count()], [0, 0], 'No filter without a choice');
     await next.click(); await on(2);
     equal([await all('.ach-nv-case'), await page.locator('.ach-nv-h').count()], [['Autre livre tous les jours'], 0], 'Nothing is said that is not known');
-    await page.evaluate(() => { window.broken = true; }); await page.locator('[data-v="2027-01-05"]').click(); await page.waitForSelector('.ach-refus');
+    await page.evaluate(() => { window.broken = true; }); await page.locator('[data-v="2027-01-12"]').click(); await page.waitForSelector('.ach-refus');
     check(await next.isDisabled() && !await steps.first().isDisabled(), 'The need cannot be read: said, with a way back');
     await page.evaluate(() => { window.broken = false; }); await steps.first().click(); await on(1);
     // From a purchase request: its quantities, the same four steps, and the request closed with the order.
@@ -176,6 +177,31 @@ async function run(browser, name, width, height) {
     await button('Enregistrer comme demande d’achat').click(); await page.waitForFunction(() => window.posts.length);
     equal((await page.evaluate(() => window.posts))[0].map((x, i) => i ? [x.lignes, x.demande] : x), ['demande', [[{ matiere: 5, colis: 4 }], 0]], 'Kept as a request');
     equal(errors, [], 'No script error');
+
+    // The next deliveries are worked out in advance, one at a time: choosing one of them waits for nothing.
+    const asked = () => page.evaluate(() => window.gets.filter(g => g[0].endsWith('/besoin')).map(g => g[1].livraison || ''));
+    await page.addInitScript(() => { window.gates = []; window.hold = true; });
+    await page.goto('https://panel.test/'); await page.waitForFunction(() => window.gates.length === 1);
+    const release = () => page.evaluate(() => window.gates.shift()());
+    equal(await asked(), [''], 'Nothing in advance before the need that is asked for'); await release(); await page.waitForSelector('.ach-qte'); await page.waitForFunction(() => window.gates.length === 1);
+    equal(await asked(), ['', '2027-01-02'], 'Then the next delivery, alone'); check(await page.locator('.ach-fil').count() === 0 && !await next.isDisabled(), 'Unseen: the screen stays free');
+    // Chosen while it is being worked out: the same reading, not a second one.
+    await next.click(); await on(2); await page.locator('[data-v="2027-01-02"]').click(); await page.waitForFunction(() => document.querySelector('.ach-nv-somme').textContent.includes('Calcul'));
+    equal(await asked(), ['', '2027-01-02'], 'Not asked twice'); await release(); await page.waitForFunction(() => !document.querySelector('.ach-nv-suite .btn--primary').disabled);
+    for (const day of ['2027-01-05', '2027-01-06']) { await page.waitForFunction(() => window.gates.length === 1); equal((await asked()).at(-1), day, 'The one after'); await release(); }
+    await page.waitForTimeout(100); equal((await asked()).length, 4, 'Three in advance, no more');
+    for (const [day, label] of [['2027-01-05', 'mar. 05/01'], ['2027-01-06', 'mer. 06/01'], ['2026-12-31', 'jeu. 31/12']]) { await page.locator(`[data-v="${day}"]`).click(); equal([(await all('.ach-nv-etapes button'))[1], await next.isDisabled()], ['2. Livraison ' + label, false], 'At once: ' + day); }
+    equal((await asked()).length, 4, 'Nothing read again, the first delivery included');
+    // Once an order is placed, what was worked out before it no longer holds, even what was still on its way.
+    await steps.first().click(); await on(1); await page.locator('[data-champ=nvVentes]').fill('110'); await page.keyboard.press('Tab'); await page.waitForFunction(() => window.gates.length === 1); await release(); await page.waitForFunction(() => window.gates.length === 1 && !document.querySelector('.ach-nv-suite .btn--primary').disabled);
+    for (const n of [2, 3, 4]) { await next.click(); await on(n); }
+    await next.click(); await page.waitForSelector('.ach-msg.ach-ok'); await release(); await page.waitForTimeout(100); const old = (await asked()).length;
+    await button('Nouvelle commande').click(); await page.waitForFunction(() => window.gates.length === 1); await release(); await page.waitForFunction(() => window.gates.length === 1);
+    equal((await asked()).slice(old), ['', '2027-01-02'], 'After an order, everything is read again');
+    // In advance and failed: nothing is said, and it is asked again once chosen.
+    await page.evaluate(() => { window.mute = true; }); await release(); await page.waitForTimeout(100); equal([await page.locator('.ach-refus').count(), await page.evaluate(() => window.gates.length)], [0, 0], 'A failure in advance stops there, unseen');
+    await page.evaluate(() => { window.mute = window.hold = false; }); await next.click(); await on(2); await page.locator('[data-v="2027-01-02"]').click(); await page.waitForFunction(() => /sam\. 02\/01/.test(document.querySelector('.ach-nv-etapes').textContent) && !document.querySelector('.ach-nv-suite .btn--primary').disabled);
+    equal(errors, [], 'No script error in advance');
     await context.close();
 }
 

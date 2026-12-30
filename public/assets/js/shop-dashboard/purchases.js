@@ -28,13 +28,13 @@
     hors: [['hors', 'Hors produit']],
   };
   const PAGES = Object.keys(ONGLETS);
-  const VENTES = [50, 300], RESERVE_MAX = 14, MINI_FAUX = 500, MINI_LOT = 10;
+  const VENTES = [50, 300], RESERVE_MAX = 14, MINI_FAUX = 500, MINI_LOT = 10, NV_AVANCE = 3;
   const PAS = 40;
   const PREP = { NEW: 'Nouvelle', ACCEPTED: 'Acceptée', CONFIRMED: 'Confirmée', IN_PREPARATION: 'En préparation', PREPARING: 'En préparation', PREPARED: 'Prête', SHIPPED: 'Expédiée', FINALIZED: 'Finalisée', REJECTED: 'Refusée', CANCELLED: 'Annulée', PENDING: 'Pas encore vue' };
   const ZX = window.DashTfb.lecteur;
 
   const st = { shop: null, api: '', el: null, page: 'matieres', onglet: 'matieres', aller: null, onCompte: null, onOnglet: null, tel: false,
-    D: {}, err: {}, lit: {}, msg: null, busy: false, mo: null,
+    D: {}, err: {}, lit: {}, avance: {}, msg: null, busy: false, mo: null,
     q: '', four: '', ouv: {}, plus: {}, recettes: null, tarF: 0, tarVue: null, evo: null,
     rec: null, detail: null, nv: null, stF: 'sous', inv: null, hist: null, hp: null, matF: 0, nR: 50, suivi: null, tous: false, pris: {}, src: '', lot: 0, lotF: 0, iq: '' };
 
@@ -49,7 +49,7 @@
   function lire(cle, chemin, prm, force) {
     if (!force && (st.D[cle] || st.lit[cle])) { return Promise.resolve(st.D[cle] || st.lit[cle]); }
     delete st.err[cle];
-    return st.lit[cle] = get(chemin, prm).then(d => { st.D[cle] = d; compter(); return d; })
+    return st.lit[cle] = ((!force && st.avance[cle]) || get(chemin, prm)).then(d => { st.D[cle] = d; compter(); return d; })
       .catch(e => { st.err[cle] = e.message; delete st.D[cle]; })
       .finally(() => { delete st.lit[cle]; rendre(); });
   }
@@ -71,7 +71,7 @@
     motifs: f => lire('motifs', '/dashboard/reclamations/refs', null, f),
     photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f).then(suitePhotos) : Promise.resolve(),   // celles du webshop
     // Le besoin, et à côté les 6 dernières semaines du fournisseur (lues une fois : elles ne changent pas avec les dates).
-    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } nvOublie(); return Promise.all([R.conso(f), lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, ventes: n.ventes }, n.date ? { livraison: n.date } : {}, n.tenir ? { tenir: n.tenir } : {}, n.demande ? { demande: n.demande } : {}), f)]); },
+    besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } nvOublie(); nvChrono(); return Promise.all([R.conso(f), lire(cleBesoin(), '/dashboard/achats/besoin', prmBesoin(n.date, n.tenir), f)]).then(() => { nvAvance(); }); },
     conso: f => lire(cleConso(), '/dashboard/achats/consommation', { fournisseur: st.nv.f }, f),
   };
   /** Les photos trouvées par l'ingrédient principal des recettes : un lot après l'autre, tant que l'écran les montre. */
@@ -82,13 +82,50 @@
     try {
       for (let avant = Infinity; ici() && D.photos && D.photos.reste > 0 && D.photos.reste < avant;) {
         avant = D.photos.reste;
+        await (st.nv && st.lit[cleBesoin()]);   // le calcul demandé passe avant les photos
         D.photos = await get('/dashboard/achats/photos', { recettes: 1 });
         if (ici()) { rendreEnPlace(); }
       }
     } catch (e) { /* les photos déjà trouvées restent */ }
     if (st.suitePhotos === D) { st.suitePhotos = null; }
   }
-  const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.date, n.tenir, n.ventes, n.demande || 0].join('|'); };
+  const cleBesoinDe = (date, tenir) => { const n = st.nv; return 'besoin|' + [n.f, date, tenir, n.ventes, n.demande || 0].join('|'); };
+  const cleBesoin = () => cleBesoinDe(st.nv.date, st.nv.tenir);
+  const prmBesoin = (date, tenir) => { const n = st.nv; return Object.assign({ fournisseur: n.f, ventes: n.ventes }, date ? { livraison: date } : {}, tenir ? { tenir } : {}, n.demande ? { demande: n.demande } : {}); };
+  /** Les livraisons suivantes, calculées d'avance, une à la fois : TF Buddy est lent, et changer de date ne doit pas faire attendre. Un échec ne se dit pas : la date se lira si on la choisit. */
+  async function nvAvance() {
+    if (st.enAvance) { return; }
+    st.enAvance = true;
+    try {
+      for (;;) {
+        const n = st.nv, D = n && st.onglet === 'nouvelle' && !n.demande ? st.D[cleBesoin()] : null;
+        if (!D || !D.ok || !st.el || !st.el.isConnected) { break; }
+        // La livraison proposée d'office est aussi celle de son jour : y revenir ne relit rien.
+        if (!n.date && !n.tenir) { st.D[cleBesoinDe(D.parametres.livraison, '')] = D; }
+        const date = (D.calendrier || []).slice(0, NV_AVANCE + 1).find(d => { const k = cleBesoinDe(d, ''); return !st.D[k] && !st.lit[k] && !st.err[k]; });
+        if (!date) { break; }
+        const cle = cleBesoinDe(date, ''), avant = st.D, p = st.avance[cle] = get('/dashboard/achats/besoin', prmBesoin(date, ''));
+        try {
+          const d = await p;
+          if (!d.ok) { break; }
+          // Une commande passée ou une relecture entre-temps : ce calcul ne vaut plus.
+          if (st.avance[cle] === p && st.D === avant) { st.D[cle] = d; }
+        } finally { if (st.avance[cle] === p) { delete st.avance[cle]; } }
+      }
+    } catch (e) { /* la date se lira si on la choisit */ }
+    st.enAvance = false;
+  }
+  /** Efface les besoins lus, et ceux en cours de calcul. */
+  const nvPurge = () => { st.avance = {}; Object.keys(st.D).filter(k => k.startsWith('besoin|')).forEach(k => delete st.D[k]); };
+  /** Les secondes passées à calculer, dites dès la troisième. */
+  const nvSecondes = () => { const s = st.chrono ? Math.floor((Date.now() - st.chrono) / 1000) : 0; return s >= 3 ? ' ' + s + ' s' : ''; };
+  function nvChrono() {
+    st.chrono = Date.now(); clearInterval(st.tic);
+    st.tic = setInterval(() => {
+      if (!st.nv || !st.lit[cleBesoin()]) { clearInterval(st.tic); return; }
+      const e = st.el && st.el.querySelector('[data-chrono]'); if (e) { e.textContent = nvSecondes(); }
+    }, 1000);
+  }
   const cleConso = () => 'conso|' + st.nv.f;
 
   /** Ce que l'onglet ouvert doit lire. */
@@ -543,7 +580,7 @@
       : `<button type="button" class="btn" data-act="nv-demande"${c && !attend && !st.busy ? '' : ' disabled'}>Enregistrer comme demande d’achat</button>
         <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="nv-commander"${c && !attend && !st.busy && !V.manque ? '' : ' disabled'}>Passer la commande · ${V ? fE(V.total) : ''}</button>`;
     return `<div class="ach-nv-pied">${e > 1 ? `<button type="button" class="btn" data-act="nv-etape" data-id="${e - 1}"${st.busy ? ' disabled' : ''}>${SVG(ICO.retour)}${NV_ETAPES[e - 2]}</button>` : ''}
-      <p class="ach-nv-somme" aria-live="polite">${rate ? '<span class="ach-ko">Quantités non calculées</span>' : lit ? '<span class="ach-faible">Calcul des quantités…</span>' : V ? `<span>${c} colis</span>${c ? `<span>${nvQuantites(V.L)}</span>` : ''}<span>${fE(V.tot)} HT</span>` : ''}${bloc ? `<span class="ach-ko">${bloc}</span>` : ''}</p><div class="ach-nv-suite">${suite}</div></div>`;
+      <p class="ach-nv-somme" aria-live="polite">${rate ? '<span class="ach-ko">Quantités non calculées</span>' : lit ? '<span class="ach-faible">Calcul des quantités…<span data-chrono aria-hidden="true">' + nvSecondes() + '</span></span>' : V ? `<span>${c} colis</span>${c ? `<span>${nvQuantites(V.L)}</span>` : ''}<span>${fE(V.tot)} HT</span>` : ''}${bloc ? `<span class="ach-ko">${bloc}</span>` : ''}</p><div class="ach-nv-suite">${suite}</div></div>`;
   }
   /** Une période est-elle en cours ? `chaque` : elle revient tous les ans, seuls le jour et le mois comptent. */
   function enCoursLe(p, auj) {
@@ -948,7 +985,7 @@
       m.fait = faits; rendreEnPlace();
     }
     // Relire : le minimum actuel, le besoin et la page Stock en dépendent.
-    if (faits || err) { delete st.D.stock; Object.keys(st.D).filter(k => k.startsWith('besoin|') || k.startsWith('conso|')).forEach(k => delete st.D[k]); }
+    if (faits || err) { delete st.D.stock; nvPurge(); Object.keys(st.D).filter(k => k.startsWith('conso|')).forEach(k => delete st.D[k]); }
     if (err && !faits) { Object.assign(m, { busy: false, err }); rendre(); R.besoin(); return; }
     st.mo = null;
     const dit = faits + ' ' + pl(faits, 'minimum enregistré', 'minimums enregistrés') + ' sur ' + C.length + '.';
@@ -1318,7 +1355,7 @@
         const lignes = D.lignes.filter(l => nvColis(l) > 0).map(l => ({ matiere: l.id, colis: nvColis(l) }));
         const P = D.parametres, corps = { fournisseur: n.f, jours: P.jours, debut: P.debut, ventes: P.ventes, livraison: P.livraison, lignes, demande: act === 'nv-commander' ? n.demande || 0 : 0 };
         ecrire(act === 'nv-commander' ? 'commander' : 'demande', corps, act === 'nv-commander' ? 'Commande passée à ' + nomFour(n.f) + ' pour le ' + fDA(P.livraison) + '.' : 'Demande d’achat enregistrée.',
-          () => { st.nv = null; delete st.D.commandes; Object.keys(st.D).filter(k => k.startsWith('besoin|')).forEach(k => delete st.D[k]); allerOnglet(act === 'nv-commander' ? 'cours' : 'demandes'); })
+          () => { st.nv = null; delete st.D.commandes; nvPurge(); allerOnglet(act === 'nv-commander' ? 'cours' : 'demandes'); })
           .then(() => window.scrollTo(0, 0));   // le résultat, ou le refus, se lit en haut de la page
         break;
       }

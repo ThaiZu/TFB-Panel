@@ -1162,30 +1162,33 @@ function achMinisJour(array $inv): array
     return $minis;
 }
 
-/** Le besoin d'un fournisseur, relu dans TF Buddy, et quand le stock de chaque ligne a changé : [lignes | null, réponse, commandes]. Tout se lit de front ; `$route` : aussi les commandes du magasin. */
-function achBesoinLu(int $shop, int $fournisseur, array $p, bool $route = false): array
+/** Les lignes du besoin rendu par TF Buddy, et quand le stock de chacune a changé. */
+function achBesoinLignes(array $besoin, ?array $stock, int $jours): array
 {
-    $R = tfaLectures(['besoin' => achCheminBesoin($shop, $fournisseur, $p), 'stock' => '/shops/' . $shop . '/material-inventory'] + ($route ? ['commandes' => '/shops/' . $shop . '/orders?status=NEW,IN_TRANSIT'] : []), 40);
-    [$d, $r] = $R['besoin'];
-    if ($d === null) { return [null, $r, null]; }
-    $S = array_column(array_map(achStockLigne(...), achListe($R['stock'][0] ?? [])), null, 'id');
-    $L = achBesoin(achListe($d), array_column($S, 'mini', 'id'), $p['jours']);
-    return [array_map(static fn ($l) => $l + ['modif' => $S[$l['id']]['modif'] ?? ''], $L), $r, $R['commandes'][0] ?? null];
+    $S = array_column(array_map(achStockLigne(...), achListe($stock ?? [])), null, 'id');
+    return array_map(static fn ($l) => $l + ['modif' => $S[$l['id']]['modif'] ?? ''], achBesoin(achListe($besoin), array_column($S, 'mini', 'id'), $jours));
 }
 
-/** Les commandes en route d'un fournisseur parmi celles du magasin, avec leurs lignes ; null si TF Buddy ne les rend pas toutes. */
-function achEnRouteLu(?array $d, int $shop, int $fournisseur, string $aujourdhui, string $tenir): ?array
+/** Le besoin d'un fournisseur, relu dans TF Buddy avec le stock : [lignes | null, réponse]. */
+function achBesoinLu(int $shop, int $fournisseur, array $p): array
 {
-    if ($d === null) { return null; }
+    $R = tfaLectures(['besoin' => achCheminBesoin($shop, $fournisseur, $p), 'stock' => '/shops/' . $shop . '/material-inventory'], 40);
+    [$d, $r] = $R['besoin'];
+    return [$d === null ? null : achBesoinLignes($d, $R['stock'][0], $p['jours']), $r];
+}
+
+/** Les adresses des commandes en route d'un fournisseur parmi celles du magasin : [numéro => adresse] ; null si elles ne sont pas lues, ou trop nombreuses. */
+function achRouteChemins(?array $commandes, int $shop, int $fournisseur, string $aujourdhui, string $tenir): ?array
+{
+    if ($commandes === null) { return null; }
     $depuis = date('Y-m-d', strtotime($aujourdhui . ' -' . ACH_ROUTE_RETARD . ' days'));
-    $O = array_filter(array_map(achCommande(...), achListe($d)), static fn ($o) => $o['id'] > 0 && $o['idFournisseur'] === $fournisseur
-        && ($o['idShop'] === 0 || $o['idShop'] === $shop) && $o['attendue'] >= $depuis && $o['attendue'] < $tenir);
-    if ($O === []) { return []; }
-    if (count($O) > ACH_ROUTE_LUES) { return null; }
     $chemins = [];
-    foreach ($O as $o) { $chemins[$o['id']] = '/orders/' . $o['id'] . '?include=products,in_transit'; }
-    $lues = array_map(achObjet(...), achParallele($chemins));
-    return in_array(null, $lues, true) ? null : achEnRoute(array_values($lues), $aujourdhui, $tenir);
+    foreach (array_map(achCommande(...), achListe($commandes)) as $o) {
+        if ($o['id'] > 0 && $o['idFournisseur'] === $fournisseur && ($o['idShop'] === 0 || $o['idShop'] === $shop) && $o['attendue'] >= $depuis && $o['attendue'] < $tenir) {
+            $chemins[$o['id']] = '/orders/' . $o['id'] . '?include=products,in_transit';
+        }
+    }
+    return count($chemins) > ACH_ROUTE_LUES ? null : $chemins;
 }
 
 /**
@@ -1197,25 +1200,31 @@ function ep_achats_besoin(int $shop): array
     $f = (int) ($_GET['fournisseur'] ?? 0);
     if ($f <= 0) { http_response_code(400); return ['error' => 'fournisseur manquant']; }
     @set_time_limit(90);
-    $P = achParallele(['o' => '/material-suppliers/' . $f . '/order-config', 't' => '/shops/' . $shop . '/material-suppliers/' . $f . '/delivery-terms']);
+    $dem = (int) ($_GET['demande'] ?? 0);
+    // Deux attentes seulement : ce qui ne dépend pas des dates, puis le besoin de la période avec les commandes en route.
+    $P = achParallele(['o' => '/material-suppliers/' . $f . '/order-config', 't' => '/shops/' . $shop . '/material-suppliers/' . $f . '/delivery-terms',
+        'commandes' => '/shops/' . $shop . '/orders?status=NEW,IN_TRANSIT', 'stock' => '/shops/' . $shop . '/material-inventory']
+        + ($dem > 0 ? ['demande' => '/material-requisitions/' . $dem . '?include=materials'] : []));
     $cond = achConditions(achObjet($P['o']), achObjet($P['t']));
     $periode = achPeriode($_GET, $cond, new DateTimeImmutable());
     $p = achParametres(['jours' => $periode['jours'], 'debut' => $periode['debut'], 'ventes' => $_GET['ventes'] ?? 100]);
     $prerempli = null;
     // Depuis une demande d'achat : sa période, ses ventes prévues, et ses quantités pour ce fournisseur.
-    $dem = (int) ($_GET['demande'] ?? 0);
     if ($dem > 0) {
-        [$d] = achLire('/material-requisitions/' . $dem . '?include=materials');
-        $o = achObjet($d);
+        $o = achObjet($P['demande']);
         if ($o !== null && achAMoi($o, $shop)) {
             $p = achParametres(['jours' => $o['requisition_period_days'] ?? 7, 'debut' => substr((string) ($o['beginning_of_period'] ?? ''), 0, 10), 'ventes' => $o['sales_forecast'] ?? 100]);
             $prerempli = [];
             foreach (achListe($o['materials'] ?? []) as $m) { if ((int) ($m['id_material'] ?? 0) > 0) { $prerempli[(int) $m['id_material']] = (float) ($m['qty_to_order'] ?? 0); } }
         }
     }
-    [$L, $r, $commandes] = achBesoinLu($shop, $f, $p, true);
-    if ($L === null) { return achIllisible($r, 'le besoin de ce fournisseur'); }
-    $route = achEnRouteLu($commandes, $shop, $f, $periode['debut'], $periode['tenir']);
+    $enRoute = achRouteChemins($P['commandes'], $shop, $f, $periode['debut'], $periode['tenir']);
+    $R = tfaLectures(['besoin' => achCheminBesoin($shop, $f, $p)] + ($enRoute ?? []), 40);
+    [$d, $r] = $R['besoin'];
+    if ($d === null) { return achIllisible($r, 'le besoin de ce fournisseur'); }
+    $L = achBesoinLignes($d, $P['stock'], $p['jours']);
+    $lues = array_map(static fn ($id) => achObjet($R[$id][0]), array_keys($enRoute ?? []));
+    $route = $enRoute === null || in_array(null, $lues, true) ? null : ($lues === [] ? [] : achEnRoute($lues, $periode['debut'], $periode['tenir']));
     foreach ($L as &$l) {
         $l['enRoute'] = $route[$l['id']] ?? 0;
         if ($prerempli !== null) { $l['propose'] = isset($prerempli[$l['id']]) && $prerempli[$l['id']] > 0 ? (int) ceil(round($prerempli[$l['id']] / $l['colis'], 6)) : 0; }
