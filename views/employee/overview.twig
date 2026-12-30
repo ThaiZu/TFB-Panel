@@ -320,6 +320,11 @@
                                 </td>
                                 <td class="text-end">
                                     <div class="d-flex gap-1 justify-content-end">
+                                        <a href="{{ root }}/employees/{{ employee.getId() }}/report"
+                                           class="btn btn-outline-secondary btn-sm"
+                                           title="{{ translations.report ?? 'Raport' }}" aria-label="{{ translations.report ?? 'Raport' }}">
+                                            <i class="bi bi-file-earmark-bar-graph"></i>
+                                        </a>
                                         <button type="button"
                                                 class="btn btn-outline-primary btn-sm employee-position-levels-btn"
                                                 data-employee-id="{{ employee.getId() }}"
@@ -337,6 +342,13 @@
                                            title="{{ translations.edit ?? 'Edytuj' }}">
                                             <i class="bi bi-pencil-square"></i>
                                         </a>
+                                        {% if dashboardShell|default(false) %}
+                                        <a href="{{ root }}/employees/{{ employee.getId() }}/report#evaluations"
+                                           class="btn btn-outline-warning btn-sm"
+                                           title="{{ translations.report_ratings }}" aria-label="{{ translations.report_ratings }}">
+                                            <i class="bi bi-star"></i>
+                                        </a>
+                                        {% else %}
                                         <button type="button"
                                                 class="btn btn-outline-warning btn-sm"
                                                 title="{{ translations.evaluations ?? 'Oceny pracownika' }}"
@@ -346,6 +358,7 @@
                                                 )">
                                             <i class="bi bi-star"></i>
                                         </button>
+                                        {% endif %}
                                         {% if role != 'franchisee' %}
                                         <button type="button"
                                                 class="btn btn-outline-success btn-sm"

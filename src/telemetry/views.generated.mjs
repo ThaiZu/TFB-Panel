@@ -75,6 +75,7 @@ export const VIEW_IDS = Object.freeze([
   "employee/phone-alert",
   "employee/phone-country",
   "employee/position/overview",
+  "employee/report",
   "employee/show",
   "employee/team/management",
   "employee/team/responsibility",

@@ -40,15 +40,14 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await shot('open');
             if (process.env.PURCHASES_JS) { await page.close(); continue; }
             const rows = () => page.locator('.ach-qte input').evaluateAll(list => list.map(n => [+n.dataset.id, +n.value]));
-            const category = page.locator('[data-champ=nvCat]'), zero = page.locator('[data-act=nv-zero]'), back = page.locator('[data-act=nv-propose]'), next = page.locator('.ach-nv-suite .btn--primary');
-            const amount = async () => (await page.locator('.ach-nv-somme').innerText()).replace(/\s+/g, ' ');
-            const order = async () => { for (const n of [2, 3, 4]) { await next.click(); await page.waitForSelector(`.ach-nv-etapes [data-id="${n}"][aria-current=step]`); } await page.click('[data-act=nv-commander]'); };
+            const category = page.locator('[data-champ=nvCat]'), zero = page.locator('[data-act=nv-zero]'), back = page.locator('[data-act=nv-propose]'), order = page.locator('[data-act=nv-commander]');
+            const amount = async () => (await order.innerText()).replace(/\s/g, ' ');
             equal(await category.locator('option').allInnerTexts(), ['Toutes les catégories', 'Cookies', 'Entremets <b> & "190"', 'Fond à garnir', 'Granola'], 'Every category once, in the order of the list');
             equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'What TF Buddy proposes');
             const cells = n => page.locator(`.ach-carte tbody tr:not(.ach-gr):not(.ach-tot) td:nth-child(${n})`).allInnerTexts().then(L => L.map(t => t.replace(/\s+/g, ' ').trim()));
             const titles = () => page.locator('.ach-carte thead th').allTextContents();
             const table = async (...columns) => { const C = []; for (const n of columns) C.push(await cells(n)); return C[0].map((_, i) => C.map(c => c[i])); };
-            equal(await titles(), ['Matière', 'Ventes prévues', '+Commandes clients', '+Stock min. calculé', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Proposé', 'Colis', 'Pièces', 'Prix colis HT', 'Valeur HT'], 'The columns read as a sum');
+            equal(await titles(), ['Matière', 'Ventes prévues', '+Commandes clients', '+Stock min. calculé', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Colis', 'Prix colis HT', 'Valeur HT'], 'The columns read as a sum');
             equal(await table(2, 3, 4, 5, 6, 8), [['8', '0', '1', '9', '0 pcs', '9'], ['4', '0', '2', '6', '0 pcs', '6'], ['12', '2', '1', '15', '12 pcs', '3'], ['4', '0', '2', '6', '0 pcs', '6']], 'Sales, clients and one day kept aside, less the stock');
             equal(await cells(7), ['12/12 - 12:20', `03/11/${year - 1} - 08:05`, '—', '—'], 'When the stock last changed; the year when it is another one; a dash when not known');
             check(await page.locator('.ach-carte table').evaluate(t => { const w = r => [...r.cells].reduce((n, c) => n + c.colSpan, 0); return [...t.rows].every(r => w(r) === w(t.rows[0])); }), 'Every row spans all the columns');
@@ -74,6 +73,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await category.selectOption('Entremets <b> & "190"');
             equal([await rows(), await heads()], [[[4, 1]], []], 'One category, no heading to repeat it');
             equal(await amount(), all, 'The order stays whole');
+            check((await page.locator('.ach-tot').first().innerText()).includes('4 lignes, toutes catégories'), 'The total says what it counts');
             await category.selectOption('Granola');
             equal([await rows(), await zero.isDisabled()], [[], true], 'Nothing proposed there');
             await page.click('[data-act=nv-tout]'); equal(await rows(), [[6, 0]], 'The others of that category only'); await page.click('[data-act=nv-tout]');
@@ -85,10 +85,10 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await rows(), [[1, 0], [2, 0], [4, 1], [5, 1]], 'The other categories untouched');
             await zero.click(); await shot('zero');
             equal(await rows(), [[1, 0], [2, 0], [4, 0], [5, 0]], 'Everything to 0, in place');
-            check(await next.isDisabled(), 'Nothing to order');
+            check(await order.isDisabled(), 'Nothing to order');
             await page.click('[data-act=colis][data-id="5"][data-v="1"]');
             equal(await rows(), [[1, 0], [2, 0], [4, 0], [5, 1]], 'A line filled in does not move');
-            await category.selectOption('Cookies'); await order();
+            await category.selectOption('Cookies'); await order.click();
             await page.waitForFunction(() => window.posts.length);
             equal((await page.evaluate(() => window.posts))[0][1].lignes, [{ matiere: 5, colis: 1 }], 'Ordered: the lines above 0, even hidden by the category');
 
@@ -115,9 +115,22 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await reserve.fill('0'); await reserve.press('Tab'); equal(await cells(4), ['0', '0', '0', '0'], 'None');
             await reserve.fill('1'); await reserve.press('Tab');
             await page.getByRole('button', { name: 'Stock minimum', exact: true }).click();
-            equal((await titles()).slice(1, 9), ['Stock minimum', '+Commandes clients', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Proposé', 'Colis'], 'By the minimum: neither sales nor days aside');
+            equal((await titles()).slice(1, 8), ['Stock minimum', '+Commandes clients', '=Besoin total', '−En stock', 'Mis à jour', '=À commander', 'Colis'], 'By the minimum: neither sales nor days aside');
             equal([await rows(), await table(2, 3, 4, 5, 7), await reserve.count()], [[[5, 2]], [['10', '0', '10', '0 pcs', '10']], 0], 'Only what is under its minimum'); await shot('minimum');
             await page.getByRole('button', { name: 'Calcul', exact: true }).click(); equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'Back to the calculation');
+
+            // The automatic mode: seen with its deliveries and what it needs, not open.
+            const auto = page.locator('[data-act=nv-mode][data-v=auto]'), deliveries = page.getByLabel('Livraisons prévues');
+            equal([await auto.textContent(), await auto.isDisabled(), await deliveries.inputValue(), await deliveries.isDisabled()], ['Automatique en construction', true, '2', true], 'Automatic: grey, two deliveries');
+            const info = page.getByRole('button', { name: 'Comment fonctionne le mode automatique' }), bubble = page.getByRole('tooltip');
+            equal([await bubble.count(), await info.getAttribute('aria-describedby') === await page.locator('.sd-bulle').getAttribute('id')], [0, true], 'The explanation is closed, and tied to its button');
+            check(await info.evaluate(n => n.closest('.sd-info').previousElementSibling.dataset.v === 'auto'), 'Right beside Automatic');
+            await info.click(); await bubble.waitFor();
+            equal(await bubble.innerText().then(t => t.replace(/\s+/g, ' ').trim()), 'Mode automatique TF Buddy prépare la commande seul : stock minimum + commandes clients, pour le nombre de livraisons prévues. Il faut Portique RFID installé Stripe connecté', 'What it does and what it needs');
+            check(await bubble.evaluate(n => { const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.bottom - 8); return r.left >= 0 && r.right <= innerWidth && n.contains(e); }), 'The bubble is whole and above the table at ' + width); await shot('auto');
+            await page.mouse.move(0, 0); await info.press('Escape'); equal(await bubble.count(), 0, 'Closed with Escape');
+            await info.hover(); await bubble.waitFor(); await bubble.hover(); equal(await bubble.count(), 1, 'Open under the mouse, and while it is read'); await page.mouse.move(0, 0); equal(await bubble.count(), 0, 'And closed after');
+            check(await page.locator('.ach-choix > *').evaluateAll(L => L.map(n => n.getBoundingClientRect()).every(r => r.left >= 0 && r.right <= innerWidth)), 'The three ways to order fit at ' + width);
 
             // The minimums from the last 6 weeks: the old one beside the new one.
             await page.getByRole('button', { name: 'Calculer les minimums' }).click(); await page.waitForSelector('.ach-min');
