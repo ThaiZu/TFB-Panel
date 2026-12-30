@@ -113,12 +113,11 @@
     ['part', 'Part du CA', true], ['evo', 'Évolution', true]];
   /** Ce que chaque en-tête dit au survol. */
   const COLS_T = { comptoir: 'Les pièces vendues au comptoir : tout ce qui n’a pas été commandé', cmd: 'Les pièces des commandes clients, le jour de leur retrait' };
-  const garde = (cle, defaut) => { try { const v = localStorage.getItem(cle); return v === null ? defaut : v === '1'; } catch (e) { return defaut; } };
-  const retenir = (cle, v) => { try { localStorage.setItem(cle, v ? '1' : '0'); } catch (e) { /* storage refused: the choice lasts until the page is left */ } };
-
   const st = { shop: null, api: '', el: null, vue: 'accueil', mode: 'essentiel', replie: false, pid: null, groupe: null, jourF: 6, d: {}, err: {}, gris: {}, enCours: {}, prep: null, frais: false, cleBarre: null,
-    cols: Object.fromEntries(COLS.map(([k, , d]) => [k, garde('db.an.col.' + k, d)])), ddCols: false,
     per: { type: 'sem13', ancre: iso(new Date()), du: null, au: null } };
+
+  /** Le choix des colonnes de Tous les produits (public/assets/js/shop-dashboard/columns.js). */
+  const COL = window.DashColonnes.creer('db.an.col', COLS, () => rendre(), { classe: 'an-btn' });
 
   function lire(p) {
     return window.DashTfb.fetch(st.api + p, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
@@ -338,16 +337,6 @@
       fc: caC ? 100 * cm / caC : null, vp: somme(L.map(p => p.vp || 0)), manque: L.length - C.length, inc: L.filter(p => p.marge == null && p.coutIncomplet).length,
       qc: L.some(p => p.qc == null) ? null : somme(L.map(p => p.qc)) };
   }
-  /** Le choix des colonnes : un bouton qui ouvre la liste, une case par colonne, et de quoi tout cocher ou tout décocher. */
-  function ddCols() {
-    const n = COLS.filter(([k]) => st.cols[k]).length;
-    const liste = `<div class="an-pop" role="dialog" aria-label="Les colonnes du tableau">
-      <div class="an-pop-t"><button type="button" class="an-lien-t" data-cols-tout="1">Tout cocher</button><button type="button" class="an-lien-t" data-cols-tout="0">Tout décocher</button></div>
-      <ul>${COLS.map(([k, lib]) => `<li><label class="an-cb"><input type="checkbox" data-col="${k}"${st.cols[k] ? ' checked' : ''}>${esc(lib)}</label></li>`).join('')}</ul>
-      <p class="an-pop-p">Le nom du produit reste toujours là. Le choix est gardé sur cet ordinateur.</p></div>`;
-    return `<span class="an-dd-w"><button type="button" class="an-btn an-dd${st.ddCols ? ' ouvert' : ''}" data-cols-dd="1" aria-expanded="${st.ddCols}">Colonnes
-      <span class="v">${n} sur ${COLS.length}</span><span class="fl" aria-hidden="true">▾</span></button>${st.ddCols ? liste : ''}</span>`;
-  }
   function vueTous(P) {
     const T = totauxTous(P.produits), j = P.D.jours, jp = P.D.precedent.jours || j;
     const evo = (v, vp) => vp > 0 ? fleche(100 * ((v / j) / (vp / jp) - 1)) : v > 0 ? '<span class="an-f mu">nouveau</span>' : '<span class="an-f mu">—</span>';
@@ -356,7 +345,7 @@
       const sansCmd = '<span class="mu">—</span>';
       const motCout = t.inc && t.inc === t.manque ? 'coût à compléter' : 'coût manquant';
       // Coût matière décoché : le food cost et la marge disent encore au survol pourquoi ils sont vides.
-      const pourquoi = sans && !st.cols.cout ? ` title="${esc(motCout)}"` : '';
+      const pourquoi = sans && !COL.on('cout') ? ` title="${esc(motCout)}"` : '';
       const C = {
         comptoir: `<td>${t.qc == null ? sansCmd : n0(t.q - t.qc)}</td>`,
         cmd: `<td>${t.qc == null ? sansCmd : n0(t.qc)}</td>`,
@@ -369,7 +358,7 @@
         marge: `<td${pourquoi}>${sans ? '—' : e2(t.marge)}</td>`,
         part: `<td class="mu">${pc(T.v ? 100 * t.v / T.v : null)}</td>`,
         evo: `<td class="sep">${evo(t.v, t.vp)}</td>` };
-      return COLS.filter(([k]) => st.cols[k]).map(([k]) => C[k]).join('');
+      return COL.visibles().map(({ k }) => C[k]).join('');
     };
     const corps = P.groupes.map(g => {
       if (!g.produits.length) { return ''; }
@@ -380,9 +369,9 @@
     }).join('');
     const un = P.D.du === P.D.au, quand = un ? PER().lib : `du ${dfr(P.D.du)} au ${dfr(P.D.au)} ${P.D.au.slice(0, 4)} · ${j} jours`;
     const table = `<section class="an-carte"><div class="an-tp-h"><h3>Tous les produits <small>${esc(quand)}</small></h3>
-        <span class="an-tp-act">${ddCols()}<button type="button" class="an-btn" data-replie="1">${st.replie ? 'Tout déplier' : 'Tout replier'}</button><button type="button" class="an-btn" data-pdf="1">${ico(I.pdf)}Exporter en PDF</button></span></div>
+        <span class="an-tp-act">${COL.html()}<button type="button" class="an-btn" data-replie="1">${st.replie ? 'Tout déplier' : 'Tout replier'}</button><button type="button" class="an-btn" data-pdf="1">${ico(I.pdf)}Exporter en PDF</button></span></div>
       ${st.msgPdf ? `<p class="an-err">${esc(st.msgPdf)}</p>` : ''}
-      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th>${COLS.filter(([k]) => st.cols[k]).map(([k, lib]) => k === 'evo'
+      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th>${COL.visibles().map(({ k, lib }) => k === 'evo'
         ? `<th class="sep" title="${esc(P.face)}, au jour">${esc(lib)}</th>` : `<th${COLS_T[k] ? ` title="${esc(COLS_T[k])}"` : ''}>${esc(lib)}</th>`).join('')}</tr></thead>
       <tbody>${corps}<tr class="tot"><td>${un ? 'Total du jour' : 'Total de la période'}</td>${cases(T)}</tr></tbody></table></div>
       <p class="an-src">Food cost : coût matière ÷ CA HT (<span class="mz ok">40 % et moins</span> · <span class="mz att">40 à 60 %</span> · <span class="mz ko">plus de 60 %</span>) · coût matière : pièces × coût de la recette (TF Buddy) ; une recette sans coût est « coût manquant », une recette au coût incomplet dans TF Buddy « coût à compléter » ; les deux sortent du food cost et de la marge · ${P.D.commandesLues ? 'commandes : les pièces des commandes clients, le jour de leur retrait ; comptoir : les pièces qui restent' : 'comptoir et commandes : les commandes ne se sont pas lues'} · évolution ${esc(P.face)}, au jour · un clic sur un produit ouvre sa fiche</p></section>`;
@@ -655,25 +644,11 @@
     urlEcrire(); charger(); rendre();
     st.el.scrollIntoView({ block: 'start' });
   }
-  /** La liste des colonnes s'en va sans redessiner : le bouton reprend son air fermé. */
-  function fermerCols(el) {
-    const p = el.querySelector('.an-dd-w .an-pop'); if (p) { p.remove(); }
-    const b = el.querySelector('[data-cols-dd]'); if (b) { b.classList.remove('ouvert'); b.setAttribute('aria-expanded', 'false'); }
-  }
-  /** Le tableau redessiné, le clavier revient où il était. */
-  function focusCols(el, sel) { const n = el.querySelector(sel); if (n) { n.focus(); } }
   function brancher(el) {
     el.addEventListener('click', e => {
-      const t = e.target.closest('[data-pid],[data-groupe],[data-retour],[data-jour],[data-per],[data-pas],[data-mode],[data-fj],[data-replie],[data-pdf],[data-cols-dd],[data-cols-tout]');
-      // Un clic ailleurs referme la liste des colonnes, sans redessiner le tableau pour si peu.
-      if (st.ddCols && !e.target.closest('.an-dd-w')) { st.ddCols = false; fermerCols(el); }
+      if (COL.clic(e, el)) { return; }
+      const t = e.target.closest('[data-pid],[data-groupe],[data-retour],[data-jour],[data-per],[data-pas],[data-mode],[data-fj],[data-replie],[data-pdf]');
       if (!t || !el.contains(t)) { return; }
-      if (t.dataset.colsDd) { st.ddCols = !st.ddCols; rendre(); focusCols(el, '[data-cols-dd]'); return; }
-      if (t.dataset.colsTout) {
-        const v = t.dataset.colsTout === '1';
-        COLS.forEach(([k]) => { st.cols[k] = v; retenir('db.an.col.' + k, v); });
-        rendre(); focusCols(el, '[data-cols-tout="' + t.dataset.colsTout + '"]'); return;
-      }
       if (t.dataset.per) {
         const p = st.per; if (p.type === t.dataset.per) { return; }
         // Une plage part de la période affichée ; les autres types gardent la date du jour comme repère.
@@ -693,15 +668,9 @@
       if (t.dataset.groupe != null) { ouvrir('famille', t.dataset.groupe); return; }
       if (t.dataset.pid) { ouvrir('produit', t.dataset.pid); }
     });
-    el.addEventListener('keydown', e => {
-      if (e.key === 'Escape' && st.ddCols) { st.ddCols = false; rendre(); focusCols(el, '[data-cols-dd]'); }
-    });
+    el.addEventListener('keydown', e => { COL.touche(e, el); });
     el.addEventListener('change', e => {
-      if (e.target.matches('[data-col]')) {
-        const k = e.target.dataset.col;
-        st.cols[k] = e.target.checked; retenir('db.an.col.' + k, st.cols[k]);
-        rendre(); focusCols(el, '[data-col="' + k + '"]'); return;
-      }
+      if (COL.change(e, el)) { return; }
       if (e.target.matches('[data-plage]')) {
         const v = e.target.value, p = st.per;
         if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) { return; }

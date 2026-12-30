@@ -4749,18 +4749,19 @@
 #sd .an-racine .an-tp-h{display: flex; align-items: center; flex-wrap: wrap; gap: 10px 12px; margin: 0 0 10px;}
 #sd .an-racine .an-tp-h h3{margin: 0;}
 #sd .an-racine .an-tp-act{display: inline-flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-left: auto;}
-#sd .an-racine .an-dd-w{position: relative; display: inline-flex;}
-#sd .an-racine .an-dd .v{color: var(--muted); font-variant-numeric: tabular-nums;}
-#sd .an-racine .an-dd .fl{color: var(--faint); font-size: 11px;}
-#sd .an-racine .an-dd.ouvert{border-color: var(--accent); color: var(--accent);}
-#sd .an-racine .an-pop{position: absolute; top: calc(100% + 4px); right: 0; width: 230px; z-index: 30; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .08);}
-#sd .an-racine .an-pop-t{display: flex; gap: 12px; font-size: 12px; padding: 2px 4px 4px; border-bottom: 1px solid var(--line);}
-#sd .an-racine .an-pop ul{list-style: none; margin: 0; padding: 0;}
-#sd .an-racine .an-pop li label{width: 100%; padding: 4px; border-radius: 6px;}
-#sd .an-racine .an-pop li label:hover{background: var(--paper);}
-#sd .an-racine .an-pop-p{margin: 0; padding: 0 4px; font-size: 11.5px; line-height: 1.35; color: var(--faint);}
-#sd .an-racine .an-cb{display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; font-size: 13px; color: var(--ink); cursor: pointer;}
-#sd .an-racine .an-cb input{width: 14px; height: 14px; margin: 0; accent-color: var(--accent);}
+/* Le choix des colonnes d'un tableau (public/assets/js/shop-dashboard/columns.js) : Analyse et Production s'en servent. */
+#sd .dcol-w{position: relative; display: inline-flex;}
+#sd .dcol-b .v{color: var(--muted); font-variant-numeric: tabular-nums;}
+#sd .dcol-b .fl{color: var(--faint); font-size: 11px;}
+#sd .dcol-b.ouvert{border-color: var(--accent); color: var(--accent);}
+#sd .dcol-pop{position: absolute; top: calc(100% + 4px); right: 0; width: 230px; z-index: 30; display: grid; gap: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 8px 24px rgba(0, 0, 0, .08); text-align: left;}
+#sd .dcol-t{display: flex; gap: 12px; font-size: 12px; padding: 2px 4px 4px; border-bottom: 1px solid var(--line);}
+#sd .dcol-pop ul{list-style: none; margin: 0; padding: 0;}
+#sd .dcol-pop li label{width: 100%; padding: 4px; border-radius: 6px;}
+#sd .dcol-pop li label:hover{background: var(--paper);}
+#sd .dcol-p{margin: 0; padding: 0 4px; font-size: 11.5px; line-height: 1.35; color: var(--faint);}
+#sd .dcol-cb{display: inline-flex; align-items: center; gap: 8px; box-sizing: border-box; font-size: 13px; font-weight: 400; color: var(--ink); cursor: pointer;}
+#sd .dcol-cb input{width: 14px; height: 14px; margin: 0; accent-color: var(--accent);}
 #sd .an-racine .an-tp{width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums;}
 #sd .an-racine .an-tp th{padding: 8px 8px; text-align: right; font-weight: 400; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); background: var(--table-head); border-bottom: 1px solid var(--line); white-space: nowrap;}
 #sd .an-racine .an-tp th:first-child{text-align: left;}

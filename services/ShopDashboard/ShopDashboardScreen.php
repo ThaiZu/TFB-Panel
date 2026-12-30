@@ -15,7 +15,7 @@ final class ShopDashboardScreen
     private const SCRIPTS = [
         'orders' => ['document', 'preparation', 'orders'],
         'deliveries' => ['document', 'offices', 'deliveries'],
-        'production' => ['document', 'production', 'production-needs'],
+        'production' => ['document', 'columns', 'production', 'production-needs'],
         'till' => ['document', 'till'],
         'invoices' => ['document', 'invoices'],
         'costs' => ['costs'],
@@ -37,7 +37,7 @@ final class ShopDashboardScreen
         'settings' => ['mailbox', 'email-footer', 'settings'],
         'figures' => ['figures'],
         'growth' => ['document', 'products', 'figures'],
-        'analysis' => ['document', 'analysis'],
+        'analysis' => ['document', 'columns', 'analysis'],
         'qr' => ['qrcodes'],
         'tasks' => ['tasks'],
         'action-plan' => ['action-plan'],

@@ -118,6 +118,7 @@ echo '<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Analyse 
     . '<style>body{margin:0;background:var(--fond,#F7F4EF)}#sd{padding:22px 26px}</style></head><body>'
     . '<div id="sd"><div data-sd-screen></div></div>'
     . '<script>window.DashTfb={fetch:(u,o)=>fetch(u,o)};</script>'
+    . '<script src="/assets/js/shop-dashboard/columns.js"></script>'
     . '<script src="/assets/js/shop-dashboard/analysis.js"></script>'
     . '<script>document.querySelector("[data-sd-screen]").appendChild(window.DashAnalyse.racine(3,{apiBase:location.search.includes("muet")?"/ajax-muet/ajax":"/ajax"}));'
     . 'window.DashAnalyse.ouvrir({onglet:"tous"});</script></body></html>';

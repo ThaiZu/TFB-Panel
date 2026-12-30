@@ -15,6 +15,19 @@
 
   const st = { shop: null, api: '', el: null, vue: 'vendu', dates: {}, fam: '', D: {}, err: {}, lit: null, lus: null, tele: '', msg: null };
   const C = window.DashTfb.client(st);
+  /**
+   * Les colonnes que l'on coche ou décoche, par page : la clé, le libellé, cochée à la première ouverture, et le bloc
+   * dont elle fait partie (le trait qui le sépare du bloc d'avant va sur sa première colonne encore cochée). « Les
+   * sept jours » et « le détail des jours » sont des blocs entiers de colonnes. Le nom du produit reste toujours là.
+   */
+  const COLS = {
+    vendu: [['vendu', 'Vendu', true, 'a'], ['cmd', 'Dont commandes', true, 'a'], ['jete', 'Jeté', true, 'b'], ['pct', 'Part jetée', true, 'b'], ['jours', 'Les sept jours', true, 'c']],
+    prevoir: [['jours', 'Le détail des jours', true, 'a'], ['comptoir', 'Comptoir', true, 'b'], ['cmd', 'Commandé', true, 'b'], ['total', 'Total', true, 'b']],
+  };
+  /** Le titre de la colonne dans le tableau, quand il est plus court que dans la liste. */
+  const TETES = { pct: '%' };
+  const COL = { vendu: null, prevoir: null };
+  for (const v of ['vendu', 'prevoir']) { COL[v] = window.DashColonnes.creer('db.pn.col.' + v, COLS[v], () => rendre(), {}); }
 
   /** The shortcuts of a page: [label, first day, last day]. */
   function raccourcis() {
@@ -81,12 +94,19 @@
   }
   function table(D) {
     const td = (t, deb, cls) => `<td class="num${deb ? ' rpt-deb' : ''}${cls ? ' ' + cls : ''}">${t}</td>`, th = (t, deb) => `<th scope="col" class="num${deb ? ' rpt-deb' : ''}">${t}</th>`;
-    const vendu = D.vue === 'vendu', court = D.n > 7;
-    const tetes = vendu ? th('Vendu', 1) + th('Dont commandes') + th('Jeté', 1) + th('%') + JOURS.map((j, i) => th(j, !i)).join('') : D.jours.map((j, i) => th(esc(j[1]), !i)).join('') + th('Comptoir', 1) + th('Commandé') + th('Total');
-    const cases = l => vendu
-      ? td(nf(l.vendu), 1) + td(nf(l.cmd)) + td(nf(l.jete), 1) + td(l.pct == null ? '—' : nf(l.pct) + ' %') + l.jours.map((v, i) => td(nf(v, v < 10 ? 1 : 0), !i)).join('')
-      : l.jours.map(([q, c], i) => td(nf(q, 2) + (c > 0 ? `<span class="sub">dont ${nf(c, 2)}${court ? '' : ' ' + pl(c, 'commandé', 'commandés')}</span>` : ''), !i, q ? '' : 'cai-faible')).join('') + td(nf(l.comptoir), 1) + td(nf(l.cmd, 2)) + td(`<b>${nf(l.total, 2)}</b>`);
-    const n = vendu ? 12 : D.n + 4;
+    const vendu = D.vue === 'vendu', court = D.n > 7, vues = COL[D.vue].visibles();
+    const TE = vendu
+      ? { vendu: deb => th('Vendu', deb), cmd: deb => th('Dont commandes', deb), jete: deb => th('Jeté', deb), pct: deb => th('%', deb), jours: deb => JOURS.map((j, i) => th(j, deb && !i)).join('') }
+      : { jours: deb => D.jours.map((j, i) => th(esc(j[1]), deb && !i)).join(''), comptoir: deb => th('Comptoir', deb), cmd: deb => th('Commandé', deb), total: deb => th('Total', deb) };
+    const CA = vendu
+      ? { vendu: (l, deb) => td(nf(l.vendu), deb), cmd: (l, deb) => td(nf(l.cmd), deb), jete: (l, deb) => td(nf(l.jete), deb),
+        pct: (l, deb) => td(l.pct == null ? '—' : nf(l.pct) + ' %', deb), jours: (l, deb) => l.jours.map((v, i) => td(nf(v, v < 10 ? 1 : 0), deb && !i)).join('') }
+      : { jours: (l, deb) => l.jours.map(([q, c], i) => td(nf(q, 2) + (c > 0 ? `<span class="sub">dont ${nf(c, 2)}${court ? '' : ' ' + pl(c, 'commandé', 'commandés')}</span>` : ''), deb && !i, q ? '' : 'cai-faible')).join(''),
+        comptoir: (l, deb) => td(nf(l.comptoir), deb), cmd: (l, deb) => td(nf(l.cmd, 2), deb), total: (l, deb) => td(`<b>${nf(l.total, 2)}</b>`, deb) };
+    const tetes = vues.map(c => TE[c.k](c.deb)).join('');
+    const cases = l => vues.map(c => CA[c.k](l, c.deb)).join('');
+    const large = k => k === 'jours' ? (vendu ? JOURS.length : D.n) : 1;
+    const n = 1 + vues.reduce((t, c) => t + large(c.k), 0);
     return `<section class="card table-card cai-carte"><div class="table-scroll"><table class="rpt-cmp rpt-prod"><thead><tr><th scope="col">Produit</th>${tetes}</tr></thead>
       ${D.groupes.map(g => `<tbody><tr class="rpt-fam"><th scope="rowgroup" colspan="${n}"><span>${esc(g.nom)}</span></th></tr>${g.lignes.map(l => `<tr><th scope="row">${esc(l.nom)}</th>${cases(l)}</tr>`).join('')}</tbody>`).join('')}
       <tfoot><tr><th scope="row">Total</th>${cases(D.total)}</tr></tfoot></table></div></section>`;
@@ -103,6 +123,7 @@
     const barre = `<section class="cai-barre rpt-outils"><span class="rpt-racc">${raccourcis().map(([l, x, y]) => `<button type="button" class="linklike${x === du && y === au ? ' rpt-on' : ''}" data-act="racc" data-du="${x}" data-au="${y}" data-foc="r-${l}">${l}</button>`).join(' ')}</span>
       <label class="field cai-champ">Du <input type="date" class="cai-date" data-champ="du" value="${esc(du)}" ${borne}></label><label class="field cai-champ">au <input type="date" class="cai-date" data-champ="au" value="${esc(au)}" ${borne}></label>
       ${F.length > 1 || st.fam ? `<label class="field"><select data-champ="fam" aria-label="Famille"><option value="">Toutes les familles</option>${F.map(f => `<option${f === st.fam ? ' selected' : ''}>${esc(f)}</option>`).join('')}</select></label>` : ''}
+      ${D && D.groupes.length ? COL[st.vue].html() : ''}
       ${D ? `<span class="cai-btns">${btn('pdf', 'PDF')}${btn('csv', 'CSV')}${btn('xlsx', 'Excel', true)}</span>` : ''}</section>`;
     const dit = !D ? '' : esc(D.texte) + (D.vue === 'vendu' ? ' · la moyenne de chaque jour à droite' : ' · vente habituelle au comptoir + commandes');
     const seg = `<div class="rpt-ligne rpt-par-l"><div class="seg rpt-par rpt-par-2" role="group" aria-label="Page">${[['vendu', 'Ce qui s’est vendu'], ['prevoir', 'À prévoir']].map(([v, l]) => `<button type="button" class="${v === st.vue ? 'is-on' : ''}" aria-pressed="${v === st.vue}" data-act="vue" data-v="${v}" data-foc="v-${v}">${l}</button>`).join('')}</div><span class="cai-aide">${dit}</span></div>`;
@@ -125,6 +146,7 @@
   function aller() { st.msg = null; st.lit = null; rendre(); charger(); }
 
   function geste(ev) {
+    if (COL[st.vue].clic(ev, st.el)) { return; }
     const a = ev.target.closest('[data-act]');
     if (!a) { return; }
     switch (a.dataset.act) {
@@ -135,6 +157,7 @@
     }
   }
   function saisie(ev) {
+    if (COL[st.vue].change(ev, st.el)) { return; }
     const c = ev.target.dataset.champ, v = ev.target.value;
     if (c === 'fam') { st.fam = v; aller(); }
     if ((c === 'du' || c === 'au') && v !== P()[c]) { P()[c] = v; aller(); }
@@ -147,6 +170,7 @@
       for (const vue of ['prevoir', 'vendu']) { st.vue = vue; const [, du, au] = raccourcis()[vue === 'vendu' ? 1 : 2]; st.dates[vue] = { du, au }; }
       el.className = 'rpt-module';
       el.addEventListener('click', geste); el.addEventListener('change', saisie);
+      el.addEventListener('keydown', e => { COL[st.vue].touche(e, el); });
       rendre(); charger();
       return el;
     },

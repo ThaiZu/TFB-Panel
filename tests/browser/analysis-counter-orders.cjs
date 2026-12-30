@@ -45,44 +45,44 @@ const cells = (page, selector) => page.$$eval(selector, list => list.map(c => c.
             check(ordered > 0 && counter > 0, name + ' : les deux colonnes portent des pièces');
 
             // 3. La liste « Colonnes » : chaque colonne se coche, le tableau suit, et le choix est gardé.
-            check(await page.$('.an-pop') === null, name + ' : la liste s’ouvre fermée');
-            await page.click('[data-cols-dd]');
-            await page.waitForSelector('.an-pop');
-            equal(await cells(page, '.an-pop .an-cb'),
+            check(await page.$('.dcol-pop') === null, name + ' : la liste s’ouvre fermée');
+            await page.click('[data-dcol-dd]');
+            await page.waitForSelector('.dcol-pop');
+            equal(await cells(page, '.dcol-pop .dcol-cb'),
               ['Comptoir', 'Commandes', 'Pièces', 'CA TTC', 'CA HT', 'Prix moyen', 'Coût matière', 'Food cost', 'Marge brute', 'Part du CA', 'Évolution'],
               name + ' : une case par colonne');
             check(!heads.includes('Prix moyen') && !heads.includes('Coût matière'), name + ' : prix moyen et coût matière sont hors du tableau');
-            equal(await page.$$eval('.an-pop input', l => l.filter(i => !i.checked).map(i => i.dataset.col)), ['prix', 'cout'], name + ' : elles seules sont décochées');
-            await page.check('[data-col="prix"]');
-            await page.check('[data-col="cout"]');
+            equal(await page.$$eval('.dcol-pop input', l => l.filter(i => !i.checked).map(i => i.dataset.dcol)), ['prix', 'cout'], name + ' : elles seules sont décochées');
+            await page.check('[data-dcol="prix"]');
+            await page.check('[data-dcol="cout"]');
             await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length + 2);
             const avec = await cells(page, 'table.an-tp thead th');
             const lignes = await page.$$eval('table.an-tp tbody tr', rs => [...new Set(rs.map(r => r.children.length))]);
             equal(lignes, [avec.length], name + ' : chaque ligne a le compte de l’en-tête');
-            check(await page.$('.an-pop') !== null, name + ' : la liste reste ouverte pendant qu’on coche');
+            check(await page.$('.dcol-pop') !== null, name + ' : la liste reste ouverte pendant qu’on coche');
             // Une colonne de toujours s'enlève aussi : CA HT.
-            await page.uncheck('[data-col="ht"]');
+            await page.uncheck('[data-dcol="ht"]');
             await page.waitForFunction(() => !/CA HT/.test(document.querySelector('table.an-tp thead').textContent));
-            equal(await page.$eval('[data-cols-dd] .v', e => e.textContent), '10 sur 11', name + ' : le bouton compte les colonnes');
-            await page.check('[data-col="ht"]');
+            equal(await page.$eval('[data-dcol-dd] .v', e => e.textContent), '10 sur 11', name + ' : le bouton compte les colonnes');
+            await page.check('[data-dcol="ht"]');
             await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length + 2);
             await page.keyboard.press('Escape');
-            await page.waitForFunction(() => document.querySelector('.an-pop') === null);
+            await page.waitForFunction(() => document.querySelector('.dcol-pop') === null);
             await page.reload({ waitUntil: 'domcontentloaded' });
             await page.waitForSelector('table.an-tp tbody tr.tot');
             equal(await cells(page, 'table.an-tp thead th'), avec, name + ' : le choix tient au rechargement');
-            await page.click('[data-cols-dd]');
-            await page.waitForSelector('.an-pop');
-            await page.click('[data-cols-tout="0"]');
+            await page.click('[data-dcol-dd]');
+            await page.waitForSelector('.dcol-pop');
+            await page.click('[data-dcol-tout="0"]');
             await page.waitForFunction(() => document.querySelectorAll('table.an-tp thead th').length === 1);
             equal(await cells(page, 'table.an-tp thead th'), ['Famille · catégorie · produit'], name + ' : tout décocher ne laisse que le nom');
-            await page.click('[data-cols-tout="1"]');
+            await page.click('[data-dcol-tout="1"]');
             await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length + 2);
-            await page.uncheck('[data-col="prix"]');
-            await page.uncheck('[data-col="cout"]');
+            await page.uncheck('[data-dcol="prix"]');
+            await page.uncheck('[data-dcol="cout"]');
             await page.waitForFunction(n => document.querySelectorAll('table.an-tp thead th').length === n, heads.length);
-            await page.click('[data-cols-dd]');
-            await page.waitForFunction(() => document.querySelector('.an-pop') === null);
+            await page.click('[data-dcol-dd]');
+            await page.waitForFunction(() => document.querySelector('.dcol-pop') === null);
 
             // 4. La règle est écrite sous le tableau, et l'écran ne casse pas.
             const note = await page.$eval('.an-tp + p.an-src, .an-src', e => e.textContent);
