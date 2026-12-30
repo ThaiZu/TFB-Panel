@@ -194,15 +194,17 @@ function offerGift(array $p): array
 
 /**
  * GET /exploitation/offres-client/formules?produits=1,2: the promotions, the bundles and the menus of the webshop, those of these products.
- * What the account may not read is left out; `promosLues` tells whether the promotions were read.
+ * What the account may not read is left out; `promosLues` tells whether the promotions were read, and `promosMotif`
+ * why they were not: `refus` the right of the account, `session` a session to open again, `injoignable` no answer.
  */
 function ep_offer_deals(int $shop): array
 {
     $products = array_slice(array_values(array_unique(array_filter(array_map('intval', explode(',', (string) ($_GET['produits'] ?? ''))), static fn (int $id): bool => $id > 0))), 0, OC_MENU_PRODUCTS);
     // A shop account reads the promotions that run now; one that manages them also reads those to come.
-    $read = tfaParallele(['promos' => '/shops/' . $shop . '/scheduled-product-discounts/active', 'toutes' => '/admin/promotions/scheduled-product-discount?id_shop=' . $shop . '&status=ACTIVE&limit=100',
+    $answers = tfaLectures(['promos' => '/shops/' . $shop . '/scheduled-product-discounts/active', 'toutes' => '/admin/promotions/scheduled-product-discount?id_shop=' . $shop . '&status=ACTIVE&limit=100',
         'menus' => '/admin/promotions/bundles?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS,
         'xy' => '/admin/promotions/buy-x-get-y?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS, 'quantite' => '/admin/promotions/quantity?id_shop=' . $shop . '&status=ACTIVE&limit=' . OC_MENUS]);
+    $read = array_map(static fn (array $a): mixed => $a[0], $answers);
     $gifts = $others = [];
     foreach (['x' => offerPromotions($read['xy'], '/admin/promotions/buy-x-get-y', static fn (array $p): bool => offerSide($p, 'trigger')['product_ids'] + offerSide($p, 'trigger')['category_ids'] !== [] && offerSide($p, 'reward')['product_ids'] + offerSide($p, 'reward')['category_ids'] !== []),
         'q' => offerPromotions($read['quantite'], '/admin/promotions/quantity', static fn (array $p): bool => isset($p['quantity_promotion']) && (isset($p['eligible_product_ids']) || isset($p['eligible_category_ids'])))] as $from => $L) {
@@ -234,7 +236,18 @@ function ep_offer_deals(int $shop): array
     }
     $sets = $asked === [] ? [] : keptReadings('menus', $asked, static fn (mixed $answer): ?array => is_array($answer) && array_is_list($answer) ? $answer : (is_array($answer['data'] ?? null) ? $answer['data'] : null));
     ksort($sets);
+    // Why nothing was read. A shop account is refused the lists of the administration in the ordinary way, and that
+    // refusal says nothing of what stopped the read of the shop: the right of the account is named only when every one
+    // of the reads of a group was refused for that reason, and a session to open again is named before anything else.
+    $why = static function (array $answers, array $keys): ?string {
+        foreach ($keys as $k) { if ($answers[$k][0] !== null) { return null; } }
+        $a = array_map(static fn (string $k): array => $answers[$k][1], $keys);
+        foreach ($a as $x) { if (!empty($x['magasinExpire'])) { return 'session'; } }
+        foreach ($a as $x) { if ((int) $x['code'] === 0 || empty($x['refus'])) { return 'injoignable'; } }
+        return 'refus';
+    };
     return ['shop' => (string) $shop, 'promos' => array_values($rules), 'autres' => $others, 'promosLues' => $read['promos'] !== null || $read['toutes'] !== null,
+        'promosMotif' => $why($answers, ['promos', 'toutes']), 'cadeauxMotif' => $why($answers, ['xy', 'quantite']),
         'cadeaux' => $gifts, 'cadeauxLus' => $read['xy'] !== null || $read['quantite'] !== null,
         'menus' => array_values(array_filter(array_map(static fn (?array $m): ?array => $m === null ? null : offerMenu($m, $today), $menus))), 'compo' => offerSetMenus($sets)];
 }

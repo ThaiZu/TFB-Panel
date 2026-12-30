@@ -22,6 +22,7 @@ $api = new class extends ApiClient {
     public array $refused = [];
     public array $records = [];
     public array $reads = [];
+    public array $codes = [];
     public array $languages = [];
     public function __construct() {}
     public function exchange(string $method, string $endpoint, ?array $body = null, int $timeoutSeconds = 25, bool $decode = true, ?string $language = null): array
@@ -38,6 +39,7 @@ $api = new class extends ApiClient {
     {
         return array_map(function (string $path): array {
             $this->reads[] = $path;
+            foreach ($this->codes as $piece => $code) { if (str_contains($path, (string) $piece)) return ['success' => false, 'code' => (int) $code, 'data' => null]; }
             if (isset($this->records[$path])) return ['success' => true, 'code' => 200, 'data' => $this->records[$path]];
             if (!str_starts_with($path, '/offers/')) return ['success' => false, 'code' => 404, 'data' => null];
             $offer = $this->offers[(int) basename((string) parse_url($path, PHP_URL_PATH))] ?? null;
@@ -214,5 +216,26 @@ $api->refused = []; $send($sale([])); $_GET = ['id' => '7'];
 $api->records['/shops/3/email-templates?type=offer&locale=nl'] = ['id' => 5, 'locale' => 'nl', 'subject' => 'Offerte [[ offer_number ]]', 'body' => '<p>Dag [[client_contact_name]],</p><script>x</script><p>[[ total_ttc ]] €</p>', 'franchisee_additional_body' => null, 'franchisor_additional_body' => null];
 $mail = SD\ep_offer_email(3);
 $check([$mail['a'], $mail['langue'], $mail['objet'], $mail['message']] === ['achats@agc.test', 'Néerlandais', 'Offerte 7', "Dag AGC,\n\n10,00 €"], 'The message: ' . json_encode($mail, JSON_UNESCAPED_UNICODE));
+
+// Why the promotions could not be read. The account was blamed for every fault, and a shop is refused the lists of
+// the administration in the ordinary way, so the blame was often wrong and sent the shop looking in the wrong place.
+$api->records = []; $api->codes = ['promotions' => 403, 'scheduled-product-discounts' => 403];
+$d = SD\ep_offer_deals(3);
+$check($d['promosLues'] === false && $d['promosMotif'] === 'refus', 'Refused everywhere: the right of the account is named');
+$check($d['cadeauxLus'] === false && $d['cadeauxMotif'] === 'refus', 'And named for the gifts too');
+$api->codes = ['promotions' => 401, 'scheduled-product-discounts' => 401];
+$d = SD\ep_offer_deals(3);
+$check($d['promosMotif'] === 'session' && $d['cadeauxMotif'] === 'session', 'A session to open again is named before anything else');
+$api->codes = ['promotions' => 0, 'scheduled-product-discounts' => 0];
+$d = SD\ep_offer_deals(3);
+$check($d['promosMotif'] === 'injoignable' && $d['cadeauxMotif'] === 'injoignable', 'No answer at all is not the fault of the account');
+$api->codes = ['promotions' => 500, 'scheduled-product-discounts' => 500];
+$check(SD\ep_offer_deals(3)['promosMotif'] === 'injoignable', 'A fault of the server is not the fault of the account either');
+// One read of the group is enough for there to be no reason to give.
+$api->codes = ['scheduled-product-discounts' => 403];
+$api->records = ['/admin/promotions/scheduled-product-discount?id_shop=3&status=ACTIVE&limit=100' => ['items' => []]];
+$d = SD\ep_offer_deals(3);
+$check($d['promosLues'] === true && $d['promosMotif'] === null, 'What was read gives no reason');
+$api->codes = [];
 
 echo "OffersArchiveTest: $checks PASS\n";

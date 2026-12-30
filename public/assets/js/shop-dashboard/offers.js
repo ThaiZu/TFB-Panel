@@ -149,10 +149,10 @@
   }
   function chargerFormules() {
     if (st.formules || !st.produits) { return; }
-    st.formules = { promos: [], menus: [], compo: [], cadeaux: [], autres: [], lu: false, promosLues: false, cadeauxLus: false };
+    st.formules = { promos: [], menus: [], compo: [], cadeaux: [], autres: [], lu: false, promosLues: false, cadeauxLus: false, promosMotif: null, cadeauxMotif: null };
     const F = st.formules, plats = st.produits.filter(p => p.menu).slice(0, 120).map(p => p.id);
     // A line being typed is not in the draft yet: it is redrawn once it is.
-    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo', 'cadeaux', 'autres'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; F.cadeauxLus = d.cadeauxLus !== false; }).catch(() => {})
+    lire('/exploitation/offres-client/formules', plats.length ? { produits: plats.join(',') } : {}).then(d => { ['promos', 'menus', 'compo', 'cadeaux', 'autres'].forEach(k => { F[k] = d[k] || []; }); F.promosLues = d.promosLues !== false; F.cadeauxLus = d.cadeauxLus !== false; F.promosMotif = d.promosMotif || null; F.cadeauxMotif = d.cadeauxMotif || null; }).catch(() => {})
       .finally(() => { F.lu = true; if (st.formules === F && (st.mode === 'edit' || st.sel != null) && !(document.activeElement && document.activeElement.dataset.ofl)) { rendre(); } });
   }
   /** The photo of the webshop. Without one the product is simply shown without photo. */
@@ -590,8 +590,8 @@
     });
     const promos = trier(F.promos, couverts, (x, p) => ['p' + x.id, [p, x.nom, x.texte].filter(Boolean).join(' · ')]);
     const offerts = trier(F.cadeaux, achetes, (x, p) => ['o' + x.id, [p, nomCadeau(x), x.horaire].filter(Boolean).join(' · ')]);
-    const G = (nom, L, vide) => `<optgroup label="${nom}">${L.length ? L.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') : `<option disabled>${vide}</option>`}</optgroup>`, pas = 'votre compte ne les lit pas';
-    return `<select class="of-in of-offres" id="of-offres" aria-label="Menus et promotions"><option value="">Menus et promotions…</option>${G('Menus', menus, 'aucun menu')}${G('Promotions', promos, F.promosLues ? 'aucune en cours' : pas)}${G('X achetés, Y offerts', offerts, F.cadeauxLus ? 'aucune en cours' : pas)}${gris.length ? `<optgroup label="Pas possibles dans cette offre">${gris.map(([n, m]) => `<option disabled>${esc(n)} · ${esc(m)}</option>`).join('')}</optgroup>` : ''}</select>`;
+    const G = (nom, L, vide) => `<optgroup label="${nom}">${L.length ? L.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('') : `<option disabled>${vide}</option>`}</optgroup>`, pas = m => m === 'session' ? 'votre session a expiré, reconnectez-vous' : m === 'injoignable' ? 'elles n\u2019ont pas répondu, réessayez' : 'votre compte ne les lit pas';
+    return `<select class="of-in of-offres" id="of-offres" aria-label="Menus et promotions"><option value="">Menus et promotions…</option>${G('Menus', menus, 'aucun menu')}${G('Promotions', promos, F.promosLues ? 'aucune en cours' : pas(F.promosMotif))}${G('X achetés, Y offerts', offerts, F.cadeauxLus ? 'aucune en cours' : pas(F.cadeauxMotif))}${gris.length ? `<optgroup label="Pas possibles dans cette offre">${gris.map(([n, m]) => `<option disabled>${esc(n)} · ${esc(m)}</option>`).join('')}</optgroup>` : ''}</select>`;
   }
   const ligneDe = id => { const p = produitDe(id); return { idProduit: id, nom: p.nom, qte: 1, pu: p.prixTtc, remiseValeur: null, remiseMontant: 0, remiseType: null }; };
   /** The menu or the promotion being put together: its steps, the menu it makes once complete, and its price. */
