@@ -1,5 +1,7 @@
 # Nouvelle commande fournisseur : l'assistant en 4 étapes
 
+> **Retiré le 30 décembre 2026, à la demande du client.** « Nouvelle commande » est revenue à une seule page. Le code de l'assistant reste dans l'historique (PR 187, 190 et 191).
+
 **But.** Retrouver dans la nouvelle présentation tout ce que montrait l'ancien assistant (`/material-suppliers/{id}/orders/new`), avec un récapitulatif avant l'envoi. Aujourd'hui tout est sur une page et la commande part au premier clic. Maquette validée le 30/12/2026.
 
 **Approches.** Quatre étapes dans l'écran actuel (retenu : mêmes calculs, même envoi) ; compléter la page unique, trop chargée et sans récapitulatif ; revenir à l'ancien écran, qui ne contrôle pas le minimum et ne garde pas de demande d'achat.

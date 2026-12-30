@@ -156,24 +156,19 @@ function achDatesLivraison(array $jours, int $delaiH, DateTimeImmutable $mainten
  * La période d'une commande, calée sur les livraisons du fournisseur : la livraison commandée (`livraison`, sinon la
  * prochaine) et celle jusqu'à laquelle il faut tenir (`tenir`, sinon la suivante). Le stock est celui d'aujourd'hui : les
  * jours se comptent donc d'aujourd'hui jusqu'à la veille de `tenir`. Sans jours de livraison connus : une semaine plus tard.
- * `calendrier` : toutes les livraisons possibles sur ACH_SEMAINES_CALENDRIER semaines, dès le lundi de la première ;
- * `livraisons` : les six premières, et celle qui est choisie.
  */
 function achPeriode(array $q, array $cond, DateTimeImmutable $maintenant): array
 {
     $sansJours = $cond['jours'] === [];
-    $dates = achDatesLivraison($cond['jours'], $cond['delai'], $maintenant, 60);
-    $fin = (new DateTimeImmutable($dates[0]))->modify('monday this week')->modify('+' . (7 * ACH_SEMAINES_CALENDRIER - 1) . ' days')->format('Y-m-d');
-    $calendrier = array_values(array_filter($dates, static fn ($d) => $d <= $fin));
-    $livraisons = array_slice($calendrier, 0, 6);
+    $dates = achDatesLivraison($cond['jours'], $cond['delai'], $maintenant, $sansJours ? 21 : 12);
+    $livraisons = array_slice($dates, 0, 6);
     $voulue = achDate($q['livraison'] ?? '');
-    $livraison = in_array($voulue, $calendrier, true) ? $voulue : $livraisons[0];
-    if (!in_array($livraison, $livraisons, true)) { $livraisons[] = $livraison; }
+    $livraison = in_array($voulue, $livraisons, true) ? $voulue : $livraisons[0];
     $suites = array_slice(array_values(array_filter($dates, static fn ($d) => $d > $livraison)), 0, 8);
     $voulue = achDate($q['tenir'] ?? '');
     $tenir = in_array($voulue, $suites, true) ? $voulue : ($sansJours ? $suites[6] : $suites[0]);
     $auj = $maintenant->format('Y-m-d');
-    return ['livraison' => $livraison, 'tenir' => $tenir, 'livraisons' => $livraisons, 'calendrier' => $calendrier, 'suites' => $suites, 'debut' => $auj,
+    return ['livraison' => $livraison, 'tenir' => $tenir, 'livraisons' => $livraisons, 'suites' => $suites, 'debut' => $auj,
         'jours' => max(1, min(ACH_JOURS_MAX, (int) (new DateTimeImmutable($auj))->diff(new DateTimeImmutable($tenir))->days))];
 }
 
@@ -385,27 +380,6 @@ function achPhoto($url): ?string
 }
 
 /**
- * Quand une matière se vend et quand le fournisseur la propose, pour les filtres d'une nouvelle commande : ses périodes de
- * vente (`availability_periods`, `is_recurring` : chaque année) et les dates du fournisseur (`supplier_availability_periods`),
- * chaque couple de dates une fois. Ce qui n'a ni nom ni date est laissé de côté.
- */
-function achPeriodesLigne(array $r): array
-{
-    $jour = static fn ($v) => is_scalar($v) ? achDate(substr(trim((string) $v), 0, 10)) : null;
-    $periodes = []; $dispos = [];
-    foreach (is_array($r['availability_periods'] ?? null) ? $r['availability_periods'] : [] as $p) {
-        $id = is_array($p) ? (int) ($p['id'] ?? 0) : 0;
-        $nom = is_array($p) ? achTxt($p['name'] ?? '', 80) : '';
-        if ($id > 0 && $nom !== '') { $periodes[$id] = ['id' => $id, 'nom' => $nom, 'du' => $jour($p['start_date'] ?? null), 'au' => $jour($p['end_date'] ?? null), 'chaque' => !empty($p['is_recurring'])]; }
-    }
-    foreach (is_array($r['supplier_availability_periods'] ?? null) ? $r['supplier_availability_periods'] : [] as $p) {
-        $d = is_array($p) ? ['du' => $jour($p['available_from'] ?? null), 'au' => $jour($p['available_to'] ?? null)] : ['du' => null, 'au' => null];
-        if ($d['du'] !== null || $d['au'] !== null) { $dispos[$d['du'] . '|' . $d['au']] = $d; }
-    }
-    return ['periodes' => array_values($periodes), 'dispos' => array_values($dispos)];
-}
-
-/**
  * Le besoin calculé par TF Buddy pour un fournisseur (`stock-minimum-items`), ligne par ligne, arrondi au colis comme
  * le panel (`ceil(qty_to_order / pack_size)`). Un minimum de remplissage (`$minisJour[id] ≥ ACH_MINI_FAUX`, ou à défaut
  * `minimum_quantity / jours`) est écarté du calcul : proposé à 0 et signalé.
@@ -439,7 +413,7 @@ function achBesoin(array $lignes, array $minisJour = [], int $jours = 7): array
             'position' => isset($r['catalog_position_id']) && is_numeric($r['catalog_position_id']) ? (int) $r['catalog_position_id'] : null,
             'colis' => $taille, 'sansColis' => $sansColis, 'prixColis' => $prixColis !== null ? round($prixColis, 4) : null, 'prixUnite' => $prixU,
             'tva' => achNombre($r['vat_rate'] ?? null), 'faux' => $faux, 'actif' => $actif, 'plafond' => $plafond, 'photo' => achPhoto($r['photo_url'] ?? null),
-            'propose' => $plafond !== null ? min($propose, $plafond) : $propose] + achPeriodesLigne($r);
+            'propose' => $plafond !== null ? min($propose, $plafond) : $propose];
     }
     usort($L, static fn ($a, $b) => [$a['cat'] === 'Sans catégorie', $a['cat'], mb_strtolower($a['nom'])] <=> [$b['cat'] === 'Sans catégorie', $b['cat'], mb_strtolower($b['nom'])]);
     return $L;
@@ -1134,7 +1108,6 @@ const ACH_JOURS_MAX = 90;
 
 const ACH_VENTES = [50, 300];
 
-const ACH_SEMAINES_CALENDRIER = 5; // les semaines du calendrier de livraison d'une nouvelle commande
 const ACH_SEMAINES_JOURS = 42;      // les 6 dernières semaines, pour le minimum calculé
 const ACH_ROUTE_RETARD = 7;         // au-delà, une commande jamais réceptionnée ne compte plus comme « en route »
 const ACH_ROUTE_LUES = 12;          // les commandes en route relues avec leurs lignes
@@ -1231,7 +1204,7 @@ function ep_achats_besoin(int $shop): array
     }
     unset($l);
     return ['ok' => true, 'parametres' => $p + ['livraison' => $periode['livraison'], 'tenir' => $periode['tenir']], 'lignes' => $L, 'conditions' => $cond,
-        'dates' => $periode['livraisons'], 'calendrier' => $periode['calendrier'], 'suites' => $periode['suites'], 'enRouteLu' => $route !== null,
+        'dates' => $periode['livraisons'], 'suites' => $periode['suites'], 'enRouteLu' => $route !== null,
         'demande' => $prerempli !== null ? $dem : null, 'faux' => count(array_filter($L, static fn ($l) => $l['faux'])),
         'magasin' => tfaAvecMagasin()];
 }
