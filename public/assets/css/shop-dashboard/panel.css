@@ -852,11 +852,6 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 /* New supplier order: list or photos. Equal tiles over the whole width. */
 #sd .ach-vues button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:84px}
 #sd .ach-vues svg{width:15px;height:15px}
-#sd .ach-cats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px}
-#sd .ach-cats button{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;min-height:34px;margin:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--muted-2);font:400 12.5px var(--fb-font);white-space:nowrap;cursor:pointer}
-#sd .ach-cats button span{min-width:0;overflow:hidden;text-overflow:ellipsis}
-#sd .ach-cats button:hover{border-color:var(--muted-2)}
-#sd .ach-cats button.is-on{border-color:var(--accent);background:var(--accent-soft-2);color:var(--accent)}
 #sd .ach-rayon h2{margin:6px 0 8px;font-size:15px;line-height:1.3;color:var(--ink)}
 #sd .ach-rayon h2 span{margin-left:4px;color:var(--faint);font-size:12.5px}
 #sd .ach-tuiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
@@ -870,4 +865,4 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .ach-tuile p{margin:0;font-size:11.5px;line-height:1.5;color:var(--muted)}
 #sd .ach-tuile p.ach-att{color:var(--prize-ink)}
 #sd .ach-tuile__pied{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 12px;font-variant-numeric:tabular-nums}
-@media (max-width:560px){#sd .ach-cats{display:flex;overflow-x:auto}#sd .ach-cats button{flex:0 0 132px}#sd .ach-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sd .ach-tuile__pied{flex-wrap:wrap}}
+@media (max-width:560px){#sd .ach-tuiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#sd .ach-tuile__pied{flex-wrap:wrap}}

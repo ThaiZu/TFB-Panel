@@ -65,41 +65,48 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             check(await tile(4).locator('.ach-tuile__photo svg').isVisible(), 'No photo, or a dead one: the icon');
             const boxes = await page.locator('.ach-tuile').evaluateAll(L => L.map(e => e.getBoundingClientRect()).map(b => [Math.round(b.left), Math.round(b.width), Math.round(b.right)]));
             equal(new Set(boxes.map(b => b[1])).size, 1, 'Equal tiles');
+            equal(new Set(boxes.map(b => b[0])).size, { computer: 3, narrow: 3, phone: 2 }[name], 'Tiles side by side, two on a phone');
             check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No sideways scroll');
             check(await page.locator('.ach-tuile').evaluateAll(L => L.every(e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.ach-tuile__pied > *')].every(x => x.getBoundingClientRect().right <= r.right); })), 'Nothing leaves its tile');
             await shot('photos');
 
             // The categories: what is shown, never what is ordered.
-            const cat = t => page.locator('.ach-cats button', { hasText: t });
+            const cat = v => page.locator('[data-champ="nvCat"]').selectOption(v);
             const shelves = () => page.locator('.ach-rayon').evaluateAll(L => L.map(s => [s.querySelector('h2').textContent.replace(/\s+\d+$/, ''), [...s.querySelectorAll('.ach-tuile')].map(t => +t.dataset.id)]));
             const expected = L => [...new Set(L.map(l => l.cat))].map(c => [c, L.filter(l => l.cat === c).map(l => l.id)]);
             equal(await shelves(), expected(LINES.slice(0, 9)), 'A category, then its tiles');
-            await cat('Cookies').click();
+            await cat('Cookies');
             equal(await page.locator('.ach-tuile').count(), 3, 'One category');
             check((await page.locator('.ach-tot').first().innerText()).includes('9 lignes, toutes catégories') && await total() === first, 'The total keeps the whole order');
-            check(await cat('Cookies').evaluate(e => e === document.activeElement), 'The focus stays on the category');
             await shot('category');
             await page.getByRole('button', { name: 'Liste', exact: true }).click();
             equal(await page.locator('.ach-carte tbody tr:not(.ach-tot)').count(), 3, 'The list follows the category');
             await page.getByRole('button', { name: 'Photos', exact: true }).click();
-            await cat('Tout').click();
+            await cat('');
             equal(await page.locator('.ach-tuile').count(), 9, 'All again');
 
             // Quantities: shared, capped, photos kept.
+            for (const image of await page.locator('.ach-tuile img').all()) { await image.scrollIntoViewIfNeeded(); await image.evaluate(e => e.complete || new Promise(done => { e.onload = done; })); }   // the photos load when they come into view
             const before = asked.length;
             await page.evaluate(() => { document.querySelector('.ach-tuile[data-id="9"] img').kept = true; });
             await tile(9).getByLabel('Un de plus').click();
             check(await page.evaluate(() => document.querySelector('.ach-tuile[data-id="9"] img').kept === true), 'The photo stays in place');
-            equal(asked.length, before, 'No photo is asked again');
+            equal(asked.slice(before), [], 'No photo is asked again');
             await tile(7).getByLabel('Un de plus').click();
             check(await tile(7).getByLabel('Un de plus').isDisabled(), 'No more than the supplier has');
             await tile(2).getByLabel('Un de moins').click();
-            equal(await page.locator('.ach-tuile').count(), 8, 'A line at zero leaves the order');
+            check(await page.locator('.ach-tuile').count() === 9 && await tile(2).locator('.ach-tuile__pied > span').last().innerText() === '—', 'A line at zero keeps its place');
             await page.locator('[data-act="nv-tout"]').click();
             equal(await shelves(), expected(LINES), 'The other materials are tiles of their own category');
             check((await tile(10).innerText()).includes('Granola <b>Citron</b>') && (await tile(11).innerText()).includes('minimum à corriger'), 'Names are text; a filling minimum is told');
             await shot('others');
             const cards = await total();
+            await page.getByRole('button', { name: 'Tout mettre à 0' }).click();
+            equal(await page.locator('.ach-tuile--zero').count(), 11, 'All at zero, still there');
+            await page.getByRole('button', { name: 'Remettre les quantités proposées' }).click();
+            equal(await total(), first, 'Back to what is proposed');
+            await tile(9).getByLabel('Un de plus').click(); await tile(7).getByLabel('Un de plus').click(); await tile(2).getByLabel('Un de moins').click();
+            equal(await total(), cards, 'The same changes give the same total');
             await page.getByRole('button', { name: 'Liste', exact: true }).click();
             equal(await total(), cards, 'Back to the list: same total');
             equal(await page.locator('input[data-champ="colis"][data-id="9"]').inputValue(), '7', 'Back to the list: same quantity');
