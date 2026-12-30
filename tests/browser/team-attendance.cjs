@@ -18,11 +18,11 @@ function view(state, du, jours) {
         const lignes = date.endsWith('20') ? [] : (date === DAY ? state.lines : base().filter(l => !['pas_pointe', 'depart_oublie'].includes(l.etat))).map(l => ({ ...l, complet: !!l.pointages.length && l.pointages.every(s => s.a),
             minutes: l.pointages.some(s => s.a) ? l.pointages.reduce((t, s) => t + (s.minutes || 0), 0) : null, ...(state.absent ? { etat: null, pointages: [], minutes: null, complet: false, retard: 0 } : {}) }));
         const n = lignes.filter(l => ['pas_pointe', 'depart_oublie'].includes(l.etat)).length, statut = state.absent ? null : date === DAY ? state.status : 'valide';
-        return { date, statut, version: 'd1', planLu: true, prevu: lignes.reduce((t, l) => t + l.prevu, 0), pointe: state.absent ? null : lignes.reduce((t, l) => t + (l.minutes || 0), 0), retards: state.absent ? null : lignes.filter(l => l.retard).length,
+        return { date, statut, revision: state.revision, offsets: state.offsets, version: 'd1', planLu: true, prevu: lignes.reduce((t, l) => t + l.prevu, 0), pointe: state.absent ? null : lignes.reduce((t, l) => t + (l.minutes || 0), 0), retards: state.absent ? null : lignes.filter(l => l.retard).length,
             aCorriger: state.absent ? null : n, enCours: 0, lignes, validable: statut === 'ouvert' && !n && lignes.length > 0 };
     });
     return { shop: 3, du, au: plus(du, jours - 1), aujourdhui: TODAY, lu: !state.absent, motif: state.absent ? 'absent' : null, texte: state.absent ? 'TF Buddy ne transmet pas encore les pointages au Panel.' : null,
-        droits: { corriger: !state.absent, valider: !state.absent }, jours: days, nonLus: [] };
+        equipe: [{ employe: 88, nom: 'Luc Martin' }], droits: { corriger: !state.absent, valider: !state.absent }, jours: days, nonLus: [] };
 }
 const css = ['css/bootstrap.css', 'css/franchise-ui/tokens.css', 'css/franchise-ui/ui.css', 'css/franchise-ui/dashboard-shell.css', 'css/shop-dashboard/dashboard.css', 'css/shop-dashboard/panel.css'];
 const html = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">${css.map(f => `<link rel="stylesheet" href="/panel/assets/${f}">`).join('')}
@@ -74,6 +74,16 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await page.locator('.ptg-tab td:nth-child(3)').first().isVisible(), wide, 'Planned hours when there is room');
             equal(await flat(), 0, 'No sideways scroll'); await shot('jour');
 
+            await page.selectOption('#ptg-personne', '88');
+            await button('Ajouter un pointage').click();
+            equal(await focus(), 'ptg-de', 'Off-schedule addition opens directly on the hours');
+            equal(await page.locator('#ptg-nom').innerText(), 'Luc Martin', 'Person without schedule');
+            equal(await page.locator('[data-ptg="mode"]').count(), 0, 'No absence for an unscheduled person');
+            await page.fill('#ptg-de', '14:00'); await page.fill('#ptg-a', '06:00');
+            equal(await page.locator('#ptg-duree').innerText(), '16 h 00, départ le lendemain', 'Sixteen hours overnight');
+            await page.keyboard.press('Escape');
+            check(await page.locator('#ptg-personne').evaluate(e => document.activeElement === e), 'Return to the picker');
+
             // A forgotten departure: straight to the missing hour.
             await page.locator('.ptg-corriger').first().click();
             equal(await focus(), 'ptg-a', 'The missing hour'); equal(await page.locator('#ptg-nom').innerText(), 'Inès <Dubois>', 'Her name, as text');
@@ -105,6 +115,22 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.locator('.ptg-sem tfoot button').nth(4).click(); await page.waitForSelector('.ptg-tuiles'); check((await page.locator('.eqp-nav').innerText()).includes('Vendredi 18 décembre 2026'), 'Back to the day');
             await page.getByRole('button', { name: 'Jour suivant' }).click(); await page.waitForFunction(() => document.querySelector('.ptg-tab')); equal(await focus(), 'pas:', 'The focus stays on the arrow'); check(calls.at(-1).includes('du=2026-12-19&jours=1'), 'The next day');
             equal(errors, [], 'No script error'); await context.close();
+        }
+
+        // A late register close and a skipped local hour are visible to the manager.
+        {
+            const transition = Date.parse(DAY + 'T01:00:00Z') / 1000;
+            const { context, page, button } = await open(1280, 900, {
+                revision: 'close_conflict', offsets: [[0, 3600], [transition, 7200]],
+            });
+            check(await page.getByText(/La caisse a fermé/).isVisible(), 'A preserved correction requires review');
+            await page.selectOption('#ptg-personne', '88'); await button('Ajouter un pointage').click();
+            await page.fill('#ptg-de', '02:30'); await page.fill('#ptg-a', '06:00');
+            await button('Oubli').click();
+            check(await button('Enregistrer').isDisabled(), 'Missing clock hour');
+            await page.fill('#ptg-de', '01:00');
+            equal(await page.locator('#ptg-duree').innerText(), '4 h 00', 'Actual elapsed time across clock change');
+            await context.close();
         }
 
         // Without an answer, the same number goes again; a change made elsewhere is read again.

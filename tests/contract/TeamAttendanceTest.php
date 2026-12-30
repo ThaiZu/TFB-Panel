@@ -107,7 +107,13 @@ foreach (['x', '2026-02-31', ['a'], '2019-01-01'] as $bad) $check(isset($read(['
 $check(ptgHeures(['date' => '2026-07-01', 'de' => '06:00', 'a' => '13:00'], $zone) === ['clocked_in_at' => '2026-07-01T04:00:00Z', 'clocked_out_at' => '2026-07-01T11:00:00Z'], 'Summer time');
 $check(ptgHeures(['date' => '2026-12-01', 'de' => '22:00', 'a' => '06:00'], $zone) === ['clocked_in_at' => '2026-12-01T21:00:00Z', 'clocked_out_at' => '2026-12-02T05:00:00Z'], 'A night typed');
 $check(ptgHeures(['date' => '2026-10-25', 'de' => '02:30', 'a' => '10:00'], $zone, ['clocked_in_at' => '2026-10-25T00:30:00Z', 'clocked_out_at' => null])['clocked_in_at'] === '2026-10-25T00:30:00Z', 'An hour left as it was keeps its instant');
-foreach ([['14:00', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");
+$check(is_array(ptgHeures(['date' => '2026-12-01', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Sixteen hours crossing midnight');
+$check(is_string(ptgHeures(['date' => '2026-03-29', 'de' => '02:30', 'a' => '06:00'], $zone)), 'Missing spring hour');
+$check(is_string(ptgHeures(['date' => '2026-10-24', 'de' => '14:00', 'a' => '06:00'], $zone)), 'Seventeen actual hours');
+$check(is_array(ptgHeures(['date' => '2026-03-28', 'de' => '13:00', 'a' => '06:00'], $zone)), 'Sixteen real hours in spring');
+$after = $view(['2026-12-18'], $answer(['2026-12-18'], [$session(1, 1, '2026-12-18T05:00:59Z', '2026-12-18T09:00:00Z')]), ['2026-12-18' => [$plan(1, '06:00', '10:00'), $plan(1, '16:00', '20:00')]], '2026-12-19T12:00:00Z')['jours'][0];
+$check(!$after['validable'] && $after['aCorriger'] === 1 && $after['pointe'] === 239, 'Missing second shift and actual whole minutes');
+foreach ([['13:59', '06:00'], ['08:00', '08:00'], ['8:00', '12:00'], ['25:00', '26:00']] as [$de, $a]) $check(is_string(ptgHeures(['date' => '2026-12-01', 'de' => $de, 'a' => $a], $zone)), "Hours refused: $de–$a");
 $check(is_string(ptgHeures(['date' => date('Y-m-d', strtotime('+2 days')), 'de' => '08:00', 'a' => '09:00'], $zone)), 'Not an hour to come');
 
 // 4. The writes.

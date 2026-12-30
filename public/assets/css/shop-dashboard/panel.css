@@ -693,6 +693,9 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 
 /* Team, « Pointages »: the clockings next to the planning. The drawer stands outside the container, or it would not cover the screen. */
 #sd .ptg-corps{container: pointages / inline-size;}
+#sd .ptg-ajout{display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px;}
+#sd .ptg-ajout label{margin: 0; color: var(--muted-2);}
+#sd .ptg-ajout .input{width: min(100%, 280px); min-width: 0;}
 #sd .ptg-h{margin: 0; padding: 4px 0; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; cursor: pointer;}
 #sd .ptg-h:hover{text-decoration-color: currentColor;}
 #sd .ptg-gris, #sd .ptg-nt{color: var(--muted-2);}

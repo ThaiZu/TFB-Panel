@@ -22,7 +22,7 @@
   // Le mot et la couleur de chaque état ; « ko » bloque la validation.
   const ETATS = { a_l_heure: ['À l’heure', 'ok'], retard: ['Retard', 'att'], hors_planning: ['Hors planning', 'att'], corrige: ['Corrigé', 'ok'], absence: ['Absence', 'nt'],
     en_cours: ['En cours', 'nt'], a_venir: ['À venir', 'nt'], pas_pointe: ['Pas pointé', 'ko'], depart_oublie: ['Départ oublié', 'ko'] };
-  const NUIT_MAX = 720;
+  const NUIT_MAX = 960;
 
   const st = { shop: null, api: '', envoyer: null, el: null, vue: 'jour', jour: null, V: null, err: null, dit: null, f: null, occupe: false, op: null, n: 0 };
 
@@ -77,7 +77,9 @@
       ? `<button type="button" class="btn btn--primary${st.occupe ? ' is-busy' : ''}" data-ptg="valider"${J.validable && !st.occupe ? '' : ' disabled'}>Valider le jour</button>`
       : J.statut === 'valide' ? `<button type="button" class="btn${st.occupe ? ' is-busy' : ''}" data-ptg="rouvrir"${st.occupe ? ' disabled' : ''}>Rouvrir</button>` : '';
     const valide = J && J.statut === 'valide' ? `<span class="ptg-valide" role="status">${COCHE}Jour validé</span>` : '';
-    const dits = (V && !V.lu ? `<div class="eqp-err${V.motif === 'absent' ? ' ptg-attend' : ''}" role="status">${esc(V.texte)}${V.motif === 'panne' ? ' ' + REESSAYER : ''}</div>` : '')
+    const revision = J?.revision === 'close_conflict' ? 'La caisse a fermé avant un départ corrigé. Les heures saisies ont été conservées. Vérifiez-les avant de valider.'
+      : J?.revision === 'schedule_changed' ? 'Le planning a changé depuis la validation. Vérifiez les pointages du jour.' : '';
+    const dits = (revision ? `<div class="eqp-err" role="status">${revision}</div>` : '') + (V && !V.lu ? `<div class="eqp-err${V.motif === 'absent' ? ' ptg-attend' : ''}" role="status">${esc(V.texte)}${V.motif === 'panne' ? ' ' + REESSAYER : ''}</div>` : '')
       + (V && V.nonLus.length ? `<div class="eqp-err" role="status">TF Buddy n’a pas rendu le planning de ${V.nonLus.map(court).join(', ')}. ${REESSAYER}</div>` : '')
       + (st.dit ? `<div class="eqp-flash ko" role="alert">${esc(st.dit)}</div>` : '');
     const corps = st.err ? `<div class="eqp-err" role="alert">Impossible de lire les pointages : ${esc(st.err)}. ${REESSAYER}</div>`
@@ -115,7 +117,11 @@
         <td class="num ptg-g ptg-gris">${d == null ? '–' : (d < 0 ? '−' : '+') + du(Math.abs(d))}</td>
         <td><div class="ptg-e"><span class="ptg-${c}">${mots}</span>${peut && c === 'ko' ? `<button type="button" class="btn btn--sm ptg-corriger" data-ptg="ouvrir" data-emp="${l.employe}" aria-label="Corriger le pointage de ${esc(l.nom)}">Corriger</button>` : ''}</div></td></tr>`;
     }).join('') || `<tr><td colspan="7" class="ptg-vide">${!J.planLu ? 'Planning non lu.' : lu ? 'Personne ce jour.' : 'Personne au planning ce jour.'}</td></tr>`;
-    return `<div class="ptg-tuiles">${tuiles}</div><section class="card ptg-carte"><table class="ptg-tab"><thead><tr><th scope="col">Personne</th><th scope="col" class="ptg-l"><div class="ptg-ech" aria-hidden="true">${heures.join('')}</div></th><th scope="col" class="ptg-g">Prévu</th><th scope="col">Pointé</th><th scope="col" class="num ptg-g">Heures</th><th scope="col" class="num ptg-g">Écart</th><th scope="col">État</th></tr></thead><tbody>${lignes}</tbody></table></section>`;
+    const ajout = peut && J.date <= st.V.aujourdhui && st.V.equipe?.length
+      ? `<div class="ptg-ajout"><label for="ptg-personne">Pointage supplémentaire</label>
+        <select class="input" id="ptg-personne"><option value="">Choisir une personne</option>${st.V.equipe.map(e => `<option value="${e.employe}">${esc(e.nom)}</option>`).join('')}</select>
+        <button type="button" class="btn" data-ptg="ajouter" disabled>Ajouter un pointage</button></div>` : '';
+    return `<div class="ptg-tuiles">${tuiles}</div><section class="card ptg-carte"><table class="ptg-tab"><thead><tr><th scope="col">Personne</th><th scope="col" class="ptg-l"><div class="ptg-ech" aria-hidden="true">${heures.join('')}</div></th><th scope="col" class="ptg-g">Prévu</th><th scope="col">Pointé</th><th scope="col" class="num ptg-g">Heures</th><th scope="col" class="num ptg-g">Écart</th><th scope="col">État</th></tr></thead><tbody>${lignes}</tbody></table></section>${ajout}`;
   }
 
   function rendSemaine(V) {
@@ -135,22 +141,39 @@
 
   /* ── Le tiroir d'une correction ────────────────────────────────────────────────────────────────────────────── */
   /** Les deux heures tapées : minutes travaillées (une nuit finit le lendemain), ou null. */
+  // Convert a shop wall time without using the browser's timezone. Keep original
+  // seconds and the original occurrence of a repeated hour on untouched fields.
+  function instant(f, minutes, demain, original) {
+    const wall = Date.parse(f.date + 'T00:00:00Z') / 1000 + (minutes + (demain ? 1440 : 0)) * 60;
+    const offsets = f.offsets?.length ? f.offsets : [[0, 0]];
+    const matches = t => {
+      const row = offsets.filter(([from]) => from <= t).pop();
+      return row && Math.floor((t + row[1]) / 60) === wall / 60;
+    };
+    if (original != null && matches(original)) { return original; }
+    return offsets.map(([, offset]) => wall - offset).filter(matches).pop() ?? null;
+  }
   function duree(f) {
     const a = mn(f.de), b = mn(f.a);
-    if (a == null || b == null || a === b) { return null; }
-    return b > a ? { minutes: b - a, lendemain: false } : b + 1440 - a <= NUIT_MAX ? { minutes: b + 1440 - a, lendemain: true } : null;
+    if (a == null || b == null) { return null; }
+    const start = instant(f, a, false, f.entree), end = instant(f, b, b < a, f.sortie);
+    if (start == null || end == null || end <= start || end - start > NUIT_MAX * 60) { return null; }
+    return { minutes: Math.floor((end - start) / 60), lendemain: b < a };
   }
   const pret = f => !f.occupe && (f.mode === 'absence' ? !f.deja : f.mode === 'heures' && !!duree(f) && !!f.motif);
-  const ditDuree = f => { const d = duree(f); return d ? du(d.minutes) + (d.lendemain ? ', départ le lendemain' : '') : mn(f.de) != null && mn(f.a) != null ? 'Le départ doit suivre l’arrivée.' : ''; };
+  const ditDuree = f => { const d = duree(f); return d ? du(d.minutes) + (d.lendemain ? ', départ le lendemain' : '') : mn(f.de) != null && mn(f.a) != null ? 'Le départ doit suivre l’arrivée. Vérifiez le changement d’heure et la limite de 16 h.' : ''; };
 
-  function ouvrir(emp, id) {
-    const J = jourVu(), l = J && J.lignes.find(x => x.employe === emp);
+  function ouvrir(emp, id, ajout = false) {
+    const J = jourVu(), personne = st.V.equipe?.find(x => x.employe === emp);
+    const l = ajout && personne ? { nom: personne.nom, pointages: [], services: [] } : J && J.lignes.find(x => x.employe === emp);
     if (!l) { return; }
     const s = l.pointages.find(x => x.id === id) || l.pointages.find(x => x.oublie) || null, P = l.services;
     st.dit = null;
-    st.f = { emp, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: s ? 'heures' : l.etat === 'absence' ? 'absence' : '',
-      de: s ? s.de : P.length ? P[0].de : '', a: s ? s.a || '' : P.length ? P[P.length - 1].a : '', motif: '', err: null, occupe: false };
-    rendre(); viser(!s ? '[data-ptg="mode"]' : s.a ? '#ptg-de' : '#ptg-a');
+    const heuresSeules = ajout || !!s || l.pointages.length > 0;
+    const manque = P[l.pointages.length];
+    st.f = { emp, ajout, heuresSeules, offsets: J.offsets, entree: s?.entree, sortie: s?.sortie, nom: l.nom, prevu: plage(P) || 'non', date: J.date, id: s ? s.id : 0, version: s ? s.version : '', deja: l.etat === 'absence', mode: heuresSeules ? 'heures' : l.etat === 'absence' ? 'absence' : '',
+      de: s ? s.de : manque?.de || '', a: s ? s.a || '' : manque?.a || '', motif: '', err: null, occupe: false };
+    rendre(); viser(!heuresSeules ? '[data-ptg="mode"]' : !s || s.a ? '#ptg-de' : '#ptg-a');
   }
   function rendTiroir() {
     const f = st.f; if (!f) { return ''; }
@@ -158,7 +181,7 @@
     const champ = (k, t) => `<label for="ptg-${k}">${t}<input class="input" id="ptg-${k}" data-ptg-h="${k}" value="${esc(f[k])}" inputmode="numeric" autocomplete="off" placeholder="--:--" maxlength="5"${f.occupe ? ' disabled' : ''}></label>`;
     return `<div class="eqp-voile ptg-voile" data-ptg="voile"><section class="ptg-tiroir" role="dialog" aria-modal="true" aria-labelledby="ptg-nom">
       <header><div><h2 id="ptg-nom">${esc(f.nom)}</h2><p>Prévu ${esc(f.prevu)}</p></div><button type="button" class="btn ptg-x" data-ptg="fermer" aria-label="Fermer">×</button></header>
-      ${f.id ? '' : choix('mode', [['heures', 'A travaillé'], ['absence', 'Absence']], f.mode)}
+      ${f.heuresSeules ? '' : choix('mode', [['heures', 'A travaillé'], ['absence', 'Absence']], f.mode)}
       ${f.mode === 'heures' ? `<div class="ptg-heures">${champ('de', 'Arrivée')}${champ('a', 'Départ')}<p id="ptg-duree" aria-live="polite">${ditDuree(f)}</p></div><div><p class="ptg-t">Motif</p>${choix('motif', MOTIFS, f.motif)}</div>` : ''}
       ${f.err ? `<p class="error" role="alert">${esc(f.err)}</p>` : ''}
       <button type="button" class="btn btn--primary ptg-enr${f.occupe ? ' is-busy' : ''}" data-ptg="enregistrer"${pret(f) ? '' : ' disabled'}>${f.occupe ? 'Enregistrement…' : 'Enregistrer'}</button>
@@ -167,7 +190,7 @@
   function viser(sel) { const n = st.el.querySelector(sel); if (n && !n.disabled) { n.focus(); if (n.select) { n.select(); } } }
   function fermer() {
     const f = st.f; if (!f || f.occupe) { return; }
-    st.f = null; rendre(); viser(`[data-ptg="ouvrir"][data-emp="${f.emp}"]`);
+    st.f = null; rendre(); viser(f.ajout ? '#ptg-personne' : `[data-ptg="ouvrir"][data-emp="${f.emp}"]`);
   }
   function enregistrer() {
     const f = st.f; if (!f || !pret(f)) { return; }
@@ -202,6 +225,7 @@
     if (k === 'motif') { f.motif = b.dataset.v; f.err = null; rendre(); viser(pret(f) ? '[data-ptg="enregistrer"]' : mn(f.de) == null ? '#ptg-de' : '#ptg-a'); return; }
     if (st.occupe) { return; }
     if (k === 'ouvrir') { ouvrir(+b.dataset.emp, +b.dataset.id || 0); }
+    else if (k === 'ajouter') { ouvrir(+st.el.querySelector('#ptg-personne').value, 0, true); }
     else if (k === 'valider') { changerJour('valide'); }
     else if (k === 'rouvrir') { changerJour('ouvert'); }
     else if (k === 'relire') { aller({}); }
@@ -211,6 +235,10 @@
     else if (k === 'pas') { const n = +b.dataset.n; aller({ jour: plus(st.jour, st.vue === 'jour' ? n : 7 * n) }); }
   }
   function saisie(ev) {
+    if (ev.target.id === 'ptg-personne') {
+      st.el.querySelector('[data-ptg="ajouter"]').disabled = !ev.target.value;
+      return;
+    }
     const k = ev.target.dataset.ptgH, f = st.f; if (!k || !f) { return; }
     f[k] = ev.target.value; f.err = null;
     if (ev.type === 'change' && mn(f[k]) != null) { f[k] = ev.target.value = hh(mn(f[k])); }

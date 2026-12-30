@@ -2,10 +2,11 @@
 
 Ten plik jest wiążący dla obu stron. Panel (`services/ShopDashboard/attendance.php`) wywołuje dokładnie te trasy i te pola. Gdy tras nie ma, Panel pokazuje sam grafik; zacznie działać bez zmian w swoim kodzie, gdy trasy odpowiedzą.
 
-## Stan obecny
+## Stan implementacji
 
-- Istnieją tylko `/attendance/me`, `/attendance/me/confirm` i `/attendance/pos/*`. Kierownik nie może odczytać odbić sklepu, poprawić ich ani zatwierdzić dnia.
-- Kod do rozszerzenia: `v1/Routes/Employee/attendanceRoutes.php`, `app/Services/Employee/Attendance/AttendanceEndpoint.php`, `AttendanceService.php`.
+Pięć tras zaimplementowano na `master-pending` API. Uruchomienie wymaga migracji `database/migrations/20261230_shop_attendance.sql`. Brak migracji zwraca 503. Dostępność na serwerze należy sprawdzić po wydaniu.
+
+Panel odczytuje ze sklepu strefę zwróconą przez API. Oblicza rzeczywisty czas, zachowuje sekundy niezmienionych godzin i odrzuca czas nieistniejący przy zmianie zegara. Dla zatwierdzonego dnia zmiana grafiku zgłasza `review_reason=schedule_changed`, a konflikt godzin z synchronizacją ostatniej kasy zgłasza `close_conflict`. Dodatkowy wpis można wprowadzić dla osoby spoza grafiku. Korekta istniejącego wpisu zachowuje lokalną datę wejścia.
 
 ## Zasady wspólne
 
