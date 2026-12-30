@@ -99,6 +99,12 @@ class ProductRepository {
         return $this->apiClient->get("/shops/$shopId/products/$productId/cost-breakdown");
     }
 
+    public function composition(int $shop, int $product, ?array $body): array
+    {
+        return $this->apiClient->exchange($body === null ? 'GET' : 'PUT',
+            "/panel/shops/$shop/products/$product/composition", $body);
+    }
+
     public function getById($idShop, $id, bool $manufacturing = false)
     {
         $response = $this->apiClient->get("/shops/$idShop/products/{$id}".($manufacturing ? "?include=manufacturing_cost" : ""));

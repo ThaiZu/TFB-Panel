@@ -20,6 +20,7 @@ class ProductModel implements \JsonSerializable{
     private $id_category;
     private $tax_val_perc;
     private $is_divisible;
+    private ?bool $isPieceBased;
     private $is_active;
     private $single_weight;
     private $is_vegetarian;
@@ -64,6 +65,7 @@ class ProductModel implements \JsonSerializable{
         $this->id_category = $data['id_category'] ?? null;
         $this->tax_val_perc = $data['tax_val_perc'] ?? $data['tax_value_percent'] ?? null;
         $this->is_divisible = $data['is_divisible'] ?? null;
+        $this->isPieceBased = isset($data['is_piece_based']) ? (bool)$data['is_piece_based'] : null;
         $this->is_active = $data['is_active'] ?? null;
         $this->single_weight = $data['single_weight'] ?? null;
         $this->is_vegetarian = $data['is_vegetarian'] ?? null;
@@ -171,6 +173,10 @@ class ProductModel implements \JsonSerializable{
 
     public function getIsDivisible() {
         return $this->is_divisible;
+    }
+
+    public function getIsPieceBased(): ?bool {
+        return $this->isPieceBased;
     }
 
     public function getIsActive() {

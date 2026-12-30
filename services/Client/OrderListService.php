@@ -86,7 +86,7 @@ class OrderListService
         foreach ($orders as $order) {
             foreach ($order['products'] as $product) {
                 $category = self::clean($catalogue[$product['id']]['category']['name'] ?? '');
-                $line = &$categories[$category][$product['id'] . '|' . $product['label']];
+                $line = &$categories[$category][$product['id'] . '|' . $product['label'] . '|' . $product['configuration']];
                 $line ??= ['label' => $product['label'], 'slots' => [0.0, 0.0, 0.0], 'orders' => []];
                 $line['slots'][$order['slot']] += $product['quantity'];
                 $line['orders'][$order['number']] = ($line['orders'][$order['number']] ?? 0) + $product['quantity'];
@@ -109,7 +109,7 @@ class OrderListService
                 $area = &$areas[$key];
                 $area ??= ['key' => $key, 'first' => $order['pickup'], 'pieces' => 0.0, 'categories' => [], 'remarks' => []];
                 $area['first'] = min($area['first'], $order['pickup']);
-                $line = &$area['categories'][self::clean($category['name'] ?? '')][$product['id'] . '|' . $product['weight']];
+                $line = &$area['categories'][self::clean($category['name'] ?? '')][$product['id'] . '|' . $product['weight'] . '|' . $product['configuration']];
                 $line ??= ['label' => $product['whole'], 'slots' => [0.0, 0.0, 0.0], 'notes' => []];
                 // Halves are added to the whole product: 1 + 1/2 is one and a half to make.
                 $quantity = $product['quantity'] * $product['fraction'];
@@ -193,9 +193,20 @@ class OrderListService
         $weight = (int)($product['weight_grams'] ?? 0);
         // The fonts of the documents have no "⌀".
         $name = str_replace(['⌀', '∅'], 'Ø', self::clean($product['name'] ?? '')) . ($weight > 0 ? " ({$weight} g)" : '');
+        // Each printed quantity already counts trays. Group by the recorded
+        // pieces, never by the outer quantity or the current catalogue.
+        $pieces = [];
+        $labels = [];
+        foreach ($product['composition_snapshot'] ?? [] as $piece) {
+            $pieces[(int)$piece['id_product']] = (int)$piece['quantity'];
+            $labels[] = (int)$piece['quantity'] . ' × ' . self::clean($piece['name']);
+        }
+        $detail = $labels ? implode(', ', $labels) : self::clean($product['configuration_text'] ?? '');
+        if ($detail !== '') $name .= ' · ' . $detail;
+        $configuration = json_encode([$pieces, $detail], JSON_THROW_ON_ERROR);
         [$portion, $fraction] = self::PORTIONS[$type] ?? ['', 1.0];
         return ['id' => (int)($product['id_product'] ?? 0), 'whole' => $name, 'label' => $name . ($portion !== '' ? " ($portion)" : ''), 'weight' => $weight,
-            'fraction' => $fraction, 'quantity' => (float)($product['quantity'] ?? 0), 'printed' => self::number((float)($product['quantity'] ?? 0)),
+            'configuration' => $configuration, 'fraction' => $fraction, 'quantity' => (float)($product['quantity'] ?? 0), 'printed' => self::number((float)($product['quantity'] ?? 0)),
             'note' => self::clean($product['note'] ?? '')];
     }
 

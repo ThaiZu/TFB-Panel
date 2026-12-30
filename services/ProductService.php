@@ -95,6 +95,20 @@ class ProductService {
         return $this->productRepository->getCostBreakdown((int) \GlobalRegistry::get('user')->getIdShop(), $productId);
     }
 
+    public function composition(int $product, int $expectedShop, ?array $body): array
+    {
+        $shop = (int) \GlobalRegistry::get('user')->getIdShop();
+        if ($shop <= 0 || $shop !== $expectedShop) {
+            throw new \RuntimeException('Shop context changed', 403);
+        }
+        $result = $this->productRepository->composition($shop, $product, $body);
+        if ($result['code'] !== 200 || !isset($result['data']['version'], $result['data']['items'], $result['data']['candidates'])) {
+            $code = in_array($result['code'], [401, 403, 404, 409, 422, 503], true) ? $result['code'] : 502;
+            throw new \RuntimeException('Composition request failed', $code);
+        }
+        return $result['data'];
+    }
+
     public function getById($id, bool $manufacturing = false)
     {
         return $this->productRepository->getById(\GlobalRegistry::get('user')->getIdShop() ,$id,$manufacturing);

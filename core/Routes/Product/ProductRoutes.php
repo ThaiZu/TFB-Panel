@@ -25,6 +25,11 @@ return function (RouteCollector $r) {
         'method' => 'details'
     ]);
 
+    $r->addRoute(['GET', 'PUT'], '/ajax/products/{id:\d+}/composition', [
+        'controller' => \App\User\Controllers\Product\ProductController::class,
+        'method' => 'composition'
+    ]);
+
     $r->addRoute('GET', '/ajax/products/{id:\d+}/document', [
         'controller' => \App\User\Controllers\Product\ProductController::class,
         'method' => 'ajaxGetProductCardDocument'
