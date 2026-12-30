@@ -55,6 +55,11 @@ return function (RouteCollector $r) {
         'method' => 'phoneIssues',
     ]);
 
+    $r->addRoute('GET', '/ajax/employees/sections', [
+        'controller' => \App\User\Controllers\Employee\EmployeeController::class,
+        'method'     => 'sections',
+    ]);
+
     // ─── AJAX endpoints ───────────────────────────────────────────────────────
 
     $r->addRoute('POST', '/ajax/employees', [

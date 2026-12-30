@@ -6,6 +6,7 @@ use App\User\Core\ApiClient;
 use App\User\Core\FranchiseCsrf;
 use App\User\Models\EmployeeModel;
 use App\User\Routing\Route;
+use App\User\Services\Employee\EmployeeSections;
 use App\User\Services\EmployeeService;
 use App\User\Services\EmployeeRoleService;
 use App\User\Services\ShopDashboard\ShopDashboard;
@@ -18,6 +19,7 @@ class EmployeeController extends Controller
         private EmployeeService     $employeeService,
         private EmployeeRoleService $employeeRoleService,
         private ShopService         $shopService,
+        private EmployeeSections    $employeeSections,
         private ApiClient           $apiClient
     ) {}
 
@@ -36,6 +38,19 @@ class EmployeeController extends Controller
     {
         $result = $this->employeeService->phoneIssues();
         return $this->json($result, $result['code']);
+    }
+
+    /** The section of each workstation, read only when the list is grouped by section. */
+    #[Route('GET', '/ajax/employees/sections')]
+    public function sections()
+    {
+        try {
+            $shop = (int)\GlobalRegistry::get('user')->getIdShop();
+            return $this->json(['success' => true, 'sections' => (object)$this->employeeSections->forShop($shop)]);
+        } catch (\Throwable $error) {
+            error_log('Employee sections: ' . $error->getMessage());
+            return $this->json(['success' => false], in_array($error->getCode(), [401, 403], true) ? $error->getCode() : 503);
+        }
     }
 
     #[Route('GET', '/employees/{id:\d+}')]

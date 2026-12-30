@@ -12,6 +12,9 @@
         .sort-th.asc .bi-arrow-up    { opacity:1; }
         .sort-th.desc .bi-arrow-down { opacity:1; }
         .emp-row { transition: background .1s; }
+        .emp-group-toggle { display:inline-grid; grid-template-columns:1fr 1fr; gap:6px; }
+        .fb-ui .table .emp-group th { padding:8px 14px; font-size:12px; font-weight:700; text-transform:none; letter-spacing:0; color:var(--fb-text); }
+        .emp-group-count { margin-left:8px; font-weight:400; color:var(--fb-muted); }
         .emp-row[data-status="inactive"] td { opacity:.65; }
         .emp-row[data-status="inactive"]:hover td { opacity:1; }
 
@@ -162,6 +165,10 @@
                     <span class="small text-muted">
                         {{ translations.showing ?? 'Wyświetlono' }}: <strong id="visible_count">0</strong> / {{ employees|length }}
                     </span>
+                    <div class="emp-group-toggle" role="group" aria-label="{{ translations.group_by ?? 'Grupuj według' }}">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-group-by="workstation" aria-pressed="true">{{ translations.group_workstation ?? 'Stanowisko' }}</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-group-by="section" aria-pressed="false">{{ translations.group_section ?? 'Sekcja' }}</button>
+                    </div>
                 </div>
 
                 {# ── Tabela ── #}
@@ -210,6 +217,7 @@
                                 data-login="{{ employee.getLogin()|lower }}"
                                 data-workstation="{{ employee.getWorkstationString()|lower }}"
                                 data-workstation-ids="{% for ws in employee.getWorkstations() %}{{ ws.getId() }}{% if not loop.last %},{% endif %}{% endfor %}"
+                                data-first-workstation="{{ (employee.getWorkstations()|first).getName() ?? '' }}"
                                 data-lang="{{ employee.getLangCode()|lower }}"
                                 data-sort-name="{{ employee.getSurname()|lower ~ ' ' ~ employee.getName()|lower }}"
                                 data-sort-workstation="{{ employee.getWorkstationString()|lower }}"
@@ -578,6 +586,14 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         countEl.textContent = String(visible);
+        tbody.querySelectorAll('tr.emp-group').forEach(head => {
+            let shown = 0;
+            for (let row = head.nextElementSibling; row && row.classList.contains('emp-row'); row = row.nextElementSibling) {
+                if (row.style.display !== 'none') shown++;
+            }
+            head.style.display = shown ? '' : 'none';
+            head.querySelector('.emp-group-count').textContent = String(shown);
+        });
         noResults.style.display = visible === 0 && tbody.querySelectorAll('tr.emp-row').length > 0 ? '' : 'none';
     }
 
@@ -596,7 +612,78 @@ document.addEventListener('DOMContentLoaded', () => {
         applyFilters();
     });
 
-    applyFilters();
+    // ── Grupowanie: stanowisko lub sekcja ───────────────────────────────────
+    const GROUP_KEY    = 'tfbuddy.employees.group-by';
+    const groupButtons = document.querySelectorAll('[data-group-by]');
+    const groupLabels  = {{ {
+        counter: translations.group_counter ?? 'Lada',
+        none: translations.group_no_workstation ?? 'Bez stanowiska',
+        unavailable: translations.group_sections_unavailable ?? 'Nie można wczytać sekcji.'
+    }|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw }};
+    const orderedRows  = Array.from(tbody.querySelectorAll('tr.emp-row'));
+    let groupBy  = 'workstation';
+    let sections = null;
+
+    // Ta sama reguła co w grafiku: pierwsza sekcja osoby, potem lada, potem nazwa stanowiska.
+    function groupOf(row) {
+        if (groupBy === 'section') {
+            const own   = (row.dataset.workstationIds || '').split(',').map(id => sections[id]).filter(Boolean);
+            const named = own.find(section => section.name);
+            if (named) return named.name;
+            if (own.some(section => section.counter)) return groupLabels.counter;
+        }
+        return row.dataset.firstWorkstation || '';
+    }
+
+    function renderGroups() {
+        const groups = new Map();
+        orderedRows.forEach(row => {
+            const name = groupOf(row);
+            if (!groups.has(name)) groups.set(name, []);
+            groups.get(name).push(row);
+        });
+        tbody.querySelectorAll('tr.emp-group').forEach(head => head.remove());
+        [...groups.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b)).forEach(name => {
+            const head  = document.createElement('tr');
+            const cell  = document.createElement('th');
+            const count = document.createElement('span');
+            head.className  = 'emp-group';
+            cell.colSpan    = 9;
+            cell.scope      = 'colgroup';
+            count.className = 'emp-group-count';
+            cell.append(name || groupLabels.none, count);
+            head.append(cell);
+            tbody.append(head, ...groups.get(name));
+        });
+        groupButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.groupBy === groupBy)));
+        applyFilters();
+    }
+
+    async function setGroupBy(choice) {
+        if (choice === 'section' && !sections) {
+            groupButtons.forEach(button => { button.disabled = true; });
+            const res = await api('/ajax/employees/sections').catch(() => null);
+            groupButtons.forEach(button => { button.disabled = false; });
+            if (!res || !res.success || !res.sections) {
+                Swal.fire({ toast: true, position: 'top-end', icon: 'warning', title: groupLabels.unavailable, showConfirmButton: false, timer: 5000 });
+                return;
+            }
+            sections = res.sections;
+        }
+        groupBy = choice;
+        renderGroups();
+    }
+
+    groupButtons.forEach(button => button.addEventListener('click', async () => {
+        await setGroupBy(button.dataset.groupBy);
+        button.focus();
+        if (groupBy === button.dataset.groupBy) {
+            try { localStorage.setItem(GROUP_KEY, groupBy); } catch (ignore) {}
+        }
+    }));
+
+    renderGroups();
+    try { if (localStorage.getItem(GROUP_KEY) === 'section') setGroupBy('section'); } catch (ignore) {}
 
     // ── Sortowanie ──────────────────────────────────────────────────────────
     let sortCol = null;
@@ -615,8 +702,7 @@ document.addEventListener('DOMContentLoaded', () => {
             document.querySelectorAll('.sort-th').forEach(h => h.classList.remove('asc', 'desc'));
             th.classList.add(sortDir);
 
-            const rows = Array.from(tbody.querySelectorAll('tr.emp-row'));
-            rows.sort((a, b) => {
+            orderedRows.sort((a, b) => {
                 let av, bv;
                 if (col === 'rating') {
                     av = parseFloat(a.dataset.avgRating) || 0;
@@ -632,7 +718,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 bv = (b.dataset['sort' + col.charAt(0).toUpperCase() + col.slice(1)] || '');
                 return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
             });
-            rows.forEach(r => tbody.appendChild(r));
+            renderGroups();
         });
     });
 

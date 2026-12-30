@@ -58,6 +58,7 @@ require_once __DIR__ . '/../controllers/Rental/EquipmentRentalController.php';
 require_once __DIR__ . '/../repositories/Employee/TeamManagementRepository.php';
 require_once __DIR__ . '/../services/Employee/TeamResponsibilityMap.php';
 require_once __DIR__ . '/../services/Employee/TeamManagementService.php';
+require_once __DIR__ . '/../services/Employee/EmployeeSections.php';
 require_once __DIR__ . '/../controllers/Employee/TeamManagementController.php';
 
 require_once __DIR__ . '/../repositories/Shop/TaskReminderRepository.php';
