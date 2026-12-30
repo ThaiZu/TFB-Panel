@@ -109,6 +109,55 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await field.inputValue(), '4,50', 'After a refusal the price typed is still there');
             await page.evaluate(() => { window.account = false; }); await save.click(); await page.waitForSelector('.pdt-r [data-act=tfb-connecter]'); check(await page.locator('[data-act=prix-confirmer]').count() === 0, 'Without the account of the shop, nothing to confirm');
 
+            // Indexer les prix : la portée, le taux, l'arrondi, le plafond du marché, puis l'écriture une par une.
+            if (width === 1660) {
+                await page.evaluate(() => { window.account = true; });
+                await page.click('[data-act=indexer]'); await page.waitForSelector('.pdt-ix');
+                const scope = v => page.selectOption('[data-champ=ix-cat]', v);
+                const rate = v => page.fill('#ix-taux', v);
+                const line = name => page.locator('.pdt-ix tbody tr', { hasText: name });
+                const newPrice = name => line(name).locator('.pdt-ix-p').inputValue();
+                const said = name => line(name).locator('td').last().innerText().then(t => t.replace(/[▾▴]/g, '').trim());
+                await scope('Boissons'); await rate('3');
+                equal(await newPrice('Café'), '2,60', 'Three per cent, rounded up to ten cents');
+                equal(await newPrice('Jus d’orange'), '3,20', 'The maximum of the network caps it');
+                equal(await said('Jus d’orange'), 'ramené au maximum du réseau', 'And the line says so');
+                await page.selectOption('[data-champ=ix-arr]', 'b50');
+                equal(await newPrice('Café'), '2,50', 'Down to fifty cents');
+                await page.selectOption('[data-champ=ix-arr]', 'h10');
+                await scope('Biscuiterie'); await page.selectOption('[data-champ=ix-plaf]', 'med');
+                equal(await newPrice('Amandes & Cannelles'), '4,50', 'Capped at the median of the competitors');
+                equal(await said('Amandes & Cannelles'), 'ramené à la médiane', 'And the line says so');
+                await page.selectOption('[data-champ=ix-plaf]', '');
+                check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 4'), 'The four biscuits');
+                await line('Damier').locator('input[type=checkbox]').uncheck();
+                check((await text('[data-act=ix-ecrire]')).startsWith('Indexer 3'), 'One less once unchecked');
+                await line('Pecan').locator('.pdt-ix-p').fill('6,00');
+                equal(await said('Pecan'), 'prix tapé', 'A price typed by hand wins');
+                // La position ouvre les relevés du produit, du moins cher au plus cher, avec l'écart au nouveau prix.
+                await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click();
+                equal((await text('.pdt-ix-l')).replace(/\u00a0/g, ' '), 'Voisin vu le 01/12 4,50 € −0,40 €', 'The competitors, with the gap to the new price');
+                await shot('index');
+                await line('Amandes & Cannelles').locator('[data-act=ix-voir]').click(); check(await page.locator('.pdt-ix-l').count() === 0, 'And it closes');
+
+                // L'écriture : l'aperçu du serveur, puis le prix, article par article.
+                await posts();
+                await scope('Boissons'); await rate('3'); await page.click('[data-act=ix-ecrire]');
+                await page.waitForFunction(() => document.body.innerText.includes('2 prix écrits'));
+                equal(await posts(), [['prix', { id: 10, prix: '2,60', apercu: 1 }], ['prix', { id: 10, prix: '2,60' }],
+                    ['prix', { id: 11, prix: '3,20', apercu: 1 }], ['prix', { id: 11, prix: '3,20' }]], 'Each price checked, then written');
+
+                // Une marge négative n'est pas écrite en masse : elle se confirme une par une.
+                await posts(); await scope('Tartes'); await rate('-5');
+                await page.click('[data-act=ix-ecrire]');
+                await page.waitForFunction(() => document.body.innerText.includes('à reprendre à la main'));
+                equal(await said('Tarte vendue à perte'), 'marge négative, à confirmer une par une', 'The loss is left alone');
+                equal((await posts()).filter(x => x[1].id === 13 && !x[1].apercu).length, 0, 'And never written');
+                equal(await said('Demi'), 'écrit 7,20 €', 'The portions are written');
+                await page.click('.pdt-ix-fen [data-act=fermer]'); check(await page.locator('.pdt-ix').count() === 0, 'The window closes');
+                await page.evaluate(() => { window.account = false; });
+            }
+
             // The list keeps its place.
             for (const part of ['.pdt-cs', '.pdt-ls']) {
                 equal(await page.locator(part).evaluate(n => { n.style.maxHeight = '40px'; const w = [n.offsetWidth - n.clientWidth - 2 * n.clientLeft, getComputedStyle(n, '::-webkit-scrollbar-thumb').backgroundColor]; n.style.maxHeight = ''; return w; }), [3, 'rgb(141, 29, 44)'], 'A ruby line of 3 px scrolls ' + part);
