@@ -321,14 +321,16 @@
   function totauxTous(L) {
     const C = L.filter(p => p.marge != null && p.caHt != null), caC = somme(C.map(p => p.caHt)), cm = somme(C.map(p => p.caHt - p.marge));
     return { q: somme(L.map(p => p.q13)), v: somme(L.map(p => p.v13)), ht: somme(L.map(p => p.caHt || 0)), cm, marge: somme(C.map(p => p.marge)),
-      fc: caC ? 100 * cm / caC : null, vp: somme(L.map(p => p.vp || 0)), manque: L.length - C.length, inc: L.filter(p => p.marge == null && p.coutIncomplet).length };
+      fc: caC ? 100 * cm / caC : null, vp: somme(L.map(p => p.vp || 0)), manque: L.length - C.length, inc: L.filter(p => p.marge == null && p.coutIncomplet).length,
+      qc: L.some(p => p.qc == null) ? null : somme(L.map(p => p.qc)) };
   }
   function vueTous(P) {
     const T = totauxTous(P.produits), j = P.D.jours, jp = P.D.precedent.jours || j;
     const evo = (v, vp) => vp > 0 ? fleche(100 * ((v / j) / (vp / jp) - 1)) : v > 0 ? '<span class="an-f mu">nouveau</span>' : '<span class="an-f mu">—</span>';
     const cases = (t, prix) => {
       const sans = t.manque > 0 && !t.cm, zf = zoneFc(t.fc);
-      return `<td>${n0(t.q)}</td><td>${e2(t.v)}</td><td>${e2(t.ht)}</td><td class="mu">${prix != null ? e2(prix) : ''}</td>
+      const sansCmd = '<span class="mu">—</span>';
+      return `<td>${t.qc == null ? sansCmd : n0(t.q - t.qc)}</td><td>${t.qc == null ? sansCmd : n0(t.qc)}</td><td>${n0(t.q)}</td><td>${e2(t.v)}</td><td>${e2(t.ht)}</td><td class="mu">${prix != null ? e2(prix) : ''}</td>
         <td>${sans ? `<span class="mu">${t.inc && t.inc === t.manque ? 'coût à compléter' : 'coût manquant'}</span>` : e2(t.cm)}</td><td class="${zf ? zf.cl : 'mu'}">${pc(t.fc)}</td><td>${sans ? '—' : e2(t.marge)}</td>
         <td class="mu">${pc(T.v ? 100 * t.v / T.v : null)}</td><td class="sep">${evo(t.v, t.vp)}</td>`;
     };
@@ -343,9 +345,9 @@
     const table = `<section class="an-carte"><div class="an-tp-h"><h3>Tous les produits <small>${esc(quand)}</small></h3>
         <span class="an-tp-act"><button type="button" class="an-btn" data-replie="1">${st.replie ? 'Tout déplier' : 'Tout replier'}</button><button type="button" class="an-btn" data-pdf="1">${ico(I.pdf)}Exporter en PDF</button></span></div>
       ${st.msgPdf ? `<p class="an-err">${esc(st.msgPdf)}</p>` : ''}
-      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th><th>Pièces</th><th>CA TTC</th><th>CA HT</th><th>Prix moyen</th><th>Coût matière</th><th>Food cost</th><th>Marge brute</th><th>Part du CA</th><th class="sep" title="${esc(P.face)}, au jour">Évolution</th></tr></thead>
+      <div class="an-defile"><table class="an-tp"><thead><tr><th>Famille · catégorie · produit</th><th title="Les pièces vendues au comptoir : tout ce qui n’a pas été commandé">Comptoir</th><th title="Les pièces des commandes clients, le jour de leur retrait">Commandes</th><th>Pièces</th><th>CA TTC</th><th>CA HT</th><th>Prix moyen</th><th>Coût matière</th><th>Food cost</th><th>Marge brute</th><th>Part du CA</th><th class="sep" title="${esc(P.face)}, au jour">Évolution</th></tr></thead>
       <tbody>${corps}<tr class="tot"><td>${un ? 'Total du jour' : 'Total de la période'}</td>${cases(T)}</tr></tbody></table></div>
-      <p class="an-src">Food cost : coût matière ÷ CA HT (<span class="mz ok">40 % et moins</span> · <span class="mz att">40 à 60 %</span> · <span class="mz ko">plus de 60 %</span>) · coût matière : pièces × coût de la recette (TF Buddy) ; une recette sans coût est « coût manquant », une recette au coût incomplet dans TF Buddy « coût à compléter » ; les deux sortent du food cost et de la marge · évolution ${esc(P.face)}, au jour · un clic sur un produit ouvre sa fiche</p></section>`;
+      <p class="an-src">Food cost : coût matière ÷ CA HT (<span class="mz ok">40 % et moins</span> · <span class="mz att">40 à 60 %</span> · <span class="mz ko">plus de 60 %</span>) · coût matière : pièces × coût de la recette (TF Buddy) ; une recette sans coût est « coût manquant », une recette au coût incomplet dans TF Buddy « coût à compléter » ; les deux sortent du food cost et de la marge · ${P.D.commandesLues ? 'commandes : les pièces des commandes clients, le jour de leur retrait ; comptoir : les pièces qui restent' : 'comptoir et commandes : les commandes ne se sont pas lues'} · évolution ${esc(P.face)}, au jour · un clic sur un produit ouvre sa fiche</p></section>`;
     return resumeAccueil(P) + (st.per.type === 'jour' ? friseJours() : '') + table;
   }
   function exporterPdf() {

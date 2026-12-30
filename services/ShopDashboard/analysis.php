@@ -102,6 +102,35 @@ function apCoutsIncomplets(array $tranches): array
 }
 
 /**
+ * Les pièces commandées d'une période : pid → pièces des commandes clients remises entre les deux jours. Une commande
+ * compte le jour de son retrait, comme Production › Ventes et commandes ; les annulées et celles qui ne sont pas
+ * retirées sortent. Les quantités sont celles des lignes, dans la même unité que `sold_qty` des ventes : deux
+ * demi-tartes font deux pièces. Null quand TF Buddy ne répond pas. Aucun nom de client n'est gardé.
+ */
+function apCommandes(int $shop, string $du, string $au): ?array
+{
+    $chemin = '/shops/' . $shop . '/client-orders?' . http_build_query(['date_from' => $du, 'date_to' => $au, 'include' => 'products']);
+    $garde = ReadingStore::get('analyse-commandes|' . $chemin, readingAge($au));
+    if ($garde !== null) { return $garde; }
+    $r = pclTf('GET', $chemin, null, 40);
+    if ($r['code'] !== 200 && !pcoAucuneCommande($r['code'], $r['corps'])) { return null; }
+    $out = []; $maintenant = cmdEtatMaintenant();
+    foreach ($r['code'] === 200 ? analyseListe($r['corps']) : [] as $o) {
+        if (!is_array($o) || (int) ($o['id_shop'] ?? $shop) !== $shop) { continue; }
+        $quand = prpRetrait($o['pick_up_datetime'] ?? null);
+        if ($quand === null || substr($quand, 0, 10) < $du || substr($quand, 0, 10) > $au) { continue; }
+        if (cmdEtat($o, $quand, $maintenant)['etat'] !== 'remise') { continue; }
+        foreach (array_filter((array) ($o['products'] ?? []), 'is_array') as $p) {
+            $pid = (int) ($p['id_product'] ?? 0);
+            if ($pid <= 0) { continue; }
+            $out[$pid] = round(($out[$pid] ?? 0.0) + (float) ($p['quantity'] ?? 0), 2);
+        }
+    }
+    ReadingStore::put('analyse-commandes|' . $chemin, $out);
+    return $out;
+}
+
+/**
  * GET /analyse/developpement/magasin?shop=4 — l'onglet Produits du dashboard magasin : est-ce que le magasin, chaque catégorie, chaque produit se
  * développe ? Une seule comparaison, en chiffre d'affaires : les 6 dernières semaines closes face aux 6 d'avant.
  *
@@ -383,6 +412,8 @@ function ep_dashboard_analyse_periode(): array
     $prix = adPrixCatalogue($sid);
     // Le taux de TVA de chaque produit, pour son CA HT : le catalogue, sinon ses lignes de ventes de la période (décision 15, B).
     $taux = daTaux($prix, array_map(static fn ($t) => $lu[$sid . ':' . $t[0]] ?? null, $T));
+    // Les pièces des commandes clients ; les pièces qui restent sont vendues au comptoir (apCommandes).
+    $cmd = apCommandes($sid, $du, $au);
     $j = daJours($du, $au); $jp = daJours($pDu, $pAu);
     $X = []; $muettes = [];
     $ajoute = static function (int $id, array $x) use (&$X, $catDe, $grpDe, $n): void {
@@ -410,6 +441,7 @@ function ep_dashboard_analyse_periode(): array
         $produits[] = ['id' => $id, 'nom' => $x['nom'], 'cat' => $x['cat'], 'groupe' => $g,
             'v' => array_map(static fn ($a) => round($a, 2), $x['v']), 'q' => array_map(static fn ($a) => round($a, 1), $x['q']),
             'vp' => round($x['vp'], 2), 'qp' => round($x['qp'], 1), 'evo' => daEvoPeriode($v, $q, $j, $x['vp'], $x['qp'], $jp, $x['v']),
+            'qc' => $cmd === null ? null : round(min((float) ($cmd[$id] ?? 0.0), $q), 1),
             'prix' => $c !== null && $c['ttc'] !== null ? round($c['ttc'], 2) : null, 'prixHt' => $c !== null && $c['ht'] !== null ? round($c['ht'], 2) : null,
             'cout' => $c !== null && $c['cout'] !== null ? round($c['cout'], 3) : null,
             'coutIncomplet' => $c !== null && $c['cout'] !== null && isset($incomplet[$id]),
@@ -430,9 +462,9 @@ function ep_dashboard_analyse_periode(): array
         'precedent' => ['du' => $pDu, 'au' => $pAu, 'jours' => $jp, 'lu' => is_array($prec)],
         'total' => ['v' => array_map(static fn ($a) => round($a, 2), $tot['v']), 'q' => array_map(static fn ($a) => round($a, 1), $tot['q']), 'vp' => round($tot['vp'], 2), 'qp' => round($tot['qp'], 1),
             'evo' => daEvoPeriode(array_sum($tot['v']), array_sum($tot['q']), $j, $tot['vp'], $tot['qp'], $jp, $tot['v'])],
-        'groupes' => $groupes, 'produits' => $produits,
-        'regle' => 'évolution : la période face à la période d’avant, au jour ; en hausse à + 8 % et plus, en baisse à − 8 % et moins',
-        'source' => 'ventes de TF Buddy (product-category-groups) du magasin, tranche par tranche ; prix, recette et taux de TVA : products/available ; CA HT : TTC ÷ (1 + taux de TVA du produit)'];
+        'groupes' => $groupes, 'produits' => $produits, 'commandesLues' => $cmd !== null,
+        'regle' => 'évolution : la période face à la période d’avant, au jour ; en hausse à + 8 % et plus, en baisse à − 8 % et moins ; commandes : les pièces des commandes clients remises, le jour de leur retrait ; comptoir : les pièces qui restent',
+        'source' => 'ventes de TF Buddy (product-category-groups) du magasin, tranche par tranche ; commandes : client-orders avec leurs lignes ; prix, recette et taux de TVA : products/available ; CA HT : TTC ÷ (1 + taux de TVA du produit)'];
 }
 
 /**
@@ -531,7 +563,8 @@ function daTotaux(array $L): array
         'cm' => array_sum(array_column($C, 'cm')), 'marge' => array_sum(array_column($C, 'marge')),
         'fc' => $caC > 0 ? 100 * array_sum(array_column($C, 'cm')) / $caC : null,
         'vp' => array_sum(array_column($L, 'vp')), 'manque' => count($L) - count($C),
-        'inc' => count(array_filter($L, static fn ($p) => $p['cm'] === null && !empty($p['inc'])))];
+        'inc' => count(array_filter($L, static fn ($p) => $p['cm'] === null && !empty($p['inc']))),
+        'qc' => array_filter($L, static fn ($p) => ($p['qc'] ?? null) === null) !== [] ? null : array_sum(array_column($L, 'qc'))];
 }
 
 /**
@@ -549,7 +582,8 @@ function daProduits(array $D): array
         $cm = $marge !== null && $ht !== null ? $ht - $marge : null;
         $P[] = ['id' => $p['id'] ?? null, 'nom' => (string) $p['nom'], 'cat' => (string) ($p['cat'] ?? ''), 'groupe' => (string) ($p['groupe'] ?? 'Autres'),
             'q' => $q, 'v' => $v, 'ht' => $ht, 'marge' => $cm !== null ? $marge : null, 'cm' => $cm, 'fc' => $cm !== null && $ht ? 100 * $cm / $ht : null,
-            'vp' => (float) ($p['vp'] ?? 0), 'inc' => !empty($p['coutIncomplet'])];
+            'vp' => (float) ($p['vp'] ?? 0), 'inc' => !empty($p['coutIncomplet']),
+            'qc' => isset($p['qc']) && is_numeric($p['qc']) ? (float) $p['qc'] : null];
     }
     $parV = static fn ($a, $b) => $b['t']['v'] <=> $a['t']['v'];
     $F = [];
@@ -580,11 +614,12 @@ function daDocumentHtml(array $D, string $magasin): string
     $cases = static function (array $t) use ($T, $evo): array {
         $sans = $t['cm'] === null || ($t['manque'] > 0 && !$t['cm']);
         $mot = ($t['inc'] ?? 0) > 0 && ($t['inc'] ?? 0) === $t['manque'] ? 'coût à compléter' : 'coût manquant';
-        return [dmQ((float) $t['q']), dmEur((float) $t['v']), $t['ht'] !== null ? dmEur((float) $t['ht']) : '—', $sans ? ['t' => $mot, 'c' => 'mut'] : dmEur((float) $t['cm']),
+        $qc = $t['qc'] ?? null;
+        return [$qc === null ? ['t' => '—', 'c' => 'mut'] : dmQ((float) $t['q'] - (float) $qc), $qc === null ? ['t' => '—', 'c' => 'mut'] : dmQ((float) $qc), dmQ((float) $t['q']), dmEur((float) $t['v']), $t['ht'] !== null ? dmEur((float) $t['ht']) : '—', $sans ? ['t' => $mot, 'c' => 'mut'] : dmEur((float) $t['cm']),
             ['t' => dmPct($t['fc']), 'c' => daZoneFc($t['fc'])], $sans ? '—' : dmEur((float) $t['marge']), dmPct($T['v'] > 0 ? 100 * $t['v'] / $T['v'] : null), $evo((float) $t['v'], (float) $t['vp'])];
     };
-    $tp = static fn (array $p): array => ['q' => $p['q'], 'v' => $p['v'], 'ht' => $p['ht'], 'cm' => $p['cm'], 'marge' => $p['marge'], 'fc' => $p['fc'], 'vp' => $p['vp'], 'manque' => $p['cm'] === null ? 1 : 0, 'inc' => $p['cm'] === null && $p['inc'] ? 1 : 0];
-    $cols = [['Famille · catégorie · produit', '', null], ['Pièces', 'num', 16], ['CA TTC', 'num', 24], ['CA HT', 'num', 24], ['Coût matière', 'num', 24],
+    $tp = static fn (array $p): array => ['q' => $p['q'], 'v' => $p['v'], 'ht' => $p['ht'], 'cm' => $p['cm'], 'marge' => $p['marge'], 'fc' => $p['fc'], 'vp' => $p['vp'], 'manque' => $p['cm'] === null ? 1 : 0, 'inc' => $p['cm'] === null && $p['inc'] ? 1 : 0, 'qc' => $p['qc']];
+    $cols = [['Famille · catégorie · produit', '', null], ['Comptoir', 'num', 16], ['Commandes', 'num', 18], ['Pièces', 'num', 16], ['CA TTC', 'num', 24], ['CA HT', 'num', 24], ['Coût matière', 'num', 24],
         ['Food cost', 'num', 18], ['Marge brute', 'num', 24], ['Part du CA', 'num', 17], ['Évolution', 'num', 18]];
     $lignesF = []; $lignes = [];
     foreach ($X['familles'] as $f) {
@@ -605,7 +640,9 @@ function daDocumentHtml(array $D, string $magasin): string
         . dmTitre('Par catégorie et produit') . dmTable($cols, array_merge($lignes, [$totalL]), 'Aucune vente.')
         . dmNote('Ventes lues dans TF Buddy, jour par jour. Coût matière : pièces × coût de la recette (TF Buddy) ; food cost : coût matière ÷ CA HT ; '
             . 'une recette sans coût est « coût manquant », une recette au coût incomplet dans TF Buddy « coût à compléter » ; les deux sortent du food cost et de la marge'
-            . ($T['manque'] ? ' (' . $T['manque'] . ' ici)' : '') . '. Évolution : face à ' . $avant . ', au jour.');
+            . ($T['manque'] ? ' (' . $T['manque'] . ' ici)' : '') . '. '
+            . (($T['qc'] ?? null) === null ? 'Comptoir et commandes : les commandes ne se sont pas lues. ' : 'Commandes : les pièces des commandes clients, le jour de leur retrait ; comptoir : les pièces qui restent. ')
+            . 'Évolution : face à ' . $avant . ', au jour.');
     return dmDoc(['lang' => 'fr', 'type' => 'Ventes par produit', 'refs' => $magasin . ' · ' . $per, 'corps' => $corps, 'paysage' => true,
         'pied' => dmPied(['nom' => $magasin], 'Ventes par produit', 'fr'), 'titre' => 'Ventes par produit']);
 }
