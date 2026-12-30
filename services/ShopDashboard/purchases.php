@@ -691,6 +691,22 @@ function achComplement(array $s): array
 }
 
 /**
+ * Une ligne de la comparaison commandé / final, sous les noms de champs que lit aussi `order/pending.view.php`. Tant que le
+ * fournisseur n'a pas répondu, la quantité finale manque : elle reste nulle, l'écart aussi.
+ */
+function achLigneComparee(array $x): array
+{
+    $premier = static function (string ...$cles) use ($x) {
+        foreach ($cles as $k) { if (is_scalar($x[$k] ?? null) && $x[$k] !== '') { return $x[$k]; } }
+        return null;
+    };
+    $final = achNombre($premier('final_pack_quantity', 'final_quantity', 'final'));
+    $commande = achNombre($premier('ordered_pack_quantity', 'ordered_quantity', 'ordered'));
+    return ['nom' => achTxt($premier('material_name', 'name', 'product', 'product_name', 'label'), 120), 'sku' => achTxt($premier('supplier_sku', 'sku'), 60), 'final' => $final,
+        'ecart' => achNombre($premier('difference')) ?? ($final !== null && $commande !== null ? $final - $commande : null), 'raison' => achTxt($premier('reason', 'change_reason'), 200)];
+}
+
+/**
  * La commande chez le fournisseur, en liste
  * blanche : l'état, les dates, le motif d'un refus, la comparaison (lignes changées, totaux), le transport sans téléphone
  * ni contact, les documents (`…/documents`) et le CMR (`…/documents/cmr/status`).
@@ -705,9 +721,7 @@ function achExecution(array $f, ?array $docs, ?array $cmr): array
         'motif' => achTxt($f['reason'] ?? '', 300), 'livraison' => substr((string) ($f['planned_delivery_date'] ?? ''), 0, 10),
         'acceptee' => substr((string) ($dates['accepted_at'] ?? ''), 0, 16), 'finalisee' => substr((string) ($dates['finalized_at'] ?? ''), 0, 16),
         'refusee' => substr((string) ($dates['rejected_at'] ?? ''), 0, 16), 'annulee' => substr((string) ($dates['cancelled_at'] ?? ''), 0, 16),
-        'changements' => array_values(array_map(static fn ($x) => ['nom' => achTxt($x['material_name'] ?? '', 120), 'sku' => achTxt($x['supplier_sku'] ?? '', 60),
-            'final' => achNombre($x['final_pack_quantity'] ?? null), 'ecart' => achNombre($x['difference'] ?? null), 'raison' => achTxt($x['reason'] ?? '', 200)],
-            array_filter((array) ($c['items'] ?? []), 'is_array'))),
+        'changements' => array_values(array_map(static fn ($x) => achLigneComparee($x), array_filter((array) ($c['items'] ?? $c['rows'] ?? (array_is_list($c) ? $c : [])), 'is_array'))),
         'totaux' => ['commande' => achNombre($tot['ordered_net'] ?? null), 'final' => achNombre($tot['final_net'] ?? null), 'ecart' => achNombre($tot['difference_net'] ?? null)],
         'transport' => $t === null ? null : ['transporteur' => achTxt($t['carrier_name'] ?? $t['carrier'] ?? '', 120), 'chauffeur' => achTxt($t['carrier_driver_name'] ?? '', 80),
             'plaque' => achTxt($t['vehicle_registration_number'] ?? '', 30), 'enlevement' => substr((string) ($t['planned_pickup_date'] ?? ''), 0, 10),
