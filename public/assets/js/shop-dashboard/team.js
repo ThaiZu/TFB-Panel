@@ -336,15 +336,14 @@
       <label class="eqp-f">Période <select data-eqp-pdfjours="1"><option value="7"${p.jours === 7 ? ' selected' : ''}>Une semaine</option><option value="14"${p.jours === 14 ? ' selected' : ''}>Deux semaines</option></select></label>
       <label class="eqp-f">Présentation <select data-eqp-pdfpres="1"><option value="magasin"${p.pres === 'magasin' ? ' selected' : ''}>Tout le magasin, groupé par section</option><option value="departements"${p.pres === 'departements' ? ' selected' : ''}>Une page par section</option></select></label>
       <span class="eqp-sp"></span><span class="eqp-note" style="margin:0">A4 paysage</span>
-      <button type="button" class="btn btn--sm${p.occupe ? ' is-busy' : ''}" data-eqp-pdfok="1"${p.occupe ? ' disabled' : ''}>${p.occupe ? 'Préparation…' : 'Télécharger le PDF'}</button>${p.err ? `<p class="error" style="flex-basis:100%">${esc(p.err)}</p>` : ''}</section>`;
+      <button type="button" class="btn btn--sm" data-eqp-pdfok="1">Voir et imprimer</button>${p.err ? `<p class="error" style="flex-basis:100%">${esc(p.err)}</p>` : ''}</section>`;
   }
-  function telechargerPdf() {
-    const p = st.pdf; if (!p || p.occupe) { return; }
-    p.occupe = true; p.err = null; rendre();
-    window.DashTfb.fetch(st.api + '/dashboard/equipe/planning/pdf?' + new URLSearchParams({ shop: st.shop, du: p.du, jours: p.jours, presentation: p.pres }), { credentials: 'same-origin' })
-      .then(r => (r.headers.get('content-type') || '').includes('pdf') ? r.blob() : r.json().catch(() => ({})).then(j => Promise.reject(new Error(j.error || ('HTTP ' + r.status)))))
-      .then(b => { const u = URL.createObjectURL(b), a = document.createElement('a'); a.href = u; a.download = 'Planning_' + p.du + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); p.occupe = false; rendre(); })
-      .catch(e => { p.occupe = false; p.err = 'Le PDF n’est pas venu : ' + e.message + '.'; rendre(); });
+  /** The printed planning is a page: the document viewer shows it and prints it, or saves it as a PDF. */
+  function ouvrirPdf() {
+    const p = st.pdf; if (!p) { return; }
+    p.err = null; rendre();
+    window.DashDoc.ouvrir({ url: st.api + '/dashboard/equipe/planning/pdf?' + new URLSearchParams({ shop: st.shop, du: p.du, jours: p.jours, presentation: p.pres }), titre: 'Planning de l’équipe',
+      err: m => { p.err = 'Le planning ne s’est pas ouvert : ' + m; rendre(); } });
   }
 
   const motPalier = (P, n) => n === 'ok' ? 'dans la cible' : 'au-dessus de ' + String(n === 'orange' ? P.budget.cible : n === 'rouge' ? P.budget.rouge : P.budget.noir).replace('.', ',') + ' %';
@@ -1658,7 +1657,7 @@
     on('[data-eqp-pdfdu]', 'change', e => { st.pdf.du = e.target.value; });
     on('[data-eqp-pdfjours]', 'change', e => { st.pdf.jours = +e.target.value; });
     on('[data-eqp-pdfpres]', 'change', e => { st.pdf.pres = e.target.value; });
-    on('[data-eqp-pdfok]', 'click', telechargerPdf);
+    on('[data-eqp-pdfok]', 'click', ouvrirPdf);
     on('[data-eqp-annuler]', 'click', () => { st.edit = null; rendre(); });
     on('[data-eqp-noter-sv]', 'click', e => { const d = e.currentTarget.dataset; st.edit = null; ouvrirFiche(+d.emp, 'evaluations'); st.fp.note = { service: +d.eqpNoterSv, date: d.date, de: d.de, a: d.a, note: 0, mot: '' }; rendre(); });
     on('[data-eqp-cell]', 'click', e => {
