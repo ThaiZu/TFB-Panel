@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boîte mail — ce que le carnet d'adresses dit pendant qu'il cherche</title>
+<style>
+  :root{--ink:#232220;--muted:#6B6560;--line:#E6E1DA;--paper:#FBF8F3;--accent:#8D1D2C;
+        --fb-font:'Gotham',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 32px 48px;background:var(--paper);color:var(--ink);font:400 14px/1.5 var(--fb-font)}
+  h1{margin:0 0 4px;font:400 22px/1.3 var(--fb-font)}
+  p.sous{margin:0 0 24px;color:var(--muted);font-size:13px}
+  .duo{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;align-items:start}
+  .vue{min-width:0}
+  .vue h2{margin:0 0 8px;font:400 13px/1 var(--fb-font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .vue img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .vue p{margin:8px 0 0;color:var(--muted);font-size:13px}
+  table{border-collapse:collapse;margin:28px 0 0;font-size:13px}
+  caption{padding:0 0 8px;color:var(--muted);font-size:13px;text-align:left}
+  th,td{padding:7px 14px 7px 0;text-align:left;vertical-align:top}
+  th{font-weight:400;color:var(--muted)}
+  tr+tr td,tr+tr th{border-top:1px solid var(--line)}
+  @media (max-width:1100px){.duo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <h1>Boîte mail — ce que le carnet d'adresses dit pendant qu'il cherche</h1>
+  <p class="sous">Même écran, même saisie : « lamb », au moment où TF Buddy n'a pas encore répondu.</p>
+  <div class="duo">
+    <figure class="vue" style="margin:0"><h2>Avant</h2><img src="avant.png" alt="Champ À avec « lamb » tapé : rien sous le champ pendant que la recherche se fait">
+      <p>Rien sous le champ. L'attente, l'absence de contact et un TF Buddy muet se ressemblent tous les trois : le magasin croit que le carnet n'existe pas.</p></figure>
+    <figure class="vue" style="margin:0"><h2>Après</h2><img src="apres.png" alt="Champ À avec « lamb » tapé : une petite boîte sous le champ dit « Recherche… »">
+      <p>Une boîte à la taille du mot, sous le champ. Elle n'occupe pas la largeur d'un champ : posée sur « Cc », elle ne peut pas passer pour lui.</p></figure>
+  </div>
+  <table>
+    <caption>Les trois mots, à la place des gens quand il n'y en a pas (<code>CARNET_DIT</code>, mailbox.js)</caption>
+    <tr><th>Pendant la recherche</th><td>Recherche…</td></tr>
+    <tr><th>Personne de ce nom</th><td>Aucun contact de ce nom.</td></tr>
+    <tr><th>TF Buddy ne répond pas</th><td>Le carnet du magasin n'a pas répondu.</td></tr>
+  </table>
+</body>
+</html>

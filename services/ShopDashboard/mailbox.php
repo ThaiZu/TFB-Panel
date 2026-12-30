@@ -196,26 +196,32 @@ const BM_CONTACTS_MAX = 6;
 /**
  * GET /dashboard/boite/contacts?q= — the people of the shop whose record holds these words, with their e-mail:
  * its clients (TF Buddy, b2c), its companies (b2b) and its suppliers with their contacts. Nothing before two letters.
+ *
+ * The search runs again on every letter typed, so the three lists are read together, not one after the other: one wait
+ * at TF Buddy instead of three. « muet »: not one of them answered, which the field says instead of showing nothing.
  */
 function bmContacts(int $shop): array
 {
     $q = mb_substr(trim(bmTexteDe($_GET, 'q')), 0, 80);
-    if (mb_strlen($q) < 2) { return ['groupes' => []]; }
+    if (mb_strlen($q) < 2) { return ['groupes' => [], 'muet' => false]; }
+    $lus = achParallele(['b2c' => '/shops/' . $shop . '/clients?type=b2c', 'b2b' => '/shops/' . $shop . '/clients?type=b2b',
+        'f' => '/shops/' . $shop . '/material-suppliers'], 20);
     $groupes = [];
     foreach ([['b2c', 'Clients'], ['b2b', 'Sociétés']] as [$type, $nom]) {
-        $gens = bmClients($shop, $type, $q);
+        $gens = bmClients($lus[$type] ?? null, $type, $q);
         if ($gens !== []) { $groupes[] = ['nom' => $nom, 'gens' => $gens]; }
     }
-    $gens = bmFournisseurs($shop, $q);
+    $gens = bmFournisseurs($shop, $lus['f'] ?? null, $q);
     if ($gens !== []) { $groupes[] = ['nom' => 'Fournisseurs', 'gens' => $gens]; }
-    return ['groupes' => $groupes];
+    $muet = ($lus['b2c'] ?? null) === null && ($lus['b2b'] ?? null) === null && ($lus['f'] ?? null) === null;
+    return ['groupes' => $groupes, 'muet' => $muet];
 }
 
 /** The clients of one kind that the search finds, those with an e-mail; nothing when TF Buddy does not answer. */
-function bmClients(int $shop, string $type, string $q): array
+function bmClients(mixed $liste, string $type, string $q): array
 {
-    $all = pclListe($shop, $type);
-    if ($all === null) { return []; }
+    $all = pclListeDe($liste, $type);
+    if ($all === []) { return []; }
     $gens = [];
     foreach (pclChercher(array_values($all), $q) as $c) {
         if (($c['email'] ?? '') === '') { continue; }
@@ -234,10 +240,9 @@ function bmTrouve(string $texte, array $mots): bool
 }
 
 /** The suppliers the search finds, then the people of those suppliers; a supplier without an e-mail comes by its contacts. */
-function bmFournisseurs(int $shop, string $q): array
+function bmFournisseurs(int $shop, mixed $d, string $q): array
 {
     $mots = array_values(array_filter(preg_split('/\s+/', mb_strtolower($q)) ?: [], static fn ($m) => $m !== ''));
-    [$d] = achLire('/shops/' . $shop . '/material-suppliers', 15);
     if ($d === null) { [$d] = achLire('/material-suppliers', 15); }
     $F = [];
     foreach (achListe($d) as $f) {

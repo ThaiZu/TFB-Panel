@@ -97,6 +97,8 @@
 #sd .bal-carnet button:last-child{border-bottom:0}
 #sd .bal-carnet button>span:last-child{white-space:nowrap}
 #sd .bal-carnet button:hover,#sd .bal-carnet button.is-on{background:var(--table-head)}
+#sd .bal-carnet.is-dit{width:auto;max-width:min(620px,calc(100% - 48px))}
+#sd .bal-carnet .bal-carnet-dit{padding:9px 12px;font:400 13px/1.35 var(--fb-font);letter-spacing:normal;text-transform:none}
 #sd :is(.bal-outils,.bal-joindre){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #sd .bal-outils select{min-height:36px;max-width:100%;margin-right:8px}
 #sd .bal-outils .btn[aria-expanded=true]{border-color:var(--accent);color:var(--accent)}

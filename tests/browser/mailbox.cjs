@@ -464,7 +464,7 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.click('[data-bal=ecrire]'); await page.waitForSelector('.bal-ecrire');
             await page.locator('[name=a]').pressSequentially('s'); await page.waitForTimeout(500);
             equal(await page.locator('.bal-carnet').count(), 0, 'One letter: nothing opens');
-            await page.locator('[name=a]').pressSequentially('am'); await page.waitForSelector('.bal-carnet');
+            await page.locator('[name=a]').pressSequentially('am'); await page.waitForSelector('.bal-carnet button');
             equal((await page.locator('.bal-carnet p').allInnerTexts()).map(t => t.toLowerCase()), ['clients', 'sociétés', 'fournisseurs'], 'The three kinds, in this order');
             const L = await page.locator('.bal-carnet button').allInnerTexts();
             check(L.some(x => /Sam Verheyden · Corbais/.test(x) && /sam\.verheyden@example\.be/.test(x)), 'A client, its city and its e-mail: ' + L.join(' | '));
@@ -475,16 +475,41 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
             const un = await page.inputValue('[name=a]');
             equal([un, await page.locator('.bal-carnet').count()], ['Samyn & Fils SRL <compta@samyn-fils.be>, ', 0], 'Enter writes the address and shuts the list');
-            await page.locator('[name=a]').pressSequentially('samb'); await page.waitForSelector('.bal-carnet');
+            await page.locator('[name=a]').pressSequentially('samb'); await page.waitForSelector('.bal-carnet button');
             await page.click('.bal-carnet button >> nth=0');
             equal(await page.inputValue('[name=a]'), un + 'Sambre Boissons <commandes@sambre-boissons.be>, ', 'A second address keeps the first');
-            await page.click('[data-bal=cc]'); await page.locator('[name=cc]').pressSequentially('sam'); await page.waitForSelector('.bal-cc .bal-carnet');
+            await page.click('[data-bal=cc]'); await page.locator('[name=cc]').pressSequentially('sam'); await page.waitForSelector('.bal-cc .bal-carnet button');
             await page.keyboard.press('Escape');
             equal([await page.locator('.bal-carnet').count(), await page.locator('.bal-ecrire').count()], [0, 1], 'Escape shuts the list, not the e-mail');
             await page.fill('[name=cc]', ''); await page.locator('[name=cc]').pressSequentially('sam@ailleurs.be'); await page.waitForTimeout(500);
             equal(await page.locator('.bal-carnet').count(), 0, 'An address typed whole asks for nothing');
-            await page.setViewportSize({ width: 390, height: 844 });
-            await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('sam'); await page.waitForSelector('.bal-carnet');
+            // The same letters are not asked for twice: the second « sam » opens without another call.
+            let appels = 0, lent = false, muet = false;
+            await page.route(u => u.pathname.endsWith('/dashboard/boite/contacts'), async r => {
+                appels++;
+                if (muet) { await r.fulfill({ status: 502, contentType: 'application/json', body: '{"error":"TF Buddy ne répond plus"}' }); return; }
+                if (lent) { await new Promise(done => setTimeout(done, 1200)); }
+                await r.continue();
+            });
+            await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('sam'); await page.waitForSelector('.bal-carnet button');
+            equal(appels, 0, 'A search already made is not asked again');
+            // What the field says while it waits, when it finds nobody, and when TF Buddy says nothing at all.
+            lent = true; await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('lamb');
+            await page.waitForSelector('.bal-carnet-dit');
+            equal(await page.innerText('.bal-carnet-dit'), 'Recherche…', 'It says it is searching');
+            await shot('carnet-attente');
+            await page.waitForSelector('.bal-carnet button');
+            equal(await page.locator('.bal-carnet-dit').count(), 0, 'The people take the place of the wait');
+            lent = false; await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('zzz');
+            await page.waitForFunction(() => { const p = document.querySelector('.bal-carnet-dit'); return p && p.textContent.startsWith('Aucun'); });
+            equal(await page.innerText('.bal-carnet-dit'), 'Aucun contact de ce nom.', 'Nobody found is said');
+            muet = true; await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('qqq');
+            await page.waitForFunction(() => { const p = document.querySelector('.bal-carnet-dit'); return p && p.textContent.startsWith('Le carnet'); });
+            equal(await page.innerText('.bal-carnet-dit'), 'Le carnet du magasin n’a pas répondu.', 'A mute TF Buddy is said, not hidden');
+            await page.keyboard.press('Escape');
+            equal([await page.locator('.bal-carnet').count(), await page.locator('.bal-ecrire').count()], [0, 1], 'Escape shuts what the book says, not the e-mail');
+            muet = false; await page.setViewportSize({ width: 390, height: 844 });
+            await page.fill('[name=a]', ''); await page.locator('[name=a]').pressSequentially('sam'); await page.waitForSelector('.bal-carnet button');
             equal(await flat(page), 0, 'No sideways scroll at 390');
             await context.close();
         };

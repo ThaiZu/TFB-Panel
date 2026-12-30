@@ -47,6 +47,7 @@
     surEcrit: false,       // is it the one on the right?
     modeles: null, note: null,
     carnet: null, nCarnet: 0,   // the address book open under « À » or « Cc », and the search it waits for
+    carnetVus: new Map(),  // what the server said for the searches already made, while the page lives
     boite: '',             // the address this page works on; the server refuses to act on another one
     lien: '',              // in the settings: the page of the mailbox; there, only opening and closing
     lienPied: '',          // Réglages › Pied des e-mails, said when no footer goes with what is written
@@ -579,19 +580,35 @@
     const debut = Math.max(avant.lastIndexOf(','), avant.lastIndexOf(';')) + 1;
     return { debut, q: avant.slice(debut).trim() };
   }
-  /** Nothing before two letters, nothing on an address already typed; one search at a time, 300 ms after the last key. */
+  /** What is shown while the book holds nobody: waiting, nothing found, or TF Buddy saying nothing at all. */
+  const CARNET_DIT = { cherche: 'Recherche…', vide: 'Aucun contact de ce nom.', muet: 'Le carnet du magasin n’a pas répondu.' };
+  const CARNET_VUS_MAX = 60;
+  /** The answer, laid out as the list shows it: the three kinds, then the people under each. */
+  function poserCarnet(c, d) {
+    c.L = (d.groupes || []).flatMap(g => [{ titre: g.nom }, ...g.gens]);
+    c.i = c.L.findIndex(x => !x.titre);
+    c.etat = c.i >= 0 ? 'ok' : d.muet ? 'muet' : 'vide';
+  }
+  /**
+   * Nothing before two letters, nothing on an address already typed; one search at a time, 300 ms after the last key.
+   * The same letters never wait twice: TF Buddy reads whole lists, so a search costs a second or two the first time.
+   */
   function chercherContacts(el) {
     const { debut, q } = fragmentDe(el);
     if (st.carnet) { clearTimeout(st.carnet.t); }
     if (q.length < 2 || q.includes('@')) { fermerCarnet(); return; }
-    const n = ++st.nCarnet, c = st.carnet = { champ: el.name, debut, q, L: [], i: -1, t: 0 };
+    const n = ++st.nCarnet, c = st.carnet = { champ: el.name, debut, q, L: [], i: -1, t: 0, etat: 'cherche' };
+    const vu = st.carnetVus.get(q);
+    if (vu) { poserCarnet(c, vu); rendreCarnet(); return; }
     c.t = setTimeout(() => {
       net().get(API + '/contacts', { q }).then(d => {
+        if (st.carnetVus.size >= CARNET_VUS_MAX) { st.carnetVus.clear(); }
+        st.carnetVus.set(q, d);
         if (n !== st.nCarnet || st.carnet !== c) { return; }
-        c.L = (d.groupes || []).flatMap(g => [{ titre: g.nom }, ...g.gens]);
-        c.i = c.L.findIndex(x => !x.titre);
+        poserCarnet(c, d);
         rendreCarnet();
-      }).catch(() => { if (st.carnet === c) { fermerCarnet(); } });   // the book stays shut: the address is typed as before
+        // The address is typed as before; the field says so rather than leaving the book shut without a word.
+      }).catch(() => { if (st.carnet === c) { c.etat = 'muet'; c.L = []; rendreCarnet(); } });
     }, 300);
     rendreCarnet();
   }
@@ -601,18 +618,22 @@
   }
   function rendreCarnet() {
     const vieux = $('.bal-carnet'); if (vieux) { vieux.remove(); }
-    const c = st.carnet, L = c ? c.L : [], ouvert = L.some(x => !x.titre);
+    const c = st.carnet, L = c ? c.L : [], gens = L.some(x => !x.titre), dit = c && !gens ? CARNET_DIT[c.etat] || '' : '';
     for (const nom of ['a', 'cc']) {
       const el = $(`[name="${nom}"]`); if (!el) { continue; }
-      el.setAttribute('aria-expanded', String(ouvert && c.champ === nom));
+      // Only people make a list to walk: a word in the book's place is read out as a state, not as an open listbox.
+      el.setAttribute('aria-expanded', String(!!c && gens && c.champ === nom));
       el.removeAttribute('aria-activedescendant');
     }
-    if (!ouvert) { return; }
+    if (!c || (!gens && dit === '')) { return; }
     const el = $(`[name="${c.champ}"]`), hote = el && el.closest('.bal-a, .bal-cc'); if (!hote) { return; }
-    hote.insertAdjacentHTML('beforeend', `<div class="bal-carnet" id="bal-carnet" role="listbox" aria-label="Contacts du magasin">${L.map((x, i) => x.titre
-      ? `<p>${esc(x.titre)}</p>`
-      : `<button type="button" role="option" id="bal-c${i}" data-contact="${i}" class="${i === c.i ? 'is-on' : ''}" aria-selected="${i === c.i}"><span>${esc(x.nom)}${x.ou ? ` <span class="muted">· ${esc(x.ou)}</span>` : ''}</span><span class="muted">${esc(x.email)}</span></button>`).join('')}</div>`);
-    el.setAttribute('aria-activedescendant', 'bal-c' + c.i);
+    // A word takes the width of the word: a full-width box over « Cc » would read as the field itself.
+    hote.insertAdjacentHTML('beforeend', `<div class="bal-carnet${dit ? ' is-dit' : ''}" id="bal-carnet"${dit ? '' : ' role="listbox" aria-label="Contacts du magasin"'}>${dit
+      ? `<p class="bal-carnet-dit" role="status">${esc(dit)}</p>`
+      : L.map((x, i) => x.titre
+        ? `<p>${esc(x.titre)}</p>`
+        : `<button type="button" role="option" id="bal-c${i}" data-contact="${i}" class="${i === c.i ? 'is-on' : ''}" aria-selected="${i === c.i}"><span>${esc(x.nom)}${x.ou ? ` <span class="muted">· ${esc(x.ou)}</span>` : ''}</span><span class="muted">${esc(x.email)}</span></button>`).join('')}</div>`);
+    if (!dit) { el.setAttribute('aria-activedescendant', 'bal-c' + c.i); }
   }
   /** The arrows walk the people, never the names of the three kinds. */
   function bougerCarnet(pas) {
@@ -698,7 +719,7 @@
   function fermer() {
     abandonner().then(oui => {
       if (!oui) { return; }
-      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; Object.assign(st, { boite: '', dossier: 'INBOX', q: '', page: 1, genre: '', tri: null }); fermee(null); })
+      net().post(API + '/fermer', {}).then(() => { st.ecrit = null; st.surEcrit = false; st.carnetVus.clear(); Object.assign(st, { boite: '', dossier: 'INBOX', q: '', page: 1, genre: '', tri: null }); fermee(null); })
         .catch(e => { st.note = { ok: false, texte: 'La boîte est restée ouverte : ' + e.message }; if ($('.bal-note')) { rendreNote(); } else { st.erreur = st.note.texte; rendre(); } });
     });
   }
@@ -759,9 +780,11 @@
     });
     el.addEventListener('keydown', ev => {
       const t = ev.target;
-      if (st.carnet && (t.name === 'a' || t.name === 'cc') && st.carnet.L.some(x => !x.titre)) {
-        if ((ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && bougerCarnet(ev.key === 'ArrowDown' ? 1 : -1)) { ev.preventDefault(); return; }
-        if (ev.key === 'Enter') { ev.preventDefault(); prendreContact(st.carnet.i); return; }
+      // Escape shuts the book whatever it shows; the arrows and Enter only walk people.
+      if (st.carnet && (t.name === 'a' || t.name === 'cc')) {
+        const gens = st.carnet.L.some(x => !x.titre);
+        if (gens && (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') && bougerCarnet(ev.key === 'ArrowDown' ? 1 : -1)) { ev.preventDefault(); return; }
+        if (gens && ev.key === 'Enter') { ev.preventDefault(); prendreContact(st.carnet.i); return; }
         if (ev.key === 'Escape') { ev.preventDefault(); fermerCarnet(); return; }
       }
       if (ev.key === 'Enter' && t.name === 'choix-q') { ev.preventDefault(); }

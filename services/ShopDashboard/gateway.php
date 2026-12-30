@@ -125,13 +125,20 @@ function pclListe(int $shop, string $type, bool $frais = false, ?int &$lu = null
     if (isset($lues[$cle])) { return $lues[$cle]; }
     $r = pclTf('GET', '/shops/' . $shop . '/clients?type=' . $type, null, 40);
     if ($r['code'] < 200 || $r['code'] >= 300 || !is_array($r['corps'])) { return null; }
+    return $lues[$cle] = pclListeDe($r['corps'], $type);
+}
+
+/** The answer to `/shops/{s}/clients`, kept as the Clients screen keeps it: [id => short record]. */
+function pclListeDe(mixed $corps, string $type): array
+{
+    if (!is_array($corps)) { return []; }
     $out = [];
-    foreach (pclItems($r['corps']) as $x) {
+    foreach (pclItems($corps) as $x) {
         if (!is_array($x) || (int) ($x['id'] ?? 0) <= 0 || !empty($x['merged_into_id']) || !empty($x['blocked']) || (isset($x['active']) && !$x['active'])) { continue; }
         if (!empty($x['is_b2b']) !== ($type === 'b2b')) { continue; }
         $out[(int) $x['id']] = pclCourt($x);
     }
-    return $lues[$cle] = $out;
+    return $out;
 }
 
 /** Nothing is kept from one request to the next. */
