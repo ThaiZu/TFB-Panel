@@ -63,6 +63,7 @@
     inventaires: f => lire('inventaires', '/dashboard/achats/inventaires', null, f),
     inventaire: (id, f) => lire('inventaire|' + id, '/dashboard/achats/inventaires', { id }, f),
     hors: f => Promise.all([lire('hors', '/dashboard/achats/hors-produit', null, f), lire('rc', '/dashboard/reclamations', null, f)]),
+    photos: f => nvVue() === 'cards' ? lire('photos', '/dashboard/achats/photos', null, f) : Promise.resolve(),   // celles du webshop
     besoin: f => { const n = st.nv; if (!n || !n.f) { return Promise.resolve(); } return lire(cleBesoin(), '/dashboard/achats/besoin', Object.assign({ fournisseur: n.f, jours: n.jours, debut: n.debut, ventes: n.ventes }, n.demande ? { demande: n.demande } : {}), f); },
   };
   const cleBesoin = () => { const n = st.nv; return 'besoin|' + [n.f, n.jours, n.debut, n.ventes, n.demande || 0].join('|'); };
@@ -83,7 +84,7 @@
     if (o === 'fournisseurs') { return R.fournisseurs(force); }
     if (o === 'cours') { return Promise.all([R.commandes(force), st.rec ? R.commande(st.rec.id, force) : null, st.suivi ? R.execution(st.suivi, force) : null]); }
     if (o === 'recues' || o === 'demandes') { return Promise.all([R.commandes(force), st.detail && o === 'recues' ? R.livree(st.detail, force) : null]); }
-    if (o === 'nouvelle') { nvInit(); return R.matieres(force).then(() => { nvFournisseurParDefaut(); return R.besoin(force); }); }
+    if (o === 'nouvelle') { nvInit(); R.photos(force); return R.matieres(force).then(() => { nvFournisseurParDefaut(); return R.besoin(force); }); }
     if (o === 'stock' || o === 'inventaire') { return R.stock(force); }
     if (o === 'historique') { return Promise.all([R.inventaires(force), st.hist ? R.inventaire(st.hist, force) : null]); }
     return Promise.resolve();
@@ -387,11 +388,13 @@
   }
   const choixVue = () => `<div class="seg ach-vues" role="group" aria-label="Présentation">${[['table', 'Liste', ICO.liste], ['cards', 'Photos', ICO.image]]
     .map(([k, l, i]) => `<button type="button" class="${nvVue() === k ? 'is-on' : ''}" data-act="nv-vue" data-v="${k}" aria-pressed="${nvVue() === k}">${SVG(i)}${l}</button>`).join('')}</div>`;
+  /** La photo du webshop, sinon celle de la matière. */
+  const photoDe = l => [st.D.photos && st.D.photos.photos[l.id], l.photo].find(u => u && !photosMortes.has(u));
   /** Une matière en tuile : les mêmes chiffres et le même compteur que sa ligne. */
   function tuile(l) {
-    const k = nvColis(l), u = l.unite ? ' ' + esc(l.unite) : '';
-    return `<article class="ach-tuile${k ? '' : ' ach-tuile--zero'}" data-id="${l.id}"><div class="ach-tuile__photo">${l.photo && !photosMortes.has(l.photo) ? `<img src="${esc(l.photo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ICO.image)}</div>
-      <div class="ach-tuile__txt"><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span> · ${l.faux ? '<span class="ach-ko">minimum à corriger</span>' : `${l.mini > 0 ? `Min. ${fQ(l.mini)} · ` : ''}Besoin ${fQ(l.aCommander)}`}</p>
+    const k = nvColis(l), u = l.unite ? ' ' + esc(l.unite) : '', ph = photoDe(l);
+    return `<article class="ach-tuile${k ? '' : ' ach-tuile--zero'}" data-id="${l.id}"><div class="ach-tuile__photo">${ph ? `<img src="${esc(ph)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : SVG(ICO.image)}</div>
+      <div class="ach-tuile__txt"><p class="ach-tuile__cat">${esc(l.cat)}</p><h3>${esc(l.nom)}</h3><p>Stock <span class="${l.stock <= 0 ? 'ach-ko' : ''}">${fQ(l.stock)}${u}</span> · ${l.faux ? '<span class="ach-ko">minimum à corriger</span>' : `${l.mini > 0 ? `Min. ${fQ(l.mini)} · ` : ''}Besoin ${fQ(l.aCommander)}`}</p>
         ${!l.faux && l.clients > 0 ? `<p>dont ${fQ(l.clients)}${u} pour des clients</p>` : ''}<p>${l.sansColis ? 'à l’unité' : 'par ' + fQ(l.colis)} · ${fE(l.prixColis)}</p>${l.plafond != null ? `<p>${l.plafond} ${pl(l.plafond, 'colis disponible', 'colis disponibles')}</p>` : ''}${l.actif === false ? '<p class="ach-att">le fournisseur ne le propose plus</p>' : ''}</div>
       <div class="ach-tuile__pied">${stepper('colis', l.id, k, l.plafond)}<span class="${k ? '' : 'ach-faible'}">${k ? fE(k * (l.prixColis || 0)) : '—'}</span></div></article>`;
   }
@@ -412,6 +415,11 @@
     const dem = n.demande ? `<div class="ach-msg ach-att">Depuis la demande d’achat n° ${n.demande} : ses quantités pour ce fournisseur. <button type="button" class="linklike" data-act="nv-sans-demande">repartir du besoin</button></div>` : '';
     if (!D) { return tete(choixVue()) + barre + dem + x; }
     const L = D.lignes, choisies = L.filter(l => nvColis(l) > 0), autres = L.filter(l => nvColis(l) <= 0);
+    // Les catégories : un filtre d'affichage ; les totaux et la commande gardent toutes les lignes.
+    const parCat = {}; (n.tout ? L : choisies).forEach(l => { parCat[l.cat] = (parCat[l.cat] || 0) + 1; });
+    const cats = Object.keys(parCat), cat = cats.includes(n.cat) ? n.cat : '', vues = M => cat ? M.filter(l => l.cat === cat) : M, cVues = vues(choisies), aVues = vues(autres);
+    const choixCat = cats.length > 1 ? `<div class="ach-cats" role="group" aria-label="Catégories">${[['', 'Tout', n.tout ? L.length : choisies.length]].concat(cats.map(c => [c, c, parCat[c]]))
+      .map(([c, t, q]) => `<button type="button" class="${c === cat ? 'is-on' : ''}" data-act="nv-cat" data-v="${esc(c)}" data-id="${esc(c)}" aria-pressed="${c === cat}" title="${esc(t)}"><span>${esc(t)}</span> ${q}</button>`).join('')}</div>` : '';
     const tot = choisies.reduce((s, l) => s + nvColis(l) * (l.prixColis || 0), 0), photos = nvVue() === 'cards';
     const ligne = l => {
       const k = nvColis(l), v = k * (l.prixColis || 0);
@@ -420,14 +428,15 @@
         <td class="num">${l.faux ? '<span class="ach-ko">à corriger</span>' : fQ(l.mini)}</td><td class="num">${l.faux ? '<span class="ach-faible">écarté</span>' : fQ(l.aCommander) + (l.clients > 0 ? `<span class="sub">dont ${fQ(l.clients)}${l.unite ? ' ' + esc(l.unite) : ''} pour des clients</span>` : '')}</td><td class="num">${l.sansColis ? '<span class="ach-faible">à l’unité</span>' : 'par ' + fQ(l.colis)}</td>
         <td class="num">${stepper('colis', l.id, k, l.plafond)}</td><td class="num">${fE(l.prixColis)}</td><td class="num">${k ? fE(v) : '<span class="ach-faible">—</span>'}</td></tr>`;
     };
-    const corps = photos ? '' : choisies.map(ligne).join('') + (n.tout ? (autres.length ? `<tr class="ach-gr ferme"><td colspan="8">Les autres matières de ${esc(nomFour(n.f))} <span>${autres.length}</span></td></tr>` + autres.map(ligne).join('') : '') : '');
+    const corps = photos ? '' : cVues.map(ligne).join('') + (n.tout ? (aVues.length ? `<tr class="ach-gr ferme"><td colspan="8">Les autres matières de ${esc(nomFour(n.f))} <span>${aVues.length}</span></td></tr>` + aVues.map(ligne).join('') : '') : '');
     const port = fraisPort(c, tot), total = tot + (port || 0), sousMin = c && c.minimum && tot > 0 && tot < c.minimum;
     const faux = D.faux ? ` <span class="ach-ko">${D.faux} ${pl(D.faux, 'référence a', 'références ont')} un minimum par jour de remplissage (500 et plus)</span> : ${pl(D.faux, 'écartée', 'écartées')} du calcul, à corriger dans <button type="button" class="linklike" data-act="aller-stock-faux">Stock</button>.` : '';
-    const totaux = `<tr class="ach-tot"><td colspan="7">Sous-total · ${choisies.length} ${pl(choisies.length, 'ligne', 'lignes')}</td><td class="num">${fE(tot)}</td></tr>${port != null ? `<tr class="ach-tot"><td colspan="7">Frais de port</td><td class="num">${port ? fE(port) : 'offerts'}</td></tr>` : ''}<tr class="ach-tot"><td colspan="7"><b>Total HT</b></td><td class="num"><b>${fE(total)}</b></td></tr>`;
+    const totaux = `<tr class="ach-tot"><td colspan="7">Sous-total · ${choisies.length} ${pl(choisies.length, 'ligne', 'lignes')}${cat ? ', toutes catégories' : ''}</td><td class="num">${fE(tot)}</td></tr>${port != null ? `<tr class="ach-tot"><td colspan="7">Frais de port</td><td class="num">${port ? fE(port) : 'offerts'}</td></tr>` : ''}<tr class="ach-tot"><td colspan="7"><b>Total HT</b></td><td class="num"><b>${fE(total)}</b></td></tr>`;
     const grille = (M, nom) => M.length ? `<div class="ach-tuiles" data-id="${nom}">${M.map(tuile).join('')}</div>` : '';
-    const tuiles = () => grille(choisies, 'choisies') + (n.tout && autres.length ? `<h2 class="ach-titre2">Les autres matières de ${esc(nomFour(n.f))}</h2>` + grille(autres, 'autres') : '') + carte(`<table><tbody>${totaux}</tbody></table>`);
+    const tuiles = () => grille(cVues, 'choisies') + (n.tout && aVues.length ? `<h2 class="ach-titre2">Les autres matières de ${esc(nomFour(n.f))}</h2>` + grille(aVues, 'autres') : '') + carte(`<table><tbody>${totaux}</tbody></table>`);
     return tete(choixVue()) + barre + dem
       + resume(`Ce que TF Buddy calcule pour ${n.jours} ${pl(n.jours, 'jour', 'jours')} dès le ${fD(n.debut)}, à ${n.ventes} % des ventes : la consommation prévue, les commandes clients et le minimum, moins le stock, arrondi au colis. Les quantités se changent ligne par ligne.${n.debut < AUJ() ? ' <span class="ach-att">Le début est passé : le calcul compte aussi des jours déjà écoulés.</span>' : ''}${faux}`)
+      + choixCat
       + (choisies.length || n.tout ? photos ? tuiles() : carte(`<table><thead><tr><th>Matière</th><th class="num">Stock</th><th class="num">Minimum</th><th class="num">Besoin ${n.jours} j</th><th class="num">Emballage</th><th class="num">Colis</th><th class="num">Prix colis HT</th><th class="num">Valeur HT</th></tr></thead><tbody>${corps}${totaux}</tbody></table>`)
         : attente('TF Buddy ne propose rien à commander chez ce fournisseur pour cette période.'))
       + (sousMin ? `<div class="ach-msg ach-ko">Sous le minimum de commande de ${esc(nomFour(n.f))} (${fE(c.minimum, 0)}) : il manque ${fE(c.minimum - tot)}. Complétez la commande, ou gardez-la en demande d’achat.</div>` : '')
@@ -902,7 +911,8 @@
       case 'cloturer-vieilles': { const n = st.D.commandes ? st.D.commandes.vieilles : 0; st.mo = { type: 'confirmer', titre: 'Clôturer les demandes de plus d’un mois', texte: `${n} ${pl(n, 'demande d’achat en attente depuis plus de 30 jours passe', 'demandes d’achat en attente depuis plus de 30 jours passent')} « réalisée${n > 1 ? 's' : ''} » dans TF Buddy. Rien n’est commandé.`, bouton: 'Clôturer ' + n, faire: () => ecrire('demandes-cloturer', {}, d => d.cloturees + ' ' + pl(d.cloturees, 'demande clôturée', 'demandes clôturées') + (d.restantes ? ', ' + d.restantes + ' refusée(s) par TF Buddy' : '') + '.', () => R.commandes(true)) }; rendre(); break; }
       // Nouvelle commande.
       case 'colis': { const D = st.D[cleBesoin()], l = D && D.lignes.find(x => x.id === +id); if (!l) { break; } st.nv.colis[l.id] = Math.min(l.plafond != null ? l.plafond : Infinity, Math.max(0, nvColis(l) + (+v))); rendreEnPlace(); break; }   // en place : les photos ne se rechargent pas
-      case 'nv-vue': st.nvVue = v; try { localStorage.setItem(CLE_VUE, v); } catch (e) { /* stockage refusé */ } rendreEnPlace(); break;
+      case 'nv-vue': st.nvVue = v; try { localStorage.setItem(CLE_VUE, v); } catch (e) { /* stockage refusé */ } rendreEnPlace(); R.photos(); break;
+      case 'nv-cat': st.nv.cat = v; rendreEnPlace(); break;
       case 'nv-tout': st.nv.tout = !st.nv.tout; rendre(); break;
       case 'nv-sans-demande': Object.assign(st.nv, { demande: 0, colis: {} }); rendre(); R.besoin(); break;
       case 'nv-commander': case 'nv-demande': {
@@ -986,7 +996,7 @@
       case 'prix': if (change && st.rec && val !== '' && +val >= 0) { st.rec.prix[t.dataset.id] = Math.round(+val * 100) / 100; rendreEnPlace(); } break;
       case 'matF': if (change) { st.matF = +val || 0; st.nR = 50; st.detail = null; rendre(); R.commandes(true); } break;
       case 'colis': if (change && val !== '') { const D = st.D[cleBesoin()], l = D && D.lignes.find(x => x.id === +t.dataset.id); st.nv.colis[+t.dataset.id] = Math.min(l && l.plafond != null ? l.plafond : Infinity, Math.max(0, Math.round(+val))); rendreEnPlace(); } break;
-      case 'nvF': if (change) { Object.assign(st.nv, { f: +val, colis: {}, date: '', tout: false }); rendre(); R.besoin(); } break;
+      case 'nvF': if (change) { Object.assign(st.nv, { f: +val, colis: {}, date: '', tout: false, cat: '' }); rendre(); R.besoin(); } break;
       case 'nvDate': st.nv.date = val; rendre(); break;
       // Jours et ventes ramenés dans leurs bornes à chaque changement : 0 ou − 3 jours → 1, 0 % → 50 % ; vide : la valeur
       case 'nvJours': if (change) { const j = val.trim() === '' || !isFinite(+val) ? st.nv.jours : Math.min(JOURS_MAX, Math.max(1, Math.round(+val))); if (j === st.nv.jours) { t.value = j; } else { Object.assign(st.nv, { jours: j, colis: {} }); rendreEnPlace(); R.besoin(); } } break;

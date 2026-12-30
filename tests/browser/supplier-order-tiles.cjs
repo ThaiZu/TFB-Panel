@@ -23,6 +23,7 @@ window.fetch=async(url,o)=>{const u=new URL(url,'https://panel.test'),p=u.pathna
  if(o&&o.method==='POST'){window.writes.push(JSON.parse(o.body));return out({ok:true});}
  if(p.endsWith('/achats/matieres'))return out({ok:true,matieres:[],fournisseurs:[{id:7,nom:'SLFood',n:11}]});
  if(p.endsWith('/achats/besoin')){window.reads++;return out(${json(NEED)});}
+ if(p.endsWith('/achats/photos')){window.photoReads=(window.photoReads||0)+1;return location.search==='?none'?out({error:'non'},502):out({ok:true,photos:{3:'https://img.test/shop-3.svg',5:'https://img.test/shop-5.svg',6:'https://img.test/dead-6.svg'}});}
  return out({ok:true,enCours:[],recues:[],demandes:[],demandesLues:true});};
 </script><script>${read('js/shop-dashboard/panel.js')}</script><script>${read('js/shop-dashboard/purchases.js')}</script></body></html>`;
 
@@ -52,18 +53,35 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.locator('.ach-carte thead').waitFor();
             const first = await total();
             equal(await page.locator('.ach-tuile').count(), 0, 'The list is shown first');
+            check(await page.evaluate(() => !window.photoReads), 'The list does not read the photos');
             await shot('list');
 
             await page.getByRole('button', { name: 'Photos', exact: true }).click();
             equal(await page.locator('.ach-tuile').count(), 9, 'One tile for each proposed line');
             equal(await total(), first, 'Same total in both views');
-            await page.waitForFunction(() => document.querySelectorAll('.ach-tuile img').length === 7);
-            check(await tile(3).locator('.ach-tuile__photo svg').isVisible() && await tile(4).locator('.ach-tuile__photo svg').isVisible(), 'No photo, or a dead one: the icon');
+            await page.waitForFunction(() => document.querySelectorAll('.ach-tuile img').length === 8 && document.querySelector('.ach-tuile[data-id="6"] img')?.src.endsWith('/6.svg'));
+            equal(await tile(5).locator('img').getAttribute('src'), 'https://img.test/shop-5.svg', 'The photo of the webshop comes first');
+            equal(await tile(3).locator('img').getAttribute('src'), 'https://img.test/shop-3.svg', 'The webshop fills a missing photo');
+            check(await tile(4).locator('.ach-tuile__photo svg').isVisible(), 'No photo, or a dead one: the icon');
             const boxes = await page.locator('.ach-tuile').evaluateAll(L => L.map(e => e.getBoundingClientRect()).map(b => [Math.round(b.left), Math.round(b.width), Math.round(b.right)]));
             equal(new Set(boxes.map(b => b[1])).size, 1, 'Equal tiles');
             check(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'No sideways scroll');
             check(await page.locator('.ach-tuile').evaluateAll(L => L.every(e => { const r = e.getBoundingClientRect(); return [...e.querySelectorAll('.ach-tuile__pied > *')].every(x => x.getBoundingClientRect().right <= r.right); })), 'Nothing leaves its tile');
             await shot('photos');
+
+            // The categories: what is shown, never what is ordered.
+            const cat = t => page.locator('.ach-cats button', { hasText: t });
+            equal(await page.locator('.ach-tuile__cat').allInnerTexts(), LINES.slice(0, 9).map(l => l.cat), 'The tiles follow the categories');
+            await cat('Cookies').click();
+            equal(await page.locator('.ach-tuile').count(), 3, 'One category');
+            check((await page.locator('.ach-tot').first().innerText()).includes('9 lignes, toutes catégories') && await total() === first, 'The total keeps the whole order');
+            check(await cat('Cookies').evaluate(e => e === document.activeElement), 'The focus stays on the category');
+            await shot('category');
+            await page.getByRole('button', { name: 'Liste', exact: true }).click();
+            equal(await page.locator('.ach-carte tbody tr:not(.ach-tot)').count(), 3, 'The list follows the category');
+            await page.getByRole('button', { name: 'Photos', exact: true }).click();
+            await cat('Tout').click();
+            equal(await page.locator('.ach-tuile').count(), 9, 'All again');
 
             // Quantities: shared, capped, photos kept.
             const before = asked.length;
@@ -94,6 +112,9 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             await page.reload();
             await page.locator('.ach-tuile').first().waitFor();
             check(true, 'The photos open again');
+            await page.goto('https://panel.test/?none');
+            await page.waitForFunction(() => document.querySelectorAll('.ach-tuile img').length === 7);
+            check(true, 'Without the webshop: the photos of the materials');
             equal(errors, [], 'No script error');
             await context.close();
         }

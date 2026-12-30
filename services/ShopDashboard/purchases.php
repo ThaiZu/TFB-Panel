@@ -1085,6 +1085,62 @@ function ep_achats_besoin(int $shop): array
         'magasin' => tfaAvecMagasin()];
 }
 
+/** Les mots d'un nom qui disent le produit : sans accents, tailles, poids ni conditionnement ; au singulier. */
+function achMots(string $nom): array
+{
+    $s = strtr(mb_strtolower($nom), ['à' => 'a', 'â' => 'a', 'ä' => 'a', 'ç' => 'c', 'é' => 'e', 'è' => 'e', 'ê' => 'e', 'ë' => 'e', 'î' => 'i', 'ï' => 'i', 'ô' => 'o', 'ö' => 'o', 'ù' => 'u', 'û' => 'u', 'ü' => 'u', 'œ' => 'oe']);
+    $mots = [];
+    foreach (preg_split('/[^a-z0-9]+/', $s, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $m) {
+        if (strlen($m) < 3 || preg_match('/\d/', $m)) { continue; }
+        $m = preg_replace('/[sx]$/', '', $m);
+        if (!in_array($m, ['ind', 'individuel', 'individuelle', 'piece', 'pcs', 'personne', 'per', 'cru', 'crue', 'cuit', 'cuite', 'surgele', 'poche', 'de', 'des', 'les', 'aux', 'avec', 'pour'], true)) { $mots[$m] = true; }
+    }
+    return array_keys($mots);
+}
+
+/**
+ * La photo du webshop de chaque matière : [matière => adresse]. TF Buddy relie une matière à ses recettes (par leur nom) et une
+ * recette à son produit ; une recette contient aussi des garnitures et des emballages, donc le nom du produit doit être celui
+ * de la matière (deux tiers de ses mots, et la moitié de ceux de la matière). Dans le doute : pas de photo.
+ */
+function achPhotosWebshop(array $matieres, array $recettes, array $produits): array
+{
+    $parRecette = [];
+    foreach ($produits as $p) {
+        $rec = (int) ($p['id_recipe'] ?? $p['recipe_id'] ?? 0); $u = achPhoto($p['webshop_image']['url'] ?? null); $mots = achMots((string) ($p['name'] ?? ''));
+        if ($rec > 0 && $u !== null && $mots !== []) { $parRecette[$rec][] = [$mots, $u]; }
+    }
+    $parNom = [];
+    foreach ($recettes as $r) {
+        foreach ($parRecette[(int) ($r['id'] ?? 0)] ?? [] as $x) { $parNom[mb_strtolower(trim((string) ($r['name'] ?? '')))][] = $x; }
+    }
+    $photos = [];
+    foreach ($matieres as $m) {
+        $a = achMatiere($m, null, null); $mots = achMots($a['nom']); $mieux = 0.0;
+        foreach ($a['id'] > 0 && $mots !== [] ? $a['recettes'] : [] as $nom) {
+            foreach ($parNom[mb_strtolower($nom)] ?? [] as [$siens, $u]) {
+                $n = count(array_intersect($mots, $siens)); $note = $n / count($siens) + $n / count($mots);
+                if ($n / count($siens) >= 0.66 && $n / count($mots) >= 0.5 && $note > $mieux) { $mieux = $note; $photos[$a['id']] = $u; }
+            }
+        }
+    }
+    return $photos;
+}
+
+/** GET /dashboard/achats/photos — les photos du webshop, par matière. Lues à part : le besoin ne les attend pas. */
+function ep_achats_photos(int $shop): array
+{
+    $photos = ReadingStore::get('supplier-photos|' . $shop, 600);
+    if (!is_array($photos)) {
+        @set_time_limit(60);
+        $P = achParallele(['m' => '/shops/' . $shop . '/materials', 'r' => '/shops/' . $shop . '/recipes', 'p' => '/shops/' . $shop . '/products/available?include=webshop'], 40);
+        if ($P['m'] === null || $P['r'] === null || $P['p'] === null) { http_response_code(502); return ['error' => 'les photos du webshop ne se lisent pas dans TF Buddy']; }
+        $photos = achPhotosWebshop(achListe($P['m']), achListe($P['r']), achListe($P['p']));
+        ReadingStore::put('supplier-photos|' . $shop, $photos);
+    }
+    return ['ok' => true, 'photos' => $photos === [] ? new \stdClass() : $photos];
+}
+
 /** GET /dashboard/achats/stock — le stock, les minimums, le dernier inventaire. */
 function ep_achats_stock(int $shop): array
 {
@@ -1916,7 +1972,7 @@ function achRoute(string $method, string $path): ?array
         return match ($m[1]) {
             'matieres' => ep_achats_matieres($shop), 'fournisseurs' => ep_achats_fournisseurs($shop), 'tarifs' => ep_achats_tarifs($shop),
             'commandes' => ep_achats_commandes($shop), 'commande' => ep_achats_commande($shop), 'execution' => ep_achats_execution($shop), 'livree' => ep_achats_livree($shop),
-            'besoin' => ep_achats_besoin($shop), 'stock' => ep_achats_stock($shop), 'inventaires' => ep_achats_inventaires($shop),
+            'besoin' => ep_achats_besoin($shop), 'photos' => ep_achats_photos($shop), 'stock' => ep_achats_stock($shop), 'inventaires' => ep_achats_inventaires($shop),
             'hors-produit' => ep_achats_hors_produit($shop), 'piece' => ep_achats_piece($shop), 'lot' => ep_achats_lot($shop),
         };
     }
