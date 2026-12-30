@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Boîte mail — carnet d'adresses dans le champ À</title>
+<style>
+  :root{--ink:#232220;--muted:#6B6560;--line:#E6E1DA;--paper:#FBF8F3;--accent:#8D1D2C;
+        --fb-font:'Gotham',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;padding:28px 32px 48px;background:var(--paper);color:var(--ink);font:400 14px/1.5 var(--fb-font)}
+  h1{margin:0 0 4px;font:400 22px/1.3 var(--fb-font)}
+  p.sous{margin:0 0 24px;color:var(--muted);font-size:13px}
+  .duo{display:grid;grid-template-columns:repeat(2,1fr);gap:24px;align-items:start}
+  .vue{min-width:0}
+  .vue h2{margin:0 0 8px;font:400 13px/1 var(--fb-font);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .vue img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:10px;background:#fff}
+  @media (max-width:1100px){.duo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+  <h1>Boîte mail — carnet d'adresses dans le champ À</h1>
+  <p class="sous">Même écran, même saisie : « sam ». Clients, sociétés et fournisseurs du magasin.</p>
+  <div class="duo">
+    <figure class="vue" style="margin:0"><h2>Avant</h2><img src="avant.png" alt="Champ À avec « sam » tapé : rien n'est proposé"></figure>
+    <figure class="vue" style="margin:0"><h2>Après</h2><img src="apres.png" alt="Champ À avec « sam » tapé : les contacts proposés, groupés par Clients, Sociétés, Fournisseurs"></figure>
+  </div>
+</body>
+</html>
