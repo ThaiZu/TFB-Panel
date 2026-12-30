@@ -119,6 +119,19 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal([await rows(), await table(2, 3, 4, 5, 7), await reserve.count()], [[[5, 2]], [['10', '0', '10', '0 pcs', '10']], 0], 'Only what is under its minimum'); await shot('minimum');
             await page.getByRole('button', { name: 'Calcul', exact: true }).click(); equal(await rows(), [[1, 2], [2, 1], [4, 1], [5, 1]], 'Back to the calculation');
 
+            // The automatic mode: seen with its deliveries and what it needs, not open.
+            const auto = page.locator('[data-act=nv-mode][data-v=auto]'), deliveries = page.getByLabel('Livraisons prévues');
+            equal([await auto.textContent(), await auto.isDisabled(), await deliveries.inputValue(), await deliveries.isDisabled()], ['Automatique en construction', true, '2', true], 'Automatic: grey, two deliveries');
+            const info = page.getByRole('button', { name: 'Comment fonctionne le mode automatique' }), bubble = page.getByRole('tooltip');
+            equal([await bubble.count(), await info.getAttribute('aria-describedby') === await page.locator('.sd-bulle').getAttribute('id')], [0, true], 'The explanation is closed, and tied to its button');
+            check(await info.evaluate(n => n.closest('.sd-info').previousElementSibling.dataset.v === 'auto'), 'Right beside Automatic');
+            await info.click(); await bubble.waitFor();
+            equal(await bubble.innerText().then(t => t.replace(/\s+/g, ' ').trim()), 'Mode automatique TF Buddy prépare la commande seul : stock minimum + commandes clients, pour le nombre de livraisons prévues. Il faut Portique RFID installé Stripe connecté', 'What it does and what it needs');
+            check(await bubble.evaluate(n => { const r = n.getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.bottom - 8); return r.left >= 0 && r.right <= innerWidth && n.contains(e); }), 'The bubble is whole and above the table at ' + width); await shot('auto');
+            await page.mouse.move(0, 0); await info.press('Escape'); equal(await bubble.count(), 0, 'Closed with Escape');
+            await info.hover(); await bubble.waitFor(); await bubble.hover(); equal(await bubble.count(), 1, 'Open under the mouse, and while it is read'); await page.mouse.move(0, 0); equal(await bubble.count(), 0, 'And closed after');
+            check(await page.locator('.ach-choix > *').evaluateAll(L => L.map(n => n.getBoundingClientRect()).every(r => r.left >= 0 && r.right <= innerWidth)), 'The three ways to order fit at ' + width);
+
             // The minimums from the last 6 weeks: the old one beside the new one.
             await page.getByRole('button', { name: 'Calculer les minimums' }).click(); await page.waitForSelector('.ach-min');
             const ticked = () => page.locator('[data-champ=minPris]').evaluateAll(L => L.filter(n => n.checked).map(n => +n.dataset.id));
