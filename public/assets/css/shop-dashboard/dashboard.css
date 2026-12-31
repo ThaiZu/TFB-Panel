@@ -1095,13 +1095,14 @@
    Six colonnes : le titre et sa légende, puis une tuile par mesure. La jauge va de la moyenne du réseau (le trait
    noir, au milieu) au meilleur chiffre (le repère de droite) ; mon point se place entre les deux. Les autres magasins
    ne sont pas nommés : TF Buddy ne les rend pas. L'état est dit par la couleur du texte, sans pastille. */
-#sd .db-bench{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;background:var(--color-surface);border:1px solid var(--color-border-tertiary);border-radius:12px;padding:10px;margin:-4px 0 14px}
-#sd .db-bt{all:unset;box-sizing:border-box;background:var(--color-background-secondary);border-radius:9px;padding:9px 11px;min-width:0;min-height:132px;display:flex;flex-direction:column;border:1px solid transparent}
+#sd .db-bench{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;background:var(--color-surface);border:1px solid var(--color-border-tertiary);border-radius:12px;padding:10px;margin:-4px 0 14px}
+#sd .db-bt{all:unset;box-sizing:border-box;background:var(--color-background-secondary);border-radius:9px;padding:9px 11px;min-width:0;min-height:96px;display:flex;flex-direction:column;border:1px solid transparent}
 #sd button.db-bt{cursor:pointer}
 #sd button.db-bt:hover{border-color:var(--color-border-secondary)}
 #sd button.db-bt:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
-#sd .db-bt .k{font:400 10px var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sd .db-bt .rg{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;color:var(--ink);font:400 12px var(--font-ui);margin:6px 0 4px;white-space:nowrap}
+#sd .db-bt .k{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:400 10px var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-muted);white-space:nowrap}
+#sd .db-bt .k .n{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#sd .db-bt .rg{flex:none;color:var(--ink);font:400 11.5px var(--font-ui);letter-spacing:0;text-transform:none;white-space:nowrap}
 #sd .db-bt .rg small{color:var(--muted-2);font-size:10px}
 #sd .db-bt .rg.top{color:var(--green)}
 #sd .db-bt .rg.bas{color:var(--stop)}
@@ -1112,8 +1113,9 @@
 #sd .db-bt .jg .lead{position:absolute;right:-1px;top:3px;width:3px;height:13px;border-radius:2px;background:var(--green)}
 #sd .db-bt .jg .mo{position:absolute;top:1px;width:17px;height:17px;border-radius:50%;background:var(--color-primary);transform:translateX(-50%);z-index:1}
 #sd .db-bt .jg .mo.top{background:var(--green)}
-#sd .db-bt .v{font-family:var(--font-display);font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:auto}
-#sd .db-bt .v small{display:block;font:400 10px/1.35 var(--font-ui);color:var(--color-text-muted);white-space:normal;margin-top:2px}
+#sd .db-bt .v{font-variant-numeric:tabular-nums;line-height:1.25;margin-top:auto}
+#sd .db-bt .v b{font:400 16px/1.1 var(--font-display);white-space:nowrap;margin-right:7px}
+#sd .db-bt .v small{font:400 10px/1.4 var(--font-ui);color:var(--color-text-muted)}
 #sd .db-bt .s{font-size:10px;line-height:1.35;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #sd .db-bt .s .ko{color:var(--stop)}
 #sd .db-bt .s .ok{color:var(--green)}
@@ -1128,9 +1130,9 @@
 #sd .db-bt .lien{all:unset;cursor:pointer;color:var(--color-primary);font:400 10px var(--font-ui);text-decoration:underline}
 #sd .db-bt .lien:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
 #sd .db-bt.vide{grid-column:2/-1;justify-content:center;font:400 11.5px var(--font-ui);color:var(--color-text-muted);gap:6px;align-items:flex-start;min-height:0;padding:12px}
-/* Sous 1180 px la bande passe à trois colonnes, puis à deux : la tuile du titre reste en tête. */
-@media (max-width:1180px){#sd .db-bench{grid-template-columns:repeat(3,minmax(0,1fr))}#sd .db-bt.vide{grid-column:1/-1}}
-@media (max-width:760px){#sd .db-bench{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* La bande tient sur une seule ligne à toute largeur (Sam, 31/12/2026) : les tuiles se resserrent,
+   et sous ~1200 px les chiffres passent à la ligne dans leur tuile plutôt que d'être coupés. */
+@media (max-width:1200px){#sd .db-bt .v b{display:block;margin:0 0 1px}}
 #sd .db-al.ec{color:var(--color-text-muted);font-style:italic}
 #sd .db-al.ec .n{font-weight:400}
 #sd .acp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:4px 16px 14px}

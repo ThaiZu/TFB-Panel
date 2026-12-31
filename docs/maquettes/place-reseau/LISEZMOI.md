@@ -11,14 +11,19 @@ de la page, sous la frise des sept jours.
 | | |
 |---|---|
 | Où | Dashboard magasin › Opérationnel, premier bloc, sous la frise des jours |
-| Mesures | Chiffre d'affaires, Tickets, Panier moyen, Marge nette, Clients pro |
+| Mesures | Chiffre d'affaires, Panier moyen, Trafic client — trois (Sam, 31/12/2026 : « ne garder que … ») |
 | Lecture | `GET /dashboard/rapports/reseau?mois=AAAA-MM` — celle de Rapports › Réseau, aucune route nouvelle |
 | Au téléphone | rien (comme la frise des jours : `S.tel` dessine ses propres pages) |
 | Un clic | mène à Rapports › Réseau, au mois regardé |
 
-Chaque tuile dit **mon rang** (`2e / 4`), la **jauge**, **mon chiffre**, la **moyenne du réseau**, **le meilleur
-chiffre**, et **l'écart à la moyenne** — en vert ou en bordeaux selon le sens de la mesure (pour un coût, plus bas
-c'est mieux : le serveur le dit par `bas`, et `moinsBien` tranche).
+Chaque tuile tient en trois lignes (Sam, 31/12/2026 : « tout sur une ligne ») : le **nom et le rang**, la **jauge**,
+puis **les chiffres sur une seule ligne** — mon chiffre, la moyenne du réseau, l'**écart à la moyenne** entre
+parenthèses (vert ou bordeaux selon le sens de la mesure : pour un coût, plus bas c'est mieux — le serveur le dit par
+`bas`, et `moinsBien` tranche) et le meilleur chiffre. La bande reste **sur une seule ligne à toute largeur** : sous
+1200 px les tuiles se resserrent et le gros chiffre passe au-dessus de ses repères, jamais coupé.
+
+**Trafic client** est le `transactions_count` de TF Buddy, que Rapports › Réseau nomme « Tickets » : c'est le même
+nombre, sous le mot de la comparaison entre franchisés (`RX_NOMS`).
 
 ## 2. Deux écarts avec la photo, et pourquoi
 
@@ -31,9 +36,8 @@ c'est mieux : le serveur le dit par `bas`, et `moinsBien` tranche).
 2. **La comparaison est au MOIS, pas au jour.** `insights` ne compare qu'au mois. La bande dit lequel
    (« décembre 2026 · mois en cours ») et suit le jour regardé : un jour de novembre montre novembre.
 
-Deux détails suivent la même règle : la photo disait « Marge brute » et « B2B · clients pro » ; TF Buddy rend
-`net_margin_pct` (**Marge nette**) et `b2b_clients_count` (**Clients pro**, un nombre de clients, pas un montant).
-Les noms sont ceux du serveur, les mêmes que dans Rapports › Réseau.
+La photo avait cinq mesures ; Sam n'en a gardé que trois le 31/12/2026 (Marge nette et Clients pro retirées).
+`RX_MESURES` les nomme dans l'ordre voulu ; en ajouter une tient à cette liste.
 
 ## 3. La jauge
 
@@ -60,9 +64,22 @@ Rien au serveur : aucune route, aucune écriture, aucune table.
 Elles sortent du **vrai** `figures.js` et des **vraies** feuilles du Panel (`tokens.css`, `ui.css`,
 `dashboard.css`, `panel.css` — donc la vraie police FB Gotham), avec un TF Buddy simulé : seule la lecture
 `/dashboard/rapports/reseau` est nourrie (`banc/reseau.json`, `banc/insuffisant.json`), les autres rendent une
-erreur. **Limite** : les chiffres du banc sont plausibles, pas réels — `/panel/shops/{s}/insights` ne s'ouvre qu'au
-compte TF Buddy du magasin, et rend 401 depuis une session cloud. La bande n'a donc pas encore été vue sur des
-chiffres de production.
+erreur.
+
+**Les chiffres du banc sont ceux de Gosselies, lus dans TF Buddy le 31/12/2026** (`shops/{id}/statistics/sales/kpis`,
+du 01 au 30/12/2026, les quatre magasins ; moyenne, meilleur, rang et écart recalculés ici) :
+
+| Mesure | Gosselies | Moyenne | Meilleur | Rang |
+|---|---|---|---|---|
+| Chiffre d'affaires | 78 083,30 € | 99 924,03 € | 176 834,04 € (Corbais) | 2e / 4 |
+| Panier moyen | 16,34 € | 15,77 € | 19,00 € (Corbais) | 2e / 4 |
+| Trafic client | 4 779 | 6 130 | 9 305 (Corbais) | 4e / 4 |
+
+**Deux limites à dire.** (1) Ce ne sont pas les chiffres d'`insights` : `/panel/shops/{s}/insights` ne s'ouvre qu'au
+compte TF Buddy du magasin (401 `TOKEN_MISSING` depuis une session cloud ; aucune autre route ne le rend : 404 sur
+`shops/{s}/insights`, `consultant/…`, `admin/…`). TF Buddy calcule sa moyenne et son rang lui-même ; les valeurs de
+`kpis` et son découpage du mois peuvent différer un peu. (2) La bande n'a pas été vue en production : elle vit sur la
+branche `claude/epic-edison-vd9y69`, et `deploy-production.yml` ne part que de `master`, à la main.
 
 ```sh
 php -S 127.0.0.1:8099 -t .

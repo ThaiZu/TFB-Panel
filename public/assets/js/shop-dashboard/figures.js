@@ -2329,7 +2329,10 @@
      (`/panel/shops/{s}/insights`, lus par /dashboard/rapports/reseau) : ma valeur, la moyenne du réseau, le meilleur
      chiffre et mon rang. **Les autres magasins ne sont jamais nommés** — TF Buddy ne les rend pas, et le tableau
      entier reste dans Rapports › Réseau. `insights` compare AU MOIS : la bande dit le mois du jour regardé. */
-  const RX_MESURES = ['revenue', 'transactions_count', 'avg_ticket', 'net_margin_pct', 'b2b_clients_count'];
+  const RX_MESURES = ['revenue', 'avg_ticket', 'transactions_count'];
+  /* TF Buddy nomme `transactions_count` « Tickets » (c'est le nom de Rapports › Réseau) ; ici le magasin lit
+     « Trafic client », le mot de la comparaison entre franchisés (Sam, 31/12/2026). */
+  const RX_NOMS = { transactions_count: 'Trafic client' };
   const moisRx = () => S.date.slice(0, 7);
   const cleRx = () => 'rx|' + S.shop + '|' + moisRx();
   const moisRxNom = () => MOIS[+moisRx().slice(5, 7) - 1] + ' ' + moisRx().slice(0, 4);
@@ -2347,20 +2350,20 @@
     return Math.max(2, Math.min(98, 50 + 50 * ((x.moi - x.moyenne) * sens) / ec));
   }
 
+  /** Une tuile : le nom et le rang sur la première ligne, la jauge, puis les chiffres sur UNE ligne
+   *  (le mien, la moyenne, l'écart à la moyenne, le meilleur) — Sam, 31/12/2026 : « tout sur une ligne ». */
   function rxTuile(x) {
-    const u = x.unite, d = x.dec, p = rxPos(x);
-    if (p === null) { return `<div class="db-bt"><div class="k">${esc(x.nom)}</div><span class="rg mu">pas de comparaison</span>
-      <div class="jg"><i class="l"></i></div><div class="v">${rxVal(x.moi, u, d)}<small>le réseau n’est pas rendu</small></div><div class="s"></div></div>`; }
+    const u = x.unite, d = x.dec, p = rxPos(x), nom = RX_NOMS[x.cle] || x.nom;
+    if (p === null) { return `<div class="db-bt"><div class="k"><span class="n">${esc(nom)}</span><span class="rg mu">pas de comparaison</span></div>
+      <div class="jg"><i class="l"></i></div><div class="v"><b>${rxVal(x.moi, u, d)}</b><small>le réseau n’est pas rendu</small></div></div>`; }
     const premier = x.rang === 1, dernier = x.rang != null && x.sur != null && x.rang === x.sur;
-    const ecart = x.ecartNul ? 'au niveau de la moyenne' : `<span class="${x.moinsBien ? 'ko' : 'ok'}">${rxSigne(x.ecart, u, d)}</span> vs la moyenne`;
-    // Les deux repères sous le chiffre ; l'écart seul en bas, pour qu'aucune des deux lignes ne soit coupée.
-    const reperes = `moyenne ${rxVal(x.moyenne, u, d)}${x.leader == null ? '' : ' · ' + (premier ? 'vous êtes le meilleur' : 'le meilleur ' + rxVal(x.leader, u, d))}`;
-    return `<button type="button" class="db-bt" data-rxmesure="${esc(x.cle)}" title="${esc(x.nom)} — ${esc(x.bas ? 'plus bas, c’est mieux' : 'plus haut, c’est mieux')}">
-      <div class="k">${esc(x.nom)}</div>
-      <span class="rg${premier ? ' top' : (dernier ? ' bas' : '')}">${x.rang != null ? ordRx(x.rang) + ' <small>/ ' + (x.sur != null ? x.sur : '—') + '</small>' : '<span class="mu">—</span>'}</span>
+    const ecart = x.ecartNul ? ' <span class="mu">(au niveau de la moyenne)</span>'
+      : ` <span class="${x.moinsBien ? 'ko' : 'ok'}">(${rxSigne(x.ecart, u, d)})</span>`;
+    const meilleur = x.leader == null ? '' : ' · ' + (premier ? 'vous êtes le meilleur' : 'meilleur ' + rxVal(x.leader, u, d));
+    return `<button type="button" class="db-bt" data-rxmesure="${esc(x.cle)}" title="${esc(nom)} — ${esc(x.bas ? 'plus bas, c’est mieux' : 'plus haut, c’est mieux')}">
+      <div class="k"><span class="n">${esc(nom)}</span><span class="rg${premier ? ' top' : (dernier ? ' bas' : '')}">${x.rang != null ? ordRx(x.rang) + ' <small>/ ' + (x.sur != null ? x.sur : '—') + '</small>' : '<span class="mu">—</span>'}</span></div>
       <div class="jg"><i class="l"></i><span class="md" style="left:50%"></span><span class="lead"></span><span class="mo${premier ? ' top' : ''}" style="left:${p.toFixed(1)}%"></span></div>
-      <div class="v">${rxVal(x.moi, u, d)}<small>${reperes}</small></div>
-      <div class="s">${ecart}</div></button>`;
+      <div class="v"><b>${rxVal(x.moi, u, d)}</b><small>moyenne ${rxVal(x.moyenne, u, d)}${ecart}${meilleur}</small></div></button>`;
   }
 
   /** La bande entière ; vide hors de l'Opérationnel, et tant que rien n'est lu (elle ne clignote pas). */
