@@ -1090,6 +1090,47 @@
 #sd .db-frise.sept .fr-c .n{font-size:12px}
 #sd .db-frise.sept .fr-c small{font-size:11px}
 #sd .fr-fl[disabled]{opacity:.3;cursor:default}
+
+/* Ma place dans le réseau — la bande de comparaison, en tête de l'Opérationnel.
+   Six colonnes : le titre et sa légende, puis une tuile par mesure. La jauge va de la moyenne du réseau (le trait
+   noir, au milieu) au meilleur chiffre (le repère de droite) ; mon point se place entre les deux. Les autres magasins
+   ne sont pas nommés : TF Buddy ne les rend pas. L'état est dit par la couleur du texte, sans pastille. */
+#sd .db-bench{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;background:var(--color-surface);border:1px solid var(--color-border-tertiary);border-radius:12px;padding:10px;margin:-4px 0 14px}
+#sd .db-bt{all:unset;box-sizing:border-box;background:var(--color-background-secondary);border-radius:9px;padding:9px 11px;min-width:0;min-height:132px;display:flex;flex-direction:column;border:1px solid transparent}
+#sd button.db-bt{cursor:pointer}
+#sd button.db-bt:hover{border-color:var(--color-border-secondary)}
+#sd button.db-bt:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+#sd .db-bt .k{font:400 10px var(--font-ui);letter-spacing:.07em;text-transform:uppercase;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sd .db-bt .rg{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;color:var(--ink);font:400 12px var(--font-ui);margin:6px 0 4px;white-space:nowrap}
+#sd .db-bt .rg small{color:var(--muted-2);font-size:10px}
+#sd .db-bt .rg.top{color:var(--green)}
+#sd .db-bt .rg.bas{color:var(--stop)}
+#sd .db-bt .rg.mu,#sd .db-bt .mu{color:var(--muted-2)}
+#sd .db-bt .jg{position:relative;height:18px;margin:2px 8px 4px}
+#sd .db-bt .jg .l{position:absolute;left:0;right:0;top:8px;height:3px;border-radius:2px;background:linear-gradient(90deg,#e5b6bc,var(--chip) 50%,#bfdcc6)}
+#sd .db-bt .jg .md{position:absolute;top:2px;width:2px;height:15px;background:var(--color-text);transform:translateX(-50%)}
+#sd .db-bt .jg .lead{position:absolute;right:-1px;top:3px;width:3px;height:13px;border-radius:2px;background:var(--green)}
+#sd .db-bt .jg .mo{position:absolute;top:1px;width:17px;height:17px;border-radius:50%;background:var(--color-primary);transform:translateX(-50%);z-index:1}
+#sd .db-bt .jg .mo.top{background:var(--green)}
+#sd .db-bt .v{font-family:var(--font-display);font-size:16px;line-height:1.1;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:auto}
+#sd .db-bt .v small{display:block;font:400 10px/1.35 var(--font-ui);color:var(--color-text-muted);white-space:normal;margin-top:2px}
+#sd .db-bt .s{font-size:10px;line-height:1.35;color:var(--color-text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sd .db-bt .s .ko{color:var(--stop)}
+#sd .db-bt .s .ok{color:var(--green)}
+#sd .db-bt.tit{background:transparent;justify-content:center;gap:4px;min-height:0}
+#sd .db-bt.tit .k{color:var(--color-primary);font-size:10.5px;white-space:normal}
+#sd .db-bt.tit .s{white-space:normal}
+#sd .db-bt .leg{font-size:10px;color:var(--color-text-muted);display:flex;gap:9px;flex-wrap:wrap;align-items:center;margin-top:3px}
+#sd .db-bt .leg i{display:inline-block;vertical-align:-1px;margin-right:3px}
+#sd .db-bt .leg i.mo{width:9px;height:9px;border-radius:50%;background:var(--color-primary)}
+#sd .db-bt .leg i.md{width:2px;height:10px;background:var(--color-text)}
+#sd .db-bt .leg i.lead{width:3px;height:10px;border-radius:2px;background:var(--green)}
+#sd .db-bt .lien{all:unset;cursor:pointer;color:var(--color-primary);font:400 10px var(--font-ui);text-decoration:underline}
+#sd .db-bt .lien:focus-visible{outline:2px solid var(--color-primary);outline-offset:2px}
+#sd .db-bt.vide{grid-column:2/-1;justify-content:center;font:400 11.5px var(--font-ui);color:var(--color-text-muted);gap:6px;align-items:flex-start;min-height:0;padding:12px}
+/* Sous 1180 px la bande passe à trois colonnes, puis à deux : la tuile du titre reste en tête. */
+@media (max-width:1180px){#sd .db-bench{grid-template-columns:repeat(3,minmax(0,1fr))}#sd .db-bt.vide{grid-column:1/-1}}
+@media (max-width:760px){#sd .db-bench{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #sd .db-al.ec{color:var(--color-text-muted);font-style:italic}
 #sd .db-al.ec .n{font-weight:400}
 #sd .acp-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;padding:4px 16px 14px}
