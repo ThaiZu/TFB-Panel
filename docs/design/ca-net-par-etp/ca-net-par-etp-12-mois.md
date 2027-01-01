@@ -10,7 +10,7 @@ La carte « Les douze derniers mois » existe déjà. Elle a trois mesures : cli
 
 - la courbe des douze derniers mois clos ;
 - le même mois un an plus tôt, en pointillé ;
-- un trait horizontal au minimum décidé par la marque, 13 000 € par ETP aujourd'hui ;
+- un trait horizontal au minimum décidé par la marque, 13 000 € de CA net par ETP aujourd'hui ;
 - les trois tuiles de droite, comme pour les autres mesures.
 
 Le minimum est une valeur de réglage, pas une constante écrite dans le code. La marque la change quand elle veut.
@@ -26,6 +26,8 @@ CA net/ETP  = CA net ÷ ETP
 ```
 
 168 heures pour un ETP, c'est la convention déjà utilisée dans Mon équipe › Planning, où la même mesure existe pour le mois en cours.
+
+Le minimum décidé vaut 13 000 € de CA net par ETP. Mon équipe › Planning affiche le même nombre, mais sur le CA encaissé, TVA comprise. Ici on divise le CA net, donc la barre est environ 6 % plus dure. C'est voulu : on garde 13 000 €, on ne le recalcule pas pour le net. Ne ramenez pas les deux écrans à une seule valeur.
 
 ## Ce qui manque
 
