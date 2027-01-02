@@ -98,9 +98,9 @@
                         {% for correction in corrections %}
                             <tr>
                                 <td>{{ correction.correction_number }}</td>
-                                <td>{{ correction.created_at ? correction.created_at|date('Y-m-d H:i') : '-' }}</td>
+                                <td>{{ correction.created_at ? correction.created_at|date('d/m/Y H:i') : '-' }}</td>
                                 <td>{{ correction.original_ticket_key }}</td>
-                                <td>{{ correction.original_insert_timestamp ? correction.original_insert_timestamp|date('Y-m-d H:i') : '-' }}</td>
+                                <td>{{ correction.original_insert_timestamp ? correction.original_insert_timestamp|date('d/m/Y H:i') : '-' }}</td>
                                 <td>{{ correction.employee_name ?: ('#' ~ correction.id_employee) }}</td>
                                 <td class="text-end">{{ correction.gross_delta }} {{ currency_symbol }}</td>
                                 <td>{{ translations['payment_method_' ~ correction.id_refund_payment_type]|default('#' ~ correction.id_refund_payment_type) }}</td>

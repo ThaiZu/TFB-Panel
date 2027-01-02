@@ -3024,7 +3024,7 @@
 #sd .ach-barre .ach-souple{flex: 1 1 0; min-width: 160px;}
 #sd .ach-nav{display: inline-flex; gap: 6px;}
 #sd .ach-barre .field,#sd .ach-ligne .field{display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 12.5px; color: var(--muted);}
-#sd .ach-barre input[type="date"],#sd .ach-barre input[type="datetime-local"],#sd .ach-fen input[type="date"]{padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px;}
+#sd .ach-barre input[type="date"],#sd .ach-barre input[type="datetime-local"],#sd .ach-fen input[type="date"],#sd .ach-barre input[data-pdate],#sd .ach-fen input[data-pdate]{padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-size: 13px;}
 #sd .ach-aide{margin: 0; font-size: 12px; color: var(--muted);}
 #sd .ach-aide.ach-att{color: var(--prize-ink);}
 #sd .ach-aide.ach-ko{color: var(--stop);}
@@ -3112,7 +3112,7 @@
 #sd .ach-fen .confirm__box.ach-fen-l:has(.ach-libre){width: min(1120px, 100%);}
 #sd table.ach-libre td{padding: 6px; vertical-align: top;}
 #sd table.ach-libre .ach-sel{max-width: 200px; width: 100%;}
-#sd table.ach-libre input[type="date"]{width: 140px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12.5px;}
+#sd table.ach-libre input[type="date"],#sd table.ach-libre input[data-pdate]{width: 140px; padding: 5px 6px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 12.5px;}
 #sd table.ach-libre .ach-court{width: 64px;}
 #sd table.ach-libre .ach-u-sel{display: block; width: 64px; max-width: 64px; margin: 4px 0 0 auto;}
 #sd .ach-lot{padding: 12px 16px 14px; display: grid; gap: 8px;}
@@ -3288,7 +3288,7 @@
 #sd .prp-tete h2{font-size: 18px; font-weight: 400; margin: 0;}
 #sd .prp-saisie{grid-template-columns: minmax(0, 420px) minmax(0, 1fr);}
 #sd .prp-ligne{display: flex; gap: 8px;}
-#sd .prp-ligne input[type=date]{width: 170px;}
+#sd .prp-ligne input[type=date],#sd .prp-ligne input[data-pdate="date"]{width: 170px;}
 #sd .prp-panier{display: grid; gap: 10px;}
 #sd .prp-lt{width: 100%;}
 #sd .prp-lt td,#sd .prp-lt th{padding: 6px 8px;}
@@ -3562,7 +3562,7 @@
 #sd .frl-act .linklike + .linklike,#sd .frl-act .db-btn + .linklike{margin-left: 6px;}
 #sd .frl-t tr.frl-ed td{background: var(--color-background-secondary); padding-top: 7px; padding-bottom: 7px;}
 #sd .frl-t tr.frl-ed .pm-in{width: 100%; min-height: 32px;}
-#sd .frl-t tr.frl-ed input[type="date"]{min-width: 140px;}
+#sd .frl-t tr.frl-ed input[type="date"],#sd .frl-t tr.frl-ed input[data-pdate]{min-width: 140px;}
 #sd .frl-t tr.frl-ed .frl-m{width: 110px; text-align: right;}
 #sd .frl .frl-ok{background: var(--accent); border-color: var(--accent); color: #fff;}
 #sd .frl .frl-ok:disabled{opacity: .5;}

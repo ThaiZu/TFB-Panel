@@ -127,7 +127,7 @@
                     <div class="offer-meta-label">{{ translations.event_day }}</div>
                     <div class="offer-meta-value">
                         {% if offer.getEventDay() %}
-                            {{ offer.getEventDay()|date('d.m.Y H:i') }}
+                            {{ offer.getEventDay()|date('d/m/Y H:i') }}
                         {% else %}
                             -
                         {% endif %}
@@ -139,7 +139,7 @@
                     <div class="offer-meta-label">{{ translations.created|default('Utworzono') }}</div>
                     <div class="offer-meta-value">
                         {% if offer.getCreateTimestamp() %}
-                            {{ offer.getCreateTimestamp()|date('d.m.Y H:i') }}
+                            {{ offer.getCreateTimestamp()|date('d/m/Y H:i') }}
                         {% else %}
                             -
                         {% endif %}

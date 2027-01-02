@@ -51,9 +51,9 @@
                             <tbody>
                             <tr><td class="fw-bold">{{ translations.correction_number }}</td><td>{{ header.correction_number }}</td></tr>
                             <tr><td class="fw-bold">{{ translations.status }}</td><td><span class="badge {{ header.status == 'CANCELLED' ? 'bg-secondary' : 'bg-success' }}">{{ translations['sales_correction_status_' ~ header.status]|default(header.status) }}</span></td></tr>
-                            <tr><td class="fw-bold">{{ translations.correction_date }}</td><td>{{ header.created_at ? header.created_at|date('Y-m-d H:i') : '-' }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.correction_date }}</td><td>{{ header.created_at ? header.created_at|date('d/m/Y H:i') : '-' }}</td></tr>
                             <tr><td class="fw-bold">{{ translations.original_receipt_number }}</td><td><a href="{{ root }}/transactions/{{ original.id_original_transaction }}">{{ original.ticket_key }}</a></td></tr>
-                            <tr><td class="fw-bold">{{ translations.sale_date }}</td><td>{{ original.insert_timestamp ? original.insert_timestamp|date('Y-m-d H:i') : '-' }}</td></tr>
+                            <tr><td class="fw-bold">{{ translations.sale_date }}</td><td>{{ original.insert_timestamp ? original.insert_timestamp|date('d/m/Y H:i') : '-' }}</td></tr>
                             <tr><td class="fw-bold">{{ translations.author }}</td><td>{{ data.author.name|default('#' ~ data.author.id_employee) }}</td></tr>
                             <tr><td class="fw-bold">{{ translations.reason }}</td><td>{{ data.reason }}</td></tr>
                             <tr><td class="fw-bold">{{ translations.product_disposition }}</td><td>{{ translations['sales_correction_disposition_' ~ data.disposition]|default(data.disposition) }}</td></tr>
@@ -88,7 +88,7 @@
                         {% if header.status == 'CANCELLED' %}
                             <table class="table mb-0">
                                 <tbody>
-                                <tr><td class="fw-bold">{{ translations.cancelled_at }}</td><td>{{ cancellation.cancelled_at ? cancellation.cancelled_at|date('Y-m-d H:i') : '-' }}</td></tr>
+                                <tr><td class="fw-bold">{{ translations.cancelled_at }}</td><td>{{ cancellation.cancelled_at ? cancellation.cancelled_at|date('d/m/Y H:i') : '-' }}</td></tr>
                                 <tr><td class="fw-bold">{{ translations.cancelled_by }}</td><td>{{ cancellation.cancelled_by_employee_name|default('#' ~ cancellation.cancelled_by_employee_id) }}</td></tr>
                                 <tr><td class="fw-bold">{{ translations.cancel_reason }}</td><td>{{ cancellation.cancel_reason }}</td></tr>
                                 </tbody>
@@ -151,7 +151,7 @@
                             <tbody>
                             {% for event in data.events %}
                                 <tr>
-                                    <td>{{ event.created_at ? event.created_at|date('Y-m-d H:i') : '-' }}</td>
+                                    <td>{{ event.created_at ? event.created_at|date('d/m/Y H:i') : '-' }}</td>
                                     <td>{{ translations['sales_correction_event_' ~ event.event_type]|default(event.event_type) }}</td>
                                     <td>#{{ event.id_employee }}</td>
                                     <td class="text-end">{{ event.gross_effect }} {{ currency_symbol }}</td>
