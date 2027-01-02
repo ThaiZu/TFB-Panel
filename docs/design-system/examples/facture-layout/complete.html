@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Facture — une ligne par ticket, document complet</title>
+<link rel="stylesheet" href="sheet.css">
+<style>
+/* ── propre à cette page : les vignettes de pages ── */
+.strip{margin-top:18px}
+.strip .lab2{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 10px}
+.strip .row{display:flex;gap:14px;flex-wrap:wrap}
+.strip .tw{width:190px}
+.strip .tw .sheet{box-shadow:0 1px 4px rgba(0,0,0,.10)}
+.strip .tw .zo{zoom:.2394}
+.strip .tw .cp{font-size:11px;color:var(--mut);margin-top:7px}
+.strip+.strip{margin-top:26px}
+
+/* ── l'annexe dans la feuille du Panel ── */
+.ap h2{font-size:13px;line-height:1.35;color:var(--ink);font-weight:500;margin:0 0 5px}
+.ap table.t .grp td{padding-top:9px;font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;
+                    color:var(--mut);border-bottom:1px solid var(--line);vertical-align:middle}
+.ap table.t .grp td.num{font-size:11px;letter-spacing:0;text-transform:none;color:var(--ink);vertical-align:middle}
+.ap .tva{width:56%;margin:14px 0 0 auto}
+.ap .tva th{font-size:8.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);
+            font-weight:200;text-align:right;padding:0 0 5px 10px;border-bottom:1px solid var(--line)}
+.ap .tva th:first-child{text-align:left;padding-left:0}
+.ap .tva td{padding:6px 0 6px 10px;text-align:right}
+.ap .tva td:first-child{text-align:left;padding-left:0}
+.ap .tva .du td{border-top:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ruby);padding-top:9px}
+
+/* ── l'annexe actuelle, en fac-similé ── */
+.av .rc{margin:0 0 4px}
+.av .rc td{font-size:11px;padding:0 0 6px}
+.av .rc .d{text-align:center;color:#333}
+.av .rc .s{text-align:right;font-weight:700}
+.av .blk{border-top:.5px solid #ccc;padding-top:14px;margin-top:22px}
+.av .blk:first-child{border-top:0;margin-top:0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Une ligne par ticket — le document complet</h1>
+    <div class="src">Facture 270002 · 292,20 € · 17 tickets · 35 lignes</div>
+  </div>
+
+  <nav class="nav">
+    <a href="#doc"><span class="n">Vue d'ensemble</span>Le document</a>
+    <a href="#page1"><span class="n">Page 1</span>La facture</a>
+    <a href="#page2"><span class="n">Page 2</span>Le détail par ticket</a>
+    <a href="#page3"><span class="n">Page 3</span>Suite et TVA</a>
+  </nav>
+
+  <section id="doc" tabindex="-1">
+    <h2>Le document</h2>
+    <p class="lede">Six pages deviennent trois : la facture tient sur la première, l'annexe sur les deux suivantes.
+      Elle n'est plus un tableau par ticket mais un seul tableau, avec une ligne de rappel par ticket — le composant
+      de groupe de la feuille documents.</p>
+    <div class="strip" id="av-strip"></div>
+    <div class="strip" id="ap-strip"></div>
+  </section>
+
+  <section id="page1" tabindex="-1">
+    <h2>Page 1 · La facture</h2>
+    <p class="lede">Les 17 tickets, date et heure, numéro, nombre de lignes, total. Totaux à droite, paiement en bas.</p>
+    <div class="pair" id="pair1"></div>
+  </section>
+
+  <section id="page2" tabindex="-1">
+    <h2>Page 2 · Le détail par ticket</h2>
+    <p class="lede">Un seul tableau, un en-tête de colonnes par page. Chaque ticket ouvre sur une ligne de rappel
+      qui porte sa date, son numéro et son total ; ses produits suivent.</p>
+    <div class="pair" id="pair2"></div>
+  </section>
+
+  <section id="page3" tabindex="-1">
+    <h2>Page 3 · Suite et récapitulatif TVA</h2>
+    <p class="lede">La fin de l'annexe, puis le récapitulatif TVA par taux — base, taux, taxe — et le total dû.</p>
+    <div class="pair" id="pair3"></div>
+  </section>
+
+</div>
+
+<script src="data.js"></script>
+<script src="sheet.js"></script>
+<script>
+/* ═══ AVANT : le document actuel, six pages ═══ */
+const avHead = `<div class="logo">L'ATELIER<span>SUCRÉ · SALÉ · À EMPORTER</span></div>`;
+const avCols = `<thead><tr><th class="ix">#</th><th>Produit</th><th class="num">Qté</th><th class="num">Remise HT</th>
+  <th class="num">PU HT</th><th class="num">TVA</th><th class="num">Total net</th><th class="num">Total brut</th></tr></thead>`;
+const avRow = (l,i) =>
+  `<tr><td class="ix">${i}</td><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+  `<td class="num">${esc(l[1])}</td><td class="num">${l[2].toFixed(2)}</td><td class="num">${l[3].toFixed(2)}</td>`+
+  `<td class="num">${F.taux}%</td><td class="num">${l[4].toFixed(2)}</td><td class="num">${l[5].toFixed(2)}</td></tr>`;
+
+function avP1(){ return avant(); }
+
+function avP2(){
+  const rows = F.lignes.slice(29).map((l,i)=>avRow(l,i+30)).join('');
+  return `<div class="sheet av">
+    <table class="t">${avCols}<tbody>${rows}
+      <tr><td colspan="6" style="border:0"></td><td class="num" style="border-top:.5px solid #777;padding-top:10px">Total HT</td>
+          <td class="num" style="border-top:.5px solid #777;padding-top:10px">${F.net.toFixed(2)} €</td></tr>
+      <tr><td colspan="6" style="border:0"></td><td class="num" style="border:0;padding-top:10px">Total TVA</td>
+          <td class="num" style="border:0;padding-top:10px">${F.tva.toFixed(2)} €</td></tr>
+      <tr><td colspan="5" style="border:0"></td><td class="num" style="border:0;font-size:8px;color:#555">Base</td>
+          <td class="num" style="border:0;font-size:8px;color:#555">Taux</td><td class="num" style="border:0;font-size:8px;color:#555">Taxe</td></tr>
+      <tr><td colspan="5" style="border:0"></td><td class="num" style="border:0;font-size:9px">${F.net.toFixed(2)} €</td>
+          <td class="num" style="border:0;font-size:9px">${F.taux}%</td><td class="num" style="border:0;font-size:9px">${F.tva.toFixed(2)} €</td></tr>
+      <tr><td colspan="6" style="border:0"></td><td class="num" style="border-top:.5px solid #777;padding-top:10px"><b>Total brut</b></td>
+          <td class="num" style="border-top:.5px solid #777;padding-top:10px"><b>${F.brut.toFixed(2)} €</b></td></tr>
+    </tbody></table>
+    <table class="meta" style="margin-top:52px">
+      <tr><td colspan="2" style="padding-bottom:8px">Solde à payer ${F.brut.toFixed(2)} €</td></tr>
+      <tr><td>Échéance</td><td>2027-01-15</td></tr>
+      <tr><td>Type de paiement</td><td>${F.paiement}</td></tr>
+      <tr><td style="padding-top:14px">Banque</td><td style="padding-top:14px">${F.banque}</td></tr>
+      <tr><td>IBAN</td><td>${F.iban.replace(/ /g,'')}</td></tr>
+      <tr><td>BIC/SWIFT</td><td>${F.bic}</td></tr></table>
+    <p style="font-size:7px;color:#444;margin-top:34px;line-height:1.5">Reçu: ${F.tickets.map(t=>t[0]).join(', ')}</p>
+  </div>`;
+}
+
+function avAnnexe(from,to){
+  const blocs = F.tickets.slice(from,to).map((t,k)=>{
+    const rows = F.detail[from+k].map((l,i)=>
+      `<tr><td class="ix">${i+1}</td><td>${esc(l[0])}</td><td class="num">${esc(l[1])}</td>`+
+      `<td class="num">${l[2].toFixed(2)}</td><td class="num">${F.taux}%</td>`+
+      `<td class="num">${l[3].toFixed(2)}</td><td class="num">${l[4].toFixed(2)}</td></tr>`).join('');
+    return `<div class="blk"><table class="rc"><tr><td>Numéro de reçu: ${t[0]}</td>`+
+      `<td class="d">Date: ${t[1].split('/').reverse().join('-')} ${t[2]}:00</td>`+
+      `<td class="s">${t[5].toFixed(2)} €</td></tr></table>`+
+      `<table class="t"><thead><tr><th class="ix">#</th><th>Produit</th><th class="num">Qté</th>`+
+      `<th class="num">Net</th><th class="num">TVA</th><th class="num">Total net</th><th class="num">Total brut</th></tr></thead>`+
+      `<tbody>${rows}</tbody></table></div>`;
+  }).join('');
+  return `<div class="sheet av">${blocs}</div>`;
+}
+
+const AVANT = [avP1, avP2, ()=>avAnnexe(0,5), ()=>avAnnexe(5,10), ()=>avAnnexe(10,16), ()=>avAnnexe(16,17)];
+const AVANT_CAP = ['1 · Facture','2 · Suite et paiement','3 · Annexe, tickets 1-5','4 · Annexe, tickets 6-10',
+                   '5 · Annexe, tickets 11-16','6 · Annexe, ticket 17'];
+
+/* ═══ APRÈS : la feuille du Panel, trois pages ═══ */
+const COUPE = 9;   /* tickets de la page 2 ; le reste passe en page 3 */
+
+function apP1(){
+  const rows = F.tickets.map(t=>
+    `<tr><td>${t[1]} · ${t[2]}</td><td>${t[0]}</td>`+
+    `<td class="num">${t[3]}</td><td class="num">${t[4].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${t[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Date</th><th>Ticket</th><th class="num" style="width:20mm">Lignes</th>
+      <th class="num" style="width:24mm">Total HT</th><th class="num" style="width:26mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${totaux}
+    <p class="note">17 tickets, 35 lignes · détail des tickets pages 2 et 3.</p>
+    ${pay}</div>${foot(3,1)}</div>`;
+}
+
+function apAnnexe(from,to,page,titre,fin){
+  const corps = F.tickets.slice(from,to).map((t,k)=>
+    `<tr class="grp"><td colspan="4">${t[1]} · ${t[2]} · ticket ${t[0]}</td>`+
+    `<td class="num">${t[5].toFixed(2).replace('.',',')}</td></tr>`+
+    F.detail[from+k].map(l=>
+      `<tr><td>${esc(l[0])}</td><td class="num">${esc(l[1])}</td>`+
+      `<td class="num">${l[2].toFixed(2).replace('.',',')}</td>`+
+      `<td class="num">${l[3].toFixed(2).replace('.',',')}</td>`+
+      `<td class="num">${l[4].toFixed(2).replace('.',',')}</td></tr>`).join('')).join('');
+  const recap = fin ? `<table class="tva"><thead><tr><th>Récapitulatif TVA</th><th>Base</th><th>Taux</th><th>Taxe</th><th>Total TTC</th></tr></thead>
+    <tbody><tr><td>Produits</td><td>${F.net.toFixed(2).replace('.',',')} €</td><td>${F.taux} %</td>
+      <td>${F.tva.toFixed(2).replace('.',',')} €</td><td>${F.brut.toFixed(2).replace('.',',')} €</td></tr>
+    <tr class="du"><td>Total dû</td><td></td><td></td><td></td><td>${eur(F.brut)}</td></tr></tbody></table>` : '';
+  return `<div class="sheet ap">${head}<div class="body"><h2>${titre}</h2>
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:20mm">Qté</th>
+      <th class="num" style="width:22mm">PU HT</th><th class="num" style="width:24mm">Total HT</th>
+      <th class="num" style="width:26mm">Total TTC</th></tr></thead><tbody>${corps}</tbody></table>
+    ${recap}</div>${foot(3,page)}</div>`;
+}
+
+const apP2 = () => apAnnexe(0, COUPE, 2, 'Détail par ticket', false);
+const apP3 = () => apAnnexe(COUPE, 17, 3, 'Détail par ticket (suite)', true);
+
+const APRES = [apP1, apP2, apP3];
+const APRES_CAP = ['1 · Facture, 17 tickets','2 · Détail, tickets 1-' + COUPE,
+                   '3 · Détail, tickets ' + (COUPE+1) + '-17 et TVA'];
+
+/* ═══ montage ═══ */
+const thumbs = (list, caps) => `<div class="row">` + list.map((fn,i) =>
+  `<div class="tw"><div class="zo">${fn()}</div><div class="cp">${caps[i]}</div></div>`).join('') + `</div>`;
+
+document.getElementById('av-strip').innerHTML =
+  `<div class="lab2">Avant · 6 pages</div>` + thumbs(AVANT, AVANT_CAP);
+document.getElementById('ap-strip').innerHTML =
+  `<div class="lab2">Après · 3 pages</div>` + thumbs(APRES, APRES_CAP);
+
+const paire = (id, av, avCap, ap, apCap) => document.getElementById(id).innerHTML =
+  `<div class="col"><div class="cap"><span class="t">Avant</span><span class="m">${avCap}</span></div>${av()}</div>`+
+  `<div class="col"><div class="cap"><span class="t">Après</span><span class="m">${apCap}</span></div>${ap()}</div>`;
+
+paire('pair1', avP1, 'page 1 sur 6', apP1, 'page 1 sur 3');
+paire('pair2', ()=>avAnnexe(0,5), 'page 3 sur 6 · 5 tickets', apP2, 'page 2 sur 3 · ' + COUPE + ' tickets');
+paire('pair3', ()=>avAnnexe(5,10), 'page 4 sur 6 · 5 tickets', apP3, 'page 3 sur 3 · ' + (17-COUPE) + ' tickets');
+
+autofocus();
+</script>
+</body>
+</html>

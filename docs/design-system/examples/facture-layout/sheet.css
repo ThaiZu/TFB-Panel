@@ -1,0 +1,101 @@
+/* Feuille partagée des maquettes de facture : reprise de la feuille documents du
+   Panel (services/ShopDashboard/documents.php) et de ses tokens DOC_*. */
+@font-face{font-family:'GothamDoc';src:url('../../../../public/assets/fonts/franchise-ui/Gotham_Light.otf') format('opentype');font-weight:200;font-style:normal}
+@font-face{font-family:'GothamDoc';src:url('../../../../public/assets/fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:500;font-style:normal}
+
+:root{--ink:#1c1a17;--mut:#7a736a;--line:#e6e0d8;--ruby:#8D1D2C;--green:#3f7a52;--bg:#f4f1ec}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:200 14px/1.5 'GothamDoc',Helvetica,Arial,sans-serif}
+b,strong{font-weight:500}
+h1{font-size:22px;font-weight:200;margin:0}
+h2{font-size:17px;font-weight:500;margin:0}
+.wrap{max-width:1760px;margin:0 auto;padding:28px 32px 80px}
+
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.top .src{font-size:12px;color:var(--mut)}
+
+/* barre de sections : vignettes égales, rectangles aux coins arrondis */
+.nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+     background:var(--bg);padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.nav a{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;
+       color:var(--ink);text-decoration:none;font-size:13px}
+.nav a .n{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.nav a:hover,.nav a.on{border-color:var(--ink)}
+
+section{scroll-margin-top:90px;padding:34px 0 10px;border-bottom:1px solid var(--line)}
+.lede{font-size:13px;color:var(--mut);margin:6px 0 0;max-width:860px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
+.col{min-width:0;zoom:var(--z,1)}
+@media (max-width:1760px){.pair{--z:.92}}
+@media (max-width:1620px){.pair{--z:.82}}
+@media (max-width:1440px){.pair{--z:.72}}
+@media (max-width:1280px){.pair{--z:.62}}
+.col>.cap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;width:794px;max-width:100%}
+.col .cap .t{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.col .cap .m{font-size:12px;color:var(--mut)}
+
+/* ── la feuille A4 ── */
+.sheet{width:794px;height:1123px;margin:0;max-width:100%;background:#fff;padding:53px;overflow:hidden;
+       box-shadow:0 1px 5px rgba(0,0,0,.10);font-size:11px;line-height:1.5;color:var(--ink);position:relative}
+.sheet table{border-collapse:collapse;border-spacing:0;width:100%}
+.sheet p{margin:0}
+
+/* ── AVANT : fac-similé de la facture TF Buddy ── */
+.av{font-family:'Times New Roman',Georgia,serif;color:#111}
+.av .logo{text-align:right;font-family:'GothamDoc',Helvetica,sans-serif;font-weight:500;font-size:19px;letter-spacing:.08em}
+.av .logo span{display:block;font-size:6px;letter-spacing:.22em;font-weight:200;margin-top:2px}
+.av h1{font-family:'Times New Roman',Georgia,serif;font-size:40px;font-weight:400;margin:14px 0 26px}
+.av .meta td{padding:2px 0;font-size:11px}
+.av .meta td:first-child{width:150px;color:#333}
+.av .parties{margin:44px 0 36px}
+.av .parties td{width:50%;vertical-align:top;font-size:11px}
+.av .parties .lab{font-size:9px;color:#555;margin-bottom:12px}
+.av .parties b{font-size:13px;display:block;margin-bottom:4px}
+.av .parties .sm{font-size:9px;color:#333}
+.av table.t th{font-size:9px;color:#444;font-weight:400;padding:4px 5px;border-bottom:.5px solid #bbb;text-align:left}
+.av table.t td{font-size:10px;padding:3px 5px;border-bottom:.5px solid #eee;vertical-align:top}
+.av table.t .num{text-align:right;white-space:nowrap}
+.av table.t .ix{text-align:right;width:20px;color:#333}
+.av table.t .sub{display:block;font-size:8px;color:#444;padding-left:0}
+.cut{position:absolute;left:0;right:0;bottom:102px;height:56px;
+      background:linear-gradient(to bottom,rgba(255,255,255,0),#fff 72%)}
+.av .cut{bottom:0}
+
+/* ── APRÈS : la feuille documents du Panel ── */
+.ap .body{max-height:896px;overflow:hidden}
+.ap .hd{width:100%;border-bottom:2px solid var(--ruby);margin:0 0 18px}
+.ap .hd td{padding:0 0 12px;vertical-align:bottom}
+.ap .hd .brand{font-weight:500;font-size:19px;letter-spacing:.08em}
+.ap .hd .brand span{display:block;font-size:6px;letter-spacing:.22em;font-weight:200;margin-top:2px;color:var(--mut)}
+.ap .hd-r{text-align:right;font-size:10px;line-height:1.5;color:var(--mut)}
+.ap .hd-r b{display:block;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.ap .lab{font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 5px}
+.ap .parties{width:100%;table-layout:fixed;margin:0 0 12px}
+.ap .parties td{vertical-align:top;padding:0 24px 0 0}
+.ap .refs{width:100%;table-layout:fixed;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 16px}
+.ap .refs td{vertical-align:top;padding:8px 12px 8px 0}
+.ap .refs .v{font-size:11px;font-weight:500}
+.ap .tu{width:100%;table-layout:fixed;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 18px}
+.ap .tu td{vertical-align:top;padding:11px 14px 11px 0}
+.ap .tu .v{font-size:15px;font-weight:500;white-space:nowrap}
+.ap .tu .v.big{font-size:22px;line-height:1.15;color:var(--ruby)}
+.ap .tu .sub{display:block;font-size:9px;color:var(--mut);margin-top:3px}
+.ap table.t{margin:0 0 4px}
+.ap table.t th{padding:5px 8px;border-bottom:1px solid var(--line);font-size:8.5px;letter-spacing:.06em;
+               text-transform:uppercase;color:var(--mut);text-align:left;vertical-align:bottom;font-weight:200}
+.ap table.t td{padding:4px 8px;border-bottom:1px solid #f2f2f2;vertical-align:top}
+.ap table.t th:first-child,.ap table.t td:first-child{padding-left:0}
+.ap table.t th:last-child,.ap table.t td:last-child{padding-right:0}
+.ap table.t .num{text-align:right;white-space:nowrap}
+.ap table.t .sub{display:block;font-size:9px;color:var(--mut);margin-top:1px}
+.ap .tx{width:46%;margin:8px 0 0 auto}
+.ap .tx td{padding:3px 0 3px 8px}
+.ap .tx td.num{text-align:right;white-space:nowrap}
+.ap .tx .du td{padding-top:9px;border-top:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ruby)}
+.ap .pay{border-top:1px solid var(--line);padding:9px 0 0;margin:11px 0 0}
+.ap .pay table{width:auto}
+.ap .pay td{padding:2px 22px 2px 0;vertical-align:top}
+.ap .pay .k{color:var(--mut);width:88px}
+.ap .note{font-size:9.5px;color:var(--mut);margin:6px 0 0}
+.ap .foot{position:absolute;left:53px;right:53px;bottom:36px;border-top:1px solid var(--line);
+          padding-top:7px;font-size:8.5px;color:var(--mut);display:flex;justify-content:space-between}

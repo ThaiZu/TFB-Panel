@@ -95,5 +95,29 @@ window.FAC = {
     ['1020000012220090', '22/12/2026', '14:11', 2, 25.47, 27.00],
     ['1020000012230093', '23/12/2026', '14:24', 2, 16.23, 17.20],
     ['1020000012280165', '28/12/2026', '15:11', 1, 13.68, 14.50]
+  ],
+
+  /* Le détail de chaque ticket, dans l'ordre de `tickets` : [produit, qté, PU HT, total HT, total TTC] */
+  detail: [
+    [['Cime di Rappe','1',10.76,10.76,11.40],['Melocake Noir – Boîte de 3','1',3.11,3.11,3.30]],
+    [['Melocake Caramel Salé – Boîte de 3','2',1.04,2.08,2.20],['Salade Saumon fumé','1',13.11,13.11,13.90]],
+    [['Fromage à la pièce / à la coupe','1 kg',2.08,2.08,2.20],['Salade Poulet & Parmesan','1',11.79,11.79,12.50]],
+    [['Salade Poulet & Parmesan','1',11.79,11.79,12.50],['Melocake Lait','1',3.11,3.11,3.30]],
+    [['Pâtes Amatriciana','1',11.79,11.79,12.50],['Cookie chocolat au lait','4',2.36,9.43,10.00]],
+    [['Melocake Caramel Salé','2',1.04,2.08,2.20],['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Cookie chocolat au lait','1',1.98,1.98,2.10],['Cookie double chocolat','1',2.74,2.74,2.90],
+     ['Wrapps - Poulet & Parmesan','1',6.51,6.51,6.90],['Salade Poulet & Parmesan','1',11.79,11.79,12.50]],
+    [['Salsiccia & Chicons','1',11.79,11.79,12.50]],
+    [['Pommes & Amandes','1',3.30,3.30,3.50],['Cookie chocolat au lait','1',1.98,1.98,2.10],
+     ['Cookie Noix & Caramel','1',2.74,2.74,2.90],['Omelette & Lardons','1',5.38,5.38,5.70],
+     ['Omelette & Saumons','1',5.66,5.66,6.00]],
+    [['Melocake Caramel Salé','4',1.04,4.15,4.40],['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Melocake Lait','1',3.11,3.11,3.30],['Wrapps - Poulet & Parmesan','1',6.51,6.51,6.90]],
+    [['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Melocake Lait','1',3.11,3.11,3.30],['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Poulet Cacahuète & Riz','1',11.79,11.79,12.50],['Salade Tagliata','1',13.68,13.68,14.50]],
+    [['Melocake Lait','1',3.11,3.11,3.30],['Salade Saumon fumé','1',13.12,13.12,13.90]],
+    [['Salade Tagliata','1',13.68,13.68,14.50]]
   ]
 };
