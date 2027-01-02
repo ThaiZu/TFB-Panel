@@ -1,0 +1,299 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Facture — 4 propositions de mise en page</title>
+<style>
+@font-face{font-family:'GothamDoc';src:url('../../../../public/assets/fonts/franchise-ui/Gotham_Light.otf') format('opentype');font-weight:200;font-style:normal}
+@font-face{font-family:'GothamDoc';src:url('../../../../public/assets/fonts/franchise-ui/Gotham_Medium.otf') format('opentype');font-weight:500;font-style:normal}
+
+:root{--ink:#1c1a17;--mut:#7a736a;--line:#e6e0d8;--ruby:#8D1D2C;--green:#3f7a52;--bg:#f4f1ec}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:200 14px/1.5 'GothamDoc',Helvetica,Arial,sans-serif}
+b,strong{font-weight:500}
+h1{font-size:22px;font-weight:200;margin:0}
+h2{font-size:17px;font-weight:500;margin:0}
+.wrap{max-width:1760px;margin:0 auto;padding:28px 32px 80px}
+
+.top{display:flex;align-items:baseline;justify-content:space-between;gap:24px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+.top .src{font-size:12px;color:var(--mut)}
+
+/* barre de sections : vignettes égales, rectangles aux coins arrondis */
+.nav{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;
+     background:var(--bg);padding:14px 0 16px;border-bottom:1px solid var(--line)}
+.nav a{display:block;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:#fff;
+       color:var(--ink);text-decoration:none;font-size:13px}
+.nav a .n{display:block;font-size:10px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin-bottom:3px}
+.nav a:hover,.nav a.on{border-color:var(--ink)}
+
+section{scroll-margin-top:90px;padding:34px 0 10px;border-bottom:1px solid var(--line)}
+.lede{font-size:13px;color:var(--mut);margin:6px 0 0;max-width:860px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:20px}
+.col{min-width:0;zoom:var(--z,1)}
+@media (max-width:1760px){.pair{--z:.92}}
+@media (max-width:1620px){.pair{--z:.82}}
+@media (max-width:1440px){.pair{--z:.72}}
+@media (max-width:1280px){.pair{--z:.62}}
+.col>.cap{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:0 0 8px;width:794px;max-width:100%}
+.col .cap .t{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
+.col .cap .m{font-size:12px;color:var(--mut)}
+
+/* ── la feuille A4 ── */
+.sheet{width:794px;height:1123px;margin:0;max-width:100%;background:#fff;padding:53px;overflow:hidden;
+       box-shadow:0 1px 5px rgba(0,0,0,.10);font-size:11px;line-height:1.5;color:var(--ink);position:relative}
+.sheet table{border-collapse:collapse;border-spacing:0;width:100%}
+.sheet p{margin:0}
+
+/* ── AVANT : fac-similé de la facture TF Buddy ── */
+.av{font-family:'Times New Roman',Georgia,serif;color:#111}
+.av .logo{text-align:right;font-family:'GothamDoc',Helvetica,sans-serif;font-weight:500;font-size:19px;letter-spacing:.08em}
+.av .logo span{display:block;font-size:6px;letter-spacing:.22em;font-weight:200;margin-top:2px}
+.av h1{font-family:'Times New Roman',Georgia,serif;font-size:40px;font-weight:400;margin:14px 0 26px}
+.av .meta td{padding:2px 0;font-size:11px}
+.av .meta td:first-child{width:150px;color:#333}
+.av .parties{margin:44px 0 36px}
+.av .parties td{width:50%;vertical-align:top;font-size:11px}
+.av .parties .lab{font-size:9px;color:#555;margin-bottom:12px}
+.av .parties b{font-size:13px;display:block;margin-bottom:4px}
+.av .parties .sm{font-size:9px;color:#333}
+.av table.t th{font-size:9px;color:#444;font-weight:400;padding:4px 5px;border-bottom:.5px solid #bbb;text-align:left}
+.av table.t td{font-size:10px;padding:3px 5px;border-bottom:.5px solid #eee;vertical-align:top}
+.av table.t .num{text-align:right;white-space:nowrap}
+.av table.t .ix{text-align:right;width:20px;color:#333}
+.av table.t .sub{display:block;font-size:8px;color:#444;padding-left:0}
+.cut{position:absolute;left:0;right:0;bottom:102px;height:56px;
+      background:linear-gradient(to bottom,rgba(255,255,255,0),#fff 72%)}
+.av .cut{bottom:0}
+
+/* ── APRÈS : la feuille documents du Panel ── */
+.ap .body{max-height:896px;overflow:hidden}
+.ap .hd{width:100%;border-bottom:2px solid var(--ruby);margin:0 0 18px}
+.ap .hd td{padding:0 0 12px;vertical-align:bottom}
+.ap .hd .brand{font-weight:500;font-size:19px;letter-spacing:.08em}
+.ap .hd .brand span{display:block;font-size:6px;letter-spacing:.22em;font-weight:200;margin-top:2px;color:var(--mut)}
+.ap .hd-r{text-align:right;font-size:10px;line-height:1.5;color:var(--mut)}
+.ap .hd-r b{display:block;font-size:15px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink)}
+.ap .lab{font-size:8.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:0 0 5px}
+.ap .parties{width:100%;table-layout:fixed;margin:0 0 12px}
+.ap .parties td{vertical-align:top;padding:0 24px 0 0}
+.ap .refs{width:100%;table-layout:fixed;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 16px}
+.ap .refs td{vertical-align:top;padding:8px 12px 8px 0}
+.ap .refs .v{font-size:11px;font-weight:500}
+.ap .tu{width:100%;table-layout:fixed;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:0 0 18px}
+.ap .tu td{vertical-align:top;padding:11px 14px 11px 0}
+.ap .tu .v{font-size:15px;font-weight:500;white-space:nowrap}
+.ap .tu .v.big{font-size:22px;line-height:1.15;color:var(--ruby)}
+.ap .tu .sub{display:block;font-size:9px;color:var(--mut);margin-top:3px}
+.ap table.t{margin:0 0 4px}
+.ap table.t th{padding:5px 8px;border-bottom:1px solid var(--line);font-size:8.5px;letter-spacing:.06em;
+               text-transform:uppercase;color:var(--mut);text-align:left;vertical-align:bottom;font-weight:200}
+.ap table.t td{padding:4px 8px;border-bottom:1px solid #f2f2f2;vertical-align:top}
+.ap table.t th:first-child,.ap table.t td:first-child{padding-left:0}
+.ap table.t th:last-child,.ap table.t td:last-child{padding-right:0}
+.ap table.t .num{text-align:right;white-space:nowrap}
+.ap table.t .sub{display:block;font-size:9px;color:var(--mut);margin-top:1px}
+.ap .tx{width:46%;margin:8px 0 0 auto}
+.ap .tx td{padding:3px 0 3px 8px}
+.ap .tx td.num{text-align:right;white-space:nowrap}
+.ap .tx .du td{padding-top:9px;border-top:1px solid var(--line);font-size:13px;font-weight:500;color:var(--ruby)}
+.ap .pay{border-top:1px solid var(--line);padding:9px 0 0;margin:11px 0 0}
+.ap .pay table{width:auto}
+.ap .pay td{padding:2px 22px 2px 0;vertical-align:top}
+.ap .pay .k{color:var(--mut);width:88px}
+.ap .note{font-size:9.5px;color:var(--mut);margin:6px 0 0}
+.ap .foot{position:absolute;left:53px;right:53px;bottom:36px;border-top:1px solid var(--line);
+          padding-top:7px;font-size:8.5px;color:var(--mut);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Facture — 4 propositions de mise en page</h1>
+    <div class="src">Facture 270002 · SRL Exemple · 292,20 € · 17 tickets</div>
+  </div>
+
+  <nav class="nav">
+    <a href="#p1"><span class="n">Proposition 1</span>Feuille du Panel</a>
+    <a href="#p2"><span class="n">Proposition 2</span>Le montant dû en tête</a>
+    <a href="#p3"><span class="n">Proposition 3</span>Lignes regroupées</a>
+    <a href="#p4"><span class="n">Proposition 4</span>Une ligne par ticket</a>
+  </nav>
+
+  <section id="p1" tabindex="-1">
+    <h2>1 · Feuille du Panel</h2>
+    <p class="lede">Même contenu, même ordre, posé sur la feuille que le Panel utilise déjà pour ses documents :
+      Gotham, filet rubis sous l'en-tête, libellés en petites capitales, totaux à droite. Les colonnes TVA et « # » partent,
+      le taux est écrit une fois dans les totaux.</p>
+    <div class="pair" data-pair="1"></div>
+  </section>
+
+  <section id="p2" tabindex="-1">
+    <h2>2 · Le montant dû en tête</h2>
+    <p class="lede">La même feuille, mais ce qu'on cherche d'abord est en haut : le montant, la date limite et le compte à créditer,
+      sur trois vignettes de même largeur. Le pavé de paiement en bas de page disparaît.</p>
+    <div class="pair" data-pair="2"></div>
+  </section>
+
+  <section id="p3" tabindex="-1">
+    <h2>3 · Lignes regroupées</h2>
+    <p class="lede">Les produits identiques sont réunis : 35 lignes deviennent 19, les 7 Salade Tagliata tiennent sur une ligne.
+      Le détail ticket par ticket reste en annexe, comme aujourd'hui.</p>
+    <div class="pair" data-pair="3"></div>
+  </section>
+
+  <section id="p4" tabindex="-1">
+    <h2>4 · Une ligne par ticket</h2>
+    <p class="lede">La facture reprend les 17 tickets du mois, un par ligne, avec leur date et leur total.
+      Le client retrouve ses passages en caisse ; le détail produit reste en annexe.</p>
+    <div class="pair" data-pair="4"></div>
+  </section>
+
+</div>
+
+<script src="data.js"></script>
+<script>
+const F = window.FAC;
+const eur = v => v.toLocaleString('fr-BE',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(/\u202f|\u00a0/g,' ') + ' €';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+/* ───────── AVANT : page 1 de la facture actuelle ───────── */
+function avant(){
+  const rows = F.lignes.map((l,i)=>
+    `<tr><td class="ix">${i+1}</td><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[2].toFixed(2)}</td><td class="num">${l[3].toFixed(2)}</td>`+
+    `<td class="num">${F.taux}%</td><td class="num">${l[4].toFixed(2)}</td><td class="num">${l[5].toFixed(2)}</td></tr>`).join('');
+  return `<div class="sheet av">
+    <div class="logo">L'ATELIER<span>SUCRÉ · SALÉ · À EMPORTER</span></div>
+    <h1>Facture</h1>
+    <table class="meta"><tr><td>Date de facture</td><td>01.01.2027</td></tr>
+      <tr><td>Numero de facture</td><td>${F.numero}</td></tr></table>
+    <table class="parties"><tr>
+      <td><div class="lab">Émetteur</div><b>${esc(F.emetteur.nom)}</b>${esc(F.emetteur.adresse)}<br>${esc(F.emetteur.cp)}
+        <div class="sm">Numéro TVA: BE0000.000.097<br>Téléphone: 000.00.00.00</div></td>
+      <td><div class="lab">Acheteur</div><b>${esc(F.client.nom)}</b>${esc(F.client.adresse)}<br>${esc(F.client.cp)}
+        <div class="sm">Numéro TVA: be0000000196</div></td></tr></table>
+    <table class="t"><thead><tr><th class="ix">#</th><th>Produit</th><th class="num">Qté</th><th class="num">Remise HT</th>
+      <th class="num">PU HT</th><th class="num">TVA</th><th class="num">Total net</th><th class="num">Total brut</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    <div class="cut"></div></div>`;
+}
+
+/* ───────── APRÈS : chrome commun de la feuille documents ───────── */
+const head = `<table class="hd"><tr>
+  <td><div class="brand">L'ATELIER<span>SUCRÉ · SALÉ · À EMPORTER</span></div></td>
+  <td class="hd-r"><b>Facture</b>N° ${F.numero}</td></tr></table>`;
+
+const foot = n => `<div class="foot"><span>Atelier by Exemple - Corbais · Facture ${F.numero} · édité le 01/01/2027</span><span>Page 1 / ${n}</span></div>`;
+
+const parties = `<table class="parties"><tr>
+  <td><div class="lab">Émetteur</div><b>${esc(F.emetteur.nom)}</b><br>${esc(F.emetteur.adresse)}<br>${esc(F.emetteur.cp)}<br>${esc(F.emetteur.tva)}<br>${esc(F.emetteur.tel)}</td>
+  <td><div class="lab">Client</div><b>${esc(F.client.nom)}</b><br>${esc(F.client.adresse)}<br>${esc(F.client.cp)}<br>${esc(F.client.tva)}</td></tr></table>`;
+
+const refs = `<table class="refs"><tr>
+  <td><div class="lab">Date de facture</div><div class="v">${F.date}</div></td>
+  <td><div class="lab">Échéance</div><div class="v">${F.echeance}</div></td>
+  <td><div class="lab">Période</div><div class="v">25/11 → 28/12/2026</div></td>
+  <td><div class="lab">À payer</div><div class="v">${eur(F.brut)}</div></td></tr></table>`;
+
+const totaux = `<table class="tx">
+  <tr><td>Total HT</td><td class="num">${eur(F.net)}</td></tr>
+  <tr><td>TVA ${F.taux} % sur ${eur(F.net)}</td><td class="num">${eur(F.tva)}</td></tr>
+  <tr class="du"><td>Total TTC</td><td class="num">${eur(F.brut)}</td></tr></table>`;
+
+const pay = `<div class="pay"><div class="lab">Paiement</div><table>
+  <tr><td class="k">Échéance</td><td>${F.echeance}</td><td class="k">IBAN</td><td>${F.iban}</td><td class="k">Banque</td><td>${F.banque}</td></tr>
+  <tr><td class="k">Mode</td><td>${F.paiement}</td><td class="k">BIC</td><td>${F.bic}</td><td class="k">Communication</td><td>Facture ${F.numero}</td></tr>
+</table></div>`;
+
+/* P1 — reprise fidèle */
+function p1(){
+  const rows = F.lignes.map(l=>
+    `<tr><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[3].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[4].toFixed(2).replace('.',',')}</td><td class="num">${l[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:18mm">Qté</th>
+      <th class="num" style="width:20mm">PU HT</th><th class="num" style="width:20mm">Remise</th>
+      <th class="num" style="width:22mm">Total HT</th><th class="num" style="width:24mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="cut"></div>${foot(6)}</div>`;
+}
+
+/* P2 — montant dû en tête */
+function p2(){
+  const rows = F.lignes.map(l=>
+    `<tr><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[3].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[4].toFixed(2).replace('.',',')}</td><td class="num">${l[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  const tuiles = `<table class="tu"><tr>
+    <td><div class="lab">À payer</div><div class="v big">${eur(F.brut)}</div><span class="sub">TVA ${F.taux} % comprise · 25/11 → 28/12/2026</span></td>
+    <td><div class="lab">Échéance</div><div class="v">${F.echeance}</div><span class="sub">${F.paiement}</span></td>
+    <td><div class="lab">Compte à créditer</div><div class="v">${F.iban}</div><span class="sub">${F.banque} · ${F.bic} · communication ${F.numero}</span></td></tr></table>`;
+  return `<div class="sheet ap">${head}<div class="body">${tuiles}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:18mm">Qté</th>
+      <th class="num" style="width:20mm">PU HT</th><th class="num" style="width:20mm">Remise</th>
+      <th class="num" style="width:22mm">Total HT</th><th class="num" style="width:24mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="cut"></div>${foot(6)}</div>`;
+}
+
+/* P3 — lignes regroupées */
+function p3(){
+  const rows = F.groupees.map(l=>
+    `<tr><td>${esc(l[0])}${l[2]?`<span class="sub">Promotion · 2 Cookies ! · remise ${l[2].toFixed(2).replace('.',',')} € HT</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[3].toFixed(2).replace('.',',')}</td><td class="num">${l[4].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:20mm">Qté</th>
+      <th class="num" style="width:22mm">Remise</th><th class="num" style="width:24mm">Total HT</th>
+      <th class="num" style="width:26mm">Total TTC</th></tr></thead><tbody>${rows}</tbody></table>
+    ${totaux}
+    <p class="note">19 produits, 17 tickets · détail des tickets en annexe.</p>
+    ${pay}</div>${foot(5)}</div>`;
+}
+
+/* P4 — une ligne par ticket */
+function p4(){
+  const rows = F.tickets.map(t=>
+    `<tr><td>${t[1]} · ${t[2]}</td><td>${t[0]}</td>`+
+    `<td class="num">${t[3]}</td><td class="num">${t[4].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${t[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Date</th><th>Ticket</th><th class="num" style="width:20mm">Lignes</th>
+      <th class="num" style="width:24mm">Total HT</th><th class="num" style="width:26mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${totaux}
+    <p class="note">17 tickets, 35 lignes · détail produit en annexe.</p>
+    ${pay}</div>${foot(5)}</div>`;
+}
+
+const APRES = {1:[p1,'6 pages'],2:[p2,'6 pages'],3:[p3,'5 pages'],4:[p4,'5 pages']};
+
+document.querySelectorAll('.pair').forEach(p=>{
+  const k = p.dataset.pair, [fn,pages] = APRES[k];
+  p.innerHTML =
+    `<div class="col"><div class="cap"><span class="t">Avant</span><span class="m">6 pages · 35 lignes</span></div>${avant()}</div>`+
+    `<div class="col"><div class="cap"><span class="t">Après</span><span class="m">${pages}</span></div>${fn()}</div>`;
+});
+
+/* auto-focus : le lien amène la section sous la barre et lui donne le focus */
+const secs = [...document.querySelectorAll('section')];
+document.querySelectorAll('.nav a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  const s = document.querySelector(a.getAttribute('href'));
+  s.scrollIntoView({behavior:'smooth',block:'start'});
+  s.focus({preventScroll:true});
+  history.replaceState(null,'',a.getAttribute('href'));
+}));
+const io = new IntersectionObserver(es=>es.forEach(en=>{
+  if(!en.isIntersecting) return;
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+en.target.id));
+}),{rootMargin:'-90px 0px -70% 0px'});
+secs.forEach(s=>io.observe(s));
+if(location.hash){const s=document.querySelector(location.hash); if(s){s.scrollIntoView(); s.focus({preventScroll:true});}}
+</script>
+</body>
+</html>
