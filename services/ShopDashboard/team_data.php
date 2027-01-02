@@ -48,8 +48,15 @@ function resObjectifsJours(int $shop, array $days): array
 /** The staff cost over takings, in %: on target, high, too high (the thresholds of the shop dashboard). */
 function personnelPaliers(): array { return ['cible' => 17.0, 'rouge' => 20.0, 'noir' => 22.0, 'source' => 'départ']; }
 
-/** One full-time post is 168 planned hours a month; takings expected and minimum for each. */
-function eqpEtp(): array { return ['heuresMois' => 168.0, 'caCible' => 13000.0, 'caCritique' => 10000.0]; }
+/**
+ * One full-time post is 168 planned hours a month; takings expected and minimum for each.
+ *
+ * `caCible` et `caCritique` se mesurent sur le CA encaissé, TVA comprise : c'est la jauge de Mon équipe > Planning.
+ * `caNetMinimum` est le minimum décidé par la marque sur le CA net, hors TVA : c'est le trait des Chiffres > Mois. Les
+ * deux valent 13 000 EUR, sur deux bases differentes, donc la barre du net est environ 6 % plus dure. C'est voulu : ne
+ * ramenez pas les deux ecrans a une seule valeur.
+ */
+function eqpEtp(): array { return ['heuresMois' => 168.0, 'caCible' => 13000.0, 'caCritique' => 10000.0, 'caNetMinimum' => 13000.0]; }
 
 /** Not kept by TF Buddy, so not in the Panel: the week assistant, tasks on the planning, rotations, copying a week, cuts. */
 function eqpOptions(int $shop): array

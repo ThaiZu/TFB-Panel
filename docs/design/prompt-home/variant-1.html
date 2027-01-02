@@ -1,0 +1,70 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept 01 — Le fil</title><link rel="stylesheet" href="design.css">
+<style>
+.flow{padding-bottom:calc(var(--dockh,190px) + 26px);display:grid;gap:26px;align-content:start}
+.opening{text-align:center;padding:64px 20px 40px}
+.opening h1{font-family:Vank,Arial;font-size:34px;font-weight:400;color:var(--text);line-height:1.25;margin-bottom:10px}
+.opening p{color:var(--muted);font-size:12px;letter-spacing:.4px;text-transform:uppercase}
+.turn{display:grid;gap:0}
+</style></head><body>
+<div class="demo"><span>MAQUETTE DE CONCEPT — DONNÉES FICTIVES</span>
+<nav><a href="index.html">Les quatre concepts</a><a href="variant-1.html">01 Le fil</a><a href="variant-2.html">02 Plein écran</a><a href="variant-3.html">03 Le mur</a><a href="variant-4.html">04 L'atelier</a></nav></div>
+<header class="top"><span class="brand">L'Atelier By</span><span class="shop">Lomme Grand-Place</span><span class="when">Vendredi 1er janvier · 14 h 32</span><span class="me">SV</span></header>
+<div class="strip">
+  <div class="cell"><span class="k">CA du jour</span><span class="v">2 480 €</span><span class="d up">+8 % vs vendredi dernier</span></div>
+  <div class="cell"><span class="k">CA de la semaine</span><span class="v">18 940 €</span><span class="d up">+6 % vs l'an dernier</span></div>
+  <div class="cell"><span class="k">CA du mois</span><span class="v">68 300 €</span><span class="d">82 % de l'objectif</span><span class="bar"><i style="width:82%"></i></span></div>
+  <div class="cell"><span class="k">Place dans le réseau</span><span class="v">4<sup style="font-size:15px">e</sup> / 37</span><span class="d up">+2 places ce mois-ci</span></div>
+  <div class="cell"><span class="k">Il vous reste à faire</span><span class="v">3</span><span class="d warn">dont 1 avant ce soir</span></div>
+</div>
+<main class="flow" data-thread>
+  <div class="opening" data-opening><h1>Posez votre question.</h1><p>La réponse se range au-dessus de la saisie</p></div>
+</main>
+<div class="dock"><div class="inner">
+  <div class="starts">
+    <button type="button" class="start" data-start="Fais-moi les factures du mois"><b>Fais-moi les factures du mois</b><span>Formulaire</span></button>
+    <button type="button" class="start" data-start="Donne-moi les chiffres de la semaine"><b>Donne-moi les chiffres de la semaine</b><span>Graphique</span></button>
+    <button type="button" class="start" data-start="Où est-ce que j'en suis avec les commandes de demain"><b>Où est-ce que j'en suis avec&nbsp;…</b><span>État</span></button>
+  </div>
+  <div class="ask" data-ask>
+    <textarea rows="1" aria-label="Votre question" placeholder="Demandez…"></textarea>
+    <button type="button" class="go">Demander</button>
+  </div>
+  <div class="keys"><span><b>Entrée</b> pour demander</span><span><b>Maj + Entrée</b> pour aller à la ligne</span></div>
+</div></div>
+<script src="design.js"></script>
+<script>
+(function(){
+  var thread=document.querySelector('[data-thread]'), opening=document.querySelector('[data-opening]');
+  function card(q,a,when){
+    return '<div class="turn fall"><div class="said"><b>'+q+'</b><span>'+when+'</span></div>'+
+      '<section class="answer"><header><h2>'+a.title+'</h2><span class="kind">'+a.kind+'</span></header>'+
+      '<div class="body">'+a.html()+'</div><footer>'+a.actions.map(function(t,i){
+        return i===0?'<button type="button" class="go">'+t+'</button>':'<button type="button" class="ghost">'+t+'</button>';}).join('')+'</footer></section></div>';
+  }
+  function add(q){
+    if(opening) { opening.remove(); opening=null; }
+    var hold=document.createElement('div');
+    hold.innerHTML=PH.waiting;
+    thread.appendChild(hold);
+    window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    window.setTimeout(function(){
+      var a=PH.answerFor(q);
+      hold.outerHTML=card(q,a,'à l\u2019instant');
+      PH.wireTotals(document);
+      window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'});
+    },620);
+  }
+  PH.wire(document,add);
+  PH.fitDock();
+  /* le fil tel qu'il se présente en milieu de journée */
+  opening.remove(); opening=null;
+  [['Donne-moi les chiffres de la semaine','ce matin · 8 h 10'],
+   ['Où est-ce que j\u2019en suis avec les commandes de demain','il y a 20 minutes']].forEach(function(x){
+    var a=PH.answerFor(x[0]);
+    thread.insertAdjacentHTML('beforeend',card(x[0],a,x[1]).replace(' fall',''));
+  });
+  PH.wireTotals(document);
+  window.scrollTo(0,document.body.scrollHeight);
+}());
+</script></body></html>

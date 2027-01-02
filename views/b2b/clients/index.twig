@@ -1648,7 +1648,7 @@ function renderOrders(clientId, orders, isError) {
         };
         const statusId   = parseInt(o.id_order_status, 10);
         const statusHtml = statusMap[statusId] ?? `<span class="cl-chip">—</span>`;
-        const date = o.date ? new Date(o.date).toLocaleDateString(window.panelLocale) : '—';
+        const date = o.date ? window.PanelDates.jour(o.date) : '—';
         return `<tr>
             <td>#${o.id ?? '—'}</td>
             <td>${date}</td>
@@ -1882,7 +1882,7 @@ function renderInfoView(client) {
             ? `<span class="cl-info-badge active"><i class="bi bi-check-circle-fill"></i> ${T.info_yes}</span>`
             : `<span class="cl-info-badge inactive"><i class="bi bi-dash-circle"></i> ${T.info_no}</span>` },
         { label: T.info_field_created_at,     value: empty(client.create_timestamp
-            ? new Date(client.create_timestamp).toLocaleDateString(window.panelLocale, { day:'2-digit', month:'2-digit', year:'numeric' })
+            ? window.PanelDates.jour(client.create_timestamp)
             : null) },
     ];
 

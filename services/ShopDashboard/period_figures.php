@@ -131,6 +131,24 @@ function trafficFigures(?array $p): array
 }
 
 /**
+ * Le CA net et les ETP de chaque mois : le CA hors TVA du rapport mensuel, et les heures du personnel ramenées à
+ * 168 h pour un ETP. TF Buddy ne rend pas encore les heures, donc `etp` reste null et la mesure reste muette ; on ne
+ * déduit pas des heures d'un coût. Le mois que le rapport ne rend pas n'a pas de ligne du tout.
+ */
+function ep_mois_caNet(int $shop, array $months): array
+{
+    $months = array_values(array_unique(array_filter($months, static fn ($m) => (bool) preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $m))));
+    if ($months === []) { return []; }
+    $heuresEtp = eqpEtp()['heuresMois'] ?: 168.0;
+    $out = [];
+    foreach (readReportMonths($shop, $months) as $month => $m) {
+        $heures = $m['heures'] ?? null;
+        $out[$month] = ['caNet' => round($m['ca'] - $m['tva'], 2), 'etp' => $heures !== null && $heures > 0 ? round($heures / $heuresEtp, 3) : null];
+    }
+    return $out;
+}
+
+/**
  * GET /ventes/semaines: the last weeks (13), the last months (`vue=mois`, 13) or the year (`vue=annee`), each against the
  * same period a year earlier: a week 364 days before, a month with the same number of days.
  */
@@ -156,15 +174,24 @@ function ep_ventes_semaines(int $shop): array
     }
     $R = $view === 'annee' ? yearKpis($shop, $periods) : periodSales($shop, $periods);
     if ($periods !== [] && $R === []) { return notRead('les ventes de ces périodes'); }
+    $net = [];
+    if ($view === 'mois') {
+        $asked = [];
+        foreach ($rows as $w) { $asked[] = substr($w['du'], 0, 7); $asked[] = substr($w['n1Du'], 0, 7); }
+        $net = ep_mois_caNet($shop, $asked);
+    }
     $out = [];
     foreach ($rows as $i => $w) {
         $before = $R['b' . $i] ?? null;
         if ($before !== null && $before['ca'] <= 0) { $before = null; }
         $n1Du = $w['n1Du']; unset($w['n1Du']);
-        $out[] = $w + trafficFigures($R['a' . $i] ?? null) + ['n1' => ['du' => $n1Du] + trafficFigures($before)];
+        $out[] = $w + trafficFigures($R['a' . $i] ?? null) + ($net[substr($w['du'], 0, 7)] ?? [])
+            + ['n1' => ['du' => $n1Du] + trafficFigures($before) + ($net[substr($n1Du, 0, 7)] ?? [])];
     }
-    return ['shop' => (string) $shop, 'vue' => $view, 'semaines' => $out, 'source' => 'TF Buddy',
+    $answer = ['shop' => (string) $shop, 'vue' => $view, 'semaines' => $out, 'source' => 'TF Buddy',
         'n1Motif' => array_filter($out, static fn ($w) => $w['n1']['ca'] !== null) === [] ? 'TF Buddy ne rend aucune vente un an plus tôt' : null];
+    if ($view === 'mois') { $answer['etpMinimum'] = eqpEtp()['caNetMinimum']; }
+    return $answer;
 }
 
 /** « nov. 2026 ». */

@@ -1,0 +1,87 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept 02 — Plein écran</title><link rel="stylesheet" href="design.css">
+<style>
+:root{--w:1560px}
+.flow{max-width:1560px;min-height:calc(100vh - 210px);padding-bottom:calc(var(--dockh,190px) + 26px);display:grid;grid-template-rows:auto minmax(0,1fr);gap:18px;align-content:start}
+.recent{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.recent[hidden]{display:none}
+.recent button{background:transparent;border:1px solid var(--line-2);border-radius:var(--rc);padding:10px 13px;text-align:left;
+  font-size:12px;color:var(--muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.recent button:hover{border-color:var(--accent);color:var(--accent)}
+.recent button[aria-current=true]{border-color:var(--text-2);color:var(--text)}
+.hero{display:grid;place-content:center;text-align:center;gap:12px;padding:60px 20px}
+.hero h1{font-family:Vank,Arial;font-size:44px;font-weight:400;color:var(--text);line-height:1.18}
+.hero p{color:var(--muted);font-size:12px;letter-spacing:1.4px;text-transform:uppercase}
+.sheet{display:grid;grid-template-rows:auto minmax(0,1fr);gap:16px;align-content:start}
+.sheet .line{display:flex;align-items:baseline;gap:16px;border-bottom:1px solid var(--line-2);padding-bottom:14px}
+.sheet .line h1{font-family:Vank,Arial;font-size:30px;font-weight:400;color:var(--text);line-height:1.2;min-width:0}
+.sheet .line .kind{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.sheet .line .ghost{margin-left:auto;flex:0 0 auto}
+.sheet .answer{border:0;background:transparent}
+.sheet .answer .body{padding:0}
+.sheet .answer footer{border-top:1px solid var(--line-2);background:transparent;padding:18px 0 0;margin-top:22px}
+@media(max-width:980px){.recent{grid-template-columns:repeat(2,minmax(0,1fr))}.hero h1{font-size:28px}.sheet .line h1{font-size:22px}}
+</style></head><body>
+<div class="demo"><span>MAQUETTE DE CONCEPT — DONNÉES FICTIVES</span>
+<nav><a href="index.html">Les quatre concepts</a><a href="variant-1.html">01 Le fil</a><a href="variant-2.html">02 Plein écran</a><a href="variant-3.html">03 Le mur</a><a href="variant-4.html">04 L'atelier</a></nav></div>
+<header class="top"><span class="brand">L'Atelier By</span><span class="shop">Lomme Grand-Place</span><span class="when">Vendredi 1er janvier · 14 h 32</span><span class="me">SV</span></header>
+<div class="strip">
+  <div class="cell"><span class="k">CA du jour</span><span class="v">2 480 €</span><span class="d up">+8 % vs vendredi dernier</span></div>
+  <div class="cell"><span class="k">CA de la semaine</span><span class="v">18 940 €</span><span class="d up">+6 % vs l'an dernier</span></div>
+  <div class="cell"><span class="k">CA du mois</span><span class="v">68 300 €</span><span class="d">82 % de l'objectif</span><span class="bar"><i style="width:82%"></i></span></div>
+  <div class="cell"><span class="k">Place dans le réseau</span><span class="v">4<sup style="font-size:15px">e</sup> / 37</span><span class="d up">+2 places ce mois-ci</span></div>
+  <div class="cell"><span class="k">Il vous reste à faire</span><span class="v">3</span><span class="d warn">dont 1 avant ce soir</span></div>
+</div>
+<main class="flow">
+  <div class="recent" data-recent hidden></div>
+  <div data-stage>
+    <div class="hero"><h1>Que voulez-vous voir&nbsp;?</h1><p>La réponse occupe tout l'écran</p></div>
+  </div>
+</main>
+<div class="dock"><div class="inner">
+  <div class="starts">
+    <button type="button" class="start" data-start="Fais-moi les factures du mois"><b>Fais-moi les factures du mois</b><span>Formulaire</span></button>
+    <button type="button" class="start" data-start="Donne-moi les chiffres de la semaine"><b>Donne-moi les chiffres de la semaine</b><span>Graphique</span></button>
+    <button type="button" class="start" data-start="Où est-ce que j'en suis avec les commandes de demain"><b>Où est-ce que j'en suis avec&nbsp;…</b><span>État</span></button>
+  </div>
+  <div class="ask" data-ask>
+    <textarea rows="1" aria-label="Votre question" placeholder="Demandez…"></textarea>
+    <button type="button" class="go">Demander</button>
+  </div>
+  <div class="keys"><span><b>Entrée</b> pour demander</span><span><b>Maj + Entrée</b> pour aller à la ligne</span></div>
+</div></div>
+<script src="design.js"></script>
+<script>
+(function(){
+  var stage=document.querySelector('[data-stage]'), recent=document.querySelector('[data-recent]'), seen=[], current='';
+  function paint(){
+    recent.hidden=seen.length<2;
+    recent.innerHTML=seen.slice(0,4).map(function(t){
+      return '<button type="button" data-again="'+t.replace(/"/g,'&quot;')+'" aria-current="'+(t===current?'true':'false')+'">'+t+'</button>';}).join('');
+    recent.querySelectorAll('[data-again]').forEach(function(b){
+      b.addEventListener('click',function(){show(b.getAttribute('data-again'));});
+    });
+  }
+  function show(q){
+    current=q;
+    if(seen.indexOf(q)<0) seen.unshift(q);
+    paint();
+    stage.innerHTML='<div style="padding:60px 0 0">'+PH.waiting+'</div>';
+    window.setTimeout(function(){
+      var a=PH.answerFor(q);
+      stage.innerHTML='<div class="sheet fall"><div class="line"><h1>'+q+'</h1><span class="kind">'+a.kind+'</span>'+
+        '<button type="button" class="ghost" data-home>Effacer</button></div>'+
+        '<section class="answer"><div class="body">'+a.html()+'</div><footer>'+a.actions.map(function(t,i){
+          return i===0?'<button type="button" class="go">'+t+'</button>':'<button type="button" class="ghost">'+t+'</button>';}).join('')+'</footer></section></div>';
+      PH.wireTotals(document);
+      stage.querySelector('[data-home]').addEventListener('click',function(){
+        current=''; paint();
+        stage.innerHTML='<div class="hero fall"><h1>Que voulez-vous voir&nbsp;?</h1><p>La réponse occupe tout l\u2019écran</p></div>';
+      });
+      window.scrollTo({top:0,behavior:'smooth'});
+    },620);
+  }
+  PH.wire(document,show);
+  PH.fitDock();
+}());
+</script></body></html>

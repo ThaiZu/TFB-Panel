@@ -2,6 +2,7 @@
 <html lang="{{ lang_code|default('en') }}">
 <head>
     <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
+    <script src="{{ root }}/assets/js/panel-dates.js?v=20270102-1"></script>
     {% include 'page_components/shop_context_head.twig' %}
     {% include 'page_components/browser_telemetry.twig' %}
     <meta charset="UTF-8">
@@ -277,6 +278,7 @@
         @keyframes pjax-shimmer { 0% { background-position:200% 0; } 100% { background-position:-200% 0; } }
         </style>
 
+    <link rel="stylesheet" href="{{ root }}/assets/css/panel-dates.css?v=20270102-1">
     {% block head %}{% endblock %}
 </head>
 <body>

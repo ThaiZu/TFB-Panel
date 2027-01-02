@@ -89,7 +89,7 @@
             {% if displayUntil %}
                 <p class="billing-valid-until">
                     {% if licenseStatus == 'trialing' %}{{ translations.trial_until }}{% else %}{{ translations.valid_until }}{% endif %}
-                    <strong>{{ displayUntil|date('d.m.Y') }}</strong>
+                    <strong>{{ displayUntil|date('d/m/Y') }}</strong>
                 </p>
             {% endif %}
 
@@ -138,7 +138,7 @@
                 {% for inv in invoiceList %}
                 <tr>
                     <td>{{ inv.stripe_invoice_id ? inv.stripe_invoice_id|slice(-8)|upper : '—' }}</td>
-                    <td>{{ inv.created_at ? inv.created_at|date('d.m.Y') : '—' }}</td>
+                    <td>{{ inv.created_at ? inv.created_at|date('d/m/Y') : '—' }}</td>
                     <td>{{ inv.amount_due is defined ? inv.amount_due|number_format(2, ',', ' ') ~ ' ' ~ (inv.currency ?? 'PLN')|upper : '—' }}</td>
                     <td>{{ inv.status ?? '—' }}</td>
                     <td>

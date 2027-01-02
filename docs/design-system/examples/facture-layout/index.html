@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Facture — 4 propositions de mise en page</title>
+<link rel="stylesheet" href="sheet.css">
+</head>
+<body>
+<div class="wrap">
+
+  <div class="top">
+    <h1>Facture — 4 propositions de mise en page</h1>
+    <div class="src">Facture 270002 · SRL Exemple · 292,20 € · 17 tickets</div>
+  </div>
+
+  <nav class="nav">
+    <a href="#p1"><span class="n">Proposition 1</span>Feuille du Panel</a>
+    <a href="#p2"><span class="n">Proposition 2</span>Le montant dû en tête</a>
+    <a href="#p3"><span class="n">Proposition 3</span>Lignes regroupées</a>
+    <a href="#p4"><span class="n">Proposition 4</span>Une ligne par ticket</a>
+  </nav>
+
+  <section id="p1" tabindex="-1">
+    <h2>1 · Feuille du Panel</h2>
+    <p class="lede">Même contenu, même ordre, posé sur la feuille que le Panel utilise déjà pour ses documents :
+      Gotham, filet rubis sous l'en-tête, libellés en petites capitales, totaux à droite. Les colonnes TVA et « # » partent,
+      le taux est écrit une fois dans les totaux.</p>
+    <div class="pair" data-pair="1"></div>
+  </section>
+
+  <section id="p2" tabindex="-1">
+    <h2>2 · Le montant dû en tête</h2>
+    <p class="lede">La même feuille, mais ce qu'on cherche d'abord est en haut : le montant, la date limite et le compte à créditer,
+      sur trois vignettes de même largeur. Le pavé de paiement en bas de page disparaît.</p>
+    <div class="pair" data-pair="2"></div>
+  </section>
+
+  <section id="p3" tabindex="-1">
+    <h2>3 · Lignes regroupées</h2>
+    <p class="lede">Les produits identiques sont réunis : 35 lignes deviennent 19, les 7 Salade Tagliata tiennent sur une ligne.
+      Le détail ticket par ticket reste en annexe, comme aujourd'hui.</p>
+    <div class="pair" data-pair="3"></div>
+  </section>
+
+  <section id="p4" tabindex="-1">
+    <h2>4 · Une ligne par ticket</h2>
+    <p class="lede">La facture reprend les 17 tickets du mois, un par ligne, avec leur date et leur total.
+      Le client retrouve ses passages en caisse ; le détail produit reste en annexe.</p>
+    <div class="pair" data-pair="4"></div>
+  </section>
+
+</div>
+
+<script src="data.js"></script>
+<script src="sheet.js"></script>
+<script>
+/* P1 — reprise fidèle */
+function p1(){
+  const rows = F.lignes.map(l=>
+    `<tr><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[3].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[4].toFixed(2).replace('.',',')}</td><td class="num">${l[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:18mm">Qté</th>
+      <th class="num" style="width:20mm">PU HT</th><th class="num" style="width:20mm">Remise</th>
+      <th class="num" style="width:22mm">Total HT</th><th class="num" style="width:24mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="cut"></div>${foot(6)}</div>`;
+}
+
+/* P2 — montant dû en tête */
+function p2(){
+  const rows = F.lignes.map(l=>
+    `<tr><td>${esc(l[0])}${l[6]?`<span class="sub">${esc(l[6])}</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[3].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[4].toFixed(2).replace('.',',')}</td><td class="num">${l[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  const tuiles = `<table class="tu"><tr>
+    <td><div class="lab">À payer</div><div class="v big">${eur(F.brut)}</div><span class="sub">TVA ${F.taux} % comprise · 25/11 → 28/12/2026</span></td>
+    <td><div class="lab">Échéance</div><div class="v">${F.echeance}</div><span class="sub">${F.paiement}</span></td>
+    <td><div class="lab">Compte à créditer</div><div class="v">${F.iban}</div><span class="sub">${F.banque} · ${F.bic} · communication ${F.numero}</span></td></tr></table>`;
+  return `<div class="sheet ap">${head}<div class="body">${tuiles}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:18mm">Qté</th>
+      <th class="num" style="width:20mm">PU HT</th><th class="num" style="width:20mm">Remise</th>
+      <th class="num" style="width:22mm">Total HT</th><th class="num" style="width:24mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table></div>
+    <div class="cut"></div>${foot(6)}</div>`;
+}
+
+/* P3 — lignes regroupées */
+function p3(){
+  const rows = F.groupees.map(l=>
+    `<tr><td>${esc(l[0])}${l[2]?`<span class="sub">Promotion · 2 Cookies ! · remise ${l[2].toFixed(2).replace('.',',')} € HT</span>`:''}</td>`+
+    `<td class="num">${esc(l[1])}</td><td class="num">${l[2]?l[2].toFixed(2).replace('.',','):'—'}</td>`+
+    `<td class="num">${l[3].toFixed(2).replace('.',',')}</td><td class="num">${l[4].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Produit</th><th class="num" style="width:20mm">Qté</th>
+      <th class="num" style="width:22mm">Remise</th><th class="num" style="width:24mm">Total HT</th>
+      <th class="num" style="width:26mm">Total TTC</th></tr></thead><tbody>${rows}</tbody></table>
+    ${totaux}
+    <p class="note">19 produits, 17 tickets · détail des tickets en annexe.</p>
+    ${pay}</div>${foot(5)}</div>`;
+}
+
+/* P4 — une ligne par ticket */
+function p4(){
+  const rows = F.tickets.map(t=>
+    `<tr><td>${t[1]} · ${t[2]}</td><td>${t[0]}</td>`+
+    `<td class="num">${t[3]}</td><td class="num">${t[4].toFixed(2).replace('.',',')}</td>`+
+    `<td class="num">${t[5].toFixed(2).replace('.',',')}</td></tr>`).join('');
+  return `<div class="sheet ap">${head}<div class="body">${refs}${parties}
+    <table class="t"><thead><tr><th>Date</th><th>Ticket</th><th class="num" style="width:20mm">Lignes</th>
+      <th class="num" style="width:24mm">Total HT</th><th class="num" style="width:26mm">Total TTC</th></tr></thead>
+      <tbody>${rows}</tbody></table>
+    ${totaux}
+    <p class="note">17 tickets, 35 lignes · détail produit en annexe.</p>
+    ${pay}</div>${foot(5)}</div>`;
+}
+
+const APRES = {1:[p1,'6 pages'],2:[p2,'6 pages'],3:[p3,'5 pages'],4:[p4,'5 pages']};
+
+document.querySelectorAll('.pair').forEach(p=>{
+  const k = p.dataset.pair, [fn,pages] = APRES[k];
+  p.innerHTML =
+    `<div class="col"><div class="cap"><span class="t">Avant</span><span class="m">6 pages · 35 lignes</span></div>${avant()}</div>`+
+    `<div class="col"><div class="cap"><span class="t">Après</span><span class="m">${pages}</span></div>${fn()}</div>`;
+});
+
+autofocus();
+</script>
+</body>
+</html>

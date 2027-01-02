@@ -514,7 +514,7 @@ function getNextValidDeliveryDate(){
 // TODO: localize day names
 var DAY_NAMES_PL=Object.fromEntries('{{ translations.weekdays_short_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
 var DAY_NAMES_FULL_PL=Object.fromEntries('{{ translations.weekdays_long_csv|e("js") }}'.split(',').map(function(v,i){return [i+1,v];}));
-function formatDatePL(dateStr){var p=dateStr.split('-');return p[2]+'.'+p[1]+'.'+p[0];}
+function formatDatePL(dateStr){return window.PanelDates.jour(dateStr);}   /* le modèle belge : jj/mm/aaaa */
 function getDelivDateError(dateStr){
     if(!meetsLeadTime(dateStr)){
         var leadH=getLeadTimeHours(),minStr=calcMinDeliveryDateStr();
@@ -534,10 +534,11 @@ function buildFpConfig(inputId){
     var cfg={
         locale:{firstDayOfWeek:1},
         dateFormat:'Y-m-d',
+        altInput:true,altFormat:'d/m/Y',altInputClass:'form-control',
         disableMobile:true,
         minDate:'today',
         onChange:function(sel,dateStr){
-            var inp=document.getElementById(inputId);
+            var inp=champDeliv(inputId);
             if(inp) inp.classList.remove('is-invalid');
             hideStepErr(2);
         }
@@ -577,6 +578,8 @@ function initDeliveryDateInputs(){
         if(hint&&nextValid) hint.textContent=TRANS.nearest_delivery+' '+formatDatePL(nextValid);
     });
 }
+/** Le champ que l'utilisateur voit : flatpickr met le sien (jj/mm/aaaa) devant celui de la valeur. */
+function champDeliv(id){var i=document.getElementById(id);return (i&&i._flatpickr&&i._flatpickr.altInput)||i;}
 function goStep2(){
     var hasOrder=Object.values(ORDER).some(function(o){return o&&o.qty>0;});
     if(!hasOrder){
@@ -590,30 +593,30 @@ function goStep3(){
     var d1=document.getElementById('delivDate1').value;
     if(!d1){
         showStepErr(2,TRANS.select_delivery_date_1);
-        document.getElementById('delivDate1').classList.add('is-invalid');
-        document.getElementById('delivDate1').focus();
+        champDeliv('delivDate1').classList.add('is-invalid');
+        champDeliv('delivDate1').focus();
         return;
     }
     var err1=getDelivDateError(d1);
-    if(err1){showStepErr(2,TRANS.delivery_1+': '+err1);document.getElementById('delivDate1').classList.add('is-invalid');return;}
+    if(err1){showStepErr(2,TRANS.delivery_1+': '+err1);champDeliv('delivDate1').classList.add('is-invalid');return;}
     if(delivMode===2){
         var d2=document.getElementById('delivDate2').value;
         if(!d2){
             showStepErr(2,TRANS.select_delivery_date_2_or_single);
-            document.getElementById('delivDate2').classList.add('is-invalid');
-            document.getElementById('delivDate2').focus();
+            champDeliv('delivDate2').classList.add('is-invalid');
+            champDeliv('delivDate2').focus();
             return;
         }
         var err2=getDelivDateError(d2);
-        if(err2){showStepErr(2,TRANS.delivery_2+': '+err2);document.getElementById('delivDate2').classList.add('is-invalid');return;}
+        if(err2){showStepErr(2,TRANS.delivery_2+': '+err2);champDeliv('delivDate2').classList.add('is-invalid');return;}
         if(d2<=d1){
             showStepErr(2,TRANS.delivery_date_2_must_be_later);
-            document.getElementById('delivDate2').classList.add('is-invalid');
+            champDeliv('delivDate2').classList.add('is-invalid');
             return;
         }
     }
-    document.getElementById('delivDate1').classList.remove('is-invalid');
-    var d2el=document.getElementById('delivDate2');
+    champDeliv('delivDate1').classList.remove('is-invalid');
+    var d2el=champDeliv('delivDate2');
     if(d2el)d2el.classList.remove('is-invalid');
     hideStepErr(2);
     wzNav(3);

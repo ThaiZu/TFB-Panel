@@ -3,6 +3,7 @@
 <head>
     {# The shop dashboard on a phone: no menu of the Panel around it, the screens bring their own header and tabs (phone.js). #}
     <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
+    <script src="{{ root }}/assets/js/panel-dates.js?v=20270102-1"></script>
     {% include 'page_components/shop_context_head.twig' %}
     {% include 'page_components/browser_telemetry.twig' %}
     <meta charset="UTF-8">
@@ -20,6 +21,7 @@
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/tokens.css?v={{ shellAssetVersions.tokens }}">
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/ui.css?v={{ shellAssetVersions.ui }}">
     <style>body{margin:0;background:var(--fb-bg)}#employee-phone-alert{margin:max(10px,env(safe-area-inset-top,0px)) 14px 0;font-size:12px}</style>{% endblock %}
+    <link rel="stylesheet" href="{{ root }}/assets/css/panel-dates.css?v=20270102-1">
 </head>
 <body>
 <main class="fb-ui">

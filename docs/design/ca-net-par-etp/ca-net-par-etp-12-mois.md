@@ -117,4 +117,8 @@ Un magasin, un mois clos. On additionne les services de `/schedule` sur les tren
 
 ## Côté Panel
 
-La maquette est faite. Le reste est prêt à lire ces trois champs dès qu'ils arrivent. Tant qu'ils ne sont pas là, la mesure reste invisible : on ne déduit pas des heures d'un coût.
+C'est écrit et en place. Le Panel lit déjà `employee_hours` dans `monthly-summary`, en tire l'ETP et rend `caNet`, `etp` et `etpMinimum` sur chaque mois de `/ventes/semaines?vue=mois`. Tant que le champ n'arrive pas, `etp` vaut `null` et la mesure ne paraît pas du tout : la carte garde ses trois mesures d'aujourd'hui. Le jour où vous livrez les heures, la quatrième s'allume toute seule, sans rien à déployer chez nous.
+
+On ne déduit pas des heures d'un coût, et un mois sans heures lues ne trace pas de point plutôt que d'en inventer un.
+
+Fichiers : `services/ShopDashboard/period_figures.php` (`ep_mois_caNet`), `services/ShopDashboard/reports.php` (`rptMoisVentes`), `services/ShopDashboard/team_data.php` (`eqpEtp`, le minimum décidé) et `public/assets/js/shop-dashboard/figures.js` (`rendSemaines`). Le test `tests/browser/figures-ca-net-etp.cjs` tient les deux états.

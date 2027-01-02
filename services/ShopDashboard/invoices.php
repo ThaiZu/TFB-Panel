@@ -28,6 +28,9 @@ const FAC_DELAI = 14;
 
 const FAC_DELAI_MAX = 120;
 
+/** Les bons de commande réunis sur une facture (`po_hash`) : la taille du champ dans TF Buddy. */
+const FAC_PO_MAX = 128;
+
 /** Le délai d'un envoi par Peppol (UBL, PDF, point d'accès) : 120 s (le panel n'en met pas ; 60 s coupaient un envoi lent). */
 const FAC_DELAI_PEPPOL = 120;
 
@@ -373,14 +376,22 @@ function facDatePropose(array $tickets, string $aujourdhui): string
 }
 
 /**
- * Le bon de commande commun d'un paiement différé : [po | null, erreur | null]. Les tickets choisis portent tous le même
- * bon, ou aucun (comme le panel, qui grise les autres).
+ * Les bons de commande d'un paiement différé : [po | null, erreur | null]. Une facture peut couvrir plusieurs bons ; ils
+ * partent alors ensemble dans `po_hash`, séparés par une virgule, et c'est ce que la facture et Peppol portent.
+ * Null quand aucun ticket choisi n'a de bon.
  */
 function facPo(array $tickets): array
 {
-    $P = array_values(array_unique(array_map(static fn ($t) => (string) ($t['po'] ?? ''), $tickets)));
-    if (count($P) > 1) { return [null, 'les tickets choisis portent des bons de commande différents : un bon par facture']; }
-    return [$P === [] || $P[0] === '' ? null : $P[0], null];
+    $P = [];
+    foreach ($tickets as $t) {
+        $po = trim((string) ($t['po'] ?? ''));
+        if ($po !== '' && !in_array($po, $P, true)) { $P[] = $po; }
+    }
+    if ($P === []) { return [null, null]; }
+    $po = implode(', ', $P);
+    // Le champ de TF Buddy ne va pas au-delà (un bon de commande y tient en 128 caractères).
+    if (mb_strlen($po) > FAC_PO_MAX) { return [null, 'trop de bons de commande pour une seule facture (' . count($P) . ') : faites-en plusieurs']; }
+    return [$po, null];
 }
 
 /** Les lignes d'une facture, pour une note de crédit (`/invoices/{id}?target=credit_note`). */

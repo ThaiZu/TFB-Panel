@@ -49,3 +49,4 @@ node_modules/
 
 # Key of the shop mailbox, made on each server by scripts/mailbox-key.sh
 /config/mailbox-key.php
+/config/version.json
