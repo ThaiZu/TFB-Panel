@@ -21,3 +21,7 @@ W [okresach dostępności](../../../views/product/availability_period/overview.t
 ## Odpowiedź na operację i walidacja formularza
 
 [Raport marży](../../../views/report/sale/margin.twig) waliduje zakres dat, blokuje oba przyciski na czas eksportu i ustawia komunikat obok nich. [Kreator kampanii](../../../views/franchise_campaign/form.twig) i [jego skrypt](../../../public/assets/js/campaign-wizard.js) pokazują walidację kroków, fokus i zapis sekcji. [Globalne alerty](../../../views/page_components/alerts.twig) pokazują mapowanie wiadomości renderowanych przez Twig.
+
+## Propozycja układu faktury
+
+[Maquettes faktury](facture-layout/index.html) zestawiają cztery układy dokumentu B2B obok stanu obecnego, a [dokument kompletny](facture-layout/complete.html) pokazuje wybrany wariant — jeden wiersz na paragon na stronie pierwszej, szczegóły paragonów w załączniku. Arkusz odtwarza [arkusz dokumentów Panelu](../../../services/ShopDashboard/documents.php) i jego tokeny `DOC_*`; wiersz grupy w załączniku odpowiada gałęzi `groupe` funkcji `dmTable`. Strony i kwoty wynikają z rzeczywistej faktury, natomiast strony umowy, numery VAT, dane bankowe i numery paragonów są fikcyjne. To propozycja przed akceptacją — nie opisuje wdrożonego widoku.
