@@ -55,40 +55,44 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(groupes, [['Bon de commande 14125 2 tickets', '231,40 €'], ['Sans bon de commande', ''],
                 ['Bon de commande 14329', ''], ['Bon de commande 14615', ''],
                 ['Bon de commande 14621', ''], ['Demande du webshop facturée seule', '']], name + ' : un groupe par bon ; le nombre et le total quand il en porte plusieurs');
-            check(await page.$('thead input[data-champ="tous"]') === null, name + ' : pas de « tout cocher » quand une facture ne porte qu’un bon');
+            check(await page.$('thead input[data-champ="tous"]') !== null, name + ' : le « tout cocher » de l’en-tête est là');
 
-            // À la lecture, le premier bon est déjà pris en entier.
-            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1', '6'], name + ' : les deux tickets du premier bon sont cochés');
-            equal(await page.$$eval('tbody input[data-champ="bon"]', L => L.map(i => i.checked)), [true, false, false, false, false, false], name + ' : la tête du bon suit ses tickets');
-            check(/231,40/.test(await page.$eval('.cai-fin', e => e.innerText)), name + ' : le total compte les deux tickets');
+            // À la lecture, tous les tickets sont pris, quels que soient leurs bons ; seule la demande du webshop reste de côté.
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1', '6', '2', '3', '4', '5'], name + ' : tous les tickets sont cochés au départ');
+            equal(await page.$$eval('tbody input[data-champ="bon"]', L => L.map(i => i.checked)), [true, true, true, true, true, false], name + ' : chaque tête de bon suit ses tickets');
+            check(/Bons de commande 14125, 14329, 14615, 14621 : ils figurent sur la facture/.test(await page.$eval('.fac-form', e => e.innerText)), name + ' : la facture annonce tous ses bons');
+            check(/6 tickets · 874,10 €/.test(await page.$eval('.cai-fin', e => e.innerText)), name + ' : le total couvre les quatre bons et les tickets sans bon');
 
-            // Un autre bon se prend d'un seul clic : il remplace le précédent.
+            // Une tête de bon ne touche qu'à ses tickets : les autres bons restent pris.
+            await page.click('tr.fac-grp input[data-k="0"]');
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['2', '3', '4', '5'], name + ' : lâcher un bon laisse les autres');
+            await page.click('tr.fac-grp input[data-k="0"]');
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1', '6', '2', '3', '4', '5'], name + ' : reprendre le bon ajoute ses deux tickets');
+
+            // Deux bons seuls : c'est une facture valable.
+            await page.click('thead input[data-champ="tous"]');
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), [], name + ' : le « tout cocher » lâche tout');
+            await page.click('tr.fac-grp input[data-k="0"]');
             await page.click('tr.fac-grp input[data-k="2"]');
-            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['3'], name + ' : le bon 14329 remplace le bon 14125');
-            equal(await page.$$eval('tbody input[data-champ="coche"]', L => L.map(i => i.disabled)), [true, true, true, false, true, true, true], name + ' : seuls les tickets du bon pris restent cochables');
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1', '6', '3'], name + ' : deux bons se prennent ensemble');
+            check(/Bons de commande 14125, 14329 : ils figurent sur la facture/.test(await page.$eval('.fac-form', e => e.innerText)), name + ' : les deux bons sont annoncés');
             check(await page.$eval('[data-act="etablir"]', b => !b.disabled), name + ' : la facture peut être établie');
 
-            // Les tickets sans bon forment leur propre groupe.
-            await page.click('tr.fac-grp input[data-k="1"]');
-            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['2'], name + ' : les tickets sans bon se prennent ensemble');
+            // Un ticket se décoche encore seul, et la tête de son bon le suit.
+            await page.click('tbody input[data-champ="coche"][data-id="6"]');
+            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1', '3'], name + ' : le ticket se décoche seul');
+            check(await page.$eval('tbody input[data-k="0"]', i => !i.checked), name + ' : la tête du bon n’est plus cochée');
 
-            // Décocher la tête d'un bon vide la sélection.
-            await page.click('tr.fac-grp input[data-k="1"]');
-            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), [], name + ' : le bon se lâche d’un coup');
-            equal(await page.$$eval('tbody input[data-champ="coche"]', L => L.map(i => i.disabled)), [false, false, false, false, false, false, false], name + ' : tous les tickets redeviennent cochables');
-
-            // Une demande du webshop se facture seule : son groupe ne porte qu'elle.
+            // Une demande du webshop se facture seule : elle attend que le reste soit lâché.
+            check(await page.$eval('tbody input[data-k="5"]', i => i.disabled), name + ' : la demande du webshop attend son tour');
+            await page.click('thead input[data-champ="tous"]');
+            await page.click('thead input[data-champ="tous"]');
             await page.click('tr.fac-grp input[data-k="5"]');
             equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['7'], name + ' : la demande du webshop se prend seule');
             equal(await page.$$eval('tbody input[data-champ="coche"]', L => L.map(i => i.disabled)), [true, true, true, true, true, true, false], name + ' : rien ne s’ajoute à une demande du webshop');
+            equal(await page.$$eval('tbody input[data-champ="bon"]', L => L.map(i => i.disabled)), [true, true, true, true, true, false], name + ' : les têtes de bon attendent elles aussi');
             await page.click('tr.fac-grp input[data-k="5"]');
             check(await page.$eval('[data-act="etablir"]', b => b.disabled), name + ' : sans ticket, pas de facture');
-
-            // Un ticket se décoche encore seul, et la tête de son bon le suit.
-            await page.click('tr.fac-grp input[data-k="0"]');
-            await page.click('tbody input[data-champ="coche"][data-id="6"]');
-            equal(await page.$$eval('tbody input[data-champ="coche"]:checked', L => L.map(i => i.dataset.id)), ['1'], name + ' : le ticket se décoche seul');
-            check(await page.$eval('tbody input[data-k="0"]', i => !i.checked), name + ' : la tête du bon n’est plus cochée');
 
             await page.click('button[data-act="onglet"][data-v="afacturer"]');
             await page.click('tr.fac-cl');
