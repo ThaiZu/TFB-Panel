@@ -13,7 +13,7 @@ de la page, sous la frise des sept jours.
 | Où | Dashboard magasin › Opérationnel, premier bloc, sous la frise des jours |
 | Mesures | Chiffre d'affaires, Panier moyen, Trafic client — trois (Sam, 31/12/2026 : « ne garder que … ») |
 | Lecture | `GET /dashboard/rapports/reseau?mois=AAAA-MM` — celle de Rapports › Réseau, aucune route nouvelle |
-| Au téléphone | la même lecture, en carte : les trois jauges l'une sous l'autre, sous le duel du jour |
+| Au téléphone | la même lecture, en carte : les trois jauges l'une sous l'autre, **sous le duel du jour** (Sam, 02/01/2027 : « laisser sous le duel ») — la comparaison est au mois, elle ne passe pas devant les chiffres du jour |
 | Un clic | mène à Rapports › Réseau, au mois regardé |
 
 Chaque tuile tient en trois lignes (Sam, 31/12/2026 : « tout sur une ligne ») : le **nom et le rang**, la **jauge**,
