@@ -1,0 +1,56 @@
+{
+ "ok": true,
+ "mois": "2026-12",
+ "insuffisant": false,
+ "magasins": 4,
+ "mesures": [
+  {
+   "cle": "revenue",
+   "nom": "Chiffre d’affaires",
+   "unite": "amount",
+   "dec": 0,
+   "bas": false,
+   "moi": 78083.3,
+   "moyenne": 99924.03,
+   "leader": 176834.04,
+   "rang": 2,
+   "sur": 4,
+   "ecart": -21840.73,
+   "ecartPct": -21.9,
+   "ecartNul": false,
+   "moinsBien": true
+  },
+  {
+   "cle": "avg_ticket",
+   "nom": "Panier moyen",
+   "unite": "amount",
+   "dec": 0,
+   "bas": false,
+   "moi": 16.34,
+   "moyenne": 15.77,
+   "leader": 19.0,
+   "rang": 2,
+   "sur": 4,
+   "ecart": 0.57,
+   "ecartPct": 3.6,
+   "ecartNul": false,
+   "moinsBien": false
+  },
+  {
+   "cle": "transactions_count",
+   "nom": "Tickets",
+   "unite": "count",
+   "dec": 0,
+   "bas": false,
+   "moi": 4779,
+   "moyenne": 6129.75,
+   "leader": 9305,
+   "rang": 4,
+   "sur": 4,
+   "ecart": -1350.75,
+   "ecartPct": -22.0,
+   "ecartNul": false,
+   "moinsBien": true
+  }
+ ]
+}
