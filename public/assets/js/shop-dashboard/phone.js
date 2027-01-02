@@ -143,7 +143,7 @@
     const D = F.opDonnees(), errU = S.err[F.cleOpSuivi()];
     const vitrine = D.U ? F.opVitrine(D, true)
       : `<div class="db-card op-bloc"><div class="ct"><span class="op-h2">La vitrine</span></div><div class="op-rien">${errU ? `<span class="db-mini">${esc(errU)}</span>` : F.opSk()}</div></div>`;
-    return `<div class="op-mob">${F.opDuelSplit(D)}${duel(D)}${F.opDuelHeures(D)}${vitrine}${journee(D)}
+    return `<div class="op-mob">${F.opDuelSplit(D)}${duel(D)}${F.opDuelHeures(D)}${F.benchHtml(true)}${vitrine}${journee(D)}
       <div class="op-stock">${S.aux['stock|' + S.shop] ? F.rendStock() : S.err['stock|' + S.shop] ? '' : '<div class="db-stbar"><span class="t">Stock<small>lecture de l’inventaire…</small></span></div>'}</div></div>`;
   }
 

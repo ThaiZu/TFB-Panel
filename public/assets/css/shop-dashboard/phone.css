@@ -139,6 +139,26 @@ body:has(#sd .pcl-tir) #sd .mb-hd{visibility:hidden}
 #sd .op-dm td.a{color:var(--accent);font-size:15px}#sd .op-dm td.b{color:#2f6ea5}#sd .op-dm td.r{color:var(--muted)}
 #sd .op-dm .ok{color:var(--green)}#sd .op-dm .ko{color:var(--stop)}#sd .op-dm .eq{color:var(--faint)}
 #sd .op-dm-n{padding:6px 14px 12px;font-size:11px;line-height:1.45;color:var(--muted)}
+/* Ma place dans le réseau : les trois jauges l'une sous l'autre, chacune sur toute la largeur.
+   Le repère du magasin est un rectangle aux coins arrondis, pas une pastille, et la légende de
+   l'ordinateur tombe : la ligne de chiffres dit déjà la moyenne et le meilleur. */
+#sd .rx-mob .db-bt{all:unset;box-sizing:border-box;display:block;width:100%;padding:11px 14px;border-top:1px solid var(--line)}
+#sd .rx-mob button.db-bt{cursor:pointer}
+#sd .rx-mob .db-bt .k{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font:400 11px var(--font-ui);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+#sd .rx-mob .db-bt .k .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sd .rx-mob .db-bt .rg{font-size:13px}
+#sd .rx-mob .db-bt .rg small{font-size:11px;color:var(--muted-2)}
+#sd .rx-mob .db-bt .jg{height:20px;margin:8px 9px 7px}
+#sd .rx-mob .db-bt .jg .l{top:9px;height:4px;border-radius:2px}
+#sd .rx-mob .db-bt .jg .md{top:2px;height:18px}
+#sd .rx-mob .db-bt .jg .lead{top:3px;height:16px}
+#sd .rx-mob .db-bt .jg .mo{top:3px;width:15px;height:15px;border-radius:5px}
+#sd .rx-mob .db-bt .v b{font-size:17px;margin-right:8px}
+#sd .rx-mob .db-bt .v small{font-size:11.5px;line-height:1.45;color:var(--muted)}
+#sd .rx-mob .db-bt.vide{padding:12px 14px;font-size:12.5px;line-height:1.45;color:var(--muted)}
+#sd .rx-mob .rx-pied{padding:0 14px 4px;border-top:1px solid var(--line)}
+#sd .rx-mob .lien{all:unset;display:inline-flex;align-items:center;min-height:40px;cursor:pointer;color:var(--accent);font:400 12.5px var(--font-ui);text-decoration:underline}
+#sd .rx-mob .lien:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* The team over the day */
 #sd .jm{padding:2px 12px 8px}
 #sd .jm-ax{position:relative;height:16px;margin:0 14px 2px;font-size:11px;color:var(--muted)}
