@@ -390,6 +390,10 @@ function rptMoisVentes(array $r): ?array
         'matiereMontant' => ($r['material_cost'] ?? null) === null ? null : rptM($r['material_cost']),
         'personnel' => rptM($r['employee_cost_share'] ?? null), 'frais' => rptM($r['shop_cost_share'] ?? null),
         'personnelMontant' => rptM($r['employee_cost'] ?? null),
+        // Les heures du personnel du mois : TF Buddy ne les rend pas encore, donc null. Le coût ne les remplace pas, le
+        // taux horaire changeant d'une personne et d'un mois à l'autre. Sans elles, il n'y a pas d'ETP à diviser.
+        'heures' => rptM($r['employee_hours'] ?? null), 'heuresTravaillees' => rptM($r['employee_hours_worked'] ?? null),
+        'heuresFranchise' => rptM($r['franchisee_hours'] ?? null),
         // au Z (négatif, 0 sans correction ou sans Z) : « 65 824,46 € » et « −61,10 € corrigés ensuite » (Gosselies, novembre 2026).
         'fraisMontant' => rptM($r['shop_cost'] ?? null), 'corrections' => $z !== null && $z > 0 ? round($apres - $z, 2) : 0.0,
         'pertes' => rptM($r['waste_cost_share'] ?? null), 'pertesMontant' => rptM($r['waste_cost'] ?? null),

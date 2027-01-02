@@ -2003,6 +2003,8 @@
     const nom = w => pm ? w.lab + ' ' + w.du.slice(0, 4) : 'S' + w.iso;
     const axe = (w, i) => pm ? w.lab + (i === 0 || w.iso === 1 ? ' ' + w.du.slice(2, 4) : '') : 'S' + w.iso;
     let pCpt = false;
+    const cle = cleS12();
+    const D = S.aux[cle];
     const S12_MESURES = {
       clients: { nom: 'Clients', titre: 'clients', unite: 'clients' + PER.de,
         v: x => x && x.tickets > 0 ? x.tickets : null, cumul: L => ({ a: L.reduce((t, x) => t + x.tickets, 0), b: 1 }), f: v => fN(v) },
@@ -2012,9 +2014,15 @@
       articles: { nom: 'Articles par client', titre: 'articles par client', unite: 'articles par client' + PER.de,
         v: x => x && x.tickets > 0 && x.articles != null ? x.articles / x.tickets : null, cumul: L => ({ a: L.reduce((t, x) => t + x.articles, 0), b: L.reduce((t, x) => t + x.tickets, 0) }), f: v => nf(v, 2) }
     };
+    // Le CA net par ETP : le CA hors TVA du mois divisé par les ETP planifiés (1 ETP = 168 h). La mesure ne vaut qu'au
+    // mois, l'ETP se comptant au mois, et ne paraît que quand TF Buddy rend les heures du personnel : sans elles il n'y
+    // a pas d'ETP à diviser, et on ne déduit pas des heures d'un coût.
+    if (pm && D && (D.semaines || []).some(w => w.etp > 0)) {
+      S12_MESURES.caEtp = { nom: 'CA net / ETP', titre: 'CA net par ETP', unite: 'CA net par ETP' + PER.de, minimum: D.etpMinimum || null,
+        v: x => x && x.caNet != null && x.etp > 0 ? x.caNet / x.etp : null,
+        cumul: L => ({ a: L.reduce((t, x) => t + (x.caNet || 0), 0), b: L.reduce((t, x) => t + (x.etp || 0), 0) }), f: v => fK(v) };
+    }
     if (!S12_MESURES[S.s12m]) { let m = null; try { m = localStorage.getItem('db.s12m'); } catch (e) { /* navigation privée */ } S.s12m = S12_MESURES[m] ? m : 'clients'; }
-    const cle = cleS12();
-    const D = S.aux[cle];
     const mk = S.s12m, M = S12_MESURES[mk];
     const bascule = `<span class="db-ong db-ong-p db-ong--seg">${Object.entries(S12_MESURES).map(([k, x]) => `<button type="button" data-s12m="${k}" class="${k === mk ? 'on' : ''}" aria-pressed="${k === mk}">${x.nom}</button>`).join('')}</span>`;
     const carte = (corps, sous) => `<div class="db-card"><div class="ct" style="flex-wrap:wrap;gap:8px"><span class="db-lab">${PER.titre} — ${M.titre}, face au N-1</span>${bascule}${sous ? `<span class="db-mini" style="margin-left:auto">${esc(sous)}</span>` : ''}</div><div style="padding:12px 16px 14px">${corps}</div></div>`;
@@ -2040,6 +2048,7 @@
     const avecN1 = W.some(w => v1(w) != null);
     const vals = [];
     W.forEach(w => { if (v(w) != null) { vals.push(v(w)); } if (v1(w) != null) { vals.push(v1(w)); } });
+    if (M.minimum) { vals.push(M.minimum); }
     // L'échelle suit l'étendue des valeurs : un panier qui va de 7,10 € à 7,60 € ne doit pas se lire tout plat.
     const mn = Math.min(...vals), mx = Math.max(...vals), et = mx - mn;
     const lo = mn - Math.max(et * 0.5, mn * 0.02), hi = mx + Math.max(et * 0.18, mx * 0.01) || 1;
@@ -2057,6 +2066,10 @@
     }
     const P = W.map((w, i) => v(w) != null ? X(i) + ',' + Y(v(w)) : null).filter(Boolean);
     const P1 = W.map((w, i) => v1(w) != null ? X(i) + ',' + Y(v1(w)) : null).filter(Boolean);
+    if (M.minimum && M.minimum >= lo && M.minimum <= hi) {
+      const yMin = Y(M.minimum);
+      svg += `<line x1="${ml}" x2="${Wd - mr}" y1="${yMin}" y2="${yMin}" stroke="${HAUT}" stroke-width="1.5"/>`;
+    }
     if (P1.length > 1) { svg += `<polyline points="${P1.join(' ')}" fill="none" stroke="#B8B2A8" stroke-width="2" stroke-dasharray="5 4"/>`; }
     if (P.length > 1) { svg += `<polyline points="${P.join(' ')}" fill="none" stroke="#B03048" stroke-width="2.5"/>`; }
     W.forEach((w, i) => {
@@ -2100,7 +2113,7 @@
       tuile(mk === 'clients' ? PER.best : PER.haut, meilleure ? M.f(v(meilleure)) : '—', meilleure ? (pm ? nom(meilleure) : 'S' + meilleure.iso + ' · ' + fD(meilleure.du) + ' → ' + fD(meilleure.au)) : '')
     ].join('');
     const corps = `<div class="db-s6"><div>${svg}
-        <div class="db-axe" style="padding:4px 0 0;justify-content:flex-start;gap:14px;flex-wrap:wrap"><span><i class="c" style="background:var(--chart-real);border-radius:50%"></i>${esc(unite)}</span>${avecN1 ? `<span><i class="c" style="background:var(--faint);border-radius:50%"></i>${PER.n1}</span><span><i class="c" style="background:${HAUT};opacity:.45"></i>au-dessus du N-1</span><span><i class="c" style="background:${BAS};opacity:.45"></i>en dessous</span>` : `<span>${esc(n1Motif || '')}</span>`}</div>
+        <div class="db-axe" style="padding:4px 0 0;justify-content:flex-start;gap:14px;flex-wrap:wrap"><span><i class="c" style="background:var(--chart-real);border-radius:50%"></i>${esc(unite)}</span>${M.minimum ? `<span><i style="background:${HAUT}"></i>minimum décidé ${esc(fE(M.minimum))} par ETP</span>` : ''}${avecN1 ? `<span><i class="c" style="background:var(--faint);border-radius:50%"></i>${PER.n1}</span><span><i class="c" style="background:${HAUT};opacity:.45"></i>au-dessus du N-1</span><span><i class="c" style="background:${BAS};opacity:.45"></i>en dessous</span>` : `<span>${esc(n1Motif || '')}</span>`}</div>
         <div class="db-s6ch">${chips}</div></div>
       <div class="db-s6t">${tuiles}</div></div>`;
     return carte(corps, nom(W[0]) + ' → ' + nom(der) + ' · ' + (D.source || ''));
