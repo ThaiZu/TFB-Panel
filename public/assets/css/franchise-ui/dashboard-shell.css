@@ -79,14 +79,14 @@
 .pdb .pdb-title :is(h1,h2,h3){margin:0;color:var(--fb-text);font:400 24px/1.2 var(--fb-font);letter-spacing:-.01em;overflow-wrap:anywhere}
 .pdb .pdb-tools{display:flex;align-items:center;gap:8px;flex:0 0 auto}
 .pdb .pdb-states{display:flex;gap:2px;margin-right:4px}
-.pdb .pdb-states a{position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:7px;color:var(--fb-muted)}
-.pdb .pdb-states a:hover,.pdb .pdb-states a:focus-visible{background:var(--fb-surface)}
+.pdb .pdb-states :is(a,.pdb-state-info){position:relative;display:grid;place-items:center;width:32px;height:32px;border-radius:7px;color:var(--fb-muted)}
+.pdb .pdb-states :is(a,.pdb-state-info):hover,.pdb .pdb-states :is(a,.pdb-state-info):focus-visible{background:var(--fb-surface)}
 .pdb .pdb-states svg{width:18px;height:18px}
 .pdb .pdb-states a:has(.navbar-status-ok){color:var(--fb-success)}
 .pdb .pdb-states a:has(.navbar-status-warning){color:var(--fb-warning)}
 .pdb .pdb-states a:has(.navbar-status-danger){color:var(--fb-danger)}
 .pdb .pdb-tip{position:absolute;top:36px;right:-6px;z-index:5;width:max-content;min-width:200px;max-width:min(340px,calc(100vw - 48px));padding:9px 12px;border:1px solid var(--fb-border);border-radius:8px;background:var(--fb-surface);font:400 12.5px/1.45 var(--fb-font);opacity:0;visibility:hidden;pointer-events:none}
-.pdb .pdb-states a:is(:hover,:focus-visible) .pdb-tip{opacity:1;visibility:visible}
+.pdb .pdb-states :is(a,.pdb-state-info):is(:hover,:focus-visible) .pdb-tip{opacity:1;visibility:visible}
 .pdb .pdb-tip>*{display:block;background:none!important;color:inherit!important}
 .pdb .pdb-tip b{color:var(--fb-text)!important;font-weight:700}
 .pdb .pdb-btn,.pdb .pdb-tools [data-shop-selector]>summary{display:inline-flex;align-items:center;gap:7px;height:38px;padding:0 13px;border:1px solid var(--fb-border);border-radius:8px;background:var(--fb-surface);color:var(--fb-text);font:400 12.5px/1 var(--fb-font)}
@@ -94,7 +94,7 @@
 .pdb .pdb-btn svg{width:16px;height:16px;color:var(--fb-text-2)}
 .pdb .pdb-btn:is(:hover,[aria-expanded=true]){border-color:var(--fb-muted);background:var(--fb-bg)}
 .pdb .pdb-btn b{color:var(--fb-danger);font-weight:700}
-.pdb :is(.pdb-btn,.pdb-gear,.pdb-states a,.pdb-panel a,.pdb-panel button,.pdb-settings a,.pdb-settings button,.fb-nav-heading button,.pdb-search-shop):focus-visible{outline:2px solid var(--fb-primary);outline-offset:1px}
+.pdb :is(.pdb-btn,.pdb-gear,.pdb-states :is(a,.pdb-state-info),.pdb-panel a,.pdb-panel button,.pdb-settings a,.pdb-settings button,.fb-nav-heading button,.pdb-search-shop):focus-visible{outline:2px solid var(--fb-primary);outline-offset:1px}
 .pdb .fb-page-header.pdb-empty{display:none}
 .pdb.fb-ui #main #main-content{max-width:none;margin-top:14px;padding-top:0}
 .pdb #main-content::before{content:'';display:block;margin-bottom:20px;border-top:1px solid var(--fb-border)}
