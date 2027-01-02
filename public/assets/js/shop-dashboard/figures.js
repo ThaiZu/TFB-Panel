@@ -2323,6 +2323,68 @@
     const annuel = S.vue === 'mois';
     return `<div class="db-frise${S.vue === 'ops' || S.vue === 'semaine' ? ' sept' : ''}${S.vue === 'ops' ? ' fr-ops' : ' fr-chiffres'}"><div class="fr-t">${tete}</div><div class="fr-r">${annuel ? '' : fl(-1)}${chips}${annuel ? '' : fl(1)}</div></div>`;
   }
+
+  /* ── Ma place dans le réseau ─────────────────────────────────────────────────────────────────────────────────── */
+  /* La bande de comparaison, en tête de l'Opérationnel. Les chiffres sont ceux que TF Buddy calcule
+     (`/panel/shops/{s}/insights`, lus par /dashboard/rapports/reseau) : ma valeur, la moyenne du réseau, le meilleur
+     chiffre et mon rang. **Les autres magasins ne sont jamais nommés** — TF Buddy ne les rend pas, et le tableau
+     entier reste dans Rapports › Réseau. `insights` compare AU MOIS : la bande dit le mois du jour regardé. */
+  const RX_MESURES = ['revenue', 'avg_ticket', 'transactions_count'];
+  /* TF Buddy nomme `transactions_count` « Tickets » (c'est le nom de Rapports › Réseau) ; ici le magasin lit
+     « Trafic client », le mot de la comparaison entre franchisés (Sam, 31/12/2026). */
+  const RX_NOMS = { transactions_count: 'Trafic client' };
+  const moisRx = () => S.date.slice(0, 7);
+  const cleRx = () => 'rx|' + S.shop + '|' + moisRx();
+  const moisRxNom = () => MOIS[+moisRx().slice(5, 7) - 1] + ' ' + moisRx().slice(0, 4);
+  /** La même règle que Rapports › Réseau : un montant sous mille euros aux centimes, au-delà en entiers. */
+  const rxVal = (v, u, d) => v == null ? '—' : u === 'pct' ? fP(v) : u === 'pts' ? nf(v, 1) + ' pt' : u === 'amount' ? (Math.abs(v) < 1000 ? fU(v) : fK(v)) : nf(v, d || 0);
+  const rxSigne = (v, u, d) => v == null ? '—' : (v > 0 ? '+ ' : v < 0 ? '− ' : '') + rxVal(Math.abs(v), u === 'pct' ? 'pts' : u, d);
+  const ordRx = n => n + (n === 1 ? 'er' : 'e');
+
+  /** La jauge : la moyenne du réseau au milieu, le meilleur chiffre à droite, mon point entre les deux.
+   *  Pour un coût (« plus bas, c'est mieux »), le meilleur est le plus bas : la droite reste le mieux. */
+  function rxPos(x) {
+    if (x.moi == null || x.moyenne == null) { return null; }
+    const sens = x.bas ? -1 : 1, ec = x.leader == null ? 0 : (x.leader - x.moyenne) * sens;
+    if (!(ec > 0)) { return 50; }
+    return Math.max(2, Math.min(98, 50 + 50 * ((x.moi - x.moyenne) * sens) / ec));
+  }
+
+  /** Une tuile : le nom et le rang sur la première ligne, la jauge, puis les chiffres sur UNE ligne
+   *  (le mien, la moyenne, l'écart à la moyenne, le meilleur) — Sam, 31/12/2026 : « tout sur une ligne ». */
+  function rxTuile(x) {
+    const u = x.unite, d = x.dec, p = rxPos(x), nom = RX_NOMS[x.cle] || x.nom;
+    if (p === null) { return `<div class="db-bt"><div class="k"><span class="n">${esc(nom)}</span><span class="rg mu">pas de comparaison</span></div>
+      <div class="jg"><i class="l"></i></div><div class="v"><b>${rxVal(x.moi, u, d)}</b><small>le réseau n’est pas rendu</small></div></div>`; }
+    const premier = x.rang === 1, dernier = x.rang != null && x.sur != null && x.rang === x.sur;
+    const ecart = x.ecartNul ? ' <span class="mu">(au niveau de la moyenne)</span>'
+      : ` <span class="${x.moinsBien ? 'ko' : 'ok'}">(${rxSigne(x.ecart, u, d)})</span>`;
+    const meilleur = x.leader == null ? '' : ' · ' + (premier ? 'vous êtes le meilleur' : 'meilleur ' + rxVal(x.leader, u, d));
+    return `<button type="button" class="db-bt" data-rxmesure="${esc(x.cle)}" title="${esc(nom)} — ${esc(x.bas ? 'plus bas, c’est mieux' : 'plus haut, c’est mieux')}">
+      <div class="k"><span class="n">${esc(nom)}</span><span class="rg${premier ? ' top' : (dernier ? ' bas' : '')}">${x.rang != null ? ordRx(x.rang) + ' <small>/ ' + (x.sur != null ? x.sur : '—') + '</small>' : '<span class="mu">—</span>'}</span></div>
+      <div class="jg"><i class="l"></i><span class="md" style="left:50%"></span><span class="lead"></span><span class="mo${premier ? ' top' : ''}" style="left:${p.toFixed(1)}%"></span></div>
+      <div class="v"><b>${rxVal(x.moi, u, d)}</b><small>moyenne ${rxVal(x.moyenne, u, d)}${ecart}${meilleur}</small></div></button>`;
+  }
+
+  /** La bande entière ; vide hors de l'Opérationnel, et tant que rien n'est lu (elle ne clignote pas). */
+  function benchHtml() {
+    if (S.vue !== 'ops') { return ''; }
+    const cle = cleRx(), D = S.aux[cle], err = S.err[cle];
+    // La légende ne se montre qu'avec des jauges à lire.
+    const enTete = (corps, sous, jauges) => `<div class="db-bench"><div class="db-bt tit"><div class="k">Ma place dans le réseau</div>
+      <div class="s">${esc(sous)}</div><div class="leg">${jauges ? '<span><i class="mo"></i>mon magasin</span><span><i class="md"></i>moyenne</span><span><i class="lead"></i>le meilleur</span>' : ''}
+      <button type="button" class="lien" data-rxtout="1">Le tableau complet ›</button></div></div>${corps}</div>`;
+    if (err) { return enTete(`<div class="db-bt vide">${esc(err)}<button type="button" class="lien" data-recharger>Relire</button></div>`, moisRxNom(), false); }
+    if (!D) { return ''; }
+    if (D.insuffisant || !Array.isArray(D.mesures) || !D.mesures.length) {
+      return enTete('<div class="db-bt vide">Pas assez de données : TF Buddy compare à partir de trois magasins qui ont leurs chiffres.</div>', moisRxNom(), false);
+    }
+    const par = {}; D.mesures.forEach(x => { par[x.cle] = x; });
+    const M = RX_MESURES.map(k => par[k]).filter(Boolean);
+    if (!M.length) { return ''; }
+    const sous = `${D.magasins ? D.magasins + ' magasins · ' : ''}${moisRxNom()}${moisRx() === AUJ.slice(0, 7) ? ' · mois en cours' : ''}`;
+    return enTete(M.map(rxTuile).join(''), sous, true);
+  }
   const stAct = a => a.statut === 'fait' || a.statut === 'faite' || a.statut === 'termine' ? 'ok' : (a.statut === 'en_cours' || a.statut === 'encours' || a.statut === 'lancee' ? 'enc' : '');
   const libAct = a => stAct(a) === 'ok' ? 'fait' : (stAct(a) === 'enc' ? 'en cours' : (/^a_?lancer$/.test(a.statut || '') ? 'à lancer' : (a.statut ? String(a.statut).replace(/_/g, ' ') : 'à faire')));
   const MO3 = ['jan', 'fév', 'mar', 'avr', 'mai', 'juin', 'juil', 'août', 'sep', 'oct', 'nov', 'déc'];
@@ -2742,6 +2804,8 @@
     lireAux(cleCanaux(), cheminCanaux(), force);
     lireAux(cleInv(), cheminInv(), force);
     if (vue === 'ops') {
+      // Ma place dans le réseau : `insights` compare au mois, jamais au jour.
+      lireAux(cleRx(), '/dashboard/rapports/reseau?mois=' + moisRx(), force);
       lireAux(cleOpSuivi(), '/production/flux/suivi?shop=' + shop + '&date=' + S.date, force);
       lireAux('stock|' + S.shop, '/ventes/stock?shop=' + shop, force);
       if (S.eqOuvert && S.eqDeplie) { lireAux('eqh|' + S.shop + '|' + S.date, '/exploitation/equipe-heures?shop=' + shop + '&date=' + S.date, force); }
@@ -2793,7 +2857,7 @@
     // The same control keeps the focus from one drawing to the next.
     const repere = a && $.contains(a) ? [...a.attributes].filter(x => x.name === 'id' || x.name.startsWith('data-')).map(x => `[${x.name}="${CSS.escape(x.value)}"]`).join('') : '';
     const defil = [...$.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r')].map(x => x.scrollLeft);
-    $.innerHTML = S.tel ? S.tel.page() : outils() + friseHtml() + corps();
+    $.innerHTML = S.tel ? S.tel.page() : outils() + friseHtml() + benchHtml() + corps();
     $.querySelectorAll('.eq-defil,.tm-sem-w,.co-defil,.fr-r').forEach((x, i) => { if (defil[i]) { x.scrollLeft = defil[i]; } });
     const frise = $.querySelector('.fr-r'), choisi = frise && frise.querySelector('.fr-c.on');
     if (choisi && !defil[0]) { frise.scrollLeft += choisi.getBoundingClientRect().left - frise.getBoundingClientRect().left - (frise.clientWidth - choisi.offsetWidth) / 2; }
@@ -2825,6 +2889,9 @@
     recharger: () => charger(true), ac: (v, b) => corriger(v, b.dataset.acg),
     fprod: (v, b) => ouvrirProduit(b), vstk: v => { S.stk = { pid: v, retour: document.activeElement }; stkRendre(); }, pdg: pdOuvrir,
     cmdm: () => S.aller('commandes', { date: S.date }), b2b: () => S.aller('tickets'), invmodale: () => S.aller('pertes'),
+    // Ma place dans le réseau : le tableau entier est l'onglet Réseau de Rapports, au mois regardé.
+    rxtout: () => S.aller('reseau', moisRx() === AUJ.slice(0, 7) ? null : { mois: moisRx() }),
+    rxmesure: () => S.aller('reseau', moisRx() === AUJ.slice(0, 7) ? null : { mois: moisRx() }),
     anq: v => { S.anQ = +v; rendre(); }, tmseuil: v => { S.tmSeuil = +v; retenir('db.tmSeuil', v); charger(false); },
     mode: v => { S.mode = v; rendre(); }, h: v => { S.heure = +v; rendre(); },
     opvit: () => { S.opVitTout = !S.opVitTout; rendre(); }, opvie: v => { S.opVie = v; S.opVitTout = false; rendre(); },
