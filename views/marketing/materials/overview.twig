@@ -75,13 +75,13 @@
                                     {% if material.getPublishAt() %}
                                         <div class="col-6">
                                             <i class="bi bi-calendar-check"></i>
-                                            <small>{{ material.getPublishAt()|date('d.m.Y') }}</small>
+                                            <small>{{ material.getPublishAt()|date('d/m/Y') }}</small>
                                         </div>
                                     {% endif %}
                                     {% if material.getExpiresAt() %}
                                         <div class="col-6">
                                             <i class="bi bi-calendar-x"></i>
-                                            <small>{{ material.getExpiresAt()|date('d.m.Y') }}</small>
+                                            <small>{{ material.getExpiresAt()|date('d/m/Y') }}</small>
                                         </div>
                                     {% endif %}
                                 </div>
@@ -102,9 +102,9 @@
                                                         {% endif %}
                                                     {% endfor %}
                                                 "
-                                                data-publish="{{ material.getPublishAt() ? material.getPublishAt()|date('d.m.Y') : '-' }}"
-                                                data-expire="{{ material.getExpiresAt() ? material.getExpiresAt()|date('d.m.Y') : '-' }}"
-                                                data-created="{{ material.getCreatedAt()|date('d.m.Y H:i') }}"
+                                                data-publish="{{ material.getPublishAt() ? material.getPublishAt()|date('d/m/Y') : '-' }}"
+                                                data-expire="{{ material.getExpiresAt() ? material.getExpiresAt()|date('d/m/Y') : '-' }}"
+                                                data-created="{{ material.getCreatedAt()|date('d/m/Y H:i') }}"
                                                 data-status="{{ material.getStatus() }}"
                                                 data-url="{{ material.getUrl() }}"
                                         >
@@ -117,7 +117,7 @@
                             <!-- Stopka z dodatkowymi informacjami -->
                             <div class="card-footer bg-transparent border-top-0">
                                 <small class="text-muted">
-                                    <i class="bi bi-clock"></i> {{ material.getCreatedAt()|date('d.m.Y H:i') }}
+                                    <i class="bi bi-clock"></i> {{ material.getCreatedAt()|date('d/m/Y H:i') }}
                                 </small>
                                 <span class="float-end">
                                     <span class="badge bg-primary">{{ material.getPrimaryType() }}</span>

@@ -1,0 +1,113 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept 03 — Le mur</title><link rel="stylesheet" href="design.css">
+<style>
+:root{--w:1680px}
+.flow{max-width:1680px;padding-bottom:calc(var(--dockh,210px) + 26px)}
+.wallhead{display:flex;align-items:baseline;gap:14px;margin-bottom:14px}
+.wallhead h1{font-family:Vank,Arial;font-size:20px;font-weight:400;color:var(--text)}
+.wallhead p{color:var(--muted);font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;margin-left:auto}
+.wall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line-2);border-radius:var(--r);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-width:0;overflow:hidden;transition:border-color .15s}
+.tile:hover{border-color:var(--line)}
+.tile>header{padding:14px 16px 12px;border-bottom:1px solid var(--line-2)}
+.tile>header b{display:block;font-size:12.5px;font-weight:400;line-height:1.35;color:var(--text)}
+.tile>header small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.1px;text-transform:uppercase;margin-top:4px}
+.tile .in{padding:16px;min-width:0;align-content:start;display:grid;gap:12px}
+.tile footer{display:flex;gap:8px;padding:11px 16px;border-top:1px solid var(--line-2);background:var(--bg-2)}
+.tile .ghost{padding:6px 12px;font-size:11.5px}
+.big-n{font-family:Vank,Arial;font-size:36px;line-height:1.05;color:var(--text)}
+.sub-n{color:var(--muted);font-size:11px;margin-top:3px}
+.mini{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line-2);border:1px solid var(--line-2);border-radius:var(--rc);overflow:hidden}
+.mini div{background:var(--surface-2);padding:10px 12px;min-width:0}
+.mini b{display:block;font-family:Vank,Arial;font-size:19px;font-weight:400;line-height:1.2;color:var(--text)}
+.mini span{display:block;color:var(--muted);font-size:10px;letter-spacing:.9px;text-transform:uppercase;margin-top:2px}
+.rows{display:grid;gap:0}
+.rows p{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;font-size:12px;color:var(--text-2);border-bottom:1px solid var(--line-2);padding:7px 0}
+.rows p:last-child{border-bottom:0}
+.rows p.me{color:var(--accent)}
+@media(max-width:1400px){.wall{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:980px){.wall{grid-template-columns:1fr}}
+</style></head><body>
+<div class="demo"><span>MAQUETTE DE CONCEPT — DONNÉES FICTIVES</span>
+<nav><a href="index.html">Les quatre concepts</a><a href="variant-1.html">01 Le fil</a><a href="variant-2.html">02 Plein écran</a><a href="variant-3.html">03 Le mur</a><a href="variant-4.html">04 L'atelier</a></nav></div>
+<header class="top"><span class="brand">L'Atelier By</span><span class="shop">Lomme Grand-Place</span><span class="when">Vendredi 1er janvier · 14 h 32</span><span class="me">SV</span></header>
+<div class="strip">
+  <div class="cell"><span class="k">CA du jour</span><span class="v">2 480 €</span><span class="d up">+8 % vs vendredi dernier</span></div>
+  <div class="cell"><span class="k">CA de la semaine</span><span class="v">18 940 €</span><span class="d up">+6 % vs l'an dernier</span></div>
+  <div class="cell"><span class="k">CA du mois</span><span class="v">68 300 €</span><span class="d">82 % de l'objectif</span><span class="bar"><i style="width:82%"></i></span></div>
+  <div class="cell"><span class="k">Place dans le réseau</span><span class="v">4<sup style="font-size:15px">e</sup> / 37</span><span class="d up">+2 places ce mois-ci</span></div>
+  <div class="cell"><span class="k">Il vous reste à faire</span><span class="v">3</span><span class="d warn">dont 1 avant ce soir</span></div>
+</div>
+<main class="flow">
+  <div class="wallhead"><h1>Votre mur</h1><p>Chaque réponse reste, jusqu'à ce que vous la retiriez</p></div>
+  <div class="wall" data-wall></div>
+</main>
+<div class="dock"><div class="inner">
+  <div class="starts four">
+    <button type="button" class="start" data-start="Fais-moi les factures du mois"><b>Fais-moi les factures du mois</b><span>Formulaire</span></button>
+    <button type="button" class="start" data-start="Donne-moi les chiffres de la semaine"><b>Donne-moi les chiffres de la semaine</b><span>Graphique</span></button>
+    <button type="button" class="start" data-start="Où est-ce que j'en suis avec les commandes de demain"><b>Où est-ce que j'en suis avec&nbsp;…</b><span>État</span></button>
+    <button type="button" class="start" data-start="Compare-moi au réseau ce mois-ci"><b>Compare-moi au réseau</b><span>Comparaison</span></button>
+  </div>
+  <div class="ask" data-ask>
+    <textarea rows="1" aria-label="Votre question" placeholder="Demandez…"></textarea>
+    <button type="button" class="go">Demander</button>
+  </div>
+  <div class="keys"><span><b>Entrée</b> pour demander</span><span><b>Maj + Entrée</b> pour aller à la ligne</span></div>
+</div></div>
+<script src="design.js"></script>
+<script>
+(function(){
+  var wall=document.querySelector('[data-wall]');
+  var mini={
+    chiffres:function(){
+      return '<div class="mini"><div><b>18 940 €</b><span>cette semaine</span></div><div><b>+6 %</b><span>vs l\u2019an dernier</span></div></div>'+
+        PH.bars([{k:'L',v:2210},{k:'M',v:2480},{k:'M',v:2640},{k:'J',v:2390},{k:'V',v:3240},{k:'S',v:3980},{k:'D',v:2000}],{height:150,width:440,values:false,label:'CA par jour'});
+    },
+    reseau:function(){
+      return '<div><div class="big-n">4<sup style="font-size:18px">e</sup> sur 37</div><div class="sub-n">+2 places depuis décembre</div></div>'+
+        '<div class="rows"><p>Lille Vieille-Bourse<span>79 400 €</span></p><p>Bordeaux Chartrons<span>74 200 €</span></p>'+
+        '<p>Nantes Graslin<span>71 800 €</span></p><p class="me">Lomme Grand-Place<span>68 300 €</span></p></div>';
+    },
+    commandes:function(){
+      return '<div class="mini"><div><b>23</b><span>commandes demain</span></div><div><b>4</b><span>à confirmer</span></div></div>'+
+        '<div class="steps"><div class="step now"><span class="n">1</span><span>Confirmer 4 commandes</span><small>avant 17 h</small></div>'+
+        '<div class="step"><span class="n">2</span><span>Beurre et levain manquants</span><small>bloque 2</small></div></div>';
+    },
+    factures:function(){
+      return '<div class="mini"><div><b>8 400 €</b><span>à facturer</span></div><div><b>6</b><span>clients</span></div></div>'+
+        '<div class="rows"><p>Clinique Saint-Roch<span>3 180 €</span></p><p>Mairie de Lomme<span>2 140 €</span></p>'+
+        '<p>Résidence Les Tilleuls<span>1 490 €</span></p><p>Groupe Verdier<span>830 €</span></p></div>';
+    },
+    produits:function(){
+      return '<div class="mini"><div><b>68 %</b><span>marge brute</span></div><div><b>1</b><span>sous la cible</span></div></div>'+
+        '<div class="rows"><p>Tradition 400 g<span>1 840</span></p><p>Croissant pur beurre<span>1 420</span></p>'+
+        '<p>Pain aux céréales<span>610</span></p><p class="no">Sandwich du jour<span class="no">41 % de marge</span></p></div>';
+    },
+    taches:function(){
+      return '<div><div class="big-n">3</div><div class="sub-n">dont 1 avant ce soir</div></div>'+
+        '<div class="steps"><div class="step now"><span class="n">1</span><span>Relevé de caisse de samedi</span><small>écart 12,40 €</small></div>'+
+        '<div class="step"><span class="n">2</span><span>Planning semaine 5</span><small>vendredi</small></div></div>';
+    }
+  };
+  function keyOf(q){var a=PH.answerFor(q); for(var k in PH.all){if(PH.all[k]===a) return k;} return 'chiffres';}
+  function add(q,when,atEnd){
+    var k=keyOf(q), a=PH.all[k];
+    var html='<section class="tile'+(atEnd?'':' fall')+'"><header><b>'+q+'</b><small>'+a.kind+' · '+(when||'à l\u2019instant')+'</small></header>'+
+      '<div class="in">'+mini[k]()+'</div>'+
+      '<footer><button type="button" class="ghost">Ouvrir en grand</button><button type="button" class="ghost" data-drop>Retirer</button></footer></section>';
+    wall.insertAdjacentHTML(atEnd?'beforeend':'afterbegin',html);
+    var tile=atEnd?wall.lastElementChild:wall.firstElementChild;
+    tile.querySelector('[data-drop]').addEventListener('click',function(){tile.remove();});
+    if(!atEnd){window.scrollTo({top:0,behavior:'smooth'});}
+  }
+  PH.wire(document,function(q){add(q);});
+  PH.fitDock();
+  [['Donne-moi les chiffres de la semaine','épinglé lundi'],
+   ['Où est-ce que j\u2019en suis avec les commandes de demain','mis à jour en continu'],
+   ['Compare-moi au réseau ce mois-ci','épinglé le 2 décembre'],
+   ['Fais-moi les factures du mois','chaque fin de mois'],
+   ['Quels produits marchent et ce que ça rapporte','épinglé en novembre'],
+   ['Qu\u2019est-ce qu\u2019il me reste à faire','toujours en haut']].forEach(function(x){add(x[0],x[1],true);});
+}());
+</script></body></html>

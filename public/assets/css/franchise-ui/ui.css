@@ -107,7 +107,7 @@ body.fb-ui{background:var(--fb-bg)!important;color:var(--fb-text);font:400 13px/
 .fb-ui :is(button,a,input,select,textarea):focus-visible{outline:2px solid var(--fb-primary);outline-offset:2px;box-shadow:none}
 .fb-ui label,.fb-ui .form-label{font:400 12px/1.5 var(--fb-font);color:var(--fb-muted);margin-bottom:7px;max-width:100%}
 .fb-ui .row label{width:100%}
-.fb-ui .form-control,.fb-ui .form-select,.fb-ui input[type=date]{font:400 13px/1.5 var(--fb-font);color:var(--fb-text);background-color:var(--fb-surface);border:1px solid var(--fb-control-border);border-radius:8px;min-height:36px;padding:7px 10px;max-width:100%;box-shadow:none}
+.fb-ui .form-control,.fb-ui .form-select,.fb-ui input[type=date],.fb-ui input[data-pdate]{font:400 13px/1.5 var(--fb-font);color:var(--fb-text);background-color:var(--fb-surface);border:1px solid var(--fb-control-border);border-radius:8px;min-height:36px;padding:7px 10px;max-width:100%;box-shadow:none}
 .fb-ui .form-select{padding-right:32px}
 .fb-ui label>.form-control,.fb-ui label>.form-select{margin-top:5px}
 .fb-ui .form-control:focus,.fb-ui .form-select:focus{border-color:var(--fb-primary);box-shadow:none}

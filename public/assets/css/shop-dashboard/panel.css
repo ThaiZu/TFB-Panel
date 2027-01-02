@@ -1009,7 +1009,7 @@ body:has(#sd .pcl-tir-e){overflow:hidden}
 #sd .pe-f > *{display:grid;grid-template-columns:var(--rgl-nom) minmax(0,var(--rgl-champ));gap:4px 12px;align-items:center;margin:0;min-width:0}
 #sd .pe-f .cai-lab{padding-left:28px;font-size:13px;letter-spacing:0;text-transform:none}
 #sd .pe-f .seg{justify-self:start;min-width:240px}
-#sd .pe-f [type=date]{width:240px}
+#sd .pe-f [type=date],#sd .pe-f [data-pdate="date"]{width:240px}
 #sd .pe-u{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:12px;align-items:center;margin:0;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
 #sd .pe-u span:last-child{font-size:12px;color:var(--muted)}
 #sd .pe-u.is-off{color:var(--muted)}

@@ -460,10 +460,10 @@
                     <div class="period-badge-dates">
                         {% if isRecurring %}
                             {# Dla recurring: wyświetl tylko dzień i miesiąc #}
-                            {{ startDate|date('d.m') }} - {{ endDate|date('d.m') }}
+                            {{ startDate|date('d/m') }} - {{ endDate|date('d/m') }}
                         {% else %}
                             {# Dla non-recurring: wyświetl pełną datę z rokiem #}
-                            {{ startDate|date('d.m.Y') }} - {{ endDate|date('d.m.Y') }}
+                            {{ startDate|date('d/m/Y') }} - {{ endDate|date('d/m/Y') }}
                         {% endif %}
                         {% if isRecurring %}
                             <span class="period-recurring-icon" title="{{ translations.recurring_period|default('Okres powtarzalny') }}">↻</span>
@@ -1704,7 +1704,7 @@ function pidxCollect() {
 
 function pidxDate(value) {
     const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? String(value).slice(0, 10) : parsed.toLocaleDateString(pidxLocale());
+    return Number.isNaN(parsed.getTime()) ? String(value).slice(0, 10) : window.PanelDates.jour(parsed);
 }
 
 /* Lista konkurentów wiersza: [{name, price, lastSeen}]. */

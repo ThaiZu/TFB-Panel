@@ -94,9 +94,9 @@
                             </td>
                             <td>
                                 {% if period.isRecurring %}
-                                    <span class="font-monospace">{{ period.startDate|date('d.m') }} – {{ period.endDate|date('d.m') }}</span>
+                                    <span class="font-monospace">{{ period.startDate|date('d/m') }} – {{ period.endDate|date('d/m') }}</span>
                                 {% else %}
-                                    <span>{{ period.startDate|date('d.m.Y') }} – {{ period.endDate|date('d.m.Y') }}</span>
+                                    <span>{{ period.startDate|date('d/m/Y') }} – {{ period.endDate|date('d/m/Y') }}</span>
                                 {% endif %}
                             </td>
                             <td class="text-center"><span class="badge {{ period.isRecurring ? 'bg-info text-dark' : 'bg-light text-dark border' }}">{{ period.isRecurring ? translations.yes : translations.no }}</span></td>

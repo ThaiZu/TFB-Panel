@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rapports — Fréquentation heure par heure</title>
+<style>
+  :root{
+    --fb-primary:#8d1d2c;--fb-primary-hover:#6f1622;--fb-primary-soft:rgba(141,29,44,.05);--fb-primary-tint:rgba(141,29,44,.08);
+    --fb-secondary:#f6e7ce;--fb-bg:#faf7f2;--fb-surface:#fff;--fb-soft:#fbf9f5;
+    --fb-text:#1c1a17;--fb-text-2:#5c5852;--fb-muted:#6b645c;--fb-border:#e6e0d8;--fb-control-border:#e6e0d8;
+    --fb-success:#3f7a52;--fb-warning:#7a5207;--fb-danger:#b3261e;
+    --fb-radius:12px;--fb-radius-control:8px;
+    --fb-font:'FB Gotham',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:26px 32px 44px;background:var(--fb-bg);color:var(--fb-text);font:400 14px/1.5 var(--fb-font)}
+  h1{margin:0 0 4px;font:400 22px/1.3 var(--fb-font)}
+  p.sous{margin:0 0 22px;color:var(--fb-muted);font-size:13px;max-width:none}
+
+  .duo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;align-items:start}
+  .vue{min-width:0;margin:0}
+  .vue>h2{margin:0 0 8px;font:400 12px/1 var(--fb-font);letter-spacing:.06em;text-transform:uppercase;color:var(--fb-muted)}
+  .ecran{background:var(--fb-surface);border:1px solid var(--fb-border);border-radius:var(--fb-radius);padding:20px;min-width:0}
+
+  /* --- coquille Rapports --- */
+  .tete{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .tete h3{margin:0;font:400 17px/1.2 var(--fb-font)}
+  .tete span{font-size:11px;color:var(--fb-muted)}
+  .onglets{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;margin-bottom:18px}
+  .onglets a{display:block;text-align:center;border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);
+    padding:9px 6px;background:var(--fb-surface);color:var(--fb-text);font-size:12px;font-weight:500;text-decoration:none;white-space:nowrap}
+  .onglets a[aria-current]{background:var(--fb-primary-soft);color:var(--fb-primary);border-color:var(--fb-primary)}
+
+  .carte{background:var(--fb-surface);border:1px solid var(--fb-border);border-radius:var(--fb-radius);padding:18px;margin-bottom:14px}
+  .carte:last-child{margin-bottom:0}
+  .carte>h4{margin:0 0 14px;font:400 14px/1.2 var(--fb-font)}
+  .carte>h4 em{font-style:normal;color:var(--fb-muted);font-size:11px;margin-left:8px}
+
+  label.champ{display:flex;flex-direction:column;gap:5px;font-size:11px;color:var(--fb-muted);margin:0}
+  input[type=date],input[type=number]{border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);
+    background:var(--fb-surface);padding:8px 10px;font:inherit;font-size:13px;color:inherit;width:100%}
+  .dates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+  .btn{border:1px solid var(--fb-primary);border-radius:var(--fb-radius-control);padding:9px 16px;background:var(--fb-surface);
+    color:var(--fb-primary);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+  .btn-plein{background:var(--fb-primary);color:#fff}
+
+  /* --- formulaire générique --- */
+  .ligne{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1.6fr) minmax(0,.9fr);gap:14px;align-items:end}
+  .groupe{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .groupe>span{font-size:11px;color:var(--fb-muted)}
+  .tuiles{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+  .tuile{display:block;text-align:center;border:1px solid var(--fb-control-border);border-radius:var(--fb-radius-control);
+    padding:8px 6px;background:var(--fb-surface);font-size:12px;color:var(--fb-text);white-space:nowrap;cursor:pointer}
+  .tuile.on{background:var(--fb-primary-soft);color:var(--fb-primary);border-color:var(--fb-primary);font-weight:500}
+  .mesures{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+  .mesures .tuile{text-align:left;padding:8px 10px}
+
+  /* --- KPI --- */
+  .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:14px}
+  .kpi{background:var(--fb-surface);border:1px solid var(--fb-border);border-radius:var(--fb-radius);padding:14px 16px;min-width:0}
+  .kpi span{display:block;font-size:11px;color:var(--fb-muted)}
+  .kpi strong{display:block;margin-top:6px;font-size:24px;font-weight:500;line-height:1.15;font-variant-numeric:tabular-nums}
+  .kpi em{font-style:normal;font-size:11px;color:var(--fb-muted)}
+
+  /* --- grille heures x jours --- */
+  table.grille{width:100%;border-collapse:separate;border-spacing:3px;font-size:12px;font-variant-numeric:tabular-nums}
+  table.grille th{font-weight:500;color:var(--fb-muted);font-size:11px;padding:4px 2px;text-align:center}
+  table.grille th.h{text-align:right;padding-right:8px;width:52px}
+  table.grille td{text-align:center;padding:7px 2px;border-radius:6px;background:var(--fb-soft);color:var(--fb-text)}
+  table.grille td.ferme{color:#bdb6ad;background:#f4f1ec}
+  table.grille tfoot td{background:transparent;font-weight:500;border-top:1px solid var(--fb-border);border-radius:0;padding-top:9px}
+  table.grille tfoot td.h{text-align:right;padding-right:8px;color:var(--fb-muted);font-weight:400}
+
+  .legende{margin:12px 0 0;font-size:11px;color:var(--fb-muted)}
+  .legende b{font-weight:500}
+  .manque{color:var(--fb-danger)}
+  .surplus{color:var(--fb-warning)}
+  .juste{color:var(--fb-success)}
+
+  .vide{border:1px dashed var(--fb-control-border);border-radius:var(--fb-radius);padding:26px 18px;text-align:center;
+    color:var(--fb-muted);font-size:12px;background:var(--fb-soft)}
+
+  @media (max-width:1180px){.duo{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:1150px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.mesures{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .ligne{grid-template-columns:minmax(0,1fr)}.onglets{grid-auto-flow:row;grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+  <h1>Rapports — fréquentation heure par heure</h1>
+  <p class="sous">Même écran, même magasin, même période : 1<sup>er</sup> septembre → 31 décembre 2026. À gauche, ce que le Panel propose aujourd'hui pour une période : un flux de caisse en CSV, aucune vue horaire. À droite, le formulaire d'extraction et ce qu'il rend.</p>
+
+  <div class="duo">
+
+    <figure class="vue" id="avant">
+      <h2>Avant</h2>
+      <div class="ecran">
+        <div class="tete"><h3>Rapports</h3><span>L'Atelier By — Waterloo</span></div>
+        <nav class="onglets">
+          <a href="#">Jour</a><a href="#">Mois</a><a href="#" aria-current="page">Période</a><a href="#">Marge</a>
+          <a href="#">Efficacité</a><a href="#">Objectifs</a><a href="#">Réseau</a>
+        </nav>
+        <div class="carte">
+          <h4>Rapport personnalisé</h4>
+          <div class="dates">
+            <label class="champ">Date de début<input type="date" value="2026-09-01"></label>
+            <label class="champ">Date de fin<input type="date" value="2026-12-31"></label>
+          </div>
+          <div class="actions">
+            <button class="btn">Générer le flux de caisse [CSV]</button>
+            <button class="btn">Flux de caisse réparti [CSV]</button>
+          </div>
+        </div>
+        <div class="carte">
+          <h4>Résultat</h4>
+          <div class="vide">Le flux de caisse, ligne par ligne.<br>Pas de découpage horaire, pas de personnel.</div>
+        </div>
+      </div>
+    </figure>
+
+    <figure class="vue" id="apres">
+      <h2>Après</h2>
+      <div class="ecran">
+        <div class="tete"><h3>Rapports</h3><span>L'Atelier By — Waterloo</span></div>
+        <nav class="onglets">
+          <a href="#">Jour</a><a href="#">Mois</a><a href="#">Période</a><a href="#" aria-current="page">Fréquentation</a>
+          <a href="#">Marge</a><a href="#">Efficacité</a><a href="#">Objectifs</a><a href="#">Réseau</a>
+        </nav>
+
+        <div class="carte">
+          <h4>Extraction</h4>
+          <div class="ligne">
+            <div class="groupe">
+              <span>Période</span>
+              <div class="dates">
+                <input type="date" value="2026-09-01" aria-label="Date de début">
+                <input type="date" value="2026-12-31" aria-label="Date de fin">
+              </div>
+            </div>
+            <div class="groupe">
+              <span>Vue</span>
+              <div class="tuiles">
+                <span class="tuile on">Moyenne par jour de semaine</span>
+                <span class="tuile">Jour par jour</span>
+              </div>
+            </div>
+            <div class="groupe">
+              <span>Cadence visée</span>
+              <input type="number" value="18" aria-label="Clients par personne et par heure">
+            </div>
+          </div>
+          <div class="mesures">
+            <span class="tuile on">Clients</span>
+            <span class="tuile on">Personnel</span>
+            <span class="tuile">Chiffre d'affaires</span>
+            <span class="tuile">Panier moyen</span>
+            <span class="tuile">Emporter</span>
+            <span class="tuile">Sur place</span>
+            <span class="tuile">Livraison</span>
+            <span class="tuile">Productivité</span>
+          </div>
+          <div class="actions">
+            <button class="btn btn-plein">Afficher</button>
+            <button class="btn">Excel</button>
+            <button class="btn">CSV</button>
+          </div>
+        </div>
+
+        <div class="kpis">
+          <div class="kpi"><span>Clients par semaine</span><strong id="k-sem">—</strong><em>moyenne sur 17 semaines</em></div>
+          <div class="kpi"><span>Heure la plus forte</span><strong id="k-fort">—</strong><em id="k-fort-d">—</em></div>
+          <div class="kpi"><span>Heure la plus creuse</span><strong id="k-creux">—</strong><em id="k-creux-d">—</em></div>
+          <div class="kpi"><span>Créneaux en manque</span><strong id="k-manque">—</strong><em id="k-manque-d">—</em></div>
+        </div>
+
+        <div class="carte">
+          <h4>Affluence moyenne <em>clients par heure</em></h4>
+          <table class="grille" id="g-clients"></table>
+          <p class="legende">Aplat d'autant plus soutenu que l'heure est chargée. <b>—</b> magasin fermé.</p>
+        </div>
+
+        <div class="carte">
+          <h4>Personnel <em>conseillé moins en poste, à 18 clients par personne</em></h4>
+          <table class="grille" id="g-rh"></table>
+          <p class="legende"><b class="manque">Manque</b> il faut du monde en plus · <b class="juste">Juste</b> l'effectif colle · <b class="surplus">Surplus</b> on peut alléger.</p>
+        </div>
+      </div>
+    </figure>
+
+  </div>
+
+<script>
+const JOURS = ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'];
+const HEURES = [6,7,8,9,10,11,12,13,14,15,16,17,18];
+// Profil d'un atelier-boulangerie : pic du matin, pic de midi, reprise de 16 h.
+const PROFIL = {6:10,7:26,8:46,9:41,10:33,11:38,12:58,13:44,14:22,15:16,16:29,17:34,18:19};
+const POIDS  = {Lun:.78,Mar:.82,Mer:.95,Jeu:.88,Ven:1.06,Sam:1.28,Dim:1.12};
+const ferme = (j,h) => (j==='Dim' && h>=14);
+const clients = (j,h) => ferme(j,h) ? null : Math.round(PROFIL[h]*POIDS[j]);
+// Effectif réellement planifié aujourd'hui : deux le matin, trois au pic de midi, deux l'après-midi.
+const POSTE = {6:2,7:3,8:3,9:3,10:3,11:3,12:3,13:3,14:2,15:2,16:2,17:2,18:2};
+const CADENCE = 18;
+
+function peint(t, cellule){
+  const corps = HEURES.map(h => {
+    const tds = JOURS.map(j => cellule(j,h)).join('');
+    return `<tr><th class="h">${String(h).padStart(2,'0')} h</th>${tds}</tr>`;
+  }).join('');
+  t.innerHTML = `<thead><tr><th class="h"></th>${JOURS.map(j=>`<th>${j}</th>`).join('')}</tr></thead><tbody>${corps}</tbody>`;
+}
+
+// Grille clients : aplats pleins du bordeaux, cinq paliers.
+const max = Math.max(...JOURS.flatMap(j => HEURES.map(h => clients(j,h) || 0)));
+peint(document.getElementById('g-clients'), (j,h) => {
+  const c = clients(j,h);
+  if (c === null) return '<td class="ferme">—</td>';
+  const p = c / max;
+  const a = p > .8 ? .92 : p > .6 ? .68 : p > .4 ? .44 : p > .2 ? .22 : .09;
+  const clair = a > .5 ? '#fff' : 'var(--fb-text)';
+  return `<td style="background:rgba(141,29,44,${a});color:${clair}">${c}</td>`;
+});
+
+// Grille personnel : écart entre conseillé et en poste.
+peint(document.getElementById('g-rh'), (j,h) => {
+  const c = clients(j,h);
+  if (c === null) return '<td class="ferme">—</td>';
+  const conseil = Math.max(1, Math.ceil(c / CADENCE));
+  const e = conseil - POSTE[h];
+  if (e === 0) return `<td style="background:rgba(63,122,82,.12)">0</td>`;
+  const fort = Math.abs(e) >= 2;
+  if (e > 0) return `<td style="background:rgba(179,38,30,${fort?.82:.42});color:${fort?'#fff':'var(--fb-text)'}">+${e}</td>`;
+  return `<td style="background:rgba(122,82,7,${fort?.72:.34});color:${fort?'#fff':'var(--fb-text)'}">${e}</td>`;
+});
+
+// Les quatre chiffres du haut, lus sur la même grille.
+const cases = [];
+for (const j of JOURS) for (const h of HEURES) { const c = clients(j,h); if (c !== null) cases.push({j,h,c}); }
+const fr = n => n.toLocaleString('fr-BE');
+const plus = cases.reduce((a,b) => b.c > a.c ? b : a);
+const moins = cases.reduce((a,b) => b.c < a.c ? b : a);
+const nom = {Lun:'lundi',Mar:'mardi',Mer:'mercredi',Jeu:'jeudi',Ven:'vendredi',Sam:'samedi',Dim:'dimanche'};
+const manque = cases.filter(x => Math.max(1, Math.ceil(x.c / CADENCE)) - POSTE[x.h] > 0);
+document.getElementById('k-sem').textContent = fr(cases.reduce((s,x) => s + x.c, 0));
+document.getElementById('k-fort').textContent = plus.h + ' h';
+document.getElementById('k-fort-d').textContent = nom[plus.j] + ', ' + plus.c + ' clients';
+document.getElementById('k-creux').textContent = moins.h + ' h';
+document.getElementById('k-creux-d').textContent = nom[moins.j] + ', ' + moins.c + ' clients';
+document.getElementById('k-manque').textContent = manque.length;
+document.getElementById('k-manque-d').textContent = 'sur ' + cases.length + ' créneaux ouverts';
+</script>
+</body>
+</html>

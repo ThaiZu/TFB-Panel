@@ -1,0 +1,95 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Concept 04 — L'atelier</title><link rel="stylesheet" href="design.css">
+<style>
+:root{--w:1680px}
+.flow{max-width:1680px;padding-bottom:calc(var(--dockh,190px) + 26px);display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
+.side{display:grid;gap:10px;position:sticky;top:26px}
+.side h2{font-size:10px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);padding:0 2px 2px}
+.hist{display:grid;gap:1px;background:var(--line-2);border:1px solid var(--line-2);border-radius:var(--rc);overflow:hidden}
+.hist button{background:var(--surface);border:0;padding:13px 15px;text-align:left;font-size:12.5px;line-height:1.4;color:var(--text-2);display:grid;gap:3px;min-width:0}
+.hist button small{color:var(--muted);font-size:10px;letter-spacing:1.1px;text-transform:uppercase}
+.hist button:hover{background:var(--surface-2);color:var(--text)}
+.hist button[aria-current=true]{background:var(--surface-2);color:var(--text)}
+.hist button[aria-current=true] small{color:var(--accent-2)}
+.work{display:grid;gap:14px;min-width:0}
+.work .answer .body{padding:24px}
+.done{border:1px solid rgba(63,122,82,.45);background:rgba(63,122,82,.05);border-radius:var(--r);padding:16px 20px;color:var(--success);display:none;font-size:12.5px}
+.done b{display:block;font-weight:600;margin-bottom:3px;color:var(--success)}
+@media(max-width:1100px){.flow{grid-template-columns:1fr}.side{position:static}}
+</style></head><body>
+<div class="demo"><span>MAQUETTE DE CONCEPT — DONNÉES FICTIVES</span>
+<nav><a href="index.html">Les quatre concepts</a><a href="variant-1.html">01 Le fil</a><a href="variant-2.html">02 Plein écran</a><a href="variant-3.html">03 Le mur</a><a href="variant-4.html">04 L'atelier</a></nav></div>
+<header class="top"><span class="brand">L'Atelier By</span><span class="shop">Lomme Grand-Place</span><span class="when">Vendredi 1er janvier · 14 h 32</span><span class="me">SV</span></header>
+<div class="strip">
+  <div class="cell"><span class="k">CA du jour</span><span class="v">2 480 €</span><span class="d up">+8 % vs vendredi dernier</span></div>
+  <div class="cell"><span class="k">CA de la semaine</span><span class="v">18 940 €</span><span class="d up">+6 % vs l'an dernier</span></div>
+  <div class="cell"><span class="k">CA du mois</span><span class="v">68 300 €</span><span class="d">82 % de l'objectif</span><span class="bar"><i style="width:82%"></i></span></div>
+  <div class="cell"><span class="k">Place dans le réseau</span><span class="v">4<sup style="font-size:15px">e</sup> / 37</span><span class="d up">+2 places ce mois-ci</span></div>
+  <div class="cell"><span class="k">Il vous reste à faire</span><span class="v">3</span><span class="d warn">dont 1 avant ce soir</span></div>
+</div>
+<main class="flow">
+  <aside class="side">
+    <h2>Vos questions</h2>
+    <div class="hist" data-hist></div>
+  </aside>
+  <div class="work">
+    <div class="done" data-done role="status"><b>C'est parti.</b>Cinq factures générées et envoyées. Vous les retrouvez dans Facturation.</div>
+    <div data-host></div>
+  </div>
+</main>
+<div class="dock"><div class="inner">
+  <div class="starts">
+    <button type="button" class="start" data-start="Fais-moi les factures du mois"><b>Fais-moi les factures du mois</b><span>Formulaire</span></button>
+    <button type="button" class="start" data-start="Donne-moi les chiffres de la semaine"><b>Donne-moi les chiffres de la semaine</b><span>Graphique</span></button>
+    <button type="button" class="start" data-start="Où est-ce que j'en suis avec les commandes de demain"><b>Où est-ce que j'en suis avec&nbsp;…</b><span>État</span></button>
+  </div>
+  <div class="ask" data-ask>
+    <textarea rows="1" aria-label="Votre question" placeholder="Demandez…"></textarea>
+    <button type="button" class="go">Demander</button>
+  </div>
+  <div class="keys"><span><b>Entrée</b> pour demander</span><span><b>Maj + Entrée</b> pour aller à la ligne</span></div>
+</div></div>
+<script src="design.js"></script>
+<script>
+(function(){
+  var host=document.querySelector('[data-host]'), hist=document.querySelector('[data-hist]'),
+      done=document.querySelector('[data-done]'), items=[
+    ['Fais-moi les factures du mois','Formulaire'],
+    ['Donne-moi les chiffres de la semaine','Graphique'],
+    ['Où est-ce que j\u2019en suis avec les commandes de demain','État'],
+    ['Compare-moi au réseau ce mois-ci','Comparaison'],
+    ['Quels produits marchent et ce que ça rapporte','Tableau']
+  ], current='Fais-moi les factures du mois';
+  function paintHist(){
+    hist.innerHTML=items.map(function(x){
+      return '<button type="button" data-q="'+x[0].replace(/"/g,'&quot;')+'" aria-current="'+(x[0]===current?'true':'false')+'">'+x[0]+'<small>'+x[1]+'</small></button>';
+    }).join('');
+    hist.querySelectorAll('[data-q]').forEach(function(b){
+      b.addEventListener('click',function(){show(b.getAttribute('data-q'));});
+    });
+  }
+  function show(q,instant){
+    current=q; done.style.display='none';
+    if(!items.some(function(x){return x[0]===q;})) items.unshift([q,PH.answerFor(q).kind]);
+    paintHist();
+    var draw=function(){
+      var a=PH.answerFor(q);
+      host.innerHTML='<section class="answer'+(instant?'':' fall')+'"><header><h2>'+a.title+'</h2><span class="kind">'+a.kind+'</span></header>'+
+        '<div class="body">'+a.html()+'</div><footer>'+a.actions.map(function(t,i){
+          return i===0?'<button type="button" class="go" data-run>'+t+'</button>':'<button type="button" class="ghost">'+t+'</button>';}).join('')+'</footer></section>';
+      PH.wireTotals(document);
+      var run=host.querySelector('[data-run]');
+      if(run) run.addEventListener('click',function(){
+        done.style.display='block';
+        done.scrollIntoView({behavior:'smooth',block:'nearest'});
+      });
+    };
+    if(instant){draw();return;}
+    host.innerHTML=PH.waiting;
+    window.setTimeout(draw,620);
+  }
+  PH.wire(document,function(q){show(q);});
+  PH.fitDock();
+  show(current,true);
+}());
+</script></body></html>

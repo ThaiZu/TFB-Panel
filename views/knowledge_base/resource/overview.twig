@@ -69,13 +69,13 @@
                                     {% if resource.getPublishAt() %}
                                         <div class="col-6">
                                             <i class="bi bi-calendar-check"></i>
-                                            <small>{{ resource.getPublishAt()|date('d.m.Y') }}</small>
+                                            <small>{{ resource.getPublishAt()|date('d/m/Y') }}</small>
                                         </div>
                                     {% endif %}
                                     {% if resource.getExpiresAt() %}
                                         <div class="col-6">
                                             <i class="bi bi-calendar-x"></i>
-                                            <small>{{ resource.getExpiresAt()|date('d.m.Y') }}</small>
+                                            <small>{{ resource.getExpiresAt()|date('d/m/Y') }}</small>
                                         </div>
                                     {% endif %}
                                 </div>
@@ -89,9 +89,9 @@
                                                 data-title="{{ resource.getTitle() }}"
                                                 data-summary="{{ resource.getSummary() }}"
                                                 data-category="{{ resource.getCategoryName() }}"
-                                                data-publish="{{ resource.getPublishAt() ? resource.getPublishAt()|date('d.m.Y') : '-' }}"
-                                                data-expire="{{ resource.getExpiresAt() ? resource.getExpiresAt()|date('d.m.Y') : '-' }}"
-                                                data-created="{{ resource.getCreatedAt()|date('d.m.Y H:i') }}"
+                                                data-publish="{{ resource.getPublishAt() ? resource.getPublishAt()|date('d/m/Y') : '-' }}"
+                                                data-expire="{{ resource.getExpiresAt() ? resource.getExpiresAt()|date('d/m/Y') : '-' }}"
+                                                data-created="{{ resource.getCreatedAt()|date('d/m/Y H:i') }}"
                                                 data-status="{{ resource.getStatus() }}"
                                                 data-url="{{ resource.getUrl() }}"
                                         >
@@ -104,7 +104,7 @@
                             <!-- Stopka z dodatkowymi informacjami -->
                             <div class="card-footer bg-transparent border-top-0">
                                 <small class="text-muted">
-                                    <i class="bi bi-clock"></i> {{ resource.getCreatedAt()|date('d.m.Y H:i') }}
+                                    <i class="bi bi-clock"></i> {{ resource.getCreatedAt()|date('d/m/Y H:i') }}
                                 </small>
                                 <span class="float-end">
                                         <span class="badge bg-info">{{ resource.getCategoryName() }}</span>

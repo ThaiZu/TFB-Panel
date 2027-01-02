@@ -750,22 +750,14 @@
 
                     // Daty zamówień
                     if (client.first_order_at) {
-                        const firstOrderDate = new Date(client.first_order_at).toLocaleDateString(window.panelLocale, {
-                            day: `2-digit`,
-                            month: `2-digit`,
-                            year: `numeric`
-                        });
+                        const firstOrderDate = window.PanelDates.jour(client.first_order_at);
                         document.getElementById(`profile_first_order`).textContent = firstOrderDate;
                     } else {
                         document.getElementById(`profile_first_order`).textContent = `—`;
                     }
 
                     if (client.last_order_at) {
-                        const lastOrderDate = new Date(client.last_order_at).toLocaleDateString(window.panelLocale, {
-                            day: `2-digit`,
-                            month: `2-digit`,
-                            year: `numeric`
-                        });
+                        const lastOrderDate = window.PanelDates.jour(client.last_order_at);
                         const daysSince = recurrence.days_since_last || 0;
                         document.getElementById(`profile_last_order`).innerHTML =
                             lastOrderDate + ` <span class="text-muted small">(` + daysSince + ` <?= $translations['days_ago'] ?? 'dni temu' ?>)</span>`;

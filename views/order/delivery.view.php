@@ -94,11 +94,11 @@ $palletEscape=static fn($value)=>htmlspecialchars((string)$value,ENT_QUOTES,'UTF
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="info-label"><?= $translations['order_date'] ?></div>
-                        <div class="info-value"><?= date("d.m.Y", strtotime($order->getOrderDate())) ?></div>
+                        <div class="info-value"><?= date("d/m/Y", strtotime($order->getOrderDate())) ?></div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="info-label"><?= $translations['expected_delivery_date'] ?></div>
-                        <div class="info-value"><?= date("d.m.Y", strtotime($order->getExpectedDate())) ?></div>
+                        <div class="info-value"><?= date("d/m/Y", strtotime($order->getExpectedDate())) ?></div>
                     </div>
                     <div class="col-6 col-md-2">
                         <div class="info-label"><?= $translations['approximate_value'] ?></div>

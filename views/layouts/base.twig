@@ -3,6 +3,7 @@
 <html lang="{{ lang_code|default('en') }}">
 <head>
     <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
+    <script src="{{ root }}/assets/js/panel-dates.js?v=20270102-1"></script>
     {% include 'page_components/shop_context_head.twig' %}
     {% include 'page_components/browser_telemetry.twig' %}
     <meta charset="UTF-8">
@@ -337,6 +338,7 @@
     <link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/assistant.css?v={{ shellAssetVersions.assistantCss|default('20260915-1') }}">
     {% if dashboardShell|default(false) %}<link rel="stylesheet" href="{{ root }}/assets/css/franchise-ui/dashboard-shell.css?v={{ shellAssetVersions.dashboardCss }}">
     {% endif -%}
+    <link rel="stylesheet" href="{{ root }}/assets/css/panel-dates.css?v=20270102-1">
     {% block page_styles %}{% endblock %}
 </head>
 <body class="fb-shell {% if dashboardShell|default(false) %}pdb {% endif %}{% block ui_class %}{% endblock %}" data-app-mode="{{ appMode }}">
@@ -729,12 +731,12 @@
     
     function formatDateFromUnix(ts) {
         if (!ts) return null;
-        return new Date(ts * 1000).toLocaleDateString(dateLocale);
+        return window.PanelDates.jour(ts * 1000);
     }
 
     function formatIsoDate(dateString) {
         if (!dateString) return null;
-        return new Date(dateString + 'T00:00:00').toLocaleDateString(dateLocale);
+        return window.PanelDates.jour(dateString);
     }
 
     function applyNavbarStatus(elementId, text, className) {
@@ -764,21 +766,6 @@
         blockedMessage: {{ translations.license_banner_blocked_message|default('Access to the application has been blocked. Contact support or renew your subscription.')|json_encode|raw }},
         close: {{ translations.license_banner_close|default('Close')|json_encode|raw }}
     };
-
-    var dateLocale = (function() {
-        switch ({{ lang_code|default('en')|json_encode|raw }}) {
-            case 'pl':
-                return 'pl-PL';
-            case 'fr':
-                return 'fr-FR';
-            case 'it':
-                return 'it-IT';
-            case 'nl':
-                return 'nl-NL';
-            default:
-                return 'en-US';
-        }
-    })();
 
     var royaltyTranslations = {
         overdueFrom: {{ translations.navbar_royalties_overdue_from|default('Royalties: overdue since %s')|json_encode|raw }},
@@ -867,7 +854,7 @@
             var href = '/billing';
 
             if (status === 'trialing') {
-                var until = validUntil ? ' (' + new Date(validUntil * 1000).toLocaleDateString(dateLocale) + ')' : '';
+                var until = validUntil ? ' (' + window.PanelDates.jour(validUntil * 1000) + ')' : '';
                 msg = licenseTranslations.trialMessage.replace('%s', until);
                 cls = 'license-banner-trial';
                 label = licenseTranslations.activateSubscription;

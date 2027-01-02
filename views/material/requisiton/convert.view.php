@@ -333,6 +333,7 @@
             flatpickr(input, {
                 locale: {firstDayOfWeek: 1},
                 dateFormat: "Y-m-d",
+                altInput: true, altFormat: "d/m/Y", altInputClass: "form-control",
                 disableMobile: true,
                 enable: [
                     function (date) {
