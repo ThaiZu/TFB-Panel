@@ -37,6 +37,11 @@ const answers = {
         taches: [row(1, 'Vitrine ouverture', 'aControler', TODAY + ' 07:12', '0.1.01 · Ouverture'), row(2, 'Toilettes', 'aControler', TODAY + ' 10:12', '0.1.01 · Ouverture'), row(3, 'Frigo traiteur', 'sansPhoto', TODAY + ' 10:20', '0.1.01 · Ouverture'), row(4, 'Vitrine midi', 'nonRendue', null, '0.2.01 · Midi')] }] },
     '/pwa/tasks/photos': { photos: [{ taskId: '1', photo: 'https://panel.test/photo.svg', reperes: [] }, { taskId: '2', photo: 'https://panel.test/photo.svg', reperes: [] }], checklists: {}, api: { erreur: null } },
     '/dashboard/taches/retard': { taches: [] },
+    // Ma place dans le réseau : ce que TF Buddy rend au magasin — sa valeur, la moyenne, le meilleur chiffre et son rang ; jamais les autres magasins.
+    '/dashboard/rapports/reseau': { ok: true, mois: '2026-11', insuffisant: false, magasins: 4, mesures: [
+        { cle: 'revenue', nom: 'Chiffre d’affaires', unite: 'amount', dec: 0, bas: false, moi: 41280, moyenne: 47950, leader: 62400, rang: 3, sur: 4, ecart: -6670, ecartPct: -13.9, ecartNul: false, moinsBien: true },
+        { cle: 'avg_ticket', nom: 'Panier moyen', unite: 'amount', dec: 0, bas: false, moi: 9.13, moyenne: 8.4, leader: 9.6, rang: 2, sur: 4, ecart: 0.73, ecartPct: 8.7, ecartNul: false, moinsBien: false },
+        { cle: 'transactions_count', nom: 'Tickets', unite: 'count', dec: 0, bas: false, moi: 4520, moyenne: 5710, leader: 7030, rang: 4, sur: 4, ecart: -1190, ecartPct: -20.8, ecartNul: false, moinsBien: true }] },
 };
 const URLS = Object.fromEntries(Object.entries({ telephone: '/pwa', taches: '/pwa?onglet=tach', primes: '/pwa?onglet=prim', concurrence: '/benchmarks/competitors', bureaux: '/client-orders/delivery-routes?tab=offices', redevances: '/royalties', horaires: '/pwa/schedule', employes: '/pwa/employees', notifications: '/pwa/notifications',
     reseau: '/pwa/insight', profil: '/pwa/me', sortie: '/Auth/logout', ordinateur: '/statistics/sales', commandes: '/client-orders', tournees: '/client-orders/delivery-routes?tab=tournees', tickets: '/transactions', boutique: '/webshop/settings', produits: '/products/price-list',
@@ -96,6 +101,14 @@ const equal = (a, b, text) => { assert.deepEqual(a, b, text); checks++; };
             equal(await wide(page), 0, 'No sideways scroll'); await shot('ops'); await shot('ops-long');
             check(calls.every(c => !c.startsWith('/exploitation/periode') && !c.startsWith('/pwa/tasks')), 'Only the readings of the open tab');
             equal(await page.locator('.jm-l').count(), 4, 'One bar per person'); equal(await page.locator('.op-duel').count(), 2, 'Counter and B2B');
+
+            // Ma place dans le réseau : les trois jauges de l'ordinateur, l'une sous l'autre, après le duel.
+            equal(await page.locator('.rx-mob .db-bt .k .n').allInnerTexts(), ['CHIFFRE D’AFFAIRES', 'PANIER MOYEN', 'TRAFIC CLIENT'], 'The three gauges, the traffic under the name of the comparison');
+            equal(await page.locator('.rx-mob .db-mini').innerText(), '4 magasins · novembre 2026 · mois en cours', 'The month compared, never another shop');
+            equal(await page.locator('.rx-mob .db-bt .rg.bas').innerText(), '4e / 4', 'The last rank stands out');
+            equal(await page.evaluate(() => [...document.querySelectorAll('.rx-mob .jg .mo')].map(e => getComputedStyle(e).borderRadius)), ['5px', '5px', '5px'], 'The marker is a rounded rectangle, never a dot');
+            check(await page.evaluate(() => { const L = [...document.querySelectorAll('.op-mob > *')]; return L.findIndex(e => e.classList.contains('rx-mob')) > L.findIndex(e => e.classList.contains('op-dm')); }), 'The band comes under the duel of the day');
+            equal(await small(page, '.rx-mob .db-bt,.rx-mob .lien'), [], 'Room for a thumb on the gauges and their link');
             await page.click('.jm-l [data-eqsel=Lina]'); await page.waitForSelector('.eq-tab'); equal(await wide(page), 0, 'The team scrolls inside its card');
             await page.click('.op-eqm'); await page.waitForSelector('.eq-tab', { state: 'detached' });
 

@@ -13,7 +13,7 @@ de la page, sous la frise des sept jours.
 | Où | Dashboard magasin › Opérationnel, premier bloc, sous la frise des jours |
 | Mesures | Chiffre d'affaires, Panier moyen, Trafic client — trois (Sam, 31/12/2026 : « ne garder que … ») |
 | Lecture | `GET /dashboard/rapports/reseau?mois=AAAA-MM` — celle de Rapports › Réseau, aucune route nouvelle |
-| Au téléphone | rien (comme la frise des jours : `S.tel` dessine ses propres pages) |
+| Au téléphone | la même lecture, en carte : les trois jauges l'une sous l'autre, **sous le duel du jour** (Sam, 02/01/2027 : « laisser sous le duel ») — la comparaison est au mois, elle ne passe pas devant les chiffres du jour |
 | Un clic | mène à Rapports › Réseau, au mois regardé |
 
 Chaque tuile tient en trois lignes (Sam, 31/12/2026 : « tout sur une ligne ») : le **nom et le rang**, la **jauge**,
@@ -50,8 +50,10 @@ pas de jauge : elle ne vaut jamais zéro.
 
 | Fichier | Quoi |
 |---|---|
-| `public/assets/js/shop-dashboard/figures.js` | `RX_MESURES`, `rxVal`, `rxPos`, `rxTuile`, `benchHtml` ; la lecture dans `charger()` (vue `ops`) ; le rendu dans `dessiner()` ; les gestes `rxtout` / `rxmesure` |
+| `public/assets/js/shop-dashboard/figures.js` | `RX_MESURES`, `rxVal`, `rxPos`, `rxTuile`, `benchHtml(tel)` ; la lecture dans `charger()` (vue `ops`) ; le rendu dans `dessiner()` ; les gestes `rxtout` / `rxmesure` |
 | `public/assets/css/shop-dashboard/dashboard.css` | `#sd .db-bench` et `#sd .db-bt` (portés du dashboard du cockpit, aux tokens du Panel) |
+| `public/assets/js/shop-dashboard/phone.js` | la bande dans l'Opérationnel du téléphone, après le duel du jour |
+| `public/assets/css/shop-dashboard/phone.css` | `#sd .rx-mob` : les jauges l'une sous l'autre, le repère en rectangle arrondi, pas de légende |
 | `services/ShopDashboard/ShopDashboardScreen.php` | l'adresse `reseau` → `/analysis/insights`, pour le clic |
 
 Rien au serveur : aucune route, aucune écriture, aucune table.
@@ -59,7 +61,11 @@ Rien au serveur : aucune route, aucune écriture, aucune table.
 ## 5. Les captures, et ce qu'elles valent
 
 `bande.png` (1920), `bande-1440.png`, `bande-1180.png` (3 colonnes), `bande-760.png` (2 colonnes),
-`insuffisant.png` (moins de trois magasins comparés).
+`insuffisant.png` (moins de trois magasins comparés), `tel-bande.png` et `tel-insuffisant.png` (390 px, le
+téléphone, avec `phone.css` en plus).
+
+Le téléphone est aussi vu en entier, dans sa page et avec les autres cartes, par `tests/browser/shop-phone.cjs`
+(390, 360 et 820 px, TF Buddy en fixtures) : `SHOTS=<dossier> node tests/browser/shop-phone.cjs`.
 
 Elles sortent du **vrai** `figures.js` et des **vraies** feuilles du Panel (`tokens.css`, `ui.css`,
 `dashboard.css`, `panel.css` — donc la vraie police FB Gotham), avec un TF Buddy simulé : seule la lecture
