@@ -198,19 +198,20 @@
     const pris = T.filter(t => coches[t.id]);
     const poPris = diff ? (pris.find(t => t.po) || {}).po || null : null;
     const tous = T.filter(t => !t.webshop).length > 0 && T.filter(t => !t.webshop).every(t => coches[t.id]);
-    const lignes = T.map(t => {
+    const ligne = t => {
       const grise = (diff && pris.length && ((t.po || null) !== (poPris || null)) && !coches[t.id]) || (t.webshop && pris.length && !coches[t.id]) || (!t.webshop && pris.some(x => x.webshop) && !coches[t.id]);
       return `<tr class="${coches[t.id] ? '' : 'fac-non'}"><td class="fac-c"><input type="checkbox" data-champ="coche" data-id="${t.id}"${coches[t.id] ? ' checked' : ''}${grise ? ' disabled' : ''} aria-label="Ticket ${esc(t.cle)}"></td>
         <td>${fD(t.jour)} ${esc(t.h)}<span class="sub">${esc(t.cle)}</span></td><td class="num">${fE(t.total)}</td>
-        ${diff ? `<td>${t.po ? esc(t.po) : '<span class="cai-faible">—</span>'}</td>` : ''}
-        <td>${t.webshop ? '<span class="cai-att">demande du webshop : facturée seule</span>' : t.commande ? 'commande' : ''}${t.remarque ? `<span class="sub">${esc(t.remarque)}</span>` : ''}</td>
+        <td>${!diff && t.webshop ? '<span class="cai-att">demande du webshop : facturée seule</span>' : t.commande ? 'commande' : ''}${t.remarque ? `<span class="sub">${esc(t.remarque)}</span>` : ''}</td>
         <td class="cai-act">${diff ? `<button type="button" class="linklike" data-act="tkbon" data-id="${t.id}">bon</button>${(t.produits || []).length ? `<button type="button" class="linklike" data-act="tkremise" data-id="${t.id}">remises</button>` : ''}` : ''}<button type="button" class="linklike" data-act="tkrem" data-id="${t.id}">remarque</button></td></tr>`;
-    }).join('');
+    };
+    // Un paiement différé se coche par bon de commande : la tête du bon prend tous ses tickets d'un coup.
+    const lignes = diff ? bons(T).map((g, i) => teteBon(g, i, coches) + g.tickets.map(ligne).join('')).join('') : T.map(ligne).join('');
     const total = pris.reduce((s, t) => s + t.total, 0);
     const date = a.date || AUJ();
     const hors = pris.filter(t => t.jour && t.jour.slice(0, 7) !== date.slice(0, 7));
     const tete2 = `<div class="cai-barre fac-tete"><span class="cai-titre2">${esc(c.nom)}</span><span class="cai-aide">${esc([c.tva, c.ville].filter(Boolean).join(' · '))}${diff ? ` · délai du client : ${c.delai ? c.delai + ' jours' : 'non fixé (14 jours)'}${c.remisePerso ? ' · remise personnelle ' + nf(c.remisePerso, 1) + ' %' : ''}` : ''}${c.peppol ? ' · reçoit par Peppol' : ''}</span></div>`;
-    const table = carte(`<table><thead><tr><th class="fac-c"><input type="checkbox" data-champ="tous"${tous ? ' checked' : ''} aria-label="Tout cocher"></th><th>Ticket</th><th class="num">Montant</th>${diff ? '<th>Bon de commande</th>' : ''}<th></th><th></th></tr></thead><tbody>${lignes}</tbody></table>`);
+    const table = carte(`<table><thead><tr><th class="fac-c">${diff ? '' : `<input type="checkbox" data-champ="tous"${tous ? ' checked' : ''} aria-label="Tout cocher">`}</th><th>Ticket</th><th class="num">Montant</th><th></th><th></th></tr></thead><tbody>${lignes}</tbody></table>`);
     const conf = hors.length ? `<label class="cai-case cai-att fac-conf"><input type="checkbox" data-champ="conf"${a.conf ? ' checked' : ''}> ${hors.length} ${pl(hors.length, 'ticket n’est pas', 'tickets ne sont pas')} ${esc(deM(date.slice(0, 7)))} : je ${pl(hors.length, 'le', 'les')} mets dans cette facture</label>` : '';
     const pret2 = pris.length > 0 && (!hors.length || a.conf) && magasinConnecte();
     const form = `<section class="card cai-form fac-form">
@@ -223,6 +224,27 @@
       <button type="button" class="btn btn--primary${st.busy ? ' is-busy' : ''}" data-act="etablir"${pret2 && !st.busy ? '' : ' disabled'}>${diff ? 'Établir la facture différée' : 'Établir la facture'}</button></div>
       ${sansMagasin('établir une facture')}</section>`;
     return tete2 + table + form;
+  }
+  /** Les tickets d'un paiement différé rangés par bon de commande : une facture ne porte qu'un bon (le serveur refuse le
+   *  mélange), et une demande du webshop se facture seule. */
+  function bons(T) {
+    const G = [];
+    T.forEach(t => {
+      const cle = t.webshop ? 'w' + t.id : 'p' + (t.po || '');
+      let g = G.find(x => x.cle === cle);
+      if (!g) { g = { cle, po: t.po || null, webshop: !!t.webshop, tickets: [] }; G.push(g); }
+      g.tickets.push(t);
+    });
+    return G;
+  }
+  /** La ligne qui ouvre un bon de commande : elle prend ou laisse tous ses tickets, et passer d'un bon à l'autre tient en un clic. */
+  function teteBon(g, i, coches) {
+    const n = g.tickets.length, pris = g.tickets.filter(t => coches[t.id]).length;
+    const total = g.tickets.reduce((s, t) => s + t.total, 0);
+    const nom = g.webshop ? 'Demande du webshop' : g.po ? 'Bon de commande ' + esc(g.po) : 'Sans bon de commande';
+    return `<tr class="fac-grp"><td class="fac-c"><input type="checkbox" id="fac-bon${i}" data-champ="bon" data-k="${i}"${pris === n ? ' checked' : ''}></td>
+      <td><label for="fac-bon${i}">${nom}</label>${n > 1 || g.webshop ? ` <span class="cai-faible">${n > 1 ? n + ' tickets' : ''}${n > 1 && g.webshop ? ' · ' : ''}${g.webshop ? 'facturée seule' : ''}</span>` : ''}</td>
+      <td class="num">${n > 1 ? fE(total) : ''}</td><td colspan="2"></td></tr>`;
   }
   const plusJours = (j, n) => { const d = new Date(j + 'T12:00:00'); d.setDate(d.getDate() + (n || 0)); return ymd(d); };
   /** Le délai saisi : 120 jours au plus, ou le délai du client s'il est plus long (comme le serveur). */
@@ -783,6 +805,13 @@
       case 'zcoche': if (change) { zipMettre([+t.dataset.id], t.checked); rendre(); } break;
       case 'ztous': if (change) { zipMettre(listeMontree().map(f => f.id), t.checked); rendre(); } break;
       case 'coche': if (change) { at.coches = at.coches || {}; if (t.checked) { at.coches[t.dataset.id] = true; } else { delete at.coches[t.dataset.id]; } at.conf = false; rendre(); } break;
+      case 'bon': if (change) {
+        const D = st.D['tk|' + type + '|' + at.client]; if (!D || !D.ok) { break; }
+        const g = bons(D.tickets)[+t.dataset.k]; if (!g) { break; }
+        at.coches = {};
+        if (t.checked) { g.tickets.forEach(x => { at.coches[x.id] = true; }); }
+        at.conf = false; rendre();
+      } break;
       case 'tous': if (change) {
         const D = st.D['tk|' + type + '|' + at.client]; if (!D || !D.ok) { break; }
         at.coches = {};

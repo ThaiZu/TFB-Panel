@@ -3307,6 +3307,8 @@
 #sd .fac td.fac-c,#sd .fac th.fac-c{width: 34px; padding-right: 0 !important;}
 #sd .fac td.fac-c input,#sd .fac th.fac-c input{accent-color: var(--accent); width: 16px; height: 16px;}
 #sd .fac tr.fac-non td{color: var(--muted);}
+#sd .fac tr.fac-grp td{background: var(--table-head); font-size: 12.5px;}
+#sd .fac tr.fac-grp label{cursor: pointer;}
 #sd .fac-tete{padding: 8px 14px;}
 #sd .fac-form{display: grid; gap: 10px;}
 #sd .fac-champs{display: flex; align-items: center; flex-wrap: wrap; gap: 10px 22px;}
