@@ -2366,14 +2366,20 @@
       <div class="v"><b>${rxVal(x.moi, u, d)}</b><small>moyenne ${rxVal(x.moyenne, u, d)}${ecart}${meilleur}</small></div></button>`;
   }
 
-  /** La bande entière ; vide hors de l'Opérationnel, et tant que rien n'est lu (elle ne clignote pas). */
-  function benchHtml() {
+  /** La bande entière ; vide hors de l'Opérationnel, et tant que rien n'est lu (elle ne clignote pas).
+   *  `tel` : la même lecture en carte du téléphone, les trois jauges l'une sous l'autre. Pas de légende là-bas :
+   *  la ligne de chiffres de chaque jauge dit déjà la moyenne et le meilleur, et l'écran doit rester fin. */
+  function benchHtml(tel) {
     if (S.vue !== 'ops') { return ''; }
     const cle = cleRx(), D = S.aux[cle], err = S.err[cle];
+    const tout = '<button type="button" class="lien" data-rxtout="1">Le tableau complet ›</button>';
     // La légende ne se montre qu'avec des jauges à lire.
-    const enTete = (corps, sous, jauges) => `<div class="db-bench"><div class="db-bt tit"><div class="k">Ma place dans le réseau</div>
+    const enTete = (corps, sous, jauges) => tel
+      ? `<div class="db-card op-bloc rx-mob"><div class="ct"><span class="op-h2">Ma place dans le réseau</span><span class="db-mini">${esc(sous)}</span></div>
+      ${corps}<div class="rx-pied">${tout}</div></div>`
+      : `<div class="db-bench"><div class="db-bt tit"><div class="k">Ma place dans le réseau</div>
       <div class="s">${esc(sous)}</div><div class="leg">${jauges ? '<span><i class="mo"></i>mon magasin</span><span><i class="md"></i>moyenne</span><span><i class="lead"></i>le meilleur</span>' : ''}
-      <button type="button" class="lien" data-rxtout="1">Le tableau complet ›</button></div></div>${corps}</div>`;
+      ${tout}</div></div>${corps}</div>`;
     if (err) { return enTete(`<div class="db-bt vide">${esc(err)}<button type="button" class="lien" data-recharger>Relire</button></div>`, moisRxNom(), false); }
     if (!D) { return ''; }
     if (D.insuffisant || !Array.isArray(D.mesures) || !D.mesures.length) {
@@ -2945,6 +2951,6 @@
     },
     /** The phone draws its own pages with the same readings and the same pieces. */
     interne: { S, AUJ, iso, nf, fE, fU, fP, fS, fN, fSP, fD, sensDe, opMin, opSk, bornes, magasin, panDe, panTxt, persNiveau, cascade, jourPieces, canauxData, invData, invCarte, rendStock, squelette,
-      opDonnees, opDuelBase, opDuelSplit, opDuelHeures, opVitrine, opEquipe, cleOpSuivi, cleRes, cleSt, charger, changerDate, pas, rendre },
+      opDonnees, opDuelBase, opDuelSplit, opDuelHeures, opVitrine, opEquipe, benchHtml, cleOpSuivi, cleRes, cleSt, charger, changerDate, pas, rendre },
   };
 })();
