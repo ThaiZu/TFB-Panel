@@ -15,6 +15,9 @@
         {% for state in states %}
             <a href="{{ root ~ state.url }}"><svg viewBox="0 0 24 24" aria-hidden="true">{{ state.icon|raw }}</svg><span class="pdb-tip"><b>{{ translations['pdb_' ~ state.label] }}</b><span id="{{ state.id }}" class="navbar-status-muted">{{ translations.pdb_s_reading }}</span></span></a>
         {% endfor %}
+        {% if panelUpdatedAt|default(false) %}
+            <span class="pdb-state-info" tabindex="0" role="note"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 4 12l4.5 5M15.5 7l4.5 5-4.5 5M13.6 4.6l-3.2 14.8"/></svg><span class="pdb-tip"><b>{{ translations.pdb_s_program }}</b><span>{{ translations.pdb_s_updated }} {{ panelUpdatedAt }}</span></span></span>
+        {% endif %}
         </div>
         {% include 'page_components/shop_context_selector.twig' %}
         <button type="button" class="pdb-btn" data-pdb-open="search" aria-haspopup="dialog" aria-expanded="false" aria-controls="pdb-search" aria-label="{{ translations.pdb_search }}" title="{{ translations.pdb_search }} (/)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>{{ translations.pdb_search }}</span></button>

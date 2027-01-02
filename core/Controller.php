@@ -107,6 +107,8 @@ class Controller
         $data['theme']['background_color'] = $themeConfig['background_color'] ?? '#ffffff';
         $data['appMode'] = GlobalRegistry::get("appMode") ?? 'panel';
         $data['dashboardShell'] = \App\User\Core\PanelDashboard::enabled($data['appMode']);
+        // Icône « Programme » de la barre du haut : la date de la dernière livraison (core/version.php).
+        $data['panelUpdatedAt'] = function_exists('panelDerniereMiseAJourTexte') ? panelDerniereMiseAJourTexte() : null;
         $data['phoneShell'] = \App\User\Core\PanelDashboard::phoneFor($data['appMode'], $langCode, $user ? (int)$user->getIdShop() : 0);
         // Unités de TF Buddy (polonais) traduites dans la langue de la page : filtre Twig « unit », window.panelUnit en JS.
         $data['unitLabels'] = \App\User\Core\UnitLabel::labels($data['translations'] ?? []);
