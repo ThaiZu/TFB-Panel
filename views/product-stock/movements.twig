@@ -43,7 +43,7 @@
         <div class="table-responsive"><table class="table align-middle"><thead><tr><th>{{ translations.date }}</th><th>{{ translations.product }}</th><th>{{ translations.movement_change }}</th><th>{{ translations.movement_stock }}</th><th>{{ translations.movement_reason }}</th><th class="product-flow-hide-mobile">{{ translations.movement_source }}</th><th></th></tr></thead><tbody>
         {% for item in history.items %}
             <tr>
-                <td>{{ item.created_at_local|date('d.m.Y H:i') }}</td>
+                <td>{{ item.created_at_local|date('d/m/Y H:i') }}</td>
                 <td><span class="product-flow-product">{{ item.product_name }}</span><span class="product-flow-meta">#{{ item.product_code }}</span></td>
                 <td class="{% if item.direction == 'in' %}product-flow-positive{% elseif item.direction == 'out' %}product-flow-negative{% endif %}">{% if item.direction == 'in' %}+{% elseif item.direction == 'out' %}−{% endif %}{{ (item.stock_quantity_delta is not null ? item.stock_quantity_delta|abs : item.quantity)|number_format(0, '.', ' ') }}{% if item.stock_quantity_delta is null %}<span class="product-flow-meta">{{ translations.movement_unverified }}</span>{% endif %}</td>
                 <td class="product-flow-state">{% if item.stock_state_recorded %}{{ item.stock_before|number_format(0, '.', ' ') }} → {{ item.stock_after|number_format(0, '.', ' ') }}{% else %}—{% endif %}</td>

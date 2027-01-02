@@ -44,7 +44,7 @@
                     <div class="card-body fb-card-body">
                         <div class="row g-3">
                             <div class="col-6 col-lg-3"><strong>{{ translations.ticket_key }}</strong><br>{{ tx.ticket_key }}</div>
-                            <div class="col-6 col-lg-3"><strong>{{ translations.sale_date }}</strong><br>{{ tx.insert_timestamp ? tx.insert_timestamp|date('Y-m-d H:i') : '-' }}</div>
+                            <div class="col-6 col-lg-3"><strong>{{ translations.sale_date }}</strong><br>{{ tx.insert_timestamp ? tx.insert_timestamp|date('d/m/Y H:i') : '-' }}</div>
                             <div class="col-6 col-lg-3"><strong>{{ translations.employee }}</strong><br>{{ tx.employee.name|default('-') }}</div>
                             <div class="col-6 col-lg-3"><strong>{{ translations.payment_method }}</strong><br>{{ tx.payment.name|default('-') }}</div>
                             <div class="col-6 col-lg-3"><strong>{{ translations.gross }}</strong><br>{{ tx.totals.gross }} {{ currency_symbol }}</div>

@@ -722,7 +722,7 @@
                                                 </td>
                                                 <td>
                                                     {% if order.date is defined and order.date %}
-                                                        {{ order.date|date('d.m.Y') }}
+                                                        {{ order.date|date('d/m/Y') }}
                                                     {% else %}
                                                         —
                                                     {% endif %}
@@ -1001,7 +1001,7 @@
             if (!value) return '—';
             const date = new Date(String(value).replace(' ', 'T'));
             if (Number.isNaN(date.getTime())) return value;
-            return date.toLocaleString(window.panelLocale);
+            return window.PanelDates.jourHeure(date);
         }
 
         function renderOrderDetails(order) {

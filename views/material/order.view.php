@@ -188,7 +188,7 @@
 
                     $("#datepicker").datepicker("destroy");
                     $("#datepicker").datepicker({
-                        dateFormat: 'yy-mm-dd',
+                        dateFormat: 'dd/mm/yy',
                         changeMonth: true,
                         changeYear: true,
                         firstDay: 1,

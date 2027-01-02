@@ -12,6 +12,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 <html lang="<?= htmlspecialchars($langCode, ENT_QUOTES, 'UTF-8') ?>">
 <head>
     <script>window.panelLocale = document.documentElement.lang === "en" ? "en-GB" : document.documentElement.lang;</script>
+    <script src="<?=ROOT?>/assets/js/panel-dates.js?v=20270102-1"></script>
     <?= $shopContextHead ?? '' ?>
     <?php require __DIR__ . '/browser_telemetry.php'; ?>
     <meta charset="UTF-8">
@@ -36,6 +37,7 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
     <link rel="stylesheet" href="<?=ROOT?>/assets/css/filepond.css">
     <link rel="stylesheet" href="<?=ROOT?>/assets/css/filepond-plugin-image-preview.css">
     <link rel="stylesheet" href="<?=ROOT?>/assets/css/application-email.css">
+    <link rel="stylesheet" href="<?=ROOT?>/assets/css/panel-dates.css?v=20270102-1">
 
     <?php require __DIR__ . '/pwa_head_meta.php'; ?>
 
@@ -449,12 +451,12 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
 
         function formatDateFromUnix(ts) {
             if (!ts) return null;
-            return new Date(ts * 1000).toLocaleDateString(dateLocale);
+            return window.PanelDates.jour(ts * 1000);
         }
 
         function formatIsoDate(dateString) {
             if (!dateString) return null;
-            return new Date(dateString + 'T00:00:00').toLocaleDateString(dateLocale);
+            return window.PanelDates.jour(dateString);
         }
 
         function applyNavbarStatus(elementId, text, className) {
@@ -464,21 +466,6 @@ $backgroundColor = $themeConfig["background_color"] ?? "#ffffff";
             el.classList.remove('navbar-status-ok', 'navbar-status-warning', 'navbar-status-danger', 'navbar-status-muted');
             el.classList.add(className);
         }
-
-        const dateLocale = (() => {
-            switch (<?= json_encode($langCode) ?>) {
-                case 'pl':
-                    return 'pl-PL';
-                case 'fr':
-                    return 'fr-FR';
-                case 'it':
-                    return 'it-IT';
-                case 'nl':
-                    return 'nl-NL';
-                default:
-                    return 'en-US';
-            }
-        })();
 
         const LICENSE_TEXTS = {
             activeUntil: <?= json_encode($translations['navbar_license_active_until'] ?? 'License: active until %s') ?>,
